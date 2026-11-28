@@ -7,7 +7,8 @@ import { worldSetCount } from "./game/armor.js";
    막힌 이유는 방장과 같은 조건 함수(why*)로 미리 보여 준다. */
 import { useEffect, useRef, useState } from "react";
 import sfx from "./game/sfx.js";
-import { STATS, statValue, MAPS, JOB_BY_ID, ELEMS, ELEM_BY_ID, highOn } from "./game/rpg.js";
+import { STATS, statValue, MAPS, JOB_BY_ID, ELEMS, ELEM_BY_ID, highOn, hiddenOf, jobOf } from "./game/rpg.js";
+import { SKINS, skinOwned, skinSeen, skinWornIdx, skinArtPath } from "./game/skinData.js";
 import { HIGH, HIGH_BY_ID } from "./game/highData.js";
 import { TEST_MODE } from "./net/testMode.js";
 const HIGH_OPEN = highOn({ high: TEST_MODE });   // 800~1200 사냥터가 열렸나 — 테스트 모드 또는 HIGH.live
@@ -22,7 +23,7 @@ import {
   weaponLine, weaponArt, specOf, specialTier, specialPrice, specialsFor, sellPrice, dealOf, equipped,
   skillNext, whyDealBuy, whySpecialBuy, whyWeaponSell, whyEquip, whySkill, whyPotionBuy, whyPotionUse,
   whyGamble, boxPrice, boxShares, casinoEv, whyEnhance, whyMatSell, enhFee, itemBonus, weaponStat, matCount, whyScrollBuy, whyWarp,
-  whyGuardBuy, whyArmorWear, whyArmorSell, whyArmorGive, whyBagExpand, whyMatBuy, bagNext, matBuyPrice, whyOxBuy, whyOxWear,
+  whyGuardBuy, whyArmorWear, whyArmorSell, whyArmorGive, whyBagExpand, whyMatBuy, bagNext, matBuyPrice, whyOxBuy, whyOxWear, whySkinWear,
 } from "./game/shop.js";
 import { JUNK, bagSteps } from "./game/junkData.js";
 import { MATERIALS, MAT_BY_ID, ENHANCE, STONE_IDS, enhRate, enhDown } from "./game/itemData.js";
@@ -764,6 +765,27 @@ export function OnyxAccList({ h, send, shop }) {
     );
   });
 }
+/* 캐릭터 스킨(skinData.js, 11월 29일) — 스킨 탭은 볼 수 있는 것을 팔고, 옷장 탭은 가진 것을 입고 벗는다.
+   히든 직업 전용은 그 직업이 켜진 사람에게만 보인다. 관리자는 모두 가진다 */
+const skinIco = (h, s) => ({ backgroundImage: `url("${skinArtPath(s, h, "front", jobOf(h).id)}")`, backgroundSize: "contain",
+  backgroundPosition: "center bottom", backgroundRepeat: "no-repeat" });
+const skinTag = (s) => (s.job === "" ? "일반" : s.job === "admin" ? "관리자 전용" : "전용");
+function SkinList({ h, send, closet }) {
+  const hid = hiddenOf(h), worn = skinWornIdx(h);
+  const list = SKINS.map((s, i) => ({ s, i })).filter(({ s }) => skinSeen(h, s, hid) && (!closet || skinOwned(h, s.id)));
+  if (!list.length) return <p className="shop-note">{closet ? "아직 산 스킨이 없습니다. 스킨 탭에서 고를 수 있습니다." : "지금 살 수 있는 스킨이 없습니다."}</p>;
+  return list.map(({ s, i }) => {
+    const has = skinOwned(h, s.id), on = worn === i + 1;
+    const acts = !has ? [{ label: "사기", main: true, why: whyOxBuy(h, "skin", s.id), onClick: () => send({ op: "oxbuy", kind: "skin", id: s.id }) }]
+      : on ? [{ label: "벗기", why: whySkinWear(h, ""), onClick: () => send({ op: "skwear", id: "" }) }]
+      : [{ label: "입기", main: true, why: whySkinWear(h, s.id), onClick: () => send({ op: "skwear", id: s.id }) }];
+    return (
+      <Item key={s.id} ico={skinIco(h, s)} name={s.name}
+        meta={<span className="shop-meta"><span>{skinTag(s)}</span>{on ? <span className="shop-tag">입음</span> : has && <span className="shop-tag">가짐</span>}</span>}
+        desc={s.note} price={!has ? <OxPrice n={s.ox} /> : null} acts={acts} />
+    );
+  });
+}
 function OnyxShop({ h, send }) {
   const [tab, setTab] = useState("acc");
   const [ask, setAsk] = useState(null);
@@ -771,9 +793,11 @@ function OnyxShop({ h, send }) {
   return (
     <>
       <DrinkAsk h={h} p={ask} send={send} onClose={() => setAsk(null)} />
-      <Tabs on={tab} set={setTab} tabs={[["acc", "장신구", OX_ACC.length], ["title", "칭호", OX_TITLES.length], ["good", "특수 제품", OX_GOODS.length]]} />
-      <p className="shop-note">{ONYX.name}는 도박장 랜덤 상자에서 나옵니다. 장신구는 겉모습만 바꾸고 여러 개를 함께 달 수 있습니다.</p>
+      <Tabs on={tab} set={setTab} tabs={[["acc", "장신구", OX_ACC.length], ["title", "칭호", OX_TITLES.length], ["good", "특수 제품", OX_GOODS.length],
+        ["skin", "스킨", SKINS.filter((k) => skinSeen(h, k, hiddenOf(h))).length], ["closet", "옷장", SKINS.filter((k) => skinSeen(h, k, hiddenOf(h)) && skinOwned(h, k.id)).length]]} />
+      <p className="shop-note">{tab === "skin" || tab === "closet" ? "스킨은 겉모습만 바꿉니다. 한 벌만 입고 옷장에서 바꿔 입습니다." : `${ONYX.name}는 도박장 랜덤 상자에서 나옵니다. 장신구는 겉모습만 바꾸고 여러 개를 함께 달 수 있습니다.`}</p>
       {tab === "acc" && <OnyxAccList h={h} send={send} shop />}
+      {(tab === "skin" || tab === "closet") && <SkinList h={h} send={send} closet={tab === "closet"} />}
       {tab === "title" && OX_TITLES.map((t) => (
         <Item key={t.id} ico={oxIconStyle(OX_ICON.title)} name={`「${t.name}」`}
           meta={<span className="shop-meta"><span>칭호</span>{owned.has(t.id) && <span className="shop-tag">가짐</span>}</span>}

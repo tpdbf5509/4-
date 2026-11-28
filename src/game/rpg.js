@@ -69,6 +69,7 @@ import { SANDBOX } from "./sandboxData.js";
 import { TEST_SERVER, TEST_GROUPS } from "./testData.js";
 import { TITLES, TITLE_BY_ID, REC_IDS, PARTY, TITLE_BITS, titleUp, titleUpText } from "./socialData.js";
 import { accWorn } from "./onyxData.js";
+import { skinLookOf, skinArtPath, skinWornIdx } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
 import { oxCount, claimOxDaily, addOx } from "./onyxSource.js";   // 오닉스 얻는 곳 — 일일 의뢰 · 레이스 · 월드보스(11월 27일)
 import { ACHIEVES, CODEX_NEED } from "./codexData.js";
 import { DROPS, MAT_BY_ID, GIFT, MATERIALS, matMax, PERSONAL_GIFTS, PERSONAL_ROLLBACKS, PERSONAL_LEVELS, RESET, rollDrop, ENHANCE } from "./itemData.js";
@@ -887,11 +888,19 @@ export const skillName = (h) => [elemOf(h).name, jobOf(h).skill].filter(Boolean)
 // 화면에 쓰는 직업 이름 — 마법사는 원소를 앞에 붙인다(화염 마법사), 검사 · 궁수는 직업만
 export const lookTitle = (h) => [elemOf(h).name, jobOf(h).name].filter(Boolean).join(" ");
 // 캐릭터 그림 — public/assets/characters/rpg/<직업>-<성별>/<방향>.webp
-export const heroArtPath = (h, view = "front") => `/assets/characters/rpg/${jobOf(h).id}-${h && h.gender === "f" ? "f" : "m"}/${view}.webp`;
+export const heroArtPath = (h, view = "front") => {
+  const sk = skinOf(h);                                 // 일반 스킨(skinData.js) — 바탕 직업 자리 · 같은 자세 그림이라 무기 손 자리가 그대로 맞는다
+  if (sk && sk.base) return skinArtPath(sk, h, view, jobOf(h).id);
+  return `/assets/characters/rpg/${jobOf(h).id}-${h && h.gender === "f" ? "f" : "m"}/${view}.webp`;
+};
+// 지금 그릴 스킨 — 히든 직업 전용은 그 직업이 켜졌을 때만(관리자는 늘)
+export const skinOf = (h) => skinLookOf(h, hiddenOf(h));
 // 전직한 캐릭터 그림 — <전직>-<성별>/<방향>.webp(무기를 든 그림, tools/cut-adv-classes.py). 전직 전이면 null
 // 관리자 전용 스킨(11월 22일 사용자 그림, tools/cut-admin-skin.py) — 서버가 관리자로 알려 준 캐릭터만. h.admin 은 스냅샷(row[23])에 실려 다른 사람 화면에도 이 모습으로 보인다
 export const adminLook = (h) => !!(h && h.admin);
 export const advArtPath = (h, view = "front") => {
+  const sk = skinOf(h);
+  if (sk) return sk.base ? null : skinArtPath(sk, h, view);   // 스킨이 직업 · 전직 · 히든 직업 · 관리자 외형보다 먼저. 일반 스킨은 바탕 직업 그림 길(heroArtPath)로 그린다
   if (adminLook(h)) return `/assets/characters/rpg/admin-skin/${view}.webp`;   // 직업 · 전직 · 히든 직업 외형보다 먼저. 무기를 들지 않은 그림이라 빈손으로 그린다(rpgArt.js drawHero)
   if (gamblerLook(h)) return `/assets/characters/rpg/gambler-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Gambler 002 외형(사용자 그림, tools/cut-gambler-char.py) — 손님은 스냅샷 h.gmv. 해금 시험 중에는 BLOOD-001 보다 먼저
   if (necroLook(h)) return `/assets/characters/rpg/necro-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Necromancer 004 외형(사용자 그림 남 · 여, tools/cut-necro-char.py · 11월 17일)
@@ -5542,7 +5551,7 @@ export function rpgPack(g) {
           t3:TITLES.reduce((bits, t, i) => (i >= TITLE_BITS * 2 && h.titles.includes(t.id) ? bits | (1 << (i - TITLE_BITS * 2)) : bits), 0),   // 63번째 칭호부터(11월 9일)
           al:lookBits(h.bag, Date.now()),
           ga:h.gath ? [h.gath.i, r1(h.gath.t)] : 0,
-          oa:accWorn(h.bag)},   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
+          oa:accWorn(h.bag),sk:skinWornIdx(h)},   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
         h.dest ? [Math.round(h.dest.x), Math.round(h.dest.y)] : 0,
         packBloodJob(h),
         packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h)] // 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
@@ -5582,7 +5591,7 @@ export function rpgApply(g, s) {
     const map = MAP_IDS[row[10]] || "plaza";
     let h = g.heroes[pi];
     if (!h) { h = g.heroes[pi] = makeHero(pi, g.looks[pi], map); h.x = row[0]; h.y = row[1]; }
-    if(row[54]){const extra=row[54];h.duelTeam=extra.team;h.duelSize=extra.size;h.duelColor=extra.color??-1;h.duelPotions=extra.potions;h.tauntBy=extra.tauntBy;h.tauntT=extra.tauntT;h.empower=extra.empower;h.wear=extra.wear||null;h.hideGear=cleanHideGear(extra.hideGear);h.duelInv=extra.inv?structuredClone(extra.inv):null;h.alook=Number(extra.al)||0;h.t3=Number(extra.t3)||0;h.oxw=Number(extra.oa)||0;h.gath=Array.isArray(extra.ga)&&HERBS[extra.ga[0]]?{i:extra.ga[0],t:Number(extra.ga[1])||0,x:h.x,y:h.y,at:Date.now()}:null;}
+    if(row[54]){const extra=row[54];h.duelTeam=extra.team;h.duelSize=extra.size;h.duelColor=extra.color??-1;h.duelPotions=extra.potions;h.tauntBy=extra.tauntBy;h.tauntT=extra.tauntT;h.empower=extra.empower;h.wear=extra.wear||null;h.hideGear=cleanHideGear(extra.hideGear);h.duelInv=extra.inv?structuredClone(extra.inv):null;h.alook=Number(extra.al)||0;h.t3=Number(extra.t3)||0;h.oxw=Number(extra.oa)||0;h.skv=Number(extra.sk)||0;h.gath=Array.isArray(extra.ga)&&HERBS[extra.ga[0]]?{i:extra.ga[0],t:Number(extra.ga[1])||0,x:h.x,y:h.y,at:Date.now()}:null;}
     h.rqRun = row[59] || null;
     applyBloodJob(h, row[56]);                     // BLOOD-001 — 혈량 · 직업 레벨 · 차징 · 내 혈흔(화면 값 h.bdv)
     applyGambler(h, row[57]);                      // Gambler 002 — 칩 · 직업 레벨 · 대기 · 보호막(화면 값 h.gmv)

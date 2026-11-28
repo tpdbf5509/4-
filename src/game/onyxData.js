@@ -1,8 +1,10 @@
 /* ── 오닉스 · 황금 진열장 상점 — 수치는 모두 여기 한 곳(11월 27일 사용자 기획) ─────────────
    오닉스는 코인과 따로 쌓는 재화다. 가방 bag.ox 에 남고, 얻는 곳은 도박장 랜덤 상자(shopData.js BOX.onyx)다.
-   황금 진열장 상점(shopData.js SHOPS 의 "onyx")에서 장신구 · 칭호 · 특수 제품을 판다. 스킨은 사용자가 따로 줄 때까지 넣지 않는다.
+   황금 진열장 상점(shopData.js SHOPS 의 "onyx")에서 장신구 · 칭호 · 특수 제품 · 캐릭터 스킨(skinData.js, 11월 29일)을 판다.
    판매 · 상자 지급은 전용 서버(g.server)만 판정한다. 화면 저장(rpg_save) · 계정 만들기로는 오닉스와 산 물건을 늘릴 수 없다(protectOx).
    목록은 저장 값의 차례라 뒤에만 더한다(장신구는 비트, 칭호 id 는 기록에 남는다). */
+
+import { protectSkin } from "./skinData.js";   // 캐릭터 스킨(11월 29일) — 저장 지킴을 함께 한다
 
 export const ONYX = {
   name: "오닉스",
@@ -82,6 +84,7 @@ export function protectOx(data, old) {
   if (ox) bag.ox = ox; else delete bag.ox;
   if (oa) bag.oa = oa; else delete bag.oa;
   if (ow) bag.ow = ow; else delete bag.ow;
+  protectSkin(bag, ob);                            // 가진 스킨도 장부에 있는 만큼만(skinData.js)
   const od = cleanOxd(ob.oxd);                     // 오늘 진행 · 받은 것은 장부에 있던 그대로
   if (od) bag.oxd = od; else delete bag.oxd;
   const p = bag.p && typeof bag.p === "object" ? { ...bag.p } : null;

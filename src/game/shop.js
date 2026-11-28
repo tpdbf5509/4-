@@ -16,7 +16,7 @@ import {
 } from "./shopData.js";
 import { MATERIALS, MAT_BY_ID, matMax, ENHANCE, enhRate, enhDown } from "./itemData.js";
 // rpg.js 와 서로 불러 쓴다 — 아래 이름들은 함수 안에서만 쓴다(불러오는 순서에 기대지 않게)
-import { STATS, statValue, statSpent, noStats, refreshHp, fx, dist, MAPS, ELEMS, ELEM_BY_ID, hasElem, hasEye, highOn } from "./rpg.js";
+import { STATS, statValue, statSpent, noStats, refreshHp, fx, dist, MAPS, ELEMS, ELEM_BY_ID, hasElem, hasEye, highOn, hiddenOf } from "./rpg.js";
 import { DEEP } from "./deepData.js";
 import { HIGH } from "./highData.js";
 import { advOf } from "./advance.js";
@@ -43,6 +43,7 @@ import { cleanRq } from "./requiemData.js";
 import { cleanBu } from "./bloodUnlock.js";
 import { cleanAl, canBuyPotion, isSpecialPotion, craftMany, whyCraft, whyAlchBuy, rollAlchReq, alchReqDone, whyAlchReq } from "./alchemy.js";
 import { ALCH, ALCH_MAT_BY_ID } from "./alchemyData.js";
+import { SKIN_BY_ID, SKIN_BIT, skinOwned, skinSeen, skinBits, cleanSkin } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
 import { ONYX, OX_ACC, OX_ACC_BIT, OX_TITLE_BY_ID, OX_GOOD_BY_ID, cleanOx, oxOf, accOwned, accWorn } from "./onyxData.js";   // 오닉스 · 황금 진열장 상점(11월 27일)
 
 export const SHOP_BY_ID = Object.fromEntries(SHOPS.map((s) => [s.id, s]));
@@ -299,6 +300,7 @@ export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(admi
   if (!bd?.on && equipped(b)?.sp === "blood_gun") b.e = 0;
   b.al = cleanAl(d.al);                           // 물약 제작 레벨 · 경험치 · 오늘의 제작 의뢰(alchemy.js) — 옛 캐릭터는 1레벨부터
   cleanWorldBossBag(d,b);
+  cleanSkin(d, b);                                // 가진 스킨 · 입은 스킨(skinData.js, 11월 29일)
   cleanOx(d, b);                                  // 오닉스 · 산 장신구 · 단 장신구(onyxData.js, 11월 27일)
   return b;
 }
@@ -593,7 +595,7 @@ export function whyPotionUse(h, id, el) {
 }
 
 /* ── 황금 진열장 상점 — 오닉스(onyxData.js). 판정은 전용 서버(g.server)만 한다 ───────────── */
-const oxPrice = (kind, id) => (kind === "acc" ? (OX_ACC.find((a) => a.id === id) || {}).price : kind === "title" ? (OX_TITLE_BY_ID[id] || {}).ox : kind === "good" ? (OX_GOOD_BY_ID[id] || {}).ox : undefined);
+const oxPrice = (kind, id) => (kind === "skin" ? (SKIN_BY_ID[id] || {}).ox : kind === "acc" ? (OX_ACC.find((a) => a.id === id) || {}).price : kind === "title" ? (OX_TITLE_BY_ID[id] || {}).ox : kind === "good" ? (OX_GOOD_BY_ID[id] || {}).ox : undefined);
 export const lackOx = (h, price, out) => { if (h && !h.admin && oxOf(h.bag) < price) out.push(`${ONYX.name} ${won(price - oxOf(h.bag))} 부족`); };
 export function whyOxBuy(h, kind, id) {
   const out = [];
@@ -601,6 +603,8 @@ export function whyOxBuy(h, kind, id) {
   const price = oxPrice(kind, id);
   if (!(price > 0)) { out.push("없는 물건입니다"); return out; }
   if (!h || !h.bag) return out;
+  if (kind === "skin" && !skinSeen(h, SKIN_BY_ID[id], hiddenOf(h))) { out.push("살 수 없는 스킨입니다"); return out; }
+  if (kind === "skin" && skinOwned(h, id)) { out.push("이미 가진 스킨입니다"); return out; }
   if (kind === "acc" && accOwned(h.bag) & OX_ACC_BIT[id]) out.push("이미 가지고 있습니다");
   else if (kind === "title" && (h.titles || []).includes(id)) out.push("이미 가진 칭호입니다");
   else if (kind === "good" && (h.bag.p[id] || 0) >= POTION.stackMax) out.push(`한 종류는 ${POTION.stackMax}개까지 가질 수 있습니다`);
@@ -613,6 +617,17 @@ export function whyOxWear(h, id) {
   base(h, null, out);
   if (!OX_ACC_BIT[id]) out.push("없는 장신구입니다");
   else if (h && h.bag && !(accOwned(h.bag) & OX_ACC_BIT[id])) out.push("가지고 있지 않습니다");
+  return out;
+}
+// 스킨 입기 · 벗기 — 어디서나(옷장). id 가 비면 벗는다. 히든 직업 전용은 그 직업이 켜졌을 때만(관리자는 늘)
+export function whySkinWear(h, id) {
+  const out = [];
+  base(h, null, out);
+  if (!id) return out;
+  const s = SKIN_BY_ID[id];
+  if (!s) out.push("없는 스킨입니다");
+  else if (!skinOwned(h, id)) out.push("가지고 있지 않습니다");
+  else if (!skinSeen(h, s, hiddenOf(h))) out.push("지금 직업으로는 입을 수 없습니다");
   return out;
 }
 // 방어구 — 끼기 · 빼기는 어디서나(쓰러졌으면 안 된다), 되팔기는 무기상점에서
@@ -1098,7 +1113,12 @@ export function rpgShop(g, pi, req) {
     const price = oxPrice(kind, id);
     if (!h.admin) { h.bag.ox = oxOf(h.bag) - price; if (!h.bag.ox) delete h.bag.ox; }
     let msg;
-    if (kind === "acc") {
+    if (kind === "skin") {
+      const k = SKIN_BY_ID[id];
+      h.bag.sk = skinBits(h.bag) + SKIN_BIT[id];
+      h.bag.sw = k.i + 1;                            // 산 스킨은 바로 입는다
+      msg = `스킨 「${k.name}」을 샀습니다. 바로 입었습니다`;
+    } else if (kind === "acc") {
       const a = OX_ACC.find((q) => q.id === id);
       h.bag.oa = accOwned(h.bag) | OX_ACC_BIT[id];
       h.bag.ow = accWorn(h.bag) | OX_ACC_BIT[id];      // 산 장신구는 바로 단다
@@ -1117,6 +1137,16 @@ export function rpgShop(g, pi, req) {
     bump(h);
     fx(g, h.map, { kind: "call", x: h.x, y: h.y - 110, text: kind === "title" ? `칭호 「${TITLE_BY_ID[id].name}」` : msg.split(".")[0], color: "#e9d39a", t: 1.2, life: 1.2, snd: "clear", who: pi });
     return note(g, pi, { ok: true, msg: `${msg} (${won(price)} ${ONYX.name})` });
+  }
+  if (op === "skwear") {                           // 옷장 — 입기 · 벗기(id 가 비면 벗기)
+    const id = String(req.id || "");
+    if ((why = whySkinWear(h, id)).length) return no(g, pi, why);
+    if (!id) { delete h.bag.sw; bump(h); return note(g, pi, { ok: true, msg: "스킨을 벗었습니다" }); }
+    const k = SKIN_BY_ID[id];
+    if (h.admin && !(Math.floor(skinBits(h.bag) / SKIN_BIT[id]) % 2)) h.bag.sk = skinBits(h.bag) + SKIN_BIT[id];   // 관리자는 모두 가진다 — 입을 때 저장 칸에도 적어 둔다(저장 지킴이 장부에 있는 것만 남긴다)
+    h.bag.sw = k.i + 1;
+    bump(h);
+    return note(g, pi, { ok: true, msg: `스킨 「${k.name}」을 입었습니다` });
   }
   if (op === "oxwear") {
     const id = String(req.id || "");

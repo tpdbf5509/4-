@@ -71,7 +71,10 @@ export function dropEngineer(h) {
 
 /* ── 싸우는 동안의 상태 h.en ───────────────────────── */
 const NO_CD = { turret: 0, drone: 0, magnet: 0, rail: 0, mech: 0, oc: 0, orbit: 0, mark: 0, blast: 0 };
-const NO_TW = [9, 9, 0, 0];   // 쌍포 자세 — [파란 포 쏜 뒤 초, 노란 포 쏜 뒤 초, 파란 포 각, 노란 포 각]
+/* 쌍포 자세(화면만 쓴다) — [0 좌표 각인 뒤 초, 1 역행 포격 뒤 초, 2 각인 각, 3 포격 각, 4 평타 뒤 초, 5 마지막 평타 포(0 A · 1 B), 6 평타 각, 7 각인 포].
+   초는 TW_AGE_MAX 에서 멈춘다 — 화면은 셋 다 10초가 지나면 두 포를 세운다(11월 30일 사용자) */
+const TW_AGE_MAX = 12;
+const NO_TW = [TW_AGE_MAX, TW_AGE_MAX, 0, 0, TW_AGE_MAX, 0, 0, 0];
 function st(h) {
   return h.en || (h.en = { power: EN.powerStart, heat: 0, oc: 0, ocT: 0, ocXp: 0, lock: 0, cd: { ...NO_CD }, units: [], pulses: [], mag: [], rail: [], orb: [], xm: [0, 0], q: 0, uid: 0,
     marks: [], mk: [], bl: [], tw: [...NO_TW] });   // 패러독스 쌍포 — 남은 표식 · 날아가는 각인탄 · 예고 중인 기폭 · 포 자세
@@ -194,7 +197,10 @@ export function engineerBasic(E, g, h, force) {
     cast: E.cast(h, "basic"), base: E.base(h), basic: 1, map: h.map };
   s.pulses.push(p);
   const life = PU.wind + p.max / p.v + 0.1;
-  E.fx(g, h.map, { kind: "sk_en_pulse", x: h.x, y: h.y, x0: h.x, y0: h.y - EN.lift, ax: p.ax, ay: p.ay, len: p.max, v: p.v, d: PU.wind, fid: p.fid, pi: h.pi, t: life, life, snd: "enPulse" });
+  // 쌍포 구성이면 두 포가 번갈아 입을 벌려 쏜다(11월 30일 사용자) — 화면은 tw 로 그 포의 총구에서 탄을 낸다
+  const tw = jobOf(h).fm ? twinNext(s) : undefined;
+  if (tw !== undefined) { s.tw[4] = 0; s.tw[6] = r2(Math.atan2(p.ay, p.ax)); }
+  E.fx(g, h.map, { kind: "sk_en_pulse", x: h.x, y: h.y, x0: h.x, y0: h.y - EN.lift, ax: p.ax, ay: p.ay, len: p.max, v: p.v, d: PU.wind, fid: p.fid, pi: h.pi, t: life, life, snd: "enPulse", tw });
   return true;
 }
 function stepPulse(E, g, h, c, dt) {
@@ -473,6 +479,8 @@ function tickOrbit(E, g, h, q, dt) {
    s.marks = [{ n 번호 1~3, x, y 기록 좌표, tk 기록한 적, t 남은 초, map }] — 적이 움직여도 좌표는 제자리.
    s.mk 날아갈 각인탄 · s.bl 예고 중인 기폭 · s.tw 포 자세(화면만 쓴다, 스냅샷 줄 58 의 11번 칸) */
 const TWIN_SKY = "#70CFFF", TWIN_GOLD = "#FFD84F";
+// 다음에 쏠 포(A 0 · B 1) — 평타와 좌표 각인이 함께 번갈아 쓴다
+const twinNext = (s) => (s.tw[5] = s.tw[5] ? 0 : 1);
 function formUse(E, g, h) {
   const J = jobOf(h), s = st(h);
   if (h.down > 0) return;
@@ -490,11 +498,12 @@ function markUse(E, g, h) {
   const s = st(h), [ax, ay] = aimDir(E, g, h, MK.range), len = wallCut(E, h, ax, ay, MK.range);
   spend(s, "mark"); s.cd.mark = MK.cd;                  // 대기는 접수되는 순간부터
   s.mk.push({ t: 0, x: h.x, y: h.y, ax, ay, len, cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 });
-  s.tw[0] = 0; s.tw[2] = r2(Math.atan2(ay, ax));
+  const c = twinNext(s);
+  s.tw[0] = 0; s.tw[2] = r2(Math.atan2(ay, ax)); s.tw[7] = c;
   h.swing = 0.2;
   const life = MK.wind + 0.32;
   E.fx(g, h.map, { kind: "sk_en_mark", x: Math.round(h.x), y: Math.round(h.y), x0: Math.round(h.x), y0: Math.round(h.y) - EN.lift, ax: r2(ax), ay: r2(ay), len: Math.round(len),
-    w: MK.w, d: MK.wind, pi: h.pi, t: life, life, snd: "enMark" });
+    w: MK.w, d: MK.wind, c, fid: `em${h.pi}.${++s.q}`, pi: h.pi, t: life, life, snd: "enMark" });
   call(E, g, h, MK.name, TWIN_SKY);
 }
 function tickMarkShot(E, g, h, q, dt) {
@@ -547,7 +556,7 @@ function blastUse(E, g, h) {
   s.tw[1] = 0; s.tw[3] = r2(Math.atan2(ay, ax));
   h.swing = 0.3;
   const life = BL.wind + BL.tail;
-  E.fx(g, h.map, { kind: "sk_en_blast", x: Math.round(h.x), y: Math.round(h.y), x0: Math.round(h.x), y0: Math.round(h.y) - EN.lift, ax: r2(ax), ay: r2(ay),
+  E.fx(g, h.map, { kind: "sk_en_blast", fid: `eb${h.pi}.${++s.q}`, x: Math.round(h.x), y: Math.round(h.y), x0: Math.round(h.x), y0: Math.round(h.y) - EN.lift, ax: r2(ax), ay: r2(ay),
     p: plans.map((q) => [q.k, Math.round(q.x), Math.round(q.y), r2(q.ax || 0), r2(q.ay || 0), q.len || 0, q.w || 0, q.n || 0]), r: BL.ringR, d: BL.wind,
     oc: s.oc > 0 ? 1 : 0, pi: h.pi, t: life, life, snd: "enBlast" });
   call(E, g, h, BL.name, TWIN_GOLD);
@@ -596,7 +605,7 @@ export function tickEngineer(E, g, h, dt) {
   s.mk = s.mk.filter((q) => here(q) && tickMarkShot(E, g, h, q, dt));
   s.bl = s.bl.filter((q) => here(q) && tickBlast(E, g, h, q, dt));
   tickMarks(E, g, h, s, dt);
-  s.tw[0] = Math.min(9, s.tw[0] + dt); s.tw[1] = Math.min(9, s.tw[1] + dt);
+  for (const i of [0, 1, 4]) s.tw[i] = Math.min(TW_AGE_MAX, s.tw[i] + dt);
   tickUnits(E, g, h, s, dt);
 }
 // 쓰러졌다 — 설치물 · 소환물을 걷고 오버클럭을 끈다(기획안 "시전자 사망 · 맵 이동 시 정리"). 전력은 남긴다(정한 값)
@@ -633,7 +642,7 @@ export function applyEngineer(h, a) {
   J.fm = a[9] ? 1 : 0;
   h.env = viewOf(J, +a[0] || 0, +a[1] || 0, Object.fromEntries(CD_KEYS.map((k, i) => [k, +cd[i] || 0])), +a[6] || 0, +a[7] || 0,
     (Array.isArray(a[8]) ? a[8] : []).filter(Array.isArray).map(unitView), (Array.isArray(a[10]) ? a[10] : []).filter(Array.isArray).map(markView),
-    Array.isArray(a[11]) ? a[11].map((v) => +v || 0) : NO_TW);
+    Array.isArray(a[11]) ? NO_TW.map((d, i) => (a[11][i] === undefined ? d : +a[11][i] || 0)) : NO_TW);
 }
 const markView = (a) => ({ n: +a[0] || 1, x: +a[1] || 0, y: +a[2] || 0, left: +a[3] || 0, tx: +a[4] || 0, ty: +a[5] || 0 });
 const viewOf = (J, power, heat, cd, oc, lock, units, marks = [], tw = NO_TW) => ({ power, max: EN.power, heat, heatMax: EN.heatMax, hot: heat >= OC.hot, lv: J.lv, xp: J.xp, tr: J.tr, cd,

@@ -42,15 +42,8 @@ def glow(im, amt, flash=0):
 
 ANCHOR = (PAD, round((SEAM - BOX[1]) * K) + PAD)   # 뒤 끝 · 이음매
 
-def open_frames():
-    """눕힌 포(열림) 8칸 — 0~1 평소 번개 깜빡임 · 2 · 3~5 전류가 세짐 · 6 발사 · 7 잔류"""
-    o = load("open")
-    return [glow(o, a, fl) for a, fl in ((.25, 0), (.5, 0), (.4, 0), (.6, 0), (.8, 0), (1, 0), (1, 1), (.6, 0))]
-
-def closed_frames():
-    """세운 포(닫힘) 4칸 — 0 평소 · 1~2 충전 · 3 발사. 총구가 위로 가게 반시계 90° 돌린다"""
-    c = load("closed")
-    return [glow(c, a, fl).rotate(90, expand=True) for a, fl in ((.2, 0), (.6, 0), (1, 0), (1, 1))]
-
-def closed_anchor(w):   # 돌리기 전 (x, y) → 돌린 뒤 (y, w - x)
-    return (ANCHOR[1], w - ANCHOR[0])
+def cannon_frames():
+    """한 포(A · B 같은 그림) 6칸 — 0~1 닫힘(평소 · 싸우는 중 빛) · 2~4 입을 벌림(빛이 세짐) · 5 발사 섬광.
+    11월 30일 사용자: 두 포 모두 같은 무기, 평소엔 입을 다물고 쏠 때만 벌린다"""
+    c, o = load("closed"), load("open")
+    return [glow(c, .2), glow(c, .6), glow(o, .4), glow(o, .7), glow(o, 1), glow(o, 1, 1)]

@@ -144,8 +144,7 @@ def main():
     man = {}; sheets = {}
     # 포 몸 둘 · 얼굴 홀로그램 — 참고 그림 느낌의 매끈한 그림(twin_hi.py, 11월 29일 다시 그림). s = 화면 1단위당 픽셀
     import twin_cut as C
-    of, cf = C.open_frames(), C.closed_frames()
-    for name, frames, (cx, cy) in (("en_tw_blue", of, C.ANCHOR), ("en_tw_gold", cf, C.closed_anchor(of[0].width))):
+    for name, frames, (cx, cy) in (("en_tw_blue", C.cannon_frames(), C.ANCHOR),):
         im = H.sheet(frames); im.save(os.path.join(OUT, name + ".webp"), lossless=False, quality=92, method=6)
         w, h = frames[0].size
         man[name] = {"w": w, "h": h, "cols": len(frames), "n": len(frames), "cx": cx, "cy": cy, "s": C.S}

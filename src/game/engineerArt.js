@@ -358,6 +358,7 @@ const TW = { len: 120,
   // 앞이나 위를 볼 때 — 두 포가 어깨 양옆(A 오른쪽 · B 왼쪽)에 선다. 앞을 보면 몸 뒤, 위를 보면 등 쪽이라 몸 앞에 그린다
   restFB: [[44, -30], [-44, -30]], aimFB: [[50, -96], [-50, -96]], frontFB: [[34, -70], [-34, -70]],
   kick: 14, kickBig: 20, kickT: 0.2, kickRise: 0.16,   // 쏠 때 반동 — 뒤로 밀리는 거리 · 시간 · 총구가 들리는 각
+  join: 46,                           // 역행 포격 — 두 총구 레이저가 모이는 점(총구 가운데에서 앞으로)
   lean: 0.1,                          // 기본 자세에서 앞으로 살짝 기운다(라디안)
   idle: 10,                           // 이 초 동안 평타 · 스킬이 없으면 기본 자세
   frontFor: 0.9,                      // 역행 포격 뒤 이만큼 앞에 머문다
@@ -511,7 +512,20 @@ function twinBlast(ctx, f, t, sq) {
     if (t > f.d - 0.06) { const [a, b] = mouths(); volt(ctx, a[0], a[1], b[0], b[1], 1, 0); }   // 두 총구 사이 전기 한 번
     return;
   }
-  const u = (t - f.d) / (f.life - f.d);
+  const u = (t - f.d) / (f.life - f.d), M = mouths(), k = 1 - Math.max(0, u - .55) / .45;
+  // 두 총구의 레이저가 앞에서 한 점(J)으로 모여 하나의 빛줄기가 된다 — 판정 길은 그대로, 보이는 시작만 총구
+  const J = [(M[0][0] + M[1][0]) / 2 + Math.cos(aim) * TW.join, (M[0][1] + M[1][1]) / 2 + Math.sin(aim) * TW.join];
+  const beam = (x0, y0, x1, y1, kh, a, off) => {
+    const len = Math.hypot(x1 - x0, y1 - y0), ang = Math.atan2(y1 - y0, x1 - x0);
+    strip(ctx, "en_tw_tracer", once("en_tw_tracer", u), x0, y0, ang, len, kh, a);
+    volt(ctx, x0, y0, x1, y1, a, 1, off);
+  };
+  M.forEach(([mx, my], c) => {
+    beam(mx, my, J[0], J[1], 3, k, c * 5);                                     // 총구 → 모이는 점
+    if (u < .4) cell(ctx, "en_tw_flash", once("en_tw_flash", u / .4), mx, my, 3, 1, 1);
+  });
+  softRound(ctx, J[0], J[1], 46, k * .8, 1);                                     // 합쳐지는 자리의 빛
+  if (u < .5) cell(ctx, "en_tw_flash", once("en_tw_flash", u / .5), J[0], J[1], 3, 1, 1);
   P.forEach((q, i) => {
     const seed = seedOf(f) + i * 17;
     if (u < .25) cell(ctx, "en_tw_flash", once("en_tw_flash", u / .25), q[1], q[2] - 24, 2, 1, 0);   // 청백 섬광 한 번
@@ -520,20 +534,17 @@ function twinBlast(ctx, f, t, sq) {
       cellK(ctx, "en_tw_ring", once("en_tw_ring", u), q[1], q[2], f.r / SH.en_tw_ring.r, 1);
       bits(ctx, seed, q[1], q[2], sq, u, { spkg: 10, deb: 4 }, { r: f.r * .8, out: .5, up: 30, spread: .2 });
     } else {
-      const [x0, y0, x1, y1] = path(q), k = 1 - Math.max(0, u - .55) / .45;
+      let [x0, y0, x1, y1] = path(q);
+      if (q[0] === 2) [x0, y0] = J; else beam(J[0], J[1], x0, y0, 5, k, i + 7);   // 표식 없는 직선은 J 에서, 표식 직선은 J → 표식으로 잇는다
+      beam(x0, y0, x1, y1, 5, k, i);
       for (let j = 0, m = nq(Math.max(2, Math.round(q[5] / 90))); j <= m; j++) glow(ctx, x0 + (x1 - x0) * j / m, y0 + (y1 - y0) * j / m, 22, u, 2);
-      volt(ctx, x0, y0, x1, y1, k, 1, i);
       if (q[6] > 50 && DETAIL > .5) volt(ctx, x0, y0 - 6, x1, y1 + 6, k * .6, 1, i + 3);
       cell(ctx, "en_tw_flash", once("en_tw_flash", u), x1, y1, K, 1, 1);
     }
     if (q[0] !== 2) cell(ctx, "en_tw_shard", once("en_tw_shard", u * 1.3), q[1], q[2], K, 1);   // 파란 표식 파편
   });
-  // 두 총구에서 함께 쏜다 — 섬광 + 경로 시작(표식 · 직선)까지 전류
-  const M = mouths();
-  M.forEach(([mx, my], c) => {
-    if (u < .4) cell(ctx, "en_tw_flash", once("en_tw_flash", u / .4), mx, my, 3, 1, 1);
-    if (u < .45) P.forEach((q, i) => { if (q[0] === 2 || i % 2 === c || P.length === 1) { const [x0, y0] = path(q); volt(ctx, mx, my, x0, y0, 1 - u / .45, 1, c * 5 + i); } });
-  });
+  // 표식 자리 고리(k 0)도 J 에서 한 줄기로 잇는다
+  P.forEach((q, i) => { if (q[0] === 0 && u < .45) beam(J[0], J[1], q[1], q[2] - 18, 4, 1 - u / .45, i + 11); });
 }
 
 const KINDS = { sk_en_pulse: pulse, sk_en_hit: hit, sk_en_zap: zap, sk_en_place: place, sk_en_hexsum: hexSum, sk_en_pad: pad, sk_en_fold: fold, sk_en_punch: punch,

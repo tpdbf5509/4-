@@ -415,21 +415,21 @@ const lerpAng = (a, b, u) => { let d = b - a; while (d > Math.PI) d -= TAU; whil
 function twinState(o, c, sq) {
   const { side, v, key } = o, fb = o.view !== "side", w = v.tw || [], mk = twAge(key, 0, w[0] ?? 12), bl = twAge(key, 1, w[1] ?? 12), bs = twAge(key, 4, w[4] ?? 12);
   const acts = [[mk, w[2] || 0, 0], [bl, w[3] || 0, 0], [bs, w[6] || 0, w[8] || 0]], recent = [...acts].sort((p, q) => p[0] - q[0])[0];
-  const combat = recent[0] < TW.idle, blast = bl < TW.frontFor;
+  const combat = recent[0] < TW.idle, blast = bl < TW.frontFor, hold = v.oc > 0;   // hold — 오버클럭 동안 두 포 모두 입을 벌린 채(11월 30일 사용자)
   let open = -1, fire = 0, act = recent;
   if (blast) { open = bl; fire = BL.wind; act = acts[1]; }
-  else if ((w[5] | 0) === c && bs < 0.26) { open = bs; act = acts[2]; }
+  else if (((w[5] | 0) === c || hold) && bs < 0.26) { open = bs; act = acts[2]; }   // 오버클럭 중엔 두 포가 함께 쏜다
   else if ((w[7] | 0) === c && mk < MK.wind + 0.22) { open = mk; fire = MK.wind; act = acts[0]; }
   if (open > fire + 0.3) open = -1;
   if (!combat && open < 0) {                          // 기본 — 입을 다물고 총구가 위. 앞 · 위를 보면 어깨 양옆, 옆을 보면 등 뒤
     const pose = fb ? TW.restFB : TW.rest, sd = fb ? (c ? -1 : 1) : side;
-    return { dx: pose[c][0] * (fb ? 1 : side), dy: pose[c][1], ang: -Math.PI / 2 + sd * TW.lean, open, fire, big: false, front: false, combat };
+    return { dx: pose[c][0] * (fb ? 1 : side), dy: pose[c][1], ang: -Math.PI / 2 + sd * TW.lean, open, fire, big: false, front: false, combat, hold };
   }
   const cs = Math.cos(recent[1]), aside = Math.abs(cs) > 0.15 ? (cs < 0 ? -1 : 1) : side;   // 겨눈 쪽 — 위아래로 곧게 겨누면 보는 쪽
   const pose = blast ? TW.front : TW.aim, dx = pose[c][0] * aside, dy = pose[c][1];
   // 포 자리에서 그 적(평타는 노린 거리, 아니면 aimD 앞) 몸 높이를 곧게 겨눈다
   const D = Math.max(TW.aimMin, act[2] || TW.aimD), tx = Math.cos(act[1]) * D, ty = -TW.lift + Math.sin(act[1]) * D * sq;
-  return { dx, dy, ang: Math.atan2(ty - dy, tx - dx), open, fire, big: open >= 0 && fire === BL.wind, front: blast, combat };
+  return { dx, dy, ang: Math.atan2(ty - dy, tx - dx), open, fire, big: open >= 0 && fire === BL.wind, front: blast, combat, hold };
 }
 // 자세는 바로 바꾸지 않고 따라간다(사람 자리 기준 상대값이라 걸을 때 밀리지 않는다). 총구 자리는 탄 연출이 가져다 쓴다
 const twPose = new Map();
@@ -453,7 +453,8 @@ function drawTwinCannon(ctx, o, c, sq) {
   const a = p.a + up * TW.kickRise * k, r = (S.big ? TW.kickBig : TW.kick) * k;
   const x = o.x + p.dx - Math.cos(p.a) * r, y = o.y + p.dy - Math.sin(p.a) * r + Math.round(Math.sin(NOW * 2.2 + c * 1.7) * 2);
   let i = S.combat ? 1 : 0;
-  if (S.open >= 0) i = S.open < 0.04 ? 2 : Math.abs(S.open - S.fire) < 0.07 ? 5 : S.open < S.fire ? 3 : 4;
+  if (S.open >= 0) i = S.open < 0.04 && !S.hold ? 2 : Math.abs(S.open - S.fire) < 0.07 ? 5 : S.open < S.fire ? 3 : 4;
+  else if (S.hold) i = 4;                                                       // 오버클럭 — 입을 벌린 채
   if (DETAIL > .4) softRound(ctx, x, y, 60, S.open >= 0 ? .45 : .16, 0, .7);   // 네온이 주변에 번진다
   cellHi(ctx, "en_tw_blue", i, x - Math.cos(a) * TW.len * .5, y - Math.sin(a) * TW.len * .5, a);   // 시트 기준점은 포 뒤 끝
 }

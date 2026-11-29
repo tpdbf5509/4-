@@ -195,14 +195,20 @@ export function engineerBasic(E, g, h, force) {
   faceAim(h, ax, ay);                              // 치는 쪽을 본다(예전엔 늘 앞)
   const p = { fid: `ep${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, PU.range), v: PU.v, wait: PU.wind,
     cast: E.cast(h, "basic"), base: E.base(h), basic: 1, map: h.map };
-  s.pulses.push(p);
   const life = PU.wind + p.max / p.v + 0.1;
   // 쌍포 구성이면 두 포가 번갈아 입을 벌려 쏜다(11월 30일 사용자) — 화면은 tw 로 그 포의 총구에서 탄을 낸다
   const tw = jobOf(h).fm ? twinNext(s) : undefined;
   // 노린 적까지 거리 — 화면이 총구에서 그 적 몸으로 곧게 그린다(판정은 그대로 발밑 선)
   const hd = o ? Math.round(Math.min(p.max, Math.hypot(o.x - h.x, (o.y - h.y) / E.squash))) : 0;
   if (tw !== undefined) { s.tw[4] = 0; s.tw[6] = r2(Math.atan2(p.ay, p.ax)); s.tw[8] = hd; }
-  E.fx(g, h.map, { kind: "sk_en_pulse", x: h.x, y: h.y, x0: h.x, y0: h.y - EN.lift, ax: p.ax, ay: p.ay, len: p.max, v: p.v, d: PU.wind, fid: p.fid, pi: h.pi, t: life, life, snd: "enPulse", tw, hd });
+  // 오버클럭 중 쌍포 — 두 포가 함께 쏜다. 두 발은 같은 시전 객체(결투 상한을 나눠 쓴다), 전력은 첫 발만 준다
+  const both = tw !== undefined && s.oc > 0;
+  (both ? [0, 1] : [tw]).forEach((c, i) => {
+    const q = i ? { ...p, fid: `ep${h.pi}.${++s.q}`, nog: 1 } : p;
+    if (both) q.mul = TW.ocMul;
+    s.pulses.push(q);
+    E.fx(g, h.map, { kind: "sk_en_pulse", x: h.x, y: h.y, x0: h.x, y0: h.y - EN.lift, ax: q.ax, ay: q.ay, len: q.max, v: q.v, d: PU.wind, fid: q.fid, pi: h.pi, t: life, life, snd: i ? undefined : "enPulse", tw: c, hd });
+  });
   return true;
 }
 function stepPulse(E, g, h, c, dt) {
@@ -215,8 +221,8 @@ function stepPulse(E, g, h, c, dt) {
   }).filter((q) => q.along >= from - 20 && q.along <= to + 4 && q.side <= PU.dia / 2 + (q.o.rad || 16) * 0.5).sort((a, b) => a.along - b.along)[0];
   if (!hit) return c.d < c.max;
   const o = hit.o, s = st(h);
-  strike(E, g, h, c, o, PU.mul);
-  s.power = Math.min(EN.power, s.power + PU.gain);     // 유효 적중 — 공격 한 번에 한 번(기계 공격은 전력을 주지 않는다)
+  strike(E, g, h, c, o, PU.mul * (c.mul ?? 1));
+  if (!c.nog) s.power = Math.min(EN.power, s.power + PU.gain);     // 유효 적중 — 공격 한 번에 한 번(기계 공격은 전력을 주지 않는다)
   E.fx(g, c.map, { kind: "cut", ref: c.fid });
   E.fx(g, c.map, { kind: "sk_en_hit", x: o.x, y: o.y, pi: h.pi, t: 0.3, life: 0.3, snd: "enHit" });
   return false;

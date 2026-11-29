@@ -136,3 +136,16 @@ test('도트 시트 — twin.py 가 낸 규격과 같다', () => {
   assert.equal(Object.keys(EN_TWIN_ICON).length, ENGINEER_TWIN.en_tw_icons.n);
   assert.deepEqual(Object.keys(EN_TWIN.swap), ['magnet', 'rail']);
 });
+
+test('오버클럭 중 쌍포 — 평타 한 번에 두 포가 함께 쏘고 전력은 한 번만 찬다', () => {
+  const { g, h } = setup();
+  const m = mob(g, h.x + 200, h.y);
+  h.en.oc = 5; h.en.power = 10;
+  rpgInput(g, { cls: 0, kind: 'fire', dir: true }); step(g, .01); rpgInput(g, { cls: 0, kind: 'fire', dir: false });
+  const fx = g.out.filter(o => o.kind === 'sk_en_pulse');
+  assert.deepEqual(fx.map(f => f.tw).sort(), [0, 1], '두 포의 총구에서');
+  run(g, .4);
+  near(lost(m), 2 * U * PU.mul * EN_TWIN.ocMul, .03, '두 발 모두 맞는다');
+  assert.ok(h.en.power < 10 + PU.gain * 1.5, `전력은 첫 발만(자연 충전 조금 더함) ${h.en.power}`);
+  const v = engineerView(h); assert.ok(v.oc > 0, '화면 값에 오버클럭이 실린다');
+});

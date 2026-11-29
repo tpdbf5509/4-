@@ -174,9 +174,12 @@ function pulse(ctx, f, t, sq) {
   // 쌍포 구성이면 번갈아 입을 벌린 포의 총구에서 나간다(f.tw 0 A · 1 B)
   const [x0, y0] = f.tw === 0 || f.tw === 1 ? twinMouth(f, f.tw, sq, Math.atan2(ay * sq, ax)) : [f.x0, f.y0];
   if (t < f.d) return void glow(ctx, x0 + ax * 14, y0 + ay * 14 * sq, 18, t / f.d * .3, row);
-  const d = Math.min(f.len, f.v * (t - f.d)), x = x0 + ax * d, y = y0 + ay * d * sq;
+  // 총구는 판정 길(f.x0, f.y0 에서 ax, ay)보다 높이 떠 있다 — 탄이 날아가며 판정 길로 모여 맞는 적 몸에 닿게 그린다
+  const d = Math.min(f.len, f.v * (t - f.d)), c = Math.min(f.len, TW.meet), k = 1 - clamp(d / (c || 1));
+  const x = f.x0 + ax * d + (x0 - f.x0) * k, y = f.y0 + ay * d * sq + (y0 - f.y0) * k;
+  const ang = d < c ? Math.atan2(f.y0 + ay * c * sq - y0, f.x0 + ax * c - x0) : Math.atan2(ay * sq, ax);
   softRound(ctx, x, y, 30, .55, row);
-  pfRot(ctx, "en_pf_shot", pfLoop("en_pf_shot", x0 * .01), x, y, Math.atan2(ay * sq, ax), 1, 1, row);
+  pfRot(ctx, "en_pf_shot", pfLoop("en_pf_shot", x0 * .01), x, y, ang, 1, 1, row);
 }
 function hit(ctx, f, t, sq) {
   const u = t / f.life;
@@ -358,6 +361,7 @@ const TW = { len: 120,
   // 앞이나 위를 볼 때 — 두 포가 어깨 양옆(A 오른쪽 · B 왼쪽)에 선다. 앞을 보면 몸 뒤, 위를 보면 등 쪽이라 몸 앞에 그린다
   restFB: [[44, -30], [-44, -30]], aimFB: [[50, -96], [-50, -96]], frontFB: [[34, -70], [-34, -70]],
   kick: 14, kickBig: 20, kickT: 0.2, kickRise: 0.16,   // 쏠 때 반동 — 뒤로 밀리는 거리 · 시간 · 총구가 들리는 각
+  meet: 150,                          // 평타 · 좌표 각인 — 총구에서 나간 탄이 이 거리 안에 판정 길로 모인다
   join: 46,                           // 역행 포격 — 두 총구 레이저가 모이는 점(총구 가운데에서 앞으로)
   lean: 0.1,                          // 기본 자세에서 앞으로 살짝 기운다(라디안)
   idle: 10,                           // 이 초 동안 평타 · 스킬이 없으면 기본 자세
@@ -471,8 +475,10 @@ function twinMark(ctx, f, t, sq) {
   const ang = Math.atan2((f.ay || 0) * sq, f.ax || 1), [x0, y0] = twinMouth(f, f.c | 0, sq, ang);   // 입을 벌린 포의 총구
   if (t < f.d) return void bits(ctx, seedOf(f), x0, y0, 1, t / f.d, { arc: 4 }, { r: 14, out: -0.4, spread: .5, k: 1 });
   const u = (t - f.d) / (f.life - f.d), x1 = f.x0 + f.ax * f.len, y1 = f.y0 + f.ay * f.len * sq;
-  const len = Math.hypot(x1 - x0, y1 - y0), a2 = Math.atan2(y1 - y0, x1 - x0);
-  strip(ctx, "en_tw_tracer", once("en_tw_tracer", u), x0, y0, a2, len, Math.max(1, Math.round(f.w / 14)), 1 - u * .3);
+  // 관통탄은 총구에서 판정 길로 꺾여 들어가 그 길을 따라 나간다(맞는 적 몸을 지난다)
+  const c = Math.min(f.len, TW.meet), xm = f.x0 + f.ax * c, ym = f.y0 + f.ay * c * sq, kh = Math.max(1, Math.round(f.w / 14));
+  for (const [ax0, ay0, ax1, ay1] of [[x0, y0, xm, ym], [xm, ym, x1, y1]])
+    strip(ctx, "en_tw_tracer", once("en_tw_tracer", u), ax0, ay0, Math.atan2(ay1 - ay0, ax1 - ax0), Math.hypot(ax1 - ax0, ay1 - ay0), kh, 1 - u * .3);
   softRound(ctx, x0, y0, 30, (1 - u) * .7, 1);
   cell(ctx, "en_tw_flash", once("en_tw_flash", u * 1.6), x0, y0, 1, 1, 0);
 }

@@ -11,12 +11,13 @@ import { protectOx } from '../src/game/onyxData.js';
 import { SKINS, SKIN_BY_ID, skinSeen, skinOwned, skinArtPath } from '../src/game/skinData.js';
 
 const shop = SHOPS.find((s) => s.id === 'onyx');
-function world({ ox = 1000, hj = null, admin = false, bag = {} } = {}) {
+function world({ ox = 1000, hj = null, admin = false, bag = {}, gender = 'm' } = {}) {
   const g = makeWorld(); g.mySeat = 0; g.out = []; g.server = true;
-  rpgSyncSeats(g, [{ id: 'p0', name: '스킨', hero: { name: '스킨', job: 'warrior', gender: 'm' } }]);
+  rpgSyncSeats(g, [{ id: 'p0', name: '스킨', hero: { name: '스킨', job: 'warrior', gender } }]);
   rpgJoin(g, 0, { name: '스킨', rs: RESET.id, gift: GIFT.id, lv: 50, ts: 0, coins: 1000, stats: {}, bag: { oc: 1, w: [], n: 1, ox, ...(hj ? { hj } : {}), ...bag } }, 'p0');
   const h = g.heroes[0];
   if (admin) h.admin = true;
+  h.gender = gender;
   Object.assign(h, { map: 'plaza', x: shop.x, y: shop.y + 30 });
   return { g, h };
 }
@@ -39,7 +40,7 @@ test('보이는 스킨 — 일반은 누구나, 히든 직업 전용은 그 직�
 });
 
 test('사기 · 입기 · 벗기 — 오닉스를 깎고 바로 입는다. 다른 히든 직업 스킨은 살 수 없다', () => {
-  const { g, h } = world({ ox: 500, hj: gamblerHj });
+  const { g, h } = world({ ox: 500, hj: gamblerHj, gender: 'f' });
   assert.deepEqual(whyOxBuy(h, 'skin', 'bl_bunny'), ['살 수 없는 스킨입니다']);
   rpgShop(g, 0, { op: 'oxbuy', kind: 'skin', id: 'gm_bunny' });
   assert.equal(h.bag.ox, 20);
@@ -67,7 +68,7 @@ test('일반 스킨 — 바탕 직업 그림 길을 바꾸고 전직 그림 대�
 });
 
 test('관리자 — 사지 않아도 입고, 입을 때 저장 칸에 적는다', () => {
-  const { g, h } = world({ ox: 0, admin: true });
+  const { g, h } = world({ ox: 0, admin: true, gender: 'f' });
   rpgShop(g, 0, { op: 'skwear', id: 'ad_bunny' });
   assert.equal(skinOf(h).id, 'ad_bunny');
   assert.ok(h.bag.sk > 0);
@@ -94,4 +95,19 @@ test('그림 파일 — 모든 스킨 · 보기가 있다', () => {
       if (!s.base) for (let k = 0; k < 4; k++) assert.ok(fs.existsSync(p.replace(`/${v}.webp`, `/walk-${v === 'turn' ? 'front' : v}-${k}.webp`)), p);
     }
   }
+});
+
+test('바니걸은 여성 캐릭터만 — 남성은 보이지만 사지도 입지도 못하고, 성별이 바뀌면 그리지 않는다', () => {
+  const { g, h } = world({ ox: 1000, hj: gamblerHj });
+  assert.deepEqual(whyOxBuy(h, 'skin', 'gm_bunny'), ['여성 캐릭터만 입을 수 있습니다']);
+  rpgShop(g, 0, { op: 'oxbuy', kind: 'skin', id: 'gm_dealer' });
+  assert.equal(skinOf(h).id, 'gm_dealer', '직업 옷은 남성도 입는다');
+  const ad = world({ admin: true });
+  assert.deepEqual(whySkinWear(ad.h, 'ad_bunny'), ['여성 캐릭터만 입을 수 있습니다']);
+  const f = world({ ox: 1000, hj: gamblerHj, gender: 'f' });
+  rpgShop(f.g, 0, { op: 'oxbuy', kind: 'skin', id: 'gm_bunny' });
+  assert.equal(skinOf(f.h).id, 'gm_bunny');
+  f.h.gender = 'm';
+  assert.equal(skinOf(f.h), null);
+  assert.ok(SKINS.filter((s) => s.id.endsWith('_bunny')).every((s) => s.name === '바니걸'));
 });

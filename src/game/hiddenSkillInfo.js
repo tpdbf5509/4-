@@ -2,7 +2,7 @@
    숫자는 모두 각 직업 데이터 파일 상수에서 만든다(수치를 바꾸면 설명도 따라 바뀐다). 설명 문장은 데이터 파일 주석을 짧게 옮긴 것.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에는 적지 않는다 */
 import { GAMBLER, GAMBLER_NAME, GAMBLER_TITLE, GM_SLOTS, GM_TRAIN_NAMES, GM_CHIP, GM_BET, GM_LUCK, GM_VEIL, GM_DICE, GM_RAIN, GM_DD, GM_TABLE, GM_EDGE, GM_JACK, GM_DOPA } from "./gamblerData.js";
-import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT } from "./engineerData.js";
+import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT, EN_TWIN, EN_MARK, EN_BLAST } from "./engineerData.js";
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
@@ -58,6 +58,7 @@ function engineer() {
     rules: [
       `펄스 발진을 맞혀 전력을 모으고 기계를 놓습니다. 설치물은 합쳐 ${ENGINEER.units}기까지(포탑 연마 50 — ${ENGINEER.units50}기).`,
       `연마 합계 ${ENGINEER.central} — 중앙 제어: 오버클럭 중 모든 설치물 피해 +${pct(EN_OC.central)}.`,
+      `${EN_TWIN.name} 구성(직업 레벨 ${ENGINEER.unlock.mark}) — 3번 · 4번 칸이 ${EN_MARK.name} · ${EN_BLAST.name}으로 바뀝니다. 스킬 칸 「구성」 단추로 바꿉니다.`,
     ],
     basic: { s: "pulse", act: "fire", name: EN_PULSE.name, lv: U.pulse,
       desc: ["손목에서 펄스를 쏘는 기본 공격입니다.", `맞히면 전력 +${EN_PULSE.gain}(한 번 쏠 때 한 번).`],
@@ -83,7 +84,16 @@ function engineer() {
       orbit: { name: EN_ORBIT.name, lv: U.orbit, ult: 1, desc: [`겨눈 자리에 궤도 포격 ${EN_ORBIT.n}번 뒤 광선이 내려옵니다.`,
         `시전 순간 설치물 1기마다 마지막 피해 +${pct(EN_ORBIT.per)}(최대 +${pct(EN_ORBIT.perMax)}).`],
         stats: [["비용", `전력 ${EN_ORBIT.cost}`], ["대기", `${EN_ORBIT.cd}초`], ["사거리", EN_ORBIT.reach], ["범위", `반지름 ${EN_ORBIT.r}`], ["피해", `${x(EN_ORBIT.mul)} × ${EN_ORBIT.n} + 마지막 ${x(EN_ORBIT.endMul)}`]] },
-    }[q.s] })),
+    }[q.s] })).concat([   // 패러독스 쌍포 — 구성을 켜면 3 · 4번 칸
+      { s: "mark", act: "bSmash", name: EN_MARK.name, lv: ENGINEER.unlock.mark, desc: [`${EN_TWIN.name} 3번 칸.`, `맞은 차례로 ${EN_MARK.n}마리의 그 순간 발밑 좌표를 ${EN_MARK.life}초 기록합니다. 적이 움직여도 좌표는 그대로입니다.`],
+        stats: [["비용", `전력 ${EN_MARK.cost}`], ["대기", `${EN_MARK.cd}초`], ["준비", `${EN_MARK.wind}초`], ["사거리", EN_MARK.range], ["피해", x(EN_MARK.mul)]] },
+      { s: "blast", act: "bSword", name: EN_BLAST.name, lv: ENGINEER.unlock.blast, desc: [`${EN_TWIN.name} 4번 칸. 기록을 한꺼번에 터뜨립니다.`,
+        `적이 기록 자리에서 ${EN_BLAST.stay} 안이면 반지름 ${EN_BLAST.ringR} 고리 — 그 적 ${x(EN_BLAST.still)} · 고리 안 다른 적 ${x(EN_BLAST.ring)}.`,
+        `움직였으면 기록 자리에서 적 쪽으로 최대 ${EN_BLAST.arcLen} 전류 ${x(EN_BLAST.arc)}. 기록이 없으면 직선 ${EN_BLAST.range} ${x(EN_BLAST.line)}.`,
+        "경로는 누른 순간 정해집니다. 겹치면 대상마다 가장 센 한 번만 맞습니다."],
+        stats: [["비용", `전력 ${EN_BLAST.cost}`], ["대기", `${EN_BLAST.cd}초`], ["준비", `${EN_BLAST.wind}초`], ["사거리", EN_BLAST.range], ["폭", EN_BLAST.w]],
+        train: [`동기화 연마 ${EN_BLAST.sp25} — 폭 ${EN_BLAST.w25}`, `오버클럭 중 피해 +${pct(EN_BLAST.ocDmg)}`] },
+    ]),
   };
 }
 

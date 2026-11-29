@@ -29,7 +29,7 @@ export const ENGINEER = {
   tint: { pale: 75, gold: 130 },
   central: 150,               // 연마 합계 150 — 중앙 제어
   // 직업 레벨 해금(공통 구간) — 펄스 1 · 터렛 5 · 드론 15 · 자기장 30 · 레일포 55 · 강철 수호자 100 · 오버클럭 150 · 궤도 섬멸 200
-  unlock: { pulse: 1, turret: 5, drone: 15, magnet: 30, rail: 55, mech: 100, oc: 150, orbit: 200 },
+  unlock: { pulse: 1, turret: 5, drone: 15, magnet: 30, rail: 55, mech: 100, oc: 150, orbit: 200, mark: 30, blast: 55 },   // mark · blast — 패러독스 쌍포(아래 EN_TWIN)
   lift: 34,                   // 손목 높이(그림 · 탄 시작점) — 다른 원거리 스킬과 같다
   units: 5, units50: 6,       // 시전자당 설치물 합계(포탑 연마 50 이면 6)
   seek: 0.2,                  // 기계가 목표를 다시 찾는 간격(초)
@@ -85,6 +85,21 @@ export const EN_SLOTS = [
   { s: "oc", act: "adv" },         // 전직 스킬(기본 Z)
   { s: "orbit", act: "skill" },    // 큰 기술(기본 Shift)
 ];
-export const EN_SKILLS = { turret: EN_TURRET, drone: EN_DRONE, magnet: EN_MAGNET, rail: EN_RAIL, mech: EN_MECH, oc: EN_OC, orbit: EN_ORBIT };
+/* ── 패러독스 쌍포(11월 29일 사용자 기획안 「Engineer 003 · 패러독스 쌍포」) ─────────────
+   캐릭터 양옆에 펼치는 내장 병기. 파란 포가 적이 있던 자리를 기록하고 노란 포가 그 기록을 터뜨린다.
+   쌍포 구성을 켜면 3번(자기장 포획) · 4번(직선 레일포) 칸이 좌표 각인 · 역행 포격으로 바뀐다(EN_TWIN.swap). 키는 그대로.
+   정한 해석 — 구성 전환은 스킬 칸 「쌍포 구성」 단추 하나(직업 레벨 30부터). 바꾸면 새로 든 칸의 대기가 빠진 칸의 남은 대기보다 짧지 않게 맞춘다(번갈아 쓰기 막기).
+   기획안 수치는 플레이테스트용 초안이다 */
+export const EN_TWIN = { name: "패러독스 쌍포", swap: { magnet: "mark", rail: "blast" } };
+/* 3번 · 좌표 각인 — 전력 16 · 대기 10초(누르는 순간부터) · 준비 0.18초 · 사거리 620. 가느다란 관통탄이 맞은 차례로 최대 3마리에 ×5,
+   맞은 순간의 발밑 좌표를 5초 남긴다(적이 움직여도 표식은 제자리). 남은 시간 1초 아래면 표식이 느리게 깜박인다. 탄 폭은 정한 값 */
+export const EN_MARK = { name: "좌표 각인", cost: 16, cd: 10, wind: 0.18, range: 620, w: 16, mul: 5.0, n: 3, life: 5, blink: 1 };
+/* 4번 · 역행 포격 — 전력 28 · 대기 14초 · 준비 0.30초 · 사거리 780. 시전 순간 표식마다 경로를 정해 0.30초 예고 뒤 같은 경로로 판정한다.
+   제자리(기록 지점에서 stay 50 안) — 기록 지점에 반경 70 충격 고리: 기록된 적 ×27 · 고리에 닿은 다른 적 ×22.
+   움직였다 — 기록 지점에서 적 쪽으로 폭 45 전류(최대 480 · 벽에서 끊김) ×22. 유효한 표식이 없으면 조준 쪽으로 폭 45 · 길이 780 직선 ×18.
+   겹치면 대상마다 가장 센 한 번만. 오버클럭 중 +40% · 동기화 연마 25 — 전류 · 직선 폭 54. 전류 길이는 적까지(+ reachPad, 정한 값) */
+export const EN_BLAST = { name: "역행 포격", cost: 28, cd: 14, wind: 0.30, range: 780, still: 27.0, ring: 22.0, stay: 50, ringR: 70,
+  arc: 22.0, arcLen: 480, line: 18.0, w: 45, w25: 54, sp25: 25, ocDmg: 0.4, reachPad: 30, tail: 0.45 };
+export const EN_SKILLS = { turret: EN_TURRET, drone: EN_DRONE, magnet: EN_MAGNET, rail: EN_RAIL, mech: EN_MECH, oc: EN_OC, orbit: EN_ORBIT, mark: EN_MARK, blast: EN_BLAST };
 // 설치물 종류 번호(스냅샷 · 그림) — 뒤에만 더한다
 export const EN_UNIT = { turret: 0, drone: 1, mech: 2 };

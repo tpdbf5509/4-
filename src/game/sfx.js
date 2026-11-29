@@ -438,6 +438,27 @@ export function play(name) {
     tone({ type: "sine", f0: 400, f1: 2400, t: 0.24, gain: 0.06 });
     tone({ type: "sawtooth", f0: 2200, f1: 180, t: 0.25, gain: 0.1, delay: 0.25 });
     noise({ t: 0.2, gain: 0.12, f: 1500, q: 0.8, delay: 0.25 });
+  } else if (/^enLock[123]$/.test(name)) {    // 패러독스 쌍포 — 기록 잠금음. 여러 마리를 꿰면 차례로 음이 오른다
+    const i = +name[6] - 1;
+    tone({ type: "square", f0: 1320 * 1.26 ** i, f1: 1320 * 1.26 ** i, t: 0.035, gain: 0.04, delay: i * 0.06 });
+    tone({ type: "sine", f0: 2640 * 1.26 ** i, f1: 1980 * 1.26 ** i, t: 0.05, gain: 0.025, delay: i * 0.06 + 0.02 });
+  } else if (name === "enOpen") {            // 쌍포 펼침 — 금속이 열리는 소리
+    if (!gate("enOpen", 150)) return;
+    noise({ t: 0.09, gain: 0.07, f: 1800, q: 4 });
+    tone({ type: "square", f0: 220, f1: 330, t: 0.08, gain: 0.05 });
+  } else if (name === "enMark") {            // 좌표 각인 — 포신이 열리는 금속음 뒤 0.18초에 짧은 전기음
+    if (!gate("enMark", 150)) return;
+    noise({ t: 0.1, gain: 0.08, f: 2200, q: 5 });
+    tone({ type: "square", f0: 260, f1: 420, t: 0.1, gain: 0.05 });
+    tone({ type: "sawtooth", f0: 3200, f1: 1400, t: 0.06, gain: 0.05, delay: 0.18 });
+    noise({ t: 0.05, gain: 0.06, f: 6000, q: 3, delay: 0.18 });
+  } else if (name === "enBlast") {           // 역행 포격 — 포가 내려와 고정되는 소리 · 0.30초 묵직한 금빛 방전
+    if (!gate("enBlast", 200)) return;
+    tone({ type: "square", f0: 140, f1: 90, t: 0.08, gain: 0.08 });
+    noise({ t: 0.04, gain: 0.07, f: 1500, q: 3, delay: 0.1 });
+    tone({ type: "sine", f0: 300, f1: 1200, t: 0.2, gain: 0.05, delay: 0.1 });
+    noise({ t: 0.3, gain: 0.2, f: 900, q: 0.7, delay: 0.3 });
+    tone({ type: "sawtooth", f0: 1600, f1: 200, t: 0.22, gain: 0.09, delay: 0.3 });
   } else if (name === "enPunch") {           // 수호자 주먹 — 묵직한 금속 타격
     if (!gate("enPunch", 120)) return;
     tone({ type: "square", f0: 160, f1: 60, t: 0.14, gain: 0.12 });

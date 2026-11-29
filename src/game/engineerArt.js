@@ -6,9 +6,10 @@
    연출 종류: sk_en_pulse · hit(펄스 발진) · zap(기계 사격) · place · fold(터렛 · 드론 · 수호자) · hexsum(드론 소환) · pad · punch · boom(수호자)
               · magnet(자기장 포획) · rail(직선 레일포) · oc · heat(오버클럭 · 과열) · orbit(궤도 섬멸 명령).
    설치물 몸(터렛 · 드론 · 수호자)은 연출이 아니라 상태(engineerView(h).units)라 rpgArt 가 사람 · 몹과 앞뒤를 맞춰 drawEngineerUnit 으로 그린다 */
-import { ENGINEER_COLORS as C, EN_TURRET as TU, EN_MECH as MC, EN_DRONE as DR } from "./engineerData.js";
+import { ENGINEER_COLORS as C, EN_TURRET as TU, EN_MECH as MC, EN_DRONE as DR, EN_MARK as MK, EN_BLAST as BL } from "./engineerData.js";
 import { engineerView } from "./engineerJob.js";
-import { ENGINEER_PX_SRC, ENGINEER_PX as SH, ENGINEER_PFX as PF } from "./engineerPxData.js";
+import { ENGINEER_PX_SRC, ENGINEER_PX, ENGINEER_TWIN, ENGINEER_PFX as PF, ENGINEER_ICON, EN_TWIN_ICON } from "./engineerPxData.js";
+const SH = { ...ENGINEER_PX, ...ENGINEER_TWIN };   // 패러독스 쌍포 시트도 같은 도구로 그린다
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -340,12 +341,159 @@ function orbit(ctx, f, t, sq) {
   }
 }
 
+/* ── 패러독스 쌍포(11월 29일 사용자 기획안 · 참고 그림의 분홍은 엔지니어 파랑으로) ─────────────
+   두 포는 캐릭터 양옆 내장 병기 — 파란 포(좌표 각인)는 보는 쪽 허리, 노란 포(역행 포격)는 반대쪽 어깨 뒤에 세워 둔다.
+   포 몸 · 표식은 상태(engineerView(h).form · marks · tw)로 rpgArt 가 사람과 앞뒤를 맞춰 drawEngineerUnit 으로 그린다. 연출 셋은 아래 KINDS.
+   스크린 각 — 판정 방향(땅 기준 ax, ay)을 화면 각으로(세로 sq 누름) */
+const TW = { blueX: 30, blueY: 34, goldX: 26, goldY: 6, goldLift: 66, blueLen: 52, goldLen: 64, sky: "#70CFFF", gold: "#FFD84F", ice: "#E7F7FF" };
+const scrAng = (a, sq) => Math.atan2(Math.sin(a) * sq, Math.cos(a));
+// 돌려 그린 한 칸 — 왼쪽을 볼 때는 위아래를 뒤집어 윗면이 늘 위로 오게
+function cellRot(ctx, name, i, x, y, ang, k = K, a = 1, row = 0) {
+  const T = SH[name], im = sheet(name); if (!im || a <= 0) return;
+  const j = clamp(i | 0, 0, T.n - 1);
+  ctx.save(); ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = false;
+  ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(ang); if (Math.cos(ang) < -1e-3) ctx.scale(1, -1);
+  ctx.drawImage(im, (j % T.cols) * T.w, (Math.floor(j / T.cols) + (T.rows ? row : 0)) * T.h, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+  ctx.restore();
+}
+// 실수 배로 그린 한 칸(고리 크기를 판정 반지름에 맞춘다)
+function cellK(ctx, name, i, x, y, k, a = 1, row = 0) {
+  const T = SH[name], im = sheet(name); if (!im || a <= 0) return;
+  const j = clamp(i | 0, 0, T.n - 1);
+  ctx.save(); ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(im, (j % T.cols) * T.w, (Math.floor(j / T.cols) + (T.rows ? row : 0)) * T.h, T.w, T.h, Math.round(x - T.cx * k), Math.round(y - T.cy * k), Math.round(T.w * k), Math.round(T.h * k));
+  ctx.restore();
+}
+// 전류 — en_tw_bolt 마디를 길이만큼 이어 그린다(늘리지 않아 꺾임이 그대로)
+function volt(ctx, x0, y0, x1, y1, a, row, off = 0) {
+  const T = SH.en_tw_bolt, im = sheet("en_tw_bolt"), len = Math.hypot(x1 - x0, y1 - y0); if (!im || a <= 0 || len < 2) return;
+  const seg = T.w * K, n = Math.ceil(len / seg);
+  ctx.save(); ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = false;
+  ctx.translate(Math.round(x0), Math.round(y0)); ctx.rotate(Math.atan2(y1 - y0, x1 - x0));
+  for (let i = 0; i < n; i++) {
+    const w = Math.min(seg, len - i * seg), j = (loop(4, 0.12, off + i * 0.37)) % 4;
+    ctx.drawImage(im, j * T.w, row * T.h, T.w * (w / seg), T.h, i * seg, -T.cy * K, w, T.h * K);
+  }
+  ctx.restore();
+}
+// 포 자리 — 파란 포 거치대 · 노란 포 밑동(화면 좌표). side 1 오른쪽을 본다
+const blueMount = (x, y, side) => [x + side * TW.blueX, y - TW.blueY];
+const goldMount = (x, y, side) => [x - side * TW.goldX, y - TW.goldY];
+const goldAim = (x, y, side) => [x - side * TW.goldX * 0.4, y - TW.goldLift];   // 내려 겨눌 때 — 어깨 앞
+// 손님 화면은 스냅샷 사이에 포 자세 시각을 이 기기 시계로 이어 센다
+const twClock = new Map();
+function twAge(key, i, v) {
+  const k = `${key}:${i}`, c = twClock.get(k);
+  if (!c || c.v !== v) { twClock.set(k, { v, at: NOW }); return v; }
+  return v + (NOW - c.at);
+}
+const lerpAng = (a, b, u) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * clamp(u); };
+function drawTwinBlue(ctx, o, sq) {
+  const { x, y, side, v, key } = o, t = twAge(key, 0, v.tw[0]);
+  const [mx, my] = blueMount(x, y, side), bob = Math.round(Math.sin(NOW * 2.2 + x * .01) * 1.5);
+  let ang = side > 0 ? 0 : Math.PI, i = 0;
+  if (t < 0.5) {
+    ang = scrAng(v.tw[2], sq);
+    i = t < MK.wind ? Math.floor(t / MK.wind * 6) : t < MK.wind + 0.08 ? 6 : t < MK.wind + 0.16 ? (Math.floor(NOW / 0.05) % 2 ? 7 : 5) : [2, 1, 0][Math.min(2, Math.floor((t - MK.wind - 0.16) / 0.055))];
+  }
+  if (t < 0.5 && DETAIL > .4) softRound(ctx, mx + Math.cos(ang) * TW.blueLen, my + Math.sin(ang) * TW.blueLen, 26, t < MK.wind ? t / MK.wind * .5 : .4 * (1 - t), 1);
+  cellRot(ctx, "en_tw_blue", i, mx, my + bob, ang, K);
+}
+function drawTwinGold(ctx, o, sq) {
+  const { x, y, side, v, key } = o, t = twAge(key, 1, v.tw[1]);
+  const up = -Math.PI / 2, aim = scrAng(v.tw[3], sq);
+  // 0~0.12 앞으로 내려와 고정 → 0.30 발사 → 0.45 까지 겨눔 → 0.80 다시 세운다
+  const u = t < 0.12 ? t / 0.12 : t < 0.45 ? 1 : t < 0.8 ? 1 - (t - 0.45) / 0.35 : 0;
+  const [bx, by] = goldMount(x, y, side), [ax, ay] = goldAim(x, y, side);
+  const px = bx + (ax - bx) * u, py = by + (ay - by) * u, ang = lerpAng(up, aim, u);
+  const i = t < BL.wind ? (t < 0.15 ? 1 : 2) : t < BL.wind + 0.08 ? 3 : t < 0.45 ? 2 : 0;
+  if (u > 0 && t < 0.5 && DETAIL > .4) softRound(ctx, px + Math.cos(ang) * TW.goldLen * 1.6, py + Math.sin(ang) * TW.goldLen * 1.6, 30, (t < BL.wind ? t / BL.wind : 1 - (t - BL.wind) / 0.2) * .5, 2);
+  cellRot(ctx, "en_tw_gold", i, px, py, ang, K);
+}
+// 바닥 표식 — 모서리 조준틀 + 번호. 새로 잠기면 잠김 칸, 1초 아래면 느리게 깜박인다
+function drawTwinMark(ctx, m, sq) {
+  const age = MK.life - m.left;
+  if (m.left < MK.blink && Math.floor(NOW / 0.35) % 2) return;
+  const i = age < 0.24 ? Math.floor(age / 0.06) : Math.floor(NOW / 0.6 + m.n) % 4 === 0 ? 5 : 4;
+  cell(ctx, "en_tw_mark", i, m.x, m.y, K);
+  cell(ctx, "en_tw_num", m.n - 1, m.x + 26, m.y + 14, K, 1, 0);
+}
+function drawTwinTag(ctx, m) {
+  if (m.left < MK.blink && Math.floor(NOW / 0.35) % 2) return;
+  cell(ctx, "en_tw_num", m.n - 1, m.tx, m.ty - 78, K, 1, 1);
+}
+// 좌표 각인 — 0.18초 포신이 열리며 전류가 차오르고(포 몸은 자세 그림) · 발사 때 총구 섬광 · 가느다란 관통탄
+function twinMark(ctx, f, t, sq) {
+  const side = (f.ax || 1) < 0 ? -1 : 1, [mx, my] = blueMount(f.x, f.y, side), ang = Math.atan2((f.ay || 0) * sq, f.ax || 1);
+  const x0 = mx + Math.cos(ang) * TW.blueLen, y0 = my + Math.sin(ang) * TW.blueLen;
+  if (t < f.d) return void bits(ctx, seedOf(f), x0, y0, 1, t / f.d, { arc: 4 }, { r: 14, out: -0.4, spread: .5, k: 1 });
+  const u = (t - f.d) / (f.life - f.d), x1 = f.x0 + f.ax * f.len, y1 = f.y0 + f.ay * f.len * sq;
+  const len = Math.hypot(x1 - x0, y1 - y0), a2 = Math.atan2(y1 - y0, x1 - x0);
+  strip(ctx, "en_tw_tracer", once("en_tw_tracer", u), x0, y0, a2, len, Math.max(1, Math.round(f.w / 14)), 1 - u * .3);
+  softRound(ctx, x0, y0, 30, (1 - u) * .7, 1);
+  cell(ctx, "en_tw_flash", once("en_tw_flash", u * 1.6), x0, y0, 1, 1, 0);
+}
+// 표식이 잠긴다 — 청백 섬광과 1px 고리가 조여 든다
+function twinLock(ctx, f, t, sq) {
+  if (t < f.d) return;
+  const u = (t - f.d) / (f.life - f.d);
+  cell(ctx, "en_tw_flash", once("en_tw_flash", u), f.x, f.y - 26, 1, 1, 0);
+  ring(ctx, f.x, f.y, 34 * (1 - u) + 14, sq, TW.sky, 1 - u);
+}
+// 구성 전환 — 두 포가 펼쳐질 때 짧은 섬광
+function twinForm(ctx, f, t, sq) {
+  const u = t / f.life;
+  if (!f.on) return void glow(ctx, f.x, f.y - 30, 26, u, 0);
+  cell(ctx, "en_tw_flash", once("en_tw_flash", u), f.x + TW.blueX, f.y - TW.blueY, 1, 1, 0);
+  cell(ctx, "en_tw_flash", once("en_tw_flash", u), f.x - TW.goldX, f.y - 60, 1, 1, 1);
+}
+/* 역행 포격 — 0~0.30 표식이 차례로 잠기며 경로가 가는 노란 선(1px)으로 · 0.25 두 포 사이 전기 한 번 →
+   0.30 청백 섬광 → 노란 전류(움직인 적 · 직선) 또는 바닥 충격 고리(제자리) → 파란 표식 파편. p: [[k, x, y, ax, ay, len, w, n]] */
+function twinBlast(ctx, f, t, sq) {
+  const side = (f.ax || 1) < 0 ? -1 : 1, P = f.p || [];
+  const path = (q) => [q[1], q[2] - 18, q[1] + q[3] * q[5], q[2] + q[4] * q[5] * sq - 18];
+  if (t < f.d) {
+    P.forEach((q, i) => {
+      const on = t >= i * 0.06; if (!on) return;
+      if (q[0] === 0) { ring(ctx, q[1], q[2], f.r, sq, TW.gold, .5 + .5 * t / f.d, 3); cell(ctx, "en_tw_mark", 5, q[1], q[2], K, 1); }
+      else {
+        const [x0, y0, x1, y1] = path(q), n = Math.hypot(q[3], q[4] * sq) || 1, ox = -q[4] * sq / n * q[6] / 2, oy = q[3] / n * q[6] / 2 * sq;
+        line(ctx, x0, y0, x1, y1, TW.gold, .7 + .3 * t / f.d);
+        line(ctx, x0 + ox, y0 + oy, x1 + ox, y1 + oy, TW.gold, .45, 3); line(ctx, x0 - ox, y0 - oy, x1 - ox, y1 - oy, TW.gold, .45, 3);
+        if (q[0] === 1) cell(ctx, "en_tw_mark", 5, q[1], q[2], K, 1);
+      }
+    });
+    if (t > f.d - 0.06) { const [bx, by] = blueMount(f.x, f.y, side), [gx, gy] = goldAim(f.x, f.y, side); volt(ctx, bx, by, gx, gy, 1, 0); }   // 두 포 사이 전기 한 번
+    return;
+  }
+  const u = (t - f.d) / (f.life - f.d);
+  P.forEach((q, i) => {
+    const seed = seedOf(f) + i * 17;
+    if (u < .25) cell(ctx, "en_tw_flash", once("en_tw_flash", u / .25), q[1], q[2] - 24, 2, 1, 0);   // 청백 섬광 한 번
+    if (q[0] === 0) {
+      softRound(ctx, q[1], q[2], f.r * 1.4, (1 - u) * .8, 2, .5);
+      cellK(ctx, "en_tw_ring", once("en_tw_ring", u), q[1], q[2], f.r / SH.en_tw_ring.r, 1);
+      bits(ctx, seed, q[1], q[2], sq, u, { spkg: 10, deb: 4 }, { r: f.r * .8, out: .5, up: 30, spread: .2 });
+    } else {
+      const [x0, y0, x1, y1] = path(q), k = 1 - Math.max(0, u - .55) / .45;
+      for (let j = 0, m = nq(Math.max(2, Math.round(q[5] / 90))); j <= m; j++) glow(ctx, x0 + (x1 - x0) * j / m, y0 + (y1 - y0) * j / m, 22, u, 2);
+      volt(ctx, x0, y0, x1, y1, k, 1, i);
+      if (q[6] > 50 && DETAIL > .5) volt(ctx, x0, y0 - 6, x1, y1 + 6, k * .6, 1, i + 3);
+      cell(ctx, "en_tw_flash", once("en_tw_flash", u), x1, y1, K, 1, 1);
+    }
+    if (q[0] !== 2) cell(ctx, "en_tw_shard", once("en_tw_shard", u * 1.3), q[1], q[2], K, 1);   // 파란 표식 파편
+  });
+  const [gx, gy] = goldAim(f.x, f.y, side);
+  if (u < .4) cell(ctx, "en_tw_flash", once("en_tw_flash", u / .4), gx + Math.cos(Math.atan2((f.ay || 0) * sq, f.ax || 1)) * TW.goldLen * 2, gy + Math.sin(Math.atan2((f.ay || 0) * sq, f.ax || 1)) * TW.goldLen * 2, K, 1, 1);
+}
+
 const KINDS = { sk_en_pulse: pulse, sk_en_hit: hit, sk_en_zap: zap, sk_en_place: place, sk_en_hexsum: hexSum, sk_en_pad: pad, sk_en_fold: fold, sk_en_punch: punch,
-  sk_en_boom: boom, sk_en_magnet: magnet, sk_en_rail: rail, sk_en_mrail: mrail, sk_en_oc: oc, sk_en_heat: heat, sk_en_orbit: orbit };
+  sk_en_boom: boom, sk_en_magnet: magnet, sk_en_rail: rail, sk_en_mrail: mrail, sk_en_oc: oc, sk_en_heat: heat, sk_en_orbit: orbit,
+  sk_en_mark: twinMark, sk_en_lock: twinLock, sk_en_blast: twinBlast, sk_en_form: twinForm };
 // 같은 종류는 최근 몇 개만 그린다(rpgArt FX_LOD.cap)
 export const ENGINEER_CAP = { sk_en_pulse: 10, sk_en_hit: 14, sk_en_zap: 16, sk_en_place: 4, sk_en_hexsum: 4, sk_en_pad: 2, sk_en_fold: 6, sk_en_punch: 4,
-  sk_en_boom: 3, sk_en_magnet: 3, sk_en_rail: 3, sk_en_mrail: 8, sk_en_oc: 2, sk_en_heat: 2, sk_en_orbit: 2 };
-const FOLLOW = new Set(["sk_en_oc", "sk_en_heat"]);
+  sk_en_boom: 3, sk_en_magnet: 3, sk_en_rail: 3, sk_en_mrail: 8, sk_en_oc: 2, sk_en_heat: 2, sk_en_orbit: 2, sk_en_mark: 3, sk_en_lock: 9, sk_en_blast: 3, sk_en_form: 2 };
+const FOLLOW = new Set(["sk_en_oc", "sk_en_heat", "sk_en_form"]);
 // 땅에 깔리는 연출 — 사람 · 몹 아래에 그린다(skillArt GROUND_FX)
 export const ENGINEER_GROUND = new Set(["sk_en_place", "sk_en_hexsum", "sk_en_pad", "sk_en_magnet"]);
 
@@ -365,13 +513,34 @@ export function drawEngineerFx(ctx, f, p, sq, g, time, quality = 1) {
 }
 
 /* ── 설치물 몸 — rpgArt 가 발 높이(y)로 줄 세워 부른다. u 는 engineerView(h).units 한 칸, v 는 그 사람의 engineerView ── */
-export function engineerUnits(h) { const v = engineerView(h); return v && v.units.length ? v.units.map((u) => ({ u, v })) : null; }
+/* 패러독스 쌍포 — 구성이 켜져 있으면 포 둘(파란 포는 사람 앞 · 노란 포는 뒤), 표식(바닥 — 맨 앞에 줄 세워 사람 · 몹 아래) · 적 위 번호(그 적 바로 뒤)를 더한다.
+   oy 는 줄 서는 높이(없으면 u.y) */
+export function engineerUnits(h) {
+  const v = engineerView(h); if (!v) return null;
+  const out = v.units.map((u) => ({ u, v }));
+  if (v.form && !(h.down > 0)) {
+    const side = h.dir < 0 ? -1 : 1, key = h.pi;
+    out.push({ u: { k: "twinB", x: h.x, y: h.y }, v, side, key, x: h.x, y: h.y, oy: h.y + 0.5 });
+    out.push({ u: { k: "twinY", x: h.x, y: h.y }, v, side, key, x: h.x, y: h.y, oy: h.y - 0.5 });
+  }
+  for (const m of v.marks || []) {
+    out.push({ u: { k: "mark", x: m.x, y: m.y }, v, m, oy: -1e9 });
+    out.push({ u: { k: "tag", x: m.tx, y: m.ty }, v, m, oy: m.ty + 0.5 });
+  }
+  return out.length ? out : null;
+}
 const dirOf = (a, sq) => { const s = Math.atan2(Math.sin(a) * sq, Math.cos(a)); return ((Math.round(s / (TAU / 8)) % 8) + 8) % 8; };
 export function drawEngineerUnit(ctx, o, time, sq, quality = 1) {
   NOW = Number.isFinite(time) ? time : performance.now() / 1000;
   DETAIL = clamp(quality, .15, 1);
   warmEngineer();
   const { u, v } = o, row = ROW[v.tint] || 0;
+  if (u.k === "twinB" || u.k === "twinY" || u.k === "mark" || u.k === "tag") {   // 패러독스 쌍포
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    try { if (u.k === "twinB") drawTwinBlue(ctx, o, sq); else if (u.k === "twinY") drawTwinGold(ctx, o, sq); else if (u.k === "mark") drawTwinMark(ctx, o.m, sq); else drawTwinTag(ctx, o.m); }
+    finally { ctx.restore(); }
+    return;
+  }
   ctx.save(); ctx.imageSmoothingEnabled = false;
   let cx = u.x, cy = u.y - 30;
   if (u.k === "turret") {
@@ -402,8 +571,10 @@ export function drawEngineerUnit(ctx, o, time, sq, quality = 1) {
 }
 
 /* 아이콘 한 칸(스킬 단추 · 연습장) — CSS background. 한 칸 24px 을 size 픽셀로 */
-export function engineerIconStyle(i, size = 48) {
-  const T = SH.en_icons, k = size / T.w;
-  return { width: size, height: size, backgroundImage: `url(${ENGINEER_PX_SRC}en_icons.webp)`, backgroundSize: `${T.w * T.cols * k}px ${T.h * k}px`,
+export function engineerIconStyle(i, size = 48, name = "en_icons") {   // name "en_tw_icons" — 패러독스 쌍포 아이콘
+  const T = SH[name], k = size / T.w;
+  return { width: size, height: size, backgroundImage: `url(${ENGINEER_PX_SRC}${name}.webp)`, backgroundSize: `${T.w * T.cols * k}px ${T.h * k}px`,
     backgroundPosition: `${-i * T.w * k}px 0`, imageRendering: "pixelated", backgroundRepeat: "no-repeat" };
 }
+// 스킬 이름으로 아이콘 — 패러독스 쌍포 기술은 en_tw_icons
+export const engineerSkillIcon = (s, size = 48) => (s in EN_TWIN_ICON ? engineerIconStyle(EN_TWIN_ICON[s], size, "en_tw_icons") : engineerIconStyle(ENGINEER_ICON[s], size));

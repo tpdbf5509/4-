@@ -62,8 +62,7 @@ import { gamblerHud, GamblerBar, GamblerButtons, GamblerStat } from "./GamblerHu
 import { HiddenStat } from "./HiddenStat.jsx";   // 엔지니어 · 네크로맨서 · 마술사 · 와이번 나이트 스탯 창 칸(11월 24일)
 import { engineerView } from "./game/engineerJob.js";   // 히든 직업 Engineer 003(11월 19일 실제 게임에 이음)
 import { ENGINEER_NAME, EN_SLOTS, EN_SKILLS, EN_PULSE } from "./game/engineerData.js";
-import { engineerIconStyle } from "./game/engineerArt.js";
-import { ENGINEER_ICON } from "./game/engineerPxData.js";
+import { engineerSkillIcon } from "./game/engineerArt.js";
 import { EngineerBar } from "./EngineerHud.jsx";
 import EngineerQuestPanel from "./EngineerQuestPanel.jsx";   // Engineer 003 획득 루트 조사 창
 import { eqSpotNear, eqSpotLine, eqView } from "./game/engineerQuest.js";
@@ -2531,7 +2530,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               <>
                 <div className="rpg-menu-back" onClick={() => setSkOpen(false)} />
                 <SkillInfoPanel info={r.info} lv={r.lv} keyOf={kOf} onClose={() => setSkOpen(false)}
-                  icon={gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : en ? (s) => engineerIconStyle(ENGINEER_ICON[s], 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
+                  icon={gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : en ? (s) => engineerSkillIcon(s, 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
               </>
             );
           })()}

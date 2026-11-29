@@ -23,9 +23,8 @@ import { gamblerIconStyle } from "./game/gamblerArt.js";
 import { GAMBLER_ICON, GAMBLER_PX_SRC } from "./game/gamblerPxData.js";
 import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_SKILLS, EN_PULSE, EN_TRAIN_NAMES } from "./game/engineerData.js";   // 히든 직업 Engineer 003(11월 17일 — 연습장에만)
 import { unlockEngineer, engineerView, enLock } from "./game/engineerJob.js";
-import { engineerIconStyle } from "./game/engineerArt.js";
+import { engineerSkillIcon } from "./game/engineerArt.js";
 import { EngineerBar } from "./EngineerHud.jsx";   // 실제 게임과 같은 칸(11월 19일)
-import { ENGINEER_ICON } from "./game/engineerPxData.js";
 import { rpgSandboxHit } from "./game/rpg.js";
 import { NECRO, NECRO_NAME, NC_SLOTS, NC_SKILLS, NC_SCYTHE, NC_TRAIN_NAMES, NC_KINDS, NC_ROSTER, NC_WEAPON_ITEM } from "./game/necroData.js";
 import { unlockNecro, necroView, necroFillRoster, necroPutRoster, necroSandboxRefine, kindOf } from "./game/necroJob.js";
@@ -600,7 +599,7 @@ export default function Sandbox() {
             {gambler && !engineer && hud && hud.gm && <GamblerBar v={hud.gm} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {skJob && skOpen && skInfo && <SkillInfoPanel info={skInfo} onClose={closeSk} keyOf={key}
               lv={(hud && (wyvern ? hud.wy : engineer ? hud.en : necro ? hud.nc : illusion ? hud.il : hud.gm) || {}).lv || 1}
-              icon={(s) => wyvern ? wyvernIconStyle(WYVERN_ICON[s], 40) : engineer ? engineerIconStyle(ENGINEER_ICON[s], 40) : illusion ? illusionIconStyle(ILLUSION_ICON[s], 40) : necro ? necroIconStyle(NECRO_ICON[s], 40) : gamblerIconStyle(GAMBLER_ICON[s], 40)} />}
+              icon={(s) => wyvern ? wyvernIconStyle(WYVERN_ICON[s], 40) : engineer ? engineerSkillIcon(s, 40) : illusion ? illusionIconStyle(ILLUSION_ICON[s], 40) : necro ? necroIconStyle(NECRO_ICON[s], 40) : gamblerIconStyle(GAMBLER_ICON[s], 40)} />}
             {keysOpen && <SandboxKeys binds={binds} setBinds={setBinds} who={keyWho} onClose={closeKeys} onReset={() => setBinds(loadKeys())} />}
             {necro && ncOpen && hud && hud.nc && <NecroRosterPanel v={hud.nc} onClose={closeNc}
               onSummon={(t) => act("hidden", { op: "use", s: "summon", t })} onRecall={(t) => act("hidden", { op: "recall", t })}

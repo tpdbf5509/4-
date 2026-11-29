@@ -8,7 +8,7 @@
    E(엔진, rpg.js engineerEngine): gamblerEngine 것 + keep(맵 안으로) · open(막힌 곳이 아닌가) */
 import { faceAim } from './faceDir.js';
 import { ENGINEER as EN, ENGINEER_ID, ENGINEER_NAME, ENGINEER_TINT, EN_TRAIN_NAMES, EN_PULSE as PU, EN_TURRET as TU, EN_DRONE as DR,
-  EN_MAGNET as MG, EN_RAIL as RL, EN_MECH as MC, EN_OC as OC, EN_ORBIT as OB, EN_SKILLS, EN_UNIT } from "./engineerData.js";
+  EN_MAGNET as MG, EN_RAIL as RL, EN_MECH as MC, EN_OC as OC, EN_ORBIT as OB, EN_SKILLS, EN_UNIT, EN_TWIN as TW, EN_MARK as MK, EN_BLAST as BL } from "./engineerData.js";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -26,7 +26,7 @@ export function cleanEnJob(d) {
     const l = clampN(q[0], 0, EN.train.max);
     return [l, l >= EN.train.max ? 0 : clampN(q[1], 0, enTrainNeed(l) - 1)];
   });
-  return { lv, xp: lv >= EN.maxLv ? 0 : clampN(d.xp, 0, enJobNeed(lv) - 1), tr };
+  return { lv, xp: lv >= EN.maxLv ? 0 : clampN(d.xp, 0, enJobNeed(lv) - 1), tr, fm: d.fm && lv >= EN.unlock.mark ? 1 : 0 };   // fm — 패러독스 쌍포 구성(11월 29일)
 }
 // 이 직업인가 — 가방 값으로만 본다. ENGINEER.live 가 false 면 격자 연습장 맵에서만 켜진다
 export const engineerOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.active === ENGINEER_ID && h.bag.hj.jobs && h.bag.hj.jobs[ENGINEER_ID] && (EN.live || h.map === "sandbox"));
@@ -45,6 +45,9 @@ export const droneMul = (J) => (J && J.tr[1][0] >= DR.sp50 ? DR.mul50 : DR.mul);
 export const droneSpd = (J) => DR.spd * (J && J.tr[1][0] >= DR.sp25 ? 1 + DR.spd25 : 1);
 export const railWidth = (J) => RL.w * (J && J.tr[2][0] >= RL.sp25 ? 1 + RL.w25 : 1);
 export const heatRate = (J) => (J && J.tr[2][0] >= OC.sp50 ? OC.heat50 : OC.heat);
+export const blastWidth = (J) => (J && J.tr[2][0] >= BL.sp25 ? BL.w25 : BL.w);
+// 패러독스 쌍포 구성이면 3 · 4번 칸이 좌표 각인 · 역행 포격(engineerData.js EN_TWIN.swap). 화면 칸 · 판정이 같이 쓴다
+export const enSlotSkill = (J, s) => (J && J.fm && TW.swap[s]) || s;
 
 /* 켜기 — 1차 전직 · BLOOD-001 · 다른 히든 직업과 함께 쓰지 못한다(한 번에 하나). 든 무기는 내려놓는다(지우지 않는다).
    init 이 있으면 그 레벨 · 연마로(연습장) */
@@ -67,9 +70,11 @@ export function dropEngineer(h) {
 }
 
 /* ── 싸우는 동안의 상태 h.en ───────────────────────── */
-const NO_CD = { turret: 0, drone: 0, magnet: 0, rail: 0, mech: 0, oc: 0, orbit: 0 };
+const NO_CD = { turret: 0, drone: 0, magnet: 0, rail: 0, mech: 0, oc: 0, orbit: 0, mark: 0, blast: 0 };
+const NO_TW = [9, 9, 0, 0];   // 쌍포 자세 — [파란 포 쏜 뒤 초, 노란 포 쏜 뒤 초, 파란 포 각, 노란 포 각]
 function st(h) {
-  return h.en || (h.en = { power: EN.powerStart, heat: 0, oc: 0, ocT: 0, ocXp: 0, lock: 0, cd: { ...NO_CD }, units: [], pulses: [], mag: [], rail: [], orb: [], xm: [0, 0], q: 0, uid: 0 });
+  return h.en || (h.en = { power: EN.powerStart, heat: 0, oc: 0, ocT: 0, ocXp: 0, lock: 0, cd: { ...NO_CD }, units: [], pulses: [], mag: [], rail: [], orb: [], xm: [0, 0], q: 0, uid: 0,
+    marks: [], mk: [], bl: [], tw: [...NO_TW] });   // 패러독스 쌍포 — 남은 표식 · 날아가는 각인탄 · 예고 중인 기폭 · 포 자세
 }
 const sq = (E, x, y, o) => Math.hypot(o.x - x, (o.y - y) / E.squash);
 const no = (E, g, h, text, color = DIM) => void E.say(g, h.map, h.x, h.y - 90, text, color);
@@ -464,12 +469,113 @@ function tickOrbit(E, g, h, q, dt) {
   return false;
 }
 
-/* ── 입력 — req = { op: "use", s: "turret" | "drone" | "magnet" | "rail" | "mech" | "oc" | "orbit" } ── */
-const USE = { turret: turretUse, drone: droneUse, magnet: magnetUse, rail: railUse, mech: mechUse, oc: ocUse, orbit: orbitUse };
+/* ── 패러독스 쌍포(11월 29일 사용자 기획안) ─────────────────
+   s.marks = [{ n 번호 1~3, x, y 기록 좌표, tk 기록한 적, t 남은 초, map }] — 적이 움직여도 좌표는 제자리.
+   s.mk 날아갈 각인탄 · s.bl 예고 중인 기폭 · s.tw 포 자세(화면만 쓴다, 스냅샷 줄 58 의 11번 칸) */
+const TWIN_SKY = "#70CFFF", TWIN_GOLD = "#FFD84F";
+function formUse(E, g, h) {
+  const J = jobOf(h), s = st(h);
+  if (h.down > 0) return;
+  if (!J.fm && J.lv < EN.unlock.mark) return void no(E, g, h, `직업 레벨 ${EN.unlock.mark}에 열립니다`);
+  J.fm = J.fm ? 0 : 1;
+  // 새로 든 칸의 대기는 빠진 칸의 남은 대기보다 짧지 않다 — 바꿔 가며 번갈아 쓰지 못하게(정한 해석)
+  for (const [a, b] of Object.entries(TW.swap)) { const [from, to] = J.fm ? [a, b] : [b, a]; s.cd[to] = Math.max(s.cd[to], s.cd[from]); }
+  h.bag.v += 1;
+  E.fx(g, h.map, { kind: "sk_en_form", x: h.x, y: h.y, on: J.fm, pi: h.pi, t: 0.5, life: 0.5, snd: "enOpen" });
+  call(E, g, h, J.fm ? TW.name : "기본 구성", J.fm ? TWIN_SKY : TEXT);
+}
+// 3번 · 좌표 각인 — 0.18초 뒤 조준 쪽으로 가는 관통탄 한 줄(맞은 차례로 3마리)
+function markUse(E, g, h) {
+  if (blocked(E, g, h, "mark")) return;
+  const s = st(h), [ax, ay] = aimDir(E, g, h, MK.range), len = wallCut(E, h, ax, ay, MK.range);
+  spend(s, "mark"); s.cd.mark = MK.cd;                  // 대기는 접수되는 순간부터
+  s.mk.push({ t: 0, x: h.x, y: h.y, ax, ay, len, cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 });
+  s.tw[0] = 0; s.tw[2] = r2(Math.atan2(ay, ax));
+  h.swing = 0.2;
+  const life = MK.wind + 0.32;
+  E.fx(g, h.map, { kind: "sk_en_mark", x: Math.round(h.x), y: Math.round(h.y), x0: Math.round(h.x), y0: Math.round(h.y) - EN.lift, ax: r2(ax), ay: r2(ay), len: Math.round(len),
+    w: MK.w, d: MK.wind, pi: h.pi, t: life, life, snd: "enMark" });
+  call(E, g, h, MK.name, TWIN_SKY);
+}
+function tickMarkShot(E, g, h, q, dt) {
+  q.t += dt;
+  if (q.t < MK.wind) return true;
+  const s = st(h), got = onLine(E, g, h, q.x, q.y, q.ax, q.ay, q.len, MK.w, q.map)
+    .map((o) => ({ o, along: (o.x - q.x) * q.ax + (o.y - q.y) / E.squash * q.ay })).sort((a, b) => a.along - b.along).slice(0, MK.n);
+  if (got.length) s.marks = [];                         // 새 기록이 생기면 지난 표식을 지운다(정한 해석 — 아무도 못 맞히면 남긴다)
+  got.forEach(({ o }, i) => {
+    strike(E, g, h, q, o, MK.mul);
+    s.marks.push({ n: i + 1, x: Math.round(o.x), y: Math.round(o.y), tk: keyOf(o), t: MK.life, map: q.map, tx: o.x, ty: o.y });
+    E.fx(g, q.map, { kind: "sk_en_lock", x: Math.round(o.x), y: Math.round(o.y), n: i + 1, d: i * 0.06, pi: h.pi, t: 0.45, life: 0.45, snd: `enLock${i + 1}` });
+  });
+  if (q.xp) trainXp(E, g, h, 2);
+  return false;
+}
+function tickMarks(E, g, h, s, dt) {
+  s.marks = s.marks.filter((m) => {
+    m.t -= dt;
+    if (m.t <= 0 || m.map !== h.map) return false;
+    const o = find(g, m.tk);
+    if (!o || !E.alive(g, h, o, m.map)) return false;   // 대상이 쓰러지면 사라진다
+    m.tx = o.x; m.ty = o.y;
+    return true;
+  });
+}
+// 4번 · 역행 포격 — 시전 순간 경로를 정하고 0.30초 뒤 같은 경로로 판정. plans: [{ k 0 제자리 · 1 전류 · 2 직선, x, y, ax, ay, len, w, tk, n }]
+function blastUse(E, g, h) {
+  if (blocked(E, g, h, "blast")) return;
+  const s = st(h), w = blastWidth(jobOf(h)), plans = [];
+  for (const m of s.marks) {
+    const o = find(g, m.tk);
+    if (!o || m.map !== h.map || !E.alive(g, h, o, h.map) || sq(E, h.x, h.y, m) > BL.range) continue;
+    const d = sq(E, m.x, m.y, o);
+    if (d <= BL.stay) { plans.push({ k: 0, x: m.x, y: m.y, tk: m.tk, n: m.n }); continue; }
+    const ax = (o.x - m.x) / d, ay = (o.y - m.y) / E.squash / d;
+    plans.push({ k: 1, x: m.x, y: m.y, ax, ay, len: Math.round(wallCut(E, h, ax, ay, Math.min(BL.arcLen, d + BL.reachPad), m.x, m.y)), w, n: m.n });
+  }
+  let ax, ay;
+  if (plans.length) {                                   // 포는 첫 표식 쪽을 본다
+    const dx = plans[0].x - h.x, dy = (plans[0].y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1;
+    ax = dx / d; ay = dy / d; if (Math.abs(ax) > 0.05) h.dir = ax < 0 ? -1 : 1;
+  } else {
+    [ax, ay] = aimDir(E, g, h, BL.range);
+    plans.push({ k: 2, x: h.x, y: h.y, ax, ay, len: Math.round(wallCut(E, h, ax, ay, BL.range)), w });
+  }
+  s.marks = [];                                         // 기폭에 쓴 기록은 사라진다
+  spend(s, "blast"); s.cd.blast = BL.cd;
+  s.bl.push({ t: 0, plans, cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 });
+  s.tw[1] = 0; s.tw[3] = r2(Math.atan2(ay, ax));
+  h.swing = 0.3;
+  const life = BL.wind + BL.tail;
+  E.fx(g, h.map, { kind: "sk_en_blast", x: Math.round(h.x), y: Math.round(h.y), x0: Math.round(h.x), y0: Math.round(h.y) - EN.lift, ax: r2(ax), ay: r2(ay),
+    p: plans.map((q) => [q.k, Math.round(q.x), Math.round(q.y), r2(q.ax || 0), r2(q.ay || 0), q.len || 0, q.w || 0, q.n || 0]), r: BL.ringR, d: BL.wind,
+    oc: s.oc > 0 ? 1 : 0, pi: h.pi, t: life, life, snd: "enBlast" });
+  call(E, g, h, BL.name, TWIN_GOLD);
+}
+function tickBlast(E, g, h, q, dt) {
+  q.t += dt;
+  if (q.t < BL.wind) return true;
+  const s = st(h), k = s.oc > 0 ? 1 + BL.ocDmg : 1, best = new Map();
+  const put = (o, mul) => { const id = keyOf(o), b = best.get(id); if (!b || b.mul < mul) best.set(id, { o, mul }); };   // 겹치면 대상마다 가장 센 한 번
+  for (const p of q.plans) {
+    if (p.k === 0) for (const o of foes(E, g, h, p.x, p.y, BL.ringR, q.map)) put(o, keyOf(o) === p.tk ? BL.still : BL.ring);
+    else for (const o of onLine(E, g, h, p.x, p.y, p.ax, p.ay, p.len, p.w, q.map)) put(o, p.k === 1 ? BL.arc : BL.line);
+  }
+  for (const { o, mul } of best.values()) strike(E, g, h, q, o, mul * k);
+  g.shake = Math.max(g.shake || 0, 0.2);
+  if (q.xp) trainXp(E, g, h, 2);
+  return false;
+}
+
+/* ── 입력 — req = { op: "use", s: "turret" | "drone" | "magnet" | "rail" | "mech" | "oc" | "orbit" | "form" } ──
+   쌍포 구성이면 "magnet" · "rail" 칸이 좌표 각인 · 역행 포격으로 간다. "form" 은 구성 전환 */
+const USE = { turret: turretUse, drone: droneUse, magnet: magnetUse, rail: railUse, mech: mechUse, oc: ocUse, orbit: orbitUse, mark: markUse, blast: blastUse, form: formUse };
 export function engineerInput(E, g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req || typeof req !== "object" || !engineerOn(h)) return false;
-  if (req.op === "use" && Object.prototype.hasOwnProperty.call(USE, req.s)) USE[req.s](E, g, h);
+  if (req.op !== "use" || typeof req.s !== "string" || req.s === "mark" || req.s === "blast") return false;   // 쌍포 기술은 칸을 거쳐서만
+  const sk = enSlotSkill(jobOf(h), req.s);
+  if (Object.prototype.hasOwnProperty.call(USE, sk)) USE[sk](E, g, h);
   return false;
 }
 
@@ -487,6 +593,10 @@ export function tickEngineer(E, g, h, dt) {
   s.mag = s.mag.filter((q) => here(q) && tickMag(E, g, h, q, dt));
   s.rail = s.rail.filter((q) => here(q) && tickRail(E, g, h, q, dt));
   s.orb = s.orb.filter((q) => here(q) && tickOrbit(E, g, h, q, dt));
+  s.mk = s.mk.filter((q) => here(q) && tickMarkShot(E, g, h, q, dt));
+  s.bl = s.bl.filter((q) => here(q) && tickBlast(E, g, h, q, dt));
+  tickMarks(E, g, h, s, dt);
+  s.tw[0] = Math.min(9, s.tw[0] + dt); s.tw[1] = Math.min(9, s.tw[1] + dt);
   tickUnits(E, g, h, s, dt);
 }
 // 쓰러졌다 — 설치물 · 소환물을 걷고 오버클럭을 끈다(기획안 "시전자 사망 · 맵 이동 시 정리"). 전력은 남긴다(정한 값)
@@ -495,33 +605,40 @@ export function engineerDown(E, g, h) {
   const s = h.en;
   for (const u of s.units.slice()) removeUnit(E, g, h, s, u, "down");
   if (s.oc > 0) endOc(E, g, h, s, false);
+  s.marks = [];                                         // 패러독스 쌍포 표식도 정리(기획안)
 }
 // 훈련장 · 연습장 "스택 가득" — 전력을 가득
 export function engineerFill(h) { if (engineerOn(h)) st(h).power = EN.power; }
 
 /* ── 스냅샷 영웅 줄 58 — 이 직업이 아니면 0. 칸 수는 고정이고 뒤에만 더한다 ──
    [0 전력, 1 과열, 2 직업 레벨, 3 경험치, 4 연마 편 것, 5 대기 [터렛, 드론, 자기장, 레일, 수호자, 오버클럭, 궤도],
-    6 오버클럭 남은 초, 7 과열 잠김 남은 초, 8 설치물 [[종류, x, y, 나이, 남은 초, 겨눈 각, 마지막 공격 뒤, 높이, 뒤집기 · 걷기]]] */
-const CD_KEYS = ["turret", "drone", "magnet", "rail", "mech", "oc", "orbit"];
+    6 오버클럭 남은 초, 7 과열 잠김 남은 초, 8 설치물 [[종류, x, y, 나이, 남은 초, 겨눈 각, 마지막 공격 뒤, 높이, 뒤집기 · 걷기]],
+    9 쌍포 구성(0 · 1), 10 표식 [[번호, x, y, 남은 초, 대상 x, 대상 y]], 11 포 자세 [파란 포 쏜 뒤, 노란 포 쏜 뒤, 파란 각, 노란 각]] — 9~11 은 11월 29일, 대기 칸 끝에 mark · blast */
+const CD_KEYS = ["turret", "drone", "magnet", "rail", "mech", "oc", "orbit", "mark", "blast"];
 const packUnit = (u) => [EN_UNIT[u.k], Math.round(u.x), Math.round(u.y), r1(u.t), r1(Math.max(0, u.dur - u.t)), r2(u.a || 0), r1(Math.min(9, u.f)), u.hz || 0, (u.fl ? 1 : 0) | (u.mv ? 2 : 0)];
 export function packEngineer(h) {
   if (!engineerOn(h)) return 0;
   const J = jobOf(h), s = h.en;
   return [s ? Math.round(s.power) : EN.powerStart, s ? Math.round(s.heat) : 0, J.lv, J.xp, J.tr.flat(), CD_KEYS.map((k) => (s ? r1(s.cd[k]) : 0)),
-    s ? r1(s.oc) : 0, s ? r1(s.lock) : 0, s ? s.units.map(packUnit) : []];
+    s ? r1(s.oc) : 0, s ? r1(s.lock) : 0, s ? s.units.map(packUnit) : [], J.fm ? 1 : 0, s ? packMarks(h, s) : [], s ? s.tw.map(r2) : NO_TW];
 }
+// 표식 — 대상의 지금 자리(tickMarks 가 적는다)도 싣는다. 손님 화면이 대상 위 번호를 그린다
+const packMarks = (h, s) => s.marks.map((m) => [m.n, m.x, m.y, r1(m.t), Math.round(m.tx ?? m.x), Math.round(m.ty ?? m.y)]);
 const KINDS = Object.keys(EN_UNIT);
 const unitView = (a) => ({ k: KINDS[a[0]] || "turret", x: +a[1] || 0, y: +a[2] || 0, t: +a[3] || 0, left: +a[4] || 0, a: +a[5] || 0, f: +a[6] || 0, hz: +a[7] || 0, fl: a[8] & 1, mv: (a[8] & 2) >> 1 });
 export function applyEngineer(h, a) {
   if (!Array.isArray(a)) { h.env = null; return; }
   const t = Array.isArray(a[4]) ? a[4] : [], J = cleanEnJob({ lv: a[2], xp: a[3], tr: [[t[0], t[1]], [t[2], t[3]], [t[4], t[5]]] });
   const cd = Array.isArray(a[5]) ? a[5] : [];
+  J.fm = a[9] ? 1 : 0;
   h.env = viewOf(J, +a[0] || 0, +a[1] || 0, Object.fromEntries(CD_KEYS.map((k, i) => [k, +cd[i] || 0])), +a[6] || 0, +a[7] || 0,
-    (Array.isArray(a[8]) ? a[8] : []).filter(Array.isArray).map(unitView));
+    (Array.isArray(a[8]) ? a[8] : []).filter(Array.isArray).map(unitView), (Array.isArray(a[10]) ? a[10] : []).filter(Array.isArray).map(markView),
+    Array.isArray(a[11]) ? a[11].map((v) => +v || 0) : NO_TW);
 }
-const viewOf = (J, power, heat, cd, oc, lock, units) => ({ power, max: EN.power, heat, heatMax: EN.heatMax, hot: heat >= OC.hot, lv: J.lv, xp: J.xp, tr: J.tr, cd,
-  cdMax: { turret: TU.cd, drone: DR.cd, magnet: MG.cd, rail: RL.cd, mech: MC.cd, oc: OC.cd, orbit: OB.cd },
-  oc, lock, units, cap: unitCap(J), central: enCentral(J), tint: engineerTint(enTrainSum(J)) });
+const markView = (a) => ({ n: +a[0] || 1, x: +a[1] || 0, y: +a[2] || 0, left: +a[3] || 0, tx: +a[4] || 0, ty: +a[5] || 0 });
+const viewOf = (J, power, heat, cd, oc, lock, units, marks = [], tw = NO_TW) => ({ power, max: EN.power, heat, heatMax: EN.heatMax, hot: heat >= OC.hot, lv: J.lv, xp: J.xp, tr: J.tr, cd,
+  cdMax: { turret: TU.cd, drone: DR.cd, magnet: MG.cd, rail: RL.cd, mech: MC.cd, oc: OC.cd, orbit: OB.cd, mark: MK.cd, blast: BL.cd },
+  oc, lock, units, cap: unitCap(J), central: enCentral(J), tint: engineerTint(enTrainSum(J)), form: J.fm ? 1 : 0, marks, tw });
 
 /* ── 화면 값 — 방장(판정 세계)은 h.bag.hj · h.en 에서, 손님은 h.env 에서 같은 모양으로 ── */
 export function engineerView(h) {
@@ -530,5 +647,5 @@ export function engineerView(h) {
   if (!engineerOn(h)) return null;
   const J = jobOf(h), s = h.en;
   return viewOf(J, s ? s.power : EN.powerStart, s ? s.heat : 0, s ? { ...s.cd } : { ...NO_CD }, s ? r1(s.oc) : 0, s ? r1(s.lock) : 0,
-    s ? s.units.map((u) => unitView(packUnit(u))) : []);
+    s ? s.units.map((u) => unitView(packUnit(u))) : [], s ? packMarks(h, s).map(markView) : [], s ? [...s.tw] : NO_TW);
 }

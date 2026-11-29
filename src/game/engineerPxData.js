@@ -45,3 +45,17 @@ export const ENGINEER_PFX = {
   en_pf_halo: { w: 128, h: 128, cols: 2, n: 2, per: 1, cx: 64, cy: 64, fps: 0, loop: 0 },   // 은은한 빛 번짐(pack.py 가 그러데이션으로 그림) — 칸 0 둥근 · 1 기둥, 매끈하게 늘려 그린다
 };
 export const ENGINEER_ICON = { pulse: 0, turret: 1, drone: 2, magnet: 3, rail: 4, mech: 5, oc: 6, orbit: 7 };
+/* 패러독스 쌍포(11월 29일 사용자 기획안) — design/effects/engineer/twin.py 가 직접 그린 시트. 값은 twin-manifest.json 과 같아야 한다(tools/engineer-twin.test.mjs 가 본다) */
+export const ENGINEER_TWIN = {
+  en_tw_blue: { w: 62, h: 40, cols: 8, n: 8, cx: 9, cy: 20 },   // 파란 포(오른쪽을 본다, 기준점 = 뒤쪽 거치대) — 0 닫힘 · 1~2 열림 · 3~5 톱니 사이 전류가 총구 쪽으로 · 6 발사 · 7 잔류
+  en_tw_gold: { w: 70, h: 26, cols: 4, n: 4, cx: 6, cy: 15 },   // 노란 포(오른쪽을 본다, 평소엔 세워 그린다) — 0 평소 · 1~2 충전 · 3 발사
+  en_tw_bolt: { w: 32, h: 14, cols: 4, n: 4, cx: 0, cy: 7, loop: 1, rows: 2 },   // 전류 마디(가로로 이어 그린다) — 줄 0 하늘색 · 1 금빛, 4칸 반복
+  en_tw_tracer: { w: 16, h: 7, cols: 4, n: 4, cx: 0, cy: 3 },   // 가느다란 관통탄 띠(가로로 늘림) — 0 가장 밝음 → 3 잔광
+  en_tw_mark: { w: 60, h: 44, cols: 6, n: 6, cx: 30, cy: 22 },   // 좌표 표식 — 모서리가 꺾인 조준틀(바닥) · 0~3 잠김 · 4 평소 · 5 밝음
+  en_tw_num: { w: 11, h: 7, cols: 3, n: 3, cx: 5, cy: 3, rows: 2 },   // 번호 01~03 — 줄 0 바닥 하늘색 · 1 적 위 흰 글자
+  en_tw_ring: { w: 100, h: 70, cols: 7, n: 7, cx: 50, cy: 38, r: 40 },   // 노란 충격 고리(바닥, 그림 속 반지름 r)
+  en_tw_flash: { w: 32, h: 32, cols: 4, n: 4, cx: 16, cy: 16, rows: 2 },   // 섬광 — 줄 0 청백 · 1 금빛
+  en_tw_shard: { w: 48, h: 40, cols: 6, n: 6, cx: 24, cy: 22 },   // 파란 표식 파편
+  en_tw_icons: { w: 24, h: 24, cols: 3, n: 3, cx: 0, cy: 0 },   // 아이콘 — 좌표 각인 · 역행 포격 · 쌍포 구성
+};
+export const EN_TWIN_ICON = { mark: 0, blast: 1, form: 2 };

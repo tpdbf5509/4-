@@ -1,7 +1,7 @@
-import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_SKILLS, EN_PULSE } from "./game/engineerData.js";
-import { enLock } from "./game/engineerJob.js";
-import { engineerIconStyle } from "./game/engineerArt.js";
-import { ENGINEER_ICON } from "./game/engineerPxData.js";
+import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_SKILLS, EN_PULSE, EN_TWIN } from "./game/engineerData.js";
+import { enLock, enSlotSkill } from "./game/engineerJob.js";
+import { engineerIconStyle, engineerSkillIcon as iconOf } from "./game/engineerArt.js";
+import { ENGINEER_ICON, EN_TWIN_ICON } from "./game/engineerPxData.js";
 
 /* 히든 직업 Engineer 003 화면 칸 — 격자 연습장(Sandbox.jsx)과 실제 게임(RpgView.jsx)이 같이 쓴다(11월 19일 실제 게임에 이음).
    v 는 engineerView(h) 값. 키는 새 칸 없이 기존 행동 키를 빌린다(engineerData.js EN_SLOTS) */
@@ -14,6 +14,7 @@ function EngineerBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"
     v.oc > 0 && `오버클럭 ${v.oc.toFixed(1)}초`,
     v.lock > 0 && `과열 잠김 ${v.lock.toFixed(1)}초`,
     v.central && "중앙 제어",
+    v.form && v.marks && v.marks.length && `좌표 ${v.marks.length}`,
   ].filter(Boolean);
   const skills = (
     <div className="gm-skills">
@@ -23,16 +24,24 @@ function EngineerBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"
         {key("fire") && <kbd>{key("fire")}</kbd>}
       </button>
       {EN_SLOTS.map((q) => {
-        const D = EN_SKILLS[q.s], lock = enLock({ lv: v.lv }, q.s), cd = v.cd[q.s] || 0, need = v.power < D.cost || (q.s === "oc" && v.lock > 0);
+        const s = enSlotSkill({ fm: v.form }, q.s);   // 쌍포 구성이면 3 · 4번 칸이 좌표 각인 · 역행 포격(판정도 같은 칸 이름을 받아 바꾼다)
+        const D = EN_SKILLS[s], lock = enLock({ lv: v.lv }, s), cd = v.cd[s] || 0, need = v.power < D.cost || (s === "oc" && v.lock > 0);
         return (
           <button key={q.s} type="button" className={`gm-skill ${lock ? "lock" : ""} ${!lock && (cd > 0 || need) ? "wait" : ""}`} disabled={!!lock} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }}
             title={lock || `${D.name} · 전력 ${D.cost}`}>
-            <span className="gm-ico" style={engineerIconStyle(ENGINEER_ICON[q.s], 48)}>{!lock && cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}</span>
-            <span className="gm-label">{lock ? `레벨 ${ENGINEER.unlock[q.s]}` : D.name}</span>
+            <span className="gm-ico" style={iconOf(s)}>{!lock && cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}</span>
+            <span className="gm-label">{lock ? `레벨 ${ENGINEER.unlock[s]}` : D.name}</span>
             {key(q.act) && <kbd>{key(q.act)}</kbd>}
           </button>
         );
       })}
+      {v.lv >= ENGINEER.unlock.mark && (
+        <button type="button" className={`gm-skill en-form ${v.form ? "on" : ""}`} onPointerDown={(e) => { e.preventDefault(); onUse("form"); }}
+          title={v.form ? `${EN_TWIN.name} — 누르면 기본 구성(자기장 · 레일포)` : `누르면 ${EN_TWIN.name}(3 · 4번 칸이 좌표 각인 · 역행 포격)`}>
+          <span className="gm-ico" style={engineerIconStyle(EN_TWIN_ICON.form, 48, "en_tw_icons")} />
+          <span className="gm-label">{v.form ? "쌍포 구성" : "기본 구성"}</span>
+        </button>
+      )}
     </div>
   );
   if (part === "skills") return <div className="gm-bar en-bar side">{skills}</div>;

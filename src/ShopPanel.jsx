@@ -781,7 +781,7 @@ function SkinList({ h, send, closet }) {
       : [{ label: "입기", main: true, why: whySkinWear(h, s.id), onClick: () => send({ op: "skwear", id: s.id }) }];
     return (
       <Item key={s.id} ico={skinIco(h, s)} name={s.name}
-        meta={<span className="shop-meta"><span>{skinTag(s)}</span>{on ? <span className="shop-tag">입음</span> : has && <span className="shop-tag">가짐</span>}</span>}
+        meta={<span className="shop-meta"><span>{skinTag(s)}</span>{s.g === "f" && <span>여성 전용</span>}{on ? <span className="shop-tag">입음</span> : has && <span className="shop-tag">가짐</span>}</span>}
         desc={s.note} price={!has ? <OxPrice n={s.ox} /> : null} acts={acts} />
     );
   });

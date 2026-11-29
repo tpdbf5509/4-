@@ -343,9 +343,9 @@ npx vite --port 5199   # 백그라운드로 띄운다. 자주 죽으니 연결 �
 
 ### 캐릭터 스킨 · 옷장 (11월 29일 사용자 그림)
 - 수치 · 목록 `skinData.js SKINS` 한 곳(차례가 저장 비트라 뒤에만 더한다). 황금 진열장 「스킨」 탭에서 오닉스로 사고 「옷장」 탭에서 입고 벗는다(`ShopPanel.jsx SkinList`, 판정 `shop.js` `oxbuy kind:"skin"` · `skwear`). 가방 `bag.sk`(가진 비트) · `bag.sw`(입은 차례 + 1), 스냅샷 줄 54 extra `sk` → `h.skv`. 화면 저장으로는 늘릴 수 없다(`protectSkin`, `protectOx` 안).
-- 히든 직업 전용(바니걸 · 직업 옷)은 그 직업이 켜진 사람만 보고 사고 입는다(`skinSeen` — `hiddenOf` id). 다른 히든 직업 스킨은 보이지 않는다. 일반 스킨은 누구나. 관리자는 모두 가진 것으로 보고(`skinOwned`), 입을 때 저장 비트에 적는다. 하늘빛 바니걸은 관리자 전용.
+- 히든 직업 전용(바니걸 · 직업 옷)은 그 직업이 켜진 사람만 보고 사고 입는다(`skinSeen` — `hiddenOf` id). 다른 히든 직업 스킨은 보이지 않는다. 일반 스킨은 누구나. 관리자는 모두 가진 것으로 보고(`skinOwned`), 입을 때 저장 비트에 적는다. 관리자 바니걸은 관리자 전용. **바니걸(`g: "f"`)은 여성 캐릭터만 사고 입는다**(11월 29일 사용자, `skinFits` — 관리자도 같고, 남성은 상점에서 보이기만 한다. 성별이 바뀌면 그리지 않는다). 바니걸 이름은 모두 「바니걸」(사용자).
 - 그림 `characters/rpg/skins/`(`python3 tools/cut-skins.py [hidden|general]`, 원본 `design/skins/`). 히든 · 관리자 스킨은 `advArtPath` 가 먼저 주고 걷기 4장이 있다(이 시트들은 넷째 줄이 왼쪽 걷기). 일반 스킨은 기본 캐릭터 시트와 같은 자세라 `heroArtPath` 를 바꿔 바탕 직업(검사 · 마법사 · 궁수) 그림으로 그리고 무기 손 자리를 그대로 쓴다(전직 · 히든 직업도 바탕 직업 그림). 무기 지운 그림은 바탕 -bare 와 다른 자리를 지워 만든다.
-- 가격(일반 240 · 직업 옷 360 · 바니걸 480)과 이름은 정한 값. 히든 직업 관련이라 패치노트에 적지 않는다. 시험 `tools/skin.test.mjs`.
+- 가격(일반 240 · 직업 옷 360 · 바니걸 480)과 바니걸이 아닌 이름은 정한 값. 히든 직업 관련이라 패치노트에 적지 않는다. 시험 `tools/skin.test.mjs`.
 
 ### 히든 직업 Illusionist 005 마술사 (11월 17일 연습장 → 11월 23일 실제 게임 · 획득 루트)
 - 사용자 기획 「히든직업 002~006 통합기획안」 4장. 11월 23일 사용자 "실제 게임에도 적용해줘"로 획득 루트와 함께 실제 게임에 열었다(`ILLUSION.live` · `IQ_ROUTE.live` = true, false 로 되돌리면 연습장 · 테스트 서버에서만). **업데이트 노트 · 공지 · 패치노트 책에 적지 않는다.** 저장 `bag.hj.jobs.illusionist`(`gamblerJob.js SAVED_JOBS`) · `HIDDEN_JOBS` 등록(유일 규칙) · 스냅샷 영웅 줄 **63** = `packIllusion`(손님 `h.ilv`) · 관리자 `/마술사 <이름> [직업레벨 | 끄기 | 연마 N | 루트 0~7]`(별칭 `/일루셔니스트`, 루트는 그 장 시작 자리로 보낸다). 실제 게임 칸 `IllusionHud.jsx IllusionBar`(연습장과 같이 씀) · 키 `IL_SLOTS`(RpgView `IL_FIRST`) · 스킬 설명 `gameSkillInfo`. 계승은 계승대에서 `hiddenAsk`/`hiddenReply` 를 거쳐 `unlockIllusion`.

@@ -4,22 +4,22 @@
    - job "blood" 등  : 그 히든 직업 전용(rpg.js hiddenOf 와 같은 id). 그 직업이 켜진 사람만 상점 · 옷장에서 보고 입는다. 다른 히든 직업에는 보이지 않는다.
    - job "admin"     : 관리자 전용.
    관리자는 모든 스킨을 가진 것으로 본다(사용자 "관리자는 전부 지급") — 저장 값을 쓰지 않고 skinOwned 가 판단한다.
-   그림: public/assets/characters/rpg/skins/<dir>[-<m|f>]/ (tools/cut-skins.py, 원본 design/skins/). g 가 "f" 하나면 남성이 입어도 그 그림이다.
+   그림: public/assets/characters/rpg/skins/<dir>[-<m|f>]/ (tools/cut-skins.py, 원본 design/skins/). g 가 "f" 하나(바니걸)면 여성 캐릭터만 입는다.
    저장: 가방 bag.sk = 가진 스킨 비트(이 목록 차례), bag.sw = 입은 스킨 차례 + 1. 목록은 저장 값의 차례라 뒤에만 더한다.
    가격은 정한 값(사용자 확인 전): 일반 240 · 히든 직업 전용 옷 360 · 바니걸 480 오닉스. */
 
 export const SKINS = [
-  { id: "bl_bunny", name: "혈월 바니걸", job: "blood", ox: 480, dir: "bl-bunny", g: "f", note: "BLOOD-001 전용. 붉은 장식을 단 검은 토끼 무대 의상입니다." },
-  { id: "gm_bunny", name: "에메랄드 칩 바니걸", job: "gambler", ox: 480, dir: "gm-bunny", g: "f", note: "도박꾼 전용. 초록 리본을 단 검은 토끼 무대 의상입니다." },
+  { id: "bl_bunny", name: "바니걸", job: "blood", ox: 480, dir: "bl-bunny", g: "f", note: "BLOOD-001 전용. 붉은 장식을 단 검은 토끼 무대 의상입니다." },
+  { id: "gm_bunny", name: "바니걸", job: "gambler", ox: 480, dir: "gm-bunny", g: "f", note: "도박꾼 전용. 초록 리본을 단 검은 토끼 무대 의상입니다." },
   { id: "gm_dealer", name: "블랙 테이블 딜러", job: "gambler", ox: 360, dir: "gm-dealer", g: "mf", note: "도박꾼 전용. 붉은 코트를 걸친 카드 딜러 차림입니다." },
-  { id: "en_bunny", name: "황동 톱니 바니걸", job: "engineer", ox: 480, dir: "en-bunny", g: "f", note: "엔지니어 전용. 검은 토끼 무대 의상입니다." },
+  { id: "en_bunny", name: "바니걸", job: "engineer", ox: 480, dir: "en-bunny", g: "f", note: "엔지니어 전용. 검은 토끼 무대 의상입니다." },
   { id: "en_brass", name: "황동 공방장", job: "engineer", ox: 360, dir: "en-brass", g: "mf", note: "엔지니어 전용. 황동 고글과 가죽 앞치마 차림입니다." },
-  { id: "nc_bunny", name: "자정 장막 바니걸", job: "necromancer", ox: 480, dir: "nc-bunny", g: "f", note: "네크로맨서 전용. 보랏빛 곱슬머리의 검은 토끼 무대 의상입니다." },
+  { id: "nc_bunny", name: "바니걸", job: "necromancer", ox: 480, dir: "nc-bunny", g: "f", note: "네크로맨서 전용. 보랏빛 곱슬머리의 검은 토끼 무대 의상입니다." },
   { id: "nc_ash", name: "재의 근위대장", job: "necromancer", ox: 360, dir: "nc-ash", g: "mf", note: "네크로맨서 전용. 검은 망토를 두른 근위대장 제복입니다." },
-  { id: "il_bunny", name: "라벤더 무대 바니걸", job: "illusionist", ox: 480, dir: "il-bunny", g: "f", note: "마술사 전용. 라벤더빛 머리의 무대 의상입니다." },
-  { id: "wy_bunny", name: "은빛 비늘 바니걸", job: "wyvern", ox: 480, dir: "wy-bunny", g: "f", note: "와이번 나이트 전용. 은빛 머리의 검은 토끼 무대 의상입니다." },
+  { id: "il_bunny", name: "바니걸", job: "illusionist", ox: 480, dir: "il-bunny", g: "f", note: "마술사 전용. 라벤더빛 머리의 무대 의상입니다." },
+  { id: "wy_bunny", name: "바니걸", job: "wyvern", ox: 480, dir: "wy-bunny", g: "f", note: "와이번 나이트 전용. 은빛 머리의 검은 토끼 무대 의상입니다." },
   { id: "wy_frost", name: "칼등산의 서리기수", job: "wyvern", ox: 360, dir: "wy-frost", g: "mf", note: "와이번 나이트 전용. 털 망토를 두른 서리 갑옷입니다." },
-  { id: "ad_bunny", name: "하늘빛 바니걸", job: "admin", ox: 0, dir: "ad-bunny", g: "f", note: "관리자 전용 의상입니다." },
+  { id: "ad_bunny", name: "바니걸", job: "admin", ox: 0, dir: "ad-bunny", g: "f", note: "관리자 전용 의상입니다." },
   { id: "night", name: "밤의 수집가", job: "", ox: 240, dir: "night", base: true, note: "남색 긴 외투입니다. 직업에 맞는 무기를 함께 그립니다." },
   { id: "banquet", name: "에르덴 연회복", job: "", ox: 240, dir: "banquet", base: true, note: "버건디 연회복입니다. 직업에 맞는 무기를 함께 그립니다." },
   { id: "masque", name: "황금 가면무도회", job: "", ox: 240, dir: "masque", base: true, note: "황금 가면과 검은 예복입니다. 직업에 맞는 무기를 함께 그립니다." },
@@ -39,6 +39,8 @@ export const skinOwned = (h, id) => {
   const s = SKIN_BY_ID[id];
   return !!s && (!!(h && h.admin) || has(skinBits(h && h.bag), s.i));
 };
+// 바니걸(g "f" 하나)은 여성 캐릭터만 입는다(11월 29일 사용자). 관리자도 같다
+export const skinFits = (h, s) => !!s && (s.g !== "f" || !!(h && h.gender === "f"));
 // 이 사람이 상점 · 옷장에서 볼 수 있는가 — 히든 직업 전용은 그 직업만, 관리자 전용은 관리자만. 관리자는 모두 본다
 export const skinSeen = (h, s, hidden) => !!s && (!!(h && h.admin) || (s.job === "" ? true : s.job !== "admin" && s.job === hidden));
 // 입은 스킨 차례 + 1(가방) — 가진 것이 아니면 0
@@ -52,6 +54,7 @@ export function skinLookOf(h, hidden) {
   const k = h.skv !== undefined ? h.skv : skinWornIdx(h);
   const s = k > 0 ? SKINS[k - 1] : null;
   if (!s) return null;
+  if (!skinFits(h, s)) return null;
   if (h.admin) return s;
   if (s.job === "admin") return null;
   return s.job === "" || s.job === hidden ? s : null;

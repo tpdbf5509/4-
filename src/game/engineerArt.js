@@ -174,10 +174,11 @@ function pulse(ctx, f, t, sq) {
   // 쌍포 구성이면 번갈아 입을 벌린 포의 총구에서 나간다(f.tw 0 A · 1 B)
   const [x0, y0] = f.tw === 0 || f.tw === 1 ? twinMouth(f, f.tw, sq, Math.atan2(ay * sq, ax)) : [f.x0, f.y0];
   if (t < f.d) return void glow(ctx, x0 + ax * 14, y0 + ay * 14 * sq, 18, t / f.d * .3, row);
-  // 총구는 판정 길(f.x0, f.y0 에서 ax, ay)보다 높이 떠 있다 — 탄이 날아가며 판정 길로 모여 맞는 적 몸에 닿게 그린다
-  const d = Math.min(f.len, f.v * (t - f.d)), c = Math.min(f.len, TW.meet), k = 1 - clamp(d / (c || 1));
-  const x = f.x0 + ax * d + (x0 - f.x0) * k, y = f.y0 + ay * d * sq + (y0 - f.y0) * k;
-  const ang = d < c ? Math.atan2(f.y0 + ay * c * sq - y0, f.x0 + ax * c - x0) : Math.atan2(ay * sq, ax);
+  // 총구에서 노린 적 몸(판정 길 위 hd 거리)으로 곧게 날아가 닿으면 끝난다. 노린 적이 없으면 총구에서 겨눈 쪽으로 곧게
+  const d = Math.min(f.len, f.v * (t - f.d)), hd = f.hd || 0;
+  const tx = hd ? f.x0 + ax * hd : x0 + ax * f.len, ty = hd ? f.y0 + ay * hd * sq : y0 + ay * f.len * sq, span = hd || f.len;
+  if (hd && d > hd + 4) return;
+  const u = clamp(d / (span || 1)), x = x0 + (tx - x0) * u, y = y0 + (ty - y0) * u, ang = Math.atan2(ty - y0, tx - x0);
   softRound(ctx, x, y, 30, .55, row);
   pfRot(ctx, "en_pf_shot", pfLoop("en_pf_shot", x0 * .01), x, y, ang, 1, 1, row);
 }
@@ -353,15 +354,16 @@ function orbit(ctx, f, t, sq) {
 /* 11월 30일 사용자 — 두 포(A · B)는 같은 무기이고 늘 캐릭터 뒤에 떠 있다.
    기본(평타 · 스킬을 10초 안 씀): 둘 다 입을 다물고 총구가 위 · 싸우는 중: 머리 뒤 위에서 마지막 공격 쪽을 겨눈다
    평타 · 좌표 각인: A · B 가 번갈아 입을 벌려 그 입에서 쏜다 · 역행 포격: 둘이 캐릭터 앞으로 나와 함께 입을 벌려 쏜다.
-   자리는 [뒤 → 앞(보는 쪽 +), 위(-)] 화면 단위, 기준점 = 포 뒤 끝. len 은 뒤 끝 → 총구 */
+   자리는 포 한가운데 [뒤 → 앞(보는 쪽 +), 위(-)] 화면 단위 — 포는 제 가운데를 축으로 돈다(떠 있는 포탑처럼, 겨눌 때 몸을 가로지르지 않는다).
+   len 은 뒤 끝 → 총구, 총구는 가운데에서 len × 0.45 앞 */
 const TW = { len: 120,
-  rest: [[-24, -22], [-70, -10]],     // 기본 — 뒤에 서서 총구가 위
-  aim: [[-28, -104], [-54, -74]],      // 싸우는 중 — 머리 뒤 위에서 겨눈다
-  front: [[12, -86], [12, -44]],      // 역행 포격 — 앞으로 나와 위아래로 나란히
-  // 앞이나 위를 볼 때 — 두 포가 어깨 양옆(A 오른쪽 · B 왼쪽)에 선다. 앞을 보면 몸 뒤, 위를 보면 등 쪽이라 몸 앞에 그린다
-  restFB: [[44, -30], [-44, -30]], aimFB: [[50, -96], [-50, -96]], frontFB: [[34, -70], [-34, -70]],
+  rest: [[-24, -82], [-70, -70]],     // 기본 — 등 뒤에 서서 총구가 위
+  aim: [[-22, -132], [-70, -110]],     // 싸우는 중 — 머리 뒤 위에서 겨눈다(쏘는 쪽의 뒤)
+  front: [[70, -88], [70, -46]],      // 역행 포격 — 앞으로 나와 위아래로 나란히
+  // 앞이나 위를 볼 때(기본 자세) — 두 포가 어깨 양옆(A 오른쪽 · B 왼쪽)에 선다. 앞을 보면 몸 뒤, 위를 보면 등 쪽이라 몸 앞에 그린다
+  restFB: [[44, -90], [-44, -90]],
   kick: 14, kickBig: 20, kickT: 0.2, kickRise: 0.16,   // 쏠 때 반동 — 뒤로 밀리는 거리 · 시간 · 총구가 들리는 각
-  meet: 150,                          // 평타 · 좌표 각인 — 총구에서 나간 탄이 이 거리 안에 판정 길로 모인다
+  aimD: 320, aimMin: 160, lift: 34,  // 겨눌 때 — 노린 거리가 없으면 aimD 앞 · 너무 가까우면 aimMin · 몸 높이(EN.lift)
   join: 46,                           // 역행 포격 — 두 총구 레이저가 모이는 점(총구 가운데에서 앞으로)
   lean: 0.1,                          // 기본 자세에서 앞으로 살짝 기운다(라디안)
   idle: 10,                           // 이 초 동안 평타 · 스킬이 없으면 기본 자세
@@ -408,23 +410,30 @@ function twAge(key, i, v) {
   return v + (NOW - c.at);
 }
 const lerpAng = (a, b, u) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * clamp(u); };
-// 한 포의 이번 자세 — v.tw: [각인 뒤, 포격 뒤, 각인 각, 포격 각, 평타 뒤, 평타 포, 평타 각, 각인 포]
+// 한 포의 이번 자세 — v.tw: [각인 뒤, 포격 뒤, 각인 각, 포격 각, 평타 뒤, 평타 포, 평타 각, 각인 포, 평타 적까지 거리]
+// 싸우는 중엔 쏘는 쪽(겨눈 방향)의 뒤에 서서 그 적을 겨눈다 — 걷는 방향(앞 · 위 · 옆)이 바뀌어도 자리가 흔들리지 않는다(11월 30일 사용자 "움직이면 어긋나")
 function twinState(o, c, sq) {
   const { side, v, key } = o, fb = o.view !== "side", w = v.tw || [], mk = twAge(key, 0, w[0] ?? 12), bl = twAge(key, 1, w[1] ?? 12), bs = twAge(key, 4, w[4] ?? 12);
-  const recent = [[mk, w[2]], [bl, w[3]], [bs, w[6]]].sort((p, q) => p[0] - q[0])[0];
-  const sd = fb ? (c ? -1 : 1) : side;   // 기본 자세에서 기우는 쪽 — 앞 · 위를 보면 포마다 바깥쪽
-  let pose = fb ? TW.restFB : TW.rest, ang = -Math.PI / 2 + sd * TW.lean, open = -1, fire = 0;
-  if (bl < TW.frontFor) { pose = fb ? TW.frontFB : TW.front; ang = scrAng(w[3] || 0, sq); open = bl; fire = BL.wind; }
-  else if (recent[0] < TW.idle) { pose = fb ? TW.aimFB : TW.aim; ang = scrAng(recent[1] || 0, sq); }
-  if (open < 0 && (w[5] | 0) === c && bs < 0.26) { open = bs; fire = 0; ang = scrAng(w[6] || 0, sq); }
-  if (open < 0 && (w[7] | 0) === c && mk < MK.wind + 0.22) { open = mk; fire = MK.wind; ang = scrAng(w[2] || 0, sq); }
+  const acts = [[mk, w[2] || 0, 0], [bl, w[3] || 0, 0], [bs, w[6] || 0, w[8] || 0]], recent = [...acts].sort((p, q) => p[0] - q[0])[0];
+  const combat = recent[0] < TW.idle, blast = bl < TW.frontFor;
+  let open = -1, fire = 0, act = recent;
+  if (blast) { open = bl; fire = BL.wind; act = acts[1]; }
+  else if ((w[5] | 0) === c && bs < 0.26) { open = bs; act = acts[2]; }
+  else if ((w[7] | 0) === c && mk < MK.wind + 0.22) { open = mk; fire = MK.wind; act = acts[0]; }
   if (open > fire + 0.3) open = -1;
-  const big = open >= 0 && fire === BL.wind;
-  return { dx: pose[c][0] * (fb ? 1 : side), dy: pose[c][1], ang, open, fire, big, front: pose === TW.front || pose === TW.frontFB, combat: recent[0] < TW.idle };
+  if (!combat && open < 0) {                          // 기본 — 입을 다물고 총구가 위. 앞 · 위를 보면 어깨 양옆, 옆을 보면 등 뒤
+    const pose = fb ? TW.restFB : TW.rest, sd = fb ? (c ? -1 : 1) : side;
+    return { dx: pose[c][0] * (fb ? 1 : side), dy: pose[c][1], ang: -Math.PI / 2 + sd * TW.lean, open, fire, big: false, front: false, combat };
+  }
+  const cs = Math.cos(recent[1]), aside = Math.abs(cs) > 0.15 ? (cs < 0 ? -1 : 1) : side;   // 겨눈 쪽 — 위아래로 곧게 겨누면 보는 쪽
+  const pose = blast ? TW.front : TW.aim, dx = pose[c][0] * aside, dy = pose[c][1];
+  // 포 자리에서 그 적(평타는 노린 거리, 아니면 aimD 앞) 몸 높이를 곧게 겨눈다
+  const D = Math.max(TW.aimMin, act[2] || TW.aimD), tx = Math.cos(act[1]) * D, ty = -TW.lift + Math.sin(act[1]) * D * sq;
+  return { dx, dy, ang: Math.atan2(ty - dy, tx - dx), open, fire, big: open >= 0 && fire === BL.wind, front: blast, combat };
 }
 // 자세는 바로 바꾸지 않고 따라간다(사람 자리 기준 상대값이라 걸을 때 밀리지 않는다). 총구 자리는 탄 연출이 가져다 쓴다
 const twPose = new Map();
-const twMouth = (p, x, y) => [x + p.dx + Math.cos(p.a) * TW.len * 0.95, y + p.dy + Math.sin(p.a) * TW.len * 0.95];
+const twMouth = (p, x, y) => [x + p.dx + Math.cos(p.a) * TW.len * 0.45, y + p.dy + Math.sin(p.a) * TW.len * 0.45];
 function twinPose(o, c, sq) {
   const k = `${o.key}:${c}`, S = twinState(o, c, sq);
   let p = twPose.get(k);
@@ -445,8 +454,8 @@ function drawTwinCannon(ctx, o, c, sq) {
   const x = o.x + p.dx - Math.cos(p.a) * r, y = o.y + p.dy - Math.sin(p.a) * r + Math.round(Math.sin(NOW * 2.2 + c * 1.7) * 2);
   let i = S.combat ? 1 : 0;
   if (S.open >= 0) i = S.open < 0.04 ? 2 : Math.abs(S.open - S.fire) < 0.07 ? 5 : S.open < S.fire ? 3 : 4;
-  if (DETAIL > .4) softRound(ctx, x + Math.cos(a) * TW.len * .5, y + Math.sin(a) * TW.len * .5, 60, S.open >= 0 ? .45 : .16, 0, .7);   // 네온이 주변에 번진다
-  cellHi(ctx, "en_tw_blue", i, x, y, a);
+  if (DETAIL > .4) softRound(ctx, x, y, 60, S.open >= 0 ? .45 : .16, 0, .7);   // 네온이 주변에 번진다
+  cellHi(ctx, "en_tw_blue", i, x - Math.cos(a) * TW.len * .5, y - Math.sin(a) * TW.len * .5, a);   // 시트 기준점은 포 뒤 끝
 }
 // 탄 연출이 시작할 총구 — 그 포가 그려진 적이 있으면 그 자리, 없으면 겨눈 자세로 셈한다. fid 마다 처음 한 번만 정한다
 const twStart = new Map();
@@ -475,10 +484,8 @@ function twinMark(ctx, f, t, sq) {
   const ang = Math.atan2((f.ay || 0) * sq, f.ax || 1), [x0, y0] = twinMouth(f, f.c | 0, sq, ang);   // 입을 벌린 포의 총구
   if (t < f.d) return void bits(ctx, seedOf(f), x0, y0, 1, t / f.d, { arc: 4 }, { r: 14, out: -0.4, spread: .5, k: 1 });
   const u = (t - f.d) / (f.life - f.d), x1 = f.x0 + f.ax * f.len, y1 = f.y0 + f.ay * f.len * sq;
-  // 관통탄은 총구에서 판정 길로 꺾여 들어가 그 길을 따라 나간다(맞는 적 몸을 지난다)
-  const c = Math.min(f.len, TW.meet), xm = f.x0 + f.ax * c, ym = f.y0 + f.ay * c * sq, kh = Math.max(1, Math.round(f.w / 14));
-  for (const [ax0, ay0, ax1, ay1] of [[x0, y0, xm, ym], [xm, ym, x1, y1]])
-    strip(ctx, "en_tw_tracer", once("en_tw_tracer", u), ax0, ay0, Math.atan2(ay1 - ay0, ax1 - ax0), Math.hypot(ax1 - ax0, ay1 - ay0), kh, 1 - u * .3);
+  const len = Math.hypot(x1 - x0, y1 - y0), a2 = Math.atan2(y1 - y0, x1 - x0);
+  strip(ctx, "en_tw_tracer", once("en_tw_tracer", u), x0, y0, a2, len, Math.max(1, Math.round(f.w / 14)), 1 - u * .3);
   softRound(ctx, x0, y0, 30, (1 - u) * .7, 1);
   cell(ctx, "en_tw_flash", once("en_tw_flash", u * 1.6), x0, y0, 1, 1, 0);
 }
@@ -493,7 +500,7 @@ function twinLock(ctx, f, t, sq) {
 function twinForm(ctx, f, t, sq) {
   const u = t / f.life;
   if (!f.on) return void glow(ctx, f.x, f.y - 30, 26, u, 0);
-  for (const [dx, dy] of TW.rest) cell(ctx, "en_tw_flash", once("en_tw_flash", u), f.x + dx, f.y + dy - TW.len * .5, 1, 1, 0);
+  for (const [dx, dy] of TW.rest) cell(ctx, "en_tw_flash", once("en_tw_flash", u), f.x + dx, f.y + dy, 1, 1, 0);
 }
 /* 역행 포격 — 0~0.30 표식이 차례로 잠기며 경로가 가는 노란 선(1px)으로 · 0.25 두 포 사이 전기 한 번 →
    0.30 청백 섬광 → 노란 전류(움직인 적 · 직선) 또는 바닥 충격 고리(제자리) → 파란 표식 파편. p: [[k, x, y, ax, ay, len, w, n]] */

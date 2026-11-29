@@ -74,7 +74,7 @@ const NO_CD = { turret: 0, drone: 0, magnet: 0, rail: 0, mech: 0, oc: 0, orbit: 
 /* 쌍포 자세(화면만 쓴다) — [0 좌표 각인 뒤 초, 1 역행 포격 뒤 초, 2 각인 각, 3 포격 각, 4 평타 뒤 초, 5 마지막 평타 포(0 A · 1 B), 6 평타 각, 7 각인 포].
    초는 TW_AGE_MAX 에서 멈춘다 — 화면은 셋 다 10초가 지나면 두 포를 세운다(11월 30일 사용자) */
 const TW_AGE_MAX = 12;
-const NO_TW = [TW_AGE_MAX, TW_AGE_MAX, 0, 0, TW_AGE_MAX, 0, 0, 0];
+const NO_TW = [TW_AGE_MAX, TW_AGE_MAX, 0, 0, TW_AGE_MAX, 0, 0, 0, 0];   // 9번째 = 평타가 노린 적까지 거리(0 이면 없음) — 포가 그 적을 겨눈다
 function st(h) {
   return h.en || (h.en = { power: EN.powerStart, heat: 0, oc: 0, ocT: 0, ocXp: 0, lock: 0, cd: { ...NO_CD }, units: [], pulses: [], mag: [], rail: [], orb: [], xm: [0, 0], q: 0, uid: 0,
     marks: [], mk: [], bl: [], tw: [...NO_TW] });   // 패러독스 쌍포 — 남은 표식 · 날아가는 각인탄 · 예고 중인 기폭 · 포 자세
@@ -199,8 +199,10 @@ export function engineerBasic(E, g, h, force) {
   const life = PU.wind + p.max / p.v + 0.1;
   // 쌍포 구성이면 두 포가 번갈아 입을 벌려 쏜다(11월 30일 사용자) — 화면은 tw 로 그 포의 총구에서 탄을 낸다
   const tw = jobOf(h).fm ? twinNext(s) : undefined;
-  if (tw !== undefined) { s.tw[4] = 0; s.tw[6] = r2(Math.atan2(p.ay, p.ax)); }
-  E.fx(g, h.map, { kind: "sk_en_pulse", x: h.x, y: h.y, x0: h.x, y0: h.y - EN.lift, ax: p.ax, ay: p.ay, len: p.max, v: p.v, d: PU.wind, fid: p.fid, pi: h.pi, t: life, life, snd: "enPulse", tw });
+  // 노린 적까지 거리 — 화면이 총구에서 그 적 몸으로 곧게 그린다(판정은 그대로 발밑 선)
+  const hd = o ? Math.round(Math.min(p.max, Math.hypot(o.x - h.x, (o.y - h.y) / E.squash))) : 0;
+  if (tw !== undefined) { s.tw[4] = 0; s.tw[6] = r2(Math.atan2(p.ay, p.ax)); s.tw[8] = hd; }
+  E.fx(g, h.map, { kind: "sk_en_pulse", x: h.x, y: h.y, x0: h.x, y0: h.y - EN.lift, ax: p.ax, ay: p.ay, len: p.max, v: p.v, d: PU.wind, fid: p.fid, pi: h.pi, t: life, life, snd: "enPulse", tw, hd });
   return true;
 }
 function stepPulse(E, g, h, c, dt) {

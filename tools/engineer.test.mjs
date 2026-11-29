@@ -89,6 +89,12 @@ test('센트리 터렛 — 전력 25 · 1.2초마다 ×3.0 · 12초 · 최대 10
   for (let i = 0; i < 3; i++) { q.h.en.cd.turret = 0; full(q.h); use(q.g, 'turret', [q.h.x + 100 + i * 30, q.h.y]); }
   assert.equal(q.h.en.units.length, TU.max50);
   assert.equal(unitCap({ tr: [[50, 0], [0, 0], [0, 0]] }), EN.units50);
+  // 11월 29일 — 최대 개수를 다 놓을 때까지 대기 없음, 다 놓은 뒤 20초
+  const w = setup(200, [50, 0, 0]);
+  assert.equal(TU.cd, 20);
+  for (let i = 0; i < 2; i++) { full(w.h); use(w.g, 'turret', [w.h.x + 100 + i * 30, w.h.y]); assert.equal(w.h.en.cd.turret, 0, `${i + 1}번째는 대기 없음`); }
+  full(w.h); use(w.g, 'turret', [w.h.x + 160, w.h.y]);
+  assert.equal(w.h.en.cd.turret, TU.cd, '3기를 다 놓으면 대기 20초');
   near(turretRange({ tr: [[25, 0], [0, 0], [0, 0]] }), TU.range * 1.15);
 });
 

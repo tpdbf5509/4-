@@ -251,8 +251,10 @@ function turretUse(E, g, h) {
   let [x, y] = pointAt(E, g, h, TU.reach, TU.near);
   [x, y] = settle(E, h, x, y);
   makeRoom(E, g, h, s, "turret", turretMax(J));
-  spend(s, "turret"); s.cd.turret = TU.cd;
+  spend(s, "turret");
   s.units.push({ id: ++s.uid, k: "turret", x, y, t: 0, dur: TU.dur, n: 0, cd: 0, tg: "", seek: 0, a: h.dir < 0 ? Math.PI : 0, f: 9, cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 });
+  // 11월 29일 사용자 — 최대 개수(연마 50이면 3기)를 다 놓을 때까지는 대기 없이, 다 놓은 뒤부터 대기 20초
+  s.cd.turret = countOf(s, "turret") >= turretMax(J) ? TU.cd : 0;
   h.swing = 0.25;
   E.fx(g, h.map, { kind: "sk_en_place", x, y, pi: h.pi, t: 0.45, life: 0.45, snd: "enBuild" });
   call(E, g, h, TU.name);

@@ -15,7 +15,7 @@ export function IllusionBar({ v, keyOf: key, onUse, onFire, part }) {   // part:
   ].filter(Boolean);
   const skills = (
     <div className="gm-skills">
-      <button type="button" className="gm-skill" onClick={onFire} title={`${IL_CARD.name} — 기본 공격 · 맞히면 트릭 +1`}>
+      <button type="button" className="gm-skill" onPointerDown={(e) => { e.preventDefault(); onFire(); }} title={`${IL_CARD.name} — 기본 공격 · 맞히면 트릭 +1`}>
         <span className="gm-ico" style={illusionIconStyle(ILLUSION_ICON.card, 48)} />
         <span className="gm-label">{IL_CARD.name}</span>
         {key("fire") && <kbd>{key("fire")}</kbd>}
@@ -23,7 +23,7 @@ export function IllusionBar({ v, keyOf: key, onUse, onFire, part }) {   // part:
       {IL_SLOTS.map((q) => {
         const D = IL_SKILLS[q.s], lock = ilLock({ lv: v.lv }, q.s), cd = v.cd[q.s] || 0, boost = ready && IL_TRICKED.includes(q.s);
         return (
-          <button key={q.s} type="button" className={`gm-skill ${lock ? "lock" : ""} ${!lock && cd > 0 ? "wait" : ""} ${!lock && !cd && boost ? "boost" : ""}`} disabled={!!lock} onClick={() => onUse(q.s)}
+          <button key={q.s} type="button" className={`gm-skill ${lock ? "lock" : ""} ${!lock && cd > 0 ? "wait" : ""} ${!lock && !cd && boost ? "boost" : ""}`} disabled={!!lock} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }}
             title={lock || (q.s === "final" ? `${D.name} · 트릭 전부` : boost ? `${D.name} · 트릭 ${v.cost}개로 강화` : D.name)}>
             <span className="gm-ico" style={illusionIconStyle(ILLUSION_ICON[q.s], 48)}>{!lock && cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}</span>
             <span className="gm-label">{lock ? `레벨 ${ILLUSION.unlock[q.s]}` : q.s === "slash" && v.slash ? `${D.name} ${v.slash.left}회` : D.name}</span>

@@ -17,7 +17,7 @@ function EngineerBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"
   ].filter(Boolean);
   const skills = (
     <div className="gm-skills">
-      <button type="button" className="gm-skill" onClick={onFire} title={`${EN_PULSE.name} — 기본 공격`}>
+      <button type="button" className="gm-skill" onPointerDown={(e) => { e.preventDefault(); onFire(); }} title={`${EN_PULSE.name} — 기본 공격`}>
         <span className="gm-ico" style={engineerIconStyle(ENGINEER_ICON.pulse, 48)} />
         <span className="gm-label">{EN_PULSE.name}</span>
         {key("fire") && <kbd>{key("fire")}</kbd>}
@@ -25,7 +25,7 @@ function EngineerBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"
       {EN_SLOTS.map((q) => {
         const D = EN_SKILLS[q.s], lock = enLock({ lv: v.lv }, q.s), cd = v.cd[q.s] || 0, need = v.power < D.cost || (q.s === "oc" && v.lock > 0);
         return (
-          <button key={q.s} type="button" className={`gm-skill ${lock ? "lock" : ""} ${!lock && (cd > 0 || need) ? "wait" : ""}`} disabled={!!lock} onClick={() => onUse(q.s)}
+          <button key={q.s} type="button" className={`gm-skill ${lock ? "lock" : ""} ${!lock && (cd > 0 || need) ? "wait" : ""}`} disabled={!!lock} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }}
             title={lock || `${D.name} · 전력 ${D.cost}`}>
             <span className="gm-ico" style={engineerIconStyle(ENGINEER_ICON[q.s], 48)}>{!lock && cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}</span>
             <span className="gm-label">{lock ? `레벨 ${ENGINEER.unlock[q.s]}` : D.name}</span>

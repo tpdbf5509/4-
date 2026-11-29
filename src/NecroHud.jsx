@@ -15,7 +15,7 @@ function NecroBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"(�
   ].filter(Boolean);
   const skills = (
     <div className="gm-skills">
-      <button type="button" className="gm-skill" onClick={onFire} title={`${NC_SCYTHE.name} — 근접 기본 공격 · 맞히면 영혼 +5`}>
+      <button type="button" className="gm-skill" onPointerDown={(e) => { e.preventDefault(); onFire(); }} title={`${NC_SCYTHE.name} — 근접 기본 공격 · 맞히면 영혼 +5`}>
         <span className="gm-ico" style={necroIconStyle(NECRO_ICON.reap, 48)} />
         <span className="gm-label">{NC_SCYTHE.name}</span>
         {key("fire") && <kbd>{key("fire")}</kbd>}
@@ -23,7 +23,7 @@ function NecroBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"(�
       {NC_SLOTS.map((q) => {
         const lock = ncLock({ lv: v.lv }, q.s), cd = v.cd[q.s] || 0, need = v.soul < v.costs[q.s];
         return (
-          <button key={q.s} type="button" className={`gm-skill ${lock ? "lock" : ""} ${!lock && (cd > 0 || need) ? "wait" : ""}`} disabled={!!lock} onClick={() => onUse(q.s)}
+          <button key={q.s} type="button" className={`gm-skill ${lock ? "lock" : ""} ${!lock && (cd > 0 || need) ? "wait" : ""}`} disabled={!!lock} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }}
             title={lock || `${NC_SKILLS[q.s].name} — 영혼 ${v.costs[q.s]}`}>
             <span className="gm-ico" style={necroIconStyle(NECRO_ICON[q.s], 48)}>{!lock && cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}</span>
             <span className="gm-label">{lock ? `레벨 ${NECRO.unlock[q.s]}` : NC_SKILLS[q.s].name}</span>

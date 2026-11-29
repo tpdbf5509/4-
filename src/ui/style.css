@@ -3708,3 +3708,5 @@ button.forge-stage:disabled { cursor: default; }
   .rpg-page.touch .rpg-hid-stat .il-tricks i { flex: 1; width: auto; min-width: 0; }
   .rpg-page.touch .rpg-hid-stat .il-tricks b { flex: none; }
 }
+/* 이동 조이스틱을 잡은 채 스킬 칸을 눌러도 브라우저가 두 번째 손가락을 화면 밀기로 가져가지 않게 한다(11월 29일) */
+.rpg-page.touch .gm-skill, .rpg-page.touch .rpg-skill, .rpg-page.touch .pbtn { touch-action: none; }

@@ -15,7 +15,7 @@ export function WyvernBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "
   ].filter(Boolean);
   const skills = (
     <div className="gm-skills">
-      <button type="button" className="gm-skill" onClick={onFire} title={`${WY_CLAW.name} — 근접 기본 공격 · 맞히면 용혈 +${WY_BLOOD.claw}`}>
+      <button type="button" className="gm-skill" onPointerDown={(e) => { e.preventDefault(); onFire(); }} title={`${WY_CLAW.name} — 근접 기본 공격 · 맞히면 용혈 +${WY_BLOOD.claw}`}>
         <span className="gm-ico" style={wyvernIconStyle(WYVERN_ICON.claw, 48)} />
         <span className="gm-label">{WY_CLAW.name}</span>
         {key("fire") && <kbd>{key("fire")}</kbd>}
@@ -23,7 +23,7 @@ export function WyvernBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "
       {WY_SLOTS.map((q) => {
         const S = WY_SKILLS[q.s], lock = wyLock({ lv: v.lv }, q.s), cd = v.cd[q.s] || 0, cost = wyCost(q.s, v.lv, v.aw > 0), need = v.blood < cost;
         return (
-          <button key={q.s} type="button" className={`gm-skill ${lock ? "lock" : ""} ${!lock && (cd > 0 || need) ? "wait" : ""}`} disabled={!!lock} onClick={() => onUse(q.s)}
+          <button key={q.s} type="button" className={`gm-skill ${lock ? "lock" : ""} ${!lock && (cd > 0 || need) ? "wait" : ""}`} disabled={!!lock} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }}
             title={lock || `${S.name} — 용혈 ${cost}`}>
             <span className="gm-ico" style={wyvernIconStyle(WYVERN_ICON[q.s], 48)}>{!lock && cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}
               {/* 역린 해방 중 천공강습 남은 횟수(WY_ASSAULT.awake) — 해방 중 대기 없으면 2, 두 번째 기회가 열려 있으면 1 */}

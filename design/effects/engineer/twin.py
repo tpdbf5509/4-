@@ -138,12 +138,12 @@ sys.path.insert(0, HERE)
 import twin_hi as H
 # 파란 포 칸 — (벌어짐, 전류 진행, 씨앗, 발사): 0 닫힘 · 1~2 열림 · 3~5 톱니 사이 전류가 총구 쪽으로 · 6 발사 · 7 잔류
 BLUE_POSES = [(7, .5, 0, 0), (8, .55, 1, 0), (10, .2, 2, 0), (12, .34, 1, 0), (12, .67, 2, 0), (12, 1, 3, 0), (12, 1, 4, 1), (12, 1, 5, 0)]
-GOLD_POSES = [(0, 0), (1, 0), (2, 0), (2, 1)]   # 노란 포 — 0 평소 · 1~2 충전 · 3 발사
+GOLD_POSES = [(0, 0), (1, 0), (2, 0), (2, 1)]   # 닫힌 포(같은 무기) — 0 평소 · 1~2 충전(이음매 빛) · 3 발사
 
 def main():
     man = {}; sheets = {}
     # 포 몸 둘 · 얼굴 홀로그램 — 참고 그림 느낌의 매끈한 그림(twin_hi.py, 11월 29일 다시 그림). s = 화면 1단위당 픽셀
-    for name, frames, D in (("en_tw_blue", [H.blue_frame(*a) for a in BLUE_POSES], H.BLUE), ("en_tw_gold", [H.gold_frame(*a) for a in GOLD_POSES], H.GOLD)):
+    for name, frames, D in (("en_tw_blue", [H.blue_frame(*a) for a in BLUE_POSES], H.BLUE), ("en_tw_gold", [H.closed_frame(*a) for a in GOLD_POSES], H.CLOSED)):
         im = H.sheet(frames); im.save(os.path.join(OUT, name + ".webp"), lossless=True, quality=100, method=6)
         w, h = frames[0].size
         man[name] = {"w": w, "h": h, "cols": len(frames), "n": len(frames), "cx": D["ox"] * D["px"], "cy": D["oy"] * D["px"], "s": D["px"]}

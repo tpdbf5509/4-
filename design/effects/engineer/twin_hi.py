@@ -102,7 +102,8 @@ def blue_frame(o=0.0, arc=0.0, seed=0, fire=0):
     p.rect(52, up - 15, 100, up - 11, fill=GREY2); p.rect(52, up - 15, 100, up - 13.5, fill=DARK)   # 옆면 홈
     p.poly([(60, up - H), (60 + dep, up - H - dep), (84 + dep, up - H - dep), (84, up - H)], fill=(232, 236, 242))
     for x in (68, 98): spike(p, x + dep * 0.5, up - H - dep * 0.5, -1, 6, 11)
-    for x in (50, 70, 90, 110): spike(p, x, up, 1, 5, 8)
+    if o >= 0:
+        for x in (50, 70, 90, 110): spike(p, x, up, 1, 5, 8)
     # 아래턱 — 회색 옆면 · 아래 두꺼운 네온 · 뒤쪽 검은 홈 · 앞 모서리 아래로 튀어나온 노란 판 · 위로 난 톱니
     p.poly([(34, lo), (128, lo), (128, lo + 18), (34, lo + 18)], fill=(186, 192, 201), line=INK, lw=0.9)
     p.rect(34, lo, 128, lo + 3, fill=PALE)
@@ -111,7 +112,11 @@ def blue_frame(o=0.0, arc=0.0, seed=0, fire=0):
     p.poly([(110, lo + 2), (134, lo + 2), (134, lo + 25), (128, lo + 31), (110, lo + 31)], fill=NEON, line=INK, lw=0.7, glow=NEON)
     p.rect(113, lo + 5, 131, lo + 25, fill=YEL, glow=YEL); p.rect(116, lo + 6, 130, lo + 8, fill=YEL2)
     for i in range(3): p.dot(118 + i * 5, lo + 19 - (i % 2) * 2, 0.5, WHITE)
-    for x in (58, 80, 102): spike(p, x, lo, -1, 5, 8)
+    if o >= 0:
+        for x in (58, 80, 102): spike(p, x, lo, -1, 5, 8)
+    else:   # 닫힘(o < 0) — 두 턱이 맞물린 이음매로 노란 빛이 샌다. arc = 빛 세기
+        p.rect(38, -1.6, 128, 1.6, fill=YEL, glow=YEL)
+        if arc > 0: p.rect(40, -0.7, 126, 0.7, fill=YEL2, glow=YEL)
     if arc > 0 and o > 3:
         for j, x in enumerate([48, 61, 74, 87, 100, 113, 124]):
             if x < 42 + 86 * arc: bolt_y(p, x, up + 2, lo - 2, seed * 7 + j, 1.0)
@@ -119,7 +124,13 @@ def blue_frame(o=0.0, arc=0.0, seed=0, fire=0):
         p.poly([(132, -5), (150, -11), (154, 0), (150, 11), (132, 5)], fill=YEL2, glow=YEL)
     return p.done(BLUE["px"], blur=2.4, glow_a=1.0)
 
-# ── 노란 포 — 위로 선 긴 기둥(앞면 회색 · 왼쪽 옆면 검정). 원점 = 밑동 가운데 ──
+# ── 닫힌 포 — 파란 포와 같은 무기가 닫힌 모습(11월 29일 사용자 "둘은 같은 무기, 왼쪽은 열림 · 오른쪽은 닫힘").
+#    파란 포 그림을 턱을 붙여 그린 뒤 총구가 위로 가게 반시계 90° 돌린다. 기준점 = 뒤 거치대
+def closed_frame(k=0, fire=0):
+    return blue_frame(-4, [0, .5, 1][k], 0, fire).rotate(90, expand=True)
+CLOSED = dict(ox=BLUE["oy"], oy=BLUE["w"] - BLUE["ox"], px=BLUE["px"])
+
+# ── (예전) 노란 포 — 위로 선 긴 기둥(앞면 회색 · 왼쪽 옆면 검정). 원점 = 밑동 가운데 ──
 GOLD = dict(w=70, h=204, ox=32, oy=194, px=2)
 def gold_frame(k=0, fire=0):
     p = Pen(GOLD["w"], GOLD["h"], GOLD["ox"], GOLD["oy"], GOLD["px"])

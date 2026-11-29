@@ -47,8 +47,8 @@ export const ENGINEER_PFX = {
 export const ENGINEER_ICON = { pulse: 0, turret: 1, drone: 2, magnet: 3, rail: 4, mech: 5, oc: 6, orbit: 7 };
 /* 패러독스 쌍포(11월 29일 사용자 기획안) — design/effects/engineer/twin.py 가 직접 그린 시트. 값은 twin-manifest.json 과 같아야 한다(tools/engineer-twin.test.mjs 가 본다) */
 export const ENGINEER_TWIN = {
-  en_tw_blue: { w: 687, h: 440, cols: 8, n: 8, cx: 40, cy: 222, s: 4 },   // 열린 포 — 사용자 그림(design/engineer-job/twin/cannon-open.png)을 자른 것, 기준점 = 뒤 끝 이음매 · s 화면 1단위당 픽셀. 0~1 평소 · 3~5 전류 · 6 발사 · 7 잔류
-  en_tw_gold: { w: 440, h: 687, cols: 4, n: 4, cx: 222, cy: 647, s: 4 },   // 닫힌 포 — 같은 무기(cannon-closed.png)를 총구가 위로 가게 세운 것 — 0 평소 · 1~2 충전 · 3 발사
+  en_tw_blue: { w: 687, h: 440, cols: 8, n: 8, cx: 40, cy: 222, s: 5 },   // 열린 포 — 사용자 그림(design/engineer-job/twin/cannon-open.png)을 좌우로 뒤집어 총구(번개 턱)가 오른쪽, 기준점 = 뒤 끝 이음매 · s 화면 1단위당 픽셀. 0~1 평소 · 3~5 전류 · 6 발사 · 7 잔류
+  en_tw_gold: { w: 440, h: 687, cols: 4, n: 4, cx: 222, cy: 647, s: 5 },   // 닫힌 포 — 같은 무기(cannon-closed.png)를 총구가 위로 가게 세운 것 — 0 평소 · 1~2 충전 · 3 발사
   en_tw_visor: { w: 240, h: 84, cols: 4, n: 4, cx: 120, cy: 42, rows: 2, s: 6 },   // 얼굴 홀로그램 — 줄 0 앞 · 1 옆(왼쪽을 본다), 4칸 훑는 줄
   en_tw_bolt: { w: 32, h: 14, cols: 4, n: 4, cx: 0, cy: 7, loop: 1, rows: 2 },   // 전류 마디(가로로 이어 그린다) — 줄 0 하늘색 · 1 금빛, 4칸 반복
   en_tw_tracer: { w: 16, h: 7, cols: 4, n: 4, cx: 0, cy: 3 },   // 가느다란 관통탄 띠(가로로 늘림) — 0 가장 밝음 → 3 잔광

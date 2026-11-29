@@ -1,5 +1,6 @@
 # 패러독스 쌍포 몸 — 11월 29일 사용자가 준 정확한 그림(design/engineer-job/twin/cannon-open · closed.png)을 잘라 쓴다.
-# 같은 무기의 열린 모습(눕힌 포)과 닫힌 모습(세운 포). 총구는 그림 오른쪽, 기준점은 뒤 끝 가운데(이음매 높이).
+# 같은 무기의 열린 모습(눕힌 포)과 닫힌 모습(세운 포). 원본은 총구(번개 턱)가 왼쪽 · 뒤(갈래 꽂이)가 오른쪽이라
+# 좌우를 뒤집어 총구가 오른쪽(+x)을 보게 한다. 기준점은 뒤 끝 가운데(이음매 높이).
 import os
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
@@ -8,12 +9,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "..", "engineer-job", "twin")
 BOX = (96, 85, 1310, 805)   # 두 그림 공통 자르기(몸만, 오른쪽 끝 정면 그림은 뺀다)
 SEAM = 450                  # 이음매 높이(원본 픽셀)
-K = 0.5                     # 원본 → 시트 배율. 시트 s = 4 픽셀 / 화면 1단위 → 포 길이 약 150
-S = 4
+K = 0.5                     # 원본 → 시트 배율. 시트 s = 5 픽셀 / 화면 1단위 → 포 길이 약 120
+S = 5
 PAD = 40                    # 빛 번짐 여백
 
 def load(name):
-    im = Image.open(os.path.join(SRC, f"cannon-{name}.png")).convert("RGBA").crop(BOX)
+    im = Image.open(os.path.join(SRC, f"cannon-{name}.png")).convert("RGBA").crop(BOX).transpose(Image.FLIP_LEFT_RIGHT)
     im = im.resize((round(im.width * K), round(im.height * K)), Image.LANCZOS)
     out = Image.new("RGBA", (im.width + PAD * 2, im.height + PAD * 2)); out.paste(im, (PAD, PAD))
     return out

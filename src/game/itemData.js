@@ -114,8 +114,8 @@ export const PERSONAL_LEVELS = [
   { id: "pl-2026-11-28-1", name: "돼지똥", lv: 200 },
 ];
 export const GIFT = {
-  id: "2026-10-30",
-  potions: { reset: 1 },                        // 스탯 초기화 물약
-  mats: { blue: 5, eye: 5, heart: 5 },          // 강화석 세 종류
-  notes: ["2026-10-30", "2026-10-29"],
+  id: "2026-11-30",
+  potions: { gender_swap: 1 },                  // 성전환 물약(11월 30일 모든 캐릭터에게 한 개씩)
+  mats: {},
+  notes: ["2026-11-30-gender"],
 };

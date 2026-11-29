@@ -143,10 +143,12 @@ GOLD_POSES = [(0, 0), (1, 0), (2, 0), (2, 1)]   # 닫힌 포(같은 무기) — 
 def main():
     man = {}; sheets = {}
     # 포 몸 둘 · 얼굴 홀로그램 — 참고 그림 느낌의 매끈한 그림(twin_hi.py, 11월 29일 다시 그림). s = 화면 1단위당 픽셀
-    for name, frames, D in (("en_tw_blue", [H.blue_frame(*a) for a in BLUE_POSES], H.BLUE), ("en_tw_gold", [H.closed_frame(*a) for a in GOLD_POSES], H.CLOSED)):
-        im = H.sheet(frames); im.save(os.path.join(OUT, name + ".webp"), lossless=True, quality=100, method=6)
+    import twin_cut as C
+    of, cf = C.open_frames(), C.closed_frames()
+    for name, frames, (cx, cy) in (("en_tw_blue", of, C.ANCHOR), ("en_tw_gold", cf, C.closed_anchor(of[0].width))):
+        im = H.sheet(frames); im.save(os.path.join(OUT, name + ".webp"), lossless=False, quality=92, method=6)
         w, h = frames[0].size
-        man[name] = {"w": w, "h": h, "cols": len(frames), "n": len(frames), "cx": D["ox"] * D["px"], "cy": D["oy"] * D["px"], "s": D["px"]}
+        man[name] = {"w": w, "h": h, "cols": len(frames), "n": len(frames), "cx": cx, "cy": cy, "s": C.S}
         sheets[name] = np.array(im)
     vf = [H.visor_frame(0, f) for f in range(4)] + [H.visor_frame(1, f) for f in range(4)]
     im = H.sheet(vf, 4); im.save(os.path.join(OUT, "en_tw_visor.webp"), lossless=True, quality=100, method=6)

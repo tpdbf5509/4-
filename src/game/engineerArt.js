@@ -347,7 +347,7 @@ function orbit(ctx, f, t, sq) {
    스크린 각 — 판정 방향(땅 기준 ax, ay)을 화면 각으로(세로 sq 누름) */
 /* 11월 29일 사용자 「사진의 느낌이 없어」 — 참고 그림처럼 크게(파란 포 길이 ≈ 키의 2배 · 노란 포 ≈ 2.5배), 파란 포는 머리 옆에서 앞 위로 비스듬히,
    노란 포는 반대쪽에 세워 바깥으로 살짝 기울인다. blueTilt · goldTilt 는 평소 기울기(라디안) */
-const TW = { blueX: 12, blueY: 50, goldX: 34, goldY: 4, goldLift: 100, blueLen: 136, goldLen: 136, blueTilt: -0.24, goldTilt: 0.07,
+const TW = { blueX: 12, blueY: 50, goldX: 34, goldY: 4, goldLift: 100, blueLen: 150, goldLen: 150, blueTilt: -0.24, goldTilt: 0.07,
   sky: "#70CFFF", gold: "#FFD84F", ice: "#E7F7FF" };
 const scrAng = (a, sq) => Math.atan2(Math.sin(a) * sq, Math.cos(a));
 // 돌려 그린 한 칸 — 왼쪽을 볼 때는 위아래를 뒤집어 윗면이 늘 위로 오게

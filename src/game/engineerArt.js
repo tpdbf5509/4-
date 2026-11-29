@@ -345,7 +345,10 @@ function orbit(ctx, f, t, sq) {
    두 포는 캐릭터 양옆 내장 병기 — 파란 포(좌표 각인)는 보는 쪽 허리, 노란 포(역행 포격)는 반대쪽 어깨 뒤에 세워 둔다.
    포 몸 · 표식은 상태(engineerView(h).form · marks · tw)로 rpgArt 가 사람과 앞뒤를 맞춰 drawEngineerUnit 으로 그린다. 연출 셋은 아래 KINDS.
    스크린 각 — 판정 방향(땅 기준 ax, ay)을 화면 각으로(세로 sq 누름) */
-const TW = { blueX: 30, blueY: 34, goldX: 26, goldY: 6, goldLift: 66, blueLen: 52, goldLen: 64, sky: "#70CFFF", gold: "#FFD84F", ice: "#E7F7FF" };
+/* 11월 29일 사용자 「사진의 느낌이 없어」 — 참고 그림처럼 크게(파란 포 길이 ≈ 키의 2배 · 노란 포 ≈ 2.5배), 파란 포는 머리 옆에서 앞 위로 비스듬히,
+   노란 포는 반대쪽에 세워 바깥으로 살짝 기울인다. blueTilt · goldTilt 는 평소 기울기(라디안) */
+const TW = { blueX: 12, blueY: 50, goldX: 34, goldY: 4, goldLift: 56, blueLen: 136, goldLen: 190, blueTilt: -0.24, goldTilt: 0.07,
+  sky: "#70CFFF", gold: "#FFD84F", ice: "#E7F7FF" };
 const scrAng = (a, sq) => Math.atan2(Math.sin(a) * sq, Math.cos(a));
 // 돌려 그린 한 칸 — 왼쪽을 볼 때는 위아래를 뒤집어 윗면이 늘 위로 오게
 function cellRot(ctx, name, i, x, y, ang, k = K, a = 1, row = 0) {
@@ -353,6 +356,17 @@ function cellRot(ctx, name, i, x, y, ang, k = K, a = 1, row = 0) {
   const j = clamp(i | 0, 0, T.n - 1);
   ctx.save(); ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = false;
   ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(ang); if (Math.cos(ang) < -1e-3) ctx.scale(1, -1);
+  ctx.drawImage(im, (j % T.cols) * T.w, (Math.floor(j / T.cols) + (T.rows ? row : 0)) * T.h, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+  ctx.restore();
+}
+// 매끈한 그림 시트(s = 화면 1단위당 픽셀) — 돌려서 매끈하게 그린다. upright 면 위를 향한 그림(노란 포)
+function cellHi(ctx, name, i, x, y, ang, a = 1, row = 0, mirror = false, upright = false) {
+  const T = SH[name], im = sheet(name); if (!im || a <= 0) return;
+  const j = clamp(i | 0, 0, T.n - 1), k = 1 / (T.s || 1);
+  ctx.save(); ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = true;
+  ctx.translate(x, y); ctx.rotate(upright ? ang + Math.PI / 2 : ang);
+  if (!upright && Math.cos(ang) < -1e-3) ctx.scale(1, -1);
+  if (mirror) ctx.scale(-1, 1);
   ctx.drawImage(im, (j % T.cols) * T.w, (Math.floor(j / T.cols) + (T.rows ? row : 0)) * T.h, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
   ctx.restore();
 }
@@ -391,24 +405,25 @@ const lerpAng = (a, b, u) => { let d = b - a; while (d > Math.PI) d -= TAU; whil
 function drawTwinBlue(ctx, o, sq) {
   const { x, y, side, v, key } = o, t = twAge(key, 0, v.tw[0]);
   const [mx, my] = blueMount(x, y, side), bob = Math.round(Math.sin(NOW * 2.2 + x * .01) * 1.5);
-  let ang = side > 0 ? 0 : Math.PI, i = 0;
+  let ang = side > 0 ? TW.blueTilt : Math.PI - TW.blueTilt, i = Math.floor(NOW / 0.09) % 2;   // 평소에도 턱 사이에 노란 번개가 튄다(참고 그림)
   if (t < 0.5) {
     ang = scrAng(v.tw[2], sq);
     i = t < MK.wind ? Math.floor(t / MK.wind * 6) : t < MK.wind + 0.08 ? 6 : t < MK.wind + 0.16 ? (Math.floor(NOW / 0.05) % 2 ? 7 : 5) : [2, 1, 0][Math.min(2, Math.floor((t - MK.wind - 0.16) / 0.055))];
   }
-  if (t < 0.5 && DETAIL > .4) softRound(ctx, mx + Math.cos(ang) * TW.blueLen, my + Math.sin(ang) * TW.blueLen, 26, t < MK.wind ? t / MK.wind * .5 : .4 * (1 - t), 1);
-  cellRot(ctx, "en_tw_blue", i, mx, my + bob, ang, K);
+  if (DETAIL > .4) softRound(ctx, mx + Math.cos(ang) * TW.blueLen * .55, my + Math.sin(ang) * TW.blueLen * .55, 70, (t < 0.5 ? .5 : .22), 0, .7);   // 네온이 주변에 번진다
+  cellHi(ctx, "en_tw_blue", i, mx, my + bob, ang);
 }
 function drawTwinGold(ctx, o, sq) {
   const { x, y, side, v, key } = o, t = twAge(key, 1, v.tw[1]);
-  const up = -Math.PI / 2, aim = scrAng(v.tw[3], sq);
+  const up = -Math.PI / 2 - side * TW.goldTilt, aim = scrAng(v.tw[3], sq);
   // 0~0.12 앞으로 내려와 고정 → 0.30 발사 → 0.45 까지 겨눔 → 0.80 다시 세운다
   const u = t < 0.12 ? t / 0.12 : t < 0.45 ? 1 : t < 0.8 ? 1 - (t - 0.45) / 0.35 : 0;
   const [bx, by] = goldMount(x, y, side), [ax, ay] = goldAim(x, y, side);
   const px = bx + (ax - bx) * u, py = by + (ay - by) * u, ang = lerpAng(up, aim, u);
   const i = t < BL.wind ? (t < 0.15 ? 1 : 2) : t < BL.wind + 0.08 ? 3 : t < 0.45 ? 2 : 0;
-  if (u > 0 && t < 0.5 && DETAIL > .4) softRound(ctx, px + Math.cos(ang) * TW.goldLen * 1.6, py + Math.sin(ang) * TW.goldLen * 1.6, 30, (t < BL.wind ? t / BL.wind : 1 - (t - BL.wind) / 0.2) * .5, 2);
-  cellRot(ctx, "en_tw_gold", i, px, py, ang, K);
+  if (DETAIL > .4) softRound(ctx, px + Math.cos(ang) * TW.goldLen * .5, py + Math.sin(ang) * TW.goldLen * .5, 80, u > 0 && t < 0.5 ? .45 : .18, 2, .6);
+  if (u > 0 && t < 0.5 && DETAIL > .4) softRound(ctx, px + Math.cos(ang) * TW.goldLen, py + Math.sin(ang) * TW.goldLen, 34, (t < BL.wind ? t / BL.wind : 1 - (t - BL.wind) / 0.2) * .6, 2);
+  cellHi(ctx, "en_tw_gold", i, px, py, ang, 1, 0, side < 0, true);
 }
 // 바닥 표식 — 모서리 조준틀 + 번호. 새로 잠기면 잠김 칸, 1초 아래면 느리게 깜박인다
 function drawTwinMark(ctx, m, sq) {
@@ -484,7 +499,7 @@ function twinBlast(ctx, f, t, sq) {
     if (q[0] !== 2) cell(ctx, "en_tw_shard", once("en_tw_shard", u * 1.3), q[1], q[2], K, 1);   // 파란 표식 파편
   });
   const [gx, gy] = goldAim(f.x, f.y, side);
-  if (u < .4) cell(ctx, "en_tw_flash", once("en_tw_flash", u / .4), gx + Math.cos(Math.atan2((f.ay || 0) * sq, f.ax || 1)) * TW.goldLen * 2, gy + Math.sin(Math.atan2((f.ay || 0) * sq, f.ax || 1)) * TW.goldLen * 2, K, 1, 1);
+  if (u < .4) cell(ctx, "en_tw_flash", once("en_tw_flash", u / .4), gx + Math.cos(Math.atan2((f.ay || 0) * sq, f.ax || 1)) * TW.goldLen, gy + Math.sin(Math.atan2((f.ay || 0) * sq, f.ax || 1)) * TW.goldLen, 3, 1, 1);
 }
 
 const KINDS = { sk_en_pulse: pulse, sk_en_hit: hit, sk_en_zap: zap, sk_en_place: place, sk_en_hexsum: hexSum, sk_en_pad: pad, sk_en_fold: fold, sk_en_punch: punch,
@@ -578,3 +593,16 @@ export function engineerIconStyle(i, size = 48, name = "en_icons") {   // name "
 }
 // 스킬 이름으로 아이콘 — 패러독스 쌍포 기술은 en_tw_icons
 export const engineerSkillIcon = (s, size = 48) => (s in EN_TWIN_ICON ? engineerIconStyle(EN_TWIN_ICON[s], size, "en_tw_icons") : engineerIconStyle(ENGINEER_ICON[s], size));
+
+/* 얼굴 홀로그램(11월 29일 사용자 「얼굴에 홀로그램 진 거도 같이」) — 쌍포 구성일 때 눈을 가리는 반투명 파란 판.
+   rpgArt drawHero 가 몸 그림 바로 뒤에 부른다(뒤집기 · 몸 크기가 걸린 몸 좌표). 눈 자리는 몸 그림 픽셀(남 · 여, 앞 · 옆) */
+const VISOR_AT = { m: { front: [56, 64], turn: [56, 64], side: [30, 62] }, f: { front: [54, 63], turn: [54, 63], side: [27, 60] } };
+export function drawEngineerVisor(ctx, h, view, ww, hh, top, im, time) {
+  const v = engineerView(h); if (!v || !v.form || view === "back" || !im) return;
+  const P = (VISOR_AT[h.gender === "f" ? "f" : "m"] || VISOR_AT.m)[view]; if (!P) return;
+  const k = ww / im.naturalWidth, x = -ww / 2 + P[0] * k, y = top + P[1] * k;
+  NOW = Number.isFinite(time) ? time : performance.now() / 1000;
+  warmEngineer();
+  const f = Math.floor(NOW / 0.12) % 4, a = 0.85 + 0.15 * Math.sin(NOW * 7);
+  cellHi(ctx, "en_tw_visor", f, x, y, 0, a, view === "side" ? 1 : 0);
+}

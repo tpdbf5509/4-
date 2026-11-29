@@ -32,7 +32,7 @@ import { wqSpotsOn, drawWqSpot, drawWqGround, wqBodies, drawWqBody } from './wyv
 import { wqSpotNear, wqView } from './wyvernQuest.js';
 import { AQ } from './wyvernQuestData.js';   // 아르카디온 획득 — 칼등 정상 장면 카메라
 import { engineerLook } from './engineerJob.js';   // 히든 직업 Engineer 003 — 무기 그림을 들지 않는다 · 설치물 몸
-import { ENGINEER_CAP, engineerUnits, drawEngineerUnit } from './engineerArt.js';
+import { ENGINEER_CAP, engineerUnits, drawEngineerUnit, drawEngineerVisor } from './engineerArt.js';
 import { gamblerLook } from './gamblerJob.js';   // 히든 직업 Gambler 002 — 무기 그림을 들지 않는다   // 크림슨 레퀴엠 혈흔 표식(11월 13일)
 import { WYVERN_CAP, wyvernUnitOf, drawWyvernUnit, drawWyvernHero, wyvernAir, drawWyvernImpact, wyvernImpactCovers } from './wyvernArt.js';   // Wyvern Knight 006 — 와이번 · 반룡 날개 · 공중 높이
 import { wyvernLook } from './wyvernJob.js';
@@ -2559,6 +2559,7 @@ function drawHero(ctx, g, h, time) {
     if (wyh) drawWyvernHero(ctx, h, ww, hh, top, true, time, view, flip);
     if (oxw) drawOxBack(ctx, h, oxw, view, hh, top, time);
     ctx.drawImage(im, -ww / 2, top, ww, hh);
+    if (!down && engineerLook(h)) drawEngineerVisor(ctx, h, view, ww, hh, top, im, time);   // Engineer 003 패러독스 쌍포 — 얼굴 홀로그램
     if (!down && !(hide & HIDE_GEAR.armor) && !adminLook(h) && !sk) drawWear(ctx, wearOf(h) || h.wear, view, im, ww, hh, top);   // 입은 전설 방어구(wearData.js) — 내 가방 · 방장 판정이면 직접, 남의 화면이면 스냅샷 값. 관리자 스킨은 옷까지 그린 그림이라 겹쳐 그리지 않는다
     if (oxw) drawOxFront(ctx, h, oxw, view, ww, hh, top, time);
     if (held?.adv) drawAdvHeldItem(ctx, held, ww, top, HERO_K, false);

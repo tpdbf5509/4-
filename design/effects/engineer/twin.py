@@ -19,90 +19,6 @@ def spike(c, x, y, d):   # 검은 마름모 가시(d 1 아래로 · -1 위로) �
     tri(c, [(x, y), (x + 3.5, y + 6 * d), (x + 7, y)], IR[1])
     c.line(x + 1, y + d, x + 3, y + 5 * d, IR[5]); c.px(x + 3, y + 5 * d, PL[1])
 
-# ── 파란 포(오른쪽을 보는 가로 포, 기준점 = 뒤쪽 거치대 가운데) ──
-BW, BH, BCX, BCY = 62, 40, 9, 20
-def blue_draw(c, o=0.0, arc=0.0, jit=0, fire=0):
-    m = BCY
-    # 뒤쪽 몸통 — 흑철 상자 · 하늘색 통풍구 셋 · 파란 테
-    c.rect(1, m - 9, 20, 18, IR[2]); c.rect(1, m - 9, 20, 2, IR[3]); c.rect(1, m + 7, 20, 2, IR[1])
-    c.rect(2, m - 10, 18, 1, BB)
-    for i in range(3): c.line(5 + i * 4, m - 5, 3 + i * 4, m + 1, SKY); c.line(6 + i * 4, m - 5, 4 + i * 4, m + 1, al(BB, .8))
-    c.rect(3, m + 3, 14, 4, IR[1])                                  # 아래 무거운 받침 · 세로 홈
-    for i in range(4): c.rect(4 + i * 3, m + 4, 1, 3, IR[4])
-    up, lo = m - 1 - int(round(o)), m + 1 + int(round(o))          # 위턱 아랫면 · 아래턱 윗면
-    # 입 안 — 열리면 어두운 남색 벽과 뒤쪽 빛
-    if o > 0.4:
-        c.rect(18, up, 38, lo - up, rgb("#0A1630"))
-        c.rect(18, up, 3, lo - up, al(SKY, .55)); c.rect(21, up, 2, lo - up, al(BB, .45))
-    # 위턱 — 흰 장갑 윗면 · 회색 옆면 · 파란 빛 띠 · 앞 끝 하늘빛 네모
-    top = up - 10
-    c.fillpoly([(16, top + 2), (19, top), (60, top), (60, up), (16, up)], PL[1])
-    c.rect(19, top, 41, 2, PL[3]); c.rect(19, top + 2, 41, 2, PL[2])
-    c.rect(18, up - 3, 42, 3, IR[3]); c.rect(18, up - 1, 42, 1, IR[2])
-    c.rect(28, top + 5, 24, 1, BB); c.rect(28, top + 6, 24, 1, al(SKY, .7))
-    c.rect(55, top, 6, 7, DB); c.rect(56, top + 1, 4, 4, SKY); c.px(57, top + 2, ICE)
-    for x in (29, 43): spike(c, x, top, -1)                                                                     # 윗면 가시
-    c.line(16, top + 2, 19, top, BB); c.line(19, top - 1, 54, top - 1, al(BB, .9)); c.line(15, top + 3, 15, up, al(BB, .8))   # 파란 테두리 빛
-    c.rect(20, top + 1, 6, 4, SKY); c.rect(21, top + 2, 3, 1, ICE)                                              # 뒤 모서리 하늘빛 판
-    # 아래턱 — 거울처럼, 조금 짧다
-    bot = lo + 9
-    c.rect(18, lo, 40, 3, IR[3]); c.rect(18, lo, 40, 1, IR[4])
-    c.fillpoly([(18, lo + 3), (58, lo + 3), (58, bot), (21, bot), (18, bot - 2)], PL[1])
-    c.rect(21, bot - 2, 37, 2, PL[0]); c.rect(24, lo + 5, 26, 1, BB)
-    c.rect(53, lo + 3, 6, 6, DB); c.rect(54, lo + 4, 4, 3, SKY)
-    for x in (25, 38, 49): c.rect(x, bot, 4, 2, IR[2])                                                          # 아랫면 홈
-    c.line(18, bot + 1, 56, bot + 1, al(BB, .9)); c.line(17, lo + 3, 17, bot - 2, al(BB, .8))
-    outline(c, OUTL)
-    for x in (23, 34, 45): spike(c, x, up, 1)                                                                   # 위턱 톱니(아래로)
-    for x in (28, 40, 51): spike(c, x, lo, -1)                                                                  # 아래턱 톱니(위로)
-    for x in (30, 44): spike(c, x, bot + 2, 1)                                                                  # 아랫면 가시
-    # 톱니 사이 파란 전류 — 뒤쪽에서 총구 쪽으로 차례로 이어진다
-    if arc > 0 and o > 2:
-        x1 = 22 + (58 - 22) * arc; pts = [(22, m)]; x = 22; j = 0
-        while x < x1:
-            x = min(x1, x + 4 + rnd(11, j, jit) * 3); j += 1
-            pts.append((x, m + (rnd(13, j, jit) - .5) * (lo - up - 2)))
-        c.poly([(a, b + 1) for a, b in pts], al(BB, .9), close=False)
-        c.poly([(a, b - 1) for a, b in pts], al(BB, .7), close=False)
-        c.poly(pts, SKY, close=False)
-        for a, b in pts[1::2]: c.px(a, b, ICE)
-        for i, (a, b) in enumerate(pts[2::3]):                      # 톱니 끝으로 튀는 잔가지
-            c.line(a, b, a + 2, up + 3 if i % 2 else lo - 3, al(SKY, .8))
-    if fire:
-        c.disc(60, m, 4, 3.5, al(SKY, .8)); c.disc(60, m, 2.4, 2, ICE)
-        for i in range(-2, 3): c.px(56 + abs(i), m + i * 2, ICE)
-
-def blue_cells():
-    out = []
-    for o, arc, jit, fire in [(0, 0, 0, 0), (1.5, 0, 0, 0), (3, 0, 0, 0), (4, .34, 1, 0), (4, .67, 2, 0), (4, 1, 3, 0), (4, 1, 4, 1), (4, 1, 5, 0)]:
-        c = Cv(BW, BH); blue_draw(c, o, arc, jit, fire); out.append(c)
-    return out
-
-# ── 노란 포(오른쪽을 보는 긴 포 — 평소엔 세워 그린다, 기준점 = 뒤쪽 끝 가운데) ──
-YW, YH, YCX, YCY = 70, 26, 6, 15
-def gold_draw(c, k=0, fire=0):
-    m = YCY
-    c.rect(2, m - 8, 66, 16, IR[2]); c.rect(2, m - 8, 66, 3, PL[0]); c.rect(2, m - 8, 66, 1, PL[2]); c.rect(2, m + 5, 66, 3, IR[4]); c.rect(2, m + 7, 66, 1, IR[1])   # 회색 장갑 · 흑철 몸통
-    c.rect(2, m - 9, 64, 1, BB); c.rect(2, m + 8, 62, 1, DB)                                       # 파란 테
-    # 안쪽 금빛 판 — 길게 이어진 빛 띠
-    gl = [GD1, GD, GL][min(2, k)]
-    c.rect(10, m - 4, 50, 5, GD0); c.rect(11, m - 3, 48, 3, gl); c.rect(13, m - 2, 44, 1, GL if k else GD)
-    for x in (20, 30, 40): c.rect(x, m + 2, 6, 2, gl); c.rect(x, m + 2, 6, 1, GL)                  # 가로 빛 홈 셋
-    for x in (16, 28, 40, 52): spike(c, x, m - 9, -1)                                               # 옆면 가시
-    c.rect(2, m - 8, 7, 16, IR[1]); c.rect(3, m - 6, 1, 12, IR[3]); c.rect(5, m - 6, 1, 12, IR[3])  # 뒤쪽 고정쇠
-    c.rect(62, m - 7, 6, 14, IR[3]); c.rect(63, m - 5, 4, 10, gl); c.rect(64, m - 3, 2, 6, GL)      # 포구 — 금빛 면
-    outline(c, OUTL)
-    if k >= 2:
-        for i in range(4): c.px(14 + i * 12 + (i % 2) * 3, m - 6 + (i % 2) * 10, GL)
-    if fire:
-        c.disc(68, m, 4, 4.5, al(GD, .85)); c.disc(68, m, 2.5, 2.8, GL)
-
-def gold_cells():
-    out = []
-    for k, fire in [(0, 0), (1, 0), (2, 0), (2, 1)]:
-        c = Cv(YW, YH); gold_draw(c, k, fire); out.append(c)
-    return out
-
 # ── 전류 마디(가로로 이어 그린다) — 줄 0 하늘색(각인탄) · 1 금빛(기폭 전류). 4칸 반복 ──
 def bolt_cells():
     out = []
@@ -218,10 +134,25 @@ def icon_cells():
     c.rect(11, 15, 3, 5, IR[4]); c.rect(11, 14, 3, 1, BB); out.append(c)
     return out
 
+sys.path.insert(0, HERE)
+import twin_hi as H
+# 파란 포 칸 — (벌어짐, 전류 진행, 씨앗, 발사): 0 닫힘 · 1~2 열림 · 3~5 톱니 사이 전류가 총구 쪽으로 · 6 발사 · 7 잔류
+BLUE_POSES = [(7, .5, 0, 0), (8, .55, 1, 0), (10, .2, 2, 0), (12, .34, 1, 0), (12, .67, 2, 0), (12, 1, 3, 0), (12, 1, 4, 1), (12, 1, 5, 0)]
+GOLD_POSES = [(0, 0), (1, 0), (2, 0), (2, 1)]   # 노란 포 — 0 평소 · 1~2 충전 · 3 발사
+
 def main():
     man = {}; sheets = {}
-    sheets["en_tw_blue"] = pack("en_tw_blue", blue_cells(), None, man, cx=BCX, cy=BCY)
-    sheets["en_tw_gold"] = pack("en_tw_gold", gold_cells(), None, man, cx=YCX, cy=YCY)
+    # 포 몸 둘 · 얼굴 홀로그램 — 참고 그림 느낌의 매끈한 그림(twin_hi.py, 11월 29일 다시 그림). s = 화면 1단위당 픽셀
+    for name, frames, D in (("en_tw_blue", [H.blue_frame(*a) for a in BLUE_POSES], H.BLUE), ("en_tw_gold", [H.gold_frame(*a) for a in GOLD_POSES], H.GOLD)):
+        im = H.sheet(frames); im.save(os.path.join(OUT, name + ".webp"), lossless=True, quality=100, method=6)
+        w, h = frames[0].size
+        man[name] = {"w": w, "h": h, "cols": len(frames), "n": len(frames), "cx": D["ox"] * D["px"], "cy": D["oy"] * D["px"], "s": D["px"]}
+        sheets[name] = np.array(im)
+    vf = [H.visor_frame(0, f) for f in range(4)] + [H.visor_frame(1, f) for f in range(4)]
+    im = H.sheet(vf, 4); im.save(os.path.join(OUT, "en_tw_visor.webp"), lossless=True, quality=100, method=6)
+    w, h = vf[0].size; V = H.VIS
+    man["en_tw_visor"] = {"w": w, "h": h, "cols": 4, "n": 4, "cx": V["ox"] * V["px"], "cy": V["oy"] * V["px"], "rows": 2, "s": V["px"]}
+    sheets["en_tw_visor"] = np.array(im)
     sheets["en_tw_bolt"] = pack("en_tw_bolt", bolt_cells(), 4, man, cx=0, cy=7, loop=1, rows=2)
     sheets["en_tw_tracer"] = pack("en_tw_tracer", tracer_cells(), None, man, cx=0, cy=3)
     sheets["en_tw_mark"] = pack("en_tw_mark", mark_cells(), None, man)

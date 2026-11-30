@@ -268,7 +268,7 @@ test('결투 — 혈검은 참격마다 새 시전이라 50초 동안 계속 피
   for (let i = 0; i < 6; i++) {
     o.hp = o.max; const before = o.hp; tap(g);
     assert.ok(before - o.hp > 0, `${i + 1}번째 참격 피해`);
-    assert.ok(before - o.hp <= o.max * DUEL.skillPct * (i % 3 === 2 ? 1 : 1) + 1, '참격(+참격파)은 한 시전 18% 상한');
+    assert.ok(before - o.hp <= o.max * DUEL.skillPct * DUEL.bloodSwordMul * (i % 3 === 2 ? 1 : 1) + 1, '참격(+참격파)은 한 시전 18% 상한에 혈검 결투 배율');
   }
   run(g, 40); o.hp = o.max; const late = o.hp; tap(g);
   assert.ok(late - o.hp > 0, '40초 뒤 후반 참격도 피해');
@@ -365,4 +365,9 @@ test('손님 화면도 탈진 감속 · 폭주 가속으로 걷는다(h.bdv) —
   const guest = (rg) => { const bd = h.bd; h.bd = null; h.bdv = { rg, ch: null, fd: null, og: null }; const v = bloodJobSlow(h); h.bd = bd; h.bdv = null; return v; };
   for (const rg of [null, { k: 1, t: 5 }, { k: 2, t: 20 }]) assert.equal(guest(rg), host(rg));
   near(guest({ k: 2, t: 20 }), 0.15, 1e-6, '탈진 이동 -85%'); near(guest({ k: 1, t: 5 }), 1.15, 1e-6);
+});
+
+test('결투 — 적혈탄 대기는 모든 단계 4.5초, 사냥터는 단계별 그대로', () => {
+  const { g, h } = duel(); unlockBlood(h); job(h, 20, [0, 0, 0], 300);
+  shot0(g); assert.equal(h.bd.cd.shot, DUEL.bloodShotCd);
 });

@@ -1,4 +1,4 @@
-import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_SKILLS, EN_PULSE, EN_TWIN } from "./game/engineerData.js";
+import { EN_FORM_ACT, ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_SKILLS, EN_PULSE, EN_TWIN } from "./game/engineerData.js";
 import { enLock, enSlotSkill } from "./game/engineerJob.js";
 import { engineerIconStyle, engineerSkillIcon as iconOf } from "./game/engineerArt.js";
 import { ENGINEER_ICON, EN_TWIN_ICON } from "./game/engineerPxData.js";
@@ -40,6 +40,7 @@ function EngineerBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"
           title={v.form ? `${EN_TWIN.name} — 누르면 기본 구성(자기장 · 레일포)` : `누르면 ${EN_TWIN.name}(3 · 4번 칸이 좌표 각인 · 역행 포격)`}>
           <span className="gm-ico" style={engineerIconStyle(EN_TWIN_ICON.form, 48, "en_tw_icons")} />
           <span className="gm-label">{v.form ? "쌍포 구성" : "기본 구성"}</span>
+          {key(EN_FORM_ACT) && <kbd>{key(EN_FORM_ACT)}</kbd>}
         </button>
       )}
     </div>

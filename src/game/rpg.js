@@ -1972,6 +1972,7 @@ function hitFoe(g, h, o, raw, basic, dot) {
     dmg = Math.min(dmg, Math.max(0, cap - (spent[key] || 0)));
     if (dmg <= 0) return;                        // 상한보다 약한 피해는 소수까지 그대로 준다
     spent[key] = (spent[key] || 0) + dmg;
+    if (c.sw) dmg *= DUEL.bloodSwordMul;         // 혈검 — 상한을 쓴 뒤 줄인다(상한이 실제 피해를 막고 있어도 줄어든다)
   } else if (basic) dmg = Math.min(dmg, FIELD_PVP.basicPct * (o.max || 1));
   else {
     const c=h.cast||newCast(h),cap=FIELD_PVP.skillPct*(o.max||1),key=`${o.pi}:${o.who}`;

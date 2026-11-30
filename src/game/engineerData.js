@@ -85,6 +85,9 @@ export const EN_SLOTS = [
   { s: "oc", act: "adv" },         // 전직 스킬(기본 Z)
   { s: "orbit", act: "skill" },    // 큰 기술(기본 Shift)
 ];
+// 쌍포 구성 전환 키(11월 30일 사용자 "모드 바꾸는 키가 없다") — 스킬 칸이 아니라 따로 둔다. 기본 키 V(문자 키가 모두 찼다. 전직 스킬 치유사 키와 같지만 직업이 달라 겹치지 않는다)
+export const EN_FORM_ACT = "enForm";
+export const EN_KEY_SLOTS = [...EN_SLOTS, { s: "form", act: EN_FORM_ACT }];
 /* ── 패러독스 쌍포(11월 29일 사용자 기획안 「Engineer 003 · 패러독스 쌍포」) ─────────────
    캐릭터 양옆에 펼치는 내장 병기. 파란 포가 적이 있던 자리를 기록하고 노란 포가 그 기록을 터뜨린다.
    쌍포 구성을 켜면 3번(자기장 포획) · 4번(직선 레일포) 칸이 좌표 각인 · 역행 포격으로 바뀐다(EN_TWIN.swap). 키는 그대로.
@@ -102,5 +105,6 @@ export const EN_MARK = { name: "좌표 각인", cost: 16, cd: 10, wind: 0.18, ra
 export const EN_BLAST = { name: "역행 포격", cost: 28, cd: 14, wind: 0.30, range: 780, still: 27.0, ring: 22.0, stay: 50, ringR: 70,
   arc: 22.0, arcLen: 480, line: 18.0, w: 45, w25: 54, sp25: 25, ocDmg: 0.4, reachPad: 30, tail: 0.45 };
 export const EN_SKILLS = { turret: EN_TURRET, drone: EN_DRONE, magnet: EN_MAGNET, rail: EN_RAIL, mech: EN_MECH, oc: EN_OC, orbit: EN_ORBIT, mark: EN_MARK, blast: EN_BLAST };
+export const EN_KEY_SKILLS = { ...EN_SKILLS, form: { name: "쌍포 구성 바꾸기", short: "쌍포 구성 켜기 · 끄기" } };   // 키 설정 창 이름
 // 설치물 종류 번호(스냅샷 · 그림) — 뒤에만 더한다
 export const EN_UNIT = { turret: 0, drone: 1, mech: 2 };

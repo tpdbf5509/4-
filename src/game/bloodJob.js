@@ -9,6 +9,7 @@
    2단계(11월 14일): 혈수 강타(h.bd.sm 내려칠 손) · 혈형 변환 — 혈검(h.bd.sw 생성 → 손에 들고 새 평타마다 베기, 11월 15일) · 혈막(h.bd.vl 받는 피해 감소, hurtHero → bloodJobTake) */
 import { BLOOD, BLOOD_SHOT as S, BLOOD_SMASH as M, BLOOD_FORM as F, BLOOD_STATE as Z, BLOOD_FIELD as FD, BLOOD_WAVE as WV, BLOOD_HOOK as HK, BLOOD_TINT, TRAIN_UNLOCK, TRAIN_NAMES, BLOOD_NAME,
   BLOOD_PIERCE as PC, BLOOD_SEA as SEA, BLOOD_LEGION as LG, BLOOD_ORIGIN as OG, BLOOD_AWAKE as AW, BLOOD_AIM as AIM, BLOOD_WEAPON, BLOOD_COST_CUT } from "./bloodJobData.js";
+import { DUEL, inDuel } from "./duelBalance.js";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -314,8 +315,9 @@ function fireShot(E, g, h) {
     left: sp1 ? S.pierce : 1, hit: [], tier, mul: T.mul, add: strAdd * S.strDmg + dmgAdd(h), burst: sp2 ? 1 : 0, bR: (sp3 ? S.burstR3 : S.burstR) * (1 + ampBonus(h) + rangeAdd(h)), bM: sp3 ? S.burstMul3 : S.burstMul, mA: sp3 ? S.markAdd : 0, cast: E.cast(h), base: E.base(h), xp: 0, map: h.map,
   };
   spend(h, T.cost);
-  s.cd.shot = T.cd;                                  // 쏜 단계의 대기 0.1 · 0.5 · 0.7초(11월 16일 사용자)
-  s.cdMax = s.cdMax || {}; s.cdMax.shot = T.cd;
+  const cd = inDuel(h) ? DUEL.bloodShotCd : T.cd;    // 쏜 단계의 대기 0.1 · 0.5 · 0.7초(11월 16일 사용자) · 결투장은 4.5초(11월 30일)
+  s.cd.shot = cd;
+  s.cdMax = s.cdMax || {}; s.cdMax.shot = cd;
   s.sh.push(shot);
   h.swing = 0.25;
   E.fx(g, h.map, { kind: "sk_bj_shot", x: h.x, y: h.y, x0: h.x, y0: h.y - S.lift, ax: shot.ax, ay: shot.ay, len: shot.max, v: shot.v, tier, fast: sp1 ? 1 : 0, pierce: sp1 ? 1 : 0,
@@ -523,7 +525,8 @@ function swordHit(E, g, h, sw) {
   const list = E.arc(g, h, sw.ax, sw.ay, sw.R, (SW.arc / 2) * Math.PI / 180).filter((o) => E.alive(g, h, o, sw.map) && !walled(E, sw.map, h.x, h.y, o));
   let hit = 0;
   const lv = h.bag.bd.tr[2][0];
-  const one = { cast: E.cast(h), base: sw.base, xp: 0 };   // 이 참격의 시전 — 혈흔 회수 상한도 참격 한 번마다
+  const one = { cast: E.cast(h), base: sw.base, xp: 0 };
+  one.cast.sw = 1;                                   // 결투 피해 조정 표시(rpg.js hitFoe) — 참격파도 같은 시전   // 이 참격의 시전 — 혈흔 회수 상한도 참격 한 번마다
   for (const o of list) {
     E.questHit?.(g, h, o, "sword");
     strike(E, g, h, one, o, swordMul(lv) * (1 + sw.add + markBonus(h, o)));   // 형상화 스킬 피해 — 혈흔은 첫 유효 적중에서 쓴다

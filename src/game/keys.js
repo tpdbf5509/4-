@@ -33,6 +33,7 @@ export const KEY_ACTIONS = [
   { id: "bLegion", name: "혈형 군단(BLOOD-001)", group: "전투", keys: ["KeyU", ""] },
   { id: "bOrigin", name: "원초의 혈맥(BLOOD-001)", group: "전투", keys: ["KeyY", ""] },
   { id: "bAwake", name: "원초적 지배(BLOOD-001)", group: "전투", keys: ["KeyO", ""] },
+  { id: "enForm", name: "쌍포 구성 바꾸기(엔지니어)", group: "전투", keys: ["KeyV", ""] },   // 11월 30일 — 엔지니어 쌍포 구성 켜기 · 끄기. 문자 키가 다 차서 치유사 V 와 같이 쓴다(직업이 달라 겹치지 않고 엔지니어면 이 행동이 먼저)
   { id: "pot1", name: "물약 칸 1", group: "전투", keys: ["Digit5", "Numpad5"] },
   { id: "pot2", name: "물약 칸 2", group: "전투", keys: ["Digit6", "Numpad6"] },
   { id: "pot3", name: "물약 칸 3", group: "전투", keys: ["Digit7", "Numpad7"] },
@@ -84,7 +85,7 @@ export function loadKeys(store = STORE) {
     // 새로 생긴 행동(예: 전직 스킬 Z)의 기본 키를 사람이 이미 다른 행동에 쓰고 있으면 새 행동 칸을 비운다 — 쓰던 키를 빼앗지 않는다
     const taken = new Set(KEY_ACTIONS.filter((a) => Array.isArray(v[a.id])).flatMap((a) => base[a.id]).filter(Boolean));
     // BLOOD-001 키는 빼앗지 않고 함께 둔다 — 이 직업일 때만 keyMap 이 먼저 고른다
-    KEY_ACTIONS.forEach((a) => { if (!Array.isArray(v[a.id]) && !BLOOD_ACTS.includes(a.id)) base[a.id] = base[a.id].map((x) => (taken.has(x) ? "" : x)); });
+    KEY_ACTIONS.forEach((a) => { if (!Array.isArray(v[a.id]) && !BLOOD_ACTS.includes(a.id) && a.id !== "enForm") base[a.id] = base[a.id].map((x) => (taken.has(x) ? "" : x)); });
   } catch { /* 저장이 막혀 있으면 기본값 */ }
   return base;
 }

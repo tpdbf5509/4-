@@ -18,5 +18,6 @@ export const HIDDEN_RANGE = {
   necromancer: 140,     // 그림자 낫 근접 부채꼴(NC_SCYTHE.reach)
   illusionist: 550,     // 절단 카드(IL_CARD.range)
   wyvern: 160,          // 용조격 근접 부채꼴(WY_CLAW.reach)
+  leviathan: 150,       // 물살 베기 길이 3(leviathanData.js LV_SLASH.len, 거리 1 = 50 — 연습장 전용)
 };
 export const hiddenRange = (id) => HIDDEN_RANGE[id] ?? HIDDEN_RANGE.base;

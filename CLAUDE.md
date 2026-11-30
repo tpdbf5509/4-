@@ -349,6 +349,11 @@ npx vite --port 5199   # 백그라운드로 띄운다. 자주 죽으니 연결 �
 - 그림 `characters/rpg/skins/`(`python3 tools/cut-skins.py [hidden|general]`, 원본 `design/skins/`). 히든 · 관리자 스킨은 `advArtPath` 가 먼저 주고 걷기 4장이 있다(이 시트들은 넷째 줄이 왼쪽 걷기). 일반 스킨은 기본 캐릭터 시트와 같은 자세라 `heroArtPath` 를 바꿔 바탕 직업(검사 · 마법사 · 궁수) 그림으로 그리고 무기 손 자리를 그대로 쓴다(전직 · 히든 직업도 바탕 직업 그림). 무기 지운 그림은 바탕 -bare 와 다른 자리를 지워 만든다.
 - 가격(일반 240 · 직업 옷 360 · 바니걸 480)과 바니걸이 아닌 이름은 정한 값. 히든 직업 관련이라 패치노트에 적지 않는다. 시험 `tools/skin.test.mjs`.
 
+### 히든 직업 Leviathan 007 레비아탄 (11월 30일, 연습장만)
+- 사용자 「레비아탄 007 전투 기획서 1.1」 · 「스킬 연출서」. 11월 30일 사용자 "sandbox에만 적용해봐"로 연습장에만 켰다(`LEVIATHAN.live = false`). 저장 · 스냅샷 · 관리자 명령어 · 유일 규칙에는 잇지 않았다. **업데이트 노트 · 공지 · 패치노트 책에 적지 않는다.**
+- 수치 `leviathanData.js` 한 곳(거리 1 = 50 · 100% = 기준 피해 × 2.0 은 정한 값) · 규칙 `leviathanJob.js`(엔진 `rpg.js leviathanEngine`, 입력 `hidden {op:"use", s}`, 수면 잠행 회피는 `hurtHero` 첫머리 `leviathanDodge`) · 그림 `leviathanArt.js` · 시트 규격 `leviathanPxData.js` · 칸 `LeviathanHud.jsx` · 키 `LV_SLOTS`(Space 평타 · 1 · 2 · 3 · 4 · R · Z · Shift · F) · 시험 `tools/leviathan.test.mjs`.
+- 고래 · 상어 · 레비아탄 머리 · 고래 부위는 Codex 시트(`hidden-jobs/leviathan/*.webp`, 원본 `design/leviathan-job/`), 물 연출은 pixelfx(`design/effects/pixelfx/leviathan/pack.py` → `px/lv_pf_*`, 값은 `LEVIATHAN_PFX`, 시험이 본다). 빛은 번개 없이 빛 번짐(`lighter`)만. 정한 값은 프로젝트 `notes/레비아탄007-정한-값.md`.
+
 ### 히든 직업 Illusionist 005 마술사 (11월 17일 연습장 → 11월 23일 실제 게임 · 획득 루트)
 - 사용자 기획 「히든직업 002~006 통합기획안」 4장. 11월 23일 사용자 "실제 게임에도 적용해줘"로 획득 루트와 함께 실제 게임에 열었다(`ILLUSION.live` · `IQ_ROUTE.live` = true, false 로 되돌리면 연습장 · 테스트 서버에서만). **업데이트 노트 · 공지 · 패치노트 책에 적지 않는다.** 저장 `bag.hj.jobs.illusionist`(`gamblerJob.js SAVED_JOBS`) · `HIDDEN_JOBS` 등록(유일 규칙) · 스냅샷 영웅 줄 **63** = `packIllusion`(손님 `h.ilv`) · 관리자 `/마술사 <이름> [직업레벨 | 끄기 | 연마 N | 루트 0~7]`(별칭 `/일루셔니스트`, 루트는 그 장 시작 자리로 보낸다). 실제 게임 칸 `IllusionHud.jsx IllusionBar`(연습장과 같이 씀) · 키 `IL_SLOTS`(RpgView `IL_FIRST`) · 스킬 설명 `gameSkillInfo`. 계승은 계승대에서 `hiddenAsk`/`hiddenReply` 를 거쳐 `unlockIllusion`.
 - 수치 `illusionData.js` · 규칙 `illusionJob.js`(엔진 `rpg.js illusionEngine`, 입력 `hidden {op:"use", s}`) · 그림 `illusionArt.js` · 시트 규격 `illusionPxData.js` · 연습장 칸 `Sandbox.jsx IllusionBar` · 스킬 설명 `hiddenSkillInfo.js illusion()` · 시험 `tools/illusion.test.mjs`. 전투 상태 `h.il`(스냅샷 없음).

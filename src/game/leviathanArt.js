@@ -1,0 +1,455 @@
+/* ── 히든 직업 Leviathan 007(레비아탄) 그리기(11월 30일, 연출서 기준) ─────────────
+   판정은 하지 않는다. 시각 · 크기는 연출에 실려 온 판정 수치(leviathanData.js)로 맞춘다 — 보이는 범위와 실제 판정이 같다.
+   - 고래 · 상어 · 레비아탄 머리: Codex 로 뽑은 그림 시트(LEVIATHAN_ART).
+   - 물보라 · 소용돌이 · 파도 · 잔물결: pixelfx(MIT) 물 이펙트 시트(LEVIATHAN_PFX).
+   - 빛: 번개 대신 하이라이터처럼 부드럽게 번지는 빛(lv_pf_glow)을 lighter 로 더한다 — 수면 테두리 · 고래 림라이트 · 눈빛 · 타격 순간.
+   코드로 그리는 것은 수면 바탕색 · 1px 범위 선 · 물날 곡선 · 거품 조각뿐이다. 시트를 못 불러오면 그 부분은 빠지고 범위 선만 남는다.
+   연출 종류: sk_lv_pool(땅 — 수면 · 그림자) · slash · chase · bite · sink · tail · siege · slow · call · breach · avatar · splash · dive · hunt */
+import { LEVIATHAN_COLORS as C } from "./leviathanData.js";
+import { LEVIATHAN_SRC, LEVIATHAN_ART as ART, LEVIATHAN_PFX as PFX } from "./leviathanPxData.js";
+import { huntLines } from "./leviathanJob.js";
+
+const TAU = Math.PI * 2;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (u) => 1 - (1 - clamp(u)) ** 3;
+let DETAIL = 1;
+const rnd = (a, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+
+const imgs = {};
+function sheet(name) {
+  if (typeof Image === "undefined") return null;
+  let im = imgs[name];
+  if (im === undefined) { im = imgs[name] = new Image(); im.onerror = () => { imgs[name] = null; }; im.src = `${LEVIATHAN_SRC}${PFX[name] ? "px/" : ""}${name}.webp`; }
+  return im && im.complete && im.naturalWidth ? im : null;
+}
+let warmed = 0;
+export function warmLeviathan() { if (warmed) return; warmed = 1; [...Object.keys(ART), ...Object.keys(PFX)].forEach(sheet); }
+
+/* 한 칸 그리기 — T 규격, i 칸, (x, y) 기준점, k 배율, rot 회전, flipX · flipY, op 섞기 방식, smooth 부드럽게(Codex 그림) */
+function cell(ctx, name, i, x, y, k = 1, { a = 1, rot = 0, fx = false, fy = false, op = null, smooth = false, cy = null } = {}) {
+  const T = ART[name] || PFX[name], im = sheet(name);
+  if (!im || a <= 0) return false;
+  const j = clamp(i | 0, 0, T.n - 1);
+  ctx.save();
+  ctx.globalAlpha *= clamp(a);
+  if (op) ctx.globalCompositeOperation = op;
+  ctx.imageSmoothingEnabled = smooth;
+  ctx.translate(x, y); if (rot) ctx.rotate(rot); if (fx || fy) ctx.scale(fx ? -1 : 1, fy ? -1 : 1);
+  ctx.drawImage(im, (j % T.cols) * T.w, Math.floor(j / T.cols) * T.h, T.w, T.h, -T.cx * k, -(cy ?? T.cy) * k, T.w * k, T.h * k);
+  ctx.restore();
+  return true;
+}
+// pixelfx 시트 — 지난 시간 t 로 칸을 고른다(한 번짜리는 끝에서 사라진다). 정수 배는 아니어도 가장 가까운 이웃으로 키운다
+function pfx(ctx, name, t, x, y, k, o = {}) {
+  const T = PFX[name]; if (t < 0) return;
+  let i = Math.floor(t * T.fps);
+  if (T.loop) i %= T.n; else if (i >= T.n) return;
+  cell(ctx, name, i, x, y, k, o);
+}
+/* 부드러운 빛(하이라이터) — 색마다 한 번 물들인 캔버스를 둔다. kind 0 둥근 빛 · 1 가로 띠 · 2 세로 기둥 */
+const tinted = {};
+function glowSheet(color) {
+  if (tinted[color]) return tinted[color];
+  const im = sheet("lv_pf_glow"); if (!im || typeof document === "undefined") return null;
+  const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+  x.globalCompositeOperation = "source-atop"; x.globalAlpha = 0.72; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+  return (tinted[color] = c);
+}
+function glow(ctx, x, y, rx, ry, color, a, kind = 0, rot = 0) {
+  if (a <= 0.01 || rx < 1) return;
+  const c = glowSheet(color); if (!c) return;
+  const S = PFX.lv_pf_glow.w;
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = true;
+  ctx.translate(x, y); if (rot) ctx.rotate(rot);
+  ctx.drawImage(c, kind * S, 0, S, S, -rx, -ry, rx * 2, ry * 2);
+  ctx.restore();
+}
+function ring(ctx, x, y, r, sq, color, a, dash = 0, lw = 1) {
+  if (a <= 0 || r <= 0) return;
+  ctx.save(); ctx.globalAlpha *= clamp(a); ctx.strokeStyle = color; ctx.lineWidth = lw; if (dash) ctx.setLineDash([dash, dash]);
+  ctx.beginPath(); ctx.ellipse(Math.round(x) + 0.5, Math.round(y) + 0.5, r, r * sq, 0, 0, TAU); ctx.stroke(); ctx.restore();
+}
+// 수면 테두리 — 발광 원 대신 굵기가 다른 짧은 물결 · 거품 조각(연출서 "수면")
+function foamEdge(ctx, x, y, r, sq, seed, t, a, n = 26) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha *= clamp(a); ctx.lineCap = "round";
+  n = Math.max(8, Math.round(n * DETAIL));
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * TAU + rnd(seed, i) * 0.3 + t * (0.25 + rnd(seed, i + 9) * 0.4), span = 0.08 + rnd(seed, i + 3) * 0.16;
+    const rr = r * (0.97 + 0.05 * Math.sin(t * 4 + i));
+    ctx.strokeStyle = i % 3 ? C.wave : C.foam; ctx.lineWidth = 1 + (rnd(seed, i + 5) * 2.5 | 0);
+    ctx.beginPath(); ctx.ellipse(x, y, rr, rr * sq, 0, a0, a0 + span); ctx.stroke();
+  }
+  ctx.restore();
+}
+// 사각형 띠 꼭짓점(땅 좌표 → 화면)
+function bandPath(ctx, x0, y0, ax, ay, len, w, sq, from = 0) {
+  const px = -ay, py = ax, hw = w / 2;
+  const P = (a, s) => [x0 + ax * a + px * s, y0 + (ay * a + py * s) * sq];
+  ctx.beginPath();
+  [[from, -hw], [len, -hw], [len, hw], [from, hw]].forEach(([a, s], i) => { const [X, Y] = P(a, s); if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); });
+  ctx.closePath();
+}
+const ang = (ax, ay, sq) => Math.atan2(ay * sq, ax);
+
+/* ── 땅: 수면 · 그림자 (사람 · 몹 아래) ── */
+function pool(ctx, f, t, sq) {
+  const u = t / f.life, open = ease(t / 0.15), close = 1 - clamp((u - 0.82) / 0.18);
+  const a = open * close, seed = (f.x * 7 + f.y * 3) | 0;
+  if (f.r) {                                            // 원 — R · 3 · 4
+    const r = f.r;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(f.x, f.y, r, r * sq, 0, 0, TAU); ctx.clip();
+    const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+    gr.addColorStop(0, f.deep ? "rgba(8,26,34,0.78)" : "rgba(18,57,66,0.42)"); gr.addColorStop(0.8, f.deep ? "rgba(18,57,66,0.62)" : "rgba(29,90,99,0.3)"); gr.addColorStop(1, "rgba(58,173,169,0.35)");
+    ctx.globalAlpha = a; ctx.fillStyle = gr; ctx.fillRect(f.x - r, f.y - r, r * 2, r * 2);
+    // 바닥이 물 아래로 비치듯 — 잔물결 시트를 원 안에 깔고 흔든다
+    const k = (r * 2) / PFX.lv_pf_ripple.w;
+    pfx(ctx, "lv_pf_ripple", t, f.x, f.y + 2, k, { a: a * 0.85, op: "lighter" });
+    if (f.deep) {                                       // 수중 그림자 — R 0.25 에 원 한쪽에서 가운데로 지나간다
+      const s = clamp((t - 0.2) / 0.4), sx = f.x + (1 - s) * r * 0.9 * (seed % 2 ? 1 : -1);
+      ctx.globalAlpha = a * (0.55 * Math.sin(Math.PI * clamp((t - 0.15) / 0.6)));
+      ctx.fillStyle = C.shadow; ctx.beginPath(); ctx.ellipse(sx, f.y + 4, r * 0.62, r * 0.24 * sq, 0, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+    glow(ctx, f.x, f.y, r * 1.08, r * sq * 1.08, C.wave, a * 0.28);   // 원 전체에 은은한 물빛
+    foamEdge(ctx, f.x, f.y, r, sq, seed, t, a);
+    if (f.deep && t < 0.65) ring(ctx, f.x, f.y, r, sq, C.foam, a * clamp((t - 0.35) / 0.25) * 0.9);   // 솟기 직전까지 판정 테두리가 선명해진다
+    return;
+  }
+  // 띠 — Z 그림자(shade) · F 물길(deep)
+  const len = f.len * (f.shade ? ease(t / 0.18) : ease(t / 0.22));
+  ctx.save(); ctx.globalAlpha = a;
+  bandPath(ctx, f.x, f.y, f.ax, f.ay, len, f.w, sq);
+  ctx.fillStyle = f.shade ? "rgba(16,27,43,0.62)" : "rgba(10,34,44,0.6)"; ctx.fill();
+  ctx.clip();
+  if (!f.shade) {                                       // F 물길 — 잔물결을 길이 따라 깐다
+    const k = (f.w * 0.9) / PFX.lv_pf_ripple.w, step = PFX.lv_pf_ripple.w * k * 0.8;
+    for (let d = step / 2; d < len; d += step) pfx(ctx, "lv_pf_ripple", t + d * 0.003, f.x + f.ax * d, f.y + f.ay * d * sq, k, { a: 0.7, op: "lighter" });
+  }
+  ctx.restore();
+  if (f.shade) {                                        // 턱 끝 구간은 밝은 물결로 구분(적중 전)
+    ctx.save(); ctx.globalAlpha = a * (t < 0.45 ? 1 : 0.4);
+    bandPath(ctx, f.x, f.y, f.ax, f.ay, Math.min(len, f.len), f.w, sq, f.len - f.tip);
+    ctx.fillStyle = "rgba(58,173,169,0.28)"; ctx.fill(); ctx.strokeStyle = C.wave; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    const tx = f.x + f.ax * (f.len - f.tip / 2), ty = f.y + f.ay * (f.len - f.tip / 2) * sq;
+    glow(ctx, tx, ty, f.tip * 0.9, f.w * sq * 0.7, C.wave, a * (0.25 + 0.5 * clamp((t - 0.3) / 0.15)) * (t < 0.5 ? 1 : 0.3), 0, ang(f.ax, f.ay, sq));
+  }
+  ctx.save(); ctx.globalAlpha = a * 0.8; bandPath(ctx, f.x, f.y, f.ax, f.ay, len, f.w, sq);
+  ctx.strokeStyle = f.shade ? "rgba(114,229,239,0.55)" : C.wave; ctx.setLineDash([4, 3]); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+}
+
+/* ── SPACE 물살 베기 — 사선 물날 · 반대 사선 · 3타 위아래 두 줄이 닫히는 턱 ── */
+function slash(ctx, f, t, sq) {
+  const u = clamp((t - f.d + 0.08) / 0.2), a = t < f.d - 0.08 ? 0 : 1 - clamp((t - f.d - 0.06) / 0.16);
+  if (a <= 0) return;
+  const th = ang(f.ax, f.ay, sq), len = f.len, x = f.x, y = f.y - 26;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(th); ctx.globalAlpha = a; ctx.lineCap = "round";
+  if (f.i < 2) {
+    const s = f.i ? -1 : 1;
+    const draw = (lw, col) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      ctx.moveTo(len * 0.15, -s * f.w * 0.55); ctx.quadraticCurveTo(len * (0.45 + 0.5 * u), 0, len * 0.95 * (0.4 + 0.6 * u), s * f.w * 0.5); ctx.stroke(); };
+    draw(9, "rgba(29,90,99,0.55)"); draw(4, C.wave); draw(1.5, C.foam);
+    glow(ctx, len * 0.6, 0, len * 0.55, f.w * 0.5, C.wave, a * 0.55, 1);
+  } else {                                              // 3타 — 상어 턱 모양으로 위아래 물살이 닫힌다
+    const gap = (f.w / 2) * (1 - ease(u));
+    for (const s of [-1, 1]) {
+      const yy = s * (gap + 6);
+      ctx.strokeStyle = "rgba(29,90,99,0.6)"; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(10, yy * 1.4); ctx.quadraticCurveTo(len * 0.55, yy * 1.7, len, s * 4); ctx.stroke();
+      ctx.strokeStyle = C.wave; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = C.foam; ctx.lineWidth = 1.5; ctx.stroke();
+      for (let k = 1; k < 6; k++) { const px = len * (0.2 + k * 0.13), py = yy * (1.5 - k * 0.2); ctx.fillStyle = C.foam; ctx.beginPath(); ctx.moveTo(px - 4, py); ctx.lineTo(px, py - s * 9); ctx.lineTo(px + 4, py); ctx.fill(); }
+    }
+    glow(ctx, len * 0.6, 0, len * 0.65, f.w * 0.6, C.wave, a * 0.7, 1);
+    if (u >= 1) pfx(ctx, "lv_pf_splash", (t - f.d) + 0.3, len * 0.85, 26, 0.8, { a: 0.9, rot: -th });
+  }
+  ctx.restore();
+}
+
+/* ── 상어 한 마리 — 진행 방향(dx, dy 화면)으로 몸을 돌린다. 왼쪽으로 가면 위아래를 뒤집지 않게 좌우로 뒤집는다 ── */
+function shark(ctx, i, x, y, dx, dy, k, o = {}) {
+  const left = dx < 0, th = Math.atan2(dy, Math.abs(dx)) * (left ? -1 : 1);
+  cell(ctx, "shark", i, x, y, k, { ...o, rot: th, fx: left, smooth: true });
+}
+// 1 등지느러미 추격 — V 자 물살과 등지느러미가 달린다. 0.35 에 상어가 대상 앞에서 비틀어 문다(bite 연출)
+function chase(ctx, f, t, sq, h, g) {
+  const o = f.ref && g ? (f.ref[0] === "m" ? g.mobs.find((m) => String(m.id) === f.ref.slice(1)) : g.heroes[Number(f.ref.slice(1))]) : null;
+  const x1 = o && Number.isFinite(o.x) ? o.x : f.x1, y1 = o && Number.isFinite(o.y) ? o.y : f.y1;
+  const u = clamp((t - 0.06) / (f.hit - 0.06)), x = f.x + (x1 - f.x) * u, y = f.y + (y1 - f.y) * u;
+  if (t > f.hit + 0.05) return;
+  const dx = x1 - f.x, dy = y1 - f.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  ctx.save(); ctx.lineCap = "round";
+  for (let k = 0; k < 2; k++) {                       // V 자 물살 — 뒤로 벌어진다
+    const s = k ? 1 : -1, bx = x - ux * 70, by = y - uy * 70, px = -uy * s * 26, py = ux * s * 26 * sq;
+    ctx.strokeStyle = C.foam; ctx.globalAlpha = 0.85; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - ux * 30 + px * 0.4, y - uy * 30 + py * 0.4, bx + px, by + py); ctx.stroke();
+    ctx.strokeStyle = C.wave; ctx.lineWidth = 3; ctx.globalAlpha = 0.5; ctx.stroke();
+  }
+  ctx.restore();
+  for (let k = 0; k < 5; k++) { const q = rnd(k, f.x) * 60; ring(ctx, x - ux * (18 + q), y - uy * (18 + q), 3 + k, sq, C.foam, 0.5 * (1 - k / 5)); }
+  cell(ctx, "shark", 4, x - (dx < 0 ? -8 : 8), y + 2, 0.32, { smooth: true, fx: dx < 0 });   // 등지느러미(그림 바닥이 수면)
+  glow(ctx, x, y - 8, 44, 22, C.rim, 0.45);
+  glow(ctx, x, y, 60, 22, C.wave, 0.35, 1);
+}
+// 물기 — 상어 머리가 대각선으로 나와 턱을 닫는다(대상 위치)
+function bite(ctx, f, t) {
+  const u = t / f.life, k = f.big ? 0.62 : 0.5, dir = f.dir || 1;
+  const rise = Math.sin(Math.PI * clamp(u * 1.1)) * 30;
+  shark(ctx, u < 0.35 ? 2 : 3, f.x - dir * 10, f.y - 24 - rise, dir, -0.35, k, { a: 1 - clamp((u - 0.7) / 0.3) });
+  glow(ctx, f.x + dir * 30, f.y - 34 - rise, 50, 40, C.rim, 0.5 * (1 - u));
+  pfx(ctx, "lv_pf_splash", t * 1.3 + 0.25, f.x, f.y + 6, f.big ? 1.1 : 0.9, { a: 0.95 });
+  glow(ctx, f.x, f.y - 10, 70, 40, C.wave, 0.55 * (1 - u));
+}
+function sink(ctx, f, t) { const u = t / f.life; cell(ctx, "shark", 4, f.x, f.y + 2 + u * 20, 0.32, { smooth: true, a: 1 - u }); ring(ctx, f.x, f.y, 10 + u * 30, 0.78, C.foam, 0.6 * (1 - u)); }
+
+/* ── 2 고래의 꼬리 — 옆 수면에서 꼬리가 올라와 앞 110° 를 쓴다 ── */
+function tail(ctx, f, t, sq) {
+  const half = (f.arc / 2) * Math.PI / 180, th = Math.atan2(f.ay, f.ax), u = t / f.life;
+  const a = 1 - clamp((u - 0.75) / 0.25);
+  // 판정 부채꼴(1px)
+  ctx.save(); ctx.globalAlpha = 0.7 * a; ctx.strokeStyle = C.wave; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(f.x, f.y);
+  for (let i = 0; i <= 20; i++) { const q = th - half + (2 * half * i) / 20; ctx.lineTo(f.x + Math.cos(q) * f.len, f.y + Math.sin(q) * f.len * sq); }
+  ctx.closePath(); ctx.stroke(); ctx.restore();
+  // 꼬리 — 시전자 옆(뒤쪽 어깨)에서
+  const side = -1, bx = f.x + Math.cos(th + side * 1.9) * 70, by = f.y + Math.sin(th + side * 1.9) * 70 * sq;
+  const fi = t < 0.12 ? 0 : t < f.hit ? 1 : t < f.hit + 0.15 ? 2 : 3;
+  ring(ctx, bx, by, 44, sq, C.foam, 0.8 * a, 0, 2);
+  cell(ctx, "whale-parts", fi, bx, by + 4, 0.62, { smooth: true, a, fx: f.ax < 0 });
+  glow(ctx, bx, by - 70, 70, 90, C.wave, 0.45 * a, 2);
+  // 0.30 — 부채꼴 끝에 낮은 물의 벽 · 물보라
+  const w = clamp((t - f.hit + 0.05) / 0.3);
+  if (w > 0) {
+    const R = f.len * (0.55 + 0.45 * w);
+    ctx.save(); ctx.globalAlpha = (1 - w) * 0.95; ctx.lineCap = "round";
+    for (const [lw, col] of [[10, "rgba(29,90,99,0.6)"], [4, C.wave], [1.5, C.foam]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(f.x, f.y, R, R * sq, 0, th - half, th + half); ctx.stroke(); }
+    ctx.restore();
+    for (let i = -2; i <= 2; i++) { const q = th + (i / 2) * half * 0.9; pfx(ctx, "lv_pf_splash", (t - f.hit) * 1.4 + 0.2, f.x + Math.cos(q) * R, f.y + Math.sin(q) * R * sq, 0.75, { a: 0.9 }); }
+    glow(ctx, f.x + Math.cos(th) * R * 0.7, f.y + Math.sin(th) * R * 0.7 * sq, R * 0.8, R * 0.5 * sq, C.wave, 0.5 * (1 - w));
+  }
+}
+
+/* ── 3 이빨의 포위 — 두 등지느러미가 원 양쪽에서 반대로 돈다. 물기는 판정이 bite 로 보낸다 ── */
+function siege(ctx, f, t, sq) {
+  const r = f.r, a = 1 - clamp((t - f.hits[1] - 0.05) / 0.25);
+  for (let k = 0; k < 2; k++) {
+    if (t > f.hits[k] + 0.02) continue;
+    const q = (k ? Math.PI : 0) + (k ? -1 : 1) * t * 3.4, x = f.x + Math.cos(q) * r * 0.92, y = f.y + Math.sin(q) * r * 0.92 * sq;
+    const vx = -Math.sin(q) * (k ? -1 : 1), vy = Math.cos(q) * (k ? -1 : 1);
+    cell(ctx, "shark", 4, x, y + 2, 0.3, { smooth: true, fx: vx < 0, a });
+    glow(ctx, x, y - 8, 40, 20, C.rim, 0.45 * a);
+    for (let j = 1; j < 6; j++) { const qq = q - (k ? -1 : 1) * j * 0.09; ring(ctx, f.x + Math.cos(qq) * r * 0.92, f.y + Math.sin(qq) * r * 0.92 * sq, 2 + j, sq, C.foam, 0.4 * (1 - j / 6) * a); }
+    void vy;
+  }
+  ring(ctx, f.x, f.y, r, sq, C.wave, 0.7 * a, 3);
+}
+// 둔화 — 발목의 낮은 회전 물살(대상을 따라간다)
+function slowMark(ctx, f, t, sq, _h, g) {
+  const o = f.ref && g ? g.mobs.find((m) => String(m.id) === f.ref.slice(1)) : null;
+  if (!o || o.dead) return;
+  const r = (o.rad || 18) + 8, a = 0.8 * (1 - clamp((t - f.life + 0.2) / 0.2));
+  ctx.save(); ctx.globalAlpha = a; ctx.lineWidth = 2; ctx.strokeStyle = C.wave;
+  for (let i = 0; i < 3; i++) { const s = t * 5 + (i * TAU) / 3; ctx.beginPath(); ctx.ellipse(o.x, o.y, r, r * sq * 0.6, 0, s, s + 1.4); ctx.stroke(); }
+  ctx.restore();
+}
+
+/* ── 4 심해의 부름 — 소용돌이가 감기고 0.50 납작한 파문 ── */
+function callFx(ctx, f, t, sq) {
+  const r = f.r, a = 1 - clamp((t - f.hit - 0.05) / 0.25), pull = clamp(t / f.pull);
+  const k = (r * 2 * (1.05 - 0.35 * pull)) / PFX.lv_pf_whirl.w;
+  pfx(ctx, "lv_pf_whirl", t * 2.5, f.x, f.y, k, { a: 0.9 * a, op: "lighter" });
+  // 원 가장자리 세 곳의 물결이 가운데로 감긴다
+  ctx.save(); ctx.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    const q0 = (i * TAU) / 3 + t * 2.2, rr = r * (1 - 0.8 * pull);
+    ctx.globalAlpha = 0.8 * a; ctx.strokeStyle = C.foam; ctx.lineWidth = 2;
+    ctx.beginPath(); for (let s = 0; s <= 12; s++) { const q = q0 + s * 0.12, R = rr + (r - rr) * (s / 12); const X = f.x + Math.cos(q) * R, Y = f.y + Math.sin(q) * R * sq; if (s) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); } ctx.stroke();
+  }
+  ctx.restore();
+  glow(ctx, f.x, f.y, r * 0.6 * (1.2 - pull * 0.5), r * 0.6 * sq, C.eye, 0.35 + 0.35 * pull * (t < f.hit ? 1 : 0));
+  const w = clamp((t - f.hit) / 0.3);
+  if (w > 0) { ring(ctx, f.x, f.y, r * w, sq, C.foam, (1 - w), 0, 3); ring(ctx, f.x, f.y, r * w * 0.8, sq, C.wave, (1 - w) * 0.8, 0, 2); glow(ctx, f.x, f.y, r * (0.4 + w), r * (0.4 + w) * sq, C.wave, 0.6 * (1 - w)); }
+}
+
+/* ── R 고래의 도약 — 0.65 머리가 수면을 뚫는다 → 정점에서 옆모습 → 1.30~1.60 잠긴다 ── */
+// 시간 → 자세 칸 · 수면 위로 나온 몫(0~1)
+function breachPose(t) {
+  if (t < 0.65) return null;
+  if (t < 0.75) return [0, (t - 0.55) / 0.2];
+  if (t < 0.95) return [1, 1];
+  if (t < 1.1) return [2, 1];
+  if (t < 1.3) return [3, 1];
+  if (t < 1.45) return [4, 1 - (t - 1.3) / 0.3];
+  return [5, 1 - (t - 1.45) / 0.15];
+}
+function breach(ctx, f, t, sq) {
+  const r = f.r, H = 345;                              // 정점 높이 — 캐릭터 그림의 약 4배
+  // 0.50 — 가운데 수면이 볼록 · 꼭대기에 가는 흰 선
+  if (t >= 0.45 && t < 0.67) {
+    const b = clamp((t - 0.45) / 0.2);
+    glow(ctx, f.x, f.y - 6 * b, r * 0.55, r * 0.3 * sq, C.foam, 0.45 * b);
+    ring(ctx, f.x, f.y - 4 * b, r * 0.32 * b, sq, C.foam, 0.9, 0, 1.5);
+  }
+  const pose = breachPose(t);
+  if (pose) {
+    const [i, out] = pose, k = H / ART["whale-breach"].h, dir = f.dir || 1;
+    const sink = (1 - clamp(out)) * H * 0.6;
+    // 수면선 아래는 그리지 않는다 — 몸과 수면이 만나는 선에서 가린다
+    ctx.save(); ctx.beginPath(); ctx.rect(f.x - r * 2, f.y - H * 1.5, r * 4, H * 1.5 + 4); ctx.clip();
+    glow(ctx, f.x, f.y - H * 0.5 + sink, H * 0.42, H * 0.62, C.wave, 0.55, 2);    // 몸 뒤 물빛(림라이트처럼 번진다)
+    cell(ctx, "whale-breach", i, f.x, f.y + 4 + sink, k, { smooth: true, fx: dir < 0 });
+    cell(ctx, "whale-breach", i, f.x, f.y + 4 + sink, k, { smooth: true, fx: dir < 0, op: "lighter", a: 0.18 });   // 젖은 몸의 반짝임
+    // 몸을 타고 아래로 떨어지는 물줄기
+    ctx.globalAlpha = 0.7; ctx.strokeStyle = C.foam; ctx.lineWidth = 2;
+    for (let j = 0; j < Math.round(8 * DETAIL); j++) {
+      const xx = f.x + (rnd(j, 3) - 0.5) * 120, y0 = f.y - H * (0.3 + rnd(j, 4) * 0.5) + sink, fall = ((t * 1.6 + rnd(j, 5)) % 1) * 90;
+      ctx.beginPath(); ctx.moveTo(xx, y0 + fall); ctx.lineTo(xx, y0 + fall + 14); ctx.stroke();
+    }
+    ctx.restore();
+    // 접촉선 거품
+    ring(ctx, f.x, f.y + 2, 70 * (0.6 + 0.4 * out), sq, C.foam, 0.95 * out, 0, 3);
+    glow(ctx, f.x, f.y, 100, 34, C.foam, 0.5 * out, 1);
+  }
+  // 0.65 — 두 갈래 물보라가 양옆으로 터진다(고래와 따로 그린 pixelfx)
+  if (t >= f.hit - 0.02) {
+    const e = t - f.hit;
+    pfx(ctx, "lv_pf_geyser", e * 1.6 + 0.2, f.x, f.y + 6, 2.4, { a: 0.75 });
+    pfx(ctx, "lv_pf_splash", e * 1.1 + 0.3, f.x - r * 0.45, f.y + 8, 2.3);
+    pfx(ctx, "lv_pf_splash", e * 1.1 + 0.32, f.x + r * 0.45, f.y + 8, 2.3, { fx: true });
+    const fl = clamp(1 - e / 0.35);
+    glow(ctx, f.x, f.y - 60, r * 1.6, r * 1.1, C.foam, 0.75 * fl);                  // 타격 순간 하이라이트
+    glow(ctx, f.x, f.y, r * 1.4, r * sq * 1.1, C.wave, 0.6 * fl);
+    // 원 밖까지 튀는 작은 물방울
+    ctx.save(); ctx.fillStyle = C.foam;
+    for (let j = 0; j < Math.round(28 * DETAIL); j++) {
+      const q = rnd(j, 7) * TAU, v = 160 + rnd(j, 8) * 260, tt = e;
+      const X = f.x + Math.cos(q) * v * tt, Y = f.y - 30 - (Math.abs(Math.sin(q)) * 380 * tt - 520 * tt * tt);
+      if (tt > 0 && tt < 1 && Y < f.y + 20) { ctx.globalAlpha = 1 - tt; ctx.fillRect(X, Y, 3, 3); }
+    }
+    ctx.restore();
+  }
+}
+
+const EYE = [-100, -40];   // 레비아탄 머리 시트의 눈 — 기준점(턱 끝)에서 시트 픽셀
+/* ── Z 레비아탄의 현신 — 그림자 위로 푸른 눈 · 턱 → 0.45 닫힘 → 가라앉음 ── */
+function avatar(ctx, f, t, sq) {
+  const th = ang(f.ax, f.ay, sq), left = f.ax < 0;
+  const i = t < 0.18 ? 0 : t < 0.3 ? 1 : t < 0.38 ? 2 : t < 0.45 ? 3 : t < 0.6 ? 4 : 5;
+  const a = t < 0.18 ? 0.45 + 0.55 * (t / 0.18) : 1 - clamp((t - 0.6) / 0.15);
+  const T = ART["leviathan-head"], k = (f.len * 0.95) / T.w;
+  const tx = f.x + f.ax * f.len, ty = f.y + f.ay * f.len * sq - 12;
+  // 머리 뒤에 깊은 물빛 · 림라이트
+  glow(ctx, (f.x + tx) / 2, (f.y + ty) / 2, f.len * 0.6, f.w * sq * 0.9, C.wave, 0.35 * a, 1, th);
+  cell(ctx, "leviathan-head", i, tx, ty, k, { smooth: true, rot: left ? th + Math.PI : th, fx: left, a });
+  // 그림자에서 막 떠오를 때는 검게 덮는다
+  if (t < 0.18) cell(ctx, "leviathan-head", i, tx, ty, k, { smooth: true, rot: left ? th + Math.PI : th, fx: left, a: 0.7 * (1 - t / 0.18), op: "multiply" });
+  // 눈빛 — 0.18 에 켜지고 0.75 에 마지막으로 꺼진다(머리 그림 속 눈 자리)
+  // 머리 그림 속 눈 자리(기준점에서) — 그림과 같이 돌린다(왼쪽이면 좌우를 뒤집고 반 바퀴 더 돈다 = 세로만 뒤집힌 꼴)
+  const ex = EYE[0] * k, ey = EYE[1] * k * (left ? -1 : 1), c = Math.cos(th), s = Math.sin(th);
+  const eX = tx + ex * c - ey * s, eY = ty + ex * s + ey * c;
+  const eyeA = clamp((t - 0.12) / 0.08) * (1 - clamp((t - 0.62) / 0.13));
+  glow(ctx, eX, eY, 34, 22, C.eye, 0.9 * eyeA);
+  glow(ctx, eX, eY, 90, 50, C.eye, 0.3 * eyeA);
+  // 0.35 — 열린 턱 사이로 물살이 빨려 든다
+  if (t >= 0.3 && t < 0.47) {
+    const u = clamp((t - 0.3) / 0.15);
+    ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = C.foam;
+    for (let j = 0; j < Math.round(10 * DETAIL); j++) {
+      const q = (rnd(j, 11) - 0.5) * 2.4, d0 = 140 * (1 - u) + 30, x0 = tx + Math.cos(th + q) * d0, y0 = ty + Math.sin(th + q) * d0 * sq;
+      ctx.globalAlpha = 0.7 * u; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + (tx - x0) * 0.3, y0 + (ty - y0) * 0.3); ctx.stroke();
+    }
+    ctx.restore();
+    glow(ctx, tx, ty + 10, 60 * u + 20, 40 * u + 14, C.foam, 0.6 * u);
+  }
+  // 0.45 — 턱이 닫히고 양옆 물보라
+  if (t >= f.hit) {
+    const e = t - f.hit, px = -f.ay, py = f.ax;
+    pfx(ctx, "lv_pf_splash", e * 1.4 + 0.28, tx + px * 40, ty + py * 40 * sq + 12, 1.5);
+    pfx(ctx, "lv_pf_splash", e * 1.4 + 0.3, tx - px * 40, ty - py * 40 * sq + 12, 1.5, { fx: true });
+    glow(ctx, tx, ty, 140, 90, C.foam, 0.7 * clamp(1 - e / 0.25));
+  }
+}
+// 맞은 자리 물보라 — Z 기본 · 턱 끝(big) · 수면 잠행 착지(land)
+function splash(ctx, f, t) {
+  pfx(ctx, "lv_pf_splash", t * 1.3 + 0.25, f.x, f.y + 6, f.big ? 1.4 : f.land ? 0.8 : 0.95);
+  glow(ctx, f.x, f.y - 10, f.big ? 90 : 50, f.big ? 60 : 30, C.wave, 0.6 * (1 - t / f.life));
+}
+
+/* ── SHIFT 수면 잠행 — 검푸른 물길 · 잔물결이 따라온다(시전자 그림은 그대로 보인다) ── */
+function dive(ctx, f, t, sq, h) {
+  const u = clamp(t / f.dur), a = 1 - clamp((t - f.dur) / 0.2);
+  const x = h && t < f.dur + 0.05 ? h.x : f.x + (f.x1 - f.x) * u, y = h && t < f.dur + 0.05 ? h.y : f.y + (f.y1 - f.y) * u;
+  ctx.save(); ctx.lineCap = "round";
+  for (const [lw, col, al] of [[18, "rgba(16,27,43,0.55)", 1], [8, "rgba(29,90,99,0.7)", 1], [2, C.foam, 0.8]]) {
+    ctx.globalAlpha = a * al; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(x, y); ctx.stroke();
+  }
+  ctx.restore();
+  ring(ctx, x, y, 26, sq, C.foam, a * 0.9, 0, 2);
+  glow(ctx, x, y - 6, 70, 30, C.wave, 0.55 * a, 1, Math.atan2(f.y1 - f.y, f.x1 - f.x));
+}
+
+/* ── F 심해의 사냥 — 고래 등이 물길을 가르고 0.55 파도 → 상어 셋이 왼쪽 · 오른쪽 · 정면에서 ── */
+function hunt(ctx, f, t, sq) {
+  const th = ang(f.ax, f.ay, sq), left = f.ax < 0;
+  // 고래 등 — 0.22~0.60 물길을 따라 전진
+  const b = clamp((t - 0.18) / 0.42);
+  if (b > 0 && b < 1) {
+    const d = f.len * (0.1 + 0.85 * b), x = f.x + f.ax * d, y = f.y + f.ay * d * sq;
+    const bi = b < 0.25 ? 4 : b < 0.55 ? 5 : b < 0.8 ? 6 : 7;
+    glow(ctx, x, y - 20, 160, 60, C.wave, 0.5, 1, th);
+    cell(ctx, "whale-parts", bi, x, y + 6, 0.95, { smooth: true, rot: left ? th + Math.PI : th, fx: left, cy: ART["whale-parts"].backCy, a: Math.sin(Math.PI * b) * 1.2 });
+  }
+  // 0.55 — 넓은 파도가 한 번 통과
+  if (t >= f.wave - 0.2) {
+    const e = t - f.wave + 0.2, k = f.w / PFX.lv_pf_wave.w * 1.2;
+    const d = f.len * clamp(e / 0.9), x = f.x + f.ax * d, y = f.y + f.ay * d * sq;
+    pfx(ctx, "lv_pf_wave", e * 2.2 + 0.6, x, y + 8, k, { rot: left ? th + Math.PI : th, fx: left, a: 0.95 });
+    if (t >= f.wave) glow(ctx, x, y, f.w * 0.8, f.w * 0.4 * sq, C.foam, 0.55 * clamp(1 - (t - f.wave) / 0.3));
+  }
+  // 상어 셋 — 뛰어들기 직전 공격선이 물살로 드러나고(warn) 상어가 선을 따라 가로지른다
+  const lines = huntLines(f.x, f.y, f.ax, f.ay, sq);
+  f.sharks.forEach((s, i) => {
+    const L = lines[i], w0 = s - f.warn;
+    if (t < w0 || t > s + 0.35) return;
+    const ex = L.x0 + L.bx * L.len, ey = L.y0 + L.by * L.len * sq;
+    if (t < s + 0.05) {                                  // 공격선
+      const u = clamp((t - w0) / f.warn);
+      ctx.save(); ctx.globalAlpha = 0.85; ctx.strokeStyle = C.foam; ctx.lineWidth = 1; ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(L.x0, L.y0); ctx.lineTo(L.x0 + (ex - L.x0) * u, L.y0 + (ey - L.y0) * u); ctx.stroke(); ctx.restore();
+      glow(ctx, (L.x0 + ex) / 2, (L.y0 + ey) / 2, L.len * 0.5, f.lw * 0.35, C.wave, 0.4 * u, 1, Math.atan2(ey - L.y0, ex - L.x0));
+    }
+    const m = clamp((t - (s - 0.12)) / 0.36);              // 상어가 선을 가로지른다(가운데를 s 에 지난다)
+    if (m > 0 && m < 1) {
+      const x = L.x0 + (ex - L.x0) * m, y = L.y0 + (ey - L.y0) * m, hop = Math.sin(Math.PI * m) * 40;
+      shark(ctx, m < 0.45 ? 5 : m < 0.6 ? 3 : 6, x, y - hop, ex - L.x0, ey - L.y0, 0.55);
+      glow(ctx, x, y - hop, 70, 40, C.rim, 0.35);
+      if (Math.abs(t - s) < 0.12) { pfx(ctx, "lv_pf_splash", (t - s) * 1.5 + 0.3, x, y + 6, 1.1); glow(ctx, x, y, 90, 50, C.foam, 0.5); }
+    }
+  });
+}
+
+const KINDS = { sk_lv_pool: pool, sk_lv_slash: slash, sk_lv_chase: chase, sk_lv_bite: bite, sk_lv_sink: sink, sk_lv_tail: tail, sk_lv_siege: siege, sk_lv_slow: slowMark,
+  sk_lv_call: callFx, sk_lv_breach: breach, sk_lv_avatar: avatar, sk_lv_splash: splash, sk_lv_dive: dive, sk_lv_hunt: hunt };
+// 같은 종류는 최근 몇 개만 그린다(rpgArt FX_LOD.cap) — 큰 물보라가 보스 예고선을 가리지 않게
+export const LEVIATHAN_CAP = { sk_lv_pool: 6, sk_lv_slash: 4, sk_lv_chase: 3, sk_lv_bite: 6, sk_lv_sink: 3, sk_lv_tail: 2, sk_lv_siege: 2, sk_lv_slow: 8,
+  sk_lv_call: 2, sk_lv_breach: 2, sk_lv_avatar: 2, sk_lv_splash: 8, sk_lv_dive: 2, sk_lv_hunt: 2 };
+// 땅에 깔리는 연출 — 사람 · 몹 아래에 그린다(skillArt GROUND_FX)
+export const LEVIATHAN_GROUND = new Set(["sk_lv_pool", "sk_lv_slow"]);
+const FOLLOW = new Set(["sk_lv_dive"]);
+
+export function drawLeviathanFx(ctx, f, p, sq, g, time, quality = 1) {
+  const fn = KINDS[f.kind]; if (!fn) return false;
+  DETAIL = clamp(quality, .15, 1);
+  warmLeviathan();
+  const h = g && Number.isInteger(f.pi) ? g.heroes && g.heroes[f.pi] : null;
+  ctx.save();
+  try { fn(ctx, f, clamp(p) * f.life, sq, FOLLOW.has(f.kind) && h && h.map === f.map ? h : null, g); } finally { ctx.restore(); }
+  return true;
+}
+
+/* 스킬 아이콘 — 그림 시트의 한 부분을 잘라 보인다(CSS background). 아이콘 전용 시트는 아직 없다 */
+const ICON = { fire: ["shark", 3], chase: ["shark", 4], tail: ["whale-parts", 1], siege: ["shark", 2], call: ["lv_pf_whirl", 3], breach: ["whale-breach", 2], avatar: ["leviathan-head", 3], dive: ["lv_pf_ripple", 2], hunt: ["shark", 5] };
+export function leviathanIconStyle(s, size = 48) {
+  const [name, i] = ICON[s] || ICON.fire, T = ART[name] || PFX[name], k = size / Math.max(T.w, T.h);
+  return { width: size, height: size, backgroundImage: `url(${LEVIATHAN_SRC}${PFX[name] ? "px/" : ""}${name}.webp)`, backgroundSize: `${T.w * T.cols * k}px ${T.h * Math.ceil(T.n / T.cols) * k}px`,
+    backgroundPosition: `${-(i % T.cols) * T.w * k}px ${-Math.floor(i / T.cols) * T.h * k + (size - T.h * k) / 2}px`, backgroundRepeat: "no-repeat", backgroundColor: "#0e2530", borderRadius: 4 };
+}

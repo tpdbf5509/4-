@@ -1,0 +1,60 @@
+"""Leviathan 007 빛 · 물 연출 시트 묶기(11월 30일).
+pixelfx(MIT, https://github.com/patch-gg/pixelfx) 로 뽑은 물 이펙트 시트에서 칸을 골라 한 줄 시트로 다시 묶는다.
+pixelfx 는 저장소 밖(scratchpad)에 받아 아래처럼 뽑는다(팔레트는 연출서 색 — 깊은 물 #123942 · 물결 #3AADA9 · 거품 #E0F4EE).
+  node tools/render.mjs water/splash --sheet --no-actor --opts '{"palette":PAL,"stone":false}'
+  node tools/render.mjs water/geyser --sheet --no-actor --opts '{"palette":PAL,"height":120}'
+  node tools/render.mjs water/whirlpool|wave-crash|ripples --sheet --no-actor --opts '{"palette":PAL}'
+부드러운 빛 lv_pf_glow 는 numpy 로 직접 만든다(하이라이터처럼 번지는 빛 · 번개 없음).
+사용: python3 pack.py <pixelfx 폴더>  → public/.../leviathan/px/lv_pf_*.webp + manifest.json(값은 leviathanPxData.js LEVIATHAN_PFX 로 옮긴다)"""
+import json, sys, os
+import numpy as np
+from PIL import Image
+
+SRC = sys.argv[1] if len(sys.argv) > 1 else "."
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "../../../../public/assets/game/rpg/effects/hidden-jobs/leviathan/px")
+# 이름: (pixelfx id, 고를 칸 range, 열 수)
+PICK = {
+    "lv_pf_splash": ("water/splash", range(4, 48, 2), 8),
+    "lv_pf_geyser": ("water/geyser", range(38, 107, 3), 8),
+    "lv_pf_whirl": ("water/whirlpool", range(0, 90, 6), 8),
+    "lv_pf_wave": ("water/wave-crash", range(4, 85, 3), 8),
+    "lv_pf_ripple": ("water/ripples", range(0, 60, 4), 8),
+}
+man = {}
+for name, (fid, frames, cols) in PICK.items():
+    d = os.path.join(SRC, "records", fid)
+    base = fid.split("/")[1]
+    meta = json.load(open(os.path.join(d, base + ".json")))
+    pf = meta["meta"]["pixelfx"]
+    fw, fh = pf["frameSize"]; scol = pf["columns"]
+    im = Image.open(os.path.join(d, base + ".png")).convert("RGBA")
+    fr = list(frames)
+    rows = (len(fr) + cols - 1) // cols
+    sheet = Image.new("RGBA", (fw * cols, fh * rows), (0, 0, 0, 0))
+    for j, i in enumerate(fr):
+        sx, sy = (i % scol) * fw, (i // scol) * fh
+        sheet.paste(im.crop((sx, sy, sx + fw, sy + fh)), ((j % cols) * fw, (j // cols) * fh))
+    sheet.save(os.path.join(OUT, name + ".webp"), lossless=True)
+    man[name] = {"w": fw, "h": fh, "cols": cols, "n": len(fr), "cx": pf["pivot"][0], "cy": pf["pivot"][1], "fps": round(pf["fps"] / (fr[1] - fr[0]), 2), "loop": 1 if pf["loop"] else 0, "src": fid}
+
+# 부드러운 빛 — 칸 0 둥근 빛 · 칸 1 가로로 긴 빛(띠) · 칸 2 세로 빛 기둥. 흰 청록, lighter 로 더한다
+S = 96
+yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
+c = (S - 1) / 2
+def glow(rx, ry, pw=1.6):
+    d = np.sqrt(((xx - c) / rx) ** 2 + ((yy - c) / ry) ** 2)
+    a = np.clip(1 - d, 0, 1) ** pw
+    return a
+cells = [glow(c, c), glow(c, c * 0.35), glow(c * 0.3, c)]
+col = np.array([200, 255, 246], np.float32)
+img = np.zeros((S, S * len(cells), 4), np.uint8)
+for i, a in enumerate(cells):
+    core = np.clip(a * 1.4, 0, 1) ** 3            # 가운데는 더 하얗게(하이라이터 심)
+    rgb = col * (1 - core[..., None] * 0.0) + (255 - col) * core[..., None]
+    img[:, i * S:(i + 1) * S, :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+    img[:, i * S:(i + 1) * S, 3] = (a * 255).astype(np.uint8)
+Image.fromarray(img, "RGBA").save(os.path.join(OUT, "lv_pf_glow.webp"), lossless=True)
+man["lv_pf_glow"] = {"w": S, "h": S, "cols": len(cells), "n": len(cells), "cx": S // 2, "cy": S // 2, "fps": 0, "loop": 0, "src": "numpy"}
+json.dump(man, open(os.path.join(HERE, "manifest.json"), "w"), indent=1)
+print(json.dumps(man))

@@ -1,0 +1,100 @@
+/* 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만) — 기획서 판정 규칙 · 시트 규격 */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { rpgInput } from '../src/game/rpgInput.js';
+import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, sandboxMobs, hiddenOf } from '../src/game/rpg.js';
+import { SANDBOX } from '../src/game/sandboxData.js';
+import { RESET, GIFT } from '../src/game/itemData.js';
+import { LEVIATHAN, LV_UNIT, LV_SLASH, LV_AVATAR, LV_HUNT, LV_BREACH, LV_DIVE, LV_SLOTS } from '../src/game/leviathanData.js';
+import { unlockLeviathan, leviathanOn, leviathanView, huntLines } from '../src/game/leviathanJob.js';
+import { LEVIATHAN_PFX } from '../src/game/leviathanPxData.js';
+import { hiddenRange } from '../src/game/hiddenFamilyData.js';
+
+const world = () => {
+  const g = makeWorld(); g.mySeat = 0; g.out = null; g.test = 1; g.high = true;
+  rpgSyncSeats(g, [{ id: 'sb', name: '연습', hero: { name: '연습', job: 'warrior', gender: 'm' } }]);
+  rpgJoin(g, 0, { name: '연습', ts: 1, lv: 300, rs: RESET.id, gift: GIFT.id, stats: { str: 300 }, bag: { oc: 1, w: [], n: 1 } }, 'sb');
+  const h = g.heroes[0]; h.map = SANDBOX.id; [h.x, h.y] = SANDBOX.spawn; h.dir = 1;
+  unlockLeviathan(h); rpgTrain(g, 0, { op: 'god' }); rpgInput(g, { cls: 0, kind: 'auto', dir: false });   // 자동 평타를 꺼 스킬 타격만 센다
+  return g;
+};
+const run = (g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) rpgStep(g, 1 / 60); };
+const cast = (g, s, pt) => { const h = g.heroes[0]; if (pt) h.inputPt = pt; rpgInput(g, { cls: 0, kind: 'hidden', dir: { op: 'use', s }, pt }); };
+
+test('연습장에서만 켜진다 · 히든 계열 사거리 150', () => {
+  assert.equal(LEVIATHAN.live, false);
+  const g = world(), h = g.heroes[0];
+  assert.ok(leviathanOn(h)); assert.equal(hiddenOf(h), 'leviathan');
+  assert.equal(hiddenRange('leviathan'), LV_SLASH.len);
+  h.map = 'plaza'; assert.ok(!leviathanOn(h));
+  assert.equal(LV_SLOTS.length, 8);
+});
+
+test('물살 베기 — 3연타 차례가 돌고 1.25초 끊기면 1타로', () => {
+  const g = world(), h = g.heroes[0];
+  sandboxDummies(g, SANDBOX.id, [[h.x + 100, h.y]]);
+  rpgInput(g, { cls: 0, kind: 'fire', dir: true }); run(g, 1.6); rpgInput(g, { cls: 0, kind: 'fire', dir: false });
+  assert.ok(trainView(g, h).hits >= 2);
+  assert.ok(trainView(g, h).hits >= 3, '세 번째 타까지 이어진다');
+  run(g, 1.4); assert.equal(leviathanView(h).combo, 0);
+});
+
+test('R 고래의 도약 — 0.65초에 한 번만 맞고 일반 몹은 뜬다', () => {
+  const g = world(), h = g.heroes[0];
+  sandboxDummies(g, SANDBOX.id, [[h.x + 300, h.y]]);
+  cast(g, 'breach', [h.x + 300, h.y]);
+  run(g, LV_BREACH.hit - 0.05); assert.equal(trainView(g, h).hits, 0);
+  run(g, 0.1); assert.equal(trainView(g, h).hits, 1);
+  run(g, 1.2); assert.equal(trainView(g, h).hits, 1, '정점 · 하강은 다시 치지 않는다');
+  const g2 = world(), h2 = g2.heroes[0];
+  sandboxMobs(g2, SANDBOX.id, [[h2.x + 300, h2.y, 'wolf']]);
+  const m = g2.mobs.find((q) => q.sb && q.type === 'wolf'); m.x = h2.x + 300; m.y = h2.y; m.stun = 3;   // 걸어오지 않게 세워 둔다
+  cast(g2, 'breach', [m.x, m.y]); run(g2, LV_BREACH.hit + 0.02);
+  assert.ok(m.air > 0 || m.dead);
+});
+
+test('Z 턱 끝 — 끝 1.4 구간은 570% · 기본 구간은 350% · 한 번만', () => {
+  const hitAt = (d) => {
+    const g = world(), h = g.heroes[0];
+    sandboxDummies(g, SANDBOX.id, [[h.x + d, h.y]]);
+    cast(g, 'avatar', [h.x + 400, h.y]); run(g, LV_AVATAR.end + 0.1);
+    const t = trainView(g, h); return [t.hits, t.tot];
+  };
+  const [n1, base] = hitAt(LV_AVATAR.len / 2), [n2, tip] = hitAt(LV_AVATAR.len - LV_AVATAR.tip / 2);
+  assert.equal(n1, 1); assert.equal(n2, 1);
+  const r = tip / base, want = LV_AVATAR.tipMul / LV_AVATAR.mul;
+  assert.ok(Math.abs(r - want) < want * 0.25, `턱 끝 비율 ${r.toFixed(2)} ~ ${want.toFixed(2)}`);
+});
+
+test('F 심해의 사냥 — 가운데는 4타, 가장자리는 덜 맞는다', () => {
+  const hits = (dx, side) => {
+    const g = world(), h = g.heroes[0];
+    sandboxDummies(g, SANDBOX.id, [[h.x + dx, h.y + side * 0.78]]);
+    cast(g, 'hunt', [h.x + 500, h.y]); run(g, LV_HUNT.end + 0.1);
+    return trainView(g, h).hits;
+  };
+  assert.equal(hits(LV_HUNT.len / 2, 0), 4);
+  assert.ok(hits(30, LV_HUNT.w / 2 - 10) < 4);
+  const L = huntLines(0, 0, 1, 0, 1);
+  assert.equal(L.length, 3);
+});
+
+test('SHIFT 수면 잠행 — 회피 구간에는 피해를 받지 않는다 · 3.8 안에서 멈춘다', () => {
+  const g = world(), h = g.heroes[0];
+  rpgTrain(g, 0, { op: 'god' });                   // 무적을 끈다
+  const x0 = h.x, hp = h.hp;
+  cast(g, 'dive'); run(g, 0.08);
+  assert.ok(leviathanView(h).dodge);
+  run(g, 0.4);
+  assert.ok(h.x - x0 <= LV_DIVE.len + 1 && h.x - x0 > LV_DIVE.len * 0.5);
+  assert.equal(h.hp, hp);
+});
+
+test('거리 1 = 50 · pixelfx 시트 규격이 manifest 와 같다 · 그림 파일이 있다', () => {
+  assert.equal(LV_UNIT, 50);
+  const man = JSON.parse(fs.readFileSync(new URL('../design/effects/pixelfx/leviathan/manifest.json', import.meta.url)));
+  assert.deepEqual(LEVIATHAN_PFX, man);
+  for (const f of ['whale-breach', 'shark', 'leviathan-head', 'whale-parts']) assert.ok(fs.existsSync(new URL(`../public/assets/game/rpg/effects/hidden-jobs/leviathan/${f}.webp`, import.meta.url)), f);
+  for (const k of Object.keys(man)) assert.ok(fs.existsSync(new URL(`../public/assets/game/rpg/effects/hidden-jobs/leviathan/px/${k}.webp`, import.meta.url)), k);
+});

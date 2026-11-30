@@ -5,6 +5,7 @@ import { GAMBLER, GAMBLER_NAME, GAMBLER_TITLE, GM_SLOTS, GM_TRAIN_NAMES, GM_CHIP
 import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT, EN_TWIN, EN_MARK, EN_BLAST } from "./engineerData.js";
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
+import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_SIEGE, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_BASE_MUL } from "./leviathanData.js";
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -207,6 +208,32 @@ function illusion() {
   };
 }
 
-const MAKERS = { gambler, engineer, necromancer: necro, illusionist: illusion, wyvern };
+/* Leviathan 007(11월 30일 — 연습장에만). 피해는 기획서 % 그대로(기본 공격 1타 = 100%), 거리는 게임 거리 */
+function leviathan() {
+  const P = (m) => `${Math.round((m / LV_BASE_MUL) * 100)}%`;
+  return {
+    id: "leviathan", name: LEVIATHAN_NAME, title: LEVIATHAN_TITLE, res: "", trainNames: [],
+    rules: [
+      "보스와 결투 상대에게는 밀치기 · 끌어당기기 · 띄우기가 걸리지 않습니다.",
+      "지점 스킬은 쓸 때 자리가 정해집니다. 타격 순간 범위 안에 있는 적이 맞습니다.",
+      "무기를 들 수 없습니다.",
+    ],
+    basic: { s: "fire", act: "fire", name: LV_SLASH.name, lv: 1,
+      desc: [`${LV_SLASH.reset}초 넘게 끊기면 1타로 돌아갑니다.`],
+      stats: [["피해", LV_SLASH.mul.map(P).join(" → ")], ["공격 간격", `${LV_SLASH.gap}초`], ["길이", LV_SLASH.len]] },
+    skills: LV_SLOTS.map((q) => ({ ...q, lv: 1, ...{
+      chase: { name: LV_CHASE.name, desc: ["대상이 있어야 씁니다.", "맞는 순간 대상이 사라졌거나 사거리 밖이면 빗나갑니다."], stats: [["대기", `${LV_CHASE.cd}초`], ["사거리", LV_CHASE.range], ["피해", P(LV_CHASE.mul)]] },
+      tail: { name: LV_TAIL.name, desc: [`일반 몬스터를 시전 방향으로 최대 ${LV_TAIL.kb} 밀어냅니다.`], stats: [["대기", `${LV_TAIL.cd}초`], ["거리", LV_TAIL.len], ["각도", `${LV_TAIL.arc}°`], ["피해", P(LV_TAIL.mul)]] },
+      siege: { name: LV_SIEGE.name, desc: [`첫 타격에 ${LV_SIEGE.slow}초 동안 이동 속도 감소(보스 제외 · 결투 ${Math.round(LV_SIEGE.pvpAmt * 100)}% ${LV_SIEGE.pvpSlow}초).`], stats: [["대기", `${LV_SIEGE.cd}초`], ["사거리", LV_SIEGE.reach], ["범위", `반지름 ${LV_SIEGE.r}`], ["피해", `${P(LV_SIEGE.mul)} × 2`]] },
+      call: { name: LV_CALL.name, desc: [`일반 몬스터를 가운데로 최대 ${LV_CALL.pullD} 끌어당긴 뒤 충격파가 터집니다.`], stats: [["대기", `${LV_CALL.cd}초`], ["사거리", LV_CALL.reach], ["범위", `반지름 ${LV_CALL.r}`], ["피해", P(LV_CALL.mul)]] },
+      breach: { name: LV_BREACH.name, desc: [`${LV_BREACH.hit}초 뒤 한 번 맞히고 일반 몬스터를 ${LV_BREACH.air}초 띄웁니다.`], stats: [["대기", `${LV_BREACH.cd}초`], ["사거리", LV_BREACH.reach], ["범위", `반지름 ${LV_BREACH.r}`], ["피해", P(LV_BREACH.mul)]] },
+      avatar: { name: LV_AVATAR.name, desc: [`끝 ${LV_AVATAR.tip} 구간에 몸 중심이 있으면 턱 끝 피해. 한 번만 맞습니다.`], stats: [["대기", `${LV_AVATAR.cd}초`], ["범위", `${LV_AVATAR.len} × ${LV_AVATAR.w}`], ["피해", `${P(LV_AVATAR.mul)} · 턱 끝 ${P(LV_AVATAR.tipMul)}`]] },
+      dive: { name: LV_DIVE.name, desc: [`${LV_DIVE.dodge[0]}~${LV_DIVE.dodge[1]}초에 피해를 받지 않습니다.`, "이동 입력이 없으면 바라보는 쪽으로 갑니다."], stats: [["대기", `${LV_DIVE.cd}초`], ["거리", LV_DIVE.len]] },
+      hunt: { name: LV_HUNT.name, ult: 1, desc: ["파도 뒤 상어 셋이 왼쪽 · 오른쪽 · 정면 순서로 공격선을 지납니다.", "가운데에 있으면 네 번 모두 맞습니다."], stats: [["대기", `${LV_HUNT.cd}초`], ["범위", `${LV_HUNT.len} × ${LV_HUNT.w}`], ["피해", `${P(LV_HUNT.mul)} + ${P(LV_HUNT.sharkMul)} × 3`]] },
+    }[q.s] })),
+  };
+}
+
+const MAKERS = { gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan };
 export const HIDDEN_SKILL_JOBS = Object.keys(MAKERS);
 export const hiddenSkillInfo = (id) => (MAKERS[id] ? MAKERS[id]() : null);

@@ -1,0 +1,68 @@
+{
+ "lv_pf_splash": {
+  "w": 176,
+  "h": 100,
+  "cols": 8,
+  "n": 22,
+  "cx": 88,
+  "cy": 78,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "water/splash"
+ },
+ "lv_pf_geyser": {
+  "w": 184,
+  "h": 168,
+  "cols": 8,
+  "n": 23,
+  "cx": 92,
+  "cy": 146,
+  "fps": 10.0,
+  "loop": 0,
+  "src": "water/geyser"
+ },
+ "lv_pf_whirl": {
+  "w": 128,
+  "h": 84,
+  "cols": 8,
+  "n": 15,
+  "cx": 64,
+  "cy": 42,
+  "fps": 5.0,
+  "loop": 1,
+  "src": "water/whirlpool"
+ },
+ "lv_pf_wave": {
+  "w": 224,
+  "h": 104,
+  "cols": 8,
+  "n": 27,
+  "cx": 112,
+  "cy": 86,
+  "fps": 10.0,
+  "loop": 0,
+  "src": "water/wave-crash"
+ },
+ "lv_pf_ripple": {
+  "w": 136,
+  "h": 52,
+  "cols": 8,
+  "n": 15,
+  "cx": 68,
+  "cy": 30,
+  "fps": 7.5,
+  "loop": 1,
+  "src": "water/ripples"
+ },
+ "lv_pf_glow": {
+  "w": 96,
+  "h": 96,
+  "cols": 3,
+  "n": 3,
+  "cx": 48,
+  "cy": 48,
+  "fps": 0,
+  "loop": 0,
+  "src": "numpy"
+ }
+}

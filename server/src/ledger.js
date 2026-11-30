@@ -15,6 +15,7 @@ import { guildMethods } from "./ledger-guild.js";
 import { marketMethods } from "./ledger-market.js";
 import { hiddenMethods } from "./ledger-hidden.js";
 import { giftMethods } from "./ledger-gift.js";   // 모두에게 선물(11월 30일)
+import { honorMethods } from "./ledger-honor.js";   // 결투장 주간 명예 순위 · 보상(11월 30일)
 
 export { rpgKey, sha256, jeq };
 
@@ -358,7 +359,9 @@ export class LedgerCore {
   async fn_rpg_srv_load(a) {
     const c = await this.authChar(a.p_name, a.p_token);
     if (!c) return { ok: false, err: "token" };
-    return { ok: true, name: c.name, data: await this.giftApply(c), admin: c.admin };   // 모두에게 선물 — 아직 안 받은 것이 있으면 넣어 돌려준다
+    const data = await this.giftApply(c);            // 모두에게 선물 — 아직 안 받은 것이 있으면 넣어 돌려준다
+    const c2 = data === c.data ? c : await this.charRow(c.name_key);
+    return { ok: true, name: c.name, data: await this.honorPay(c2), admin: c.admin };   // 결투장 지난주 순위 보상 — 접속하지 않았던 사람도 다음 접속에 받는다
   }
   async fn_rpg_srv_save(a) {
     const p = a.p_data;
@@ -486,4 +489,4 @@ export class LedgerCore {
 }
 
 // 거래 · 길드 함수는 따로 파일에 두고 클래스에 붙인다(trade.sql · guild.sql 을 옮긴 것)
-Object.assign(LedgerCore.prototype, tradeMethods, guildMethods, marketMethods, hiddenMethods, giftMethods);
+Object.assign(LedgerCore.prototype, tradeMethods, guildMethods, marketMethods, hiddenMethods, giftMethods, honorMethods);

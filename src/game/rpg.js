@@ -107,7 +107,7 @@ export const RPG_TEST_SERVER = TEST_SERVER;
 // 결투 — 1대1 · 2인 파티의 2대2. 파티 창에서 신청하고 상대가 수락하면 둘만 결투장 칸(MAPS.arena.rings) 하나로 옮겨 간다.
 // ready 초를 센 뒤 싸우고, 한 사람이 쓰러지거나 time 초가 지나면(무승부) 끝난다. end 초 뒤 둘 다 원래 자리로 돌아가고 체력이 찬다.
 // 피해 배율·시전별 상한·회복·보호막은 duelBalance.js의 DUEL로 조절한다. 결투장에서는 자동 평타가 꺼진다. 신청은 reqT 초 동안 기다린다.
-// 명예 — 이기면 진 사람 명예의 honorRate 에 honorBase 를 더한 만큼 오른다(지는 쪽은 그대로). 경험치 · 코인은 없다
+// 명예 — 이기면 진 사람 총 명예의 honorRate 에 honorBase 를 더한 만큼 총 명예 · 주간 명예가 오르고, 진 사람은 같은 만큼 잃는다(honorData.js). 경험치 · 코인은 없다
 // 결투장 칸 크기 — 좁다는 의견으로 키웠다(10월 20일). 예전 rx 540 · ry 380 · 칸 사이 1300
 const ARENA_RING = { rx: 820, ry: 560, gap: 1850, x0: 1000, y: 900 };
 export const honorGain = (loserHonor) => Math.round((loserHonor || 0) * DUEL.honorRate) + DUEL.honorBase;

@@ -1697,6 +1697,12 @@ kbd {
 .rpg-rank-no { font-family: 'Do Hyeon', sans-serif; font-size: 15px; color: #a99a7e; text-align: center; }
 .rpg-rank-no.top { color: #e3c48a; }
 .rpg-rank-v { font-family: 'Do Hyeon', sans-serif; font-size: 15px; color: #f2e3c2; }
+/* 명예 순위판 — 주간 명예 · 총 명예 탭(11월 30일). 탭은 상점 탭(.shop-tabs)을 그대로 쓴다 */
+.rpg-honor { --sh-line: rgba(214, 186, 140, 0.18); --sh-text: #f2e3c2; --sh-mute: #a8987a; --sh-faint: #7f7360; --sh-gold: #e3c48a; }
+.rpg-honor-last { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 8px; padding: 7px 0 7px 10px; border-left: 1px solid rgba(227, 196, 138, 0.4); font-size: 12.5px; color: #a8987a; }
+.rpg-honor-last b { color: #f2e3c2; font-weight: 600; }
+.rpg-honor-last .on { color: #e3c48a; }
+.rpg-honor-cap { font-size: 11.5px; letter-spacing: -0.01em; color: #7f7360; }
 
 /* 파티 초대 — 화면 위쪽 가운데 */
 .rpg-invite {

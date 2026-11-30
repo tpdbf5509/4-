@@ -57,6 +57,12 @@ export async function honorTop(limit = 20) {
   return Array.isArray(r) ? { ok: true, list: r } : { ok: false, ...(r || {}) };
 }
 
+// 결투장 주간 명예 순위(장부 ledger-honor.js fn_rpg_honor_week) — 이번 주 위 20 · 지난주 1~3등, 이름을 주면 내 순위 · 받은 보상도
+export async function honorWeekTop(name) {
+  const r = await rpc("rpg_honor_week", name ? { p_name: name } : {});
+  return r && r.ok ? r : { ok: false, ...(r || {}) };
+}
+
 // 심연의 탑 주간 순위(장부 fn_rpg_abyss_top) — 이번 주 · 지난주 상위 10, 이름을 주면 내 지난주 순위도
 export async function abyssTop(name) {
   const r = await rpc("rpg_abyss_top", name ? { p_name: name } : {});

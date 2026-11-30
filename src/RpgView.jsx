@@ -161,7 +161,7 @@ import { ARMOR_SLOTS, ARMOR_GRADES } from "./game/armorData.js";
 import { UPDATES, RPG_NOTICE } from "./game/updates.js";
 import { keyLayout, offCount } from "./game/keyScope.js";
 import { KEY_ACTIONS, KEY_SLOTS, loadKeys, saveKeys, defaultKeys, bindKey, clearKey, keyMap, keyLabel, keyOf, mouseCode, BLOOD_ACTS } from "./game/keys.js";
-import { ShopPanel, BagPanel, OnyxIcon } from "./ShopPanel.jsx";
+import { ShopPanel, BagPanel, OnyxIcon, Tabs } from "./ShopPanel.jsx";
 import LootPanel from "./LootPanel.jsx";                     // 보스 보상 「아이템 획득」 창(11월 27일)
 import { OX_DAILY } from "./game/onyxData.js";
 import { oxDayView, whyOxDaily } from "./game/onyxSource.js";   // 일일 의뢰 오닉스(11월 27일)
@@ -173,7 +173,8 @@ import { tickWbIntro, drawWbIntroHud, resetWbIntro } from "./game/worldBossIntro
 import InquiryPanel from "./InquiryPanel.jsx";
 import { compareBuild, BUILD } from "./net/version.js";
 import { adminRedeem, joinAdminLink } from "./net/admin.js";
-import { cloudQueue, cloudFlush, cloudStart, deleteRemote, errText, honorTop } from "./net/rpgSave.js";
+import { cloudQueue, cloudFlush, cloudStart, deleteRemote, errText, honorTop, honorWeekTop } from "./net/rpgSave.js";
+import { HONOR_WEEK, myWeekHonor } from "./game/honorData.js";   // 총 명예 · 주간 명예(11월 30일)
 import { drawRpg, setLowFx, fxLoaded } from "./game/rpgArt.js";
 import { perfDraw, perfFrame } from "./game/perfProbe.js";
 import { MAP_LOAD, watchImages, loadStart, loadStep } from "./game/mapLoad.js";
@@ -857,13 +858,19 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const giftRef = useRef(null);                      // 들어올 때 이미 받은 선물이었는지 — 루프가 본다
   if (giftRef.current === null) giftRef.current = (loadChar() || {}).gift === GIFT.id;
   const reqRef = useRef(null);                       // 루프가 보는 열린 의뢰 창
-  const [rank, setRank] = useState({ list: null, err: "", busy: false });
-  // 명예 순위 — 창을 열 때마다 서버에서 새로 읽는다
-  const loadRank = useCallback(async () => {
+  const [rank, setRank] = useState({ list: null, week: null, err: "", busy: false });
+  const [honorTab, setHonorTab] = useState("week");   // 명예 순위판 탭 — 주간 명예 · 총 명예
+  // 명예 순위 — 창을 열 때마다 서버에서 새로 읽는다. 지난주 1~3등 보상을 아직 안 받았으면 전용 서버에 받기를 부탁한다(ledger-honor.js)
+  const loadRank = useCallback(async (again) => {
     setRank((r) => ({ ...r, busy: true, err: "" }));
-    const res = await honorTop(20);
-    setRank(res.ok ? { list: res.list, err: "", busy: false } : { list: null, err: errText(res), busy: false });
-  }, []);
+    const [res, wk] = await Promise.all([honorTop(20), honorWeekTop(selfName.current)]);
+    const m = wk.ok && wk.me;
+    if (!again && m && wk.fixed && m.prev >= 1 && m.prev <= HONOR_WEEK.reward.length && !m.got && room && room.viaServer) {
+      const r = await room.ledger("honor_claim", {});
+      if (r && r.ok && r.changed) return loadRank(true);
+    }
+    setRank({ list: res.ok ? res.list : null, week: wk.ok ? wk : null, err: res.ok && wk.ok ? "" : errText(res.ok ? wk : res), busy: false });
+  }, [room]);
   const [binds, setBinds] = useState(loadKeys);      // 행동마다 키 두 칸
   const bindsRef = useRef(binds);
   const [keysAll, setKeysAll] = useState(false);       // 키 설정 창 — 안 쓰는 행동도 잠긴 줄로 보기
@@ -2207,7 +2214,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                 ☰ 메뉴의 키 설정에서 키를 바꿀 수 있습니다(PC).
                 파티 창(P)의 "결투"로 다른 사람에게 1대1 결투를 신청합니다. 2인 파티끼리는 2대2로 신청할 수 있습니다. 상대가 수락하면 결투장으로 옮겨 가 {DUEL.ready}초를 센 뒤 싸웁니다.
                 결투장에서는 자동 평타가 꺼지고 공격력이 {Math.round((1 - DUEL.dmgMul) * 100)}% 줄어듭니다. 한 팀이 모두 쓰러지면 끝나고 1대1 은 {DUEL.time}초가 지나면 무승부입니다. 2대2 는 시간 제한이 없고 시작 전에 팀 색(빨강 · 파랑 · 녹색 · 노랑 가운데 둘)을 정합니다. 결투용 소형 물약 5개만 쓸 수 있으며 응급 처치는 금지입니다. 끝나면 원래 자리로 돌아가고 남은 결투용 물약은 회수합니다.
-                이기면 상대 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 명예가 오릅니다. 지는 쪽 명예는 그대로입니다. 광장의 명예 순위판(E)에서 순위를 봅니다.
+                이기면 상대 총 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 총 명예와 주간 명예가 오릅니다. 지면 상대가 얻은 만큼 둘 다에서 잃습니다. 주간 명예는 매주 월요일 0시에 0이 되고 총 명예는 그대로 남습니다. 지난주 주간 순위 1 · 2 · 3등은 오닉스 {HONOR_WEEK.reward.join(" · ")}개를 받습니다. 광장의 명예 순위판(E)에서 순위를 봅니다.
               </details>
             </>} />
 
@@ -2619,7 +2626,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   <p className="rpg-stat-rule">
                     몹을 함께 친 사람은 모두 경험치와 코인을 다 받습니다. 치지 않은 같은 맵의 파티원은 경험치의 {Math.round(PARTY.share * 100)}%를 받습니다.
                     채팅 칸에서 "파티"를 고르면 파티원에게만 보입니다.
-                    "결투"는 1대1입니다. 2인 파티끼리는 "2대2 결투"를 신청할 수 있습니다. 팀원 전원이 쓰러지면 패배합니다. 이기면 상대 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 명예가 오릅니다.
+                    "결투"는 1대1입니다. 2인 파티끼리는 "2대2 결투"를 신청할 수 있습니다. 팀원 전원이 쓰러지면 패배합니다. 이기면 상대 총 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 명예가 오르고 지면 그만큼 잃습니다.
                   </p>
                   <div className="rpg-stat-list">
                     {me.party.map((h) => {
@@ -2631,7 +2638,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                             <em>Lv {h.lv} · {who(h.pi)} · {shownMapName(h.map, h.pi)}</em>
                           </span>
                           <span className="rpg-win-acts">
-                            {mine ? <span className="rpg-win-tag">나 · 명예 {h.honor}</span>
+                            {mine ? <span className="rpg-win-tag">나 · 총 명예 {h.honor}</span>
                               : mate ? <span className="rpg-win-tag">파티원</span>
                                 : h.pty ? <span className="rpg-win-tag">다른 파티</span>
                                   : <button type="button" className="rpg-win-btn" disabled={full}
@@ -2640,7 +2647,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                               onClick={() => trades.request(names[h.pi])}>거래</button>}
                             {!mine && (h.dvs >= 0
                               ? <span className="rpg-win-tag">결투 중</span>
-                              : <button type="button" className="rpg-win-btn duel" disabled={me.dvs >= 0} title={`명예 ${h.honor} · 이기면 +${honorGain(h.honor)}`}
+                              : <button type="button" className="rpg-win-btn duel" disabled={me.dvs >= 0} title={`총 명예 ${h.honor} · 이기면 +${honorGain(h.honor)} · 지면 -${honorGain(me.honor)}`}
                                 onClick={() => act("duel", { op: "ask", to: h.pi })}>결투</button>)}
                             {!mine&&!mate&&!!me.pty&&!!h.pty&&mates.length===2&&me.party.filter(q=>q.pty===h.pty).length===2&&<button type="button" className="rpg-win-btn duel" disabled={me.dvs>=0||h.dvs>=0} onClick={()=>act('duel',{op:'ask',to:h.pi,size:2})}>2대2 결투</button>}
                             {!mine && names[h.pi] && (blockedNow(names[h.pi])
@@ -2736,7 +2743,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me && me.duelInv >= 0 && me.dvs < 0 && nowMs - duelAt > 1500 && (
             <div className={`rpg-invite duel ${me.inv >= 0 ? "second" : ""}`} role="alertdialog" aria-label="결투 신청">
               <span><b>{names[me.duelInv] || "모험가"}</b>님이 {me.duelInvSize}대{me.duelInvSize} 결투를 신청했습니다
-                <small>명예 {(me.party.find((h) => h.pi === me.duelInv) || {}).honor ?? 0} · 이기면 +{honorGain((me.party.find((h) => h.pi === me.duelInv) || {}).honor)}</small>
+                <small>총 명예 {(me.party.find((h) => h.pi === me.duelInv) || {}).honor ?? 0} · 이기면 +{honorGain((me.party.find((h) => h.pi === me.duelInv) || {}).honor)} · 지면 -{honorGain(me.honor)}</small>
               </span>
               <button type="button" className="btn-main" onClick={() => { setDuelAt(nowMs + 1000); act("duel", { op: "accept" }); }}>수락</button>
               <button type="button" className="btn-ghost" onClick={() => { setDuelAt(nowMs + 1000); act("duel", { op: "decline" }); }}>거절</button>
@@ -2773,36 +2780,70 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             </div>
           )}
           {me && honorOpen && (() => {
-            // 서버 순위에 지금 서버에 있는 사람의 최신 명예를 덮어쓴다(서버 저장은 10초마다)
+            // 총 명예 — 서버 순위에 지금 서버에 있는 사람의 최신 명예를 덮어쓴다(서버 저장은 10초마다)
             const live = me.party.filter((h) => h.honor > 0).map((h) => ({ name: names[h.pi] || "", honor: h.honor, lv: h.lv, on: 1 }));
             const map = new Map((rank.list || []).map((r) => [r.name, { ...r }]));
             live.forEach((r) => { const o = map.get(r.name); map.set(r.name, o ? { ...o, honor: Math.max(o.honor, r.honor), lv: r.lv, on: 1 } : r); });
             const rows = [...map.values()].sort((a, b) => b.honor - a.honor).slice(0, 20);
             const myName = names[mySeat] || "";
             const myRank = rows.findIndex((r) => r.name === myName);
+            // 주간 명예 — 장부 순위(30초마다 새로 셈)에 내 지금 값만 덮어쓴다
+            const wk = rank.week, myWeek = myWeekHonor(me.self?.bag, nowMs);
+            const wrows = (wk?.top || []).map((r) => (r.name === myName ? { ...r, n: Math.max(r.n, myWeek) } : r));
+            if (myWeek >= HONOR_WEEK.min && !wrows.some((r) => r.name === myName)) wrows.push({ name: myName, n: myWeek, lv: me.lv, at: Infinity });
+            wrows.sort((a, b) => b.n - a.n);
+            const wRank = wrows.findIndex((r) => r.name === myName);
+            const reset = wk?.reset ? `${new Date(wk.reset).toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short", timeZone: "Asia/Seoul" })} 0시` : "";
+            const won = (n) => Number(n).toLocaleString("ko-KR");
+            const row = (r, i, v) => (
+              <div key={r.name} className={`rpg-rank-row ${r.name === myName ? "on" : ""}`}>
+                <span className={`rpg-rank-no ${i < 3 ? "top" : ""}`}>{i + 1}</span>
+                <span className="rpg-stat-name"><b>{r.name}</b><em>Lv {r.lv}{r.on ? " · 지금 접속" : ""}</em></span>
+                <span className="rpg-rank-v">{won(v)}</span>
+              </div>
+            );
             return (
               <>
                 <div className="rpg-menu-back" onClick={() => setHonorOpen(false)} />
-                <div className="rpg-stat rpg-win" role="dialog" aria-label="명예 순위">
+                <div className="rpg-stat rpg-win rpg-honor" role="dialog" aria-label="명예 순위">
                   <div className="rpg-stat-head">
                     <b>명예 순위</b>
-                    <span>내 명예 <em>{me.honor}</em>{myRank >= 0 ? ` · ${myRank + 1}위` : ""}</span>
+                    <span>총 명예 <em>{won(me.honor)}</em> · 주간 명예 <em>{won(myWeek)}</em></span>
                   </div>
-                  <p className="rpg-stat-rule">
-                    결투에서 이기면 상대 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 오릅니다. 파티 창의 "결투"로 신청합니다. 위 20명까지 보입니다.
-                  </p>
-                  <div className="rpg-stat-list">
-                    {rows.map((r, i) => (
-                      <div key={r.name} className={`rpg-rank-row ${r.name === myName ? "on" : ""}`}>
-                        <span className={`rpg-rank-no ${i < 3 ? "top" : ""}`}>{i + 1}</span>
-                        <span className="rpg-stat-name"><b>{r.name}</b><em>Lv {r.lv}{r.on ? " · 지금 접속" : ""}</em></span>
-                        <span className="rpg-rank-v">{Number(r.honor).toLocaleString("ko-KR")}</span>
+                  <Tabs tabs={[["week", "주간 명예", wRank >= 0 ? `${wRank + 1}위` : "미참여"], ["total", "총 명예", myRank >= 0 ? `${myRank + 1}위` : undefined]]} on={honorTab} set={setHonorTab} />
+                  {honorTab === "week" ? (
+                    <>
+                      <p className="rpg-stat-rule">
+                        주간 명예가 1 이상이면 순위에 듭니다. {reset ? `${reset}에` : "매주 월요일 0시에"} 0이 되고 총 명예는 그대로 남습니다.
+                        지난주 1 · 2 · 3등은 오닉스 {HONOR_WEEK.reward.join(" · ")}개를 받습니다. 접속하지 않았어도 다음 접속 때 들어옵니다.
+                      </p>
+                      {!!wk?.last?.length && (
+                        <div className="rpg-honor-last">
+                          <span className="rpg-honor-cap">지난주 순위{wk.fixed ? "" : " · 정산 중"}</span>
+                          {wk.last.map((r) => (
+                            <span key={r.name} className={r.name === myName ? "on" : ""}>{r.rank}위 <b>{r.name}</b> {won(r.n)} · 오닉스 {HONOR_WEEK.reward[r.rank - 1]}</span>
+                          ))}
+                          {wk.me?.got > 0 && <span className="on">지난주 {wk.me.prev}위 보상으로 오닉스 {wk.me.got}개를 받았습니다.</span>}
+                        </div>
+                      )}
+                      <div className="rpg-stat-list">
+                        {wrows.slice(0, HONOR_WEEK.show).map((r, i) => row(r, i, r.n))}
+                        {!wrows.length && <p className="rpg-stat-rule">{rank.busy ? "불러오는 중…" : "이번 주 아직 주간 명예를 얻은 사람이 없습니다."}</p>}
                       </div>
-                    ))}
-                    {!rows.length && <p className="rpg-stat-rule">{rank.busy ? "불러오는 중…" : "아직 명예를 얻은 사람이 없습니다."}</p>}
-                  </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="rpg-stat-rule">
+                        결투에서 이기면 상대 총 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 오르고 지면 그만큼 잃습니다. 주마다 초기화되지 않습니다. 위 20명까지 보입니다.
+                      </p>
+                      <div className="rpg-stat-list">
+                        {rows.map((r, i) => row(r, i, r.honor))}
+                        {!rows.length && <p className="rpg-stat-rule">{rank.busy ? "불러오는 중…" : "아직 명예를 얻은 사람이 없습니다."}</p>}
+                      </div>
+                    </>
+                  )}
                   <div className="rpg-stat-foot">
-                    <button type="button" className="btn-ghost" disabled={rank.busy} onClick={loadRank}>{rank.busy ? "불러오는 중…" : "새로 고침"}</button>
+                    <button type="button" className="btn-ghost" disabled={rank.busy} onClick={() => loadRank()}>{rank.busy ? "불러오는 중…" : "새로 고침"}</button>
                     {rank.err && <span className="rpg-stat-warn">서버 순위를 못 읽었습니다 — 지금 서버 사람만 보입니다.</span>}
                   </div>
                 </div>
@@ -3252,7 +3293,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me && me.near && me.near.board && !honorOpen && (
             <div className="rpg-talk">
               <span className="rpg-talk-who">명예의 전당</span>
-              <span className="rpg-talk-line">결투에서 이겨 얻은 명예 순위를 봅니다. 내 명예 {me.honor}.</span>
+              <span className="rpg-talk-line">결투 명예 순위를 봅니다. 총 명예 {me.honor} · 주간 명예 {myWeekHonor(me.self?.bag, nowMs)}.</span>
               <button className="btn-ghost rpg-talk-btn" onClick={() => act("talk")}>
                 순위 보기{!touch && keyOf(binds, "talk") && <kbd>{keyOf(binds, "talk")}</kbd>}
               </button>

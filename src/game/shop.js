@@ -1,3 +1,4 @@
+import { cleanHw } from "./honorData.js";
 import {duelHealing} from './duelBalance.js';
 import { cleanAw } from "./abyssData.js";
 import { cleanAb } from "./abyssReward.js";
@@ -276,6 +277,7 @@ export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(admi
   const bk = cleanBlocks(d.bk);
   if (bk.length) b.bk = bk;                       // 차단한 캐릭터 이름(block.js)
   b.sq = cleanSq(d.sq);                           // 메인 스토리 1부 진행(storyQuest.js) — 단계 차례 · 끝낸 대상 · 고른 선택지
+  if (d.hw) b.hw = cleanHw(d.hw);                 // 결투장 주간 명예 — 이번 주 · 지난주(honorData.js)
   if (d.aw) b.aw = cleanAw(d.aw);                 // 심연의 탑 이번 주 · 지난주 기록(abyssData.js)
   if (d.ab) b.ab = cleanAb(d.ab);                 // 심연의 탑 보상 기록 — 교환 횟수 · 돌파 보상 · 상자 보관함 · 외형(abyssReward.js)
   const bd = cleanBd(d.bd);

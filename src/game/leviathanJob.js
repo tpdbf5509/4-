@@ -139,7 +139,8 @@ export function leviathanBasic(E, g, h, force) {
   s.combo = (i + 1) % 3; s.calm = 0;
   const len = wallCut(E, h, ax, ay, SL.len);
   s.acts.push({ k: "slash", t: 0, x: h.x, y: h.y, ax, ay, len, i, src: { ...makeSrc(E, h, "basic"), basic: 1 } });
-  const life = SL.wind + 0.22;
+  h.swing = i === 2 ? 0.4 : 0.3;                       // 몸 기울이기(rpgArt heroMotion)
+  const life = SL.wind + 0.45;                         // 연출 길이 — 맞은 뒤 물보라 · 잔상이 사라질 때까지(판정과 상관없음)
   E.fx(g, h.map, { kind: "sk_lv_slash", x: Math.round(h.x), y: Math.round(h.y), ax: r2(ax), ay: r2(ay), len: Math.round(len), w: SL.w[i], i, d: SL.wind, pi: h.pi, t: life, life, snd: i === 2 ? "lvBite" : "lvSlash" });
   return true;
 }

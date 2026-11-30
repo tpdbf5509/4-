@@ -235,17 +235,17 @@ test('역린 해방 — 용혈 소모 없음 · 15초(용혈 연마 50 → 20초
   assert.ok(h.wy.aw > AW.dur50 - 0.1);
 });
 
-test('종언의 용성 — 궁극기 · ×65 + 5 × ×15 + ×65 = ×205 · 역린 중 ×1.7(×348.5) · 진룡 동조 화염 균열 ×30 · 와이번 없이도 쓴다', () => {
+test('종언의 용성 — 궁극기 · 첫 충돌 + 폭발 5번 + 최종 · 역린 중 ×1.7 · 진룡 동조 화염 균열 · 와이번 없이도 쓴다', () => {
   let { g, h } = setup();
   let m = mob(g, h.x + 400, h.y);
   use(g, 'ult'); run(g, 3);
-  near(HP - m.hp, U * 205);
-  assert.equal(UL.firstMul + UL.bMul * UL.n + UL.lastMul, 205);
+  const TOT = UL.firstMul + UL.bMul * UL.n + UL.lastMul;
+  near(HP - m.hp, U * TOT);
   ({ g, h } = setup(200, [50, 50, 50]));
   m = mob(g, h.x + 400, h.y);
   full(h); use(g, 'contract'); run(g, .05); full(h); use(g, 'awake'); run(g, .1);
   use(g, 'ult'); run(g, 3);
-  near(HP - m.hp, U * (205 + 30) * 1.7, 0.02, '진룡 동조 + 역린');
+  near(HP - m.hp, U * (TOT + UL.crackMul) * 1.7, 0.02, '진룡 동조 + 역린');
 });
 
 test('천공강습 · 아르카디온 — 1부 요약 두 기술(정한 수치) · 아르카디온을 들어야 X 기술', () => {

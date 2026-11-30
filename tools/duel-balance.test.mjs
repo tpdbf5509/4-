@@ -161,3 +161,14 @@ test('무기 연계의 시전별 상한은 스냅샷 승계 뒤에도 남는다'
  const c=copy.heroes[0],target=copy.heroes[1];c.loaded=1;target.loaded=1;c.buff=100;c.buffAmt=100000;
  const before=target.hp;rpgWeaponSkill(copy,0);run(copy,.1);near(target.hp,before);
 });
+test('천공 지배는 결투에서 폭격마다 피해가 들어가고 합계는 duelCap 을 넘지 않는다',async()=>{
+ const {unlockWyvern}=await import('../src/game/wyvernJob.js');
+ const {rpgInput}=await import('../src/game/rpgInput.js');
+ const {WY_SKY:SK}=await import('../src/game/wyvernData.js');
+ const {g,h,o}=setup();unlockWyvern(h,{lv:200,tr:[[0,0],[0,0],[0,0]]});rpgStep(g,.01);h.wy.blood=100;
+ o.x=h.x+300;o.y=h.y;const hp=o.hp,seen=[];
+ rpgInput(g,{cls:0,kind:'hidden',dir:{op:'use',s:'sky'},aim:[1,0],pt:[o.x,o.y]});
+ for(let n=0;n<260;n++){const b=o.hp;rpgStep(g,.01);if(o.hp<b)seen.push(b-o.hp);}
+ assert(seen.length>=SK.n-1,`폭격 ${seen.length}번만 들어감`);
+ assert(hp-o.hp<=o.max*SK.duelCap+1e-6,'합계 한도');
+});

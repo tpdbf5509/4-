@@ -1967,7 +1967,7 @@ function hitFoe(g, h, o, raw, basic, dot) {
   if (!field) {
     dmg *= DUEL.dmgMul * (bloodOn(h) ? DUEL.bloodMul : 1);   // 기존 공격 계산 → 결투 배율(BLOOD-001 ×2, 11월 16일) → 상한 → hurtHero의 방어·보호막
     const c = h.cast || newCast(h), key = `${o.pi}:${o.who}`;
-    const pct = c.basic ? DUEL.basicPct : c.sid === "ult" ? DUEL.ultPct : DUEL.skillPct;
+    const pct = c.pct ?? (c.basic ? DUEL.basicPct : c.sid === "ult" ? DUEL.ultPct : DUEL.skillPct);   // c.pct — 시전이 정한 한도(천공 지배 폭격)
     const spent = c.duelSpent || (c.duelSpent = {}), cap = pct * (o.max || 1);
     dmg = Math.min(dmg, Math.max(0, cap - (spent[key] || 0)));
     if (dmg <= 0) return;                        // 상한보다 약한 피해는 소수까지 그대로 준다

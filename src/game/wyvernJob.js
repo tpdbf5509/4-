@@ -442,7 +442,11 @@ function tickSky(E, g, h, q, dt) {
   }
   while (q.i < q.w && q.t >= SK.first + q.i * q.gap) {
     const p = q.drops[q.i]; q.i += 1;
-    for (const o of foes(E, g, h, p.x, p.y, SK.blast, q.map)) strike(E, g, h, q, o, SK.mul);
+    // 결투 — 폭격마다 새 시전으로 한도를 따로 쓴다(한 시전을 같이 쓰면 첫 폭격이 한도를 다 써서 나머지 피해가 0). 합계 한도는 duelCap 을 폭격 수로 나눈다
+    const keep = h.cast, hit = { base: q.base, k: q.k, cast: E.cast(h), xp: 0 };
+    h.cast = keep; hit.cast.pct = SK.duelCap / q.n;
+    for (const o of foes(E, g, h, p.x, p.y, SK.blast, q.map)) strike(E, g, h, hit, o, SK.mul);
+    if (hit.xp) q.xp = 1;
     g.shake = Math.max(g.shake || 0, 0.12);
   }
   if (q.i < q.n) return true;

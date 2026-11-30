@@ -99,7 +99,7 @@
 - 지연 타격·다단히트·투사체·장판·지속 피해·추가타는 원래 시전 객체를 보관하고 대상별로 상한을 나눠 쓴다.
 - 회복 50%는 한 번만. 보호막은 생성량만 60%. 자동 회복은 피해 없이 7초 뒤 초당 1%이며 회복 50%를 다시 곱하지 않는다.
 - **차단 · 신청 간격(11월 7일)**: 차단 목록은 가방 `bag.bk`(캐릭터 이름, 50명 `BLOCK.max`, `block.js`), 입력 `block {op:add|del,name}`. 결투 신청 · 파티 초대는 판정에서 막고(나를 차단한 사람에게는 이유를 숨긴다) 채팅 · 말풍선은 화면(`RpgView.jsx` chat)에서 거른다. 거래 요청은 아직 막지 않는다. 결투 신청은 `DUEL.askGap` 5초 · 같은 사람 `reaskGap` 20초, 받아들여지면 간격을 지운다(`h.duelAsk`). 시험 `tools/block.test.mjs`.
-- **총 명예 · 주간 명예(11월 30일 사용자)**: 총 명예 = 영웅 `h.honor`(초기화 없음), 주간 명예 = 가방 `bag.hw`(한국 시간 월요일 0시에 갈림). 이기면 둘 다 +, 지면 상대가 얻은 만큼 둘 다 −(0 아래 없음) — `honorData.js` · `duel.js finish`. 주간 명예 1 이상만 순위. 지난주 1 · 2 · 3등 오닉스 `HONOR_WEEK.reward` [50, 25, 10](3등 10 은 정한 값). 순위 · 지급 `server/src/ledger-honor.js`(굳힌 표 `honor_boards` · 받은 표 `honor_claims`, 불러올 때 `rpg_srv_load` 와 순위판을 열 때 room `honor_claim` 으로 지급). 시험 `tools/honor-week.test.mjs`.
+- **총 명예 · 주간 명예(11월 30일 사용자)**: 총 명예 = 영웅 `h.honor`(초기화 없음), 주간 명예 = 가방 `bag.hw`(한국 시간 월요일 0시에 갈림). 얻는 양은 진 쪽 **주간** 명예의 10% + 10, 이기면 주간 · 총 둘 다 +, 지면 상대가 얻은 만큼 주간에서만 −(0 아래 없음). 총 명예는 얻은 명예를 모은 기록이라 줄지 않는다(11월 30일 사용자 정정) — `honorData.js` · `duel.js finish`. 남의 주간 명예는 스냅샷 영웅 줄 **67**(`h.whv`). 주간 명예 1 이상만 순위. 지난주 1 · 2 · 3등 오닉스 `HONOR_WEEK.reward` [50, 25, 10](3등 10 은 정한 값). 순위 · 지급 `server/src/ledger-honor.js`(굳힌 표 `honor_boards` · 받은 표 `honor_claims`, 불러올 때 `rpg_srv_load` 와 순위판을 열 때 room `honor_claim` 으로 지급). 시험 `tools/honor-week.test.mjs`.
 - 사냥터 PvP는 `rpg.js`의 `FIELD_PVP`(×0.3 · 평타 3% · 스킬 12% 완만한 상한)로 유지한다. 시험: `node --test tools/duel-balance.test.mjs`.
 
 ## 6. 작업할 때 지킬 것

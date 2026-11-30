@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { fakeD1 } from './fake-d1.mjs';
 import { LedgerCore } from '../server/src/ledger.js';
 import { RESET } from '../src/game/itemData.js';
-import { HONOR_WEEK, honorWin, honorLose, honorWeek, myWeekHonor, cleanHw, honorWeekReward } from '../src/game/honorData.js';
+import { HONOR_WEEK, honorWin, honorLose, honorWeek, myWeekHonor, cleanHw, honorWeekReward, heroWeekHonor } from '../src/game/honorData.js';
+import { honorGain } from '../src/game/rpg.js';
 import { cleanBag } from '../src/game/shop.js';
 
 const SUN = Date.parse('2026-11-29T06:00:00Z');   // 한국 시간 일요일 오후 3시 — 주 2026-11-23
@@ -16,22 +17,25 @@ test('주는 한국 시간 월요일 0시에 갈린다', () => {
   assert.equal(honorWeek(Date.parse('2026-11-29T15:00:00Z')), '2026-11-30');
 });
 
-test('이기면 총 · 주간이 함께 오르고 지면 같은 만큼 둘 다 잃는다(0 아래 없음)', () => {
+test('이기면 총 · 주간이 함께 오르고 지면 주간에서만 잃는다(0 아래 없음, 총 명예는 기록)', () => {
   const a = { honor: 100, bag: {} }, b = { honor: 5, bag: {} };
   honorWin(a, 20, SUN);
   assert.equal(a.honor, 120); assert.equal(myWeekHonor(a.bag, SUN), 20);
   honorWin(b, 3, SUN);
-  honorLose(b, 20, SUN);
-  assert.equal(b.honor, 0); assert.equal(myWeekHonor(b.bag, SUN), 0);
+  assert.equal(honorLose(b, 20, SUN), 3);
+  assert.equal(b.honor, 8); assert.equal(myWeekHonor(b.bag, SUN), 0);
   honorLose(a, 15, SUN);
-  assert.equal(a.honor, 105); assert.equal(myWeekHonor(a.bag, SUN), 5);
+  assert.equal(a.honor, 120); assert.equal(myWeekHonor(a.bag, SUN), 5);
   // 주가 바뀌면 주간만 0, 총 명예는 그대로
-  assert.equal(myWeekHonor(a.bag, MON), 0); assert.equal(a.honor, 105);
+  assert.equal(myWeekHonor(a.bag, MON), 0); assert.equal(a.honor, 120);
   honorWin(a, 7, MON);
   assert.equal(myWeekHonor(a.bag, MON), 7);
   assert.equal(cleanHw(a.bag.hw).pn, 5);            // 지난주 값은 남는다(순위 셈용)
-  // 저장 정리(cleanBag)가 주간 명예를 지운다면 안 된다
   assert.deepEqual(cleanBag(a.bag).hw, a.bag.hw);
+  // 얻는 양은 상대 주간 명예 기준 — 손님 화면 값(whv)도 같은 함수로 읽는다
+  assert.equal(heroWeekHonor(a, MON), 7);
+  assert.equal(heroWeekHonor({ whv: 42 }), 42);
+  assert.equal(honorGain(heroWeekHonor(a, MON)), Math.round(7 * 0.1) + 10);
 });
 
 test('보상 표 — 1 · 2 · 3등만', () => {

@@ -2,7 +2,7 @@ import {trading} from './tradeData.js';
 /* 1대1·2대2 결투. 팀·소유자·귀환 위치를 통째로 스냅샷에 보존한다. */
 import { COMBAT_RULES } from './combatRules.js';
 import { blocks } from './block.js';
-import { honorWin, honorLose } from './honorData.js';   // 총 명예 · 주간 명예(11월 30일)
+import { honorWin, honorLose, heroWeekHonor } from './honorData.js';   // 총 명예 · 주간 명예(11월 30일)
 // 2대2 팀 색 — 넷 가운데 두 색을 뽑아 팀마다 하나씩. 톤을 낮춘 빨강 · 파랑 · 녹색 · 노랑(11월 2일 사용자 요청)
 export const DUEL_COLORS=[{id:'red',name:'빨강',c:'#e07a6e'},{id:'blue',name:'파랑',c:'#6f9fd8'},{id:'green',name:'녹색',c:'#7cc08a'},{id:'yellow',name:'노랑',c:'#e8c766'}];
 // rollT: 결투장에 들어가 색이 돌다 멈추기까지 초(이 시간이 지나야 시작 세기가 시작된다)
@@ -89,16 +89,16 @@ export function duelInput(E,g,pi,req){
 function finish(E,g,d,win,why){
   if(d.phase==='end')return;d.phase='end';d.t=E.config.end;
   const members=duelMembers(d),losers=members.filter(p=>p.team!==win).map(p=>present(g,p)).filter(Boolean);
-  const honor=losers.reduce((n,h)=>n+(h.honor||0),0)/Math.max(1,losers.length);
-  const gain=E.honorGain(honor),now=Date.now();   // 이긴 쪽이 얻는 명예 = 진 쪽이 잃는 명예(진 쪽 총 명예 평균으로 한 번 셈한다)
+  const now=Date.now(),honor=losers.reduce((n,h)=>n+heroWeekHonor(h,now),0)/Math.max(1,losers.length);
+  const gain=E.honorGain(honor);   // 이긴 쪽이 얻는 명예 = 진 쪽이 잃는 주간 명예(진 쪽 주간 명예 평균으로 한 번 셈한다)
   for(const p of members){const h=present(g,p);if(!h)continue;
     h.dph=3;h.dtl=E.config.end;h.duelPotions=0;h.tauntBy=-1;h.tauntT=0;
     if(win<0){E.sys(g,h.pi,'결투 무승부. 명예는 그대로입니다');continue;}
     if(p.team===win){honorWin(h,gain,now);h.rec.pvp++;E.win(g,h);
       E.fx(g,'arena',{kind:'call',x:h.x,y:h.y-110,text:`승리! 명예 +${gain}`,color:'#ffd873',t:1.6,life:1.6,snd:'clear',who:h.pi});
-      E.sys(g,h.pi,`결투에서 이겼습니다. 총 명예와 주간 명예 +${gain}${why?' · '+why:''}`);
-    }else{honorLose(h,gain,now);
-      E.sys(g,h.pi,`결투에서 졌습니다. 총 명예와 주간 명예 -${gain}${why?' · '+why:''}`);}
+      E.sys(g,h.pi,`결투에서 이겼습니다. 주간 명예 +${gain}${why?' · '+why:''}`);
+    }else{const lost=honorLose(h,gain,now);
+      E.sys(g,h.pi,`결투에서 졌습니다. 주간 명예 -${lost}${why?' · '+why:''}`);}
   }
 }
 export function tickDuelMatches(E,g,dt){

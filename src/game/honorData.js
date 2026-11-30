@@ -1,7 +1,7 @@
 /* ── 결투장 명예 — 총 명예 · 주간 명예 · 주간 순위 보상(11월 30일 사용자 기획) ─────────────
-   - 총 명예 = 지금까지 쌓은 명예(영웅 h.honor, 예전 「명예」 그대로). 주간 초기화와 상관없다.
-   - 주간 명예 = 이번 주에 얻은 명예(가방 bag.hw). 한국 시간 월요일 0시에 갈린다(심연의 탑 · 길드와 같은 주).
-   - 이기면 얻은 명예가 총 명예와 주간 명예에 함께 오른다. 지면 상대가 얻은 만큼 둘 다에서 잃는다(0 아래로는 안 내려간다).
+   - 주간 명예 = 이번 주 명예(가방 bag.hw). 한국 시간 월요일 0시에 갈린다(심연의 탑 · 길드와 같은 주).
+     이기면 상대 주간 명예의 10% + 10 을 얻고(duelBalance.js honorRate · honorBase), 지면 상대가 얻은 만큼 잃는다(0 아래 없음).
+   - 총 명예 = 주간 명예로 얻은 명예를 모두 더한 기록(영웅 h.honor, 예전 「명예」 그대로). 얻을 때만 오르고 잃지도 초기화되지도 않는다(11월 30일 사용자).
    - 주간 명예가 1 이상인 사람만 주간 순위에 든다(0 은 미참여). 지난주 1 · 2 · 3등은 오닉스를 받는다.
    규칙은 duel.js finish, 순위 · 지급은 장부(server/src/ledger-honor.js), 창은 RpgView.jsx 명예 순위판 */
 import { abyssWeek as honorWeek, prevWeek, weekReset } from "./abyssData.js";
@@ -40,6 +40,8 @@ export function weekHonor(hw, week) {
 }
 // 화면 — 이번 주 내 주간 명예
 export const myWeekHonor = (bag, now = Date.now()) => (weekHonor(bag && bag.hw, honorWeek(now)) || { n: 0 }).n;
+// 영웅의 이번 주 주간 명예 — 가방이 있으면(서버 · 방장) 가방에서, 손님 화면의 남은 스냅샷 값 h.whv 에서
+export const heroWeekHonor = (h, now = Date.now()) => (h && h.bag ? myWeekHonor(h.bag, now) : Math.max(0, Math.floor(Number(h && h.whv) || 0)));
 
 // 이겼다 — 총 명예와 주간 명예에 함께 더한다
 export function honorWin(h, gain, now = Date.now()) {
@@ -52,15 +54,13 @@ export function honorWin(h, gain, now = Date.now()) {
   h.bag.hw = hw;
   return n;
 }
-// 졌다 — 상대가 얻은 만큼 총 명예와 주간 명예에서 뺀다(0 아래로는 안 내려간다). 총 명예에서 실제로 뺀 몫을 돌려준다
+// 졌다 — 상대가 얻은 만큼 주간 명예에서 뺀다(0 아래로는 안 내려간다). 총 명예는 얻은 기록이라 그대로. 실제로 뺀 몫을 돌려준다
 export function honorLose(h, loss, now = Date.now()) {
-  const n = int(loss, 1e9), had = int(h.honor, 1e9), lost = Math.min(had, n);
-  h.honor = had - lost;
-  if (h.bag) {
-    const hw = rollHw(cleanHw(h.bag.hw), honorWeek(now));
-    hw.n = Math.max(0, hw.n - n);
-    h.bag.hw = hw;
-  }
+  const n = int(loss, 1e9);
+  if (!h.bag) return 0;
+  const hw = rollHw(cleanHw(h.bag.hw), honorWeek(now)), lost = Math.min(hw.n, n);
+  hw.n -= lost;
+  h.bag.hw = hw;
   return lost;
 }
 

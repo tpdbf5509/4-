@@ -174,7 +174,7 @@ import InquiryPanel from "./InquiryPanel.jsx";
 import { compareBuild, BUILD } from "./net/version.js";
 import { adminRedeem, joinAdminLink } from "./net/admin.js";
 import { cloudQueue, cloudFlush, cloudStart, deleteRemote, errText, honorTop, honorWeekTop } from "./net/rpgSave.js";
-import { HONOR_WEEK, myWeekHonor } from "./game/honorData.js";   // 총 명예 · 주간 명예(11월 30일)
+import { HONOR_WEEK, myWeekHonor, heroWeekHonor } from "./game/honorData.js";   // 총 명예 · 주간 명예(11월 30일)
 import { drawRpg, setLowFx, fxLoaded } from "./game/rpgArt.js";
 import { perfDraw, perfFrame } from "./game/perfProbe.js";
 import { MAP_LOAD, watchImages, loadStart, loadStep } from "./game/mapLoad.js";
@@ -1878,7 +1878,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           ac: me.ac ? { c: { ...me.ac.c }, o: (me.ac.o || []).slice(), ok: me.ac.ok, q: me.ac.q, cq: me.ac.cq, rr: me.ac.rr, sh: Math.round(me.ac.sh || 0), dl: me.ac.dl || 0 } : null,
           acCrew: me.ac ? g.heroes.filter((o) => o && o.map === me.map && o.ac).map((o) => ({ pi: o.pi, done: !(o.ac.o || []).length })) : [],
           party: g.heroes.filter(Boolean).map((h) => ({ pi: h.pi, lv: h.lv, map: h.map, hp: h.hp, max: h.max, pty: h.pty, title: h.title,
-            admin: h.admin, honor: h.honor || 0, dvs: h.dvs })),
+            admin: h.admin, honor: h.honor || 0, wh: heroWeekHonor(h), dvs: h.dvs })),
           duelSize:me.duelSize||1,duelPotions:me.duelPotions||0,duelTeam:me.duelTeam,duelColor:me.duelColor??-1,
           duelFoeColor:(g.heroes.find((o)=>o&&o.map==='arena'&&o.ring===me.ring&&o.duelTeam!==undefined&&o.duelTeam!==me.duelTeam)||{}).duelColor??-1,duelInvSize:me.duelInv?.size||1,
           honor: me.honor || 0, duelInv: me.duelInv ? me.duelInv.from : -1, dvs: me.dvs, dph: me.dph, dtl: me.dtl || 0,
@@ -2214,7 +2214,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                 ☰ 메뉴의 키 설정에서 키를 바꿀 수 있습니다(PC).
                 파티 창(P)의 "결투"로 다른 사람에게 1대1 결투를 신청합니다. 2인 파티끼리는 2대2로 신청할 수 있습니다. 상대가 수락하면 결투장으로 옮겨 가 {DUEL.ready}초를 센 뒤 싸웁니다.
                 결투장에서는 자동 평타가 꺼지고 공격력이 {Math.round((1 - DUEL.dmgMul) * 100)}% 줄어듭니다. 한 팀이 모두 쓰러지면 끝나고 1대1 은 {DUEL.time}초가 지나면 무승부입니다. 2대2 는 시간 제한이 없고 시작 전에 팀 색(빨강 · 파랑 · 녹색 · 노랑 가운데 둘)을 정합니다. 결투용 소형 물약 5개만 쓸 수 있으며 응급 처치는 금지입니다. 끝나면 원래 자리로 돌아가고 남은 결투용 물약은 회수합니다.
-                이기면 상대 총 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 총 명예와 주간 명예가 오릅니다. 지면 상대가 얻은 만큼 둘 다에서 잃습니다. 주간 명예는 매주 월요일 0시에 0이 되고 총 명예는 그대로 남습니다. 지난주 주간 순위 1 · 2 · 3등은 오닉스 {HONOR_WEEK.reward.join(" · ")}개를 받습니다. 광장의 명예 순위판(E)에서 순위를 봅니다.
+                이기면 상대 주간 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 주간 명예가 오르고 지면 그만큼 잃습니다. 총 명예는 얻은 명예를 모은 기록이라 줄지 않습니다. 주간 명예는 매주 월요일 0시에 0이 되고 총 명예는 그대로 남습니다. 지난주 주간 순위 1 · 2 · 3등은 오닉스 {HONOR_WEEK.reward.join(" · ")}개를 받습니다. 광장의 명예 순위판(E)에서 순위를 봅니다.
               </details>
             </>} />
 
@@ -2626,7 +2626,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   <p className="rpg-stat-rule">
                     몹을 함께 친 사람은 모두 경험치와 코인을 다 받습니다. 치지 않은 같은 맵의 파티원은 경험치의 {Math.round(PARTY.share * 100)}%를 받습니다.
                     채팅 칸에서 "파티"를 고르면 파티원에게만 보입니다.
-                    "결투"는 1대1입니다. 2인 파티끼리는 "2대2 결투"를 신청할 수 있습니다. 팀원 전원이 쓰러지면 패배합니다. 이기면 상대 총 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 명예가 오르고 지면 그만큼 잃습니다.
+                    "결투"는 1대1입니다. 2인 파티끼리는 "2대2 결투"를 신청할 수 있습니다. 팀원 전원이 쓰러지면 패배합니다. 이기면 상대 주간 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 주간 명예가 오르고 지면 그만큼 잃습니다.
                   </p>
                   <div className="rpg-stat-list">
                     {me.party.map((h) => {
@@ -2638,7 +2638,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                             <em>Lv {h.lv} · {who(h.pi)} · {shownMapName(h.map, h.pi)}</em>
                           </span>
                           <span className="rpg-win-acts">
-                            {mine ? <span className="rpg-win-tag">나 · 총 명예 {h.honor}</span>
+                            {mine ? <span className="rpg-win-tag">나 · 주간 명예 {h.wh}</span>
                               : mate ? <span className="rpg-win-tag">파티원</span>
                                 : h.pty ? <span className="rpg-win-tag">다른 파티</span>
                                   : <button type="button" className="rpg-win-btn" disabled={full}
@@ -2647,7 +2647,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                               onClick={() => trades.request(names[h.pi])}>거래</button>}
                             {!mine && (h.dvs >= 0
                               ? <span className="rpg-win-tag">결투 중</span>
-                              : <button type="button" className="rpg-win-btn duel" disabled={me.dvs >= 0} title={`총 명예 ${h.honor} · 이기면 +${honorGain(h.honor)} · 지면 -${honorGain(me.honor)}`}
+                              : <button type="button" className="rpg-win-btn duel" disabled={me.dvs >= 0} title={`주간 명예 ${h.wh} · 이기면 +${honorGain(h.wh)} · 지면 -${Math.min(myWeekHonor(me.self?.bag, nowMs), honorGain(myWeekHonor(me.self?.bag, nowMs)))}`}
                                 onClick={() => act("duel", { op: "ask", to: h.pi })}>결투</button>)}
                             {!mine&&!mate&&!!me.pty&&!!h.pty&&mates.length===2&&me.party.filter(q=>q.pty===h.pty).length===2&&<button type="button" className="rpg-win-btn duel" disabled={me.dvs>=0||h.dvs>=0} onClick={()=>act('duel',{op:'ask',to:h.pi,size:2})}>2대2 결투</button>}
                             {!mine && names[h.pi] && (blockedNow(names[h.pi])
@@ -2743,7 +2743,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me && me.duelInv >= 0 && me.dvs < 0 && nowMs - duelAt > 1500 && (
             <div className={`rpg-invite duel ${me.inv >= 0 ? "second" : ""}`} role="alertdialog" aria-label="결투 신청">
               <span><b>{names[me.duelInv] || "모험가"}</b>님이 {me.duelInvSize}대{me.duelInvSize} 결투를 신청했습니다
-                <small>총 명예 {(me.party.find((h) => h.pi === me.duelInv) || {}).honor ?? 0} · 이기면 +{honorGain((me.party.find((h) => h.pi === me.duelInv) || {}).honor)} · 지면 -{honorGain(me.honor)}</small>
+                <small>주간 명예 {(me.party.find((h) => h.pi === me.duelInv) || {}).wh ?? 0} · 이기면 +{honorGain((me.party.find((h) => h.pi === me.duelInv) || {}).wh)} · 지면 -{Math.min(myWeekHonor(me.self?.bag, nowMs), honorGain(myWeekHonor(me.self?.bag, nowMs)))}</small>
               </span>
               <button type="button" className="btn-main" onClick={() => { setDuelAt(nowMs + 1000); act("duel", { op: "accept" }); }}>수락</button>
               <button type="button" className="btn-ghost" onClick={() => { setDuelAt(nowMs + 1000); act("duel", { op: "decline" }); }}>거절</button>
@@ -2814,7 +2814,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   {honorTab === "week" ? (
                     <>
                       <p className="rpg-stat-rule">
-                        주간 명예가 1 이상이면 순위에 듭니다. {reset ? `${reset}에` : "매주 월요일 0시에"} 0이 되고 총 명예는 그대로 남습니다.
+                        결투에서 이기면 상대 주간 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 얻고 지면 그만큼 잃습니다. 1 이상이면 순위에 듭니다. {reset ? `${reset}에` : "매주 월요일 0시에"} 0이 되고 총 명예는 그대로 남습니다.
                         지난주 1 · 2 · 3등은 오닉스 {HONOR_WEEK.reward.join(" · ")}개를 받습니다. 접속하지 않았어도 다음 접속 때 들어옵니다.
                       </p>
                       {!!wk?.last?.length && (
@@ -2834,7 +2834,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   ) : (
                     <>
                       <p className="rpg-stat-rule">
-                        결투에서 이기면 상대 총 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 오르고 지면 그만큼 잃습니다. 주마다 초기화되지 않습니다. 위 20명까지 보입니다.
+                        주간 명예로 얻은 명예를 모두 더한 기록입니다. 져도 줄지 않고 주마다 초기화되지 않습니다. 위 20명까지 보입니다.
                       </p>
                       <div className="rpg-stat-list">
                         {rows.map((r, i) => row(r, i, r.honor))}

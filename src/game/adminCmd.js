@@ -48,6 +48,7 @@ export const ADMIN_CMD = {
 };
 const HELP = [
   "/지급 <이름> <물품> [개수] — 물약 · 재료 · 특별 무기 · 방어구(예: 전설 투구) · 워프권 · 방지권",
+  "/전체지급 <물품> [개수] — 물약 · 재료 하나를 모든 캐릭터에게 한 번씩(1~99개). 접속 중인 이 서버 사람은 바로, 나머지는 다음에 불러올 때 받음",
   "/돈 <이름> <금액> — 코인 주기(빼려면 -금액)",
   "/소환 <이름> — 그 사람을 내 자리로",
   "/이동 <장소> — 1부 이야기 맵으로(이름 없이 쓰면 목록)",
@@ -162,6 +163,20 @@ export function rpgAdminCmd(g, pi, text) {
     bump(t);
     say(`${who(g, ti)}님에게 ${it.name} ${put}개를 주었습니다.`);
     if (ti !== pi) sys(g, ti, `관리자가 ${it.name} ${put}개를 주었습니다.`);
+    return true;
+  }
+
+  if (cmd === "전체지급") {                      // 11월 30일 — 장부에 한 건 올리면 접속하지 않은 계정 · 다른 서버 사람도 한 번씩 받는다(server/src/ledger-gift.js)
+    if (g.test || g.hjOff || !g.server) return void say("이 방에서는 전체 지급을 쓸 수 없습니다(테스트 서버 · 저장 없는 방).");
+    const last = words[words.length - 1];
+    const n = /^\d+$/.test(last || "") ? Math.min(99, Number(words.pop())) : 1;
+    const k = flat(words.join(" "));
+    const pick = k && [...POTIONS.map((p) => ({ kind: "p", id: p.id, name: p.name })), ...MATERIALS.map((m) => ({ kind: "m", id: m.id, name: m.name }))];
+    const hit = pick && (pick.find((x) => flat(x.name) === k) || (pick.filter((x) => flat(x.name).includes(k)).length === 1 ? pick.find((x) => flat(x.name).includes(k)) : null));
+    if (!hit) return void say("물약 · 재료 이름을 정확히 써 주세요. 예) /전체지급 경험치 2배권 1");
+    if (n < 1) return void say("개수는 1~99 입니다.");
+    (g.ggq || (g.ggq = [])).push({ pi, kind: hit.kind, item: hit.id, n, name: hit.name });
+    say(`${hit.name} ${n}개를 모든 캐릭터에게 보내는 중입니다...`);
     return true;
   }
 

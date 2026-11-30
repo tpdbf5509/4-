@@ -154,6 +154,7 @@ function potionText(p) {
   if (p.kind === "hide") return `${p.dur}초 동안 보스도 몹도 알아채지 못합니다 · 공격해도 풀리지 않습니다 · 결투장 · 던전에서는 못 마십니다`;
   if (p.kind === "adv") return "전직을 비웁니다 · 숙련도와 전투 특성이 사라집니다 · 전직 교관에게서 시험 없이 다른 전직을 고릅니다";
   if (p.kind === "elem") return "마법사의 원소를 다른 원소로 바꿉니다 · 마실 때 원소를 고릅니다";
+  if (p.kind === "xp") return `${Math.round(p.dur / 60)}분 동안 얻는 경험치가 ${p.mul}배 · 다시 마시기는 효과가 끝난 뒤에`;
   if (p.kind === "gender") return "캐릭터 성별이 바뀝니다 · 결투 중에는 마실 수 없습니다";
   return "찍은 스탯 포인트를 모두 돌려받는다";
 }

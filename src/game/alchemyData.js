@@ -22,7 +22,7 @@ export const ALCH = {
 export const needCraftXp = (lv) => ALCH.needBase + ALCH.needStep * (lv - 1);
 
 // 특별 물약 — 상점 값 · 조건 그대로, 제작 레벨 제한과 제작에서 뺀다
-export const SPECIAL_POTIONS = ["reset", "adv_reset", "elem_swap"];
+export const SPECIAL_POTIONS = ["reset", "adv_reset", "elem_swap", "xp2"];   // 경험치 2배권(11월 30일)도 오래된 물약 정리에서 빼 둔다
 
 /* 제작 개편 전에 갖고 있던 일반 물약 정리 — 11월 9일 사용자 결정. 캐릭터마다 한 번(받은 id 는 가방 bag.pg 에 남는다).
    종류마다 keep 개를 남기고 초과분은 1개당 rate 코인으로 바꿔 준다. 특별 물약 셋은 건드리지 않는다.

@@ -60,7 +60,7 @@ import { RACE_MAP, newRace, raceInput, tickRace } from "./race.js";
 import { P, towerIdx } from "./world.js";
 import { MARKET } from "./marketData.js";
 import { SHOPS, SKILLS as SHOP_SKILLS, SKILL_USE, POTION, WEAPON_FAMILY, JOB_FAMILY, OFF_HAND, SPECIALS, WARP, GUARD, weaponCap } from "./shopData.js";
-import { usedToday, bumpToday, specialTier, specialPrice, skillEquipped, autoSlot, newBag, cleanBag, extraStat, tickBuffs, packBuffs, applyBuffs, equipped, addMat, matCount, jo, speedMul, buffLeft, giveHide } from "./shop.js";
+import { usedToday, bumpToday, specialTier, specialPrice, skillEquipped, autoSlot, newBag, cleanBag, extraStat, tickBuffs, packBuffs, applyBuffs, equipped, addMat, matCount, jo, speedMul, buffLeft, giveHide, xpMul } from "./shop.js";
 import { rollArmor, armorHpMul, armorTakeMul, armorAtkMul, armorAspd, armorSpeed, armorTick, armorOnHit, armorOnKill, armorOnHurt, packArmor, applyArmor, wearOf } from "./armor.js";
 import { BUILD } from "../net/version.js";
 import { WEAPON_SKILLS } from "./skillData.js";
@@ -72,7 +72,7 @@ import { accWorn } from "./onyxData.js";
 import { skinLookOf, skinArtPath, skinWornIdx } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
 import { oxCount, claimOxDaily, addOx } from "./onyxSource.js";   // 오닉스 얻는 곳 — 일일 의뢰 · 레이스 · 월드보스(11월 27일)
 import { ACHIEVES, CODEX_NEED } from "./codexData.js";
-import { DROPS, MAT_BY_ID, GIFT, MATERIALS, matMax, PERSONAL_GIFTS, PERSONAL_ROLLBACKS, PERSONAL_LEVELS, RESET, rollDrop, ENHANCE } from "./itemData.js";
+import { DROPS, MAT_BY_ID, GIFT, giftsAfter, MATERIALS, matMax, PERSONAL_GIFTS, PERSONAL_ROLLBACKS, PERSONAL_LEVELS, RESET, rollDrop, ENHANCE } from "./itemData.js";
 import { REQ_NPCS, REQ_BY_NPC, REQUESTS, QUEST_MASTER, questXpRate, questMatches } from "./requestData.js";
 import { armorName, ARMOR_SLOTS, ARMOR_GRADES, armorCap } from "./armorData.js";
 import { DUNGEON, DUNGEONS, DG_BY_ID, dgMapId, BOSS_AI, BOSS_NAMES } from "./dungeonData.js";
@@ -1373,8 +1373,10 @@ function givePersonalLevel(g, h, name) {
 
 /* 업데이트 선물 — 물약 · 재료를 가방에 넣고 받았다고 적어 둔다. 손님 화면은 스냅샷의 선물 표시로 안내 창을 띄운다 */
 function giveGift(g, h) {
-  Object.entries(GIFT.potions).forEach(([id, n]) => { h.bag.p[id] = Math.min(POTION.stackMax, (h.bag.p[id] || 0) + n); });
-  Object.entries(GIFT.mats).forEach(([id, n]) => addMat(h.bag, id, n));
+  giftsAfter(h.gift).forEach((gf) => {
+    Object.entries(gf.potions).forEach(([id, n]) => { h.bag.p[id] = Math.min(POTION.stackMax, (h.bag.p[id] || 0) + n); });
+    Object.entries(gf.mats).forEach(([id, n]) => addMat(h.bag, id, n));
+  });
   h.bag.v += 1;
   h.gift = GIFT.id;
   sys(g, h.pi, "업데이트 선물을 받았습니다. 가방(I)에서 확인하세요.");
@@ -2190,7 +2192,7 @@ function bloodRaid(g, m) { for (const qi of m.hitBy || []) { const q = g.heroes[
 export function huntingXp(h,m,amount=m.xp){
   const sp=SPAWNS.filter(s=>s.map===m.map&&Array.isArray(s.lv));
   const top=sp.length?Math.max(...sp.map(s=>s.lv[1])):Infinity;
-  return amount*(h.lv>top?COMBAT_RULES.lowAreaXp:1);
+  return amount*(h.lv>top?COMBAT_RULES.lowAreaXp:1)*xpMul(h);   // 경험치 2배권(shopData.js xp2)이 남아 있으면 곱한다 — 화면 숫자도 같은 값
 }
 // 보상 계산은 진행 수를 올리기 전에 한다. 완료된 의뢰는 더 이상 사냥 의뢰로 세지 않는다.
 export function killCoins(h, m) {
@@ -2226,7 +2228,7 @@ function rewardKill(g, m, h, last) {
       const questXp=coinOnly?0:QUEST.xp;
       fx(g, h.map, { kind: "call", x: h.x, y: h.y - 110, text: `퀘스트 완료! +${questXp} XP · +${QUEST.coin} 코인`,
         color: "#a9e79c", t: 1.4, life: 1.4, snd: "clear", who: h.pi });
-      if(questXp)giveXp(g, h, questXp);
+      if(questXp)giveXp(g, h, questXp*xpMul(h));
     }
   }
 }
@@ -2330,7 +2332,7 @@ export function rpgRequest(g, pi, req) {
     const parts = [q.coin ? `${q.coin.toLocaleString("ko-KR")}코인` : "", xp&&h.lv < lvCap(g) ? `경험치 ${xp}` : "", ...got].filter(Boolean);
     fx(g, h.map, { kind: "call", x: h.x, y: h.y - 110, text: "의뢰 완료!", color: "#a9e79c", t: 1.4, life: 1.4, snd: "clear", who: pi });
     sys(g, pi, `${npc.name}의 의뢰를 끝냈습니다. ${parts.join(" · ")}`);
-    giveXp(g, h, xp);
+    giveXp(g, h, xp*xpMul(h));
     return true;
   }
   return false;

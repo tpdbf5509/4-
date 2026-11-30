@@ -87,9 +87,11 @@ export const SPECIAL_BY_ID = Object.fromEntries(SPECIALS.map((sp) => [sp.id, sp]
 export const SCROLL_BY_ID = Object.fromEntries(SCROLLS.map((sc) => [sc.id, sc]));
 const BUFF_STATS = ["str", "int", "crit"];          // 버프 물약이 올릴 수 있는 스탯
 // 시간이 흐르고 손님에게 보내는 물약 효과 — 스탯 셋 + spd 이속(a = 빨라지는 몫) · hide 투명화. 뒤에만 더한다(스냅샷 차례)
-export const BUFF_KEYS = [...BUFF_STATS, "spd", "hide"];   // 스냅샷 차례 — 뒤에만 더한다
+export const BUFF_KEYS = [...BUFF_STATS, "spd", "hide", "xp"];   // 스냅샷 차례 — 뒤에만 더한다
 // 물약 효과가 남아 있는가 — 이속은 빨라지는 몫, 투명화는 1 또는 0
 export const buffLeft = (h, k) => (h && h.bf && h.bf[k] && h.bf[k].t > 0 ? h.bf[k].a || 1 : 0);
+// 경험치 배율 — 경험치 2배권이 남아 있으면 그 배수(shopData.js xp2), 아니면 1. 사냥 · 의뢰 · 퀘스트 경험치에 곱한다
+export const xpMul = (h) => (h && h.bf && h.bf.xp && h.bf.xp.t > 0 ? h.bf.xp.a || 1 : 1);
 // 걷기 속도 배율 — 이속 물약은 빨라지고, 암흑검 분노는 느려진다(분노는 암흑검을 든 동안만 쌓인다 · 방장 · 손님 같은 셈)
 export const speedMul = (h) => (1 + (h && h.bf && h.bf.spd && h.bf.spd.t > 0 ? h.bf.spd.a : 0))
   * (h && h.cc && h.cc.slow > 0 ? 1 - h.cc.slowAmt : 1);   // 결투에서 화염방사에 닿으면 느려진다(rpg.js ccHero)
@@ -543,6 +545,7 @@ export function whyPotionBuy(h, id) {
   const p = POTION_BY_ID[id];
   if (!p) { out.push("없는 물약입니다"); return out; }
   if (p.ox) { out.push("황금 진열장 상점에서 오닉스로 삽니다"); return out; }
+  if (p.noBuy) { out.push("팔지 않는 물품입니다"); return out; }
   if (!h || !h.bag) return out;
   // 일반 물약은 제작 레벨 50부터 산다(11월 9일). 특별 물약 셋(스탯 · 전직 초기화 · 원소 전환)은 그대로 산다 — 서버도 이 함수로 막는다
   if (!isSpecialPotion(id) && !canBuyPotion(h)) { out.push(`물약 제작 레벨 ${ALCH.buyLv}부터 구매할 수 있습니다.`); return out; }
@@ -591,6 +594,7 @@ export function whyPotionUse(h, id, el) {
   else if (p.kind === "elem" && el !== undefined && !ELEMS.some((e) => e.id === el)) out.push("바꿀 원소를 골라 주세요");
   else if (p.kind === "elem" && el === h.elem) out.push("지금 원소와 같습니다");
   else if (p.kind === "gender" && (h.dvs !== undefined && h.dvs >= 0)) out.push("결투 중에는 마실 수 없습니다");
+  else if (p.kind === "xp" && buffLeft(h, "xp") > 0) out.push("이미 경험치 2배 효과가 적용 중입니다");   // 겹쳐 마셔 헛되이 쓰지 않게
   return out;
 }
 
@@ -854,6 +858,9 @@ export function rpgShop(g, pi, req) {
       const cur = h.bf.spd;
       h.bf.spd = { t: p.dur, a: Math.max(p.amt, cur && cur.t > 0 ? cur.a : 0) };   // 다시 마시면 시간은 새로, 양은 큰 쪽
       msg = `${p.dur}초 동안 이동 속도 +${Math.round(h.bf.spd.a * 100)}%`;
+    } else if (p.kind === "xp") {                  // 경험치 2배권(11월 30일) — 효과가 남아 있으면 마실 수 없다(whyPotionUse)
+      h.bf.xp = { t: p.dur, a: p.mul };
+      msg = `${Math.round(p.dur / 60)}분 동안 얻는 경험치가 ${p.mul}배가 됩니다`;
     } else if (p.kind === "hide") {
       const cur = h.bf.hide;
       h.bf.hide = { t: Math.max(p.dur, cur && cur.t > 0 ? cur.t : 0), a: 1 };     // 다시 마시면 남은 시간과 새 시간 가운데 긴 쪽

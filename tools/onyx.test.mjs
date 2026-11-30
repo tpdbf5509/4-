@@ -36,13 +36,13 @@ test('사용자 표 그대로 — 장신구 4 · 칭호 16 · 성전환 물약 4
   for (const t of OX_TITLES) assert.equal(TITLE_BY_ID[t.id], t);
 });
 
-test('상자 — 확률 합 100% · 모든 물약이 들어간다(성전환 물약은 상점 전용) · 오닉스는 물약 몫에서 뺐다', () => {
+test('상자 — 확률 합 100% · 모든 물약이 들어간다(성전환 물약은 상점 전용 · 경험치 2배권은 선물 전용) · 오닉스는 물약 몫에서 뺐다', () => {
   for (const lv of [1, 100, 400]) {
     const s = boxShares(lv);
     assert.ok(Math.abs(s.special + s.weapon + s.onyx + s.potion - 1) < 1e-9);
   }
   const ids = Object.keys(BOX.potions);
-  assert.deepEqual(POTIONS.filter((p) => !p.ox).map((p) => p.id).sort(), [...ids].sort());
+  assert.deepEqual(POTIONS.filter((p) => !p.ox && !p.noBuy).map((p) => p.id).sort(), [...ids].sort());
   assert.ok(Math.abs(Object.values(BOX.potions).reduce((a, b) => a + b, 0) - 45) < 1e-9);
 });
 

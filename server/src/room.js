@@ -10,7 +10,7 @@ import { protectOx } from '../../src/game/onyxData.js';
      계정이 없는(이 기기에만 있는) 캐릭터는 예전처럼 화면이 보낸 기록을 싣고 저장하지 않는다
    화면과 주고받는 말은 예전 방장과 같다 — lobby · rsnap · chat 을 보내고 hello · pick · rjoin · input · chat 을 받는다(서버만의 말: auth) */
 import {
-  RPG_CREW_MAX, RPG_SERVER_CAP, RPG_TEST_SERVER, makeWorld, rpgStep, rpgSyncSeats, rpgJoin, rpgPack, cleanLook, heroRecord, mapIdx,
+  RPG_CREW_MAX, RPG_SERVER_CAP, RPG_TEST_SERVER, makeWorld, rpgStep, rpgSyncSeats, rpgJoin, rpgPack, cleanLook, heroRecord, mapIdx, sys,   // sys — 관리자 /전체지급 결과를 그 관리자 채팅 칸에 알린다
 } from "../../src/game/rpg.js";
 import { trading } from "../../src/game/tradeData.js";
 import { rpgInput } from "../../src/game/rpgInput.js";
@@ -416,6 +416,23 @@ export class RpgRoom {
       ledgerCall(this.env, "rpg_hidden", { p_name: any.name, p_token: any.tok, p_op: "list" }).then((r) => { if (r && r.ok && r.hold && this.g === g) g.hjHold = r.hold; });
     }
   }
+  /* ── 모두에게 선물(관리자 /전체지급, 11월 30일) — 장부에 한 건 올리고(ledger-gift.js), 이 방의 접속자는 저장한 뒤 다시 불러와 바로 받게 한다.
+     다른 서버 · 접속하지 않은 계정은 다음에 불러올 때 받는다 */
+  async giftRun(g, r) {
+    const st = this.seats[r.pi], a = st && this.accts.get(st.id);
+    const tell = (msg) => { if (this.g === g) sys(g, r.pi, msg); };
+    if (!a || a.dead) return tell("서버 계정이 있는 관리자 캐릭터만 쓸 수 있습니다.");
+    const res = await ledgerCall(this.env, "rpg_gift_add", { p_name: a.name, p_token: a.tok, p_kind: r.kind, p_item: r.item, p_n: r.n });
+    if (!res || !res.ok) return tell(res && res.err === "admin" ? "관리자 계정이 아닙니다." : "전체 지급을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.");
+    tell(`${r.name} ${r.n}개를 모든 캐릭터에게 보냈습니다. 이 서버 접속자는 바로, 나머지는 다음에 접속할 때 받습니다.`);
+    for (const [id, o] of this.accts) {            // 이 방의 접속자 — 지금 기록을 장부에 남기고 다시 불러온다(불러올 때 선물이 들어온다)
+      if (o.dead || this.seatOf(id) < 0) continue;
+      try {
+        await this.saveOne(id);
+        if (await this.reload(id)) sys(g, this.seatOf(id), `관리자가 ${r.name} ${r.n}개를 모두에게 선물했습니다. 가방을 확인하세요.`);
+      } catch { /* 이 사람은 다음에 불러올 때 받는다 */ }
+    }
+  }
   hiddenReply(g, pi, id, res) {
     const h = this.g === g ? g.heroes[pi] : null;
     if (h) h.hjr = { id, ok: !!res.ok, err: res.err || "" };
@@ -470,6 +487,7 @@ export class RpgRoom {
     const g = this.g;
     for (let left = real; left > 0; left -= STEP_MAX) rpgStep(g, Math.min(left, STEP_MAX));
     this.hiddenTick(g, real);
+    if (g.ggq && g.ggq.length) for (const r of g.ggq.splice(0)) this.giftRun(g, r);
     // 관리자 /직업 · 원소 전환 물약 — 자리의 겉모습(직업 · 원소)을 고쳐 모두에게 알린다. 저장할 모습(a.look)도 고친다.
     // 바뀐 사람의 기기 기록은 그 화면이 out "relook" 으로 고친다
     if (g.relook && g.relook.length) {

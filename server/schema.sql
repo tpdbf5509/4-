@@ -180,5 +180,8 @@ CREATE TABLE IF NOT EXISTS guild_claims (
 -- 심연의 탑(11월 9일) — 끝난 주의 굳힌 순위 · 주간 보상 수령 기록(캐릭터 · 주 고유 키). 장부가 처음 부를 때도 만든다(ledger.js ABYSS_SQL)
 CREATE TABLE IF NOT EXISTS abyss_boards (week TEXT PRIMARY KEY, list TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS abyss_claims (char_key TEXT NOT NULL, week TEXT NOT NULL, rank INTEGER NOT NULL, give TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (char_key, week));
+-- 모두에게 선물(11월 30일) — 선물 한 건 · 받은 캐릭터. 장부가 처음 부를 때도 만든다(ledger-gift.js)
+CREATE TABLE IF NOT EXISTS global_gifts (id TEXT PRIMARY KEY, kind TEXT NOT NULL, item TEXT NOT NULL, n INTEGER NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS global_gift_claims (gift_id TEXT NOT NULL, char_key TEXT NOT NULL, PRIMARY KEY (gift_id, char_key));
 -- 히든 직업 유일 규칙(11월 17일) — 히든 직업마다 보유자. 장부가 처음 부를 때도 만든다(ledger-hidden.js)
 CREATE TABLE IF NOT EXISTS hidden_jobs (job TEXT NOT NULL, char_key TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (job, char_key));

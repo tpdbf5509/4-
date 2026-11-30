@@ -195,6 +195,8 @@ export const POTIONS = [
   { id: "elem_swap", name: "원소 전환 물약", kind: "elem", price: CLASS_POTION_PRICE, noSlot: 1 },
   // 성전환 물약(11월 27일) — 황금 진열장 상점에서 오닉스(ox)로만 산다. 물약 상점 · 랜덤 상자에는 없다(onyxData.js OX_GOODS)
   { id: "gender_swap", name: "성전환 물약", kind: "gender", price: 0, ox: 420, noSlot: 1 },
+  // 경험치 2배권(11월 30일) — 팔지 않고 선물 · 관리자 지급으로만 얻는다. 마시면 dur 초 동안 얻는 경험치가 mul 배(다시 마시기는 막는다)
+  { id: "xp2", name: "경험치 2배권", kind: "xp", mul: 2, dur: 900, price: 0, noBuy: 1, noSlot: 1 },
 ];
 export const POTION = {
   stackMax: 99,          // 한 종류를 이만큼까지 가질 수 있다

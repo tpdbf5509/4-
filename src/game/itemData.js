@@ -113,9 +113,10 @@ export const PERSONAL_LEVELS = [
   { id: "pl-2026-11-06-1", name: "놀기", lv: 200 },
   { id: "pl-2026-11-28-1", name: "돼지똥", lv: 200 },
 ];
-export const GIFT = {
-  id: "2026-11-30",
-  potions: { gender_swap: 1 },                  // 성전환 물약(11월 30일 모든 캐릭터에게 한 개씩)
-  mats: {},
-  notes: ["2026-11-30-gender"],
-};
+/* 선물 차례 — 새 선물은 뒤에만 더한다. 마지막이 지금 선물(GIFT). 캐릭터는 받은 id(h.gift) 다음 것부터 받고, 받은 id 가 목록에 없으면(오래 못 들어왔다) 모두 받는다 */
+export const GIFTS = [
+  { id: "2026-11-30", potions: { gender_swap: 1 }, mats: {}, notes: ["2026-11-30-gender"] },   // 성전환 물약(11월 30일 모든 캐릭터에게 한 개씩)
+  { id: "2026-11-30-xp", potions: { xp2: 1 }, mats: {}, notes: ["2026-11-30-xp"] },            // 경험치 2배권(11월 30일 모든 캐릭터에게 한 개씩)
+];
+export const GIFT = GIFTS[GIFTS.length - 1];
+export const giftsAfter = (id) => { const i = GIFTS.findIndex((x) => x.id === id); return GIFTS.slice(i + 1); };

@@ -102,7 +102,7 @@ test('5 · 6 · 7. Lv 49 는 일반 물약을 못 사고(서버도) Lv 50 은 �
   shop(g, 0, { op: 'pbuy', id: 'adv_reset' });
   assert.equal(lastNote(g, 0).ok, true); assert.equal(a.coins, 0, '전직 초기화 150만 그대로');
   assert.deepEqual(POTIONS.map((p) => [p.id, p.price]), [['heal_s', 30], ['heal_m', 80], ['heal_l', 200], ['buff_str', 150], ['buff_int', 150], ['buff_crit', 200], ['reset', 5000],
-    ['speed1', 300], ['speed2', 900], ['hide1', 1750], ['hide2', 3000], ['adv_reset', 1500000], ['elem_swap', 1500000], ['gender_swap', 0]], '가격 그대로(성전환 물약은 오닉스 420)');
+    ['speed1', 300], ['speed2', 900], ['hide1', 1750], ['hide2', 3000], ['adv_reset', 1500000], ['elem_swap', 1500000], ['gender_swap', 0], ['xp2', 0]], '가격 그대로(성전환 물약은 오닉스 420)');
 });
 
 test('8. 가진 물약은 제작 레벨과 상관없이 마신다 · 효과 그대로', () => {

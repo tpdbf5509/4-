@@ -2,6 +2,8 @@
    소리. 파일 없이 웹오디오로 그때그때 만들어 낸다.
    브라우저 규칙상 처음 누르는 키·클릭에서 깨어난다.
    ──────────────────────────────────────────────────────────── */
+import { LV_GEYSER, LV_TIDE } from "./leviathanData.js";
+
 let ac = null;
 let master = null;
 let level = 1;
@@ -700,6 +702,20 @@ export function play(name) {
     tone({ type: "sine", f0: 80, f1: 34, t: 0.5, gain: 0.22, delay: 0.55 });
     [0.95, 1.25, 1.55].forEach((d, i) => { noise({ t: 0.12, gain: 0.15, f: 900 + i * 250, q: 0.8, delay: d }); tone({ type: "sine", f0: 170 - i * 20, f1: 70, t: 0.12, gain: 0.1, delay: d }); });
     noise({ t: 0.4, gain: 0.06, f: 500, q: 0.5, delay: 1.65 });
+  } else if (name === "lvGeyser") {         // 해구 분출 — 수압이 오르고 세 번 터진다
+    if (!gate("lvGeyser", 700)) return;
+    tone({ type: "sine", f0: 54, f1: 110, t: LV_GEYSER.hits[0].at, gain: 0.09 });
+    LV_GEYSER.hits.forEach(({ at }, i) => {
+      noise({ t: 0.24 + i * 0.04, gain: 0.12 + i * 0.035, f: 1050 + i * 360, q: 0.8, delay: at });
+      tone({ type: "sine", f0: 108 - i * 12, f1: 35, t: 0.22, gain: 0.09 + i * 0.045, delay: at });
+    });
+  } else if (name === "lvTide") {           // 해저 단층파 — 먼 구간까지 굴러가는 파도
+    if (!gate("lvTide", 700)) return;
+    noise({ t: 0.45, gain: 0.07, f: 440, q: 0.65, swell: true });
+    LV_TIDE.hits.forEach((at, i) => {
+      noise({ t: 0.29, gain: 0.18, f: 560 + i * 200, q: 0.7, delay: at });
+      tone({ type: "sine", f0: 86 - i * 8, f1: 37, t: 0.23, gain: 0.16 - i * 0.025, delay: at });
+    });
   } else if (name === "clear") {
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ type: "square", f0: f, t: 0.4, gain: 0.12, delay: i * 0.12 }));
   }

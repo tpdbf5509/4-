@@ -1,4 +1,4 @@
-/* ── 히든 직업 Leviathan 007(레비아탄) 판정 — 물살 베기 3연타 · 스킬 8종(11월 30일, 격자 연습장에만) ─────────────
+/* ── 히든 직업 Leviathan 007(레비아탄) 판정 — 물살 베기 3연타와 스킬 10종(격자 연습장에만) ─────────────
    수치는 leviathanData.js. 판정 쪽(방장 · 전용 서버 꼴)만 셈한다. 화면은 연출(fx)과 leviathanView 값만 그린다.
    피해는 기존 strike · 평타 판정을 거쳐 결투 시전별 상한 · 사냥터 PvP 상한이 그대로 걸린다. 한 스킬의 모든 타격은 그 스킬의 시전 객체를 함께 쓴다.
    기획서 판정 규칙:
@@ -11,7 +11,7 @@
    E(엔진, rpg.js leviathanEngine): engineerEngine 것(keep · open) + stop · pull(일반 몹 끌어당기기) */
 import { faceAim } from './faceDir.js';
 import { LEVIATHAN as LV, LEVIATHAN_ID, LV_SLASH as SL, LV_CHASE as CH, LV_TAIL as TL, LV_SIEGE as SG, LV_CALL as CA, LV_BREACH as BR,
-  LV_AVATAR as AV, LV_DIVE as DV, LV_HUNT as HU, LV_SKILLS } from "./leviathanData.js";
+  LV_AVATAR as AV, LV_DIVE as DV, LV_HUNT as HU, LV_GEYSER as GE, LV_TIDE as TI, LV_SKILLS } from "./leviathanData.js";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const TEXT = "#DDF2F0", DIM = "#c9d6d0", WARN = "#f0dcb4", AQUA = "#8FE3E0";
@@ -34,7 +34,7 @@ export function unlockLeviathan(h) {
 }
 
 /* ── 싸우는 동안의 상태 h.lev ───────────────────────── */
-const NO_CD = { chase: 0, tail: 0, siege: 0, call: 0, breach: 0, avatar: 0, dive: 0, hunt: 0 };
+const NO_CD = Object.fromEntries(Object.keys(LV_SKILLS).map((k) => [k, 0]));
 function st(h) {
   return h.lev || (h.lev = { cd: { ...NO_CD }, combo: 0, calm: 9, acts: [], dodge: 0, q: 0 });
 }
@@ -101,6 +101,7 @@ function aimDir(E, g, h, range) {
   let dx, dy;
   if (h.inputPt) { dx = h.inputPt[0] - h.x; dy = (h.inputPt[1] - h.y) / E.squash; }
   else { const o = nearest(E, g, h, h.x, h.y, range, h.map); if (o) { dx = o.x - h.x; dy = (o.y - h.y) / E.squash; } else [dx, dy] = E.face(h); }
+  if (!dx && !dy) [dx, dy] = E.face(h);
   const d = Math.hypot(dx, dy) || 1, ax = dx / d, ay = dy / d;
   faceAim(h, ax, ay);
   return [ax, ay];
@@ -362,8 +363,64 @@ function tickHunt(E, g, h, q) {
   return q.i < HU.sharks.length;
 }
 
+/* ── H 해구 분출 — 시전 지점을 중심으로 세 차례 점점 넓게 치솟는다 ── */
+function geyserUse(E, g, h) {
+  if (blocked(E, g, h, "geyser")) return;
+  const [x, y] = pointAt(E, g, h, GE.reach), s = st(h);
+  const last = GE.hits.at(-1), life = last.at + GE.tail;
+  start(s, "geyser", GE);
+  s.acts.push({ k: "geyser", t: 0, x, y, i: 0, src: makeSrc(E, h) });
+  h.swing = 0.45;
+  E.fx(g, h.map, { kind: "sk_lv_pool", x, y, r: last.r, deep: 1, pi: h.pi, t: life, life });
+  E.fx(g, h.map, { kind: "sk_lv_geyser", x, y, hits: GE.hits.map(({ at, r }) => ({ at, r })), pi: h.pi, t: life, life, snd: "lvGeyser" });
+  call(E, g, h, GE.name, AQUA);
+}
+
+function tickGeyser(E, g, h, q) {
+  while (q.i < GE.hits.length && q.t >= GE.hits[q.i].at) {
+    const D = GE.hits[q.i++];
+    for (const o of foes(E, g, h, q.x, q.y, D.r, q.src.map)) strike(E, g, h, q.src, o, D.mul);
+  }
+  if (q.i < GE.hits.length) return true;
+  if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, GE.shake);
+  return false;
+}
+
+/* ── J 해저 단층파 — 시전 자리와 방향에 고정. 파도가 닿은 구간만 치고 적마다 한 번만 맞는다 ── */
+function tideUse(E, g, h) {
+  if (blocked(E, g, h, "tide")) return;
+  const s = st(h), [ax, ay] = aimDir(E, g, h, TI.len);
+  const len = wallCut(E, h, ax, ay, TI.len);
+  if (len <= 0) return;
+  const life = TI.hits.at(-1) + TI.tail;
+  const path = { x: Math.round(h.x), y: Math.round(h.y), ax, ay, len, w: TI.w };
+  start(s, "tide", TI);
+  s.acts.push({ k: "tide", t: 0, ...path, i: 0, struck: new Set(), src: makeSrc(E, h) });
+  h.swing = 0.5;
+  E.fx(g, h.map, { ...path, kind: "sk_lv_pool", pi: h.pi, t: life, life });
+  E.fx(g, h.map, { ...path, kind: "sk_lv_tide", hits: TI.hits, pi: h.pi, t: life, life, snd: "lvTide" });
+  call(E, g, h, TI.name, AQUA);
+}
+
+function tickTide(E, g, h, q) {
+  const depth = q.len / TI.hits.length;
+  while (q.i < TI.hits.length && q.t >= TI.hits[q.i]) {
+    const i = q.i++;
+    const targets = band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.w, q.src.map);
+    for (const { o, along } of targets) {
+      const lane = Math.max(0, Math.min(TI.hits.length - 1, Math.floor(along / depth)));
+      const key = keyOf(o);
+      if (lane !== i || q.struck.has(key)) continue;
+      q.struck.add(key);
+      strike(E, g, h, q.src, o, TI.mul);
+    }
+    if (i === 0 && (g.mySeat === h.pi || g.mySeat === undefined)) g.shake = Math.max(g.shake || 0, TI.shake);
+  }
+  return q.i < TI.hits.length;
+}
+
 /* ── 입력 — req = { op: "use", s } ── */
-const USE = { chase: chaseUse, tail: tailUse, siege: siegeUse, call: callUse, breach: breachUse, avatar: avatarUse, dive: diveUse, hunt: huntUse };
+const USE = { chase: chaseUse, tail: tailUse, siege: siegeUse, call: callUse, breach: breachUse, avatar: avatarUse, dive: diveUse, hunt: huntUse, geyser: geyserUse, tide: tideUse };
 export function leviathanInput(E, g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req || typeof req !== "object" || !leviathanOn(h)) return false;
@@ -372,7 +429,7 @@ export function leviathanInput(E, g, pi, req) {
 }
 
 /* ── 시간 ─────────────────────────────────────────── */
-const TICK = { slash: tickSlash, chase: tickChase, tail: tickTail, siege: tickSiege, call: tickCall, breach: tickBreach, avatar: tickAvatar, dive: tickDive, hunt: tickHunt };
+const TICK = { slash: tickSlash, chase: tickChase, tail: tickTail, siege: tickSiege, call: tickCall, breach: tickBreach, avatar: tickAvatar, dive: tickDive, hunt: tickHunt, geyser: tickGeyser, tide: tickTide };
 export function tickLeviathan(E, g, h, dt) {
   if (!leviathanOn(h)) { if (h.lev) h.lev = null; return; }
   const s = st(h);

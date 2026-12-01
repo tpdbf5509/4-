@@ -1,7 +1,7 @@
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SKILLS, LV_SLASH } from "./game/leviathanData.js";
 import { leviathanIconStyle } from "./game/leviathanArt.js";
 
-/* Leviathan 007 칸(11월 30일 — 격자 연습장에만) — 물살 베기 연타 차례 · 스킬 여덟(누르면 쓴다). 틀은 다른 히든 직업 칸(.gm-bar)과 같다 */
+/* Leviathan 007 칸(11월 30일 — 격자 연습장에만) — 물살 베기 연타 차례 · 전용 스킬(누르면 쓴다). 틀은 다른 히든 직업 칸(.gm-bar)과 같다 */
 export function LeviathanBar({ v, keyOf: key, onUse, onFire }) {
   return (
     <div className="gm-bar lv-bar">

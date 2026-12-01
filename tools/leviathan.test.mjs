@@ -6,7 +6,7 @@ import { rpgInput } from '../src/game/rpgInput.js';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, sandboxMobs, hiddenOf } from '../src/game/rpg.js';
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
-import { LEVIATHAN, LV_UNIT, LV_SLASH, LV_AVATAR, LV_HUNT, LV_BREACH, LV_DIVE, LV_SLOTS } from '../src/game/leviathanData.js';
+import { LEVIATHAN, LV_UNIT, LV_SLASH, LV_AVATAR, LV_HUNT, LV_BREACH, LV_DIVE, LV_GEYSER, LV_TIDE, LV_SLOTS } from '../src/game/leviathanData.js';
 import { unlockLeviathan, leviathanOn, leviathanView, huntLines } from '../src/game/leviathanJob.js';
 import { LEVIATHAN_PFX } from '../src/game/leviathanPxData.js';
 import { hiddenRange } from '../src/game/hiddenFamilyData.js';
@@ -28,7 +28,7 @@ test('연습장에서만 켜진다 · 히든 계열 사거리 150', () => {
   assert.ok(leviathanOn(h)); assert.equal(hiddenOf(h), 'leviathan');
   assert.equal(hiddenRange('leviathan'), LV_SLASH.len);
   h.map = 'plaza'; assert.ok(!leviathanOn(h));
-  assert.equal(LV_SLOTS.length, 8);
+  assert.equal(LV_SLOTS.length, 10);
 });
 
 test('물살 베기 — 3연타 차례가 돌고 1.25초 끊기면 1타로', () => {
@@ -89,6 +89,38 @@ test('SHIFT 수면 잠행 — 회피 구간에는 피해를 받지 않는다 · 
   run(g, 0.4);
   assert.ok(h.x - x0 <= LV_DIVE.len + 1 && h.x - x0 > LV_DIVE.len * 0.5);
   assert.equal(h.hp, hp);
+});
+
+test('H 해구 분출 — 지점 고정, 가장자리 적은 마지막 한 번만 맞는다', () => {
+  const g = world(), h = g.heroes[0], x = h.x + 240, y = h.y;
+  sandboxDummies(g, SANDBOX.id, [[x, y], [x + 200, y], [x + 280, y]]);
+  cast(g, 'geyser', [x, y]);
+  cast(g, 'geyser', [x + 100, y]);
+  assert.equal(leviathanView(h).cd.geyser, LV_GEYSER.cd);
+  h.x -= 100;
+  run(g, LV_GEYSER.hits[0].at - 0.05);
+  assert.equal(trainView(g, h).hits, 0);
+  run(g, 0.1);
+  assert.equal(trainView(g, h).hits, 1);
+  run(g, 0.75);
+  assert.equal(trainView(g, h).hits, 4);
+});
+
+test('J 해저 단층파 — 시전 방향으로 세 구간을 치고 이동한 적에게 중복 피해를 주지 않는다', () => {
+  const g = world(), h = g.heroes[0], { x, y } = h;
+  const depth = LV_TIDE.len / LV_TIDE.hits.length;
+  sandboxDummies(g, SANDBOX.id, [[x + depth / 2, y], [x + depth * 2.5, y], [x + depth, y + LV_TIDE.w]]);
+  const near = g.mobs.find((m) => m.type === 'dummy' && m.x < x + depth);
+  cast(g, 'tide', [x + 400, y]);
+  run(g, LV_TIDE.hits[0] - 0.05);
+  assert.equal(trainView(g, h).hits, 0);
+  run(g, 0.1);
+  assert.equal(trainView(g, h).hits, 1);
+  near.x = x + depth * 1.5;
+  run(g, 0.25);
+  assert.equal(trainView(g, h).hits, 1);
+  run(g, 0.4);
+  assert.equal(trainView(g, h).hits, 2);
 });
 
 test('거리 1 = 50 · pixelfx 시트 규격이 manifest 와 같다 · 그림 파일이 있다', () => {

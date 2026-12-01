@@ -5,7 +5,7 @@ import { GAMBLER, GAMBLER_NAME, GAMBLER_TITLE, GM_SLOTS, GM_TRAIN_NAMES, GM_CHIP
 import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT, EN_TWIN, EN_MARK, EN_BLAST } from "./engineerData.js";
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
-import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_SIEGE, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_BASE_MUL } from "./leviathanData.js";
+import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_SIEGE, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_BASE_MUL } from "./leviathanData.js";
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -230,6 +230,10 @@ function leviathan() {
       avatar: { name: LV_AVATAR.name, desc: [`끝 ${LV_AVATAR.tip} 구간에 몸 중심이 있으면 턱 끝 피해. 한 번만 맞습니다.`], stats: [["대기", `${LV_AVATAR.cd}초`], ["범위", `${LV_AVATAR.len} × ${LV_AVATAR.w}`], ["피해", `${P(LV_AVATAR.mul)} · 턱 끝 ${P(LV_AVATAR.tipMul)}`]] },
       dive: { name: LV_DIVE.name, desc: [`${LV_DIVE.dodge[0]}~${LV_DIVE.dodge[1]}초에 피해를 받지 않습니다.`, "이동 입력이 없으면 바라보는 쪽으로 갑니다."], stats: [["대기", `${LV_DIVE.cd}초`], ["거리", LV_DIVE.len]] },
       hunt: { name: LV_HUNT.name, ult: 1, desc: ["파도 뒤 상어 셋이 왼쪽 · 오른쪽 · 정면 순서로 공격선을 지납니다.", "가운데에 있으면 네 번 모두 맞습니다."], stats: [["대기", `${LV_HUNT.cd}초`], ["범위", `${LV_HUNT.len} × ${LV_HUNT.w}`], ["피해", `${P(LV_HUNT.mul)} + ${P(LV_HUNT.sharkMul)} × 3`]] },
+      geyser: { name: LV_GEYSER.name, desc: ["각 타격 순간 범위 안에 있으면 모두 맞습니다."],
+        stats: [["대기", `${LV_GEYSER.cd}초`], ["사거리", LV_GEYSER.reach], ["반지름", LV_GEYSER.hits.map((q) => q.r).join(" → ")], ["피해", LV_GEYSER.hits.map((q) => P(q.mul)).join(" → ")]] },
+      tide: { name: LV_TIDE.name, desc: ["적 하나는 시전당 한 번만 맞습니다."],
+        stats: [["대기", `${LV_TIDE.cd}초`], ["범위", `${LV_TIDE.len} × ${LV_TIDE.w}`], ["피해", P(LV_TIDE.mul)]] },
     }[q.s] })),
   };
 }

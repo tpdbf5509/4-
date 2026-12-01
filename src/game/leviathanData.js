@@ -48,7 +48,16 @@ export const LV_DIVE = { name: "수면 잠행", cd: 8, len: U(3.8), dur: 0.26, d
 export const LV_HUNT = { name: "심해의 사냥", cd: 55, len: U(8), w: U(5), wave: 0.55, mul: P(330), sharks: [0.95, 1.25, 1.55], warn: 0.23, sharkMul: P(180), lineW: 80,
   angles: [55, -55, 0], end: 1.95, shake: 0.1 };
 
-/* 조작 — 새 키 칸 없이 기존 행동 키를 빌린다(와이번 나이트와 같은 칸). SPACE 평타 · 1 · 2 · 3 · 4 · R · Z · SHIFT · F */
+/* H 해구 분출 — 좁은 첫 분출부터 바깥까지 퍼진다. 중심 3타 합 435%, 도약보다 낮게 잡는다. */
+export const LV_GEYSER = { name: "해구 분출", cd: 20, reach: U(8), tail: 0.68, shake: 0.09, hits: [
+  { at: 0.4, r: U(1.8), mul: P(85) },
+  { at: 0.72, r: U(3.3), mul: P(130) },
+  { at: 1.04, r: U(4.8), mul: P(220) },
+] };
+/* J 해저 단층파 — 전방 11 × 5.6을 가까운 구간부터 덮는다. 넓은 대신 각 적은 310% 한 번만 맞는다. */
+export const LV_TIDE = { name: "해저 단층파", cd: 26, len: U(11), w: U(5.6), hits: [0.5, 0.75, 1.0], mul: P(310), tail: 0.6, shake: 0.08 };
+
+/* 조작 — 새 키 칸 없이 기존 행동 키를 빌린다. SPACE 평타 · 1 · 2 · 3 · 4 · R · Z · SHIFT · F · H · J */
 export const LV_SLOTS = [
   { s: "chase", act: "use1" },     // 기본 1
   { s: "tail", act: "use2" },      // 기본 2
@@ -58,7 +67,9 @@ export const LV_SLOTS = [
   { s: "avatar", act: "adv" },     // 기본 Z
   { s: "dive", act: "skill" },     // 기본 Shift
   { s: "hunt", act: "bShot" },     // 기본 F
+  { s: "geyser", act: "bWave" },   // 기본 H
+  { s: "tide", act: "bHook" },     // 기본 J
 ];
-export const LV_SKILLS = { chase: LV_CHASE, tail: LV_TAIL, siege: LV_SIEGE, call: LV_CALL, breach: LV_BREACH, avatar: LV_AVATAR, dive: LV_DIVE, hunt: LV_HUNT };
+export const LV_SKILLS = { chase: LV_CHASE, tail: LV_TAIL, siege: LV_SIEGE, call: LV_CALL, breach: LV_BREACH, avatar: LV_AVATAR, dive: LV_DIVE, hunt: LV_HUNT, geyser: LV_GEYSER, tide: LV_TIDE };
 // 평타 사거리(히든 계열 표) — 물살 베기 길이
 export const LV_RANGE = HIDDEN_RANGE.leviathan;

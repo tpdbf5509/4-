@@ -353,7 +353,7 @@ npx vite --port 5199   # 백그라운드로 띄운다. 자주 죽으니 연결 �
 
 ### 히든 직업 Leviathan 007 레비아탄 (11월 30일, 연습장만)
 - 사용자 「레비아탄 007 전투 기획서 1.1」 · 「스킬 연출서」. 11월 30일 사용자 "sandbox에만 적용해봐"로 연습장에만 켰다(`LEVIATHAN.live = false`). 저장 · 스냅샷 · 관리자 명령어 · 유일 규칙에는 잇지 않았다. **업데이트 노트 · 공지 · 패치노트 책에 적지 않는다.**
-- 수치 `leviathanData.js` 한 곳(거리 1 = 50 · 100% = 기준 피해 × 2.0 은 정한 값) · 규칙 `leviathanJob.js`(엔진 `rpg.js leviathanEngine`, 입력 `hidden {op:"use", s}`, 수면 잠행 회피는 `hurtHero` 첫머리 `leviathanDodge`) · 그림 `leviathanArt.js` · 시트 규격 `leviathanPxData.js` · 칸 `LeviathanHud.jsx` · 키 `LV_SLOTS`(Space 평타 · 1 · 2 · 3 · 4 · R · Z · Shift · F) · 시험 `tools/leviathan.test.mjs`.
+- 수치 `leviathanData.js` 한 곳(거리 1 = 50 · 100% = 기준 피해 × 2.0 은 정한 값) · 규칙 `leviathanJob.js`(엔진 `rpg.js leviathanEngine`, 입력 `hidden {op:"use", s}`, 수면 잠행 회피는 `hurtHero` 첫머리 `leviathanDodge`) · 그림 `leviathanArt.js` · 시트 규격 `leviathanPxData.js` · 칸 `LeviathanHud.jsx` · 키 `LV_SLOTS`(Space 평타 · 1 · 2 · 3 · 4 · R · Z · Shift · F · H · J) · 시험 `tools/leviathan.test.mjs`.
 - 고래 · 상어 · 레비아탄 머리 · 고래 부위는 Codex 시트(`hidden-jobs/leviathan/*.webp`, 원본 `design/leviathan-job/`), 물 연출은 pixelfx(`design/effects/pixelfx/leviathan/pack.py` → `px/lv_pf_*`, 값은 `LEVIATHAN_PFX`, 시험이 본다). 빛은 번개 없이 빛 번짐(`lighter`)만. 정한 값은 프로젝트 `notes/레비아탄007-정한-값.md`.
 
 ### 히든 직업 Illusionist 005 마술사 (11월 17일 연습장 → 11월 23일 실제 게임 · 획득 루트)

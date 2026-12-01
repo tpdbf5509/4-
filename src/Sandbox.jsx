@@ -77,7 +77,7 @@ const WY_BY_ACT = Object.fromEntries(WY_SLOTS.map((q) => [q.act, q.s]));
 // Illusionist 005 — 같은 행동 키 칸을 빌린다(illusionData.js IL_SLOTS)
 const IL_FIRST = IL_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const IL_BY_ACT = Object.fromEntries(IL_SLOTS.map((q) => [q.act, q.s]));
-// Leviathan 007 — 와이번 나이트와 같은 칸 여덟(leviathanData.js LV_SLOTS)
+// Leviathan 007 — 기존 행동 키를 빌린다(leviathanData.js LV_SLOTS)
 const LV_FIRST = LV_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const LV_BY_ACT = Object.fromEntries(LV_SLOTS.map((q) => [q.act, q.s]));
 // 흔적 추출 연습 몹 — 그림자 종류 다섯이 하나씩 나오게(캐릭터 앞 [가로 칸, 세로 칸, 몹 종류])
@@ -373,7 +373,7 @@ export default function Sandbox() {
         if (a === "fire") A("fire", true); else if (a === "dash") A("dash"); else if (by[a]) A("hidden", { op: "use", s: by[a] });
         return;
       }
-      if (isLv()) {                                // Leviathan 007 — 평타 · 대쉬와 전용 스킬 여덟만
+      if (isLv()) {                                // Leviathan 007 — 평타 · 대쉬와 전용 스킬만
         if (a === "fire") A("fire", true); else if (a === "dash") A("dash"); else if (LV_BY_ACT[a]) A("hidden", { op: "use", s: LV_BY_ACT[a] });
         return;
       }

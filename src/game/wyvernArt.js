@@ -28,12 +28,19 @@ const rnd = (a, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758
 const C = { line: "#E0574A", warn: "#EF9757", pale: "#F8D2A8", violet: "#7A55B0" };
 
 const imgs = {};
-function sheet(name) {
+// 진홍 사무라이 한 벌을 입으면 기술 이펙트를 진홍으로 바꾼 _cr 시트로 그린다(12월 1일 사용자, design/effects/wyvern/crimson.py SHEETS 와 같다)
+const CR_SHEETS = new Set(["wy_arc", "wy_awake", "wy_ball", "wy_bits", "wy_crack", "wy_drop", "wy_flare", "wy_hit", "wy_htail", "wy_hwing",
+  "wy_pillar", "wy_portal", "wy_puff", "wy_rage", "wy_scale", "wy_sigil", "wy_spike", "wy_spin", "wy_trail", "wy_wave"]);
+let CR = false;
+function sheet(base) {
   if (typeof Image === "undefined") return null;
+  const name = CR && CR_SHEETS.has(base) ? base + "_cr" : base;
   let im = imgs[name];
   if (im === undefined) { im = imgs[name] = new Image(); im.onerror = () => { imgs[name] = null; }; im.src = `${WYVERN_PX_SRC}${name}.webp`; }
-  return im && im.complete && im.naturalWidth ? im : null;
+  if (im && im.complete && im.naturalWidth) return im;
+  return name !== base ? sheet0(base) : null;   // 진홍 시트가 아직 안 왔으면 원래 색으로
 }
+function sheet0(name) { const c = CR; CR = false; const im = sheet(name); CR = c; return im; }
 let warmed = 0;
 export function warmWyvern() { if (warmed) return; warmed = 1; for (const k of Object.keys(SH)) sheet(k); }
 
@@ -484,7 +491,7 @@ export function drawWyvernFx(ctx, f, p, sq, g, time, quality = 1) {
   DETAIL = clamp(quality, 0.15, 1);
   warmWyvern();
   const h = g && Number.isInteger(f.pi) ? g.heroes && g.heroes[f.pi] : null;
-  SK = skinsOf(h); FACE = h ? h.face | 0 : 0;
+  SK = skinsOf(h); CR = SK.fx; FACE = h ? h.face | 0 : 0;
   if (FOLLOW.has(f.kind) && h && h.map === f.map && Number.isFinite(h.x)) f = { ...f, x: h.x, y: h.y };
   ctx.save(); ctx.imageSmoothingEnabled = false;
   try { fn(ctx, f, clamp(p) * f.life, sq, g); } finally { ctx.restore(); }
@@ -551,7 +558,7 @@ export function wyvernUnitOf(h) { const v = wyvernView(h); return v && v.u ? { u
 export function drawWyvernUnit(ctx, o, time, sq, quality = 1) {
   NOW = Number.isFinite(time) ? time : performance.now() / 1000;
   DETAIL = clamp(quality, 0.15, 1);
-  warmWyvern();
+  warmWyvern(); CR = !!o.sk;
   const { u, v } = o, vi = o.sk ? PET_VIEW[o.face] || 0 : 0, row = (v.tint === "plain" ? 0 : 1) + vi * 2, fl = vi ? false : !!u.fl;   // 연기 도깨비는 캐릭터가 앞 · 뒤를 보면 같은 쪽을 본다
   const a = u.t < CT.appear ? clamp(u.t / CT.appear) : u.left < 0.4 ? u.left / 0.4 : 1;
   const bob = Math.sin(NOW * 3 + u.x * 0.01) * 3;
@@ -622,7 +629,7 @@ const HERO_H = 85;   // 날개 · 꼬리 시트(1배)가 맞춰진 캐릭터 그
 export function drawWyvernHero(ctx, h, ww, hh, top, behind, time, view = "front", flip = false) {
   const v = wyvernView(h); if (!v) return;
   NOW = Number.isFinite(time) ? time : performance.now() / 1000;
-  warmWyvern();
+  warmWyvern(); CR = setOn(h);
   const back = view === "back";
   if (back !== behind && v.aw > 0) drawAwakeBack(ctx, v, ww, hh, top, view === "side");   // 역린 해방 날개 · 꼬리 — 해방 중에만(11월 18일 사용자). turn(왼쪽을 보다 아래로)은 앞 그림이라 앞 배치
   if (back === behind && v.arm) drawArcadion(ctx, h, v, view, flip, ww, hh, top);

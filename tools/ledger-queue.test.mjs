@@ -38,4 +38,6 @@ test("실패한 요청이 뒤를 막지 않는다", async () => {
 test("모르는 함수는 혼자 돈다", () => {
   assert.equal(laneOf("rpg_market", {}), null);
   assert.equal(laneOf("rpg_honor_week", {}), "");
+  assert.equal(laneOf("rpg_hidden", { p_op: "claim", p_name: "가" }), null);
+  assert.equal(laneOf("rpg_hidden", { p_op: "list" }), "");
 });

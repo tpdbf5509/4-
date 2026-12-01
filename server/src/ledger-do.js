@@ -14,6 +14,9 @@ const READ_ONLY = new Set(["rpg_honor_top", "rpg_honor_week", "rpg_abyss_top"]);
 
 export const laneOf = (fn, args) => {
   if (BY_NAME.has(fn)) return `n:${rpgKey(args && args.p_name)}`;
+  // 히든 직업 자리 — 방마다 30초에 한 번 부르는 맞추기 · 목록은 함께 돌리고, 자리를 새로 받는 claim 만 혼자(한 명만 먼저 적히게)
+  if (fn === "rpg_hidden" && args && args.p_op === "sync") return `n:${rpgKey(args.p_name)}`;
+  if (fn === "rpg_hidden" && args && args.p_op === "list") return "";
   if (READ_ONLY.has(fn)) return "";               // 빈 줄 — 같은 줄끼리도 기다리지 않는다
   return null;                                    // null = 혼자 돈다
 };

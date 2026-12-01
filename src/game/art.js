@@ -2868,7 +2868,7 @@ export function drawFx(ctx, f) {
       const dist0 = Math.hypot(f.x1 - f.x0, f.y1 - f.y0), tail = Math.min(36, dist0 * q + 8);
       const g2 = ctx.createLinearGradient(-tail, 0, 6, 0);
       const C = f.au ? BLOOD_SHOT_AU : BLOOD_SHOT_RED;      // 새벽별의 천사 옷이면 금빛 탄 · 빛 번짐
-      if (f.au) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.45; const gr = ctx.createRadialGradient(4, 0, 0, 4, 0, 16); gr.addColorStop(0, "rgba(255,226,150,0.9)"); gr.addColorStop(1, "rgba(255,200,90,0)"); ctx.fillStyle = gr; ctx.fillRect(-tail - 6, -16, tail + 28, 32); ctx.restore(); }
+      if (f.au) { ctx.save(); ctx.globalAlpha = 0.35; const gr = ctx.createRadialGradient(4, 0, 0, 4, 0, 16); gr.addColorStop(0, "rgba(255,226,150,0.9)"); gr.addColorStop(1, "rgba(255,200,90,0)"); ctx.fillStyle = gr; ctx.fillRect(-tail - 6, -16, tail + 28, 32); ctx.restore(); }
       g2.addColorStop(0, C.t0); g2.addColorStop(1, C.t1);
       ctx.strokeStyle = g2; ctx.lineWidth = 5; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(-tail, 0); ctx.lineTo(4, 0); ctx.stroke();

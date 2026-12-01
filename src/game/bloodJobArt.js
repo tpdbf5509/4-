@@ -24,7 +24,7 @@ export const angelOn = (h) => { const s = skinLookOf(h, "blood"); return !!(s &&
 const AU_TINT = { red: "gold", violet: "rose", dusk: "plat", abyss: "sun" };
 const AU_FILTER = { gold: "", rose: "hue-rotate(-46deg) saturate(0.8) brightness(1.08)", plat: "saturate(0.35) brightness(1.1)", sun: "brightness(1.25) saturate(1.1)" };
 const AU_SOFT = { bj_flood: 0.22, bj_drink: 0.22, bj_dry: 0.22 };   // 땅을 덮는 피 웅덩이 — 금빛으로 바꾸면 밝은 판처럼 가려서 옅게(빛 번짐이 테를 살린다)
-const AU_GLOW = 0.6;                                   // 빛 번짐 세기(숨쉬듯 ±20%)
+const AU_GLOW = 0.4;                                   // 빛 번짐 세기(숨쉬듯 ±20%)
 const auC = (c) => AU_TINT[c || "red"] || c;
 let AU = false;                                        // 지금 그리는 연출의 주인이 천사 옷을 입었나(drawBloodJobFx · drawBloodBlade 가 정한다)
 const auImgs = {};
@@ -39,7 +39,7 @@ function warmAngel() { if (auWarmed) return; auWarmed = 1; for (const k of Objec
 // 금빛 빛 번짐 — 같은 칸의 _g 시트를 빛 더하기로 얹는다(ctx 는 이미 칸 자리로 옮겨져 있다)
 function auGlow(ctx, name, sx, sy, T, k, a) {
   const gl = auSheet(`${name}_g`); if (!gl) return;
-  ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a * AU_GLOW * (1 + 0.2 * Math.sin(NOW * 4.2));
+  ctx.globalAlpha = a * AU_GLOW * (1 + 0.2 * Math.sin(NOW * 4.2));   // 보통 겹치기 — 빛 더하기는 풀밭(초록) 위에서 연두빛이 됐다(12월 1일 사용자 "이펙트가 어색해")
   ctx.drawImage(gl, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
 }
 const imgs = {};
@@ -367,18 +367,18 @@ function angelSword(ctx, x, y, a, alpha, reveal = 1, glowK = 1, shine = false) {
   const gl = auSheet("sword_g"), K = AS.k, L = im.naturalWidth * clamp(reveal), H = im.naturalHeight, x0 = -AS.grip * K;
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = true;
   const a0 = ctx.globalAlpha;
-  ctx.drawImage(im, 0, 0, L, H, x0, -H / 2 * K, L * K, H * K);
-  if (gl) {
+  if (gl) {   // 둘레 빛 — 보통 겹치기로 옅게 먼저 깐다. 빛 더하기는 풀밭(초록) 위에서 연두빛 빛기둥이 됐다(12월 1일 사용자 "이펙트가 어색해")
     const GH = gl.naturalHeight, GL = gl.naturalWidth * clamp(reveal);
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = a0 * glowK * (0.5 + 0.18 * Math.sin(NOW * 4.2));
+    ctx.globalAlpha = a0 * glowK * (0.22 + 0.08 * Math.sin(NOW * 4.2));
     ctx.drawImage(gl, 0, 0, GL, GH, x0, -GH / 2 * K, GL * K, GH * K);
-    if (shine) {                                       // 칼날을 훑는 빛
-      const p = ((NOW / 1.2) % 1) * (L + 40) - 20;
-      ctx.save(); ctx.beginPath(); ctx.rect(x0 + (p - 14) * K, -GH / 2 * K, 28 * K, GH * K); ctx.clip();
-      ctx.globalAlpha = a0 * 0.9; ctx.drawImage(gl, 0, 0, GL, GH, x0, -GH / 2 * K, GL * K, GH * K); ctx.drawImage(im, 0, 0, L, H, x0, -H / 2 * K, L * K, H * K);
-      ctx.restore();
-    }
+    ctx.globalAlpha = a0;
+  }
+  ctx.drawImage(im, 0, 0, L, H, x0, -H / 2 * K, L * K, H * K);
+  if (shine) {                                         // 칼날을 훑는 빛 — 칼 몸만 잠깐 밝게
+    const p = ((NOW / 1.2) % 1) * (L + 40) - 20;
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 + (p - 14) * K, -H / 2 * K, 28 * K, H * K); ctx.clip();
+    ctx.filter = "brightness(1.5)"; ctx.drawImage(im, 0, 0, L, H, x0, -H / 2 * K, L * K, H * K);
+    ctx.restore();
   }
   ctx.restore();
   return true;

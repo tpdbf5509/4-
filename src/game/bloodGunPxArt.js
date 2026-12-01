@@ -34,7 +34,7 @@ function auSpark(ctx, name, i, x, y, off, alpha, k) {   // off — 칸 가운데
     ctx.save(); ctx.globalAlpha *= alpha * a; ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(cx), Math.round(cy));
     if (AU_FILTER[AU]) ctx.filter = AU_FILTER[AU];
     ctx.drawImage(im, sx, sy, A.w, A.h, -A.cx * s, -A.cy * s, A.w * s, A.h * s);
-    if (gl) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= 0.6; ctx.drawImage(gl, sx, sy, A.w, A.h, -A.cx * s, -A.cy * s, A.w * s, A.h * s); }
+    if (gl) { ctx.globalAlpha *= 0.4; ctx.drawImage(gl, sx, sy, A.w, A.h, -A.cx * s, -A.cy * s, A.w * s, A.h * s); }
     ctx.restore();
   }
 }
@@ -71,7 +71,7 @@ function cell(ctx, name, i, x, y, k, alpha = 1, rot = 0, sy = 1, tail = Infinity
   if (au && AU_FILTER[AU]) ctx.filter = AU_FILTER[AU];
   ctx.drawImage(im, sx + cut, sY, T.w - cut, T.h, (-T.cx + cut) * k, -T.cy * k, (T.w - cut) * k, T.h * k);
   const gl = au ? auSheet(name + "_g") : null;
-  if (gl) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= 0.6; ctx.drawImage(gl, sx + cut, sY, T.w - cut, T.h, (-T.cx + cut) * k, -T.cy * k, (T.w - cut) * k, T.h * k); }
+  if (gl) { ctx.globalAlpha *= 0.4; ctx.drawImage(gl, sx + cut, sY, T.w - cut, T.h, (-T.cx + cut) * k, -T.cy * k, (T.w - cut) * k, T.h * k); }
   ctx.restore();
   if (au) auSpark(ctx, name, i, x, y, rot ? 0 : k, alpha, k);
 }

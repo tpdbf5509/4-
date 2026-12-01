@@ -81,5 +81,10 @@ export function rpgInput(g, d) {
   const taunter=g.heroes[h.tauntBy];if(h.tauntT>0&&taunter?.map===h.map&&taunter.down<=0){h.inputAim=cleanSkillAim([taunter.x-h.x,(taunter.y-h.y)/.78]);h.inputPt=[taunter.x,taunter.y];}
   // BLOOD-001 — 다른 공격 · 스킬을 누르면 혈막 · 차징 · 혈검 남은 타격을 먼저 끊고 그 행동의 조건을 본다(평타는 혈막만)
   if (BLOOD_BREAK.has(d.kind) && !(d.kind === "fire" && !d.dir) && !(d.kind === "wcharge" && d.dir !== true) && !(d.kind === "adv" && !["use", "ult"].includes(d.dir?.op))) rpgBloodBreak(g, d.cls, d.kind);
-  try { act(g, d.cls, d.dir); } finally { delete h.inputAim; delete h.inputPt; setFxBy(prev); }
+  try {
+    // 엔지니어 평타 조준 — 누른 때 · 누른 채 포인터가 움직일 때(dir "aim") 포인터 자리를 h.fpt 에 둔다. 터치 · 포인터 없음이면 null → 가까운 적(예전 방식)
+    if (d.kind === "fire" && d.dir === "aim") { if (h.fire && engineerOn(h) && h.inputPt) h.fpt = h.inputPt; return; }
+    act(g, d.cls, d.dir);
+    if (d.kind === "fire" && d.dir === true) h.fpt = engineerOn(h) ? h.inputPt : null;
+  } finally { delete h.inputAim; delete h.inputPt; setFxBy(prev); }
 }

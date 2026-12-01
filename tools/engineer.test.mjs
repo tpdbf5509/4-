@@ -133,6 +133,31 @@ test('설치물 합계 5기 — 넘치면 가장 오래된 것부터 바꾼다',
   assert.ok(h.en.units.length <= unitCap(h.bag.hj.jobs.engineer));
 });
 
+test('자기장 포획 — 사냥터 PvP 의 사람도 묶는다(MG.pvpBind, 몹보다 짧다) · 평타는 포인터 쪽으로 쏜다', () => {
+  assert.ok(MG.pvpBind > 0 && MG.pvpBind < MG.bind, '사람은 몹보다 짧게');
+  const { g, h } = setup(200, [0, 0, 0], 'wolf');
+  rpgSyncSeats(g, [{ id: 'e0', name: '기계', hero: { name: '기계', job: 'archer', gender: 'm' } }, { id: 'e1', name: '상대', hero: { name: '상대', job: 'warrior', gender: 'm' } }]);
+  rpgJoin(g, 1, { name: '상대', rs: RESET.id, gift: GIFT.id, lv: 250, ts: 0, coins: 1000, stats: { str: 100, int: 40, hp: 100 }, bag: { oc: 1, n: 2, w: [], e: 0 } }, 'e1');
+  const o = g.heroes[1];
+  h.map = o.map = 'wolf'; h.x = 1000; h.y = 900; o.x = 1300; o.y = 900; h.pvpOn = o.pvpOn = 1; o.inv = h.inv = 0; o.calm = 0;
+  h.en.power = EN.power;
+  use(g, 'magnet', [o.x, o.y]); run(g, MG.hit + 0.05);
+  assert.ok(o.cc && o.cc.root > 0 && o.cc.root <= MG.pvpBind, `사람 속박 ${o.cc && o.cc.root}`);
+  // 평타 — 포인터가 위쪽이면 가까운 적이 오른쪽에 있어도 위로 쏜다
+  const t = setup();
+  mob(t.g, t.h.x + 200, t.h.y);
+  rpgInput(t.g, { cls: 0, kind: 'fire', dir: true, aim: [0, -1], pt: [t.h.x, t.h.y - 300] });
+  step(t.g, .01);
+  const p = t.h.en.pulses[0];
+  assert.ok(p && p.ay < -0.99 && Math.abs(p.ax) < 0.05, `펄스 방향 ${p && [p.ax, p.ay]}`);
+  rpgInput(t.g, { cls: 0, kind: 'fire', dir: false });
+  // 포인터 없음(터치) — 예전처럼 가까운 적
+  const u = setup();
+  mob(u.g, u.h.x + 200, u.h.y);
+  fire(u.g, true); step(u.g, .01);
+  assert.ok(u.h.en.pulses[0].ax > 0.99, '포인터 없으면 가까운 적');
+});
+
 test('자기장 포획 · 직선 레일포 — ×10 + 일반 몹 속박 · 0.25초 예고 뒤 ×25 관통(오버클럭 중 +40%)', () => {
   let { g, h } = setup();
   let m = mob(g, h.x + 300, h.y, { stun: 0 });

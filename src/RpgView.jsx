@@ -60,7 +60,7 @@ import { gmSpotNear, gmSpotLine } from "./game/gamblerUnlock.js";
 import { GAMBLER_NAME, GM_SLOTS } from "./game/gamblerData.js";
 import { gamblerHud, GamblerBar, GamblerButtons, GamblerStat } from "./GamblerHud.jsx";
 import { HiddenStat } from "./HiddenStat.jsx";   // 엔지니어 · 네크로맨서 · 마술사 · 와이번 나이트 스탯 창 칸(11월 24일)
-import { engineerView } from "./game/engineerJob.js";   // 히든 직업 Engineer 003(11월 19일 실제 게임에 이음)
+import { engineerView, engineerOn } from "./game/engineerJob.js";   // 히든 직업 Engineer 003(11월 19일 실제 게임에 이음)
 import { ENGINEER_NAME, EN_SLOTS, EN_SKILLS, EN_KEY_SLOTS, EN_KEY_SKILLS, EN_FORM_ACT, EN_PULSE } from "./game/engineerData.js";
 import { engineerSkillIcon } from "./game/engineerArt.js";
 import { EngineerBar } from "./EngineerHud.jsx";
@@ -1140,8 +1140,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       predictDash(g.heroes[mySeat]);
     }
     if (kind === "use" && !isHost) predictLunge(g, g.heroes[mySeat], dir);   // 급소 찌르기 돌진도 먼저 그린다
-    const aim = skillFollowRef.current && aimedSkillInput(kind, dir) ? pointerSkillAim(g.heroes[mySeat], g.cam, skillPointer.current, RPG.squash) : null;
-    const pt = (kind === "adv" || kind === "hidden" || (kind === "blood" && dir?.s === "wave")) && aim ? pointerSkillPt(g.heroes[mySeat], g.cam, skillPointer.current) : null;   // 전직 스킬 · 혈류 파동만 — 포인터 자리(그림자 일섬이 가까운 적을 고른다 · 파동 중심)
+    const aim = skillFollowRef.current && aimedSkillInput(kind, dir) && (kind !== "fire" || engineerOn(g.heroes[mySeat])) ? pointerSkillAim(g.heroes[mySeat], g.cam, skillPointer.current, RPG.squash) : null;
+    const pt = (kind === "adv" || kind === "hidden" || (kind === "fire" && engineerOn(g.heroes[mySeat])) || (kind === "blood" && dir?.s === "wave")) && aim ? pointerSkillPt(g.heroes[mySeat], g.cam, skillPointer.current) : null;   // 전직 스킬 · 혈류 파동만 — 포인터 자리(그림자 일섬이 가까운 적을 고른다 · 파동 중심)
     if (isHost) {
       rpgInput(g, { cls: mySeat, kind, dir, aim, pt });
     } else {
@@ -1150,6 +1150,20 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   }, [isHost, mySeat, sendInput, closeAll, loadRank]);
 
   useEffect(() => { actRef.current = act; }, [act]);
+
+  // 엔지니어 평타를 누른 채 포인터가 움직이면 조준을 다시 보낸다(0.1초마다 · 40px 넘게 움직였을 때만)
+  useEffect(() => {
+    let last = null;
+    const id = setInterval(() => {
+      const g = G.current, h = g.heroes[mySeat];
+      if (!fireRef.current || !skillFollowRef.current || !engineerOn(h)) { last = null; return; }
+      const p = pointerSkillPt(h, g.cam, skillPointer.current);
+      if (!p || (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 40)) return;
+      last = p;
+      actRef.current?.("fire", "aim");
+    }, 100);
+    return () => clearInterval(id);
+  }, [mySeat]);
 
   // 크림슨 레퀴엠 차징 중 — 마우스 포인터 방향이 바뀌면 서버에 알린다(0.08초마다 보고, 방향이 바뀐 때만 보낸다)
   useEffect(() => {

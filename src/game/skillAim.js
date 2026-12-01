@@ -22,4 +22,5 @@ export function pointerSkillPt(h, cam, pointer) {
 }
 export const aimedSkillInput = (kind, dir) => ['skill', 'use', 'wskill', 'waim'].includes(kind)
   || (kind === 'wcharge' && dir !== 'cancel') || (kind === 'adv' && dir?.op === 'use') || (kind === 'blood' && ['press', 'release', 'aim', 'sword'].includes(dir?.op))
-  || (kind === 'hidden' && dir?.op === 'use');   // 히든 직업 Gambler 002 — 지점 스킬이 포인터 자리로 간다
+  || (kind === 'hidden' && dir?.op === 'use')
+  || (kind === 'fire' && (dir === true || dir === 'aim'));   // 엔지니어 평타 — 포인터 쪽으로 쏜다(rpgInput 이 엔지니어만 받는다)   // 히든 직업 Gambler 002 — 지점 스킬이 포인터 자리로 간다

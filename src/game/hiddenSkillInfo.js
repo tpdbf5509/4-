@@ -71,7 +71,7 @@ function engineer() {
       drone: { name: EN_DRONE.name, lv: U.drone, desc: [`드론 ${EN_DRONE.n}기가 나를 따라다니며 쏩니다.`, `드론 하나가 ${EN_DRONE.shots}번까지 쏩니다.`],
         stats: [["비용", `전력 ${EN_DRONE.cost}`], ["대기", `${EN_DRONE.cd}초`], ["피해", `${x(EN_DRONE.mul)} · ${EN_DRONE.gap}초마다`], ["사거리", EN_DRONE.range], ["지속", `${EN_DRONE.dur}초`]],
         train: [`드론 연마 ${EN_DRONE.sp25} — 이동 속도 +${pct(EN_DRONE.spd25)}`, `드론 연마 ${EN_DRONE.sp50} — 한 번 ${x(EN_DRONE.mul50)}`] },
-      magnet: { name: EN_MAGNET.name, lv: U.magnet, desc: ["겨눈 자리에 자기장을 터뜨립니다.", `일반 몹은 ${EN_MAGNET.bind}초 묶입니다. 보스 · 사람은 묶지 않습니다.`],
+      magnet: { name: EN_MAGNET.name, lv: U.magnet, desc: ["겨눈 자리에 자기장을 터뜨립니다.", `일반 몹은 ${EN_MAGNET.bind}초 묶입니다. 사람은 ${EN_MAGNET.pvpBind}초 묶입니다. 보스는 묶지 않습니다.`],
         stats: [["비용", `전력 ${EN_MAGNET.cost}`], ["대기", `${EN_MAGNET.cd}초`], ["사거리", EN_MAGNET.reach], ["범위", `반지름 ${EN_MAGNET.r}`], ["피해", x(EN_MAGNET.mul)]] },
       rail: { name: EN_RAIL.name, lv: U.rail, desc: [`${EN_RAIL.warn}초 예고 뒤 곧게 꿰뚫는 레일포를 쏩니다.`, "벽에 닿으면 그 앞에서 멈춥니다."],
         stats: [["비용", `전력 ${EN_RAIL.cost}`], ["대기", `${EN_RAIL.cd}초`], ["길이", EN_RAIL.len], ["폭", EN_RAIL.w], ["피해", x(EN_RAIL.mul)]],

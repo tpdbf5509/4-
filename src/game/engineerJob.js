@@ -187,10 +187,14 @@ const spend = (s, sk) => { s.power = Math.max(0, s.power - EN_SKILLS[sk].cost); 
 export function engineerBasic(E, g, h, force) {
   if (!engineerOn(h)) return false;
   const s = st(h);
-  const o = nearest(E, g, h, h.x, h.y, PU.range, h.map);
+  // 마우스 포인터 조준 — 평타를 누른 동안 포인터 쪽으로 쏜다(h.fpt, rpgInput). 터치 · 포인터 없음이면 예전처럼 가까운 적
+  const pdx = h.fpt ? h.fpt[0] - h.x : 0, pdy = h.fpt ? (h.fpt[1] - h.y) / E.squash : 0, pd = Math.hypot(pdx, pdy);
+  const pointed = force && pd >= 1;
+  const o = pointed ? null : nearest(E, g, h, h.x, h.y, PU.range, h.map);
   if (!o && !force) return false;
   let ax, ay;
-  if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
+  if (pointed) { ax = pdx / pd; ay = pdy / pd; }
+  else if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
   else [ax, ay] = E.face(h);
   faceAim(h, ax, ay);                              // 치는 쪽을 본다(예전엔 늘 앞)
   const p = { fid: `ep${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, PU.range), v: PU.v, wait: PU.wind,
@@ -391,7 +395,7 @@ function tickMag(E, g, h, q, dt) {
   if (q.t < MG.hit) return true;
   for (const o of foes(E, g, h, q.x, q.y, MG.r, q.map)) {
     strike(E, g, h, q, o, MG.mul);
-    if (o.type && !E.boss(o)) E.cc(g, h, o, { bind: MG.bind });   // 일반 몹만 묶는다
+    if (!E.boss(o)) E.cc(g, h, o, { bind: o.type ? MG.bind : MG.pvpBind });   // 보스를 뺀 몹 · 사람(결투 · 사냥터 PvP)을 묶는다 — 사람은 짧게
   }
   if (q.xp) trainXp(E, g, h, 2);
   return false;

@@ -231,25 +231,44 @@ function tickSiege(E, g, h, q) {
   return q.i < SG.hits.length;
 }
 
-/* ── 4 심해의 부름 — 0.25 끌어당김(일반 몹) · 0.50 충격파 ── */
+/* ── 4 심해의 부름 — 시전할 때 둘레 다섯 곳을 고정한다. ── */
 function callUse(E, g, h) {
   if (blocked(E, g, h, "call")) return;
-  const s = st(h), [x, y] = pointAt(E, g, h, CA.reach);
+  const s = st(h);
+  const centers = CA.offsets.map(([dx, dy]) => {
+    const p = { x: h.x + dx, y: h.y + dy * E.squash };
+    E.keep(p, h.map);
+    return { x: Math.round(p.x), y: Math.round(p.y) };
+  });
   start(s, "call", CA);
-  s.acts.push({ k: "call", t: 0, x, y, pulled: 0, src: makeSrc(E, h) });
+  s.acts.push({ k: "call", t: 0, centers, pulled: 0, src: makeSrc(E, h) });
   h.swing = 0.4;
   const life = CA.hit + CA.tail;
-  E.fx(g, h.map, { kind: "sk_lv_pool", x, y, r: CA.r, pi: h.pi, t: life, life });
-  E.fx(g, h.map, { kind: "sk_lv_call", x, y, r: CA.r, pull: CA.pull, hit: CA.hit, pi: h.pi, t: life, life, snd: "lvCall" });
+  const area = { x: Math.round(h.x), y: Math.round(h.y), centers, r: CA.r, pi: h.pi, t: life, life };
+  E.fx(g, h.map, { ...area, kind: "sk_lv_call_pool" });
+  E.fx(g, h.map, { ...area, kind: "sk_lv_call", pull: CA.pull, hit: CA.hit, snd: "lvCall" });
   call(E, g, h, CA.name);
 }
+
+// 겹친 적은 가장 가까운 소용돌이 하나에만 잡힌다. 타격 때는 이동한 자리를 다시 확인한다.
+function callTargets(E, g, h, q) {
+  const targets = new Map();
+  for (const p of q.centers) {
+    for (const o of foes(E, g, h, p.x, p.y, CA.r, q.src.map)) {
+      const prev = targets.get(o);
+      if (!prev || sq(E, p.x, p.y, o) < sq(E, prev.x, prev.y, o)) targets.set(o, p);
+    }
+  }
+  return targets;
+}
+
 function tickCall(E, g, h, q) {
   if (!q.pulled && q.t >= CA.pull) {
     q.pulled = 1;
-    for (const o of foes(E, g, h, q.x, q.y, CA.r, q.src.map)) if (movable(E, o)) E.pull(g, o, q.x, q.y, CA.pullD);
+    for (const [o, p] of callTargets(E, g, h, q)) if (movable(E, o)) E.pull(g, o, p.x, p.y, CA.pullD);
   }
   if (q.t < CA.hit) return true;
-  for (const o of foes(E, g, h, q.x, q.y, CA.r, q.src.map)) strike(E, g, h, q.src, o, CA.mul);
+  for (const o of callTargets(E, g, h, q).keys()) strike(E, g, h, q.src, o, CA.mul);
   return false;
 }
 

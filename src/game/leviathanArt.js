@@ -381,8 +381,9 @@ function callFx(ctx, f, t, sq) {
   // 소용돌이의 넓은 물줄기 위를 흰 거품이 따라가다가 중심으로 빨려 든다.
   ctx.save();
   ctx.lineCap = "round";
-  for (let i = 0; i < 4; i++) {
-    const q0 = i * TAU / 4 - t * (3 + pull * 2);
+  const arms = nq(4);
+  for (let i = 0; i < arms; i++) {
+    const q0 = i * TAU / arms - t * (3 + pull * 2);
     ctx.beginPath();
     for (let j = 0; j <= 20; j++) {
       const u = j / 20, q = q0 + u * 2.2, R = r * (0.16 + 0.82 * u ** 1.5);
@@ -399,7 +400,7 @@ function callFx(ctx, f, t, sq) {
   ctx.restore();
   glow(ctx, f.x, f.y, r * 0.6 * (1.2 - pull * 0.5), r * 0.6 * sq, C.eye, 0.35 + 0.35 * pull * (t < f.hit ? 1 : 0));
   const w = clamp((t - f.hit) / 0.3);
-  if (w > 0) { shock(ctx, f.x, f.y, r * 1.25, sq, w); pfx(ctx, "lv_pf_geyser", (t - f.hit) * 1.8 + 0.2, f.x, f.y + 6, 1.3, { a: 0.8 }); droplets(ctx, f.x, f.y - 30, 30, 200, 380, t - f.hit, (f.x | 0) + 21);
+  if (w > 0) { shock(ctx, f.x, f.y, r * 1.15, sq, w); pfx(ctx, "lv_pf_geyser", (t - f.hit) * 1.8 + 0.2, f.x, f.y + 6, 0.9, { a: 0.8 }); droplets(ctx, f.x, f.y - 30, 10, 200, 380, t - f.hit, (f.x | 0) + 21);
     ring(ctx, f.x, f.y, r * w, sq, C.foam, (1 - w), 0, 3); ring(ctx, f.x, f.y, r * w * 0.8, sq, C.wave, (1 - w) * 0.8, 0, 2); glow(ctx, f.x, f.y, r * (0.4 + w), r * (0.4 + w) * sq, C.wave, 0.6 * (1 - w)); }
 }
 
@@ -684,12 +685,12 @@ function hunt(ctx, f, t, sq) {
 }
 
 const KINDS = { sk_lv_pool: pool, sk_lv_slash: slash, sk_lv_chase: chase, sk_lv_bite: bite, sk_lv_sink: sink, sk_lv_tail: tail, sk_lv_siege: siege, sk_lv_slow: slowMark,
-  sk_lv_call: callFx, sk_lv_breach: breach, sk_lv_avatar: avatar, sk_lv_splash: splash, sk_lv_dive: dive, sk_lv_hunt: hunt, sk_lv_geyser: geyser, sk_lv_tide: tide };
+  sk_lv_call_pool: pool, sk_lv_call: callFx, sk_lv_breach: breach, sk_lv_avatar: avatar, sk_lv_splash: splash, sk_lv_dive: dive, sk_lv_hunt: hunt, sk_lv_geyser: geyser, sk_lv_tide: tide };
 // 같은 종류는 최근 몇 개만 그린다(rpgArt FX_LOD.cap) — 큰 물보라가 보스 예고선을 가리지 않게
 export const LEVIATHAN_CAP = { sk_lv_pool: 6, sk_lv_slash: 4, sk_lv_chase: 3, sk_lv_bite: 6, sk_lv_sink: 3, sk_lv_tail: 2, sk_lv_siege: 2, sk_lv_slow: 8,
-  sk_lv_call: 2, sk_lv_breach: 2, sk_lv_avatar: 2, sk_lv_splash: 8, sk_lv_dive: 2, sk_lv_hunt: 2, sk_lv_geyser: 2, sk_lv_tide: 2 };
+  sk_lv_call_pool: 2, sk_lv_call: 2, sk_lv_breach: 2, sk_lv_avatar: 2, sk_lv_splash: 8, sk_lv_dive: 2, sk_lv_hunt: 2, sk_lv_geyser: 2, sk_lv_tide: 2 };
 // 땅에 깔리는 연출 — 사람 · 몹 아래에 그린다(skillArt GROUND_FX)
-export const LEVIATHAN_GROUND = new Set(["sk_lv_pool", "sk_lv_slow"]);
+export const LEVIATHAN_GROUND = new Set(["sk_lv_pool", "sk_lv_call_pool", "sk_lv_slow"]);
 const FOLLOW = new Set(["sk_lv_dive"]);
 
 export function drawLeviathanFx(ctx, f, p, sq, g, time, quality = 1) {
@@ -698,7 +699,11 @@ export function drawLeviathanFx(ctx, f, p, sq, g, time, quality = 1) {
   warmLeviathan();
   const h = g && Number.isInteger(f.pi) ? g.heroes && g.heroes[f.pi] : null;
   ctx.save();
-  try { fn(ctx, f, clamp(p) * f.life, sq, FOLLOW.has(f.kind) && h && h.map === f.map ? h : null, g); } finally { ctx.restore(); }
+  try {
+    const t = clamp(p) * f.life;
+    if (f.centers) for (const center of f.centers) fn(ctx, { ...f, ...center }, t, sq);
+    else fn(ctx, f, t, sq, FOLLOW.has(f.kind) && h && h.map === f.map ? h : null, g);
+  } finally { ctx.restore(); }
   return true;
 }
 

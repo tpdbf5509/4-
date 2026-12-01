@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { rpgInput } from '../src/game/rpgInput.js';
-import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, sandboxMobs, hiddenOf } from '../src/game/rpg.js';
+import { RPG, makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, sandboxMobs, hiddenOf } from '../src/game/rpg.js';
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
-import { LEVIATHAN, LV_UNIT, LV_SLASH, LV_AVATAR, LV_HUNT, LV_BREACH, LV_DIVE, LV_GEYSER, LV_TIDE, LV_SLOTS } from '../src/game/leviathanData.js';
+import { LEVIATHAN, LV_UNIT, LV_SLASH, LV_AVATAR, LV_HUNT, LV_BREACH, LV_CALL, LV_DIVE, LV_GEYSER, LV_TIDE, LV_SLOTS } from '../src/game/leviathanData.js';
 import { unlockLeviathan, leviathanOn, leviathanView, huntLines } from '../src/game/leviathanJob.js';
 import { LEVIATHAN_PFX } from '../src/game/leviathanPxData.js';
 import { hiddenRange } from '../src/game/hiddenFamilyData.js';
@@ -38,6 +38,43 @@ test('물살 베기 — 3연타 차례가 돌고 1.25초 끊기면 1타로', () 
   assert.ok(trainView(g, h).hits >= 2);
   assert.ok(trainView(g, h).hits >= 3, '세 번째 타까지 이어진다');
   run(g, 1.4); assert.equal(leviathanView(h).combo, 0);
+});
+
+test('4 심해의 부름 — 시전자 둘레 다섯 곳을 고정하고 같은 순간에 한 번씩 친다', () => {
+  const g = world(), h = g.heroes[0], { x, y } = h;
+  const spots = LV_CALL.offsets.map(([dx, dy]) => [x + dx, Math.round(y + dy * RPG.squash)]);
+  sandboxDummies(g, h.map, [...spots, [x, y]]);
+  const [mx, my] = spots[0];
+  sandboxMobs(g, h.map, [[mx + 70, my, 'wolf']]);
+  const wolf = g.mobs.find((m) => m.sb);
+  wolf.stun = 2;
+  cast(g, 'call', [x + 400, y]);
+  const water = g.fx.find((f) => f.kind === 'sk_lv_call_pool');
+  const burst = g.fx.find((f) => f.kind === 'sk_lv_call');
+  assert.deepEqual(water.centers, spots.map(([x, y]) => ({ x, y })));
+  assert.deepEqual(burst.centers, water.centers);
+  assert.equal(burst.t, water.t);
+  h.x += 150;
+  run(g, LV_CALL.hit - 0.05);
+  assert.equal(wolf.x, mx, '일반 몹은 고정된 소용돌이로 당긴다');
+  assert.equal(trainView(g, h).hits, 0);
+  run(g, 0.1);
+  assert.equal(trainView(g, h).hits, 6, '각 지점의 허수아비 다섯과 늑대만 맞는다');
+});
+
+test('4 심해의 부름 — 맵 가장자리에서 겹친 소용돌이도 대상당 한 번만 친다', () => {
+  const g = world(), h = g.heroes[0];
+  h.x = SANDBOX.map.w - 60;
+  h.y = SANDBOX.top + 30;
+  cast(g, 'call');
+  const { centers } = g.fx.find((f) => f.kind === 'sk_lv_call');
+  assert.equal(new Set(centers.map((p) => `${p.x},${p.y}`)).size, 5);
+  const [, a, b] = centers;
+  const x = Math.min(h.x, a.x), y = Math.max(h.y, (a.y + b.y) / 2);
+  for (const p of [a, b]) assert.ok(Math.hypot(x - p.x, (y - p.y) / RPG.squash) < LV_CALL.r);
+  sandboxDummies(g, h.map, [[x, y]]);
+  run(g, LV_CALL.hit + 0.1);
+  assert.equal(trainView(g, h).hits, 1);
 });
 
 test('R 고래의 도약 — 0.65초에 한 번만 맞고 일반 몹은 뜬다', () => {

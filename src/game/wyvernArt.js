@@ -9,6 +9,11 @@
 import { WY_CONTRACT as CT, WY_BITS, WY_DIVE as DV, WY_ULT as UL, WY_SCALE as SCL, WY_AWAKE as AWK, WY_IMPACT as IM } from "./wyvernData.js";
 import { wyvernView } from "./wyvernJob.js";
 import { WYVERN_PX_SRC, WYVERN_PX as SH } from "./wyvernPxData.js";
+import { skinExtraOf } from "./skinData.js";   // 옷장 스킨(12월 1일) — 평타 연출 · 아르카디온 · 와이번 그림을 _sk 시트로 바꾼다
+// 이 사람이 입은 옷장 스킨 — { fx, weapon, pet } 참이면 _sk 시트
+const skinsOf = (h) => ({ fx: !!skinExtraOf(h, "fx", "wyvern"), weapon: !!skinExtraOf(h, "weapon", "wyvern"), pet: !!skinExtraOf(h, "pet", "wyvern") });
+let SK = { fx: false, weapon: false, pet: false };   // 지금 그리는 연출의 주인 스킨(drawWyvernFx 가 정한다)
+const PET = () => (SK.pet ? "wy_wyvern_sk" : "wy_wyvern");
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -133,15 +138,16 @@ function claw(ctx, f, t, sq) {
   const rot = scr(f.ax, f.ay, sq), hx = f.x + f.ax * 10, hy = f.y - 30 + f.ay * 10 * sq;
   if (t < f.d) { cell(ctx, "wy_bits", once("wy_bits", t / f.d), hx, hy, K, 1, BIT.spk); return void cell(ctx, "wy_hit", 0, hx, hy, 1, 0.8); }
   const u = (t - f.d) / (f.life - f.d);
-  slash(ctx, "wy_claw", u, f.x, f.y - 30, f.r, rot, 0, !!f.fl);
+  const CLAW = SK.fx ? "wy_claw_sk" : "wy_claw";
+  slash(ctx, CLAW, u, f.x, f.y - 30, f.r, rot, 0, !!f.fl);
   if (u < 0.5) for (let i = 0, n = nq(5); i < n; i++) {   // 발톱 끝을 따라 불꽃
     const a = Math.atan2(f.ay, f.ax) + ((i / (n - 1 || 1)) * 2 - 1) * f.arc * 0.85, d = f.r * (0.7 + 0.25 * rnd(i, 3));
     cell(ctx, "wy_puff", once("wy_puff", u / 0.5 + 0.1), f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * sq - 28, 1, 0.9);
   }
   bits(ctx, seedOf(f), f.x, f.y, sq, u, { emb: 12, spk: 8, shard: 3 }, { r: f.r * 0.95, out: 0.3, lift: 28, up: 22, spread: 0.2, fan: [f.ax, f.ay * sq, f.arc] });
   if (f.aw) {   // 해방 — 반대로 긋는 둘째 발톱 · 빛 더하기 · 보라 잔광
-    glow(ctx, AWX.glow, () => slash(ctx, "wy_claw", u, f.x, f.y - 30, f.r, rot, 0, !!f.fl));
-    slash(ctx, "wy_claw", clamp(u * 1.2 + 0.08), f.x, f.y - 30, f.r * 0.8, rot, 0, !f.fl, 0.6);
+    glow(ctx, AWX.glow, () => slash(ctx, CLAW, u, f.x, f.y - 30, f.r, rot, 0, !!f.fl));
+    slash(ctx, CLAW, clamp(u * 1.2 + 0.08), f.x, f.y - 30, f.r * 0.8, rot, 0, !f.fl, 0.6);
     awBits(ctx, seedOf(f), f.x, f.y, sq, u, f.r, 0.8, { out: 0.3, lift: 28, spread: 0.25, fan: [f.ax, f.ay * sq, f.arc] });
   }
 }
@@ -153,6 +159,10 @@ function hit(ctx, f, t, sq) {
 }
 // 와이번 화염탄 — 날아가는 불덩이 · 뒤로 불씨
 function ball(ctx, f, t, sq) {
+  if (SK.pet) {   // 연기 도깨비 스킨 — 판정의 입 자리(CT.mouth)가 아니라 그림의 입에서 날아 나가 보이게 시작점만 옮긴다
+    const m = SH.wy_wyvern_sk.mouth, d = f.x1 >= f.x0 ? 1 : -1;
+    f = { ...f, x0: f.x0 + (m[0] - CT.mouth[0]) * d, y0: f.y0 + m[1] - CT.mouth[1] };
+  }
   const u = clamp(t / Math.max(0.01, f.life - 0.05)), x = f.x0 + (f.x1 - f.x0) * u, y = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * Math.PI) * 18;
   const ang = Math.atan2(f.y1 - f.y0 - Math.cos(u * Math.PI) * 18 * Math.PI, f.x1 - f.x0);
   if (u >= 1) return;
@@ -271,7 +281,7 @@ function sky(ctx, f, t, sq) {
   const u = t / f.life, a = u * TAU * 1.4;
   ring(ctx, f.x, f.y, f.r, sq, C.line, 0.5 * (1 - u * 0.6), 4);
   cell(ctx, "wy_shade", loop(4, 0.25), f.x + Math.cos(a) * f.r * 0.5, f.y + Math.sin(a) * f.r * 0.5 * sq, 2, 0.45 * (1 - u));
-  if (f.wy) cell(ctx, "wy_wyvern", loop(4, 0.32), f.x + Math.cos(a) * f.r * 0.5, f.y + Math.sin(a) * f.r * 0.5 * sq - 220, WY_K, 0.75 * (1 - u), 0, Math.sin(a) > 0);   // 와이번이 없을 때 — 임시 비룡(그림만)
+  if (f.wy) cell(ctx, PET(), loop(4, 0.32), f.x + Math.cos(a) * f.r * 0.5, f.y + Math.sin(a) * f.r * 0.5 * sq - 220, WY_K, 0.75 * (1 - u), 0, Math.sin(a) > 0);   // 와이번이 없을 때 — 임시 비룡(그림만)
   bits(ctx, seedOf(f), f.x, f.y, sq, u, { emb: 24, smk: 10, lick: 10 }, { r: f.r * 0.95, out: 0.05, up: 40, spread: 0.8 });
   if (f.aw) { ring(ctx, f.x, f.y, f.r * 0.98, sq, C.violet, 0.7 * (1 - u * 0.6)); awBits(ctx, seedOf(f), f.x, f.y, sq, u, f.r * 0.95, 1.6, { out: 0.05, spread: 0.85 }); }
 }
@@ -317,9 +327,9 @@ function absorbFx(ctx, f, t, sq) {
   cell(ctx, "wy_shade", fr, f.wx + (f.x - f.wx) * e, f.wy + (f.y - f.wy) * e, K, 0.5 * (1 - u));
   for (let k = 3; k >= 1; k--) {   // 잔상 — 한 걸음 늦은 자리 · 보라 줄
     const q = clamp(e - 0.09 * k); if (q <= 0 || u >= 1) continue;
-    const [gx, gy] = at(q); cellK(ctx, "wy_wyvern", fr, gx, gy, WY_K * (1 - 0.85 * q), 0.28 / k, 1, fl);
+    const [gx, gy] = at(q); cellK(ctx, PET(), fr, gx, gy, WY_K * (1 - 0.85 * q), 0.28 / k, 1, fl);
   }
-  if (u < 1) { const [px, py] = at(e); cellK(ctx, "wy_wyvern", fr, px, py, WY_K * (1 - 0.85 * e), 1 - 0.5 * e * e, 0, fl); }
+  if (u < 1) { const [px, py] = at(e); cellK(ctx, PET(), fr, px, py, WY_K * (1 - 0.85 * e), 1 - 0.5 * e * e, 0, fl); }
   for (let i = 0, n = nq(5); i < n; i++) {   // 지나간 길의 불씨
     const q = clamp(e - (i / n) * 0.5); const [bx, by] = at(q);
     bits(ctx, seedOf(f) + i * 5, bx, by, sq, u, { emb: 3, wisp: 2 }, { r: 26 * (1 - q * 0.6), out: 0.4, up: 14, spread: 0.6 });
@@ -350,7 +360,7 @@ function ult(ctx, f, t, sq) {
   if (t >= UL.rise && t < UL.first + 0.1) {
     const v = (t - UL.rise) / (UL.first - UL.rise);
     cell(ctx, "wy_shade", loop(4, 0.15), f.x, f.y, 1 + Math.round(v * 2), 0.35 + 0.35 * v);
-    if (f.temp) cell(ctx, "wy_wyvern", 4 + loop(3, 0.2), f.x - 60, f.y - 260 * (1 - v) - 80, WY_K, 0.85, 0, false);
+    if (f.temp) cell(ctx, PET(), 4 + loop(3, 0.2), f.x - 60, f.y - 260 * (1 - v) - 80, WY_K, 0.85, 0, false);
   }
   // 범위 안 내내 불씨 · 연기 — 넓은 원이 비지 않게
   if (t >= UL.warn * 0.5) bits(ctx, seedOf(f) + 7, f.x, f.y, sq, clamp((t - UL.warn * 0.5) / (f.life - UL.warn * 0.5)), { emb: 26, lick: 16, smk: 12, shard: 8 }, { r: R * 0.95, out: 0.05, up: 50, spread: 0.85, k: 3 });
@@ -448,6 +458,7 @@ export function drawWyvernFx(ctx, f, p, sq, g, time, quality = 1) {
   DETAIL = clamp(quality, 0.15, 1);
   warmWyvern();
   const h = g && Number.isInteger(f.pi) ? g.heroes && g.heroes[f.pi] : null;
+  SK = skinsOf(h);
   if (FOLLOW.has(f.kind) && h && h.map === f.map && Number.isFinite(h.x)) f = { ...f, x: h.x, y: h.y };
   ctx.save(); ctx.imageSmoothingEnabled = false;
   try { fn(ctx, f, clamp(p) * f.life, sq, g); } finally { ctx.restore(); }
@@ -510,7 +521,7 @@ export function drawWyvernImpact(ctx, g, W, H, cam, low = false) {
 }
 
 /* ── 와이번 몸 — rpgArt 가 발 높이(땅 y)로 줄 세워 부른다. 땅에 그림자 · 화면 위 hz 에 몸(고도는 이 차이로만) ── */
-export function wyvernUnitOf(h) { const v = wyvernView(h); return v && v.u ? { u: v.u, v } : null; }
+export function wyvernUnitOf(h) { const v = wyvernView(h); return v && v.u ? { u: v.u, v, sk: !!skinExtraOf(h, "pet", "wyvern") } : null; }
 export function drawWyvernUnit(ctx, o, time, sq, quality = 1) {
   NOW = Number.isFinite(time) ? time : performance.now() / 1000;
   DETAIL = clamp(quality, 0.15, 1);
@@ -521,10 +532,10 @@ export function drawWyvernUnit(ctx, o, time, sq, quality = 1) {
   ctx.save(); ctx.imageSmoothingEnabled = false;
   cell(ctx, "wy_shade", loop(4, 0.36, u.x * 0.001), u.x, u.y, K, 0.55 * a * (1 - Math.min(0.5, u.hz / 400)));
   if (u.sit >= 0.5) {   // 앉음 — 숨쉬기 두 칸 · 불 뿜을 때 입 불빛(11월 18일 사용자)
-    cell(ctx, "wy_sit", u.f < 0.3 ? 2 : loop(2, 1.6, u.x * 0.001), u.x, u.y - u.hz, WY_K, a, row, !!u.fl);
+    cell(ctx, o.sk ? "wy_sit_sk" : "wy_sit", u.f < 0.3 ? 2 : loop(2, 1.6, u.x * 0.001), u.x, u.y - u.hz, WY_K, a, row, !!u.fl);
   } else {
     const i = u.f < 0.3 ? 4 + Math.min(2, Math.floor(u.f / 0.1)) : loop(4, 0.36 * (1 + u.sit), u.x * 0.001);   // 내려앉는 동안 날갯짓이 느려진다
-    cell(ctx, "wy_wyvern", i, u.x, u.y - u.hz + bob * (1 - u.sit * 2), WY_K, a, row, !!u.fl);
+    cell(ctx, o.sk ? "wy_wyvern_sk" : "wy_wyvern", i, u.x, u.y - u.hz + bob * (1 - u.sit * 2), WY_K, a, row, !!u.fl);
   }
   if (DETAIL > 0.5 && v.aw > 0) bits(ctx, u.x * 0.3, u.x, u.y - u.hz, sq, (NOW * 0.8) % 1, { emb: 6, wisp: 4 }, { r: 30, up: 30, spread: 0.9 });   // 역린 해방 중 — 와이번도 달아오른다
   ctx.restore();
@@ -549,13 +560,13 @@ function drawArcadion(ctx, h, v, view, flip, ww, hh, top) {
   const H = WY_HAND[h.gender === "f" ? "f" : "m"][view] || WY_HAND.m.front;
   const lx = (H[0] - 0.5) * ww, ly = top + H[1] * hh, rest = (H[2] * Math.PI) / 180, row = v.aw > 0 ? 1 : 0;
   const sw = v.sw, S = sw && WY_SWING[sw.k];
-  const fr = loop(4, 0.5);
-  if (!S) return void cell(ctx, "wy_blade", fr, lx, ly, 1, 1, row, false, rest);
+  const fr = loop(4, 0.5), B = skinExtraOf(h, "weapon", "wyvern") ? "wy_blade_sk" : "wy_blade";   // 무기 스킨(12월 1일)
+  if (!S) return void cell(ctx, B, fr, lx, ly, 1, 1, row, false, rest);
   const base = Math.atan2((sw.ay || 0) * 0.78, sw.ax || 1);
   const at = (q) => { const w = base + ((S[0] + (S[1] - S[0]) * ease3(clamp(q))) * Math.PI) / 180; return flip ? Math.PI - w : w; };
   const p = clamp(sw.u / 0.8);
-  for (let k = 2; k >= 1; k--) if (p > 0.05 * k && p < 1) cell(ctx, "wy_blade", fr, lx, ly, 1, 0.42 / k, 1, false, at(p - 0.09 * k));   // 잔상(보라 테 줄)
-  cell(ctx, "wy_blade", fr, lx, ly, 1, 1, row, false, sw.u >= 0.8 ? at(1) + (rest - at(1)) * ease3((sw.u - 0.8) / 0.2) : at(p));
+  for (let k = 2; k >= 1; k--) if (p > 0.05 * k && p < 1) cell(ctx, B, fr, lx, ly, 1, 0.42 / k, 1, false, at(p - 0.09 * k));   // 잔상(보라 테 줄)
+  cell(ctx, B, fr, lx, ly, 1, 1, row, false, sw.u >= 0.8 ? at(1) + (rest - at(1)) * ease3((sw.u - 0.8) / 0.2) : at(p));
 }
 // 역린 해방 날개 · 꼬리(11월 18일 사용자 "역린 해방 전까지는 날개와 꼬리 둘 다 없다가 해방 후 생기게", 사용자 그림 awake-wings-tail.png)
 // 해방(v.aw > 0) 동안에만 그린다. 처음 0.45초는 작게 접힌 칸에서 펼쳐지고(0~2 칸) 그 뒤 날갯짓 · 꼬리 흔들림 반복. 끝나면 바로 사라진다.

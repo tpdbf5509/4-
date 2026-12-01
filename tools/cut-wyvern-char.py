@@ -14,8 +14,6 @@ SRC = os.path.join(ROOT, "design/wyvern-job/char")
 OUT = os.path.join(ROOT, "public/assets/characters/rpg")
 PAD, FAINT = 6, 24
 SCALE = {"m": 1.3, "f": 1.3}   # 암살자 앞 키에 대한 배율 — 11월 18일 사용자 "캐릭터 크기 좀 키우자" 로 1.0 → 1.3
-# 옆모습(왼쪽을 보는) 칸 — 서 있는 시트 칸 차례 · 걷는 시트 줄 차례. 12월 1일 사용자 남성 새 그림은 넷째 칸 · 넷째 줄이 왼쪽을 본다
-SIDE = {"m": (3, 3), "f": (2, 2)}
 
 def body(a):
     """옅은 부스러기를 버리고 가장 큰 덩어리(머리카락 · 몸)만 남긴다 — 가까운 조각은 부풀려 같은 덩어리로 본다"""
@@ -50,23 +48,27 @@ def figures(im, n=4, gap=20):
     runs = sorted(sorted(runs, key=lambda r: r[0] - r[1])[:n])
     return [im[:, a:b + 1] for a, b in runs]
 
-GENDERS = ("m", "f")
-for g in GENDERS:
-    st = np.asarray(Image.open(os.path.join(SRC, f"wyvern-{g}-standing-sheet.png")).convert("RGBA"))
-    wk = np.asarray(Image.open(os.path.join(SRC, f"wyvern-{g}-walk-sheet.png")).convert("RGBA"))
+# 옷장 스킨(12월 1일 사용자 그림) — 같은 규칙으로 자른다. (서 있는 시트 · 걷는 시트 · 결과 폴더 · 성별 · 왼쪽을 보는 칸 차례 · 왼쪽 걷기 줄 차례)
+# 사용자 새 시트는 넷째 칸 · 넷째 줄이 왼쪽을 본다(기본 외형은 셋째)
+SKIN_SRC = os.path.join(ROOT, "design/skins")
+JOBS = [(os.path.join(SRC, f"wyvern-{g}-standing-sheet.png"), os.path.join(SRC, f"wyvern-{g}-walk-sheet.png"), f"wyvern-{g}", g, 2, 2) for g in ("m", "f")]
+JOBS += [(os.path.join(SKIN_SRC, "wy-crimson-m-standing-sheet.png"), os.path.join(SKIN_SRC, "wy-crimson-m-walk-sheet.png"), "skins/wy-crimson-m", "m", 3, 3)]
+for stp, wkp, dname, g, side, side_row in JOBS:
+    st = np.asarray(Image.open(stp).convert("RGBA"))
+    wk = np.asarray(Image.open(wkp).convert("RGBA"))
     fs = figures(st)
-    stand = {"front": body(fs[0]), "back": body(fs[1]), "side": body(fs[SIDE[g][0]])}
+    stand = {"front": body(fs[0]), "back": body(fs[1]), "side": body(fs[side])}
     stand["turn"] = stand["front"]
     ref = Image.open(os.path.join(OUT, f"assassin-{g}", "front.webp")).size[1] - PAD * 2
     s = ref / stand["front"].size[1] * SCALE[g]
-    d = os.path.join(OUT, f"wyvern-{g}")
+    d = os.path.join(OUT, dname)
     os.makedirs(d, exist_ok=True)
     for v, cr in stand.items():
         o = place(cr, s)
         for name in (f"{v}.webp", f"{v}-bare.webp"):
             o.save(os.path.join(d, name), quality=92, method=6)
         print(g, v, o.size)
-    walk = {v: [body(grid(wk, r, c, 4, 4)) for c in range(4)] for r, v in ((0, "front"), (1, "back"), (SIDE[g][1], "side"))}
+    walk = {v: [body(grid(wk, r, c, 4, 4)) for c in range(4)] for r, v in ((0, "front"), (1, "back"), (side_row, "side"))}
     sw = stand["front"].size[1] * s / walk["front"][0].size[1]
     for v, frames in walk.items():
         for i, cr in enumerate(frames):

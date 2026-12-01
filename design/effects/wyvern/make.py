@@ -611,8 +611,8 @@ def awake_cells():
             out.append(c)
     return out
 
-
-# ── 12월 1일 사용자 그림 세 가지(design/wyvern-job/ref/*-user.png) — 도트로 옮기지 않고 원본 그림을 그대로 잘라 쓴다 ──
+# ── 12월 1일 사용자 그림 — 옷장 스킨 셋(평타 참격 · 와이번 · 아르카디온). 원본(design/wyvern-job/ref/*-user.png)을 도트로 옮기지 않고 그대로 잘라 쓴다.
+#    시트 이름 끝에 _sk 를 붙여 기본 시트와 따로 둔다(skinData.js 의 kind fx · pet · weapon) ──
 REF = os.path.join(HERE, "..", "..", "wyvern-job", "ref")
 def _cv(a):
     c = Cv(a.shape[1], a.shape[0]); c.a = np.ascontiguousarray(a.astype(np.uint8)); return c
@@ -683,15 +683,40 @@ def arcadion_ref_from_user():
     i0, i1 = np.argmin(xs + ys), np.argmax(xs + ys)                  # 자루 끝(왼쪽 위) · 칼끝(오른쪽 아래)
     ang = math.degrees(math.atan2(ys[i1] - ys[i0], xs[i1] - xs[i0]))   # 아래로 기운 각
     v = im.rotate(-(90 - ang), Image.BICUBIC, expand=True)             # 칼끝이 아래를 보게
-    v = v.crop(v.getbbox()); v.save(ARC_REF)
+    v = v.crop(v.getbbox()); v.save(ARC_SK_REF)
+
+ARC_REF = os.path.join(HERE, "..", "..", "wyvern-job", "ref", "arcadion-user-v.png")   # 12월 1일 사용자 장검을 세운 그림(arcadion_ref_from_user 가 만든다, 옛 그림 arcadion-ref.png)
+ARC_LEN, ARC_GRIP = 84, 0.1                            # 그림 길이(1배 px) · 손잡이 자리(위에서부터 비율 — 그림의 자루 가운데). 12월 1일 사용자 장검 그림 76 · 0.215 → 84 · 0.1
+# 옷장 그림(128 × 128) — 스킨 장검 · 연기 도깨비 앞모습 · 참격 한 칸(public/assets/characters/rpg/skins/wy-*/icon.webp)
+SKIN_ICON_DIR = os.path.join(HERE, "..", "..", "..", "public", "assets", "characters", "rpg", "skins")
+def skin_icons(sheets, man):
+    def fit(im, d):
+        im = im.crop(im.getbbox()); k = 120 / max(im.size); im = im.resize((max(1, round(im.size[0] * k)), max(1, round(im.size[1] * k))), Image.LANCZOS)
+        o = Image.new("RGBA", (128, 128), (0, 0, 0, 0)); o.alpha_composite(im, ((128 - im.size[0]) // 2, (128 - im.size[1]) // 2))
+        os.makedirs(os.path.join(SKIN_ICON_DIR, d), exist_ok=True); o.save(os.path.join(SKIN_ICON_DIR, d, "icon.webp"), quality=90, method=6)
+    T = man["wy_blade_sk"]; fit(Image.fromarray(sheets["wy_blade_sk"][:T["h"], :T["w"]], "RGBA").rotate(35, Image.NEAREST, expand=True), "wy-blade")
+    T = man["wy_claw_sk"]; fit(Image.fromarray(sheets["wy_claw_sk"][:T["h"], 6 * T["w"]:7 * T["w"]], "RGBA"), "wy-slash")
+    im = np.asarray(Image.open(os.path.join(REF, "smoke-turn-user.png")).convert("RGBA")); W = im.shape[1]
+    fit(Image.fromarray(im[:, :W // 4], "RGBA"), "wy-smoke")
+
+def pack(name, cells, cols=None, man=None, cx=None, cy=None, loop=0, rows=1, lossy=0, **extra):
+    Image.fromarray(im, "RGBA").save(os.path.join(OUT, name + ".webp"), **({"quality": 88, "method": 6} if lossy else {"lossless": True, "quality": 100, "method": 6}))   # lossy — 원본 그림을 그대로 쓴 큰 시트
+    sl, scx, scy, sr = slash_user_cells()   # 12월 1일 사용자 참격 그림(옛 claw_cells 는 쓰지 않는다)
+    sheets["wy_claw"] = pack("wy_claw", sl, 8, man, cx=scx, cy=scy, r=sr, lossy=1)
+    fly, sit, mcx, mcy, mo = smoke_cells()   # 12월 1일 사용자 스킨 — 연기 도깨비(옛 wyvern_cells · wy_sit_cells 는 쓰지 않는다)
+    sheets["wy_wyvern"] = pack("wy_wyvern", fly, 7, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
+    sheets["wy_sit"] = pack("wy_sit", sit, 3, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
+    arcadion_ref_from_user()
 
 # ── 아르카디온(손에 드는 용의 대검) — 11월 18일 사용자 그림(design/wyvern-job/ref/arcadion-ref.png "이거는 무기야")을 그대로 도트로 옮긴다.
 #    세로 그림(위 삼지창 자루 끝 → 아래 칼끝)을 왼쪽으로 눕혀 칼끝이 오른쪽을 보게 하고, 길이 ARC_LEN 으로 줄여 32색 · 1px 윤곽.
 #    기준점 = 손잡이(코등이 바로 앞). 줄 0 기본(붉은 날에 빛이 흐르는 4칸 반복) · 줄 1 역린 해방(보라 테) ──
-ARC_REF = os.path.join(HERE, "..", "..", "wyvern-job", "ref", "arcadion-user-v.png")   # 12월 1일 사용자 장검을 세운 그림(arcadion_ref_from_user 가 만든다, 옛 그림 arcadion-ref.png)
-ARC_LEN, ARC_GRIP = 84, 0.1                            # 그림 길이(1배 px) · 손잡이 자리(위에서부터 비율 — 그림의 자루 가운데). 12월 1일 사용자 장검 그림 76 · 0.215 → 84 · 0.1
-def arcadion_cells():
-    src = Image.open(ARC_REF).convert("RGBA")
+ARC_REF = os.path.join(HERE, "..", "..", "wyvern-job", "ref", "arcadion-ref.png")
+ARC_LEN, ARC_GRIP = 76, 0.215                          # 그림 길이(1배 px) · 손잡이 자리(위에서부터 비율 — 그림의 자루 가운데)
+ARC_SK_REF = os.path.join(HERE, "..", "..", "wyvern-job", "ref", "arcadion-user-v.png")   # 스킨 장검을 세운 그림(arcadion_ref_from_user 가 만든다)
+ARC_SK_LEN, ARC_SK_GRIP = 84, 0.1                      # 스킨 장검 — 가늘고 길어 조금 길게 · 손잡이가 위쪽 끝
+def arcadion_cells(ref=None, ARC_LEN=ARC_LEN, ARC_GRIP=ARC_GRIP):
+    src = Image.open(ref or ARC_REF).convert("RGBA")
     a = np.asarray(src).copy(); a[..., 3] = np.where(a[..., 3] < 40, 0, a[..., 3])
     src = Image.fromarray(a, "RGBA"); bb = src.getbbox(); src = src.crop(bb)
     H0, W0 = src.size[1], src.size[0]
@@ -954,18 +979,18 @@ def pack(name, cells, cols=None, man=None, cx=None, cy=None, loop=0, rows=1, los
     im = np.zeros((R_ * h, cols * w, 4), np.uint8)
     for i, c in enumerate(cells): im[(i // cols) * h:(i // cols) * h + h, (i % cols) * w:(i % cols) * w + w] = c.a
     os.makedirs(OUT, exist_ok=True)
-    Image.fromarray(im, "RGBA").save(os.path.join(OUT, name + ".webp"), **({"quality": 88, "method": 6} if lossy else {"lossless": True, "quality": 100, "method": 6}))   # lossy — 원본 그림을 그대로 쓴 큰 시트
+    Image.fromarray(im, "RGBA").save(os.path.join(OUT, name + ".webp"), **({"quality": 88, "method": 6} if lossy else {"lossless": True, "quality": 100, "method": 6}))   # lossy — 원본 그림을 그대로 쓴 큰 스킨 시트
     man[name] = {"w": w, "h": h, "cols": cols, "n": len(cells) // rows, "cx": w // 2 if cx is None else cx, "cy": h // 2 if cy is None else cy, **({"loop": 1} if loop else {}), **({"rows": rows} if rows > 1 else {}), **extra}
     return im
 
 def main():
     man = {}; sheets = {}
-    sl, scx, scy, sr = slash_user_cells()   # 12월 1일 사용자 참격 그림(옛 claw_cells 는 쓰지 않는다)
-    sheets["wy_claw"] = pack("wy_claw", sl, 8, man, cx=scx, cy=scy, r=sr, lossy=1)
+    sheets["wy_claw"] = pack("wy_claw", claw_cells(), None, man, cx=10, cy=48, r=88)
     sheets["wy_hit"] = pack("wy_hit", hit_cells(), None, man)
-    fly, sit, mcx, mcy, mo = smoke_cells()   # 12월 1일 사용자 스킨 — 연기 도깨비(옛 wyvern_cells · wy_sit_cells 는 쓰지 않는다)
-    sheets["wy_wyvern"] = pack("wy_wyvern", fly, 7, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
-    sheets["wy_sit"] = pack("wy_sit", sit, 3, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
+    fly, fcx, fcy, fmouth = wyvern_cells()
+    sheets["wy_wyvern"] = pack("wy_wyvern", fly, 7, man, cx=fcx, cy=fcy, rows=2, mouth=list(fmouth))
+    sit, scx, scy, smouth = wy_sit_cells()
+    sheets["wy_sit"] = pack("wy_sit", sit, 3, man, cx=scx, cy=scy, rows=2, mouth=list(smouth))
     sheets["wy_shade"] = pack("wy_shade", shade_cells(), None, man, loop=1)
     sheets["wy_ball"] = pack("wy_ball", ball_cells(), None, man, cx=12, cy=10, loop=1)
     sheets["wy_sigil"] = pack("wy_sigil", sigil_cells(), None, man)
@@ -982,7 +1007,6 @@ def main():
     (aw_w, awx, awy), (aw_t, atx, aty) = awake_parts()
     sheets["wy_hwing"] = pack("wy_hwing", aw_w, len(AW_WING_F), man, cx=awx, cy=awy, rows=2)
     sheets["wy_htail"] = pack("wy_htail", aw_t, len(AW_TAIL_F), man, cx=atx, cy=aty)
-    arcadion_ref_from_user()
     arc_, agx, agy = arcadion_cells()
     sheets["wy_blade"] = pack("wy_blade", arc_, 4, man, cx=agx, cy=agy, rows=2)
     sheets["wy_arc"] = pack("wy_arc", arc_cells(), 7, man, cx=20, cy=60, rows=2, r=100)
@@ -999,6 +1023,16 @@ def main():
     bl = bl.resize((bl.size[0] * k, bl.size[1] * k), Image.NEAREST)
     ic = Image.new("RGBA", (128, 128), (0, 0, 0, 0)); ic.paste(bl, ((128 - bl.size[0]) // 2, (128 - bl.size[1]) // 2), bl)
     ic.save(os.path.join(OUT, "..", "..", "..", "..", "weapons", "wy_arcadion.webp"), lossless=True, quality=100, method=6)
+    # 옷장 스킨(12월 1일 사용자 그림) — 기본 시트와 같은 규칙으로 그리되 이름 끝에 _sk
+    sl, scx, scy, sr = slash_user_cells()
+    sheets["wy_claw_sk"] = pack("wy_claw_sk", sl, 8, man, cx=scx, cy=scy, r=sr, lossy=1)
+    fly, sit, mcx, mcy, mo = smoke_cells()
+    sheets["wy_wyvern_sk"] = pack("wy_wyvern_sk", fly, 7, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
+    sheets["wy_sit_sk"] = pack("wy_sit_sk", sit, 3, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
+    arcadion_ref_from_user()
+    ab, abx, aby = arcadion_cells(ARC_SK_REF, ARC_SK_LEN, ARC_SK_GRIP)
+    sheets["wy_blade_sk"] = pack("wy_blade_sk", ab, 4, man, cx=abx, cy=aby, rows=2)
+    skin_icons(sheets, man)
     json.dump(man, open(os.path.join(HERE, "manifest.json"), "w"), indent=1)
     if len(sys.argv) > 2 and sys.argv[1] == "preview":
         os.makedirs(sys.argv[2], exist_ok=True)

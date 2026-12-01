@@ -8,7 +8,7 @@ import { rpgShop, cleanBag, whyOxBuy, whySkinWear } from '../src/game/shop.js';
 import { SHOPS } from '../src/game/shopData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { protectOx } from '../src/game/onyxData.js';
-import { SKINS, SKIN_BY_ID, skinSeen, skinOwned, skinArtPath } from '../src/game/skinData.js';
+import { SKINS, SKIN_BY_ID, skinSeen, skinOwned, skinArtPath, skinExtraOf, skinExtraBits } from '../src/game/skinData.js';
 
 const shop = SHOPS.find((s) => s.id === 'onyx');
 function world({ ox = 1000, hj = null, admin = false, bag = {}, gender = 'm' } = {}) {
@@ -88,6 +88,7 @@ test('저장 지킴 — 화면 저장으로 스킨을 늘릴 수 없다', () => 
 test('그림 파일 — 모든 스킨 · 보기가 있다', () => {
   const views = ['front', 'back', 'side', 'turn'];
   for (const s of SKINS) {
+    if (s.kind) { assert.ok(fs.existsSync('public' + skinArtPath(s, {}, 'front')), s.id); continue; }   // 옷 밖 스킨은 옷장 그림 하나
     const people = s.base ? ['warrior', 'mage', 'archer'].flatMap((j) => ['m', 'f'].map((gd) => [j, gd])) : (s.g === 'mf' ? [['', 'm'], ['', 'f']] : [['', s.g]]);
     for (const [j, gd] of people) for (const v of views) {
       const p = 'public' + skinArtPath(SKIN_BY_ID[s.id], { gender: gd }, v, j);
@@ -110,4 +111,30 @@ test('바니걸은 여성 캐릭터만 — 남성은 보이지만 사지도 입�
   f.h.gender = 'm';
   assert.equal(skinOf(f.h), null);
   assert.ok(SKINS.filter((s) => s.id.endsWith('_bunny')).every((s) => s.name === '바니걸'));
+});
+
+const wyvernHj = { active: 'wyvern', jobs: { wyvern: { lv: 10, xp: 0, tr: [0, 0, 0] } }, version: 1 };
+test('와이번 나이트 옷장 스킨(12월 1일) — 무기 · 와이번 · 평타 연출은 옷과 따로 입고 벗는다 · 옷은 남성만', () => {
+  const { g, h } = world({ hj: wyvernHj, ox: 5000 });
+  assert.equal(hiddenOf(h), 'wyvern');
+  for (const id of ['wy_crimson', 'wy_slash', 'wy_blade', 'wy_smoke']) {
+    assert.deepEqual(whyOxBuy(h, 'skin', id), [], id);
+    rpgShop(g, 0, { op: 'oxbuy', kind: 'skin', id });
+  }
+  assert.equal(h.bag.ox, 5000 - 360 - 240 - 300 - 400);
+  assert.equal(skinOf(h).id, 'wy_crimson', '옷은 그대로');
+  for (const k of ['fx', 'weapon', 'pet']) assert.ok(skinExtraOf(h, k, 'wyvern'), k);
+  rpgShop(g, 0, { op: 'skwear', id: 'wy_blade', off: 1 });
+  assert.equal(skinExtraOf(h, 'weapon', 'wyvern'), null, '무기만 벗는다');
+  assert.ok(skinExtraOf(h, 'pet', 'wyvern') && skinOf(h));
+  rpgShop(g, 0, { op: 'skwear', id: '' });
+  assert.equal(skinOf(h), null); assert.ok(skinExtraOf(h, 'fx', 'wyvern'), '옷을 벗어도 연출은 남는다');
+  // 다른 직업에는 그리지 않는다 · 저장 지킴은 가진 것만
+  assert.equal(skinExtraOf(h, 'pet', 'gambler'), null);
+  const out = protectOx({ bag: { ...structuredClone(h.bag), sk: 2 ** SKINS.length - 1, sx: 2 ** SKINS.length - 1 } }, { bag: h.bag });
+  const own = ['wy_slash', 'wy_blade', 'wy_smoke'].reduce((a, id) => a + 2 ** SKIN_BY_ID[id].i, 0);
+  assert.equal(out.bag.sx, own, '입는 것은 화면이 바꿔도 되지만 장부에 가진 것 안에서만');
+  // 여성 와이번 나이트는 진홍 사무라이를 입지 못한다
+  const f = world({ hj: wyvernHj, gender: 'f' }).h;
+  assert.deepEqual(whyOxBuy(f, 'skin', 'wy_crimson'), ['남성 캐릭터만 입을 수 있습니다']);
 });

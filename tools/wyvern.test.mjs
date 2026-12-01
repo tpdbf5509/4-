@@ -140,7 +140,7 @@ test('비룡의 계약 — 용혈 30 · 한 마리만 · 1.5초마다 ×3.0 · �
 test('조련 연마 — 25 자동 공격 ×4 · 50 유지 40초', () => {
   const { g, h } = setup(200, [50, 0, 0]);
   const m = mob(g, h.x + 200, h.y);
-  full(h); use(g, 'contract'); run(g, CT.appear + 0.8);   // 12월 1일 연기 도깨비 — 입이 높아 화염탄이 조금 더 난다
+  full(h); use(g, 'contract'); run(g, CT.appear + 0.5);
   near(HP - m.hp, U * CT.mul25);
   assert.equal(h.wy.u.dur, CT.dur50);
 });
@@ -296,7 +296,7 @@ test('스킬 설명 창 · 연습장 연결', () => {
   assert.ok(existsSync('src/game/wyvernArt.js'));
 });
 
-const USER_ART = new Set(['wy_claw', 'wy_wyvern', 'wy_sit']);
+const USER_ART = new Set(['wy_claw_sk', 'wy_wyvern_sk', 'wy_sit_sk']);
 test('그림 규격 — 시트 · 아이콘 · 연출 덜어내기 · 바닥 연출 목록', () => {
   const man = JSON.parse(readFileSync(new URL('../design/effects/wyvern/manifest.json', import.meta.url)));
   assert.deepEqual(WYVERN_PX, man, 'make.py 가 낸 규격과 같다');
@@ -305,7 +305,7 @@ test('그림 규격 — 시트 · 아이콘 · 연출 덜어내기 · 바닥 연
     assert.ok(existsSync(path), k);
     const bytes = readFileSync(path);
     let w, h;
-    if (USER_ART.has(k)) {   // 12월 1일 사용자 그림을 그대로 쓴 시트는 손실 압축(VP8X — 캔버스 크기 24비트)
+    if (USER_ART.has(k)) {   // 옷장 스킨(12월 1일 사용자 그림)은 손실 압축(VP8X — 캔버스 크기 24비트)
       assert.equal(bytes.toString('ascii', 12, 16), 'VP8X', k);
       w = bytes.readUIntLE(24, 3) + 1; h = bytes.readUIntLE(27, 3) + 1;
     } else {

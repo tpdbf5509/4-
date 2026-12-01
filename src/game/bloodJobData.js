@@ -14,6 +14,11 @@ export const BLOOD_COLORS = {
   red: { deep: "#650B17", base: "#B8192D", bright: "#E53945", glow: "#FF6973", shadow: "#1A0B14", rim: "#FFD3D6" },
   violet: { deep: "#4A0F3A", base: "#8A1F6B", bright: "#C23A8E", glow: "#E079C0", shadow: "#1A0B1C", rim: "#F6D6F0" },   // 연마 합계 75~129 — 붉은 중심이 남은 보라
   dusk: { deep: "#1A0716", base: "#3D0F3A", bright: "#6A2468", glow: "#9C4C9A", shadow: "#050205", rim: "#E6CCF0" },     // 연마 합계 130~150 — 어두운 보라 · 검은 중심(외곽은 밝게)
+  // 새벽별의 천사 옷(12월 1일) — 연마 단계 색을 금빛 계열로(bloodJobArt.js AU_TINT: red → gold · violet → rose · dusk → plat · abyss → sun)
+  gold: { deep: "#6B4A12", base: "#B8862E", bright: "#E3BC62", glow: "#F6DE9A", shadow: "#2A1D08", rim: "#FFF4D6" },
+  rose: { deep: "#6B3A2C", base: "#B8735E", bright: "#E3A890", glow: "#F6CDBE", shadow: "#2A1712", rim: "#FFEDE6" },
+  plat: { deep: "#5E5A4E", base: "#A9A390", bright: "#D8D2BC", glow: "#EFEBDD", shadow: "#24221C", rim: "#FFFDF4" },
+  sun: { deep: "#7A5414", base: "#D49A2C", bright: "#F4CF68", glow: "#FFEDB0", shadow: "#33240A", rim: "#FFFBEA" },
 };
 export const BLOOD_TINT = [{ from: 130, id: "dusk" }, { from: 75, id: "violet" }, { from: 0, id: "red" }];
 

@@ -5,7 +5,9 @@
    색은 연마 합계에 따라 바뀐다(f.c: red · violet · dusk) — 시트는 hue-rotate · 밝기로 물들이고 외곽은 늘 밝게.
    연출 종류: sk_bj_charge(차징 구체) · sk_bj_shot(본탄) · sk_bj_hit · sk_bj_end · sk_bj_burst(팽창) · sk_bj_reap(혈흔 회수 실) · sk_bj_conv(혈량 전환) · sk_bj_fizz(차징 취소) */
 import { BLOOD_SHOT as S, BLOOD_COLORS, BLOOD, BLOOD_FIELD as FD, BLOOD_TINT, BLOOD_FORM } from "./bloodJobData.js";
-import { BLOOD_JOB_PX_SRC, BLOOD_JOB_PX as SH } from "./bloodJobPxData.js";
+import { BLOOD_JOB_PX_SRC, BLOOD_JOB_PX as SH0, ANGEL_PX, ANGEL_PX_SRC, ANGEL_SWORD as AS } from "./bloodJobPxData.js";
+import { skinLookOf } from "./skinData.js";
+const SH = { ...SH0, ...ANGEL_PX };   // au_* 는 새벽별의 천사 금빛 연출(angel/ 폴더)
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -15,6 +17,31 @@ const pal = (f) => BLOOD_COLORS[f && f.c] || BLOOD_COLORS.red;
 const TINT_FILTER = { red: "", violet: "hue-rotate(-40deg) saturate(1.1)", dusk: "hue-rotate(-55deg) brightness(0.6) contrast(1.4)",
   abyss: "hue-rotate(-75deg) brightness(0.42) contrast(1.6) saturate(1.2)" };   // 원초적 지배(11월 16일) — 검은색 · 어두운 보라
 
+/* ── 새벽별의 천사 한 벌(12월 1일 사용자) — 이 옷을 입은 사람의 연출은 금빛 시트 + 칸마다 번진 빛(빛 더하기) + pixelfx 반짝임 · 깃털로 그린다.
+   연마 합계 색도 금빛 계열로 바뀐다(사용자 결정): 붉은 → 금빛 · 보라 → 장밋빛 금 · 어두운 보라 → 백금 · 원초적 지배 → 햇빛.
+   판정 · 크기 · 시간은 그대로다. 금빛 시트를 아직 못 불러왔으면 원래 시트로 그린다 */
+export const angelOn = (h) => { const s = skinLookOf(h, "blood"); return !!(s && s.id === "bl_angel"); };
+const AU_TINT = { red: "gold", violet: "rose", dusk: "plat", abyss: "sun" };
+const AU_FILTER = { gold: "", rose: "hue-rotate(-46deg) saturate(0.8) brightness(1.08)", plat: "saturate(0.35) brightness(1.1)", sun: "brightness(1.25) saturate(1.1)" };
+const AU_SOFT = { bj_flood: 0.22, bj_drink: 0.22, bj_dry: 0.22 };   // 땅을 덮는 피 웅덩이 — 금빛으로 바꾸면 밝은 판처럼 가려서 옅게(빛 번짐이 테를 살린다)
+const AU_GLOW = 0.6;                                   // 빛 번짐 세기(숨쉬듯 ±20%)
+const auC = (c) => AU_TINT[c || "red"] || c;
+let AU = false;                                        // 지금 그리는 연출의 주인이 천사 옷을 입었나(drawBloodJobFx · drawBloodBlade 가 정한다)
+const auImgs = {};
+function auSheet(name) {
+  if (typeof Image === "undefined") return null;
+  let im = auImgs[name];
+  if (im === undefined) { im = auImgs[name] = new Image(); im.onerror = () => { auImgs[name] = null; }; im.src = `${ANGEL_PX_SRC}${name}.webp`; }
+  return im && im.complete && im.naturalWidth ? im : null;
+}
+let auWarmed = 0;
+function warmAngel() { if (auWarmed) return; auWarmed = 1; for (const k of Object.keys(SH0)) { auSheet(k); auSheet(`${k}_g`); if (SH0[k].rim) auSheet(`${k}_rim`); } for (const k of Object.keys(ANGEL_PX)) { auSheet(k); auSheet(`${k}_g`); } auSheet("sword"); auSheet("sword_g"); }
+// 금빛 빛 번짐 — 같은 칸의 _g 시트를 빛 더하기로 얹는다(ctx 는 이미 칸 자리로 옮겨져 있다)
+function auGlow(ctx, name, sx, sy, T, k, a) {
+  const gl = auSheet(`${name}_g`); if (!gl) return;
+  ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a * AU_GLOW * (1 + 0.2 * Math.sin(NOW * 4.2));
+  ctx.drawImage(gl, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+}
 const imgs = {};
 function sheet(name) {
   if (typeof Image === "undefined") return null;
@@ -26,17 +53,19 @@ function sheet(name) {
    세로만 누르는 것(ky)도 도트 모양이 찌그러져 쓰지 않는다 */
 const pxK = (k) => Math.max(1, Math.round(k));
 function cell(ctx, name, i, x, y, k0, alpha, rot, c, mirror = false) {
-  const T = SH[name], im = sheet(name); if (!im || alpha <= 0 || k0 <= 0) return false;
+  const T = SH[name], au = AU ? auSheet(name) : null, im = au || (ANGEL_PX[name] ? null : sheet(name)); if (!im || alpha <= 0 || k0 <= 0) return false;
   const k = pxK(k0);
   const sx = (i % T.cols) * T.w, sy = Math.floor(i / T.cols) * T.h;
-  ctx.save(); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = false;
-  if (TINT_FILTER[c]) ctx.filter = TINT_FILTER[c];
+  ctx.save(); ctx.globalAlpha *= alpha * (au && AU_SOFT[name] ? AU_SOFT[name] : 1); ctx.imageSmoothingEnabled = false;
+  const a0 = ctx.globalAlpha;
+  if (au) { const fl = AU_FILTER[auC(c)]; if (fl) ctx.filter = fl; } else if (TINT_FILTER[c]) ctx.filter = TINT_FILTER[c];
   // 왼쪽을 볼 때는 180도 돌리지 않고 좌우로 뒤집는다 — 돌리면 베기 · 방울이 위아래까지 뒤집혀 어색하다
   const flipX = rot && Math.cos(rot) < -1e-6;
   ctx.translate(x, y);
   if (flipX || mirror) ctx.scale(flipX ? -1 : 1, mirror ? -1 : 1);
   if (rot) ctx.rotate(flipX ? Math.atan2(Math.sin(rot), -Math.cos(rot)) * (mirror ? -1 : 1) : rot * (mirror ? -1 : 1));
   ctx.drawImage(im, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+  if (au) auGlow(ctx, name, sx, sy, T, k, a0);
   ctx.restore();
   return true;
 }
@@ -44,20 +73,23 @@ function cell(ctx, name, i, x, y, k0, alpha, rot, c, mirror = false) {
    row 는 방향 줄(rows), i 는 칸. flipX 면 좌우로 뒤집는다(왼쪽을 볼 때) */
 const RIM_FILTER = { red: "", violet: "hue-rotate(-40deg)", dusk: "hue-rotate(-55deg) saturate(0.9)", abyss: "hue-rotate(-80deg) saturate(0.8)" };
 function formCell(ctx, name, row, i, x, y, k0, alpha, c, flipX = false) {
-  const T = SH[name], im = sheet(name); if (!im || alpha <= 0) return false;
-  const rim = T.rim ? sheet(`${name}_rim`) : null, k = pxK(k0), j = Math.max(0, Math.min(T.n - 1, i | 0)) + (row | 0) * T.cols;
+  const T = SH[name], au = AU ? auSheet(name) : null, im = au || sheet(name); if (!im || alpha <= 0) return false;
+  const rim = T.rim ? (au ? auSheet(`${name}_rim`) : sheet(`${name}_rim`)) : null, k = pxK(k0), j = Math.max(0, Math.min(T.n - 1, i | 0)) + (row | 0) * T.cols;
   const sx = (j % T.cols) * T.w, sy = Math.floor(j / T.cols) * T.h;
   ctx.save(); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = false;
   ctx.translate(Math.round(x), Math.round(y)); if (flipX) ctx.scale(-1, 1);
-  if (TINT_FILTER[c]) ctx.filter = TINT_FILTER[c];
+  const a0 = ctx.globalAlpha, fl = au ? AU_FILTER[auC(c)] : TINT_FILTER[c];
+  if (fl) ctx.filter = fl;
   ctx.drawImage(im, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
-  if (rim) { ctx.filter = RIM_FILTER[c] || "none"; ctx.drawImage(rim, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k); }
+  if (rim) { ctx.filter = au ? fl || "none" : RIM_FILTER[c] || "none"; ctx.drawImage(rim, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k); }
+  if (au) auGlow(ctx, name, sx, sy, T, k, a0);
   ctx.restore();
+  if (au && AU_SPARK_F[name] && T.n > 1) auBurst(ctx, name, (i % T.cols) / (T.n - 1), x + (flipX ? -1 : 1) * (T.w / 2 - T.cx) * k, y + (T.h / 2 - T.cy) * k, k, alpha, c, AU_SPARK_F[name]);
   return true;
 }
 // 처음 BLOOD-001 을 그릴 때 시트를 한꺼번에 불러 둔다 — 첫 혈검 · 혈막 · 강타가 빈 칸으로 지나가지 않게
 let warmed = 0;
-export function warmBloodJob() { if (warmed) return; warmed = 1; for (const k of Object.keys(SH)) { sheet(k); if (SH[k].rim) sheet(`${k}_rim`); } }
+export function warmBloodJob() { if (warmed) return; warmed = 1; for (const k of Object.keys(SH0)) { sheet(k); if (SH[k].rim) sheet(`${k}_rim`); } }
 const row16 = (a) => ((Math.round(a / (TAU / 16)) % 16) + 16) % 16;
 // 오른쪽 반 5줄(-90 · -45 · 0 · 45 · 90도) — 왼쪽은 뒤집는다
 function row5(a) {
@@ -75,7 +107,20 @@ const loopI = (name, t, spin) => Math.floor(((t / spin) % 1 + 1) % 1 * SH[name].
 // 한 번짜리 시트를 u(0~1)에 맞춰 · 반복 시트를 spin 초 주기로
 // 반복 시트는 이 기기 시계(NOW)로 돈다 — 연출이 0.25초마다 새로 생겨도(혈역 · 폭주 기운) 처음 칸으로 되감기지 않게. t 는 칸을 어긋나게 할 몫만 쓴다
 let NOW = 0;
-const pxOnce = (ctx, name, u, x, y, k, a, rot, c, mirror) => cell(ctx, name, once(name, u), x, y, k, a, rot, c, mirror);
+const pxOnce = (ctx, name, u, x, y, k, a, rot, c, mirror) => {
+  const r = cell(ctx, name, once(name, u), x, y, k, a, rot, c, mirror);
+  if (r && AU && AU_SPARK[name]) { const T = SH[name]; auBurst(ctx, name, u, x + (T.w / 2 - T.cx) * k, y + (T.h / 2 - T.cy) * k, k, a, c, AU_SPARK[name]); }
+  return r;
+};
+/* 천사 연출 — 터지는 자리에 pixelfx 금빛 반짝임(au_spark), 큰 폭발에는 깃털(au_feather)을 더한다. 크기는 원래 시트 폭에 맞춘다 */
+const AU_SPARK = { bj_hit: 0.8, bj_burst: 1.2, bj_slam: 1, bj_dark: 1.2, bj_pop: 0.7, bj_block: 0.9, bj_suck: 1, bj_cross: 0.9, bj_slash: 0.8, bj_fall: 0.8 };
+const AU_SPARK_F = { bj_cut: 0.9, bj_hd_unravel: 1.4, bj_vl_fold: 1.2, bj_hk_drop: 0.6 };   // 형상화 시트(칸 차례로 진행을 셈)
+const AU_FEATHER = new Set(["bj_burst", "bj_dark", "bj_slam", "bj_suck"]);
+function auBurst(ctx, name, u, x, y, k, a, c, m) {
+  const s = Math.max(1, Math.round(k * SH[name].w / 112 * m));
+  cell(ctx, "au_spark", once("au_spark", u), x, y, s, a, 0, c);
+  if (AU_FEATHER.has(name)) cell(ctx, "au_feather", once("au_feather", u * 0.85), x, y, s, a * 0.9, 0, c);
+}
 const pxLoop = (ctx, name, off, spin, x, y, k, a, rot, c) => cell(ctx, name, loopI(name, NOW + (off % 1), spin), x, y, k, a, rot, c);
 
 function dot(ctx, x, y, color, s, a = 1) { if (a <= 0) return; ctx.globalAlpha = clamp(a); ctx.fillStyle = color; ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s); }
@@ -94,6 +139,7 @@ const hand = (f, sq) => [f.x + (f.ax || 1) * 26, f.y - S.lift + (f.ay || 0) * 26
 const CORE_K = 2;
 function charge(ctx, f, t, sq) {
   const P = pal(f), [mx, my] = hand(f, sq), tier = f.tier || 0;
+  if (AU) cell(ctx, "au_sun", loopIdx("au_sun", 1.6 - 0.3 * tier), mx, my, 1, 0.55 + 0.15 * tier, 0, f.c);   // 천사 — 구슬 뒤로 도는 햇살
   formCell(ctx, "bj_core", Math.min(2, tier), loopIdx("bj_core", 0.7 - 0.15 * tier), mx, my, CORE_K, 1, f.c);
   void t;                                              // 단계가 오를 때의 큰 타격 빛(bj_hit)은 뺐다 — 구슬 줄 · 머리 위 점 · 소리로 알린다
   // 단계 점 두 개 — 0.6초 · 1.2초에 채운다
@@ -223,6 +269,13 @@ function swordEnd(ctx, f, t, sq) {
   let at = swEndAt.get(f.src || f);
   if (!at) { const b = bladeSeen.get(f.pi); at = b && NOW - b.at < 0.5 ? b : { x: f.x + (f.ax || 1) * 14, y: f.y - 36, a: Math.atan2((f.ay || 0) * sq, f.ax || 1) }; swEndAt.set(f.src || f, at); }
   if (f.ph === 1) return void pxOnce(ctx, "bj_pop", t / f.life, at.x, at.y + 8, 0.5, 1 - t / f.life * 0.5, 0, f.c);   // 만들던 중에 끊겼다 — 모이던 피가 흩어진다
+  if (AU && at.au) {                                   // 천사 장검 — 칼끝부터 빛으로 풀리며 깃털 · 반짝임이 흩날린다
+    const u = clamp(t / f.life), mx = at.x + Math.cos(at.a) * 30, my = at.y + Math.sin(at.a) * 30;
+    angelSword(ctx, at.x, at.y, at.a, 1 - u * 0.6, 1 - u, 1.6);
+    cell(ctx, "au_spark", once("au_spark", u), mx, my, 1, 1, 0, f.c);
+    cell(ctx, "au_feather", once("au_feather", u * 0.7), mx, my, 1, 0.9, 0, f.c);
+    return;
+  }
   formCell(ctx, "bj_sw_break", row16(at.a), onceI("bj_sw_break", t / f.life), at.x, at.y, BLADE_K, 1, f.c);
 }
 // 혈막 — 피가 몸 둘레에서 휘어진 방패판 두 겹으로 굳는다(0.3초) · 맞으면 그쪽 판이 움푹 · 파문 · 끝나면 판이 안으로 접혀 풀린다
@@ -307,6 +360,29 @@ export const BLADE_HAND = {
   m: { front: [0.77, 0.63, -55], turn: [0.24, 0.63, -125], side: [0.16, 0.55, -150], back: [0.88, 0.62, -80] },
   f: { front: [0.87, 0.62, -55], turn: [0.13, 0.62, -125], side: [0.3, 0.6, -150], back: [0.88, 0.62, -80] },
 };
+/* 천사 장검 — 사용자 그림(2배)을 손 자리 · 각도로 돌려 부드럽게 그린다(16방향 칸 대신 어느 각도든). reveal 은 자루 끝부터 보이는 몫,
+   glowK 빛 번짐 세기, shine 이면 빛줄기가 자루에서 칼끝으로 1.2초마다 훑는다 */
+function angelSword(ctx, x, y, a, alpha, reveal = 1, glowK = 1, shine = false) {
+  const im = auSheet("sword"); if (!im || alpha <= 0 || reveal <= 0) return false;
+  const gl = auSheet("sword_g"), K = AS.k, L = im.naturalWidth * clamp(reveal), H = im.naturalHeight, x0 = -AS.grip * K;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = true;
+  const a0 = ctx.globalAlpha;
+  ctx.drawImage(im, 0, 0, L, H, x0, -H / 2 * K, L * K, H * K);
+  if (gl) {
+    const GH = gl.naturalHeight, GL = gl.naturalWidth * clamp(reveal);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = a0 * glowK * (0.5 + 0.18 * Math.sin(NOW * 4.2));
+    ctx.drawImage(gl, 0, 0, GL, GH, x0, -GH / 2 * K, GL * K, GH * K);
+    if (shine) {                                       // 칼날을 훑는 빛
+      const p = ((NOW / 1.2) % 1) * (L + 40) - 20;
+      ctx.save(); ctx.beginPath(); ctx.rect(x0 + (p - 14) * K, -GH / 2 * K, 28 * K, GH * K); ctx.clip();
+      ctx.globalAlpha = a0 * 0.9; ctx.drawImage(gl, 0, 0, GL, GH, x0, -GH / 2 * K, GL * K, GH * K); ctx.drawImage(im, 0, 0, L, H, x0, -H / 2 * K, L * K, H * K);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+  return true;
+}
 // 베기 — [시작, 끝](겨눈 쪽 기준 도) · 걸리는 초
 const BLADE_SWING = [[-75, 60, 0.14], [60, -75, 0.14], [-140, 75, 0.2]];
 export function drawBloodBlade(ctx, h, v, view, flip, ww, hh, top, behind, time) {
@@ -318,7 +394,7 @@ export function drawBloodBlade(ctx, h, v, view, flip, ww, hh, top, behind, time)
   const H = (BLADE_HAND[h.gender === "f" ? "f" : "m"] || BLADE_HAND.m)[view] || BLADE_HAND.m.front;
   const lx = (H[0] - 0.5) * ww, ly = top + H[1] * hh;
   let a = (H[2] * Math.PI) / 180;                      // 몸 그림 안 각도
-  const c = tintOf(h);
+  const c = tintOf(h), au = angelOn(h);
   const sT = sw.sT + late;
   if (sw.ph === 2 && sw.i > 0 && sw.sT < 9) {          // 베는 중 — 겨눈 쪽 둘레로 돈다(몸 그림 안 좌표로 바꿔 계산)
     const S = BLADE_SWING[(sw.i - 1) % 2], u = clamp(sT / S[2]);
@@ -328,10 +404,17 @@ export function drawBloodBlade(ctx, h, v, view, flip, ww, hh, top, behind, time)
       a = flip ? Math.PI - w : w;
     }
   }
-  if (sw.ph === 1) formCell(ctx, "bj_sw_form", row16(a), onceI("bj_sw_form", (sw.t + late) / BLOOD_FORM.sword.form), lx, ly, BLADE_K, 1, c);
+  if (au) {                                            // 새벽별의 천사 — 사용자 그림 장검(1번 사진)
+    warmAngel(); AU = true;
+    try {
+      const fu = sw.ph === 1 ? clamp((sw.t + late) / BLOOD_FORM.sword.form) : 1;
+      if (!angelSword(ctx, lx, ly, a, 1, fu, 1, sw.ph !== 1)) formCell(ctx, sw.ph === 1 ? "bj_sw_form" : "bj_sw_hold", row16(a), sw.ph === 1 ? onceI("bj_sw_form", fu) : loopIdx("bj_sw_hold", 0.8), lx, ly, BLADE_K, 1, c);
+      else if (fu < 1) cell(ctx, "au_spark", once("au_spark", fu * 0.5), lx + Math.cos(a) * AS.len * AS.k * fu, ly + Math.sin(a) * AS.len * AS.k * fu, 1, 0.9, 0, auC(c));   // 칼끝이 자라는 자리에 빛
+    } finally { AU = false; }
+  } else if (sw.ph === 1) formCell(ctx, "bj_sw_form", row16(a), onceI("bj_sw_form", (sw.t + late) / BLOOD_FORM.sword.form), lx, ly, BLADE_K, 1, c);
   else formCell(ctx, "bj_sw_hold", row16(a), loopIdx("bj_sw_hold", 0.8), lx, ly, BLADE_K, 1, c);
   // 풀릴 때 쓸 자리 — 세계 좌표 · 화면 각도
-  bladeSeen.set(h.pi, { x: h.x + (flip ? -lx : lx), y: h.y + ly, a: flip ? Math.PI - a : a, at: NOW });
+  bladeSeen.set(h.pi, { x: h.x + (flip ? -lx : lx), y: h.y + ly, a: flip ? Math.PI - a : a, at: NOW, au });
 }
 
 /* ── 3단계 연출 — 혈역 증폭 · 폭주 · 탈진 ─────────────
@@ -470,12 +553,12 @@ function spire(ctx, f, t, sq) { const u = clamp(t / f.life); pxOnce(ctx, "bj_sla
 const cloneImgs = {};
 function cloneImg(gd, view) {
   if (typeof Image === "undefined") return null;
-  const k = `${gd}/${view}`;
+  const k = `${AU ? "angel" : gd}/${view}`;   // 천사 옷이면 분신도 천사 모습(금빛 실루엣)
   let im = cloneImgs[k];
-  if (im === undefined) { im = cloneImgs[k] = new Image(); im.onerror = () => { cloneImgs[k] = null; }; im.src = `/assets/characters/rpg/blood-${gd}/${view}.webp`; }
+  if (im === undefined) { im = cloneImgs[k] = new Image(); im.onerror = () => { cloneImgs[k] = null; }; im.src = AU ? `/assets/characters/rpg/skins/bl-angel-f/${view}.webp` : `/assets/characters/rpg/blood-${gd}/${view}.webp`; }
   return im && im.complete && im.naturalWidth ? im : null;
 }
-const CLONE_H = 78, CLONE_FILTER = { red: "brightness(0.55) sepia(1) hue-rotate(-50deg) saturate(6)", violet: "brightness(0.5) sepia(1) hue-rotate(-90deg) saturate(5)", dusk: "brightness(0.35) sepia(1) hue-rotate(-100deg) saturate(4)", abyss: "brightness(0.25) sepia(1) hue-rotate(-110deg) saturate(4)" };
+const CLONE_H = 78, CLONE_FILTER = { gold: "brightness(1.05) sepia(1) saturate(2.6) hue-rotate(-6deg)", rose: "brightness(1) sepia(1) saturate(2.4) hue-rotate(-30deg)", plat: "brightness(1.2) sepia(0.5) saturate(1.1)", sun: "brightness(1.35) sepia(1) saturate(3)", red: "brightness(0.55) sepia(1) hue-rotate(-50deg) saturate(6)", violet: "brightness(0.5) sepia(1) hue-rotate(-90deg) saturate(5)", dusk: "brightness(0.35) sepia(1) hue-rotate(-100deg) saturate(4)", abyss: "brightness(0.25) sepia(1) hue-rotate(-110deg) saturate(4)" };
 const cloneSeen = new Map();                          // "pi:i" → 앞 프레임에 본 가장 새 연출의 시작 시각(겹친 장 중 하나만 그린다)
 function cloneBody(ctx, f, x, y, a, c, dir) {
   const im = cloneImg(f.g ? "f" : "m", "side");
@@ -485,7 +568,8 @@ function cloneBody(ctx, f, x, y, a, c, dir) {
     ctx.translate(Math.round(x), Math.round(y)); if (dir > 0) ctx.scale(-1, 1);   // 옆 그림은 왼쪽을 본다
     ctx.drawImage(im, -w / 2, -CLONE_H, w, CLONE_H); ctx.restore();
   }
-  formCell(ctx, "bj_sw_hold", dir > 0 ? 14 : 10, loopIdx("bj_sw_hold", 0.8), x + dir * 16, y - 40, 1, a, c);   // 손에 든 혈검
+  if (!(AU && angelSword(ctx, x + dir * 16, y - 40, dir > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4, a)))
+    formCell(ctx, "bj_sw_hold", dir > 0 ? 14 : 10, loopIdx("bj_sw_hold", 0.8), x + dir * 16, y - 40, 1, a, c);   // 손에 든 혈검
 }
 function clone(ctx, f, t, sq) {
   const key = `${f.pi}:${f.i}`, born = NOW - t, s = cloneSeen.get(key) || { frame: -1, cur: -9, prev: -9 };
@@ -583,10 +667,13 @@ function tintOf(h) {
   const sum = v && Array.isArray(v.tr) ? v.tr.reduce((n, q) => n + ((q && q[0]) | 0), 0) : 0;
   return BLOOD_TINT.find((t) => sum >= t.from).id;
 }
+// 천사 옷이면 금빛 계열 색 id(크림슨 레퀴엠 연출도 쓴다), 아니면 null
+export const angelTintOf = (h) => (angelOn(h) ? auC(tintOf(h)) : null);
 export function drawBloodJobFx(ctx, f, p, sq, g, time) {
   const fn = KINDS[f.kind]; if (!fn) return false;
   NOW = Number.isFinite(time) ? time : performance.now() / 1000;
   const f0 = f;
+  const own = g && Number.isInteger(f.pi) && g.heroes ? g.heroes[f.pi] : null;
   if (FOLLOW.has(f.kind) && g && Number.isInteger(f.pi)) {
     const h = g.heroes && g.heroes[f.pi];
     if (h && h.map === f.map && Number.isFinite(h.x)) f = { ...f, x: h.x, y: h.y };
@@ -606,9 +693,11 @@ export function drawBloodJobFx(ctx, f, p, sq, g, time) {
       if (v.prev >= 0 && Math.abs(u - v.prev) > 1e-6) return true;              // 앞 프레임의 가장 새 장만 그린다
     }
   }
+  AU = !!(own && angelOn(own));
+  if (AU) { warmAngel(); f = { ...f, c: auC(f.c) }; }   // 금빛 계열 색(pal · 시트 물들이기)
   if (f !== f0) f = { ...f, src: f0 };                // 복사본이어도 같은 연출로 알아본다(swEndAt)
   ctx.save(); ctx.imageSmoothingEnabled = false;
-  try { fn(ctx, f, clamp(p) * f.life, sq); } finally { ctx.restore(); }
+  try { fn(ctx, f, clamp(p) * f.life, sq); } finally { ctx.restore(); AU = false; }
   return true;
 }
 

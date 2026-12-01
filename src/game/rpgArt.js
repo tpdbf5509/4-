@@ -15,7 +15,7 @@ import { warmDragonFlightArt } from "./dragonFlightArt.js";
 import { warmFuryArt } from "./furyArt.js";
 import { drawStormScreenFlash } from './stormWeaponArt.js';
 import { drawBloodMarks } from './bloodGunArt.js';
-import { drawBloodJobMarks, drawBloodSpots, drawBloodBlade, BLADE_HAND, warmBloodJob, BLOOD_JOB_CAP, BLOOD_JOB_UNDER } from './bloodJobArt.js';
+import { drawBloodJobMarks, drawBloodSpots, drawBloodBlade, BLADE_HAND, warmBloodJob, BLOOD_JOB_CAP, BLOOD_JOB_UNDER, angelTintOf } from './bloodJobArt.js';
 import { BLOOD_SPOTS } from './bloodJobData.js';
 import { spotShown } from './bloodUnlock.js';   // 히든 직업 BLOOD-001
 import { bloodView, bloodOn } from './bloodJob.js';
@@ -3082,7 +3082,7 @@ export function drawRpg(ctx, g, bgs) {
   drawExecMarks(ctx, g, me, M, time, inView);
   drawBloodMarks(ctx, g, M, time, inView);        // 크림슨 레퀴엠 — 몹 몸의 혈흔 균열 · 머리 위 방울과 숫자
   drawBloodSpots(ctx, M, BLOOD_SPOTS, time, 0, (s) => !!me && spotShown(me, s));        // BLOOD-001 단서 자리(핏자국 · 압축기 · 금속판 · 수문)
-  if (me && me.map === M.id) drawBloodJobMarks(ctx, g, M, bloodView(me), time, inView);   // BLOOD-001 — 내가 남긴 혈흔만
+  if (me && me.map === M.id) drawBloodJobMarks(ctx, g, M, bloodView(me), time, inView, angelTintOf(me) || undefined);   // BLOOD-001 — 내가 남긴 혈흔만(새벽별의 천사 옷이면 금빛)
   drawStoryMarks(ctx, me, M, time);                     // 메인 이야기 — 지금 말 걸 대상 머리 위 느낌표(storyArt.js)
   if (M.dungeon) drawDungeonDark(ctx, me, cam);
   g.fx.forEach((f) => {
@@ -3092,7 +3092,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (crowd && f.kind === "dmg" && f.by >= 0 && f.by !== g.mySeat) return;   // 남이 주고받은 피해 숫자 — 보스 체력바로 본다
     else if (f.kind === "call" && f.mine && f.who !== g.mySeat) return;   // 주인에게만 보이는 외침(그림자 이름)
     else if (crowd && f.kind === "call" && f.who >= 0 && f.who !== g.mySeat) return;   // 남의 스킬 이름 외침
-    else if (f.kind !== "art" || (FX_ART[f.art] || {}).over) drawFx(ctx, f);
+    else if (f.kind !== "art" || (FX_ART[f.art] || {}).over) drawFx(ctx, angelCall(f, g) ? { ...f, color: "#E3BC62" } : f);
   });
   ctx.globalAlpha = 1;
   // 채팅 말풍선 — 모든 것 위에
@@ -3111,4 +3111,11 @@ export function drawRpg(ctx, g, bgs) {
   if (g.banner) drawBanner(ctx, g.banner);
   const raidNotice=g.fx.findLast(f=>f.kind==="raid_notice"&&(f.who===-1||f.who===g.mySeat));
   if(raidNotice){ctx.save();ctx.translate(0,170);drawBanner(ctx,raidNotice);ctx.restore();}
+}
+
+/* 새벽별의 천사 옷(12월 1일) — 입은 사람의 붉은 스킬 이름 외침(혈검 · 적혈탄 …)을 금빛 글자로 */
+function angelCall(f, g) {
+  if (f.kind !== "call" || !(f.who >= 0) || typeof f.color !== "string" || !/^#[0-9a-f]{6}$/i.test(f.color)) return false;
+  const r = parseInt(f.color.slice(1, 3), 16), gg = parseInt(f.color.slice(3, 5), 16);
+  return r - gg > 90 && !!angelTintOf(g.heroes && g.heroes[f.who]);
 }

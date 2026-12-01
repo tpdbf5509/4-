@@ -122,3 +122,25 @@ test('와이번 나이트 한 벌(12월 1일) — 600 오닉스 · 남성만 · 
   const f = world({ hj: wyvernHj, gender: 'f' }).h;
   assert.deepEqual(whyOxBuy(f, 'skin', 'wy_crimson'), ['남성 캐릭터만 입을 수 있습니다']);
 });
+
+test('새벽별의 천사(12월 1일) — BLOOD-001 전용 · 600 오닉스 · 여성만 · 입으면 금빛 연출', async () => {
+  const { angelOn, angelTintOf } = await import('../src/game/bloodJobArt.js');
+  const blood = { bd: { on: 1, lv: 10, tr: [[0, 0], [0, 0], [0, 0]] } };
+  const { g, h } = world({ bag: blood, gender: 'f', ox: 1000 });
+  assert.equal(hiddenOf(h), 'blood');
+  assert.ok(skinSeen(h, SKIN_BY_ID.bl_angel, 'blood'));
+  assert.ok(!skinSeen(world({ hj: wyvernHj }).h, SKIN_BY_ID.bl_angel, 'wyvern'), '다른 히든 직업에는 안 보인다');
+  assert.equal(angelOn(h), false);
+  assert.deepEqual(whyOxBuy(h, 'skin', 'bl_angel'), []);
+  rpgShop(g, 0, { op: 'oxbuy', kind: 'skin', id: 'bl_angel' });
+  assert.equal(h.bag.ox, 400);
+  assert.equal(skinOf(h).id, 'bl_angel'); assert.ok(skinOf(h).set);
+  assert.equal(angelOn(h), true);
+  assert.equal(angelTintOf(h), 'gold');
+  assert.equal(advArtPath(h, 'front'), '/assets/characters/rpg/skins/bl-angel-f/front.webp');
+  const m = world({ bag: blood, gender: 'm' }).h;
+  assert.deepEqual(whyOxBuy(m, 'skin', 'bl_angel'), ['여성 캐릭터만 입을 수 있습니다']);
+  for (const f of ['sword', 'sword_g', 'au_spark', 'au_feather', 'au_sun', 'bj_burst', 'bj_burst_g'])
+    assert.ok(fs.existsSync(`public/assets/game/rpg/effects/blood-job/px/angel/${f}.webp`), f);
+  assert.ok(fs.existsSync('public/assets/game/rpg/effects/blood-gun/angel/bg_boom.webp'));
+});

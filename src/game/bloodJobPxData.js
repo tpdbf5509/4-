@@ -53,3 +53,15 @@ export const BLOOD_JOB_PX = {
   bj_tired_loop: { w: 44, h: 58, cols: 4, n: 12, cx: 21, cy: 56, loop: 1 },   // status/slowed — 탈진 지속: 식은 회청색 시계 눈금과 가라앉는 방울(반복, 11월 28일). 폭주 불꽃과 색 · 모양이 다르다
   bj_fall: { w: 143, h: 135, cols: 4, n: 10, cx: 71, cy: 50 },            // holy/feather-burst — 탈진: 혈액 갑주 조각이 흩날려 떨어진다
 };
+
+/* ── 새벽별의 천사 한 벌(12월 1일 사용자) — 옷장에서 입으면 BLOOD-001 · 크림슨 레퀴엠 연출을 금빛으로 그린다 ─────────────
+   angel/<이름>.webp 는 위 시트를 금빛으로 바꾼 것(칸 배치 같다), angel/<이름>_g.webp 는 칸마다 번진 빛(빛 더하기로 얹는다).
+   만드는 법: python3 design/effects/blood-job/angel.py <pixelfx 폴더>. 레퀴엠 시트는 blood-gun/angel/ 에 같은 이름으로 있다.
+   au_* 는 pixelfx(MIT) 금빛 반짝임 · 깃털 · 햇살(cx · cy 는 터지는 가운데). sword 는 사용자 그림 장검(2배 그림, 칼끝 오른쪽) */
+export const ANGEL_PX_SRC = `${BLOOD_JOB_PX_SRC}angel/`;
+export const ANGEL_PX = {
+  au_spark: { w: 112, h: 108, cols: 4, n: 12, cx: 56, cy: 54 },     // pickups/collect-burst — 흰 섬광 · 고리 · 흩어지는 반짝임
+  au_feather: { w: 160, h: 160, cols: 4, n: 16, cx: 80, cy: 80 },   // holy/feather-burst — 금빛 깃털이 흩날린다
+  au_sun: { w: 128, h: 128, cols: 4, n: 12, cx: 64, cy: 64, loop: 1 },   // holy/sunburst — 도는 햇살(구슬 · 칼끝 반짝임)
+};
+export const ANGEL_SWORD = { len: 168, grip: 22, k: 0.5 };   // 장검 그림 길이(2배) · 자루 쥔 자리(자루 끝에서) · 그리는 배수(화면 길이 84)

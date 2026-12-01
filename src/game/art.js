@@ -4,6 +4,9 @@ import {
   castleTier, castleCost, CASTLE_TIERS, SPOTS, CLASSES, ARENA, ARENA_LIFT, ARENA_PATTERNS, ARENA_LEAP,
   arenaKit, arenaRange,
 } from "./world.js";
+// 크림슨 레퀴엠 평타 탄 색 — 붉은(기본) · 금빛(새벽별의 천사 옷, 12월 1일)
+const BLOOD_SHOT_RED = { t0: "rgba(90,6,16,0)", t1: "rgba(184,25,45,0.85)", drop: "#7a0c1b", head: "#b8192d", hi: "#ff6b78" };
+const BLOOD_SHOT_AU = { t0: "rgba(120,80,20,0)", t1: "rgba(240,200,110,0.9)", drop: "#c8962e", head: "#f2cf6e", hi: "#fffbe8" };
 
 /* ── 그리기 도우미 ──────────────────────────────────────── */
 export function mulberry32(a) {
@@ -2864,19 +2867,21 @@ export function drawFx(ctx, f) {
     } else if (f.style === "blood") {                        // 피 탄환 — 길게 이어진 핏줄기 꼬리 · 흩날리는 핏방울 · 물방울 모양 머리
       const dist0 = Math.hypot(f.x1 - f.x0, f.y1 - f.y0), tail = Math.min(36, dist0 * q + 8);
       const g2 = ctx.createLinearGradient(-tail, 0, 6, 0);
-      g2.addColorStop(0, "rgba(90,6,16,0)"); g2.addColorStop(1, "rgba(184,25,45,0.85)");
+      const C = f.au ? BLOOD_SHOT_AU : BLOOD_SHOT_RED;      // 새벽별의 천사 옷이면 금빛 탄 · 빛 번짐
+      if (f.au) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.45; const gr = ctx.createRadialGradient(4, 0, 0, 4, 0, 16); gr.addColorStop(0, "rgba(255,226,150,0.9)"); gr.addColorStop(1, "rgba(255,200,90,0)"); ctx.fillStyle = gr; ctx.fillRect(-tail - 6, -16, tail + 28, 32); ctx.restore(); }
+      g2.addColorStop(0, C.t0); g2.addColorStop(1, C.t1);
       ctx.strokeStyle = g2; ctx.lineWidth = 5; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(-tail, 0); ctx.lineTo(4, 0); ctx.stroke();
-      ctx.fillStyle = "#7a0c1b";                              // 뒤로 흩날리는 핏방울 — 날아간 거리에 맞춰 위치가 흔들린다
+      ctx.fillStyle = C.drop;                              // 뒤로 흩날리는 핏방울 — 날아간 거리에 맞춰 위치가 흔들린다
       for (let i = 0; i < 4; i++) {
         const dx = -10 - i * 8 - ((q * 60 + i * 7) % 6), dy = ((i % 2) ? 1 : -1) * (2.5 + i * 0.9);
         ctx.globalAlpha = 0.85 - i * 0.18;
         ctx.beginPath(); ctx.arc(dx, dy, 2.2 - i * 0.35, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = "#b8192d";                              // 머리 — 앞이 뾰족한 핏방울
+      ctx.fillStyle = C.head;                              // 머리 — 앞이 뾰족한 핏방울
       ctx.beginPath(); ctx.moveTo(11, 0); ctx.quadraticCurveTo(2, -6.5, -5, -3.6); ctx.quadraticCurveTo(-8, 0, -5, 3.6); ctx.quadraticCurveTo(2, 6.5, 11, 0); ctx.fill();
-      ctx.fillStyle = "#ff6b78"; ctx.beginPath(); ctx.ellipse(2, -1.6, 3, 1.3, 0, 0, Math.PI * 2); ctx.fill();   // 빛 반사
+      ctx.fillStyle = C.hi; ctx.beginPath(); ctx.ellipse(2, -1.6, 3, 1.3, 0, 0, Math.PI * 2); ctx.fill();   // 빛 반사
     } else if (f.style === "shell") {
       const lift = Math.sin(q * Math.PI) * 42;               // 포물선으로 날아간다
       ctx.translate(0, -lift);

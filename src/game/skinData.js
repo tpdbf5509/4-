@@ -26,6 +26,9 @@ export const SKINS = [
   // 12월 1일 사용자 그림 6장 한 벌(사용자 결정 — 한 번 사서 입으면 옷 · 평타 참격 · 아르카디온 · 와이번이 함께 바뀐다, 600 오닉스).
   // set — 이 옷을 입으면 그 직업 그림 파일이 _sk 시트를 고른다(wyvernArt.js). 옷 그림이 남성 한 벌뿐이라 남성만
   { id: "wy_crimson", name: "진홍 사무라이", job: "wyvern", ox: 600, dir: "wy-crimson", g: "m", set: true, note: "와이번 나이트 전용 한 벌. 검붉은 사무라이 차림에 평타 참격 · 아르카디온 · 와이번이 함께 바뀝니다. 와이번은 연기 도깨비가 됩니다." },
+  // 12월 1일 사용자 그림 3장 한 벌(사용자 기획 — 600 오닉스 · 여성). 입으면 혈검이 날개 달린 장검이 되고 모든 혈 기술 · 레퀴엠 평타 연출이 금빛(bloodJobArt.js angelOn).
+  // 연마 단계 색도 금빛 계열(금빛 → 장밋빛 금 → 백금, 사용자 결정)
+  { id: "bl_angel", name: "새벽별의 천사", job: "blood", ox: 600, dir: "bl-angel", g: "f", set: true, note: "BLOOD-001 전용 한 벌. 금빛 후광과 날개의 천사 차림에 혈검이 날개 달린 장검으로 바뀝니다. 모든 기술 연출이 금빛으로 빛납니다." },
 ];
 export const SKIN_BY_ID = Object.fromEntries(SKINS.map((s, i) => [s.id, { ...s, i }]));
 export const SKIN_BIT = Object.fromEntries(SKINS.map((s, i) => [s.id, 2 ** i]));

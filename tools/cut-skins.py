@@ -103,6 +103,7 @@ HIDDEN = [
     ("wy-frost-m", "wy-frost-m", "wyvern-m"),
     ("wy-frost-f", "wy-frost-f", "wyvern-f"),
     ("ad-bunny-f", "ad-bunny", "admin-skin"),
+    ("bl-angel-f", "bl-angel", "blood-f"),      # 새벽별의 천사(12월 1일) — 걷기 원본은 파란 바탕이라 design/skins/key-blue.py 로 먼저 투명하게
 ]
 
 def cut_hidden(out, src, job_dir):
@@ -224,6 +225,10 @@ def cut_general(out, src):
 if __name__ == "__main__":
     import sys
     only = sys.argv[1] if len(sys.argv) > 1 else ""      # "hidden" · "general" 하나만 다시 만들 때
+    if only not in ("general", "hidden") and only:   # 결과 폴더 이름 하나만(예: bl-angel-f)
+        for t in HIDDEN:
+            if t[0] == only: cut_hidden(*t)
+        sys.exit()
     if only != "general":
         for t in HIDDEN: cut_hidden(*t)
     if only != "hidden":

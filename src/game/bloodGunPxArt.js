@@ -4,10 +4,40 @@
    시트라 알갱이 계산이 없다 — 사람 많은 맵에서도 시트 몇 장을 찍을 뿐이다. 유도 혈탄 6발은 같은 시트를 6번 찍는다. */
 import { BLOOD_PX_SRC, BLOOD_PX_SHEETS as SH, BLOOD_PX_LOOK as L } from "./bloodGunPxData.js";
 import { BLOOD_SKILLS, BLOOD_PALETTE as P } from "./bloodGunData.js";
+import { ANGEL_PX, ANGEL_PX_SRC } from "./bloodJobPxData.js";
+import { BLOOD_COLORS } from "./bloodJobData.js";
+import { angelTintOf } from "./bloodJobArt.js";
 
 const S = BLOOD_SKILLS.blood_gun.skill, H = S.hold, MAXN = BLOOD_SKILLS.blood_gun.passive.max;
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+/* 새벽별의 천사 옷(12월 1일) — 입은 사람의 레퀴엠 연출은 금빛 시트(blood-gun/angel/) + 빛 번짐 + 금빛 반짝임. 색은 연마 단계(bloodJobArt.js angelTintOf) */
+const AU_FILTER = { gold: "", rose: "hue-rotate(-46deg) saturate(0.8) brightness(1.08)", plat: "saturate(0.35) brightness(1.1)", sun: "brightness(1.25) saturate(1.1)" };
+const AU_SPARK = { bg_pierce: 1, bg_spark: 0.9, bg_boom: 1.1, bg_boom5: 1.1, bg_res: 0.9, bg_muzzle: 0.7 };   // 터지는 자리의 반짝임 크기
+const AU_FEATHER = new Set(["bg_boom", "bg_boom5"]);
+let AU = null;                                          // 지금 그리는 연출 주인의 금빛 색 id(아니면 null)
+let RP = P;                                             // 범위 고리 색
+const auImgs = {};
+function auSheet(name, gun = true) {
+  if (typeof Image === "undefined") return null;
+  const key = (gun ? "g/" : "j/") + name;
+  let im = auImgs[key];
+  if (im === undefined) { im = auImgs[key] = new Image(); im.onerror = () => { auImgs[key] = null; }; im.src = gun ? `${BLOOD_PX_SRC}angel/${name}.webp` : `${ANGEL_PX_SRC}${name}.webp`; }
+  return im && im.complete && im.naturalWidth ? im : null;
+}
+function auSpark(ctx, name, i, x, y, off, alpha, k) {   // off — 칸 가운데로 옮길 배수(돌린 시트는 0: 기준점에 그대로)
+  const T = SH[name], m = AU_SPARK[name]; if (!m || T.loop) return;
+  const u = i / Math.max(1, T.n - 1), cx = x + (T.w / 2 - T.cx) * off, cy = y + (T.h / 2 - T.cy) * off, s = Math.max(1, Math.round(k * T.w / 112 * m));
+  for (const [nm, uu, a] of [["au_spark", u, 1], ...(AU_FEATHER.has(name) ? [["au_feather", u * 0.85, 0.9]] : [])]) {
+    const A = ANGEL_PX[nm], im = auSheet(nm, false), gl = auSheet(nm + "_g", false); if (!im) continue;
+    const j = Math.min(A.n - 1, Math.floor(clamp(uu) * A.n)), sx = (j % A.cols) * A.w, sy = Math.floor(j / A.cols) * A.h;
+    ctx.save(); ctx.globalAlpha *= alpha * a; ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(cx), Math.round(cy));
+    if (AU_FILTER[AU]) ctx.filter = AU_FILTER[AU];
+    ctx.drawImage(im, sx, sy, A.w, A.h, -A.cx * s, -A.cy * s, A.w * s, A.h * s);
+    if (gl) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= 0.6; ctx.drawImage(gl, sx, sy, A.w, A.h, -A.cx * s, -A.cy * s, A.w * s, A.h * s); }
+    ctx.restore();
+  }
+}
 const imgs = {};
 function sheet(name) {
   if (typeof Image === "undefined") return null;
@@ -31,18 +61,22 @@ const noise = (i, s = 0) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.
 // 한 칸을 (x, y) 에 — 칸의 (cx, cy) 가 (x, y) 에 온다. rot 돌리기 · sy 위아래 누름 ·
 // tail 은 기준점에서 왼쪽(뒤)으로 그릴 한도(1배 픽셀, 꼬리가 몸 뒤로 삐져나오지 않게 자른다)
 function cell(ctx, name, i, x, y, k, alpha = 1, rot = 0, sy = 1, tail = Infinity) {
-  const T = SH[name], im = sheet(name); if (!im || alpha <= 0) return;
+  const T = SH[name], au = AU ? auSheet(name) : null, im = au || sheet(name); if (!im || alpha <= 0) return;
   const sx = (i % T.cols) * T.w, sY = Math.floor(i / T.cols) * T.h;
   const cut = Math.max(0, T.cx - tail);                      // 왼쪽에서 잘라 낼 폭
   if (cut >= T.w) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sy !== 1) ctx.scale(1, sy);
+  if (au && AU_FILTER[AU]) ctx.filter = AU_FILTER[AU];
   ctx.drawImage(im, sx + cut, sY, T.w - cut, T.h, (-T.cx + cut) * k, -T.cy * k, (T.w - cut) * k, T.h * k);
+  const gl = au ? auSheet(name + "_g") : null;
+  if (gl) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= 0.6; ctx.drawImage(gl, sx + cut, sY, T.w - cut, T.h, (-T.cx + cut) * k, -T.cy * k, (T.w - cut) * k, T.h * k); }
   ctx.restore();
+  if (au) auSpark(ctx, name, i, x, y, rot ? 0 : k, alpha, k);
 }
 // 범위 표시 — 1px 얇은 끊어진 고리
-function range(ctx, x, y, r, sq, alpha, color = P.bright, dash = 6) {
+function range(ctx, x, y, r, sq, alpha, color = RP.bright, dash = 6) {
   if (alpha <= 0 || r <= 0) return;
   ctx.save(); ctx.globalAlpha *= alpha; ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.setLineDash(dash ? [dash, dash] : []);
   ctx.beginPath(); ctx.ellipse(x, y, r, r * sq, 0, 0, TAU); ctx.stroke(); ctx.restore();
@@ -57,7 +91,7 @@ function charge(ctx, f, t, sq) {
   cell(ctx, "bg_circle", once("bg_circle", u), f.x, f.y + 2, L.circle.k, 0.95 * fade, 0, 1);
   for (const b of [0.06, 0.24]) {
     const k = clamp((u - b) / 0.32); if (k <= 0 || k >= 1) continue;
-    range(ctx, f.x, f.y, 14 + 40 * k, sq, 0.95 * (1 - k), P.bright, 0);
+    range(ctx, f.x, f.y, 14 + 40 * k, sq, 0.95 * (1 - k), RP.bright, 0);
   }
   cell(ctx, "bg_charge", once("bg_charge", u), mx, my, L.charge.k * (0.7 + 0.3 * u), fade);
   return true;
@@ -84,7 +118,7 @@ function hit(ctx, f, t, sq) {
   if (f.big) {
     if (!ready("bg_pierce")) return false;
     cell(ctx, "bg_pierce", once("bg_pierce", u), x, y, L.pierce.k, 1);
-    range(ctx, f.x, f.y, 14 + 36 * u, sq, 0.8 * (1 - u), P.bright, 0);
+    range(ctx, f.x, f.y, 14 + 36 * u, sq, 0.8 * (1 - u), RP.bright, 0);
     return true;
   }
   if (!ready("bg_spark")) return false;
@@ -125,7 +159,7 @@ function res(ctx, f, t, sq) {
   if (!ready("bg_res")) return false;
   const u = clamp(t / f.life), n = clamp(f.n || 1, 1, MAXN), x = f.x, y = f.y - 26;
   cell(ctx, "bg_res", once("bg_res", u), x, y, L.res.k + L.res.kStack * n, 1);
-  range(ctx, f.x, f.y, (f.r || S.boomR) * (0.3 + 0.7 * u), sq, 0.55 * (0.4 + 0.6 * u), P.bright, 6);
+  range(ctx, f.x, f.y, (f.r || S.boomR) * (0.3 + 0.7 * u), sq, 0.55 * (0.4 + 0.6 * u), RP.bright, 6);
   return true;
 }
 
@@ -139,7 +173,7 @@ function boom(ctx, f, t, sq) {
     cell(ctx, "bg_boom", once("bg_boom", u), x, f.y - 12, L.boom.k * 1.1, 0.9);
     cell(ctx, "bg_boom5", once("bg_boom5", u), x, f.y - 6, L.boom5.k, 1);
   } else cell(ctx, "bg_boom", once("bg_boom", u), x, f.y - 12, L.boom.k * (0.85 + 0.06 * (f.n || 1)), 1);
-  range(ctx, f.x, f.y, f.r * Math.min(1, u * 2.4), sq, 0.85 * (1 - u * u), full ? P.glow : P.bright, 0);
+  range(ctx, f.x, f.y, f.r * Math.min(1, u * 2.4), sq, 0.85 * (1 - u * u), full ? RP.glow : RP.bright, 0);
   return true;
 }
 
@@ -160,7 +194,7 @@ function hold(ctx, f, t, sq, g, time) {
     cell(ctx, "bg_seeker", loop("bg_seeker", time + i * 0.07, K.loopT), mx + Math.cos(a) * 28, my + Math.sin(a) * 24, K.k * 0.7, fade, a + Math.PI / 2, 1, 8);
   }
   if (f.ping && ready("bg_boom")) cell(ctx, "bg_boom", once("bg_boom", t / 0.3), mx, my, L.boom.k * 0.7, 0.8);
-  range(ctx, x, y, 22 + 30 * u + 12, sq, 0.6 * fade, P.glow, 0);
+  range(ctx, x, y, 22 + 30 * u + 12, sq, 0.6 * fade, RP.glow, 0);
   return true;
 }
 
@@ -169,7 +203,7 @@ function set(ctx, f, t, sq) {
   if (!ready("bg_boom")) return false;
   const u = clamp(t / f.life), k = (f.r * 2) / SH.bg_boom.w * 1.15;
   cell(ctx, "bg_boom", once("bg_boom", u), f.x, f.y - 8, k, 0.95);
-  range(ctx, f.x, f.y, f.r * Math.min(1, u * 2.4), sq, 0.8 * (1 - u * u), P.bright, 0);
+  range(ctx, f.x, f.y, f.r * Math.min(1, u * 2.4), sq, 0.8 * (1 - u * u), RP.bright, 0);
   return true;
 }
 
@@ -184,6 +218,9 @@ const KINDS = { sk_blood_pool: pool, sk_blood_set: set, sk_blood_hold: hold, sk_
 // t 는 시작부터 지난 초. 그렸으면 true, 시트가 없으면 false(예전 도트 그림으로)
 export function drawBloodPx(ctx, f, t, sq, g, time = 0) {
   const fn = KINDS[f.kind]; if (!fn) return false;
+  const own = g && Number.isInteger(f.pi) && g.heroes ? g.heroes[f.pi] : null;
+  AU = own ? angelTintOf(own) : null;
+  RP = AU ? BLOOD_COLORS[AU] || P : P;
   ctx.save(); ctx.imageSmoothingEnabled = false;
-  try { return fn(ctx, f, t, sq, g, time); } finally { ctx.restore(); }
+  try { return fn(ctx, f, t, sq, g, time); } finally { ctx.restore(); AU = null; RP = P; }
 }

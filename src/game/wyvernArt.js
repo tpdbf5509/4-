@@ -160,7 +160,8 @@ function claw(ctx, f, t, sq) {
 }
 /* 진홍 사무라이 참격(12월 1일 사용자 "칼이 베는 모션인데 띡 하고 나온다") — 누르는 순간(예비 동작 포함)부터 0.5초 동안 16칸을 차례로 돌려
    칼끝이 작게 긋기 시작해 크게 휘두르고 흩어지는 흐름을 그대로 보인다. 처음과 끝은 옅게 */
-const CLAW_SK_SCALE = 0.6;   // 진홍 참격 크기 — 판정 거리에 맞춘 그림의 몇 배로 그릴지(12월 1일 사용자 "이펙트가 너무 커" 1 → 0.6)
+const CLAW_SK_SCALE = 0.45;   // 진홍 참격 크기 — 판정 거리에 맞춘 그림의 몇 배로 그릴지(12월 1일 사용자 "이펙트가 너무 커" 1 → 0.6 → 0.45)
+const CLAW_SK_AHEAD = 60;     // 진홍 참격을 캐릭터에서 겨눈 쪽으로 띄우는 거리(땅 px) — 12월 1일 사용자 "캐릭터랑 너무 가까워" 0 → 60
 function clawSkinDraw(ctx, u, x, y, rot, flipY, a) {
   const T = SH.wy_claw_sk, im = sheet("wy_claw_sk"); if (!im || a <= 0) return;
   const j = once("wy_claw_sk", u), k = CLAW_SK_SCALE;
@@ -171,8 +172,9 @@ function clawSkinDraw(ctx, u, x, y, rot, flipY, a) {
 }
 function clawSkin(ctx, f, t, sq) {
   const u = clamp(t / f.life), rot = scr(f.ax, f.ay, sq), a = Math.min(1, u / 0.08) * (u > 0.85 ? (1 - u) / 0.15 : 1);
-  clawSkinDraw(ctx, u, f.x, f.y - 30, rot, !!f.fl, a);
-  if (f.aw) glow(ctx, AWX.glow, () => clawSkinDraw(ctx, u, f.x, f.y - 30, rot, !!f.fl, a));
+  const n = Math.hypot(f.ax, f.ay) || 1, x = f.x + (f.ax / n) * CLAW_SK_AHEAD, y = f.y - 30 + (f.ay / n) * CLAW_SK_AHEAD * sq;
+  clawSkinDraw(ctx, u, x, y, rot, !!f.fl, a);
+  if (f.aw) glow(ctx, AWX.glow, () => clawSkinDraw(ctx, u, x, y, rot, !!f.fl, a));
   if (t >= f.d) bits(ctx, seedOf(f), f.x, f.y, sq, (t - f.d) / (f.life - f.d), { emb: 8, spk: 5 }, { r: f.r * 0.95 * CLAW_SK_SCALE, out: 0.3, lift: 28, up: 22, spread: 0.2, fan: [f.ax, f.ay * sq, f.arc] });
 }
 function hit(ctx, f, t, sq) {

@@ -316,6 +316,7 @@ function bite(ctx, f, t) {
 function sink(ctx, f, t) { const u = t / f.life; cell(ctx, "shark", 4, f.x, f.y + 2 + u * 20, 0.32 * LV_FX.shark, { smooth: true, a: 1 - u }); ring(ctx, f.x, f.y, 10 + u * 30, 0.78, C.foam, 0.6 * (1 - u)); }
 
 /* ── 2 고래의 꼬리 — 옆 수면에서 꼬리가 올라와 앞 110° 를 쓴다 ── */
+const TAIL_AT = 0.6;   // 꼬리가 내려치는 자리 = 겨눈 방향 앞 길이의 60%(부채꼴 한가운데)
 function tail(ctx, f, t, sq) {
   const half = (f.arc / 2) * Math.PI / 180, th = Math.atan2(f.ay, f.ax), u = t / f.life;
   const a = 1 - clamp((u - 0.75) / 0.25);
@@ -323,8 +324,8 @@ function tail(ctx, f, t, sq) {
   ctx.save(); ctx.globalAlpha = 0.7 * a; ctx.strokeStyle = C.wave; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(f.x, f.y);
   for (let i = 0; i <= 20; i++) { const q = th - half + (2 * half * i) / 20; ctx.lineTo(f.x + Math.cos(q) * f.len, f.y + Math.sin(q) * f.len * sq); }
   ctx.closePath(); ctx.stroke(); ctx.restore();
-  // 꼬리 — 시전자 옆(뒤쪽 어깨)에서
-  const side = -1, bx = f.x + Math.cos(th + side * 1.9) * 70, by = f.y + Math.sin(th + side * 1.9) * 70 * sq;
+  // 꼬리 — 부채꼴 안쪽(겨눈 방향 앞, 길이의 60%)에서 솟아 그 자리를 내려친다. 예전엔 시전자 뒤쪽 어깨 옆이라 판정과 어긋나 보였다
+  const bx = f.x + Math.cos(th) * f.len * TAIL_AT, by = f.y + Math.sin(th) * f.len * TAIL_AT * sq;
   const fi = t < 0.12 ? 0 : t < f.hit ? 1 : t < f.hit + 0.15 ? 2 : 3;
   ring(ctx, bx, by, 44, sq, C.foam, 0.8 * a, 0, 2);
   cell(ctx, "whale-parts", fi, bx, by + 4, 0.62 * LV_FX.part, { smooth: true, a, fx: f.ax < 0 });

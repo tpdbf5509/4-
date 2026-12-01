@@ -269,6 +269,7 @@ function tickCall(E, g, h, q) {
   }
   if (q.t < CA.hit) return true;
   for (const o of callTargets(E, g, h, q).keys()) strike(E, g, h, q.src, o, CA.mul);
+  if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, CA.shake);
   return false;
 }
 
@@ -390,8 +391,9 @@ function geyserUse(E, g, h) {
   start(s, "geyser", GE);
   s.acts.push({ k: "geyser", t: 0, x, y, i: 0, src: makeSrc(E, h) });
   h.swing = 0.45;
-  E.fx(g, h.map, { kind: "sk_lv_pool", x, y, r: last.r, deep: 1, pi: h.pi, t: life, life });
-  E.fx(g, h.map, { kind: "sk_lv_geyser", x, y, hits: GE.hits.map(({ at, r }) => ({ at, r })), pi: h.pi, t: life, life, snd: "lvGeyser" });
+  const area = { x, y, hits: GE.hits.map(({ at, r }) => ({ at, r })), pi: h.pi, t: life, life };
+  E.fx(g, h.map, { ...area, kind: "sk_lv_geyser_pool" });
+  E.fx(g, h.map, { ...area, kind: "sk_lv_geyser", snd: "lvGeyser" });
   call(E, g, h, GE.name, AQUA);
 }
 
@@ -433,7 +435,7 @@ function tickTide(E, g, h, q) {
       q.struck.add(key);
       strike(E, g, h, q.src, o, TI.mul);
     }
-    if (i === 0 && (g.mySeat === h.pi || g.mySeat === undefined)) g.shake = Math.max(g.shake || 0, TI.shake);
+    if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, TI.shake[i]);
   }
   return q.i < TI.hits.length;
 }

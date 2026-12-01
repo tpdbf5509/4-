@@ -671,8 +671,8 @@ export function play(name) {
     if (!gate("lvCall", 400)) return;
     tone({ type: "sine", f0: 160, f1: 230, t: 0.45, gain: 0.08 });
     tone({ type: "triangle", f0: 230, f1: 140, t: 0.3, gain: 0.04, delay: 0.2 });
-    noise({ t: 0.3, gain: 0.16, f: 380, q: 0.6, delay: 0.5 });
-    tone({ type: "sine", f0: 90, f1: 40, t: 0.3, gain: 0.16, delay: 0.5 });
+    noise({ t: 0.38, gain: 0.19, f: 420, q: 0.64, delay: 0.5 });
+    tone({ type: "sine", f0: 108, f1: 38, t: 0.34, gain: 0.2, delay: 0.5 });
   } else if (name === "lvBreach") {         // 고래의 도약 — 물 울림 · 0.25 고래 울음 · 0.50 저음 · 0.65 물 폭발 · 물방울
     if (!gate("lvBreach", 600)) return;
     tone({ type: "sine", f0: 60, f1: 70, t: 0.6, gain: 0.1 });
@@ -704,18 +704,22 @@ export function play(name) {
     noise({ t: 0.4, gain: 0.06, f: 500, q: 0.5, delay: 1.65 });
   } else if (name === "lvGeyser") {         // 해구 분출 — 수압이 오르고 세 번 터진다
     if (!gate("lvGeyser", 700)) return;
-    tone({ type: "sine", f0: 54, f1: 110, t: LV_GEYSER.hits[0].at, gain: 0.09 });
+    tone({ type: "sine", f0: 54, f1: 110, t: LV_GEYSER.hits[0].at, gain: 0.11 });
     LV_GEYSER.hits.forEach(({ at }, i) => {
       noise({ t: 0.24 + i * 0.04, gain: 0.12 + i * 0.035, f: 1050 + i * 360, q: 0.8, delay: at });
-      tone({ type: "sine", f0: 108 - i * 12, f1: 35, t: 0.22, gain: 0.09 + i * 0.045, delay: at });
+      tone({ type: "sine", f0: 128 - i * 16, f1: 38, t: 0.22 + i * 0.07, gain: 0.11 + i * 0.06, delay: at });
     });
+    const last = LV_GEYSER.hits.at(-1).at;
+    noise({ t: 0.58, gain: 0.18, f: 390, q: 0.65, delay: last });
+    noise({ t: 0.52, gain: 0.07, f: 2800, q: 0.75, delay: last + 0.18 });
   } else if (name === "lvTide") {           // 해저 단층파 — 먼 구간까지 굴러가는 파도
     if (!gate("lvTide", 700)) return;
     noise({ t: 0.45, gain: 0.07, f: 440, q: 0.65, swell: true });
     LV_TIDE.hits.forEach((at, i) => {
       noise({ t: 0.29, gain: 0.18, f: 560 + i * 200, q: 0.7, delay: at });
-      tone({ type: "sine", f0: 86 - i * 8, f1: 37, t: 0.23, gain: 0.16 - i * 0.025, delay: at });
+      tone({ type: "sine", f0: 118 - i * 10, f1: 37, t: 0.26 + i * 0.05, gain: 0.13 + i * 0.035, delay: at });
     });
+    noise({ t: 0.65, gain: 0.12, f: 1750, q: 0.64, delay: LV_TIDE.hits.at(-1) });
   } else if (name === "clear") {
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ type: "square", f0: f, t: 0.4, gain: 0.12, delay: i * 0.12 }));
   }

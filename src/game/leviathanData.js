@@ -36,7 +36,7 @@ export const LV_TAIL = { name: "고래의 꼬리", cd: 9, len: U(4.5), arc: 110,
 export const LV_SIEGE = { name: "이빨의 포위", cd: 12, reach: U(7), r: U(2.8), hits: [0.25, 0.75], mul: P(95), slow: 1.8, slowAmt: 0.3, pvpSlow: 0.8, pvpAmt: 0.2, tail: 0.3 };
 /* 4 심해의 부름 — 시전자 둘레 다섯 곳. 참고 그림처럼 위 둘 · 오른쪽 · 아래 · 왼쪽 아래로 놓는다.
    각 반경 2.5는 다섯 소용돌이가 구분되도록 정한 값. 0.25 끌어당김, 0.50 충격파. */
-export const LV_CALL = { name: "심해의 부름", cd: 15, r: U(2.5), pull: 0.25, pullD: U(2.0), hit: 0.5, mul: P(140), tail: 0.3,
+export const LV_CALL = { name: "심해의 부름", cd: 15, r: U(2.5), pull: 0.25, pullD: U(2.0), hit: 0.5, mul: P(140), tail: 0.46, shake: 0.18,
   offsets: [[-3, -5], [3.5, -5.5], [6.75, 0.5], [1, 6.5], [-5.75, 3]].map(([x, y]) => [U(x), U(y)]) };
 /* R 고래의 도약 — 지점 · 사거리 8 · 반경 3.2 · 0.65 단타 620% · 일반 몹 0.65초 띄움 · 대기 22. 연출 끝 1.60 */
 export const LV_BREACH = { name: "고래의 도약", cd: 22, reach: U(8), r: U(3.2), hit: 0.65, mul: P(620), air: 0.65, end: 1.6, shake: 0.12 };
@@ -51,13 +51,13 @@ export const LV_HUNT = { name: "심해의 사냥", cd: 55, len: U(8), w: U(5), w
   angles: [55, -55, 0], end: 1.95, shake: 0.1 };
 
 /* H 해구 분출 — 좁은 첫 분출부터 바깥까지 퍼진다. 중심 3타 합 435%, 도약보다 낮게 잡는다. */
-export const LV_GEYSER = { name: "해구 분출", cd: 20, reach: U(8), tail: 0.68, shake: 0.09, hits: [
+export const LV_GEYSER = { name: "해구 분출", cd: 20, reach: U(8), tail: 1.0, shake: 0.32, hits: [
   { at: 0.4, r: U(1.8), mul: P(85) },
   { at: 0.72, r: U(3.3), mul: P(130) },
   { at: 1.04, r: U(4.8), mul: P(220) },
 ] };
 /* J 해저 단층파 — 전방 11 × 5.6을 가까운 구간부터 덮는다. 넓은 대신 각 적은 310% 한 번만 맞는다. */
-export const LV_TIDE = { name: "해저 단층파", cd: 26, len: U(11), w: U(5.6), hits: [0.5, 0.75, 1.0], mul: P(310), tail: 0.6, shake: 0.08 };
+export const LV_TIDE = { name: "해저 단층파", cd: 26, len: U(11), w: U(5.6), hits: [0.5, 0.75, 1.0], mul: P(310), tail: 0.88, shake: [0.17, 0.21, 0.28] };
 
 /* 조작 — 새 키 칸 없이 기존 행동 키를 빌린다. SPACE 평타 · 1 · 2 · 3 · 4 · R · Z · SHIFT · F · H · J */
 export const LV_SLOTS = [

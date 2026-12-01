@@ -14,6 +14,8 @@ SRC = os.path.join(ROOT, "design/wyvern-job/char")
 OUT = os.path.join(ROOT, "public/assets/characters/rpg")
 PAD, FAINT = 6, 24
 SCALE = {"m": 1.3, "f": 1.3}   # 암살자 앞 키에 대한 배율 — 11월 18일 사용자 "캐릭터 크기 좀 키우자" 로 1.0 → 1.3
+# 옆모습(왼쪽을 보는) 칸 — 서 있는 시트 칸 차례 · 걷는 시트 줄 차례. 12월 1일 사용자 남성 새 그림은 넷째 칸 · 넷째 줄이 왼쪽을 본다
+SIDE = {"m": (3, 3), "f": (2, 2)}
 
 def body(a):
     """옅은 부스러기를 버리고 가장 큰 덩어리(머리카락 · 몸)만 남긴다 — 가까운 조각은 부풀려 같은 덩어리로 본다"""
@@ -53,7 +55,7 @@ for g in GENDERS:
     st = np.asarray(Image.open(os.path.join(SRC, f"wyvern-{g}-standing-sheet.png")).convert("RGBA"))
     wk = np.asarray(Image.open(os.path.join(SRC, f"wyvern-{g}-walk-sheet.png")).convert("RGBA"))
     fs = figures(st)
-    stand = {"front": body(fs[0]), "back": body(fs[1]), "side": body(fs[2])}
+    stand = {"front": body(fs[0]), "back": body(fs[1]), "side": body(fs[SIDE[g][0]])}
     stand["turn"] = stand["front"]
     ref = Image.open(os.path.join(OUT, f"assassin-{g}", "front.webp")).size[1] - PAD * 2
     s = ref / stand["front"].size[1] * SCALE[g]
@@ -64,7 +66,7 @@ for g in GENDERS:
         for name in (f"{v}.webp", f"{v}-bare.webp"):
             o.save(os.path.join(d, name), quality=92, method=6)
         print(g, v, o.size)
-    walk = {v: [body(grid(wk, r, c, 4, 4)) for c in range(4)] for r, v in ((0, "front"), (1, "back"), (2, "side"))}
+    walk = {v: [body(grid(wk, r, c, 4, 4)) for c in range(4)] for r, v in ((0, "front"), (1, "back"), (SIDE[g][1], "side"))}
     sw = stand["front"].size[1] * s / walk["front"][0].size[1]
     for v, frames in walk.items():
         for i, cr in enumerate(frames):

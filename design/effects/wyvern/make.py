@@ -611,11 +611,85 @@ def awake_cells():
             out.append(c)
     return out
 
+
+# ── 12월 1일 사용자 그림 세 가지(design/wyvern-job/ref/*-user.png) — 도트로 옮기지 않고 원본 그림을 그대로 잘라 쓴다 ──
+REF = os.path.join(HERE, "..", "..", "wyvern-job", "ref")
+def _cv(a):
+    c = Cv(a.shape[1], a.shape[0]); c.a = np.ascontiguousarray(a.astype(np.uint8)); return c
+def _grid(path, n=4):
+    im = np.asarray(Image.open(path).convert("RGBA")); h, w = im.shape[0] // n, im.shape[1] // n   # 칸 크기를 같게
+    return [[im[r * h:(r + 1) * h, c * w:(c + 1) * w] for c in range(n)] for r in range(n)]
+def _bbox(a, t=40):
+    ys, xs = np.where(a[..., 3] > t); return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+
+# 평타(용조격) 참격 — 사용자 4 × 4 시트(검붉은 초승달 16칸). 칸 가운데 원(초승달 안쪽)을 손 자리로 삼는다.
+# SLASH_K 배로 키워 그림 속 바깥 반지름이 판정 거리(160)에 맞게 한다(게임은 1배로 그린다)
+SLASH_K, SLASH_C, SLASH_R = 1.4, (188, 170), 114    # 배율 · 원 가운데(원본 칸 px) · 초승달 바깥 반지름(원본 칸 px)
+def slash_user_cells():
+    out = []
+    for row in _grid(os.path.join(REF, "slash-user.png")):
+        for a in row:
+            a = a.copy(); a[a[..., :3].max(-1) < 28, 3] = 0   # 원본 칸 경계의 검은 줄을 지운다
+            im = Image.fromarray(a, "RGBA"); w = round(im.size[0] * SLASH_K)
+            out.append(_cv(np.asarray(im.resize((w, w), Image.LANCZOS))))
+    return out, round(SLASH_C[0] * SLASH_K), round(SLASH_C[1] * SLASH_K), round(SLASH_R * SLASH_K)
+
+# 와이번 몸 → 연기 도깨비(사용자 스킨). 이동 시트 셋째 줄(오른쪽을 본다) 4칸 = 날갯짓 0~3,
+# 턴어라운드 셋째 그림(오른쪽 옆얼굴 · 입을 벌림)을 이동 칸 키에 맞춰 4~6 불 뿜기 칸으로 쓴다(조금씩 커졌다 돌아온다).
+# 기준점은 몸 아래 끝 — 날 때는 hz 만큼 떠 있고 앉으면(멈추면) 땅까지 내려온다. 줄 1 은 붉은 윤곽(연마 75)
+SMOKE_K = 1.0      # 원본에 대한 배율(게임은 1배로 그린다)
+def _smoke_side():
+    im = np.asarray(Image.open(os.path.join(REF, "smoke-turn-user.png")).convert("RGBA"))
+    cols = np.where((im[..., 3] > 40).any(0))[0]; runs, s0, p0 = [], cols[0], cols[0]
+    for x in cols[1:]:
+        if x > p0 + 20: runs.append((s0, p0)); s0 = x
+        p0 = x
+    runs.append((s0, p0)); runs = sorted(sorted(runs, key=lambda r: r[0] - r[1])[:4])
+    a = im[:, runs[2][0]:runs[2][1] + 1]; x0, y0, x1, y1 = _bbox(a); return a[y0:y1, x0:x1]
+def smoke_cells():
+    mv = [a for a in _grid(os.path.join(REF, "smoke-move-user.png"))[2]]
+    bs = [_bbox(a) for a in mv]
+    cw, ch = mv[0].shape[1], mv[0].shape[0]
+    fh = float(np.median([b[3] - b[1] for b in bs])); fx = float(np.median([(b[0] + b[2]) / 2 for b in bs])); fb = int(np.median([b[3] for b in bs]))
+    side = _smoke_side(); sk = fh / side.shape[0]
+    frames = [Image.fromarray(a, "RGBA") for a in mv]
+    for z in (1.0, 1.05, 1.02):   # 불 뿜기 — 몸이 살짝 부푼다
+        sm = Image.fromarray(side, "RGBA"); w, h = round(sm.size[0] * sk * z), round(sm.size[1] * sk * z)
+        sm = sm.resize((w, h), Image.LANCZOS); o = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        o.alpha_composite(sm, (max(0, min(cw - w, round(fx - w / 2))), max(0, fb - h))); frames.append(o)
+    # 입 자리 — 불 뿜기 칸 머리 높이(위 45%)에서 가장 오른쪽으로 나온 점(벌린 턱 끝)에서 조금 안쪽
+    b = np.asarray(frames[5]); hh = int(ch * 0.45); cs = np.where(b[:hh, :, 3] > 200)
+    i = int(np.argmax(cs[1])); mouth = (int(cs[1][i]) - 8, int(cs[0][i]) + 22)   # 가장 오른쪽 점은 눈 · 이마 — 벌린 입은 그 아래
+    W, H = round(cw * SMOKE_K), round(ch * SMOKE_K)
+    cells = [np.asarray(f.resize((W, H), Image.LANCZOS)) for f in frames]
+    cx, cy = round(fx * SMOKE_K), min(H - 1, round(fb * SMOKE_K))
+    mo = (round(mouth[0] * SMOKE_K) - cx, round(mouth[1] * SMOKE_K) - cy)
+    out = []
+    for row in range(2):
+        for a in cells:
+            a = a.copy(); a[a[..., 3] < 48, 3] = 0   # 옅은 부스러기를 지운다
+            if row == 1:   # 연마 75 — 몸을 붉게 물들인다(윤곽선은 연기 가장자리에서 지저분해 쓰지 않는다)
+                f = a[..., :3].astype(int); f[..., 0] = np.minimum(255, f[..., 0] * 1.08 + 12); f[..., 1:] = f[..., 1:] * 0.9; a[..., :3] = f
+            c = _cv(a)
+            out.append(c)
+    fly = out[:7] + out[7:14]
+    sit = [out[i] for i in (0, 2, 5)] + [out[7 + i] for i in (0, 2, 5)]   # 앉기 — 0 · 1 숨쉬기 · 2 불 뿜기
+    return fly, sit, cx, cy, mo
+
+# 아르카디온 — 12월 1일 사용자 그림(검붉은 칼날 · 청동 코등이 장검, 대각선)을 세로(위 자루 끝 → 아래 칼끝)로 세워 arcadion_cells 가 쓰는 꼴로 둔다
+def arcadion_ref_from_user():
+    im = Image.open(os.path.join(REF, "arcadion-user.png")).convert("RGBA"); a = np.asarray(im)
+    ys, xs = np.nonzero(a[..., 3] > 200)
+    i0, i1 = np.argmin(xs + ys), np.argmax(xs + ys)                  # 자루 끝(왼쪽 위) · 칼끝(오른쪽 아래)
+    ang = math.degrees(math.atan2(ys[i1] - ys[i0], xs[i1] - xs[i0]))   # 아래로 기운 각
+    v = im.rotate(-(90 - ang), Image.BICUBIC, expand=True)             # 칼끝이 아래를 보게
+    v = v.crop(v.getbbox()); v.save(ARC_REF)
+
 # ── 아르카디온(손에 드는 용의 대검) — 11월 18일 사용자 그림(design/wyvern-job/ref/arcadion-ref.png "이거는 무기야")을 그대로 도트로 옮긴다.
 #    세로 그림(위 삼지창 자루 끝 → 아래 칼끝)을 왼쪽으로 눕혀 칼끝이 오른쪽을 보게 하고, 길이 ARC_LEN 으로 줄여 32색 · 1px 윤곽.
 #    기준점 = 손잡이(코등이 바로 앞). 줄 0 기본(붉은 날에 빛이 흐르는 4칸 반복) · 줄 1 역린 해방(보라 테) ──
-ARC_REF = os.path.join(HERE, "..", "..", "wyvern-job", "ref", "arcadion-ref.png")
-ARC_LEN, ARC_GRIP = 76, 0.215                          # 그림 길이(1배 px) · 손잡이 자리(위에서부터 비율 — 그림의 자루 가운데)
+ARC_REF = os.path.join(HERE, "..", "..", "wyvern-job", "ref", "arcadion-user-v.png")   # 12월 1일 사용자 장검을 세운 그림(arcadion_ref_from_user 가 만든다, 옛 그림 arcadion-ref.png)
+ARC_LEN, ARC_GRIP = 84, 0.1                            # 그림 길이(1배 px) · 손잡이 자리(위에서부터 비율 — 그림의 자루 가운데). 12월 1일 사용자 장검 그림 76 · 0.215 → 84 · 0.1
 def arcadion_cells():
     src = Image.open(ARC_REF).convert("RGBA")
     a = np.asarray(src).copy(); a[..., 3] = np.where(a[..., 3] < 40, 0, a[..., 3])
@@ -875,23 +949,23 @@ def ink_cells():
             c = Cv(240, 200); draw(c, f, col, soft); out.append(c)
     return out
 
-def pack(name, cells, cols=None, man=None, cx=None, cy=None, loop=0, rows=1, **extra):
+def pack(name, cells, cols=None, man=None, cx=None, cy=None, loop=0, rows=1, lossy=0, **extra):
     w, h = cells[0].w, cells[0].h; cols = cols or len(cells) // rows; R_ = math.ceil(len(cells) / cols)
     im = np.zeros((R_ * h, cols * w, 4), np.uint8)
     for i, c in enumerate(cells): im[(i // cols) * h:(i // cols) * h + h, (i % cols) * w:(i % cols) * w + w] = c.a
     os.makedirs(OUT, exist_ok=True)
-    Image.fromarray(im, "RGBA").save(os.path.join(OUT, name + ".webp"), lossless=True, quality=100, method=6)
+    Image.fromarray(im, "RGBA").save(os.path.join(OUT, name + ".webp"), **({"quality": 88, "method": 6} if lossy else {"lossless": True, "quality": 100, "method": 6}))   # lossy — 원본 그림을 그대로 쓴 큰 시트
     man[name] = {"w": w, "h": h, "cols": cols, "n": len(cells) // rows, "cx": w // 2 if cx is None else cx, "cy": h // 2 if cy is None else cy, **({"loop": 1} if loop else {}), **({"rows": rows} if rows > 1 else {}), **extra}
     return im
 
 def main():
     man = {}; sheets = {}
-    sheets["wy_claw"] = pack("wy_claw", claw_cells(), None, man, cx=10, cy=48, r=88)
+    sl, scx, scy, sr = slash_user_cells()   # 12월 1일 사용자 참격 그림(옛 claw_cells 는 쓰지 않는다)
+    sheets["wy_claw"] = pack("wy_claw", sl, 8, man, cx=scx, cy=scy, r=sr, lossy=1)
     sheets["wy_hit"] = pack("wy_hit", hit_cells(), None, man)
-    fly, fcx, fcy, fmouth = wyvern_cells()
-    sheets["wy_wyvern"] = pack("wy_wyvern", fly, 7, man, cx=fcx, cy=fcy, rows=2, mouth=list(fmouth))
-    sit, scx, scy, smouth = wy_sit_cells()
-    sheets["wy_sit"] = pack("wy_sit", sit, 3, man, cx=scx, cy=scy, rows=2, mouth=list(smouth))
+    fly, sit, mcx, mcy, mo = smoke_cells()   # 12월 1일 사용자 스킨 — 연기 도깨비(옛 wyvern_cells · wy_sit_cells 는 쓰지 않는다)
+    sheets["wy_wyvern"] = pack("wy_wyvern", fly, 7, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
+    sheets["wy_sit"] = pack("wy_sit", sit, 3, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
     sheets["wy_shade"] = pack("wy_shade", shade_cells(), None, man, loop=1)
     sheets["wy_ball"] = pack("wy_ball", ball_cells(), None, man, cx=12, cy=10, loop=1)
     sheets["wy_sigil"] = pack("wy_sigil", sigil_cells(), None, man)
@@ -908,6 +982,7 @@ def main():
     (aw_w, awx, awy), (aw_t, atx, aty) = awake_parts()
     sheets["wy_hwing"] = pack("wy_hwing", aw_w, len(AW_WING_F), man, cx=awx, cy=awy, rows=2)
     sheets["wy_htail"] = pack("wy_htail", aw_t, len(AW_TAIL_F), man, cx=atx, cy=aty)
+    arcadion_ref_from_user()
     arc_, agx, agy = arcadion_cells()
     sheets["wy_blade"] = pack("wy_blade", arc_, 4, man, cx=agx, cy=agy, rows=2)
     sheets["wy_arc"] = pack("wy_arc", arc_cells(), 7, man, cx=20, cy=60, rows=2, r=100)

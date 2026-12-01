@@ -15,6 +15,8 @@ const setOn = (h) => { const s = skinLookOf(h, "wyvern"); return !!(s && s.set);
 const skinsOf = (h) => { const on = setOn(h); return { fx: on, weapon: on, pet: on }; };
 let SK = { fx: false, weapon: false, pet: false };   // 지금 그리는 연출의 주인 스킨(drawWyvernFx 가 정한다)
 const PET = () => (SK.pet ? "wy_wyvern_sk" : "wy_wyvern");
+const PET_VIEW = { 0: 1, 1: 0, 2: 2 };   // 캐릭터 h.face(0 앞 · 1 옆 · 2 뒤) → 연기 도깨비 시트 보는 쪽(0 옆 · 1 앞 · 2 뒤)
+let FACE = 0;   // 지금 그리는 연출 주인의 h.face
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -135,11 +137,15 @@ function rage(ctx, x, y, r, u, a = AWX.ring) { if (u >= 0 && u <= 1) cell(ctx, "
 const awBits = (ctx, seed, x, y, sq, u, r, n = 1, o = {}) => bits(ctx, seed + 77, x, y, sq, u, { wisp: Math.round(12 * n), shard: Math.round(6 * n), spk: Math.round(4 * n) }, { r, out: 0.4, up: 46, spread: 0.4, ...o });
 
 /* ── 용조격 — 0.00 손에 불티 · 0.12 굵은 발톱 참격 세 줄(아르카디온을 들었으면 대검 끝에서 뻗는다) · 0.34 잔불 ── */
+const CLAW_END = 0.34;   // 기본 발톱 참격이 끝나는 때(판정 연출 길이 0.5 중) — 진홍 사무라이 참격만 끝까지 쓴다
 function claw(ctx, f, t, sq) {
+  if (SK.fx) return clawSkin(ctx, f, t, sq);
+  if (t > CLAW_END) return;
+  f = { ...f, life: CLAW_END };
   const rot = scr(f.ax, f.ay, sq), hx = f.x + f.ax * 10, hy = f.y - 30 + f.ay * 10 * sq;
   if (t < f.d) { cell(ctx, "wy_bits", once("wy_bits", t / f.d), hx, hy, K, 1, BIT.spk); return void cell(ctx, "wy_hit", 0, hx, hy, 1, 0.8); }
   const u = (t - f.d) / (f.life - f.d);
-  const CLAW = SK.fx ? "wy_claw_sk" : "wy_claw";
+  const CLAW = "wy_claw";
   slash(ctx, CLAW, u, f.x, f.y - 30, f.r, rot, 0, !!f.fl);
   if (u < 0.5) for (let i = 0, n = nq(5); i < n; i++) {   // 발톱 끝을 따라 불꽃
     const a = Math.atan2(f.ay, f.ax) + ((i / (n - 1 || 1)) * 2 - 1) * f.arc * 0.85, d = f.r * (0.7 + 0.25 * rnd(i, 3));
@@ -152,6 +158,14 @@ function claw(ctx, f, t, sq) {
     awBits(ctx, seedOf(f), f.x, f.y, sq, u, f.r, 0.8, { out: 0.3, lift: 28, spread: 0.25, fan: [f.ax, f.ay * sq, f.arc] });
   }
 }
+/* 진홍 사무라이 참격(12월 1일 사용자 "칼이 베는 모션인데 띡 하고 나온다") — 누르는 순간(예비 동작 포함)부터 0.5초 동안 16칸을 차례로 돌려
+   칼끝이 작게 긋기 시작해 크게 휘두르고 흩어지는 흐름을 그대로 보인다. 처음과 끝은 옅게 */
+function clawSkin(ctx, f, t, sq) {
+  const u = clamp(t / f.life), rot = scr(f.ax, f.ay, sq), a = Math.min(1, u / 0.08) * (u > 0.85 ? (1 - u) / 0.15 : 1);
+  slash(ctx, "wy_claw_sk", u, f.x, f.y - 30, f.r, rot, 0, !!f.fl, a);
+  if (f.aw) glow(ctx, AWX.glow, () => slash(ctx, "wy_claw_sk", u, f.x, f.y - 30, f.r, rot, 0, !!f.fl, a));
+  if (t >= f.d) bits(ctx, seedOf(f), f.x, f.y, sq, (t - f.d) / (f.life - f.d), { emb: 8, spk: 5 }, { r: f.r * 0.95, out: 0.3, lift: 28, up: 22, spread: 0.2, fan: [f.ax, f.ay * sq, f.arc] });
+}
 function hit(ctx, f, t, sq) {
   const u = t / f.life;
   cell(ctx, "wy_hit", once("wy_hit", u), f.x, f.y - 26, f.big ? 3 : K);
@@ -161,7 +175,7 @@ function hit(ctx, f, t, sq) {
 // 와이번 화염탄 — 날아가는 불덩이 · 뒤로 불씨
 function ball(ctx, f, t, sq) {
   if (SK.pet) {   // 연기 도깨비 스킨 — 판정의 입 자리(CT.mouth)가 아니라 그림의 입에서 날아 나가 보이게 시작점만 옮긴다
-    const m = SH.wy_wyvern_sk.mouth, d = f.x1 >= f.x0 ? 1 : -1;
+    const T = SH.wy_wyvern_sk, vi = PET_VIEW[FACE] || 0, m = vi === 1 ? T.mouthF : vi === 2 ? T.mouthB : T.mouth, d = vi ? 1 : f.x1 >= f.x0 ? 1 : -1;
     f = { ...f, x0: f.x0 + (m[0] - CT.mouth[0]) * d, y0: f.y0 + m[1] - CT.mouth[1] };
   }
   const u = clamp(t / Math.max(0.01, f.life - 0.05)), x = f.x0 + (f.x1 - f.x0) * u, y = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * Math.PI) * 18;
@@ -459,7 +473,7 @@ export function drawWyvernFx(ctx, f, p, sq, g, time, quality = 1) {
   DETAIL = clamp(quality, 0.15, 1);
   warmWyvern();
   const h = g && Number.isInteger(f.pi) ? g.heroes && g.heroes[f.pi] : null;
-  SK = skinsOf(h);
+  SK = skinsOf(h); FACE = h ? h.face | 0 : 0;
   if (FOLLOW.has(f.kind) && h && h.map === f.map && Number.isFinite(h.x)) f = { ...f, x: h.x, y: h.y };
   ctx.save(); ctx.imageSmoothingEnabled = false;
   try { fn(ctx, f, clamp(p) * f.life, sq, g); } finally { ctx.restore(); }
@@ -522,21 +536,21 @@ export function drawWyvernImpact(ctx, g, W, H, cam, low = false) {
 }
 
 /* ── 와이번 몸 — rpgArt 가 발 높이(땅 y)로 줄 세워 부른다. 땅에 그림자 · 화면 위 hz 에 몸(고도는 이 차이로만) ── */
-export function wyvernUnitOf(h) { const v = wyvernView(h); return v && v.u ? { u: v.u, v, sk: setOn(h) } : null; }
+export function wyvernUnitOf(h) { const v = wyvernView(h); return v && v.u ? { u: v.u, v, sk: setOn(h), face: h.face | 0 } : null; }
 export function drawWyvernUnit(ctx, o, time, sq, quality = 1) {
   NOW = Number.isFinite(time) ? time : performance.now() / 1000;
   DETAIL = clamp(quality, 0.15, 1);
   warmWyvern();
-  const { u, v } = o, row = v.tint === "plain" ? 0 : 1;
+  const { u, v } = o, vi = o.sk ? PET_VIEW[o.face] || 0 : 0, row = (v.tint === "plain" ? 0 : 1) + vi * 2, fl = vi ? false : !!u.fl;   // 연기 도깨비는 캐릭터가 앞 · 뒤를 보면 같은 쪽을 본다
   const a = u.t < CT.appear ? clamp(u.t / CT.appear) : u.left < 0.4 ? u.left / 0.4 : 1;
   const bob = Math.sin(NOW * 3 + u.x * 0.01) * 3;
   ctx.save(); ctx.imageSmoothingEnabled = false;
   cell(ctx, "wy_shade", loop(4, 0.36, u.x * 0.001), u.x, u.y, K, 0.55 * a * (1 - Math.min(0.5, u.hz / 400)));
   if (u.sit >= 0.5) {   // 앉음 — 숨쉬기 두 칸 · 불 뿜을 때 입 불빛(11월 18일 사용자)
-    cell(ctx, o.sk ? "wy_sit_sk" : "wy_sit", u.f < 0.3 ? 2 : loop(2, 1.6, u.x * 0.001), u.x, u.y - u.hz, WY_K, a, row, !!u.fl);
+    cell(ctx, o.sk ? "wy_sit_sk" : "wy_sit", u.f < 0.3 ? 2 : loop(2, 1.6, u.x * 0.001), u.x, u.y - u.hz, WY_K, a, row, fl);
   } else {
     const i = u.f < 0.3 ? 4 + Math.min(2, Math.floor(u.f / 0.1)) : loop(4, 0.36 * (1 + u.sit), u.x * 0.001);   // 내려앉는 동안 날갯짓이 느려진다
-    cell(ctx, o.sk ? "wy_wyvern_sk" : "wy_wyvern", i, u.x, u.y - u.hz + bob * (1 - u.sit * 2), WY_K, a, row, !!u.fl);
+    cell(ctx, o.sk ? "wy_wyvern_sk" : "wy_wyvern", i, u.x, u.y - u.hz + bob * (1 - u.sit * 2), WY_K, a, row, fl);
   }
   if (DETAIL > 0.5 && v.aw > 0) bits(ctx, u.x * 0.3, u.x, u.y - u.hz, sq, (NOW * 0.8) % 1, { emb: 6, wisp: 4 }, { r: 30, up: 30, spread: 0.9 });   // 역린 해방 중 — 와이번도 달아오른다
   ctx.restore();

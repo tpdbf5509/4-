@@ -638,43 +638,57 @@ def slash_user_cells():
 # 턴어라운드 셋째 그림(오른쪽 옆얼굴 · 입을 벌림)을 이동 칸 키에 맞춰 4~6 불 뿜기 칸으로 쓴다(조금씩 커졌다 돌아온다).
 # 기준점은 몸 아래 끝 — 날 때는 hz 만큼 떠 있고 앉으면(멈추면) 땅까지 내려온다. 줄 1 은 붉은 윤곽(연마 75)
 SMOKE_K = 1.0      # 원본에 대한 배율(게임은 1배로 그린다)
-def _smoke_side():
+def _smoke_turn(k):
+    """턴어라운드 k 번째 그림(0 앞 · 1 뒤 · 2 오른쪽 · 3 왼쪽)"""
     im = np.asarray(Image.open(os.path.join(REF, "smoke-turn-user.png")).convert("RGBA"))
     cols = np.where((im[..., 3] > 40).any(0))[0]; runs, s0, p0 = [], cols[0], cols[0]
     for x in cols[1:]:
         if x > p0 + 20: runs.append((s0, p0)); s0 = x
         p0 = x
     runs.append((s0, p0)); runs = sorted(sorted(runs, key=lambda r: r[0] - r[1])[:4])
-    a = im[:, runs[2][0]:runs[2][1] + 1]; x0, y0, x1, y1 = _bbox(a); return a[y0:y1, x0:x1]
-def smoke_cells():
-    mv = [a for a in _grid(os.path.join(REF, "smoke-move-user.png"))[2]]
+    a = im[:, runs[k][0]:runs[k][1] + 1]; x0, y0, x1, y1 = _bbox(a); return a[y0:y1, x0:x1]
+# 보는 쪽마다 [이동 시트 줄, 턴어라운드 그림] — 옆(오른쪽) · 앞 · 뒤(12월 1일 사용자 "캐릭터가 앞을 볼 땐 도깨비도 앞")
+SMOKE_VIEWS = [(2, 2), (0, 0), (1, 1)]
+def _smoke_view(row, turn, size=None):
+    mv = [a for a in _grid(os.path.join(REF, "smoke-move-user.png"))[row]]
     bs = [_bbox(a) for a in mv]
     cw, ch = mv[0].shape[1], mv[0].shape[0]
     fh = float(np.median([b[3] - b[1] for b in bs])); fx = float(np.median([(b[0] + b[2]) / 2 for b in bs])); fb = int(np.median([b[3] for b in bs]))
-    side = _smoke_side(); sk = fh / side.shape[0]
+    side = _smoke_turn(turn); sk = fh / side.shape[0]
     frames = [Image.fromarray(a, "RGBA") for a in mv]
-    for z in (1.0, 1.05, 1.02):   # 불 뿜기 — 몸이 살짝 부푼다
+    for z in (1.0, 1.05, 1.02):   # 불 뿜기 — 턴어라운드 그림(입을 벌림)이 살짝 부푼다
         sm = Image.fromarray(side, "RGBA"); w, h = round(sm.size[0] * sk * z), round(sm.size[1] * sk * z)
         sm = sm.resize((w, h), Image.LANCZOS); o = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
         o.alpha_composite(sm, (max(0, min(cw - w, round(fx - w / 2))), max(0, fb - h))); frames.append(o)
-    # 입 자리 — 불 뿜기 칸 머리 높이(위 45%)에서 가장 오른쪽으로 나온 점(벌린 턱 끝)에서 조금 안쪽
-    b = np.asarray(frames[5]); hh = int(ch * 0.45); cs = np.where(b[:hh, :, 3] > 200)
-    i = int(np.argmax(cs[1])); mouth = (int(cs[1][i]) - 8, int(cs[0][i]) + 22)   # 가장 오른쪽 점은 눈 · 이마 — 벌린 입은 그 아래
+    b = np.asarray(frames[5]); hh = int(ch * 0.45)
+    if turn == 2:   # 옆 — 머리 높이에서 가장 오른쪽으로 나온 점(눈 · 이마) 아래가 벌린 입
+        cs = np.where(b[:hh, :, 3] > 200); i = int(np.argmax(cs[1])); mouth = (int(cs[1][i]) - 8, int(cs[0][i]) + 22)
+    else:           # 앞 · 뒤 — 머리 가운데 흰 이빨(뒤는 보이지 않아 머리 가운데)
+        m = (b[:hh, :, :3].min(-1) > 228) & (b[:hh, :, 3] > 220); ys, xs = np.nonzero(m)
+        mouth = (int(xs.mean()), int(ys.mean())) if turn == 0 and len(xs) else (int(fx), int(ch * 0.25))
+    return frames, fx, fb, mouth
+def smoke_cells():
+    """줄 = 보는 쪽 × 색 — 0 옆 · 1 옆 붉은 물 · 2 앞 · 3 앞 붉은 물 · 4 뒤 · 5 뒤 붉은 물. 기준점 · 입은 옆 그림 기준(앞 · 뒤 입은 mouthF · mouthB)"""
+    views = [_smoke_view(r, t) for r, t in SMOKE_VIEWS]
+    cw, ch = views[0][0][0].size
     W, H = round(cw * SMOKE_K), round(ch * SMOKE_K)
-    cells = [np.asarray(f.resize((W, H), Image.LANCZOS)) for f in frames]
-    cx, cy = round(fx * SMOKE_K), min(H - 1, round(fb * SMOKE_K))
-    mo = (round(mouth[0] * SMOKE_K) - cx, round(mouth[1] * SMOKE_K) - cy)
-    out = []
-    for row in range(2):
-        for a in cells:
-            a = a.copy(); a[a[..., 3] < 48, 3] = 0   # 옅은 부스러기를 지운다
-            if row == 1:   # 연마 75 — 몸을 붉게 물들인다(윤곽선은 연기 가장자리에서 지저분해 쓰지 않는다)
-                f = a[..., :3].astype(int); f[..., 0] = np.minimum(255, f[..., 0] * 1.08 + 12); f[..., 1:] = f[..., 1:] * 0.9; a[..., :3] = f
-            c = _cv(a)
-            out.append(c)
-    fly = out[:7] + out[7:14]
-    sit = [out[i] for i in (0, 2, 5)] + [out[7 + i] for i in (0, 2, 5)]   # 앉기 — 0 · 1 숨쉬기 · 2 불 뿜기
-    return fly, sit, cx, cy, mo
+    fx0, fb0 = views[0][1], views[0][2]
+    cx, cy = round(fx0 * SMOKE_K), min(H - 1, round(fb0 * SMOKE_K))
+    mouths = []
+    fly, sit = [], []
+    for frames, fx, fb, mouth in views:
+        dx, dy = round(fx0 - fx), fb0 - fb   # 앞 · 뒤 그림을 옆 그림 기준점에 맞춘다
+        mouths.append((round((mouth[0] + dx) * SMOKE_K) - cx, round((mouth[1] + dy) * SMOKE_K) - cy))
+        for tint in range(2):
+            cells = []
+            for f in frames:
+                o = Image.new("RGBA", (cw, ch), (0, 0, 0, 0)); o.alpha_composite(f, (dx, dy)) if dx >= 0 and dy >= 0 else o.paste(f, (dx, dy), f)
+                a = np.asarray(o.resize((W, H), Image.LANCZOS)).copy(); a[a[..., 3] < 48, 3] = 0   # 옅은 부스러기를 지운다
+                if tint:   # 연마 75 — 몸을 붉게 물들인다
+                    q = a[..., :3].astype(int); q[..., 0] = np.minimum(255, q[..., 0] * 1.08 + 12); q[..., 1:] = q[..., 1:] * 0.9; a[..., :3] = q
+                cells.append(_cv(a))
+            fly += cells; sit += [cells[i] for i in (0, 2, 5)]   # 앉기 — 0 · 1 숨쉬기 · 2 불 뿜기
+    return fly, sit, cx, cy, mouths
 
 # 아르카디온 — 12월 1일 사용자 그림(검붉은 칼날 · 청동 코등이 장검, 대각선)을 세로(위 자루 끝 → 아래 칼끝)로 세워 arcadion_cells 가 쓰는 꼴로 둔다
 def arcadion_ref_from_user():
@@ -684,17 +698,6 @@ def arcadion_ref_from_user():
     ang = math.degrees(math.atan2(ys[i1] - ys[i0], xs[i1] - xs[i0]))   # 아래로 기운 각
     v = im.rotate(-(90 - ang), Image.BICUBIC, expand=True)             # 칼끝이 아래를 보게
     v = v.crop(v.getbbox()); v.save(ARC_SK_REF)
-
-ARC_REF = os.path.join(HERE, "..", "..", "wyvern-job", "ref", "arcadion-user-v.png")   # 12월 1일 사용자 장검을 세운 그림(arcadion_ref_from_user 가 만든다, 옛 그림 arcadion-ref.png)
-ARC_LEN, ARC_GRIP = 84, 0.1                            # 그림 길이(1배 px) · 손잡이 자리(위에서부터 비율 — 그림의 자루 가운데). 12월 1일 사용자 장검 그림 76 · 0.215 → 84 · 0.1
-def pack(name, cells, cols=None, man=None, cx=None, cy=None, loop=0, rows=1, lossy=0, **extra):
-    Image.fromarray(im, "RGBA").save(os.path.join(OUT, name + ".webp"), **({"quality": 88, "method": 6} if lossy else {"lossless": True, "quality": 100, "method": 6}))   # lossy — 원본 그림을 그대로 쓴 큰 시트
-    sl, scx, scy, sr = slash_user_cells()   # 12월 1일 사용자 참격 그림(옛 claw_cells 는 쓰지 않는다)
-    sheets["wy_claw"] = pack("wy_claw", sl, 8, man, cx=scx, cy=scy, r=sr, lossy=1)
-    fly, sit, mcx, mcy, mo = smoke_cells()   # 12월 1일 사용자 스킨 — 연기 도깨비(옛 wyvern_cells · wy_sit_cells 는 쓰지 않는다)
-    sheets["wy_wyvern"] = pack("wy_wyvern", fly, 7, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
-    sheets["wy_sit"] = pack("wy_sit", sit, 3, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
-    arcadion_ref_from_user()
 
 # ── 아르카디온(손에 드는 용의 대검) — 11월 18일 사용자 그림(design/wyvern-job/ref/arcadion-ref.png "이거는 무기야")을 그대로 도트로 옮긴다.
 #    세로 그림(위 삼지창 자루 끝 → 아래 칼끝)을 왼쪽으로 눕혀 칼끝이 오른쪽을 보게 하고, 길이 ARC_LEN 으로 줄여 32색 · 1px 윤곽.
@@ -1014,9 +1017,10 @@ def main():
     # 옷장 스킨(12월 1일 사용자 그림) — 기본 시트와 같은 규칙으로 그리되 이름 끝에 _sk
     sl, scx, scy, sr = slash_user_cells()
     sheets["wy_claw_sk"] = pack("wy_claw_sk", sl, 8, man, cx=scx, cy=scy, r=sr, lossy=1)
-    fly, sit, mcx, mcy, mo = smoke_cells()
-    sheets["wy_wyvern_sk"] = pack("wy_wyvern_sk", fly, 7, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
-    sheets["wy_sit_sk"] = pack("wy_sit_sk", sit, 3, man, cx=mcx, cy=mcy, rows=2, mouth=list(mo), lossy=1)
+    fly, sit, mcx, mcy, mos = smoke_cells()
+    mo, mf, mb = (list(m) for m in mos)
+    sheets["wy_wyvern_sk"] = pack("wy_wyvern_sk", fly, 7, man, cx=mcx, cy=mcy, rows=6, mouth=mo, mouthF=mf, mouthB=mb, lossy=1)
+    sheets["wy_sit_sk"] = pack("wy_sit_sk", sit, 3, man, cx=mcx, cy=mcy, rows=6, mouth=mo, mouthF=mf, mouthB=mb, lossy=1)
     arcadion_ref_from_user()
     ab, abx, aby = arcadion_cells(ARC_SK_REF, ARC_SK_LEN, ARC_SK_GRIP)
     sheets["wy_blade_sk"] = pack("wy_blade_sk", ab, 4, man, cx=abx, cy=aby, rows=2)

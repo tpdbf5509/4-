@@ -213,7 +213,7 @@ export function wyvernBasic(E, g, h, force) {
   s.q += 1;
   s.claws.push({ w: CL.wind, ax: r2(ax), ay: r2(ay), cast: E.cast(h, "basic"), base: E.base(h), basic: 1, map: h.map });
   swingOf(s, s.q % 2 ? "c1" : "c2", 0.3, ax, ay);
-  E.fx(g, h.map, { kind: "sk_wy_claw", x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), r: CL.reach, arc: r2(CL.arc), d: CL.wind, fl: s.q % 2, pi: h.pi, aw: awF(h), t: 0.34, life: 0.34, snd: "wyClaw" });
+  E.fx(g, h.map, { kind: "sk_wy_claw", x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), r: CL.reach, arc: r2(CL.arc), d: CL.wind, fl: s.q % 2, pi: h.pi, aw: awF(h), t: 0.5, life: 0.5, snd: "wyClaw" });   // 연출 길이 — 기본 참격은 0.34초에 끝나고(wyvernArt CLAW_END), 진홍 사무라이 참격은 0.5초 동안 칼이 베는 흐름을 보인다(12월 1일 사용자)
   return true;
 }
 function stepClaw(E, g, h, c, dt) {

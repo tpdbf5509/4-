@@ -38,17 +38,17 @@ export const LV_SIEGE = { name: "이빨의 포위", cd: 12, reach: U(7), r: U(2.
    각 반경 2.5는 다섯 소용돌이가 구분되도록 정한 값. 0.25 끌어당김, 0.50 충격파. */
 export const LV_CALL = { name: "심해의 부름", cd: 15, r: U(2.5), pull: 0.25, pullD: U(2.0), hit: 0.5, mul: P(140), tail: 0.46, shake: 0.18,
   offsets: [[-3, -5], [3.5, -5.5], [6.75, 0.5], [1, 6.5], [-5.75, 3]].map(([x, y]) => [U(x), U(y)]) };
-/* R 고래의 도약 — 지점 · 사거리 8 · 반경 3.2 · 0.65 단타 620% · 일반 몹 0.65초 띄움 · 대기 22. 연출 끝 1.60 */
-export const LV_BREACH = { name: "고래의 도약", cd: 22, reach: U(8), r: U(3.2), hit: 0.65, mul: P(620), air: 0.65, end: 1.6, shake: 0.12 };
-/* Z 레비아탄의 현신 — 방향 · 길이 6.5 × 폭 2.2 · 끝 1.4 강화 · 0.45 기본 350% / 턱 끝 570% · 대기 16. 연출 끝 0.75 */
-export const LV_AVATAR = { name: "레비아탄의 현신", cd: 16, len: U(6.5), w: U(2.2), tip: U(1.4), hit: 0.45, mul: P(350), tipMul: P(570), end: 0.75 };
+/* R 고래의 도약 — 사거리 9 · 반경 4.5의 원형 단타. 넓은 곳에 모인 일반 몹을 띄운다. */
+export const LV_BREACH = { name: "고래의 도약", cd: 22, reach: U(9), r: U(4.5), hit: 0.65, mul: P(620), air: 0.65, end: 1.8, shake: 0.3 };
+/* Z 레비아탄의 현신 — 길이 9 × 폭 3.6. 강한 턱 끝은 끝 1.4 구간에 집중한다. */
+export const LV_AVATAR = { name: "레비아탄의 현신", cd: 16, len: U(9), w: U(3.6), tip: U(1.4), hit: 0.45, mul: P(350), tipMul: P(570), end: 1.02, shake: 0.2 };
 /* SHIFT 수면 잠행 — 최대 3.8 돌진 · 전체 0.26초 · 0.04~0.18 회피 · 대기 8 */
 export const LV_DIVE = { name: "수면 잠행", cd: 8, len: U(3.8), dur: 0.26, dodge: [0.04, 0.18], tail: 0.45 };
-/* F 심해의 사냥 — 방향 · 길이 8 × 폭 5 · 0.55 파도 330% · 상어 셋 0.95 · 1.25 · 1.55 각 180% · 대기 55(궁극기 상한 sid "ult").
-   상어 공격선(정한 값): 사각형 가운데를 지나는 좁은 띠(폭 80). 왼쪽 상어는 축에서 +55°, 오른쪽은 −55°, 정면은 먼 끝에서 축을 따라 온다.
+/* F 심해의 사냥 — 주력기 중 가장 넓은 길이 13 × 폭 8.5. 파도 1타와 상어 셋, 각 타격 시간과 피해는 기존과 같다.
+   상어 공격선은 가운데를 지나는 폭 110의 띠. 왼쪽은 축에서 +55°, 오른쪽은 −55°, 정면은 먼 끝에서 축을 따라 온다.
    가운데에 서 있으면 파도 + 상어 셋 = 4타 870% */
-export const LV_HUNT = { name: "심해의 사냥", cd: 55, len: U(8), w: U(5), wave: 0.55, mul: P(330), sharks: [0.95, 1.25, 1.55], warn: 0.23, sharkMul: P(180), lineW: 80,
-  angles: [55, -55, 0], end: 1.95, shake: 0.1 };
+export const LV_HUNT = { name: "심해의 사냥", cd: 55, len: U(13), w: U(8.5), wave: 0.55, mul: P(330), sharks: [0.95, 1.25, 1.55], warn: 0.23, sharkMul: P(180), lineW: 110,
+  angles: [55, -55, 0], end: 2.3, shake: 0.32, sharkShake: [0.14, 0.16, 0.26], camera: { zoom: 0.82, lead: 0.27, fade: 0.45 } };
 
 /* H 해구 분출 — 좁은 첫 분출부터 바깥까지 퍼진다. 중심 3타 합 435%, 도약보다 낮게 잡는다. */
 export const LV_GEYSER = { name: "해구 분출", cd: 20, reach: U(8), tail: 1.0, shake: 0.32, hits: [

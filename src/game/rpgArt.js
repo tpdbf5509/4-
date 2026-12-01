@@ -40,6 +40,7 @@ import { necroLook, ncArmed } from './necroJob.js';
 import { illusionLook } from './illusionJob.js';   // 히든 직업 Illusionist 005 — 무기 그림을 들지 않는다
 import { ILLUSION_CAP } from './illusionArt.js';
 import { LEVIATHAN_CAP } from './leviathanArt.js';   // 히든 직업 Leviathan 007(연습장)
+import { LV_HUNT } from './leviathanData.js';
 import { leviathanLook } from './leviathanJob.js';
 import { NECRO_CAP, necroShadowsOf, drawNecroShadowOf, drawNecroTraces, drawNecroScythe, setNecroMobPainter } from './necroArt.js';   // 그림자 병사 · 추출 가능 흔적
 import { ADV_BY_ID } from "./advData.js";
@@ -2753,7 +2754,11 @@ function follow(g, M) {
   const me = g.mySeat >= 0 ? g.heroes[g.mySeat] : null;
   // 발테른 시험(shield) 중에는 카메라가 부드럽게 뒤로 빠져 맵 전체를 크게 본다(11월 22일 사용자)
   const wide = me && (nqView(me)?.tr?.id === 'shield');
-  const zt = wide ? Math.min(1, W / M.w, H / M.h) : zoomBack(camZoom(M), g.zoomK, M);
+  // 연습장 궁극기는 물길을 프레임 안에 넣도록 잠시 뒤로 빠진다.
+  const hunt = me && M.id === "sandbox" && !lowFx ? g.fx.findLast((f) => f.kind === "sk_lv_hunt" && f.pi === me.pi && f.map === M.id) : null;
+  const framing = hunt ? Math.min(1, hunt.t / LV_HUNT.camera.fade) : 0;
+  const zoom = (g.zoomK || 1) * (1 - (1 - LV_HUNT.camera.zoom) * framing);
+  const zt = wide ? Math.min(1, W / M.w, H / M.h) : zoomBack(camZoom(M), zoom, M);
   const z0 = g.cam && g.cam.map === M.id ? g.cam.z || 1 : zt;
   const z = Math.abs(zt - z0) < 0.003 ? zt : z0 + (zt - z0) * 0.06, vw = W / z, vh = H / z;
   // 아르카디온 획득 — 칼등 정상에서 아스라를 부르면 잠시 정상 바위를 비춘다(이야기 장면과 같은 camFocus)
@@ -2763,8 +2768,9 @@ function follow(g, M) {
   // 이야기 장면을 막 열었으면 잠깐 나와 상대 사이를 본다(RpgView talk — storyLines.js STORY_FX.focus)
   const fc = g.camFocus && g.camFocus.map === M.id && performance.now() < g.camFocus.until ? g.camFocus : null;
   const at = fc || me;
-  const tx = at ? at.x - vw / 2 : (M.w - vw) / 2;
-  const ty = at ? at.y - vh / 2 - 20 / z + (fc ? vh * fc.lift : 0) : (M.h - vh) / 2;
+  const lead = hunt && !fc ? hunt.len * LV_HUNT.camera.lead * framing : 0;
+  const tx = at ? at.x - vw / 2 + (hunt ? hunt.ax * lead : 0) : (M.w - vw) / 2;
+  const ty = at ? at.y - vh / 2 - 20 / z + (fc ? vh * fc.lift : 0) + (hunt ? hunt.ay * lead * RPG.squash : 0) : (M.h - vh) / 2;
   const cx = M.w <= vw ? (M.w - vw) / 2 : Math.max(0, Math.min(M.w - vw, tx));
   const cy = M.h <= vh ? (M.h - vh) / 2 : Math.max(0, Math.min(M.h - vh, ty));
   if (!g.cam || g.cam.map !== M.id) g.cam = { x: cx, y: cy, map: M.id, z };
@@ -2869,25 +2875,25 @@ function drawExecMarks(ctx, g, me, M, time, inView) {
 }
 /* 격자 연습장 바닥(sandboxData.js) — 한 칸 = 게임 거리 SANDBOX.cell. 세로는 RPG.squash 만큼 눌러 그려 거리 셈과 맞춘다.
    화면 좌표로 바로 그린다(카메라 cam 만큼 밀어서). 5칸마다 굵은 선과 칸 번호, 시작 자리의 가로 · 세로 줄은 축 색 */
-function drawGridFloor(ctx, M, cam) {
+function drawGridFloor(ctx, M, cam, vw, vh) {
   const C = SANDBOX.colors, sx = SANDBOX.cell, sy = SANDBOX.cell * RPG.squash, [ox, oy] = SANDBOX.spawn;
-  ctx.fillStyle = C.floor; ctx.fillRect(0, 0, W, H);
-  const i0 = Math.floor((cam.x - ox) / sx), i1 = Math.ceil((cam.x + W - ox) / sx);
-  const j0 = Math.floor((cam.y - oy) / sy), j1 = Math.ceil((cam.y + H - oy) / sy);
+  ctx.fillStyle = C.floor; ctx.fillRect(0, 0, vw, vh);
+  const i0 = Math.floor((cam.x - ox) / sx), i1 = Math.ceil((cam.x + vw - ox) / sx);
+  const j0 = Math.floor((cam.y - oy) / sy), j1 = Math.ceil((cam.y + vh - oy) / sy);
   const top = Math.max(0, M.top - cam.y);
   ctx.save();
   ctx.lineWidth = 1;
   const line = (n, vert) => {
     ctx.strokeStyle = n === 0 ? C.axis : n % SANDBOX.major === 0 ? C.major : C.line;
     ctx.beginPath();
-    if (vert) { const x = Math.round(ox + n * sx - cam.x) + 0.5; ctx.moveTo(x, top); ctx.lineTo(x, H); }
-    else { const y = Math.round(oy + n * sy - cam.y) + 0.5; if (y < top) return; ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    if (vert) { const x = Math.round(ox + n * sx - cam.x) + 0.5; ctx.moveTo(x, top); ctx.lineTo(x, vh); }
+    else { const y = Math.round(oy + n * sy - cam.y) + 0.5; if (y < top) return; ctx.moveTo(0, y); ctx.lineTo(vw, y); }
     ctx.stroke();
   };
   for (let i = i0; i <= i1; i++) line(i, true);
   for (let j = j0; j <= j1; j++) line(j, false);
   // 위쪽 벽 띠 — 걸어갈 수 없는 곳
-  if (top > 0) { ctx.fillStyle = "rgba(10,8,6,0.55)"; ctx.fillRect(0, 0, W, top); ctx.fillStyle = C.major; ctx.fillRect(0, Math.round(top), W, 1); }
+  if (top > 0) { ctx.fillStyle = "rgba(10,8,6,0.55)"; ctx.fillRect(0, 0, vw, top); ctx.fillStyle = C.major; ctx.fillRect(0, Math.round(top), vw, 1); }
   // 칸 번호 — 5칸마다, 화면 위 · 왼쪽 가장자리에
   ctx.fillStyle = C.label; ctx.font = "11px sans-serif"; ctx.textBaseline = "top";
   for (let i = Math.ceil(i0 / SANDBOX.major) * SANDBOX.major; i <= i1; i += SANDBOX.major) ctx.fillText(String(i), Math.round(ox + i * sx - cam.x) + 4, top + 4);
@@ -2929,7 +2935,7 @@ export function drawRpg(ctx, g, bgs) {
     }
     return bg;
   };
-  if (M.grid) drawGridFloor(ctx, M, cam);              // 격자 연습장(?sandbox) — 칸 단위 바닥
+  if (M.grid) drawGridFloor(ctx, M, cam, VW, VH);      // 격자 연습장(?sandbox) — 칸 단위 바닥
   else if (M.story) {                                       // 1부 이야기 맵 — 바닥 그림 파일이 있으면 그 그림, 없으면 코드 바닥(storyArt.js)
     if (!drawStoryBackdrop(ctx, M, cam, VW, VH)) {
       const bg = bigBg(`vg:${M.id}`, () => {const c=document.createElement('canvas');c.width=M.w;c.height=M.h;paintStory(c.getContext('2d'),M);return c;});

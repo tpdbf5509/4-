@@ -315,6 +315,7 @@ function tickAvatar(E, g, h, q) {
     E.fx(g, q.src.map, { kind: "sk_lv_splash", x: Math.round(o.x), y: Math.round(o.y), big: tip ? 1 : 0, pi: h.pi, t: 0.5, life: 0.5 });
   }
   if (tipHit) E.fx(g, q.src.map, { kind: "call", x: Math.round(q.x + q.ax * (AV.len - AV.tip / 2)), y: Math.round(q.y + q.ay * (AV.len - AV.tip / 2) * E.squash) - 80, text: "턱 끝", color: AQUA, who: h.pi, t: 0.7, life: 0.7, snd: "lvTip" });
+  if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, AV.shake);
   return false;
 }
 
@@ -347,7 +348,7 @@ function tickDive(E, g, h, q) {
 // 회피 중인가 — hurtHero 가 이 동안의 피해를 받지 않는다
 export const leviathanDodge = (h) => !!(h && h.lev && h.lev.dodge);
 
-/* ── F 심해의 사냥 — 길이 8 × 폭 5. 0.55 파도 · 상어 셋 0.95 · 1.25 · 1.55 ── */
+/* ── F 심해의 사냥 — 넓은 물길과 상어 셋. 한 시전의 합계로 궁극기 상한을 센다. ── */
 const rot = (ax, ay, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [ax * c - ay * s, ax * s + ay * c]; };
 // 상어 공격선 — 사각형 가운데를 지나는 띠. 시작점 · 방향 · 길이(땅 좌표). 정면 상어는 먼 끝에서 시전자 쪽으로
 export function huntLines(x, y, ax, ay, squash) {
@@ -374,11 +375,12 @@ function tickHunt(E, g, h, q) {
     for (const { o } of band(E, g, h, q.x, q.y, q.ax, q.ay, HU.len, HU.w, q.src.map)) strike(E, g, h, q.src, o, HU.mul);
     if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, HU.shake);
   }
+  if (q.t < HU.sharks[q.i]) return true;
   const lines = huntLines(q.x, q.y, q.ax, q.ay, E.squash);
   while (q.i < HU.sharks.length && q.t >= HU.sharks[q.i]) {
-    const L = lines[q.i];
-    q.i += 1;
+    const i = q.i++, L = lines[i];
     for (const { o } of band(E, g, h, L.x0, L.y0, L.bx, L.by, L.len, HU.lineW, q.src.map)) strike(E, g, h, q.src, o, HU.sharkMul);
+    if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, HU.sharkShake[i]);
   }
   return q.i < HU.sharks.length;
 }

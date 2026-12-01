@@ -117,6 +117,19 @@ test('F 심해의 사냥 — 가운데는 4타, 가장자리는 덜 맞는다', 
   assert.equal(L.length, 3);
 });
 
+test('레비아탄 주력기 — 넓어진 영역까지 맞고 바깥은 비켜간다', () => {
+  const hits = (skill, pt, spots, time) => {
+    const g = world(), h = g.heroes[0];
+    sandboxDummies(g, h.map, spots.map(([dx, dy]) => [h.x + dx, h.y + dy * RPG.squash]));
+    cast(g, skill, [h.x + pt, h.y]);
+    run(g, time);
+    return trainView(g, h).hits;
+  };
+  assert.equal(hits('breach', 430, [[430, 195], [430, 255]], LV_BREACH.hit + 0.05), 1);
+  assert.equal(hits('avatar', 450, [[405, 78], [405, 120]], LV_AVATAR.hit + 0.05), 1);
+  assert.equal(hits('hunt', 600, [[595, 180], [595, 245]], LV_HUNT.wave + 0.05), 1);
+});
+
 test('SHIFT 수면 잠행 — 회피 구간에는 피해를 받지 않는다 · 3.8 안에서 멈춘다', () => {
   const g = world(), h = g.heroes[0];
   rpgTrain(g, 0, { op: 'god' });                   // 무적을 끈다

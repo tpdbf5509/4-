@@ -483,8 +483,8 @@ export default function Sandbox() {
     pointer.current = boardAt(e);
     if (e.pointerType !== "touch" && e.button !== 2) return;
     const g = G.current;
-    if (!g || !g.cam) return;
-    act("mv", { x: pointer.current.x + g.cam.x, y: pointer.current.y + g.cam.y, m: SANDBOX.id });
+    const pt = pointerSkillPt(g?.heroes[0], g?.cam, pointer.current);
+    if (pt) act("mv", { x: pt[0], y: pt[1], m: SANDBOX.id });
   };
 
   // 루프 — 이 기기에서만 판정하고 그린다. 허수아비 발밑에 캐릭터와의 거리(칸)를 적는다
@@ -520,9 +520,10 @@ export default function Sandbox() {
         if (h && g.cam) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ctx.font = "12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+          const z = g.cam.z || 1;
           g.mobs.forEach((m) => {
             if (m.type !== "dummy" || m.map !== SANDBOX.id) return;
-            const x = m.x - g.cam.x, y = m.y - g.cam.y + 14;
+            const x = (m.x - g.cam.x) * z, y = (m.y - g.cam.y) * z + 14;
             if (x < -40 || x > W + 40 || y < -20 || y > H + 20) return;
             const d = dist(h.x, h.y, m.x, m.y) / SANDBOX.cell;
             const t = `${d.toFixed(1)}칸`;

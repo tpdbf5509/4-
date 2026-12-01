@@ -125,6 +125,8 @@ function aimDir(E, g, h, range) {
 }
 
 /* ── 한 대 — src 는 그 공격(시전 객체 cast · 기준 피해 base · basic 평타) ── */
+// 새 시전 객체만 얻는다 — E.cast 가 h.cast 를 바꾸므로 원래 값을 되돌린다
+function castOnly(E, h, sid) { const prev = h.cast, c = E.cast(h, sid); h.cast = prev; return c; }
 function strike(E, g, h, src, o, mul) {
   const prev = h.cast; h.cast = src.cast;
   try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul); } finally { h.cast = prev; }
@@ -208,7 +210,8 @@ export function engineerBasic(E, g, h, force) {
   // 오버클럭 중 쌍포 — 두 포가 함께 쏜다. 두 발은 같은 시전 객체(결투 상한을 나눠 쓴다), 전력은 첫 발만 준다
   const both = tw !== undefined && s.oc > 0;
   (both ? [0, 1] : [tw]).forEach((c, i) => {
-    const q = i ? { ...p, fid: `ep${h.pi}.${++s.q}`, nog: 1 } : p;
+    // 둘째 발은 따로 시전 객체를 쓴다 — 같이 쓰면 결투의 평타 한도(시전별 · 대상별)를 나눠 먹어 한 발만 들어간다(12월 1일 사용자)
+    const q = i ? { ...p, fid: `ep${h.pi}.${++s.q}`, nog: 1, cast: castOnly(E, h, "basic") } : p;
     if (both) q.mul = TW.ocMul;
     s.pulses.push(q);
     E.fx(g, h.map, { kind: "sk_en_pulse", x: h.x, y: h.y, x0: h.x, y0: h.y - EN.lift, ax: q.ax, ay: q.ay, len: q.max, v: q.v, d: PU.wind, fid: q.fid, pi: h.pi, t: life, life, snd: i ? undefined : "enPulse", tw: c, hd });

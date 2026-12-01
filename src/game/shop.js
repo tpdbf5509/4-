@@ -44,7 +44,7 @@ import { cleanRq } from "./requiemData.js";
 import { cleanBu } from "./bloodUnlock.js";
 import { cleanAl, canBuyPotion, isSpecialPotion, craftMany, whyCraft, whyAlchBuy, rollAlchReq, alchReqDone, whyAlchReq } from "./alchemy.js";
 import { ALCH, ALCH_MAT_BY_ID } from "./alchemyData.js";
-import { SKIN_BY_ID, SKIN_BIT, skinOwned, skinSeen, skinFits, skinBits, cleanSkin, skinGenderText, setSkinExtra } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
+import { SKIN_BY_ID, SKIN_BIT, skinOwned, skinSeen, skinFits, skinBits, cleanSkin, skinGenderText } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
 import { ONYX, OX_ACC, OX_ACC_BIT, OX_TITLE_BY_ID, OX_GOOD_BY_ID, cleanOx, oxOf, accOwned, accWorn } from "./onyxData.js";   // 오닉스 · 황금 진열장 상점(11월 27일)
 
 export const SHOP_BY_ID = Object.fromEntries(SHOPS.map((s) => [s.id, s]));
@@ -1127,7 +1127,7 @@ export function rpgShop(g, pi, req) {
     if (kind === "skin") {
       const k = SKIN_BY_ID[id];
       h.bag.sk = skinBits(h.bag) + SKIN_BIT[id];
-      if (k.kind) setSkinExtra(h.bag, id, true); else h.bag.sw = k.i + 1;   // 산 스킨은 바로 입는다(무기 · 소환수 · 연출은 옷과 따로)
+      h.bag.sw = k.i + 1;                            // 산 스킨은 바로 입는다
       msg = `스킨 「${k.name}」을 샀습니다. 바로 입었습니다`;
     } else if (kind === "acc") {
       const a = OX_ACC.find((q) => q.id === id);
@@ -1154,9 +1154,8 @@ export function rpgShop(g, pi, req) {
     if ((why = whySkinWear(h, id)).length) return no(g, pi, why);
     if (!id) { delete h.bag.sw; bump(h); return note(g, pi, { ok: true, msg: "스킨을 벗었습니다" }); }
     const k = SKIN_BY_ID[id];
-    if (k.kind && req.off) { setSkinExtra(h.bag, id, false); bump(h); return note(g, pi, { ok: true, msg: `스킨 「${k.name}」을 벗었습니다` }); }   // 무기 · 소환수 · 연출 스킨 벗기
     if (h.admin && !(Math.floor(skinBits(h.bag) / SKIN_BIT[id]) % 2)) h.bag.sk = skinBits(h.bag) + SKIN_BIT[id];   // 관리자는 모두 가진다 — 입을 때 저장 칸에도 적어 둔다(저장 지킴이 장부에 있는 것만 남긴다)
-    if (k.kind) setSkinExtra(h.bag, id, true); else h.bag.sw = k.i + 1;
+    h.bag.sw = k.i + 1;
     bump(h);
     return note(g, pi, { ok: true, msg: `스킨 「${k.name}」을 입었습니다` });
   }

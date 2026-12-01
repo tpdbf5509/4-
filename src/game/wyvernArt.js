@@ -9,9 +9,10 @@
 import { WY_CONTRACT as CT, WY_BITS, WY_DIVE as DV, WY_ULT as UL, WY_SCALE as SCL, WY_AWAKE as AWK, WY_IMPACT as IM } from "./wyvernData.js";
 import { wyvernView } from "./wyvernJob.js";
 import { WYVERN_PX_SRC, WYVERN_PX as SH } from "./wyvernPxData.js";
-import { skinExtraOf } from "./skinData.js";   // 옷장 스킨(12월 1일) — 평타 연출 · 아르카디온 · 와이번 그림을 _sk 시트로 바꾼다
-// 이 사람이 입은 옷장 스킨 — { fx, weapon, pet } 참이면 _sk 시트
-const skinsOf = (h) => ({ fx: !!skinExtraOf(h, "fx", "wyvern"), weapon: !!skinExtraOf(h, "weapon", "wyvern"), pet: !!skinExtraOf(h, "pet", "wyvern") });
+import { skinLookOf } from "./skinData.js";   // 옷장 스킨(12월 1일) — 한 벌(set)을 입으면 평타 참격 · 아르카디온 · 와이번 그림을 _sk 시트로 바꾼다
+const setOn = (h) => { const s = skinLookOf(h, "wyvern"); return !!(s && s.set); };
+// 이 사람이 입은 한 벌 — 참이면 _sk 시트
+const skinsOf = (h) => { const on = setOn(h); return { fx: on, weapon: on, pet: on }; };
 let SK = { fx: false, weapon: false, pet: false };   // 지금 그리는 연출의 주인 스킨(drawWyvernFx 가 정한다)
 const PET = () => (SK.pet ? "wy_wyvern_sk" : "wy_wyvern");
 
@@ -521,7 +522,7 @@ export function drawWyvernImpact(ctx, g, W, H, cam, low = false) {
 }
 
 /* ── 와이번 몸 — rpgArt 가 발 높이(땅 y)로 줄 세워 부른다. 땅에 그림자 · 화면 위 hz 에 몸(고도는 이 차이로만) ── */
-export function wyvernUnitOf(h) { const v = wyvernView(h); return v && v.u ? { u: v.u, v, sk: !!skinExtraOf(h, "pet", "wyvern") } : null; }
+export function wyvernUnitOf(h) { const v = wyvernView(h); return v && v.u ? { u: v.u, v, sk: setOn(h) } : null; }
 export function drawWyvernUnit(ctx, o, time, sq, quality = 1) {
   NOW = Number.isFinite(time) ? time : performance.now() / 1000;
   DETAIL = clamp(quality, 0.15, 1);
@@ -560,7 +561,7 @@ function drawArcadion(ctx, h, v, view, flip, ww, hh, top) {
   const H = WY_HAND[h.gender === "f" ? "f" : "m"][view] || WY_HAND.m.front;
   const lx = (H[0] - 0.5) * ww, ly = top + H[1] * hh, rest = (H[2] * Math.PI) / 180, row = v.aw > 0 ? 1 : 0;
   const sw = v.sw, S = sw && WY_SWING[sw.k];
-  const fr = loop(4, 0.5), B = skinExtraOf(h, "weapon", "wyvern") ? "wy_blade_sk" : "wy_blade";   // 무기 스킨(12월 1일)
+  const fr = loop(4, 0.5), B = setOn(h) ? "wy_blade_sk" : "wy_blade";   // 무기 스킨(12월 1일)
   if (!S) return void cell(ctx, B, fr, lx, ly, 1, 1, row, false, rest);
   const base = Math.atan2((sw.ay || 0) * 0.78, sw.ax || 1);
   const at = (q) => { const w = base + ((S[0] + (S[1] - S[0]) * ease3(clamp(q))) * Math.PI) / 180; return flip ? Math.PI - w : w; };

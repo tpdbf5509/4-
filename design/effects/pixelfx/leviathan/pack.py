@@ -49,6 +49,11 @@ for name, (fid, frames, cols) in PICK.items():
     for j, i in enumerate(fr):
         sx, sy = (i % scol) * fw, (i // scol) * fh
         sheet.paste(im.crop((sx, sy, sx + fw, sy + fh)), ((j % cols) * fw, (j // cols) * fh))
+    if name == "lv_pf_wave":      # 12월 2일 사용자 "어색한 선 빼줘" — 칸 바닥에 깔린 가로 물선을 지운다(파도 몸은 남김)
+        a = np.array(sheet); cy = pf["pivot"][1]
+        for y0 in range(0, a.shape[0], fh):
+            a[y0 + cy - 2:y0 + cy + 3, :, 3] = 0     # 기준점 위아래 다섯 줄 — 부서진 뒤 바닥에 퍼지는 거품 띠까지
+        sheet = Image.fromarray(a, "RGBA")
     sheet.save(os.path.join(OUT, name + ".webp"), lossless=True)
     man[name] = {"w": fw, "h": fh, "cols": cols, "n": len(fr), "cx": pf["pivot"][0], "cy": pf["pivot"][1], "fps": round(pf["fps"] / (fr[1] - fr[0]), 2), "loop": 1 if pf["loop"] else 0, "src": fid}
     if name == "lv_pf_core":

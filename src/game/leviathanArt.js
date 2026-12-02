@@ -114,14 +114,17 @@ function droplets(ctx, x, y, n, v0, up, e, seed, life = 0.9) {
   }
   ctx.restore();
 }
+/* 12월 2일 사용자 "어색한 도형같이 생긴 선들 다 빼줘" — 코드로 긋는 고리 · 테두리 · 금 · 소용돌이 팔 · 물결 선을 끈다.
+   물 그림(pixelfx 시트) · 빛 번짐 · 물방울 · 물기둥과 파도 면은 그대로. true 로 되돌리면 선이 다시 보인다 */
+export const LV_LINES = false;
 function ring(ctx, x, y, r, sq, color, a, dash = 0, lw = 1) {
-  if (a <= 0 || r <= 0) return;
+  if (!LV_LINES || a <= 0 || r <= 0) return;
   ctx.save(); ctx.globalAlpha *= clamp(a); ctx.strokeStyle = color; ctx.lineWidth = lw; if (dash) ctx.setLineDash([dash, dash]);
   ctx.beginPath(); ctx.ellipse(Math.round(x) + 0.5, Math.round(y) + 0.5, r, r * sq, 0, 0, TAU); ctx.stroke(); ctx.restore();
 }
 // 수면 테두리 — 발광 원 대신 굵기가 다른 짧은 물결 · 거품 조각(연출서 "수면")
 function foamEdge(ctx, x, y, r, sq, seed, t, a, n = 26) {
-  if (a <= 0) return;
+  if (!LV_LINES || a <= 0) return;
   ctx.save(); ctx.globalAlpha *= clamp(a); ctx.lineCap = "round";
   n = Math.max(8, Math.round(n * DETAIL));
   for (let i = 0; i < n; i++) {
@@ -186,10 +189,11 @@ function pool(ctx, f, t, sq) {
   if (f.shade && len >= f.len - f.tip) {                 // 물길이 턱 끝에 닿으면 강화 구간이 드러난다
     ctx.save(); ctx.globalAlpha = a * (t < 0.45 ? 1 : 0.4);
     bandPath(ctx, f.x, f.y, f.ax, f.ay, Math.min(len, f.len), f.w, sq, f.len - f.tip);
-    ctx.fillStyle = "rgba(58,173,169,0.28)"; ctx.fill(); ctx.strokeStyle = C.wave; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    ctx.fillStyle = "rgba(58,173,169,0.28)"; ctx.fill(); if (LV_LINES) { ctx.strokeStyle = C.wave; ctx.lineWidth = 1; ctx.stroke(); } ctx.restore();
     const tx = f.x + f.ax * (f.len - f.tip / 2), ty = f.y + f.ay * (f.len - f.tip / 2) * sq;
     glow(ctx, tx, ty, f.tip * 0.9, f.w * sq * 0.7, C.wave, a * (0.25 + 0.5 * clamp((t - 0.3) / 0.15)) * (t < 0.5 ? 1 : 0.3), 0, ang(f.ax, f.ay, sq));
   }
+  if (!LV_LINES) return;
   ctx.save(); ctx.globalAlpha = a * 0.8; bandPath(ctx, f.x, f.y, f.ax, f.ay, len, f.w, sq);
   ctx.strokeStyle = f.shade ? "rgba(114,229,239,0.55)" : C.wave; ctx.setLineDash([4, 3]); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
 }
@@ -209,7 +213,7 @@ function callFx(ctx, f, t, sq) {
   // 소용돌이의 넓은 물줄기 위를 흰 거품이 따라가다가 중심으로 빨려 든다.
   ctx.save();
   ctx.lineCap = "round";
-  const arms = nq(4);
+  const arms = LV_LINES ? nq(4) : 0;
   for (let i = 0; i < arms; i++) {
     const q0 = i * TAU / arms - t * (3 + pull * 2);
     ctx.beginPath();
@@ -246,8 +250,7 @@ function waterFront(ctx, f, sq, at, height, t, alpha) {
     if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
   }
   ctx.lineJoin = "round";
-  ctx.strokeStyle = C.foam; ctx.lineWidth = 3;
-  ctx.stroke();
+  if (LV_LINES) { ctx.strokeStyle = C.foam; ctx.lineWidth = 3; ctx.stroke(); }
   ctx.lineTo(x + vx, y + vy);
   ctx.quadraticCurveTo(x - f.ax * 52, y - f.ay * 52 * sq + 12, x - vx, y - vy);
   ctx.closePath();
@@ -268,7 +271,7 @@ function geyserGround(ctx, f, t, sq) {
   pool(ctx, { ...f, r, deep: true }, t, sq);
   if (!next) return;
   const charge = 1 - clamp((next.at - t) / 0.36);
-  const arms = nq(6);
+  const arms = LV_LINES ? nq(6) : 0;
   ctx.save();
   ctx.lineCap = "round";
   for (let i = 0; i < arms; i++) {
@@ -306,7 +309,7 @@ function waterColumn(ctx, x, y, height, width, bend, alpha) {
   ctx.quadraticCurveTo(crest, top + height * 0.15, crest + width * 0.72, top + height * 0.06);
   ctx.bezierCurveTo(crest + width * 0.34, top + height * 0.47, x + width * 0.76, y - height * 0.25, x + width, y);
   ctx.fill();
-  for (let j = -1; j <= 1; j++) {
+  for (let j = -1; j <= 1 && LV_LINES; j++) {
     const side = j * width * 0.48;
     ctx.beginPath();
     ctx.moveTo(x + side * 1.45, y - height * 0.08);
@@ -386,7 +389,7 @@ function rollingWave(ctx, f, sq, d, height, t, alpha) {
     ctx.closePath();
     ctx.fillStyle = water; ctx.fill();
 
-    const channels = nq(5);
+    const channels = LV_LINES ? nq(5) : 0;
     for (let j = 0; j < channels; j++) {
       const u = 0.22 + ((rnd(j, side * 13) + t * 1.65) % 1) * 0.6;
       const a = -0.06 - j / channels * 0.25;
@@ -395,6 +398,7 @@ function rollingWave(ctx, f, sq, d, height, t, alpha) {
       ctx.strokeStyle = j % 2 ? C.wave : "rgba(136,231,231,0.63)";
       ctx.lineWidth = j % 2 ? 3 : 1.3; ctx.stroke();
     }
+    if (LV_LINES) {
     ctx.beginPath();
     ctx.moveTo(...point(-0.56, 0.29));
     ctx.bezierCurveTo(...point(-0.36, 0.57), ...point(-0.34, 0.84), ...point(-0.12, 0.96));
@@ -403,6 +407,7 @@ function rollingWave(ctx, f, sq, d, height, t, alpha) {
     ctx.strokeStyle = C.foam; ctx.lineWidth = 3.6 * size; ctx.stroke();
     ctx.setLineDash([11, 9, 3, 13]); ctx.lineDashOffset = -t * 94 + side * 65;
     ctx.strokeStyle = C.foam; ctx.lineWidth = 7 * size; ctx.stroke();
+    }
     ctx.restore();
 
     // 포말은 꼭대기에서 앞쪽으로 떨어진다. 각 층을 건너도 물방울의 흐름은 이어진다.
@@ -430,10 +435,12 @@ function tide(ctx, f, t, sq) {
     const rise = clamp((t - prev) / (at - prev));
     front = depth * (next + rise);
     height = next ? 194 + 32 * (next - 1 + rise) : 194 * ease(rise);
+    if (LV_LINES) {
     ctx.save();
     bandPath(ctx, f.x, f.y, f.ax, f.ay, depth * (next + 1), f.w, sq, depth * next);
     ctx.strokeStyle = C.eye; ctx.globalAlpha = 0.42; ctx.lineWidth = 1.4; ctx.stroke();
     ctx.restore();
+    }
   } else {
     const breakUp = clamp((t - end) / 0.57);
     front = f.len; height = 258 * (1 - breakUp ** 1.45); alpha = 1 - breakUp;
@@ -494,7 +501,7 @@ function breach(ctx, f, t, sq) {
     cell(ctx, "whale-breach", i, f.x, f.y + 4 + sink, k, { smooth: true, fx: dir < 0, op: "lighter", a: 0.18 });   // 젖은 몸의 반짝임
     // 몸을 타고 아래로 떨어지는 물줄기
     ctx.globalAlpha = 0.7; ctx.strokeStyle = C.foam; ctx.lineWidth = 2;
-    for (let j = 0; j < Math.round(8 * DETAIL); j++) {
+    for (let j = 0; j < (LV_LINES ? Math.round(8 * DETAIL) : 0); j++) {
       const xx = f.x + (rnd(j, 3) - 0.5) * 120, y0 = f.y - H * (0.3 + rnd(j, 4) * 0.5) + sink, fall = ((t * 1.6 + rnd(j, 5)) % 1) * 90;
       ctx.beginPath(); ctx.moveTo(xx, y0 + fall); ctx.lineTo(xx, y0 + fall + 14); ctx.stroke();
     }
@@ -543,8 +550,8 @@ function warn(ctx, f, t, sq) {
     ctx.ellipse(f.x, f.y, f.len, f.len * sq, 0, a - half, a + half); ctx.closePath();
   } else bandPath(ctx, f.x, f.y, f.ax, f.ay, f.len, f.w, sq);
   ctx.globalAlpha = fade * 0.48; ctx.fillStyle = C.deep; ctx.fill();
-  ctx.globalAlpha = fade * (0.28 + charge * 0.58); ctx.lineWidth = 2;
-  ctx.strokeStyle = t < f.hit ? C.rim : C.wave; ctx.stroke();
+  if (LV_LINES) { ctx.globalAlpha = fade * (0.28 + charge * 0.58); ctx.lineWidth = 2;
+    ctx.strokeStyle = t < f.hit ? C.rim : C.wave; ctx.stroke(); }
 }
 
 // 거대한 지느러미의 등줄기와 젖은 가장자리. 좌우로 휘두르며 물결이 뒤따른다.
@@ -565,9 +572,11 @@ function fracture(ctx, f, t, sq) {
   const half = f.arc * Math.PI / 360, sweep = ease((e + 0.18) / 0.4);
   const tip = side * half * (2 * sweep - 1);
   pfx(ctx, "lv_pf_spin", e + LV_PICK.spinPeak, f.x, f.y + 8, f.len * LV_PICK.spinK / 46, { a: fade, fx: side < 0, op: "lighter" });
-  ctx.globalAlpha = fade;
-  crescent(ctx, f.x, f.y, a, f.len, sq, tip - side * 0.95, tip, 52, -12, C.whale);
-  crescent(ctx, f.x, f.y, a, f.len + 2, sq, tip - side * 0.92, tip, 9, -12, C.eye);
+  if (LV_LINES) {
+    ctx.globalAlpha = fade;
+    crescent(ctx, f.x, f.y, a, f.len, sq, tip - side * 0.95, tip, 52, -12, C.whale);
+    crescent(ctx, f.x, f.y, a, f.len + 2, sq, tip - side * 0.92, tip, 9, -12, C.eye);
+  }
   const x = f.x + Math.cos(a + tip) * f.len, y = f.y + Math.sin(a + tip) * f.len * sq;
   droplets(ctx, x, y, 12, 155, 195, e, f.y);
 }
@@ -598,7 +607,7 @@ function fault(ctx, f, t, sq) {
   const first = f.hits[0].at, last = f.hits[1].at;
   const u = ease(t / last), fade = clamp((f.life - t) / 0.45);
   ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, sq); ctx.globalAlpha = fade;
-  const n = nq(8);
+  const n = LV_LINES ? nq(8) : 0;
   for (let i = 0; i < n; i++) {
     ctx.save(); ctx.rotate(TAU * i / n + 0.2);
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(f.r * 0.32 * u, -14);
@@ -657,7 +666,7 @@ function beam(ctx, f, t, sq) {
   const e = t - f.hit, power = e < 0 ? 0.12 * ease(t / f.hit) : clamp(1 - e / (f.life - f.hit));
   const tx = f.x + f.ax * f.len, ty = f.y + f.ay * f.len * sq;
   ctx.save(); bandPath(ctx, f.x, f.y, f.ax, f.ay, f.len, f.w, sq); ctx.clip();
-  for (const [k, col] of [[1, C.whale], [0.64, C.wave], [0.27, C.eye], [0.09, C.foam]]) {
+  for (const [k, col] of LV_LINES ? [[1, C.whale], [0.64, C.wave], [0.27, C.eye], [0.09, C.foam]] : []) {
     ctx.globalAlpha = power; ctx.strokeStyle = col;
     ctx.lineWidth = Math.max(1, f.w * k * power);
     ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(tx, ty); ctx.stroke();

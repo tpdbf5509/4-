@@ -75,8 +75,10 @@ export const LV_PICK = {
   spinK: 0.7,          // 고리 반지름 = 평타 길이 × 이 값
   crash: 1.1,          // wave-crash 시트가 부서지는 때(초) — 타격 순간에 맞춘다
   crashDx: 28,         // 부서지는 자리가 기준점에서 앞으로 떨어진 거리(시트 픽셀)
-  coreR: 58,           // 사용자 시트에서 터진 고리 반지름(시트 픽셀) — 판정 반경에 맞춘다
-  coreCharge: 0.6,     // 모으는 동안 구체 크기(터질 때 크기 대비)
+  coreR: 66,           // 사용자 시트에서 다 펼쳐진 고리 반지름(시트 픽셀) — 판정 반경에 맞춘다
+  coreCharge: 0.68,    // 모으는 동안 구체 크기(터질 때 크기 대비)
+  coreEnd: 37,         // 터짐은 고리가 다 펼쳐진 이 칸까지만 — 뒤 칸은 고리가 조각나 잘려 보인다(12월 2일 사용자)
+  corePlay: 0.3,       // 터짐 칸을 다 보여 주는 시간(초), 남은 시간은 그 칸을 조금 키우며 흐린다
   orbK: 2.2,           // 4 · Shift 수압 구체 배율
   jetK: 2, jetLen: 118, // J 수압 줄기 배율 · 시트 줄기 길이(시트 픽셀)
 };
@@ -617,10 +619,12 @@ function fault(ctx, f, t, sq) {
   }
   ctx.restore();
   // 사용자 시트 — 모으는 동안 떠 있는 구체가 빨아들이다가 붕괴 순간 한 점으로 꺼지고 바닥에서 터진다
-  const T = PFX.lv_pf_core, burst = t >= last;
-  const i = burst ? T.burst + ((t - last) / (f.life - last)) * (T.n - T.burst) : (t / last) * T.burst;
-  const ck = f.r / LV_PICK.coreR;
-  cell(ctx, "lv_pf_core", i, f.x, burst ? f.y : f.y - 40, burst ? ck : ck * LV_PICK.coreCharge, { a: fade, sy: burst ? Math.min(1, sq * 1.5) : 1 });
+  const T = PFX.lv_pf_core, P = LV_PICK, burst = t >= last, ck = f.r / P.coreR;
+  if (burst) {
+    const b = t - last, u = clamp(b / P.corePlay), rest = clamp((b - P.corePlay) / Math.max(0.01, f.life - last - P.corePlay));
+    const i = T.burst + u * (P.coreEnd - T.burst);
+    cell(ctx, "lv_pf_core", Math.min(i, P.coreEnd), f.x, f.y, ck * (1 + 0.04 * rest), { a: 1 - rest, sy: sq });   // 바닥 원과 같은 납작함 — 고리가 판정 원을 넘어 화면 밖으로 잘리지 않게
+  } else cell(ctx, "lv_pf_core", (t / last) * T.burst, f.x, f.y - 40, ck * P.coreCharge, { a: fade });
   ring(ctx, f.x, f.y, f.r * (1 - ease((t - first) / (last - first))), sq, C.eye, fade, 0, 5);
   shock(ctx, f.x, f.y, f.r, sq, (t - last) / 0.6);
   droplets(ctx, f.x, f.y, 24, 310, 420, t - last, f.x);

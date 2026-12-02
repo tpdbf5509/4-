@@ -231,7 +231,7 @@ function tickSiege(E, g, h, q) {
   return q.i < SG.hits.length;
 }
 
-/* ── 4 심해의 부름 — 시전할 때 둘레 다섯 곳을 고정한다. ── */
+/* ── 4 심해의 부름 — 시전할 때 둘레 다섯 곳을 고정하고 차례로 터뜨린다. ── */
 function callUse(E, g, h) {
   if (blocked(E, g, h, "call")) return;
   const s = st(h);
@@ -241,35 +241,42 @@ function callUse(E, g, h) {
     return { x: Math.round(p.x), y: Math.round(p.y) };
   });
   start(s, "call", CA);
-  s.acts.push({ k: "call", t: 0, centers, pulled: 0, src: makeSrc(E, h) });
+  s.acts.push({ k: "call", t: 0, centers, opened: 0, i: 0, pulled: false, caught: new Set(), struck: new Set(), src: makeSrc(E, h) });
   h.swing = 0.4;
-  const life = CA.hit + CA.tail;
-  const area = { x: Math.round(h.x), y: Math.round(h.y), centers, r: CA.r, pi: h.pi, t: life, life };
-  E.fx(g, h.map, { ...area, kind: "sk_lv_call_pool" });
-  E.fx(g, h.map, { ...area, kind: "sk_lv_call", pull: CA.pull, hit: CA.hit, snd: "lvCall" });
   call(E, g, h, CA.name);
 }
 
-// 겹친 적은 가장 가까운 소용돌이 하나에만 잡힌다. 타격 때는 이동한 자리를 다시 확인한다.
-function callTargets(E, g, h, q) {
-  const targets = new Map();
-  for (const p of q.centers) {
-    for (const o of foes(E, g, h, p.x, p.y, CA.r, q.src.map)) {
-      const prev = targets.get(o);
-      if (!prev || sq(E, p.x, p.y, o) < sq(E, prev.x, prev.y, o)) targets.set(o, p);
-    }
-  }
-  return targets;
-}
-
 function tickCall(E, g, h, q) {
-  if (!q.pulled && q.t >= CA.pull) {
-    q.pulled = 1;
-    for (const [o, p] of callTargets(E, g, h, q)) if (movable(E, o)) E.pull(g, o, p.x, p.y, CA.pullD);
+  const map = q.src.map, life = CA.hit + CA.tail;
+  while (q.opened < q.centers.length && q.t >= q.opened * CA.interval) {
+    const i = q.opened++, age = q.t - i * CA.interval;
+    const area = { ...q.centers[i], r: CA.r, pi: h.pi, t: life - age, life };
+    E.fx(g, map, { ...area, kind: "sk_lv_call_pool" });
+    E.fx(g, map, { ...area, kind: "sk_lv_call", pull: CA.pull, hit: CA.hit, snd: i === 0 ? "lvCall" : undefined });
   }
-  if (q.t < CA.hit) return true;
-  for (const o of callTargets(E, g, h, q).keys()) strike(E, g, h, q.src, o, CA.mul);
-  if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, CA.shake);
+  while (q.i < q.centers.length) {
+    const age = q.t - q.i * CA.interval, { x, y } = q.centers[q.i];
+    if (!q.pulled && age >= CA.pull) {
+      q.pulled = true;
+      for (const o of foes(E, g, h, x, y, CA.r, map)) {
+        if (!movable(E, o) || q.caught.has(o)) continue;
+        const d = sq(E, x, y, o);
+        if (q.centers.some((p) => sq(E, p.x, p.y, o) < d)) continue;
+        q.caught.add(o);
+        E.pull(g, o, x, y, CA.pullD);
+      }
+    }
+    if (age < CA.hit) return true;
+    for (const o of foes(E, g, h, x, y, CA.r, map)) {
+      if (q.struck.has(o)) continue;
+      q.struck.add(o);
+      strike(E, g, h, q.src, o, CA.mul);
+    }
+    E.fx(g, map, { kind: "sk_lv_call_burst", x, y, r: CA.r, pi: h.pi, t: CA.tail, life: CA.tail, snd: "lvCallBurst" });
+    if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, CA.shake);
+    q.i++;
+    q.pulled = false;
+  }
   return false;
 }
 

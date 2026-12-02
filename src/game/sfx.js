@@ -667,12 +667,14 @@ export function play(name) {
     noise({ t: 0.12, gain: 0.06, f: 700, q: 0.8, swell: true });
     noise({ t: 0.22, gain: 0.18, f: 500, q: 0.6, delay: 0.24 });
     tone({ type: "sine", f0: 120, f1: 50, t: 0.3, gain: 0.14, delay: 0.28 });
-  } else if (name === "lvCall") {           // 심해의 부름 — 낮은 고래 울음 · 0.50 충격음
+  } else if (name === "lvCall") {           // 심해의 부름 — 첫 소용돌이가 열릴 때 저음
     if (!gate("lvCall", 400)) return;
     tone({ type: "sine", f0: 160, f1: 230, t: 0.45, gain: 0.08 });
     tone({ type: "triangle", f0: 230, f1: 140, t: 0.3, gain: 0.04, delay: 0.2 });
-    noise({ t: 0.38, gain: 0.19, f: 420, q: 0.64, delay: 0.5 });
-    tone({ type: "sine", f0: 108, f1: 38, t: 0.34, gain: 0.2, delay: 0.5 });
+  } else if (name === "lvCallBurst") {      // 소용돌이마다 타격 순간 물 터지는 소리를 낸다
+    if (!gate("lvCallBurst", 140)) return;
+    noise({ t: 0.38, gain: 0.19, f: 420, q: 0.64 });
+    tone({ type: "sine", f0: 108, f1: 38, t: 0.34, gain: 0.2 });
   } else if (name === "lvBreach") {         // 고래의 도약 — 물 울림 · 0.25 고래 울음 · 0.50 저음 · 0.65 물 폭발 · 물방울
     if (!gate("lvBreach", 600)) return;
     tone({ type: "sine", f0: 60, f1: 70, t: 0.6, gain: 0.1 });

@@ -34,10 +34,11 @@ export const LV_CHASE = { name: "등지느러미 추격", cd: 6, range: U(7), hi
 export const LV_TAIL = { name: "고래의 꼬리", cd: 9, len: U(4.5), arc: 110, hit: 0.3, mul: P(280), kb: U(1.3), tail: 0.4 };
 /* 3 이빨의 포위 — 지점 · 사거리 7 · 반경 2.8 · 상어 둘 95% × 2(0.25 · 0.75) · 첫 타격 둔화 1.8초 30%(보스 없음 · 결투 20% 0.8초) · 대기 12 */
 export const LV_SIEGE = { name: "이빨의 포위", cd: 12, reach: U(7), r: U(2.8), hits: [0.25, 0.75], mul: P(95), slow: 1.8, slowAmt: 0.3, pvpSlow: 0.8, pvpAmt: 0.2, tail: 0.3 };
-/* 4 심해의 부름 — 시전자 둘레 다섯 곳. 참고 그림처럼 위 둘 · 오른쪽 · 아래 · 왼쪽 아래로 놓는다.
-   각 반경 2.5는 다섯 소용돌이가 구분되도록 정한 값. 0.25 끌어당김, 0.50 충격파. */
-export const LV_CALL = { name: "심해의 부름", cd: 15, r: U(2.5), pull: 0.25, pullD: U(2.0), hit: 0.5, mul: P(140), tail: 0.46, shake: 0.18,
-  offsets: [[-3, -5], [3.5, -5.5], [6.75, 0.5], [1, 6.5], [-5.75, 3]].map(([x, y]) => [U(x), U(y)]) };
+/* 4 심해의 부름 — 위치를 안쪽으로 모으고 왼쪽 위부터 시계 방향으로 발동한다.
+   0.6초마다 다음 소용돌이가 열리고, 각 자리에서 1초 동안 물을 모은 뒤 터진다. */
+const CALL_SPREAD = 0.75;
+export const LV_CALL = { name: "심해의 부름", cd: 15, r: U(2.5), interval: 0.6, pull: 0.75, pullD: U(2.0), hit: 1, mul: P(140), tail: 0.46, shake: 0.18,
+  offsets: [[-3, -5], [3.5, -5.5], [6.75, 0.5], [1, 6.5], [-5.75, 3]].map(([x, y]) => [U(x * CALL_SPREAD), U(y * CALL_SPREAD)]) };
 /* R 고래의 도약 — 사거리 9 · 반경 4.5의 원형 단타. 넓은 곳에 모인 일반 몹을 띄운다. */
 export const LV_BREACH = { name: "고래의 도약", cd: 22, reach: U(9), r: U(4.5), hit: 0.65, mul: P(620), air: 0.65, end: 1.8, shake: 0.3 };
 /* Z 레비아탄의 현신 — 길이 9 × 폭 3.6. 강한 턱 끝은 끝 1.4 구간에 집중한다. */

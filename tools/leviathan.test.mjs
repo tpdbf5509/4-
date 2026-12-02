@@ -40,7 +40,7 @@ test('물살 베기 — 3연타 차례가 돌고 1.25초 끊기면 1타로', () 
   run(g, 1.4); assert.equal(leviathanView(h).combo, 0);
 });
 
-test('4 심해의 부름 — 시전자 둘레 다섯 곳을 고정하고 같은 순간에 한 번씩 친다', () => {
+test('4 심해의 부름 — 고정된 다섯 곳에서 1초간 물을 모아 0.6초 간격으로 터진다', () => {
   const g = world(), h = g.heroes[0], { x, y } = h;
   const spots = LV_CALL.offsets.map(([dx, dy]) => [x + dx, Math.round(y + dy * RPG.squash)]);
   sandboxDummies(g, h.map, [...spots, [x, y]]);
@@ -49,17 +49,22 @@ test('4 심해의 부름 — 시전자 둘레 다섯 곳을 고정하고 같은 
   const wolf = g.mobs.find((m) => m.sb);
   wolf.stun = 2;
   cast(g, 'call', [x + 400, y]);
-  const water = g.fx.find((f) => f.kind === 'sk_lv_call_pool');
-  const burst = g.fx.find((f) => f.kind === 'sk_lv_call');
-  assert.deepEqual(water.centers, spots.map(([x, y]) => ({ x, y })));
-  assert.deepEqual(burst.centers, water.centers);
-  assert.equal(burst.t, water.t);
   h.x += 150;
-  run(g, LV_CALL.hit - 0.05);
+  run(g, 0.55);
+  assert.deepEqual(g.fx.filter((f) => f.kind === 'sk_lv_call_pool').map((f) => [f.x, f.y]), [spots[0]]);
+  run(g, 0.4);
   assert.equal(wolf.x, mx, '일반 몹은 고정된 소용돌이로 당긴다');
   assert.equal(trainView(g, h).hits, 0);
   run(g, 0.1);
-  assert.equal(trainView(g, h).hits, 6, '각 지점의 허수아비 다섯과 늑대만 맞는다');
+  for (const [i, spot] of spots.entries()) {
+    assert.equal(trainView(g, h).hits, i + 2, '앞서 터진 자리의 허수아비와 늑대만 맞는다');
+    const bursts = g.fx.filter((f) => f.kind === 'sk_lv_call_burst');
+    assert.deepEqual(bursts.map((f) => [f.x, f.y, f.snd]), [[...spot, 'lvCallBurst']]);
+    if (i === spots.length - 1) break;
+    run(g, 0.5);
+    assert.equal(trainView(g, h).hits, i + 2, '다음 폭발이 먼저 터지지 않는다');
+    run(g, 0.1);
+  }
 });
 
 test('4 심해의 부름 — 맵 가장자리에서 겹친 소용돌이도 대상당 한 번만 친다', () => {
@@ -67,13 +72,13 @@ test('4 심해의 부름 — 맵 가장자리에서 겹친 소용돌이도 대�
   h.x = SANDBOX.map.w - 60;
   h.y = SANDBOX.top + 30;
   cast(g, 'call');
-  const { centers } = g.fx.find((f) => f.kind === 'sk_lv_call');
+  const { centers } = h.lev.acts.find((q) => q.k === 'call');
   assert.equal(new Set(centers.map((p) => `${p.x},${p.y}`)).size, 5);
   const [, a, b] = centers;
   const x = Math.min(h.x, a.x), y = Math.max(h.y, (a.y + b.y) / 2);
   for (const p of [a, b]) assert.ok(Math.hypot(x - p.x, (y - p.y) / RPG.squash) < LV_CALL.r);
   sandboxDummies(g, h.map, [[x, y]]);
-  run(g, LV_CALL.hit + 0.1);
+  run(g, LV_CALL.hit + LV_CALL.interval * (centers.length - 1) + 0.1);
   assert.equal(trainView(g, h).hits, 1);
 });
 

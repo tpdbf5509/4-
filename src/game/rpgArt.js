@@ -3000,8 +3000,7 @@ export function drawRpg(ctx, g, bgs) {
   const here = (f) => !f.map || f.map === M.id;
   g.fx.forEach((f) => { if (here(f) && f.kind === "art" && !(FX_ART[f.art] || {}).over) drawFx(ctx, f); });
   // 스킬 연출 — 화면 안 · 종류마다 최근 것만(FX_LOD)
-  const fxSeen = (f) => inView(f.x, f.y, 320) || (f.x1 !== undefined && inView(f.x1, f.y1, 320))
-    || f.centers?.some(({ x, y }) => inView(x, y, 320));
+  const fxSeen = (f) => inView(f.x, f.y, 320) || (f.x1 !== undefined && inView(f.x1, f.y1, 320));
   const crowd = lowFx || g.heroes.filter((h) => h && h.map === M.id).length >= CROWD.heroes;
   const skFx = pickSkillFx(g.fx.filter((f) => here(f) && f.kind.startsWith("sk_") && fxSeen(f)), crowd, g.mySeat);
   g.fx.forEach((f) => {

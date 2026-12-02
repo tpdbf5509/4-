@@ -231,15 +231,20 @@ function tickSiege(E, g, h, q) {
   return q.i < SG.hits.length;
 }
 
-/* ── 4 심해의 부름 — 시전할 때 둘레 다섯 곳을 고정하고 차례로 터뜨린다. ── */
+/* ── 4 심해의 부름 — 시전할 때 둘레의 무작위 지점을 고정하고 뽑은 순서대로 터뜨린다. ── */
 function callUse(E, g, h) {
   if (blocked(E, g, h, "call")) return;
   const s = st(h);
-  const centers = CA.offsets.map(([dx, dy]) => {
-    const p = { x: h.x + dx, y: h.y + dy * E.squash };
+  const centers = [];
+  while (centers.length < CA.count) {
+    const angle = E.rand(g) * Math.PI * 2, d = Math.sqrt(E.rand(g)) * CA.spread;
+    const x = Math.round(h.x + Math.cos(angle) * d), y = Math.round(h.y + Math.sin(angle) * d * E.squash);
+    const p = { x, y };
     E.keep(p, h.map);
-    return { x: Math.round(p.x), y: Math.round(p.y) };
-  });
+    // 맵 밖의 지점은 벽에 몰리지 않게 다시 뽑는다.
+    if (p.x !== x || p.y !== y || centers.some((c) => c.x === x && c.y === y)) continue;
+    centers.push(p);
+  }
   start(s, "call", CA);
   s.acts.push({ k: "call", t: 0, centers, opened: 0, i: 0, pulled: false, caught: new Set(), struck: new Set(), src: makeSrc(E, h) });
   h.swing = 0.4;

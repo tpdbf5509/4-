@@ -226,7 +226,7 @@ function leviathan() {
       tail: { name: LV_TAIL.name, desc: [`일반 몬스터를 시전 방향으로 최대 ${LV_TAIL.kb} 밀어냅니다.`], stats: [["대기", `${LV_TAIL.cd}초`], ["거리", LV_TAIL.len], ["각도", `${LV_TAIL.arc}°`], ["피해", P(LV_TAIL.mul)]] },
       siege: { name: LV_SIEGE.name, desc: [`첫 타격에 ${LV_SIEGE.slow}초 동안 이동 속도 감소(보스 제외 · 결투 ${Math.round(LV_SIEGE.pvpAmt * 100)}% ${LV_SIEGE.pvpSlow}초).`], stats: [["대기", `${LV_SIEGE.cd}초`], ["사거리", LV_SIEGE.reach], ["범위", `반지름 ${LV_SIEGE.r}`], ["피해", `${P(LV_SIEGE.mul)} × 2`]] },
       call: { name: LV_CALL.name, desc: [`일반 몬스터를 가장 가까운 소용돌이로 최대 ${LV_CALL.pullD} 끌어당깁니다.`, "범위가 겹쳐도 적 하나는 한 번만 맞습니다."],
-        stats: [["대기", `${LV_CALL.cd}초`], ["범위", `시전자 둘레 ${LV_CALL.offsets.length}곳 · 각 반지름 ${LV_CALL.r}`],
+        stats: [["대기", `${LV_CALL.cd}초`], ["범위", `시전자 둘레 무작위 ${LV_CALL.count}곳 · 각 반지름 ${LV_CALL.r}`],
           ["소용돌이", `각 ${LV_CALL.hit}초`], ["폭발 간격", `${LV_CALL.interval}초`], ["피해", P(LV_CALL.mul)]] },
       breach: { name: LV_BREACH.name, desc: [`${LV_BREACH.hit}초 뒤 한 번 맞히고 일반 몬스터를 ${LV_BREACH.air}초 띄웁니다.`], stats: [["대기", `${LV_BREACH.cd}초`], ["사거리", LV_BREACH.reach], ["범위", `반지름 ${LV_BREACH.r}`], ["피해", P(LV_BREACH.mul)]] },
       avatar: { name: LV_AVATAR.name, desc: [`끝 ${LV_AVATAR.tip} 구간에 몸 중심이 있으면 턱 끝 피해. 한 번만 맞습니다.`], stats: [["대기", `${LV_AVATAR.cd}초`], ["범위", `${LV_AVATAR.len} × ${LV_AVATAR.w}`], ["피해", `${P(LV_AVATAR.mul)} · 턱 끝 ${P(LV_AVATAR.tipMul)}`]] },

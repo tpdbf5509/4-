@@ -21,6 +21,9 @@ const world = () => {
 };
 const run = (g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) rpgStep(g, 1 / 60); };
 const cast = (g, s, pt) => { const h = g.heroes[0]; if (pt) h.inputPt = pt; rpgInput(g, { cls: 0, kind: 'hidden', dir: { op: 'use', s }, pt }); };
+const callCenters = (h) => h.lev.acts.find((q) => q.k === 'call').centers;
+const callDistance = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / RPG.squash);
+const seedCall = (g, seed) => { g.gmRand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32); };
 
 test('연습장에서만 켜진다 · 히든 계열 사거리 150', () => {
   assert.equal(LEVIATHAN.live, false);
@@ -40,30 +43,44 @@ test('물살 베기 — 3연타 차례가 돌고 1.25초 끊기면 1타로', () 
   run(g, 1.4); assert.equal(leviathanView(h).combo, 0);
 });
 
-test('4 심해의 부름 — 고정된 다섯 곳에서 1초간 물을 모아 0.6초 간격으로 터진다', () => {
+test('4 심해의 부름 — 무작위 10곳에서 1초간 물을 모아 0.3초 간격으로 터진다', () => {
   const g = world(), h = g.heroes[0], { x, y } = h;
-  const spots = LV_CALL.offsets.map(([dx, dy]) => [x + dx, Math.round(y + dy * RPG.squash)]);
-  sandboxDummies(g, h.map, [...spots, [x, y]]);
-  const [mx, my] = spots[0];
-  sandboxMobs(g, h.map, [[mx + 70, my, 'wolf']]);
+  seedCall(g, 7);
+  cast(g, 'call', [x + 400, y]);
+  const centers = callCenters(h);
+  assert.equal(centers.length, 10);
+  assert.equal(new Set(centers.map((p) => `${p.x},${p.y}`)).size, 10);
+  for (const p of centers) assert.ok(callDistance(p, { x, y }) <= LV_CALL.spread + 1);
+
+  const g2 = world();
+  seedCall(g2, 23);
+  cast(g2, 'call');
+  assert.notDeepEqual(callCenters(g2.heroes[0]), centers);
+
+  const first = centers[0];
+  sandboxMobs(g, h.map, [[first.x + 10, first.y, 'wolf']]);
   const wolf = g.mobs.find((m) => m.sb);
   wolf.stun = 2;
-  cast(g, 'call', [x + 400, y]);
   h.x += 150;
-  run(g, 0.55);
-  assert.deepEqual(g.fx.filter((f) => f.kind === 'sk_lv_call_pool').map((f) => [f.x, f.y]), [spots[0]]);
-  run(g, 0.4);
-  assert.equal(wolf.x, mx, '일반 몹은 고정된 소용돌이로 당긴다');
-  assert.equal(trainView(g, h).hits, 0);
-  run(g, 0.1);
-  for (const [i, spot] of spots.entries()) {
-    assert.equal(trainView(g, h).hits, i + 2, '앞서 터진 자리의 허수아비와 늑대만 맞는다');
-    const bursts = g.fx.filter((f) => f.kind === 'sk_lv_call_burst');
-    assert.deepEqual(bursts.map((f) => [f.x, f.y, f.snd]), [[...spot, 'lvCallBurst']]);
-    if (i === spots.length - 1) break;
-    run(g, 0.5);
-    assert.equal(trainView(g, h).hits, i + 2, '다음 폭발이 먼저 터지지 않는다');
-    run(g, 0.1);
+  const opened = new Map(), bursts = new Map();
+  for (let frame = 1; frame <= 240; frame++) {
+    rpgStep(g, 1 / 60);
+    for (const f of g.fx) {
+      if (f.kind === 'sk_lv_call_pool' && !opened.has(f)) opened.set(f, frame / 60);
+      if (f.kind === 'sk_lv_call_burst' && !bursts.has(f)) bursts.set(f, frame / 60);
+    }
+    if (frame === 50) {
+      assert.equal(wolf.x, first.x, '일반 몹은 고정된 소용돌이로 당긴다');
+      assert.equal(trainView(g, h).hits, 0);
+    }
+  }
+  assert.deepEqual([...opened.keys()].map(({ x, y }) => ({ x, y })), centers);
+  assert.deepEqual([...bursts.keys()].map(({ x, y, snd }) => ({ x, y, snd })),
+    centers.map((p) => ({ ...p, snd: 'lvCallBurst' })));
+  const openedAt = [...opened.values()];
+  for (const [i, t] of [...bursts.values()].entries()) {
+    assert.ok(Math.abs(t - (1 + i * 0.3)) <= 1 / 60 + 1e-9);
+    assert.ok(Math.abs(t - openedAt[i] - 1) <= 1 / 60 + 1e-9);
   }
 });
 
@@ -71,13 +88,17 @@ test('4 심해의 부름 — 맵 가장자리에서 겹친 소용돌이도 대�
   const g = world(), h = g.heroes[0];
   h.x = SANDBOX.map.w - 60;
   h.y = SANDBOX.top + 30;
+  seedCall(g, 7);
   cast(g, 'call');
-  const { centers } = h.lev.acts.find((q) => q.k === 'call');
-  assert.equal(new Set(centers.map((p) => `${p.x},${p.y}`)).size, 5);
-  const [, a, b] = centers;
-  const x = Math.min(h.x, a.x), y = Math.max(h.y, (a.y + b.y) / 2);
-  for (const p of [a, b]) assert.ok(Math.hypot(x - p.x, (y - p.y) / RPG.squash) < LV_CALL.r);
-  sandboxDummies(g, h.map, [[x, y]]);
+  const centers = callCenters(h), [a] = centers;
+  assert.equal(new Set(centers.map((p) => `${p.x},${p.y}`)).size, 10);
+  for (const p of centers) {
+    assert.ok(p.x <= SANDBOX.map.w - RPG.edge && p.y >= SANDBOX.top);
+    assert.ok(callDistance(p, h) <= LV_CALL.spread + 1);
+  }
+  const b = centers.slice(1).find((p) => callDistance(a, p) < LV_CALL.r);
+  assert.ok(b, '둘 이상의 소용돌이가 첫 지점을 덮는다');
+  sandboxDummies(g, h.map, [[a.x, a.y]]);
   run(g, LV_CALL.hit + LV_CALL.interval * (centers.length - 1) + 0.1);
   assert.equal(trainView(g, h).hits, 1);
 });

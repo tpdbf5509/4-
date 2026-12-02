@@ -54,6 +54,62 @@
   "loop": 1,
   "src": "water/ripples"
  },
+ "lv_pf_spin": {
+  "w": 208,
+  "h": 104,
+  "cols": 8,
+  "n": 22,
+  "cx": 104,
+  "cy": 84,
+  "fps": 30.0,
+  "loop": 0,
+  "src": "melee/spin-slash"
+ },
+ "lv_pf_rain": {
+  "w": 176,
+  "h": 80,
+  "cols": 8,
+  "n": 24,
+  "cx": 88,
+  "cy": 50,
+  "fps": 10.0,
+  "loop": 1,
+  "src": "water/rain-splash"
+ },
+ "lv_pf_jet": {
+  "w": 188,
+  "h": 80,
+  "cols": 8,
+  "n": 15,
+  "cx": 14,
+  "cy": 32,
+  "fps": 15.0,
+  "loop": 1,
+  "src": "water/water-jet"
+ },
+ "lv_pf_orb": {
+  "w": 100,
+  "h": 108,
+  "cols": 8,
+  "n": 30,
+  "cx": 50,
+  "cy": 100,
+  "fps": 10.0,
+  "loop": 1,
+  "src": "water/water-orb"
+ },
+ "lv_pf_core": {
+  "w": 160,
+  "h": 158,
+  "cols": 8,
+  "n": 49,
+  "cx": 72,
+  "cy": 70,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "user:core-src",
+  "burst": 32
+ },
  "lv_pf_glow": {
   "w": 96,
   "h": 96,

@@ -23,5 +23,11 @@ export const LEVIATHAN_PFX = {
   lv_pf_whirl: { w: 128, h: 84, cols: 8, n: 15, cx: 64, cy: 42, fps: 5.0, loop: 1, src: "water/whirlpool" },
   lv_pf_wave: { w: 224, h: 104, cols: 8, n: 27, cx: 112, cy: 86, fps: 10.0, loop: 0, src: "water/wave-crash" },
   lv_pf_ripple: { w: 136, h: 52, cols: 8, n: 15, cx: 68, cy: 30, fps: 7.5, loop: 1, src: "water/ripples" },
+  // 12월 2일 — 평타 휘감기(spin-slash) · 낙수 웅덩이(rain-splash) · 수압 줄기(water-jet) · 수압 구체(water-orb) · 지각 붕괴 핵(사용자 시트, burst = 터지는 칸)
+  lv_pf_spin: { w: 208, h: 104, cols: 8, n: 22, cx: 104, cy: 84, fps: 30.0, loop: 0, src: "melee/spin-slash" },
+  lv_pf_rain: { w: 176, h: 80, cols: 8, n: 24, cx: 88, cy: 50, fps: 10.0, loop: 1, src: "water/rain-splash" },
+  lv_pf_jet: { w: 188, h: 80, cols: 8, n: 15, cx: 14, cy: 32, fps: 15.0, loop: 1, src: "water/water-jet" },
+  lv_pf_orb: { w: 100, h: 108, cols: 8, n: 30, cx: 50, cy: 100, fps: 10.0, loop: 1, src: "water/water-orb" },
+  lv_pf_core: { w: 160, h: 158, cols: 8, n: 49, cx: 72, cy: 70, fps: 15.0, loop: 0, src: "user:core-src", burst: 32 },
   lv_pf_glow: { w: 96, h: 96, cols: 3, n: 3, cx: 48, cy: 48, fps: 0, loop: 0, src: "numpy" },
 };

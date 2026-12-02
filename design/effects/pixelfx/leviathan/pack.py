@@ -3,8 +3,12 @@ pixelfx(MIT, https://github.com/patch-gg/pixelfx) 로 뽑은 물 이펙트 시�
 pixelfx 는 저장소 밖(scratchpad)에 받아 아래처럼 뽑는다(팔레트는 연출서 색 — 깊은 물 #123942 · 물결 #3AADA9 · 거품 #E0F4EE).
   node tools/render.mjs water/splash --sheet --no-actor --opts '{"palette":PAL,"stone":false}'
   node tools/render.mjs water/geyser --sheet --no-actor --opts '{"palette":PAL,"height":120}'
-  node tools/render.mjs water/whirlpool|wave-crash|ripples --sheet --no-actor --opts '{"palette":PAL}'
+  node tools/render.mjs water/whirlpool|wave-crash|ripples|water-jet|water-orb --sheet --no-actor --opts '{"palette":PAL}'
+  node tools/render.mjs water/rain-splash ...   (12월 2일 — 먼저 src/fx/water/rain-splash.js 의 LAMP 를 9999 로 바꿔 가로등 반사 줄을 뺀다)
+  node tools/render.mjs melee/spin-slash --sheet --no-actor --opts '{"palette":["#0b1e26","#123942","#1d5a63","#3AADA9","#72E5EF","#B8F0EE","#E0F4EE"],"sparks":["#E0F4EE","#B8F0EE","#72E5EF","#3AADA9"]}'
+사용자가 준 시트(12월 2일, pixelfx arcane/rasengan 을 vfxsmith 로 뽑은 것)는 user/core-src.* 에 두고 그대로 읽는다(색 그대로).
 부드러운 빛 lv_pf_glow 는 numpy 로 직접 만든다(하이라이터처럼 번지는 빛 · 번개 없음).
+다시 돌리면 11월 30일 시트 다섯 장도 새로 뽑힌다 — 팔레트가 같은지 보고 넣는다.
 사용: python3 pack.py <pixelfx 폴더>  → public/.../leviathan/px/lv_pf_*.webp + manifest.json(값은 leviathanPxData.js LEVIATHAN_PFX 로 옮긴다)"""
 import json, sys, os
 import numpy as np
@@ -20,15 +24,25 @@ PICK = {
     "lv_pf_whirl": ("water/whirlpool", range(0, 90, 6), 8),
     "lv_pf_wave": ("water/wave-crash", range(4, 85, 3), 8),
     "lv_pf_ripple": ("water/ripples", range(0, 60, 4), 8),
+    # 12월 2일 추가 — 평타 휘감기 · 낙수 웅덩이 · 수압 줄기 · 수압 구체 · 지각 붕괴 핵(사용자 시트)
+    "lv_pf_spin": ("melee/spin-slash", range(0, 22), 8),
+    "lv_pf_rain": ("water/rain-splash", range(0, 72, 3), 8),
+    "lv_pf_jet": ("water/water-jet", range(0, 30, 2), 8),
+    "lv_pf_orb": ("water/water-orb", range(0, 90, 3), 8),
+    "lv_pf_core": ("user:core-src", range(0, 97, 2), 8),
 }
+CORE_PIVOT = (72, 70)       # 사용자 시트의 구체 가운데(알파 무게중심으로 잼) — 원래 pivot 은 손 자리라 쓰지 않는다
+CORE_BURST = 63             # 사용자 시트에서 구체가 한 점으로 꺼졌다 터지는 칸 — 판정 순간에 맞춘다
 man = {}
 for name, (fid, frames, cols) in PICK.items():
-    d = os.path.join(SRC, "records", fid)
-    base = fid.split("/")[1]
+    if fid.startswith("user:"):
+        d, base, ext = os.path.join(HERE, "user"), fid[5:], ".webp"
+    else:
+        d, base, ext = os.path.join(SRC, "records", fid), fid.split("/")[1], ".png"
     meta = json.load(open(os.path.join(d, base + ".json")))
     pf = meta["meta"]["pixelfx"]
     fw, fh = pf["frameSize"]; scol = pf["columns"]
-    im = Image.open(os.path.join(d, base + ".png")).convert("RGBA")
+    im = Image.open(os.path.join(d, base + ext)).convert("RGBA")
     fr = list(frames)
     rows = (len(fr) + cols - 1) // cols
     sheet = Image.new("RGBA", (fw * cols, fh * rows), (0, 0, 0, 0))
@@ -37,6 +51,8 @@ for name, (fid, frames, cols) in PICK.items():
         sheet.paste(im.crop((sx, sy, sx + fw, sy + fh)), ((j % cols) * fw, (j // cols) * fh))
     sheet.save(os.path.join(OUT, name + ".webp"), lossless=True)
     man[name] = {"w": fw, "h": fh, "cols": cols, "n": len(fr), "cx": pf["pivot"][0], "cy": pf["pivot"][1], "fps": round(pf["fps"] / (fr[1] - fr[0]), 2), "loop": 1 if pf["loop"] else 0, "src": fid}
+    if name == "lv_pf_core":
+        man[name].update(cx=CORE_PIVOT[0], cy=CORE_PIVOT[1], burst=next(j for j, i in enumerate(fr) if i >= CORE_BURST))
 
 # 부드러운 빛 — 칸 0 둥근 빛 · 칸 1 가로로 긴 빛(띠) · 칸 2 세로 빛 기둥. 흰 청록, lighter 로 더한다
 S = 96

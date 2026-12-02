@@ -41,7 +41,7 @@ import { illusionLook } from './illusionJob.js';   // 히든 직업 Illusionist 
 import { ILLUSION_CAP } from './illusionArt.js';
 import { LEVIATHAN_CAP } from './leviathanArt.js';   // 히든 직업 Leviathan 007(연습장)
 import { LV_HUNT } from './leviathanData.js';
-import { leviathanLook } from './leviathanJob.js';
+import { leviathanLook, leviathanDodge } from './leviathanJob.js';
 import { NECRO_CAP, necroShadowsOf, drawNecroShadowOf, drawNecroTraces, drawNecroScythe, setNecroMobPainter } from './necroArt.js';   // 그림자 병사 · 추출 가능 흔적
 import { ADV_BY_ID } from "./advData.js";
 import { warmAdvArt, drawAdvGiant, drawAdvHero, drawAdvHeldItem, drawAdvShield, drawAdvMob, drawAdvNpc, drawExecMark, drawExecTick } from "./advArt.js";
@@ -2996,6 +2996,14 @@ export function drawRpg(ctx, g, bgs) {
     ctx.restore();
   }
 
+  if (M.id === "sandbox") {
+    const abyss = g.fx.findLast(f => f.kind === "sk_lv_hunt" && f.map === M.id);
+    if (abyss) {
+      ctx.save(); ctx.fillStyle = "#101B2B";
+      ctx.globalAlpha = 0.68 * Math.min(1, (abyss.life - abyss.t) / 0.65, abyss.t / LV_HUNT.camera.fade);
+      ctx.fillRect(cam.x - 8, cam.y - 8, VW + 16, VH + 16); ctx.restore();
+    }
+  }
   drawMoveMark(ctx, g, me, time);                      // 클릭한 곳 표시 — 땅 위, 몸 아래
   const here = (f) => !f.map || f.map === M.id;
   g.fx.forEach((f) => { if (here(f) && f.kind === "art" && !(FX_ART[f.art] || {}).over) drawFx(ctx, f); });
@@ -3048,7 +3056,7 @@ export function drawRpg(ctx, g, bgs) {
     const who = o.m || o.h, lift = who ? liftOf(who, 1 / 60) : 0;
     if (lift) { ctx.save(); ctx.translate(0, -lift); }
     if (o.m) { (o.m.rq ? drawRqMob : o.m.eq ? drawEqMob : MOB_DRAW[o.m.type] || drawRabbit)(ctx, o.m, time,g); drawAdvMob(ctx, o.m, time, (o.m.rad || 16) * 1.5 + 24); }   // 명사수 약점 표식
-    else if (o.h) {
+    else if (o.h && !leviathanDodge(o.h)) {
       const ride = M.race ? drawRaceMount(ctx, g, o.h, time) : 0;   // 몹 레이스 — 탈것을 먼저 그리고 그 위에 올라탄다
       if (ride) { ctx.save(); ctx.translate(0, -ride); }
       drawHero(ctx, g, o.h, time); drawHeroSkill(ctx, o.h, time); drawAdvHero(ctx, o.h, time);

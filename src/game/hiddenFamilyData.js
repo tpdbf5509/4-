@@ -1,3 +1,5 @@
+import { LV_RANGE } from "./leviathanData.js";
+
 /* 히든 직업 계열(11월 20일 사용자 "히든 직업은 히든직업이고, 전용 사거리를 만들어줘")
    히든 직업은 검사 · 마법사 · 궁수 묶음(JOB_FAMILY)에 들지 않는 따로 된 계열이다.
    - 사거리: 평타 사거리는 아래 표 한 곳. 바탕 직업(h.job)의 rng · 궁수 보정은 쓰지 않는다(rpg.js heroRange).
@@ -18,6 +20,6 @@ export const HIDDEN_RANGE = {
   necromancer: 140,     // 그림자 낫 근접 부채꼴(NC_SCYTHE.reach)
   illusionist: 550,     // 절단 카드(IL_CARD.range)
   wyvern: 160,          // 용조격 근접 부채꼴(WY_CLAW.reach)
-  leviathan: 150,       // 물살 베기 길이 3(leviathanData.js LV_SLASH.len, 거리 1 = 50 — 연습장 전용)
+  leviathan: LV_RANGE,  // 심해의 파쇄격 사거리
 };
 export const hiddenRange = (id) => HIDDEN_RANGE[id] ?? HIDDEN_RANGE.base;

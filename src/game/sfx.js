@@ -2,7 +2,7 @@
    소리. 파일 없이 웹오디오로 그때그때 만들어 낸다.
    브라우저 규칙상 처음 누르는 키·클릭에서 깨어난다.
    ──────────────────────────────────────────────────────────── */
-import { LV_GEYSER, LV_TIDE } from "./leviathanData.js";
+
 
 let ac = null;
 let master = null;
@@ -650,23 +650,6 @@ export function play(name) {
     if (!gate("ilFinal", 800)) return;
     tone({ type: "sine", f0: 330, f1: 660, t: 0.5, gain: 0.06 });
     for (let i = 0; i < 12; i++) noise({ t: 0.04, gain: 0.06, f: 5000, q: 3, delay: 0.6 + i * 0.1 });
-  } else if (name === "lvSlash") {          // Leviathan 007 물살 베기 1~2타 — 얇은 물 바람음
-    if (!gate("lvSlash", 80)) return;
-    noise({ t: 0.08, gain: 0.07, f: 3200, q: 1.4, delay: 0.1 });
-    noise({ t: 0.1, gain: 0.05, f: 1400, q: 0.8, delay: 0.15 });
-  } else if (name === "lvBite") {           // 물살 베기 3타 · 상어 물기 — 짧고 두꺼운 물 타격음
-    if (!gate("lvBite", 90)) return;
-    noise({ t: 0.14, gain: 0.16, f: 900, q: 0.7 });
-    tone({ type: "sine", f0: 180, f1: 70, t: 0.14, gain: 0.12 });
-    noise({ t: 0.05, gain: 0.06, f: 4200, q: 3 });
-  } else if (name === "lvFin") {            // 등지느러미 · 상어 접근 — 물 위를 긁는 소리
-    if (!gate("lvFin", 200)) return;
-    noise({ t: 0.32, gain: 0.07, f: 2600, q: 1.2, swell: true });
-  } else if (name === "lvTail") {           // 고래의 꼬리 — 물 흡입 · 무거운 휘두름 · 끝선 물소리
-    if (!gate("lvTail", 300)) return;
-    noise({ t: 0.12, gain: 0.06, f: 700, q: 0.8, swell: true });
-    noise({ t: 0.22, gain: 0.18, f: 500, q: 0.6, delay: 0.24 });
-    tone({ type: "sine", f0: 120, f1: 50, t: 0.3, gain: 0.14, delay: 0.28 });
   } else if (name === "lvCall") {           // 심해의 부름 — 첫 소용돌이가 열릴 때 저음
     if (!gate("lvCall", 400)) return;
     tone({ type: "sine", f0: 160, f1: 230, t: 0.45, gain: 0.08 });
@@ -683,45 +666,10 @@ export function play(name) {
     noise({ t: 0.55, gain: 0.34, f: 420, q: 0.5, delay: 0.65 });
     tone({ type: "sine", f0: 110, f1: 32, t: 0.5, gain: 0.3, delay: 0.65 });
     for (let i = 0; i < 6; i++) tone({ type: "sine", f0: 1300 + i * 170, f1: 700, t: 0.05, gain: 0.025, delay: 1.0 + i * 0.09 });
-  } else if (name === "lvAvatar") {         // 레비아탄의 현신 — 마찰 · 숨 · 빨려 듦 · 0.45 턱 닫힘
-    if (!gate("lvAvatar", 400)) return;
-    noise({ t: 0.18, gain: 0.05, f: 300, q: 0.6 });
-    tone({ type: "sawtooth", f0: 48, f1: 40, t: 0.25, gain: 0.04, delay: 0.18 });
-    noise({ t: 0.1, gain: 0.08, f: 1800, q: 1, delay: 0.35, swell: true });
-    noise({ t: 0.25, gain: 0.3, f: 260, q: 0.5, delay: 0.45 });
-    tone({ type: "square", f0: 90, f1: 40, t: 0.12, gain: 0.12, delay: 0.45 });
-  } else if (name === "lvTip") {            // 턱 끝 적중 — 굵은 타격음 한 겹
-    if (!gate("lvTip", 200)) return;
-    tone({ type: "sine", f0: 70, f1: 30, t: 0.25, gain: 0.25 });
-  } else if (name === "lvDive") {           // 수면 잠행 — 미끄러짐 · 물 가르는 소리 · 착지
-    if (!gate("lvDive", 200)) return;
-    noise({ t: 0.2, gain: 0.1, f: 2200, q: 1 });
-    noise({ t: 0.12, gain: 0.1, f: 600, q: 0.7, delay: 0.24 });
-  } else if (name === "lvHunt") {           // 심해의 사냥 — 긴 고래 울음 · 0.55 파도 · 상어 셋
-    if (!gate("lvHunt", 1500)) return;
-    tone({ type: "sine", f0: 140, f1: 260, t: 0.6, gain: 0.08 });
-    noise({ t: 0.5, gain: 0.26, f: 380, q: 0.5, delay: 0.55 });
-    tone({ type: "sine", f0: 80, f1: 34, t: 0.5, gain: 0.22, delay: 0.55 });
-    [0.95, 1.25, 1.55].forEach((d, i) => { noise({ t: 0.12, gain: 0.15, f: 900 + i * 250, q: 0.8, delay: d }); tone({ type: "sine", f0: 170 - i * 20, f1: 70, t: 0.12, gain: 0.1, delay: d }); });
-    noise({ t: 0.4, gain: 0.06, f: 500, q: 0.5, delay: 1.65 });
-  } else if (name === "lvGeyser") {         // 해구 분출 — 수압이 오르고 세 번 터진다
-    if (!gate("lvGeyser", 700)) return;
-    tone({ type: "sine", f0: 54, f1: 110, t: LV_GEYSER.hits[0].at, gain: 0.11 });
-    LV_GEYSER.hits.forEach(({ at }, i) => {
-      noise({ t: 0.24 + i * 0.04, gain: 0.12 + i * 0.035, f: 1050 + i * 360, q: 0.8, delay: at });
-      tone({ type: "sine", f0: 128 - i * 16, f1: 38, t: 0.22 + i * 0.07, gain: 0.11 + i * 0.06, delay: at });
-    });
-    const last = LV_GEYSER.hits.at(-1).at;
-    noise({ t: 0.58, gain: 0.18, f: 390, q: 0.65, delay: last });
-    noise({ t: 0.52, gain: 0.07, f: 2800, q: 0.75, delay: last + 0.18 });
-  } else if (name === "lvTide") {           // 해저 단층파 — 먼 구간까지 굴러가는 파도
-    if (!gate("lvTide", 700)) return;
-    noise({ t: 0.45, gain: 0.07, f: 440, q: 0.65, swell: true });
-    LV_TIDE.hits.forEach((at, i) => {
-      noise({ t: 0.29, gain: 0.18, f: 560 + i * 200, q: 0.7, delay: at });
-      tone({ type: "sine", f0: 118 - i * 10, f1: 37, t: 0.26 + i * 0.05, gain: 0.13 + i * 0.035, delay: at });
-    });
-    noise({ t: 0.65, gain: 0.12, f: 1750, q: 0.64, delay: LV_TIDE.hits.at(-1) });
+  } else if (name === "lvDepth") {          // 종말의 해일 전조 — 물속에서 가까워지는 긴 저음
+    if (!gate("lvDepth", 700)) return;
+    tone({ type: "sine", f0: 54, f1: 108, t: 0.8, gain: 0.16 });
+    noise({ t: 0.7, gain: 0.10, f: 480, q: 0.65, swell: true });
   } else if (name === "clear") {
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ type: "square", f0: f, t: 0.4, gain: 0.12, delay: i * 0.12 }));
   }

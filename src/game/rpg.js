@@ -2369,7 +2369,7 @@ function hurtHero(g, h, raw, source, kind) {
     return;
   }
   let dmg;
-  if (leviathanDodge(h)) return;                  // Leviathan 007 수면 잠행 — 0.04~0.18초 회피
+  if (leviathanDodge(h)) return;                  // Leviathan 007 심연 잠수 — 잠긴 동안 회피
   if (source?.doom) dmg = h.hp;                   // 월드보스 즉사 기술 — 방어 · 감소 · 보호막을 건너뛰고 남은 체력만큼(대쉬 회피 위 · 전설 갑옷 부활 아래는 그대로)
   else {
     const defended=advTakeCut(h,0)>0||armorTakeMul(h)<1||h.guard>0||h.jb?.iron>0||h.as?.gT>0||h.as?.pT>0||h.as?.blT>0;
@@ -4206,8 +4206,8 @@ function stepHeroes(g, dt) {
       if (necroBasic(necroEngine, g, h, force)) { h.cd = NC_SCYTHE.gap; h.swing = NC_SCYTHE.swing; h.fireQ = 0; }
       return;
     }
-    if (leviathanOn(h)) {                         // Leviathan 007 — 평타는 물살 베기 3연타(무기 평타 없음 · 간격 0.42초 고정)
-      if (leviathanBasic(leviathanEngine, g, h, force)) { h.cd = LV_SLASH.gap; h.swing = 0.2; h.fireQ = 0; }
+    if (leviathanOn(h)) {                         // Leviathan 007 — 평타는 심해의 파쇄격 3타
+      if (leviathanBasic(leviathanEngine, g, h, force)) { h.cd = LV_SLASH.gap; h.fireQ = 0; }
       return;
     }
     if (illusionOn(h)) {                          // Illusionist 005 — 평타는 절단 카드(무기 평타 없음 · 간격 0.5초 고정)

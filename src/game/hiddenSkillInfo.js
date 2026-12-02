@@ -211,6 +211,11 @@ function illusion() {
 /* Leviathan 007(11월 30일 — 연습장에만). 피해는 기획서 % 그대로(기본 공격 1타 = 100%), 거리는 게임 거리 */
 function leviathan() {
   const P = (m) => `${Math.round((m / LV_BASE_MUL) * 100)}%`;
+  const detail = (D, desc, range, extra = []) => ({ name: D.name, desc: [desc],
+    stats: [["대기", D.cd + "초"], ["범위", range], ["타격 시각", D.hits.map(p => p.at.toFixed(2) + "초").join(" · ")],
+      ["피해", D.hits.map(p => P(p.mul)).join(" · ")], ...extra] });
+  const line = D => D.len + " × " + D.w;
+  const radius = D => "반지름 " + D.r;
   return {
     id: "leviathan", name: LEVIATHAN_NAME, title: LEVIATHAN_TITLE, res: "", trainNames: [],
     rules: [
@@ -219,23 +224,22 @@ function leviathan() {
       "무기를 들 수 없습니다.",
     ],
     basic: { s: "fire", act: "fire", name: LV_SLASH.name, lv: 1,
-      desc: [`${LV_SLASH.reset}초 넘게 끊기면 1타로 돌아갑니다.`],
-      stats: [["피해", LV_SLASH.mul.map(P).join(" → ")], ["공격 간격", `${LV_SLASH.gap}초`], ["길이", LV_SLASH.len]] },
+      desc: ["두 번 넓게 휩쓰른 뒤 앞쪽 지면에 충격파를 일으킵니다.", `${LV_SLASH.reset}초 넘게 끊기면 1타로 돌아갑니다.`],
+      stats: [["피해", LV_SLASH.hits.map(p => P(p.mul)).join(" → ")], ["공격 간격", `${LV_SLASH.gap}초`], ["길이", LV_SLASH.len]] },
     skills: LV_SLOTS.map((q) => ({ ...q, lv: 1, ...{
-      chase: { name: LV_CHASE.name, desc: ["대상이 있어야 씁니다.", "맞는 순간 대상이 사라졌거나 사거리 밖이면 빗나갑니다."], stats: [["대기", `${LV_CHASE.cd}초`], ["사거리", LV_CHASE.range], ["피해", P(LV_CHASE.mul)]] },
-      tail: { name: LV_TAIL.name, desc: [`일반 몬스터를 시전 방향으로 최대 ${LV_TAIL.kb} 밀어냅니다.`], stats: [["대기", `${LV_TAIL.cd}초`], ["거리", LV_TAIL.len], ["각도", `${LV_TAIL.arc}°`], ["피해", P(LV_TAIL.mul)]] },
-      siege: { name: LV_SIEGE.name, desc: [`첫 타격에 ${LV_SIEGE.slow}초 동안 이동 속도 감소(보스 제외 · 결투 ${Math.round(LV_SIEGE.pvpAmt * 100)}% ${LV_SIEGE.pvpSlow}초).`], stats: [["대기", `${LV_SIEGE.cd}초`], ["사거리", LV_SIEGE.reach], ["범위", `반지름 ${LV_SIEGE.r}`], ["피해", `${P(LV_SIEGE.mul)} × 2`]] },
-      call: { name: LV_CALL.name, desc: [`일반 몬스터를 가장 가까운 소용돌이로 최대 ${LV_CALL.pullD} 끌어당깁니다.`, "범위가 겹쳐도 적 하나는 한 번만 맞습니다."],
-        stats: [["대기", `${LV_CALL.cd}초`], ["범위", `시전자 둘레 무작위 ${LV_CALL.count}곳 · 각 반지름 ${LV_CALL.r}`],
-          ["소용돌이", `각 ${LV_CALL.hit}초`], ["폭발 간격", `${LV_CALL.interval}초`], ["피해", P(LV_CALL.mul)]] },
+      chase: detail(LV_CHASE, "꼬리를 내려쳐 일반 몬스터를 밀고 둔화합니다.", line(LV_CHASE),
+        [["밀기", LV_CHASE.kb], ["둔화", LV_CHASE.slow + "초"]]),
+      tail: detail(LV_TAIL, "발밑이 갈라지며 적을 끌어당긴 후 폭발합니다.", radius(LV_TAIL)),
+      siege: detail(LV_SIEGE, "지정 지점에서 거대한 턱이 한 번 닫힙니다.", line(LV_SIEGE), [["사거리", LV_SIEGE.reach]]),
+      call: detail(LV_CALL, "지정 지점의 소용돌이가 타격할 때마다 일반 몬스터를 중심으로 당깁니다.", radius(LV_CALL), [["사거리", LV_CALL.reach]]),
       breach: { name: LV_BREACH.name, desc: [`${LV_BREACH.hit}초 뒤 한 번 맞히고 일반 몬스터를 ${LV_BREACH.air}초 띄웁니다.`], stats: [["대기", `${LV_BREACH.cd}초`], ["사거리", LV_BREACH.reach], ["범위", `반지름 ${LV_BREACH.r}`], ["피해", P(LV_BREACH.mul)]] },
-      avatar: { name: LV_AVATAR.name, desc: [`끝 ${LV_AVATAR.tip} 구간에 몸 중심이 있으면 턱 끝 피해. 한 번만 맞습니다.`], stats: [["대기", `${LV_AVATAR.cd}초`], ["범위", `${LV_AVATAR.len} × ${LV_AVATAR.w}`], ["피해", `${P(LV_AVATAR.mul)} · 턱 끝 ${P(LV_AVATAR.tipMul)}`]] },
-      dive: { name: LV_DIVE.name, desc: [`${LV_DIVE.dodge[0]}~${LV_DIVE.dodge[1]}초에 피해를 받지 않습니다.`, "이동 입력이 없으면 바라보는 쪽으로 갑니다."], stats: [["대기", `${LV_DIVE.cd}초`], ["거리", LV_DIVE.len]] },
-      hunt: { name: LV_HUNT.name, ult: 1, desc: ["파도 뒤 상어 셋이 왼쪽 · 오른쪽 · 정면 순서로 공격선을 지납니다.", "가운데에 있으면 네 번 모두 맞습니다."], stats: [["대기", `${LV_HUNT.cd}초`], ["범위", `${LV_HUNT.len} × ${LV_HUNT.w}`], ["피해", `${P(LV_HUNT.mul)} + ${P(LV_HUNT.sharkMul)} × 3`]] },
-      geyser: { name: LV_GEYSER.name, desc: ["각 타격 순간 범위 안에 있으면 모두 맞습니다."],
-        stats: [["대기", `${LV_GEYSER.cd}초`], ["사거리", LV_GEYSER.reach], ["반지름", LV_GEYSER.hits.map((q) => q.r).join(" → ")], ["피해", LV_GEYSER.hits.map((q) => P(q.mul)).join(" → ")]] },
-      tide: { name: LV_TIDE.name, desc: ["적 하나는 시전당 한 번만 맞습니다."],
-        stats: [["대기", `${LV_TIDE.cd}초`], ["범위", `${LV_TIDE.len} × ${LV_TIDE.w}`], ["피해", P(LV_TIDE.mul)]] },
+      avatar: { name: LV_AVATAR.name, desc: ["파도벽이 가까운 구간부터 덮칩니다. 대상마다 한 번 맞습니다."],
+        stats: [["대기", LV_AVATAR.cd + "초"], ["범위", line(LV_AVATAR)], ["피해", P(LV_AVATAR.hits[0].mul)]] },
+      dive: detail(LV_DIVE, "겨눈 지점으로 잠수해 공격을 피하고 물기둥으로 솟구칩니다.", radius(LV_DIVE),
+        [["거리", LV_DIVE.reach], ["회피", LV_DIVE.dodge.join(" ~ ") + "초"]]),
+      hunt: { ...detail(LV_HUNT, "전조 해일이 밀려오고 심연의 눈이 열리면 거대한 본체가 내려칩니다.", line(LV_HUNT)), ult: 1 },
+      geyser: detail(LV_GEYSER, "지정 지점에서 점점 넓은 물기둥이 연쇄 폭발합니다.", LV_GEYSER.hits.map(p => p.r).join(" → "), [["사거리", LV_GEYSER.reach]]),
+      tide: detail(LV_TIDE, "압축된 심해 수류가 긴 직선의 모든 적을 한 번에 관통합니다.", line(LV_TIDE)),
     }[q.s] })),
   };
 }

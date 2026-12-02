@@ -2,8 +2,8 @@
    규칙은 leviathanJob.js(방장 · 전용 서버 판정 꼴), 그림은 leviathanArt.js, 시트 규격은 leviathanPxData.js.
    격자 연습장(sandbox 맵)에서만 켜진다(LEVIATHAN.live = false). 저장 · 스냅샷 · 관리자 명령어 · 유일 규칙(HIDDEN_JOBS)에는 잇지 않았다.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다.
-   "정한 값"이라 적은 것은 기획서에 없어 정한 값이다(보고 대상 · notes 에 기록). 그 밖은 기획서 값 그대로. */
-import { HIDDEN_RANGE } from "./hiddenFamilyData.js";
+   고래의 도약 외 기술은 거대 바다 괴수 콘셉트의 연습장 조정값이다. */
+
 
 export const LEVIATHAN_NAME = "Leviathan 007";
 export const LEVIATHAN_TITLE = "레비아탄";
@@ -25,39 +25,36 @@ const U = (n) => Math.round(n * LV_UNIT);
 export const LV_BASE_MUL = 2.0;
 const P = (pct) => (pct / 100) * LV_BASE_MUL;
 
-/* SPACE 물살 베기 — 길이 3 · 100% → 100% → 135% · 발동 0.15 · 간격 0.42 · 1.25초 끊기면 1타로.
-   폭은 정한 값 — 1~2타 좁은 물날 60 · 3타 상어 턱 120 */
-export const LV_SLASH = { name: "물살 베기", gap: 0.42, wind: 0.15, reset: 1.25, len: U(3), w: [60, 60, 120], mul: [P(100), P(100), P(135)] };
-/* 1 등지느러미 추격 — 적 하나 · 사거리 7 · 245% · 발동 0.35 · 대기 6 */
-export const LV_CHASE = { name: "등지느러미 추격", cd: 6, range: U(7), hit: 0.35, mul: P(245), tail: 0.3 };
-/* 2 고래의 꼬리 — 전방 부채꼴 110° · 길이 4.5 · 280% · 일반 몹 최대 1.3 밀어냄 · 발동 0.30 · 대기 9 */
-export const LV_TAIL = { name: "고래의 꼬리", cd: 9, len: U(4.5), arc: 110, hit: 0.3, mul: P(280), kb: U(1.3), tail: 0.4 };
-/* 3 이빨의 포위 — 지점 · 사거리 7 · 반경 2.8 · 상어 둘 95% × 2(0.25 · 0.75) · 첫 타격 둔화 1.8초 30%(보스 없음 · 결투 20% 0.8초) · 대기 12 */
-export const LV_SIEGE = { name: "이빨의 포위", cd: 12, reach: U(7), r: U(2.8), hits: [0.25, 0.75], mul: P(95), slow: 1.8, slowAmt: 0.3, pvpSlow: 0.8, pvpAmt: 0.2, tail: 0.3 };
-/* 4 심해의 부름 — 기존 다섯 자리의 최대 거리 안에서 무작위로 배치한다.
-   0.3초마다 다음 소용돌이가 열리고, 각 자리에서 1초 동안 물을 모은 뒤 터진다. */
-export const LV_CALL = { name: "심해의 부름", cd: 15, r: U(2.5), count: 10, spread: U(5.1), interval: 0.3,
-  pull: 0.75, pullD: U(2.0), hit: 1, mul: P(140), tail: 0.46, shake: 0.18 };
+// 타격 시각(초), 기획 피해(%), 화면 흔들림. 판정과 예고가 같은 표를 읽는다.
+const hit = (at, pct, shake) => ({ at, mul: P(pct), shake });
+// 평타 — 넓은 좌우 지느러미 두 번 뒤 전방의 바닥을 원형으로 내리찍는다.
+export const LV_SLASH = { name: "심해의 파쇄격", gap: 0.88, reset: 1.75, len: U(4), arc: 145,
+  slamAt: U(2.6), r: U(3.2), tail: 0.48, hits: [hit(0.36, 125, 0.12), hit(0.42, 145, 0.16), hit(0.64, 245, 0.32)] };
+// 1 — 무거운 꼬리가 직선 전체를 내려치고 일반 몹을 밀며 둔화한다.
+export const LV_CHASE = { name: "거신의 꼬리 내려치기", cd: 9, len: U(7.5), w: U(3.4), kb: U(3), slow: 2, tail: 0.55, hits: [hit(0.72, 360, 0.34)] };
+// 2 — 발밑 균열이 끌어당긴 뒤 같은 자리가 무너진다.
+export const LV_TAIL = { name: "해저 지각 붕괴", cd: 13, r: U(5.4), pull: U(2.8), tail: 0.65, hits: [hit(0.48, 115, 0.15), hit(1.18, 345, 0.38)] };
+// 3 — 지정 지점을 중심으로 시전 방향을 따라 긴 턱이 닫힌다.
+export const LV_SIEGE = { name: "심해의 턱", cd: 15, reach: U(9), len: U(5.8), w: U(2.3), tail: 0.6, hits: [hit(0.88, 535, 0.38)] };
+// 4 — 고정된 소용돌이에서 다섯 번 수압 피해를 주며 중앙으로 당긴다.
+export const LV_CALL = { name: "압사의 소용돌이", cd: 18, reach: U(9), r: U(5.1), pull: U(1.2), tail: 0.55,
+  hits: Array.from({ length: 5 }, (_, i) => hit(0.65 + i * 0.6, 95, 0.12)) };
 /* R 고래의 도약 — 사거리 9 · 반경 4.5의 원형 단타. 넓은 곳에 모인 일반 몹을 띄운다. */
 export const LV_BREACH = { name: "고래의 도약", cd: 22, reach: U(9), r: U(4.5), hit: 0.65, mul: P(620), air: 0.65, end: 1.8, shake: 0.3 };
-/* Z 레비아탄의 현신 — 길이 9 × 폭 3.6. 강한 턱 끝은 끝 1.4 구간에 집중한다. */
-export const LV_AVATAR = { name: "레비아탄의 현신", cd: 16, len: U(9), w: U(3.6), tip: U(1.4), hit: 0.45, mul: P(350), tipMul: P(570), end: 1.02, shake: 0.2 };
-/* SHIFT 수면 잠행 — 최대 3.8 돌진 · 전체 0.26초 · 0.04~0.18 회피 · 대기 8 */
-export const LV_DIVE = { name: "수면 잠행", cd: 8, len: U(3.8), dur: 0.26, dodge: [0.04, 0.18], tail: 0.45 };
-/* F 심해의 사냥 — 주력기 중 가장 넓은 길이 13 × 폭 8.5. 파도 1타와 상어 셋, 각 타격 시간과 피해는 기존과 같다.
-   상어 공격선은 가운데를 지나는 폭 110의 띠. 왼쪽은 축에서 +55°, 오른쪽은 −55°, 정면은 먼 끝에서 축을 따라 온다.
-   가운데에 서 있으면 파도 + 상어 셋 = 4타 870% */
-export const LV_HUNT = { name: "심해의 사냥", cd: 55, len: U(13), w: U(8.5), wave: 0.55, mul: P(330), sharks: [0.95, 1.25, 1.55], warn: 0.23, sharkMul: P(180), lineW: 110,
-  angles: [55, -55, 0], end: 2.3, shake: 0.32, sharkShake: [0.14, 0.16, 0.26], camera: { zoom: 0.82, lead: 0.27, fade: 0.45 } };
-
-/* H 해구 분출 — 좁은 첫 분출부터 바깥까지 퍼진다. 중심 3타 합 435%, 도약보다 낮게 잡는다. */
-export const LV_GEYSER = { name: "해구 분출", cd: 20, reach: U(8), tail: 1.0, shake: 0.32, hits: [
-  { at: 0.4, r: U(1.8), mul: P(85) },
-  { at: 0.72, r: U(3.3), mul: P(130) },
-  { at: 1.04, r: U(4.8), mul: P(220) },
+// Z — 파도가 가까운 구간부터 전진한다. 같은 적은 한 번만 휩쓸린다.
+export const LV_AVATAR = { name: "대해일 습격", cd: 19, len: U(12), w: U(7), tail: 0.85,
+  hits: [0.68, 0.92, 1.16].map(at => hit(at, 465, 0.26)) };
+// Shift — 지정 지점으로 잠수한 뒤 솟구친다. 회피는 잠긴 동안에만 적용한다.
+export const LV_DIVE = { name: "심연 잠수", cd: 10, reach: U(7), r: U(3.6), dodge: [0.18, 0.76], tail: 0.65, hits: [hit(0.8, 265, 0.26)] };
+// F — 전조 해일, 눈 개안, 본체 강타가 같은 전방 영역을 차례로 덮는다.
+export const LV_HUNT = { name: "종말의 해일: 심해 개방", cd: 55, len: U(14), w: U(9), tail: 1,
+  hits: [hit(0.85, 240, 0.24), hit(1.68, 320, 0.32), hit(2.65, 785, 0.58)], camera: { zoom: 0.78, lead: 0.27, fade: 0.65 } };
+// H — 중심에서는 세 번, 가장자리에서는 마지막 분출만 맞는다.
+export const LV_GEYSER = { name: "심연의 대분출", cd: 23, reach: U(10), tail: 1, hits: [
+  { ...hit(0.65, 120, 0.18), r: U(2.3) }, { ...hit(1.14, 190, 0.28), r: U(4.2) }, { ...hit(1.78, 330, 0.44), r: U(6.4) },
 ] };
-/* J 해저 단층파 — 전방 11 × 5.6을 가까운 구간부터 덮는다. 넓은 대신 각 적은 310% 한 번만 맞는다. */
-export const LV_TIDE = { name: "해저 단층파", cd: 26, len: U(11), w: U(5.6), hits: [0.5, 0.75, 1.0], mul: P(310), tail: 0.88, shake: [0.17, 0.21, 0.28] };
+// J — 긴 예고 뒤 좁은 직선의 모든 적을 동시에 관통한다.
+export const LV_TIDE = { name: "리바이어던의 진노", cd: 26, len: U(16), w: U(2.3), tail: 0.78, hits: [hit(1.02, 655, 0.42)] };
 
 /* 조작 — 새 키 칸 없이 기존 행동 키를 빌린다. SPACE 평타 · 1 · 2 · 3 · 4 · R · Z · SHIFT · F · H · J */
 export const LV_SLOTS = [
@@ -73,5 +70,5 @@ export const LV_SLOTS = [
   { s: "tide", act: "bHook" },     // 기본 J
 ];
 export const LV_SKILLS = { chase: LV_CHASE, tail: LV_TAIL, siege: LV_SIEGE, call: LV_CALL, breach: LV_BREACH, avatar: LV_AVATAR, dive: LV_DIVE, hunt: LV_HUNT, geyser: LV_GEYSER, tide: LV_TIDE };
-// 평타 사거리(히든 계열 표) — 물살 베기 길이
-export const LV_RANGE = HIDDEN_RANGE.leviathan;
+// 평타 사거리(히든 계열 표) — 지느러미 휩쓸기 길이
+export const LV_RANGE = LV_SLASH.len;

@@ -112,7 +112,6 @@ export const PERSONAL_ROLLBACKS = [
 export const PERSONAL_LEVELS = [
   { id: "pl-2026-11-06-1", name: "놀기", lv: 200 },
   { id: "pl-2026-11-28-1", name: "돼지똥", lv: 200 },
-  { id: "pl-2026-12-02-1", name: "아웅잉앙", lv: 1200 },
 ];
 /* 선물 차례 — 새 선물은 뒤에만 더한다. 마지막이 지금 선물(GIFT). 캐릭터는 받은 id(h.gift) 다음 것부터 받고, 받은 id 가 목록에 없으면(오래 못 들어왔다) 모두 받는다 */
 export const GIFTS = [

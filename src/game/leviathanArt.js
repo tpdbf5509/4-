@@ -537,19 +537,35 @@ function breach(ctx, f, t, sq) {
   }
 }
 
-// 바닥 경계는 판정과 같은 원, 부채꼴, 직선을 쓴다. 첫 타격까지 주황 테두리가 차오른다.
+// 해일의 판정 윤곽을 따라가되 표시의 모서리만 둥글린다.
+function tideWarnPath(ctx, f, sq) {
+  const corners = [
+    ...f.profile.map(({ d, w }) => [d, -w / 2]),
+    ...f.profile.slice().reverse().map(({ d, w }) => [d, w / 2]),
+  ];
+  const point = ([d, side]) => [f.x + f.ax * d - f.ay * side, f.y + (f.ay * d + f.ax * side) * sq];
+  const inset = ([d, side], [nextD, nextSide]) => {
+    const dx = nextD - d, dy = nextSide - side;
+    // 벽에 막혀 짧아진 변에서도 이웃한 모서리의 곡선과 겹치지 않게 한다.
+    const ratio = Math.min(0.5, 80 / Math.hypot(dx, dy));
+    return point([d + dx * ratio, side + dy * ratio]);
+  };
+
+  ctx.beginPath();
+  ctx.moveTo(...inset(corners.at(-1), corners[0]));
+  for (const [i, corner] of corners.entries()) {
+    ctx.lineTo(...inset(corner, corners.at(i - 1)));
+    ctx.quadraticCurveTo(...point(corner), ...inset(corner, corners[(i + 1) % corners.length]));
+  }
+  ctx.closePath();
+}
+
+// 바닥 경계는 판정에서 쓰는 범위를 따른다.
 function warn(ctx, f, t, sq) {
   const charge = clamp(t / f.hit), fade = clamp((f.life - t) / 0.45);
   if (f.skill === "geyser") return geyserGround(ctx, f, t, sq);
   if (f.profile) {
-    ctx.beginPath();
-    for (const sign of [-1, 1]) {
-      for (let i = 0; i < f.profile.length; i++) {
-        const { d, w } = f.profile[sign < 0 ? i : f.profile.length - 1 - i], side = sign * w / 2;
-        ctx.lineTo(f.x + f.ax * d - f.ay * side, f.y + (f.ay * d + f.ax * side) * sq);
-      }
-    }
-    ctx.closePath();
+    tideWarnPath(ctx, f, sq);
   } else if (f.r) {
     pool(ctx, f, t, sq);
     ring(ctx, f.x, f.y, f.r, sq, C.rim, (0.2 + 0.6 * charge) * fade, 9, 2);

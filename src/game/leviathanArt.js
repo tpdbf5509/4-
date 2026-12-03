@@ -5,7 +5,7 @@
    - 12월 2일 스킬마다 pixelfx 를 골라 입혔다(사용자 "스킬 바꿨어 이팩트 작업 부탁해"). 고른 표는 아래 LV_PICK.
    - 빛: 번개 대신 하이라이터처럼 부드럽게 번지는 빛(lv_pf_glow)을 lighter 로 더한다 — 수면 테두리 · 고래 림라이트 · 눈빛 · 타격 순간.
    수면과 해일의 물막은 곡선으로 그린다. 시트가 없을 때도 범위 선과 물막은 보인다. */
-import { LEVIATHAN_COLORS as C } from "./leviathanData.js";
+import { LEVIATHAN_COLORS as C, leviathanWaveWidth } from "./leviathanData.js";
 import { LEVIATHAN_SRC, LEVIATHAN_ART as ART, LEVIATHAN_PFX as PFX } from "./leviathanPxData.js";
 
 
@@ -427,48 +427,42 @@ function rollingWave(ctx, f, sq, d, height, t, alpha) {
   }
 }
 
-/* Z — 좁아진 각 물길에 맞춰 물마루와 포말을 그린다. */
+/* Z — 물마루 폭이 하나로 이어진 바닥 범위를 따라 달라진다. */
 function tide(ctx, f, t, sq) {
-  const depth = f.len / f.hits.length, end = f.hits.at(-1);
+  const hits = f.hits.map(({ at }) => at), from = f.profile[0].d;
+  const depth = (f.len - from) / hits.length, end = hits.at(-1);
   const scale = 0.73;
-  const next = f.hits.findIndex((at) => t < at);
+  const next = hits.findIndex((at) => t < at);
   let front, height, alpha = 1;
   if (next >= 0) {
-    const at = f.hits[next], prev = next ? f.hits[next - 1] : at - 0.34;
+    const at = hits[next], prev = next ? hits[next - 1] : at - 0.34;
     const rise = clamp((t - prev) / (at - prev));
-    front = depth * (next + rise);
+    front = from + depth * (next + rise);
     height = next ? 194 + 32 * (next - 1 + rise) : 194 * ease(rise);
-    if (LV_LINES) {
-    ctx.save();
-    bandPath(ctx, f.x, f.y, f.ax, f.ay, depth * (next + 1), f.w, sq, depth * next);
-    ctx.strokeStyle = C.eye; ctx.globalAlpha = 0.42; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.restore();
-    }
   } else {
     const breakUp = clamp((t - end) / 0.57);
     front = f.len; height = 258 * (1 - breakUp ** 1.45); alpha = 1 - breakUp;
   }
-  for (const [i, at] of f.hits.entries()) {
+  for (const [i, at] of hits.entries()) {
     const e = t - at;
     if (e < 0 || e >= 0.76) continue;
-    const d = depth * (i + 1), x = f.x + f.ax * d, y = f.y + f.ay * d * sq;
+    const d = from + depth * (i + 1), x = f.x + f.ax * d, y = f.y + f.ay * d * sq;
+    const w = leviathanWaveWidth(f.profile, d);
     const fade = 1 - e / 0.76;
-    const spread = nq(3);
+    const spread = nq(5);
     for (let j = 0; j < spread; j++) {
-      const side = (spread === 1 ? 0 : j / (spread - 1) - 0.5) * f.w * 0.88;
+      const side = (spread === 1 ? 0 : j / (spread - 1) - 0.5) * w * 0.88;
       const px = x - f.ay * side, py = y + f.ax * side * sq;
       pfx(ctx, "lv_pf_splash", 0.38 + e * 1.9 + j * 0.07, px, py + 2, (0.89 + i * 0.13) * scale, { a: fade * 0.94, fx: j % 2 === 1 });
       droplets(ctx, px, py - 30, 6 + i * 2, 260, 275 + i * 55, e, i * 9 + j + f.x, 0.65);
     }
-    glow(ctx, x, y, f.w * 0.53, f.w * sq * 0.27, C.eye, fade * 0.35, 1, ang(f.ax, f.ay, sq));
+    glow(ctx, x, y, w * 0.53, w * sq * 0.27, C.eye, fade * 0.35, 1, ang(f.ax, f.ay, sq));
   }
-  for (const [i, at] of f.hits.entries()) crashAlong(ctx, f, sq, [(i + 0.85) / f.hits.length], t - at, 2.3 * scale, clamp((f.life - t) / 0.5), 3);
-  rollingWave(ctx, f, sq, front, height * scale, t, alpha);
-}
-
-function splitTide(ctx, f, t, sq) {
-  const hits = f.hits.map(({ at }) => at);
-  for (const lane of f.lanes) tide(ctx, { ...f, ...lane, hits }, t, sq);
+  for (const [i, at] of hits.entries()) {
+    const d = from + depth * (i + 0.85), w = leviathanWaveWidth(f.profile, d);
+    crashAlong(ctx, { ...f, w }, sq, [d / f.len], t - at, 2.3 * scale, clamp((f.life - t) / 0.5), 5);
+  }
+  rollingWave(ctx, { ...f, w: leviathanWaveWidth(f.profile, front) }, sq, front, height * scale, t, alpha);
 }
 
 /* ── R 고래의 도약 — 0.65 머리가 수면을 뚫는다 → 정점에서 옆모습 → 1.30~1.60 잠긴다 ── */
@@ -547,20 +541,20 @@ function breach(ctx, f, t, sq) {
 function warn(ctx, f, t, sq) {
   const charge = clamp(t / f.hit), fade = clamp((f.life - t) / 0.45);
   if (f.skill === "geyser") return geyserGround(ctx, f, t, sq);
-  if (f.lanes) {
-    ctx.globalAlpha = fade * 0.48; ctx.fillStyle = C.deep;
-    for (const l of f.lanes) {
-      bandPath(ctx, l.x, l.y, l.ax, l.ay, l.len, l.w, sq);
-      ctx.fill();
+  if (f.profile) {
+    ctx.beginPath();
+    for (const sign of [-1, 1]) {
+      for (let i = 0; i < f.profile.length; i++) {
+        const { d, w } = f.profile[sign < 0 ? i : f.profile.length - 1 - i], side = sign * w / 2;
+        ctx.lineTo(f.x + f.ax * d - f.ay * side, f.y + (f.ay * d + f.ax * side) * sq);
+      }
     }
-    return;
-  }
-  if (f.r) {
+    ctx.closePath();
+  } else if (f.r) {
     pool(ctx, f, t, sq);
     ring(ctx, f.x, f.y, f.r, sq, C.rim, (0.2 + 0.6 * charge) * fade, 9, 2);
     return;
-  }
-  if (f.arc) {
+  } else if (f.arc) {
     const a = Math.atan2(f.ay, f.ax), half = f.arc * Math.PI / 360;
     ctx.beginPath(); ctx.moveTo(f.x, f.y);
     ctx.ellipse(f.x, f.y, f.len, f.len * sq, 0, a - half, a + half); ctx.closePath();
@@ -813,7 +807,7 @@ function vortex(ctx, f, t, sq) {
 
 const KINDS = { sk_lv_pool: pool, sk_lv_breach: breach, sk_lv_warn: warn, sk_lv_slash: fracture,
   sk_lv_chase: tailSlam, sk_lv_tail: fault, sk_lv_siege: jaw, sk_lv_call: vortex, sk_lv_dive: columnLanding,
-  sk_lv_avatar: splitTide,
+  sk_lv_avatar: tide,
   sk_lv_hunt: abyssOpening, sk_lv_geyser: geyser, sk_lv_tide: beam,
   sk_lv_impact: (ctx, f, t, sq) => ring(ctx, f.x, f.y, 12 + t * 80, sq, C.foam, 0.5 * (1 - t / f.life)) };
 export const LEVIATHAN_CAP = Object.fromEntries(Object.keys(KINDS).map(k => [k, k === "sk_lv_warn" ? 8 : k === "sk_lv_pool" ? 6 : 2]));

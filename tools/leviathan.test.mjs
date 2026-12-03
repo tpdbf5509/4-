@@ -77,37 +77,32 @@ for (const [skill, spots, expected] of [
   });
 }
 
-test('대해일 습격 — 두 직사각형만 순차 타격하고 겹친 적은 한 번만 맞는다', () => {
+test('대해일 습격 — 가운데를 채운 범위가 전방으로 순차 타격한다', () => {
   const g = world(), h = g.heroes[0], { x, y } = h;
   cast(g, 'avatar', [x + 400, y]);
   const wave = g.fx.find((f) => f.kind === 'sk_lv_avatar');
   const warn = g.fx.find((f) => f.kind === 'sk_lv_warn' && f.skill === 'avatar');
-  assert.deepEqual(wave.lanes, warn.lanes);
-  assert.equal(wave.lanes.length, 2);
-  assert.ok(wave.lanes[0].ay < 0 && wave.lanes[1].ay > 0);
-  for (const l of wave.lanes) {
-    assert.equal(l.x, x + LV_AVATAR.start);
-    assert.equal(l.y, y);
-    assert.equal(l.len, LV_AVATAR.len);
-    assert.equal(l.w, LV_AVATAR.w);
-  }
+  assert.deepEqual(wave.profile, warn.profile);
+  assert.deepEqual(wave.profile, [{ d: 15, w: 160 }, { d: 520, w: 610 }, { d: 590, w: 290 }]);
   const spots = [
-    [x + LV_AVATAR.start + 40, y], // 두 띠가 겹치는 곳
-    [x + LV_AVATAR.start + 440, y], // 먼 쪽 두 물길 사이의 빈틈
-    [x - 40, y],
-    ...wave.lanes.flatMap((l) => [0.25, 0.54, 0.85].map((u) =>
-      [l.x + l.ax * l.len * u, l.y + l.ay * l.len * u * RPG.squash])),
+    [60, 0], [100, 75],
+    [300, -165], [300, 165], [330, 0],
+    [455, 0], [510, -245], [510, 245], [575, 100],
+    [100, 174], [-20, 0], [575, 240], [620, 0], [500, 345], // 바깥쪽 · 뒤쪽 · 깎인 끝 모서리
   ];
-  sandboxDummies(g, h.map, spots);
+  sandboxDummies(g, h.map, spots.map(([dx, dy]) => [x + dx, y + dy * RPG.squash]));
+  const alreadyHit = g.mobs.find((m) => m.type === 'dummy' && m.di === 0);
+  const expected = [0, 2, 5, 9];
   h.x -= 180;
   let frame = 0;
   for (const [i, p] of LV_AVATAR.hits.entries()) {
     const before = Math.ceil(p.at * 60) - 2;
     run(g, (before - frame) / 60);
-    assert.equal(trainView(g, h).hits, i ? 2 * i + 1 : 0);
+    assert.equal(trainView(g, h).hits, expected[i]);
     run(g, 4 / 60);
     frame = before + 4;
-    assert.equal(trainView(g, h).hits, 2 * i + 3);
+    assert.equal(trainView(g, h).hits, expected[i + 1]);
+    if (i === 0) alreadyHit.x = x + 300; // 다음 타격 지점으로 옮겨도 다시 맞지 않는다.
   }
 });
 

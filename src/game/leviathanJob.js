@@ -8,7 +8,7 @@
    E(엔진, rpg.js leviathanEngine): engineerEngine 것(keep · open) + stop · pull(일반 몹 끌어당기기) */
 import { faceAim } from './faceDir.js';
 import { LEVIATHAN as LV, LEVIATHAN_ID, LV_SLASH as SL, LV_CHASE as CH, LV_BREACH as BR,
-  LV_DIVE as DV, LV_SKILLS } from "./leviathanData.js";
+  LV_DIVE as DV, LV_SKILLS, leviathanWaveWidth } from "./leviathanData.js";
 
 const TEXT = "#DDF2F0", DIM = "#c9d6d0", WARN = "#f0dcb4", AQUA = "#8FE3E0";
 
@@ -60,7 +60,8 @@ function band(E, g, h, x0, y0, ax, ay, len, w, map) {
   for (const o of E.near(g, h, x0, y0, Math.hypot(len, w / 2) + 60)) {
     if (!E.alive(g, h, o, map)) continue;
     const dx = o.x - x0, dy = (o.y - y0) / E.squash, along = dx * ax + dy * ay;
-    if (along >= -10 && along <= len + 10 && Math.abs(dx * ay - dy * ax) <= w / 2 + (o.rad || 16) * 0.5) out.push({ o, along });
+    const side = Math.abs(dx * ay - dy * ax);
+    if (along >= -10 && along <= len + 10 && side <= w / 2 + (o.rad || 16) * 0.5) out.push({ o, along, side });
   }
   return out;
 }
@@ -124,7 +125,7 @@ function beginAttack(E, g, h, k, area, hits, combo = 0) {
   const src = makeSrc(E, h, basic ? "basic" : k === "hunt" ? "ult" : "lv");
   src.basic = basic;
   const q = { k, ...area, hits, src, i: 0, t: 0 };
-  if (area.lanes) q.struck = new Set();
+  if (area.profile) q.struck = new Set();
   st(h).acts.push(q);
   if (!basic) {
     start(st(h), k, D);
@@ -163,22 +164,17 @@ function castAttack(E, g, h, k) {
   if (D.len) {
     const [ax, ay] = aimDir(E, g, h, D.reach || D.len);
     Object.assign(area, { ax, ay, len: D.len, w: D.w });
-    if (k === "avatar") {
-      if (wallCut(E, h, ax, ay, D.start) < D.start) return;
-      const x = h.x + ax * D.start, y = h.y + ay * D.start * E.squash;
-      const angle = Math.atan2(ay, ax), split = D.split * Math.PI / 180;
-      area.lanes = [-split, split].map((offset) => {
-        const dx = Math.cos(angle + offset), dy = Math.sin(angle + offset);
-        const len = wallCut(E, h, dx, dy, D.len, x, y);
-        return { x, y, ax: dx, ay: dy, len, w: D.w };
-      }).filter((lane) => lane.len > 0).sort((a, b) => a.ay - b.ay);
-      if (!area.lanes.length) return;
-    } else if (k === "siege") {
+    if (k === "siege") {
       area.x -= ax * D.len / 2;
       area.y -= ay * D.len / 2 * E.squash;
     } else {
       area.len = wallCut(E, h, ax, ay, D.len);
       if (area.len <= 0) return;
+      if (D.profile) {
+        area.profile = D.profile.filter(({ d }) => d < area.len);
+        if (!area.profile.length) return;
+        area.profile.push({ d: area.len, w: leviathanWaveWidth(D.profile, area.len) });
+      }
     }
   } else area.r = D.r || D.hits.at(-1).r;
   if (k === "dive") {
@@ -191,20 +187,16 @@ function castAttack(E, g, h, k) {
 }
 
 function targets(E, g, h, q, phase) {
-  if (q.lanes) {
-    const hit = new Set();
-    for (const l of q.lanes) {
-      const depth = l.len / q.hits.length;
-      for (const { o, along } of band(E, g, h, l.x, l.y, l.ax, l.ay, l.len, l.w, q.src.map)) {
-        const section = Math.max(0, Math.min(q.hits.length - 1, Math.floor(along / depth)));
-        if (section === q.i && !q.struck.has(o)) hit.add(o);
-      }
-    }
-    return hit;
-  }
   if (q.arc) return cone(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.arc * Math.PI / 360, q.src.map);
   if (q.r) return foes(E, g, h, q.x, q.y, phase.r || q.r, q.src.map);
-  return band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.w, q.src.map).map(({ o }) => o);
+  const line = band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.w, q.src.map);
+  if (!q.profile) return line.map(({ o }) => o);
+  const from = q.profile[0].d, last = q.hits.length - 1, depth = (q.len - from) / q.hits.length;
+  return line.filter(({ o, along, side }) => {
+    if (along < from - 10 || q.struck.has(o)) return false;
+    const section = Math.max(0, Math.min(last, Math.floor((along - from) / depth)));
+    return section === q.i && side <= leviathanWaveWidth(q.profile, along) / 2 + (o.rad || 16) * 0.5;
+  }).map(({ o }) => o);
 }
 
 function tickAttack(E, g, h, q) {

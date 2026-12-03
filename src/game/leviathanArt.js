@@ -427,42 +427,55 @@ function rollingWave(ctx, f, sq, d, height, t, alpha) {
   }
 }
 
-/* J — 마루가 가까운 구간부터 밀고 지나가며 타격이 지난 자리에 낙수와 포말이 남는다. */
+/* Z — 해일이 구간을 휩쓸고, 부서진 파도는 그 자리에 포말을 남긴다. */
+const SURGE_FX = { start: 0.34, following: 0.14, collapse: 0.52, foam: 0.68 };
+
+function surgeProgress(f, t) {
+  const next = f.hits.findIndex(({ at }) => t < at);
+  if (next === -1) return 1;
+  const at = f.hits[next].at, prev = next ? f.hits[next - 1].at : at - SURGE_FX.start;
+  return (next + clamp((t - prev) / (at - prev))) / f.hits.length;
+}
+
 function tide(ctx, f, t, sq) {
-  const depth = f.len / f.hits.length, end = f.hits.at(-1);
-  const next = f.hits.findIndex((at) => t < at);
-  let front, height, alpha = 1;
-  if (next >= 0) {
-    const at = f.hits[next], prev = next ? f.hits[next - 1] : at - 0.34;
-    const rise = clamp((t - prev) / (at - prev));
-    front = depth * (next + rise);
-    height = next ? 194 + 32 * (next - 1 + rise) : 194 * ease(rise);
-    if (LV_LINES) {
-    ctx.save();
-    bandPath(ctx, f.x, f.y, f.ax, f.ay, depth * (next + 1), f.w, sq, depth * next);
-    ctx.strokeStyle = C.eye; ctx.globalAlpha = 0.42; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.restore();
+  const last = f.hits.at(-1).at;
+  if (t < f.hit - SURGE_FX.start) return;
+  const left = f.ax < 0, dir = left ? -1 : 1;
+  // 파도가 각 지점을 지난 시각부터 낙수를 그린다. 포말은 앞의 파도와 함께 이동하지 않는다.
+  const rows = nq(8), across = nq(4);
+  for (let i = 0; i < rows; i++) {
+    const u = (i + 0.52) / rows, step = u * f.hits.length, j = Math.floor(step);
+    const at = f.hits[j].at, prev = j ? f.hits[j - 1].at : f.hit - SURGE_FX.start;
+    const age = t - prev - (at - prev) * (step - j);
+    if (age < 0 || age >= SURGE_FX.foam) continue;
+    const fade = 1 - age / SURGE_FX.foam, d = f.len * u;
+    for (let k = 0; k < across; k++) {
+      const side = (across === 1 ? 0 : k / (across - 1) - 0.5) * f.w * 0.9;
+      const x = f.x + f.ax * d - f.ay * side, y = f.y + (f.ay * d + f.ax * side) * sq;
+      const size = 0.98 + rnd(i, k + 11) * 0.46;
+      pfx(ctx, "lv_pf_wave", LV_PICK.crash + age * 2 + k * 0.06,
+        x - dir * LV_PICK.crashDx * size, y, size, { a: fade * 0.87, fx: left });
     }
-  } else {
-    const breakUp = clamp((t - end) / 0.57);
-    front = f.len; height = 258 * (1 - breakUp ** 1.45); alpha = 1 - breakUp;
   }
-  for (const [i, at] of f.hits.entries()) {
-    const e = t - at;
-    if (e < 0 || e >= 0.76) continue;
-    const d = depth * (i + 1), x = f.x + f.ax * d, y = f.y + f.ay * d * sq;
-    const fade = 1 - e / 0.76;
-    const spread = nq(4);
-    for (let j = 0; j < spread; j++) {
-      const side = (spread === 1 ? 0 : j / (spread - 1) - 0.5) * f.w * 0.88;
-      const px = x - f.ay * side, py = y + f.ax * side * sq;
-      pfx(ctx, "lv_pf_splash", 0.38 + e * 1.9 + j * 0.07, px, py + 2, 0.89 + i * 0.13, { a: fade * 0.94, fx: j % 2 === 1 });
-      droplets(ctx, px, py - 30, 6 + i * 2, 260, 275 + i * 55, e, i * 9 + j + f.x, 0.65);
-    }
-    glow(ctx, x, y, f.w * 0.53, f.w * sq * 0.27, C.eye, fade * 0.35, 1, ang(f.ax, f.ay, sq));
+
+  // 큰 마루와 뒤따르는 물마루가 같은 방향으로 달린다.
+  for (const lag of [SURGE_FX.following, 0]) {
+    const age = t - lag, u = surgeProgress(f, age), fade = 1 - clamp((age - last) / SURGE_FX.collapse);
+    if (u <= 0 || fade <= 0) continue;
+    const height = (190 + 90 * u) * ease(u * f.hits.length) * fade;
+    rollingWave(ctx, f, sq, f.len * u, lag ? height * 0.57 : height, t, fade * (lag ? 0.63 : 1));
   }
-  for (const [i, at] of f.hits.entries()) crashAlong(ctx, f, sq, [(i + 0.85) / f.hits.length], t - at, 2.3, clamp((f.life - t) / 0.5), 3);
-  rollingWave(ctx, f, sq, front, height, t, alpha);
+
+  // 낮은 파도 여러 줄이 물마루 앞에서 밝게 솟았다 부서진다.
+  const front = surgeProgress(f, t), spray = nq(5), rest = 1 - clamp((t - last) / SURGE_FX.collapse);
+  for (let i = 0; i < spray; i++) {
+    const side = (spray === 1 ? 0 : i / (spray - 1) - 0.5) * f.w * 0.94;
+    const d = Math.max(0, f.len * front - Math.abs(side) * 0.2);
+    const x = f.x + f.ax * d - f.ay * side, y = f.y + (f.ay * d + f.ax * side) * sq;
+    const size = 1.28 + rnd(i, 18) * 0.48;
+    pfx(ctx, "lv_pf_wave", 0.42 + 0.57 * front + 0.1 * rnd(i, 19) + Math.max(0, t - last) * 2,
+      x - dir * LV_PICK.crashDx * size, y + 5, size, { a: ease(front * 7) * rest, fx: left });
+  }
 }
 
 /* ── R 고래의 도약 — 0.65 머리가 수면을 뚫는다 → 정점에서 옆모습 → 1.30~1.60 잠긴다 ── */
@@ -799,7 +812,7 @@ function vortex(ctx, f, t, sq) {
 
 const KINDS = { sk_lv_pool: pool, sk_lv_breach: breach, sk_lv_warn: warn, sk_lv_slash: fracture,
   sk_lv_chase: tailSlam, sk_lv_tail: fault, sk_lv_siege: jaw, sk_lv_call: vortex, sk_lv_dive: columnLanding,
-  sk_lv_avatar: (ctx, f, t, sq) => tide(ctx, { ...f, hits: f.hits.map(p => p.at) }, t, sq),
+  sk_lv_avatar: tide,
   sk_lv_hunt: abyssOpening, sk_lv_geyser: geyser, sk_lv_tide: beam,
   sk_lv_impact: (ctx, f, t, sq) => ring(ctx, f.x, f.y, 12 + t * 80, sq, C.foam, 0.5 * (1 - t / f.life)) };
 export const LEVIATHAN_CAP = Object.fromEntries(Object.keys(KINDS).map(k => [k, k === "sk_lv_warn" ? 8 : k === "sk_lv_pool" ? 6 : 2]));

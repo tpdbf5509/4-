@@ -6,7 +6,7 @@ import { rpgInput } from '../src/game/rpgInput.js';
 import { RPG, makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, sandboxMobs, hiddenOf } from '../src/game/rpg.js';
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
-import { LEVIATHAN, LV_UNIT, LV_BASE_MUL, LV_SLASH, LV_SKILLS, LV_BREACH, LV_SLOTS } from '../src/game/leviathanData.js';
+import { LEVIATHAN, LV_UNIT, LV_BASE_MUL, LV_SLASH, LV_SKILLS, LV_AVATAR, LV_BREACH, LV_SLOTS } from '../src/game/leviathanData.js';
 import { unlockLeviathan, leviathanOn, leviathanView } from '../src/game/leviathanJob.js';
 import { LEVIATHAN_PFX } from '../src/game/leviathanPxData.js';
 import { hiddenRange } from '../src/game/hiddenFamilyData.js';
@@ -54,7 +54,6 @@ for (const [skill, spots, expected] of [
   ['tail', [[-150, 0], [130, 0], [340, 0]], [2, 4]],
   ['siege', [[270, 0], [510, 0], [400, 100]], [2]],
   ['call', [[400, 0], [400, 300]], [1, 2, 3, 4, 5]],
-  ['avatar', [[100, 0], [300, 120], [550, 0], [550, 220]], [1, 2, 3]],
   ['hunt', [[200, 0], [610, 130], [400, 270]], [2, 4, 6]],
   ['geyser', [[400, 0], [400, 165], [400, 280], [400, 370]], [1, 3, 6]],
   ['tide', [[100, 0], [720, 40], [700, 100]], [2]],
@@ -77,6 +76,40 @@ for (const [skill, spots, expected] of [
     }
   });
 }
+
+test('대해일 습격 — 두 직사각형만 순차 타격하고 겹친 적은 한 번만 맞는다', () => {
+  const g = world(), h = g.heroes[0], { x, y } = h;
+  cast(g, 'avatar', [x + 400, y]);
+  const wave = g.fx.find((f) => f.kind === 'sk_lv_avatar');
+  const warn = g.fx.find((f) => f.kind === 'sk_lv_warn' && f.skill === 'avatar');
+  assert.deepEqual(wave.lanes, warn.lanes);
+  assert.equal(wave.lanes.length, 2);
+  assert.ok(wave.lanes[0].ay < 0 && wave.lanes[1].ay > 0);
+  for (const l of wave.lanes) {
+    assert.equal(l.x, x + LV_AVATAR.start);
+    assert.equal(l.y, y);
+    assert.equal(l.len, LV_AVATAR.len);
+    assert.equal(l.w, LV_AVATAR.w);
+  }
+  const spots = [
+    [x + LV_AVATAR.start + 40, y], // 두 띠가 겹치는 곳
+    [x + LV_AVATAR.start + 440, y], // 먼 쪽 두 물길 사이의 빈틈
+    [x - 40, y],
+    ...wave.lanes.flatMap((l) => [0.25, 0.54, 0.85].map((u) =>
+      [l.x + l.ax * l.len * u, l.y + l.ay * l.len * u * RPG.squash])),
+  ];
+  sandboxDummies(g, h.map, spots);
+  h.x -= 180;
+  let frame = 0;
+  for (const [i, p] of LV_AVATAR.hits.entries()) {
+    const before = Math.ceil(p.at * 60) - 2;
+    run(g, (before - frame) / 60);
+    assert.equal(trainView(g, h).hits, i ? 2 * i + 1 : 0);
+    run(g, 4 / 60);
+    frame = before + 4;
+    assert.equal(trainView(g, h).hits, 2 * i + 3);
+  }
+});
 
 test('꼬리 강타는 일반 몹을 밀고 둔화하며, 지각과 소용돌이는 당긴다', () => {
   for (const skill of ['chase', 'tail', 'call']) {

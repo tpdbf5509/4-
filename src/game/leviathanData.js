@@ -41,8 +41,8 @@ export const LV_CALL = { name: "압사의 소용돌이", cd: 18, reach: U(9), r:
   hits: Array.from({ length: 5 }, (_, i) => hit(0.65 + i * 0.6, 95, 0.12)) };
 /* R 고래의 도약 — 사거리 9 · 반경 4.5의 원형 단타. 넓은 곳에 모인 일반 몹을 띄운다. */
 export const LV_BREACH = { name: "고래의 도약", cd: 22, reach: U(9), r: U(4.5), hit: 0.65, mul: P(620), air: 0.65, end: 1.8, shake: 0.3 };
-// Z — 파도가 가까운 구간부터 전진한다. 같은 적은 한 번만 휩쓸린다.
-export const LV_AVATAR = { name: "대해일 습격", cd: 19, len: U(12), w: U(7), tail: 0.85,
+// Z — 전방 한 칸에서 위아래로 갈라지는 두 물길. 각 폭은 종전 물길의 절반이다.
+export const LV_AVATAR = { name: "대해일 습격", cd: 19, start: U(1), split: 24, len: U(11), w: U(3.5), tail: 0.85,
   hits: [0.68, 0.92, 1.16].map(at => hit(at, 465, 0.26)) };
 // Shift — 지정 지점으로 잠수한 뒤 솟구친다. 회피는 잠긴 동안에만 적용한다.
 export const LV_DIVE = { name: "심연 잠수", cd: 10, reach: U(7), r: U(3.6), dodge: [0.18, 0.76], tail: 0.65, hits: [hit(0.8, 265, 0.26)] };

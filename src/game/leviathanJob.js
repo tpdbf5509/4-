@@ -54,7 +54,7 @@ function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
 }
 const foes = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 60).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) - (o.rad || 16) * 0.5 <= R);
 const nearest = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, R, map).sort((a, b) => sq(E, x, y, a) - sq(E, x, y, b))[0] || null;
-// 곧은 띠(폭 w) 안의 대상 — 몸 중심의 앞뒤 거리 along 도 같이 준다(Z 턱 끝)
+// 곧은 띠(폭 w) 안의 대상 — 몸 중심의 앞뒤 거리 along 도 같이 준다.
 function band(E, g, h, x0, y0, ax, ay, len, w, map) {
   const out = [];
   for (const o of E.near(g, h, x0, y0, Math.hypot(len, w / 2) + 60)) {
@@ -124,7 +124,7 @@ function beginAttack(E, g, h, k, area, hits, combo = 0) {
   const src = makeSrc(E, h, basic ? "basic" : k === "hunt" ? "ult" : "lv");
   src.basic = basic;
   const q = { k, ...area, hits, src, i: 0, t: 0 };
-  if (k === "avatar") q.struck = new Set();
+  if (area.lanes) q.struck = new Set();
   st(h).acts.push(q);
   if (!basic) {
     start(st(h), k, D);
@@ -163,7 +163,17 @@ function castAttack(E, g, h, k) {
   if (D.len) {
     const [ax, ay] = aimDir(E, g, h, D.reach || D.len);
     Object.assign(area, { ax, ay, len: D.len, w: D.w });
-    if (k === "siege") {
+    if (k === "avatar") {
+      if (wallCut(E, h, ax, ay, D.start) < D.start) return;
+      const x = h.x + ax * D.start, y = h.y + ay * D.start * E.squash;
+      const angle = Math.atan2(ay, ax), split = D.split * Math.PI / 180;
+      area.lanes = [-split, split].map((offset) => {
+        const dx = Math.cos(angle + offset), dy = Math.sin(angle + offset);
+        const len = wallCut(E, h, dx, dy, D.len, x, y);
+        return { x, y, ax: dx, ay: dy, len, w: D.w };
+      }).filter((lane) => lane.len > 0).sort((a, b) => a.ay - b.ay);
+      if (!area.lanes.length) return;
+    } else if (k === "siege") {
       area.x -= ax * D.len / 2;
       area.y -= ay * D.len / 2 * E.squash;
     } else {
@@ -181,13 +191,20 @@ function castAttack(E, g, h, k) {
 }
 
 function targets(E, g, h, q, phase) {
+  if (q.lanes) {
+    const hit = new Set();
+    for (const l of q.lanes) {
+      const depth = l.len / q.hits.length;
+      for (const { o, along } of band(E, g, h, l.x, l.y, l.ax, l.ay, l.len, l.w, q.src.map)) {
+        const section = Math.max(0, Math.min(q.hits.length - 1, Math.floor(along / depth)));
+        if (section === q.i && !q.struck.has(o)) hit.add(o);
+      }
+    }
+    return hit;
+  }
   if (q.arc) return cone(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.arc * Math.PI / 360, q.src.map);
   if (q.r) return foes(E, g, h, q.x, q.y, phase.r || q.r, q.src.map);
-  const line = band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.w, q.src.map);
-  if (!q.struck) return line.map(({ o }) => o);
-  const depth = q.len / q.hits.length;
-  return line.filter(({ o, along }) => !q.struck.has(o) &&
-    Math.max(0, Math.min(q.hits.length - 1, Math.floor(along / depth))) === q.i).map(({ o }) => o);
+  return band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.w, q.src.map).map(({ o }) => o);
 }
 
 function tickAttack(E, g, h, q) {

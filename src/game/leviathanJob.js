@@ -110,11 +110,11 @@ function blocked(E, g, h, sk) {
 const start = (s, sk, D) => { s.cd[sk] = D.cd; };
 
 // 시전 때 좌표와 공격 방향을 고정한다. 피해와 군중 제어는 각 타격 순간에만 판정한다.
-function beginAttack(E, g, h, k, area, hits, combo = 0) {
+function beginAttack(E, g, h, k, area, hits, combo = 0, visual = area) {
   const basic = k === "slash", D = basic ? SL : LV_SKILLS[k];
   const src = makeSrc(E, h, basic ? "basic" : k === "hunt" ? "ult" : "lv");
   src.basic = basic;
-  const q = { k, ...area, hits, src, i: 0, t: 0 };
+  const q = { k, ...area, visual, hits, src, i: 0, t: 0 };
   if (area.profile) q.struck = new Set();
   st(h).acts.push(q);
   if (!basic) {
@@ -123,7 +123,7 @@ function beginAttack(E, g, h, k, area, hits, combo = 0) {
   }
   h.swing = hits[0].at;
   const life = hits.at(-1).at + D.tail;
-  const fx = { ...area, pi: h.pi, life, t: life, combo, hits, hit: hits[0].at };
+  const fx = { ...visual, pi: h.pi, life, t: life, combo, hits, hit: hits[0].at };
   E.fx(g, h.map, { ...fx, kind: "sk_lv_warn", skill: k });
   E.fx(g, h.map, { ...fx, kind: "sk_lv_" + k, snd: k === "hunt" ? "lvDepth" : "lvCall" });
 }
@@ -131,11 +131,19 @@ function beginAttack(E, g, h, k, area, hits, combo = 0) {
 export function leviathanBasic(E, g, h, force) {
   if (!leviathanOn(h) || h.down > 0 || E.locked(h)) return false;
   if (!force && !foes(E, g, h, h.x, h.y, SL.r, h.map).length) return false;
-  aimDir(E, g, h, SL.r);
+  const [ax, ay] = aimDir(E, g, h, SL.r);
   const s = st(h), i = s.calm >= SL.reset ? 0 : s.combo;
   s.combo = (i + 1) % SL.hits.length;
   s.calm = 0;
-  beginAttack(E, g, h, "slash", { x: h.x, y: h.y, r: SL.r }, [SL.hits[i]], i);
+  const { x, y } = h, { len, arc, slamAt, slamR } = SL.visual;
+  const visual = { x, y, ax, ay };
+  if (i === 2) {
+    const d = wallCut(E, h, ax, ay, slamAt);
+    Object.assign(visual, { x: x + ax * d, y: y + ay * d * E.squash, r: slamR });
+  } else {
+    Object.assign(visual, { len: wallCut(E, h, ax, ay, len), arc });
+  }
+  beginAttack(E, g, h, "slash", { x, y, r: SL.r }, [SL.hits[i]], i, visual);
   return true;
 }
 
@@ -208,7 +216,7 @@ function tickAttack(E, g, h, q) {
       }
     }
     if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, phase.shake);
-    E.fx(g, q.src.map, { kind: "sk_lv_impact", x: q.x, y: q.y, pi: h.pi, t: 0.16, life: 0.16, snd: "lvCallBurst" });
+    E.fx(g, q.src.map, { kind: "sk_lv_impact", x: q.visual.x, y: q.visual.y, pi: h.pi, t: 0.16, life: 0.16, snd: "lvCallBurst" });
     q.i++;
   }
   return q.i < q.hits.length;

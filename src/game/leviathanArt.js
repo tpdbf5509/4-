@@ -1,5 +1,5 @@
 /* ── 히든 직업 Leviathan 007(레비아탄) 그리기(11월 30일, 연출서 기준) ─────────────
-   판정은 하지 않는다. 시각 · 크기는 연출에 실려 온 판정 수치(leviathanData.js)로 맞춘다 — 보이는 범위와 실제 판정이 같다.
+   전달받은 좌표와 크기로 그린다. 평타는 원형 타격과 별도로 기존 연출 치수를 받는다.
    - 고래 · 상어 · 레비아탄 머리: Codex 로 뽑은 그림 시트(LEVIATHAN_ART).
    - 물보라 · 소용돌이 · 파도 · 잔물결: pixelfx(MIT) 물 이펙트 시트(LEVIATHAN_PFX).
    - 12월 2일 스킬마다 pixelfx 를 골라 입혔다(사용자 "스킬 바꿨어 이팩트 작업 부탁해"). 고른 표는 아래 LV_PICK.
@@ -72,8 +72,7 @@ export const LV_FX = {
    Shift water-orb(잠수 중 물방울) + geyser(솟구침) / F wave-crash + rain-splash / H rain-splash / J water-jet(관통 수압포) */
 export const LV_PICK = {
   spinPeak: 0.2,       // spin-slash 고리가 가장 밝은 때(초) — 타격 순간에 맞춘다
-  spinR: 70, spinCy: 68, // 평타 물살 시트의 반폭과 중심 높이(시트 픽셀)
-  rippleR: 58, rippleRy: 15, // 잔물결 시트의 양쪽 반경(시트 픽셀)
+  spinK: 0.7,          // 고리 반지름 = 평타 길이 × 이 값
   crash: 1.1,          // wave-crash 시트가 부서지는 때(초) — 타격 순간에 맞춘다
   crashDx: 28,         // 부서지는 자리가 기준점에서 앞으로 떨어진 거리(시트 픽셀)
   coreR: 66,           // 사용자 시트에서 다 펼쳐진 고리 반지름(시트 픽셀) — 판정 반경에 맞춘다
@@ -201,6 +200,14 @@ function pool(ctx, f, t, sq) {
   ctx.strokeStyle = f.shade ? "rgba(114,229,239,0.55)" : C.wave; ctx.setLineDash([4, 3]); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
 }
 
+// 초승달 — 땅 각도 th0 둘레로 꼬리 φ0 → 머리 φ1. 머리 쪽이 두껍고 꼬리로 가늘어진다
+function crescent(ctx, cx, cy, th0, R, sq, f0, f1, thick, tilt, fill) {
+  const N = 22, P = (phi, r, fr) => [cx + Math.cos(th0 + phi) * r, cy + Math.sin(th0 + phi) * r * sq + tilt * (fr - 0.5)];
+  ctx.beginPath();
+  for (let k = 0; k <= N; k++) { const fr = k / N, [X, Y] = P(f0 + (f1 - f0) * fr, R, fr); if (k) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
+  for (let k = N; k >= 0; k--) { const fr = k / N, w = Math.sin(Math.PI * Math.min(1, fr ** 2.5)) * thick + 2, [X, Y] = P(f0 + (f1 - f0) * fr, R - w, fr); ctx.lineTo(X, Y); }
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
 function callFx(ctx, f, t, sq) {
   const r = f.r, a = ease(t / 0.18) * (1 - clamp((t - f.hit) / 0.3)), pull = clamp(t / f.pull);
   const k = (r * 2 * (1.05 - 0.35 * pull)) / PFX.lv_pf_whirl.w;
@@ -553,7 +560,7 @@ function tideWarnPath(ctx, f, sq) {
   ctx.closePath();
 }
 
-// 바닥 경계는 판정에서 쓰는 범위를 따른다.
+// 바닥 연출은 스킬에 실려 온 범위를 그린다.
 function warn(ctx, f, t, sq) {
   const charge = clamp(t / f.hit), fade = clamp((f.life - t) / 0.45);
   if (f.skill === "geyser") return geyserGround(ctx, f, t, sq);
@@ -563,34 +570,41 @@ function warn(ctx, f, t, sq) {
     pool(ctx, f, t, sq);
     ring(ctx, f.x, f.y, f.r, sq, C.rim, (0.2 + 0.6 * charge) * fade, 9, 2);
     return;
+  } else if (f.arc) {
+    const a = Math.atan2(f.ay, f.ax), half = f.arc * Math.PI / 360;
+    ctx.beginPath(); ctx.moveTo(f.x, f.y);
+    ctx.ellipse(f.x, f.y, f.len, f.len * sq, 0, a - half, a + half); ctx.closePath();
   } else bandPath(ctx, f.x, f.y, f.ax, f.ay, f.len, f.w, sq);
   ctx.globalAlpha = fade * 0.48; ctx.fillStyle = C.deep; ctx.fill();
   if (LV_LINES) { ctx.globalAlpha = fade * (0.28 + charge * 0.58); ctx.lineWidth = 2;
     ctx.strokeStyle = t < f.hit ? C.rim : C.wave; ctx.stroke(); }
 }
 
-// 물결은 타격 순간에 원 가장자리에 닿고 바닥 물보라는 원 안에서 흩어진다.
+// 거대한 지느러미의 등줄기와 젖은 가장자리. 좌우로 휘두르며 물결이 뒤따른다.
 function fracture(ctx, f, t, sq) {
   const e = t - f.hit, charge = clamp(t / f.hit), fade = clamp((f.life - t) / 0.35);
-  const { x, y, r, combo } = f;
-  ctx.save();
-  ctx.beginPath(); ctx.ellipse(x, y, r, r * sq, 0, 0, TAU); ctx.clip();
-  const spread = 0.55 + 0.45 * ease(charge);
-  pfx(ctx, "lv_pf_ripple", t * 3, x, y, r * spread / LV_PICK.rippleR,
-    { a: fade * (0.35 + 0.65 * charge), sy: sq * LV_PICK.rippleR / LV_PICK.rippleRy, op: "lighter" });
-  if (combo === 2) {
+  if (f.r) {
+    cell(ctx, "whale-parts", e < 0 ? 1 : 2, f.x, f.y - 70 * Math.sin(charge * Math.PI),
+      0.92, { a: fade, smooth: true });
+    shock(ctx, f.x, f.y, f.r, sq, e / 0.45);
     if (e >= 0) {
-      pfx(ctx, "lv_pf_rain", e * 1.4, x, y, (r * 2) / PFX.lv_pf_rain.w, { a: fade * clamp(e / 0.12), op: "lighter" });
-      for (const s of [-1, 1]) pfx(ctx, "lv_pf_splash", e * 1.6 + 0.3, x + s * r * 0.42, y + 4, 1.5, { a: fade, fx: s > 0 });
-      droplets(ctx, x, y, 14, 210, 285, e, x);
+      pfx(ctx, "lv_pf_rain", e * 1.4, f.x, f.y, (f.r * 2) / PFX.lv_pf_rain.w, { a: fade * clamp(e / 0.12), op: "lighter" });
+      for (const s of [-1, 1]) pfx(ctx, "lv_pf_splash", e * 1.6 + 0.3, f.x + s * f.r * 0.42, f.y + 4, 1.5, { a: fade, fx: s > 0 });
     }
-  } else {
-    pfx(ctx, "lv_pf_spin", e + LV_PICK.spinPeak, x, y, r / LV_PICK.spinR,
-      { a: fade, cy: LV_PICK.spinCy, fx: combo === 1, op: "lighter" });
+    droplets(ctx, f.x, f.y, 14, 210, 285, e, f.x);
+    return;
   }
-  ctx.restore();
-  if (combo === 2) cell(ctx, "whale-parts", e < 0 ? 1 : 2, x, y - 70 * Math.sin(charge * Math.PI),
-    0.92, { a: fade, smooth: true });
+  const side = f.combo ? -1 : 1, a = Math.atan2(f.ay, f.ax);
+  const half = f.arc * Math.PI / 360, sweep = ease((e + 0.18) / 0.4);
+  const tip = side * half * (2 * sweep - 1);
+  pfx(ctx, "lv_pf_spin", e + LV_PICK.spinPeak, f.x, f.y + 8, f.len * LV_PICK.spinK / 46, { a: fade, fx: side < 0, op: "lighter" });
+  if (LV_LINES) {
+    ctx.globalAlpha = fade;
+    crescent(ctx, f.x, f.y, a, f.len, sq, tip - side * 0.95, tip, 52, -12, C.whale);
+    crescent(ctx, f.x, f.y, a, f.len + 2, sq, tip - side * 0.92, tip, 9, -12, C.eye);
+  }
+  const x = f.x + Math.cos(a + tip) * f.len, y = f.y + Math.sin(a + tip) * f.len * sq;
+  droplets(ctx, x, y, 12, 155, 195, e, f.y);
 }
 
 // wave-crash 시트를 띠를 따라 놓는다 — 부서지는 칸이 e = 0(타격)에 오도록. at 은 길이 비율

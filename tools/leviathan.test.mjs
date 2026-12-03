@@ -50,7 +50,14 @@ test('심해의 파쇄격 — 세 타격 모두 원 안의 앞뒤와 옆을 맞�
     assert.deepEqual(dummies.map(m => m.flash > 0), [true, true, true, true, true, false, false]);
     const wave = g.fx.find(f => f.kind === 'sk_lv_slash' && f.combo === i);
     const warn = g.fx.find(f => f.kind === 'sk_lv_warn' && f.skill === 'slash' && f.combo === i);
-    for (const fx of [wave, warn]) assert.deepEqual([fx.x, fx.y, fx.r], [x, y, r]);
+    const { len, arc, slamAt, slamR } = LV_SLASH.visual;
+    for (const fx of [wave, warn]) {
+      if (i === 2) {
+        assert.deepEqual([fx.x, fx.y, fx.r], [x + fx.ax * slamAt, y + fx.ay * slamAt * RPG.squash, slamR]);
+      } else {
+        assert.deepEqual([fx.x, fx.y, fx.len, fx.arc], [x, y, len, arc]);
+      }
+    }
   }
   rpgInput(g, { cls: 0, kind: 'fire', dir: false });
   run(g, LV_SLASH.reset);

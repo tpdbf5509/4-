@@ -225,7 +225,7 @@ function leviathan() {
     ],
     basic: { s: "fire", act: "fire", name: LV_SLASH.name, lv: 1,
       desc: ["세 타격 모두 자신을 중심으로 원형 범위에 피해를 줍니다.", `${LV_SLASH.reset}초 넘게 끊기면 1타로 돌아갑니다.`],
-      stats: [["피해", LV_SLASH.hits.map(p => P(p.mul)).join(" → ")], ["공격 간격", `${LV_SLASH.gap}초`], ["반지름", LV_SLASH.r]] },
+      stats: [["피해", LV_SLASH.hits.map(p => P(p.mul)).join(" → ")], ["공격 간격", `${LV_SLASH.gap.toFixed(2)}초`], ["반지름", LV_SLASH.r]] },
     skills: LV_SLOTS.map((q) => ({ ...q, lv: 1, ...{
       chase: detail(LV_CHASE, "꼬리를 내려쳐 일반 몬스터를 밀고 둔화합니다.", line(LV_CHASE),
         [["밀기", LV_CHASE.kb], ["둔화", LV_CHASE.slow + "초"]]),

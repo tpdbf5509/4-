@@ -27,8 +27,8 @@ const P = (pct) => (pct / 100) * LV_BASE_MUL;
 
 // 타격 시각(초), 기획 피해(%), 화면 흔들림. 판정과 예고가 같은 표를 읽는다.
 const hit = (at, pct, shake) => ({ at, mul: P(pct), shake });
-// 평타 — 세 타격 모두 시전자 둘레 네 칸을 친다. visual은 기존 물살과 내리찍기 연출 치수다.
-export const LV_SLASH = { name: "심해의 파쇄격", gap: 0.88, reset: 1.75, r: U(4),
+// 평타 — 세 타격 모두 시전자 둘레 네 칸을 친다. 초당 공격 횟수가 15% 늘도록 간격을 나눈다.
+export const LV_SLASH = { name: "심해의 파쇄격", gap: 0.88 / 1.15, reset: 1.75, r: U(4),
   visual: { len: U(4), arc: 145, slamAt: U(2.6), slamR: U(3.2) },
   tail: 0.48, hits: [hit(0.36, 125, 0.12), hit(0.42, 145, 0.16), hit(0.64, 245, 0.32)] };
 // 1 — 무거운 꼬리가 직선 전체를 내려치고 일반 몹을 밀며 둔화한다.

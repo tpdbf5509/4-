@@ -576,12 +576,10 @@ function warn(ctx, f, t, sq) {
     ctx.strokeStyle = t < f.hit ? C.rim : C.wave; ctx.stroke(); }
 }
 
-// 거대한 지느러미의 등줄기와 젖은 가장자리. 좌우로 휘두르며 물결이 뒤따른다.
+// 평타는 좌우로 휘도는 물살, 마지막 타격은 바닥 물보라로 그린다.
 function fracture(ctx, f, t, sq) {
-  const e = t - f.hit, charge = clamp(t / f.hit), fade = clamp((f.life - t) / 0.35);
+  const e = t - f.hit, fade = clamp((f.life - t) / 0.35);
   if (f.r) {
-    cell(ctx, "whale-parts", e < 0 ? 1 : 2, f.x, f.y - 70 * Math.sin(charge * Math.PI),
-      0.92, { a: fade, smooth: true });
     shock(ctx, f.x, f.y, f.r, sq, e / 0.45);
     if (e >= 0) {
       pfx(ctx, "lv_pf_rain", e * 1.4, f.x, f.y, (f.r * 2) / PFX.lv_pf_rain.w, { a: fade * clamp(e / 0.12), op: "lighter" });

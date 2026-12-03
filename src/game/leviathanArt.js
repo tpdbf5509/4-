@@ -570,10 +570,6 @@ function warn(ctx, f, t, sq) {
     pool(ctx, f, t, sq);
     ring(ctx, f.x, f.y, f.r, sq, C.rim, (0.2 + 0.6 * charge) * fade, 9, 2);
     return;
-  } else if (f.arc) {
-    const a = Math.atan2(f.ay, f.ax), half = f.arc * Math.PI / 360;
-    ctx.beginPath(); ctx.moveTo(f.x, f.y);
-    ctx.ellipse(f.x, f.y, f.len, f.len * sq, 0, a - half, a + half); ctx.closePath();
   } else bandPath(ctx, f.x, f.y, f.ax, f.ay, f.len, f.w, sq);
   ctx.globalAlpha = fade * 0.48; ctx.fillStyle = C.deep; ctx.fill();
   if (LV_LINES) { ctx.globalAlpha = fade * (0.28 + charge * 0.58); ctx.lineWidth = 2;

@@ -51,12 +51,13 @@ test('심해의 파쇄격 — 세 타격 모두 원 안의 앞뒤와 옆을 맞�
     const wave = g.fx.find(f => f.kind === 'sk_lv_slash' && f.combo === i);
     const warn = g.fx.find(f => f.kind === 'sk_lv_warn' && f.skill === 'slash' && f.combo === i);
     const { len, arc, slamAt, slamR } = LV_SLASH.visual;
-    for (const fx of [wave, warn]) {
-      if (i === 2) {
+    if (i === 2) {
+      for (const fx of [wave, warn]) {
         assert.deepEqual([fx.x, fx.y, fx.r], [x + fx.ax * slamAt, y + fx.ay * slamAt * RPG.squash, slamR]);
-      } else {
-        assert.deepEqual([fx.x, fx.y, fx.len, fx.arc], [x, y, len, arc]);
       }
+    } else {
+      assert.deepEqual([wave.x, wave.y, wave.len, wave.arc], [x, y, len, arc]);
+      assert.equal(warn, undefined);
     }
   }
   rpgInput(g, { cls: 0, kind: 'fire', dir: false });

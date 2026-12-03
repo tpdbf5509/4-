@@ -31,3 +31,17 @@ export const LEVIATHAN_PFX = {
   lv_pf_core: { w: 160, h: 158, cols: 8, n: 49, cx: 72, cy: 70, fps: 15.0, loop: 0, src: "user:core-src", burst: 32 },
   lv_pf_glow: { w: 96, h: 96, cols: 3, n: 3, cx: 48, cy: 48, fps: 0, loop: 0, src: "numpy" },
 };
+
+// 타격 뒤 수면에 남는 시간(초), 물웅덩이 반경, 시전 축에서의 위치. 그림 전용.
+export const LEVIATHAN_WASH = {
+  slash: { life: 1.05, radius: 64 },
+  chase: { life: 1.3, radius: 78, along: 0.64 },
+  tail: { life: 1.55, radius: 148 },
+  siege: { life: 1.3, radius: 80, along: 0.5 },
+  call: { life: 1.65, radius: 138 },
+  geyser: { life: 1.7, radius: 158 },
+  tide: { life: 1.55, radius: 58, along: 0.5 },
+  hunt: { life: 1.8, radius: 186, along: 0.5 },
+  dive: { life: 1.2, radius: 88 },
+  avatar: { life: 1.4, radius: 116, along: 0.9 },
+};

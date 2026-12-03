@@ -5,14 +5,15 @@
    - 12월 2일 스킬마다 pixelfx 를 골라 입혔다(사용자 "스킬 바꿨어 이팩트 작업 부탁해"). 고른 표는 아래 LV_PICK.
    - 빛: 번개 대신 하이라이터처럼 부드럽게 번지는 빛(lv_pf_glow)을 lighter 로 더한다 — 수면 테두리 · 고래 림라이트 · 눈빛 · 타격 순간.
    수면과 해일의 물막은 곡선으로 그린다. 시트가 없을 때도 범위 선과 물막은 보인다. */
-import { LEVIATHAN_COLORS as C, leviathanWaveWidth } from "./leviathanData.js";
-import { LEVIATHAN_SRC, LEVIATHAN_ART as ART, LEVIATHAN_PFX as PFX } from "./leviathanPxData.js";
+import { LEVIATHAN_COLORS as C, LV_SLASH, leviathanWaveWidth } from "./leviathanData.js";
+import { LEVIATHAN_SRC, LEVIATHAN_ART as ART, LEVIATHAN_PFX as PFX, LEVIATHAN_WASH as WASH } from "./leviathanPxData.js";
 
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (u) => 1 - (1 - clamp(u)) ** 3;
 let DETAIL = 1;
+let outerBloom = true;
 const nq = (n) => Math.max(1, Math.round(n * DETAIL));
 const rnd = (a, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 
@@ -93,9 +94,55 @@ function glow(ctx, x, y, rx, ry, color, a, kind = 0, rot = 0) {
   const base = ctx.globalAlpha;
   ctx.globalAlpha = base * clamp(a * LV_FX.glowA);
   ctx.drawImage(c, kind * S, 0, S, S, -rx, -ry, rx * 2, ry * 2);
-  if (DETAIL > 0.4) { const B = LV_FX.bloom; ctx.globalAlpha = base * clamp(a * LV_FX.bloomA); ctx.drawImage(c, kind * S, 0, S, S, -rx * B, -ry * B, rx * B * 2, ry * B * 2); }
+  if (outerBloom) { const B = LV_FX.bloom; ctx.globalAlpha = base * clamp(a * LV_FX.bloomA); ctx.drawImage(c, kind * S, 0, S, S, -rx * B, -ry * B, rx * B * 2, ry * B * 2); }
   ctx.restore();
 }
+// 어두운 물은 일반 합성, 흰 포말만 가산 합성한다. 부드러운 수면 음영은 한 번만 만든다.
+let depthTile;
+function depth(ctx, x, y, rx, ry, alpha) {
+  if (alpha <= 0 || rx <= 0) return;
+  if (!depthTile) {
+    depthTile = document.createElement("canvas"); depthTile.width = depthTile.height = 96;
+    const ink = depthTile.getContext("2d"), g = ink.createRadialGradient(48, 48, 0, 48, 48, 48);
+    g.addColorStop(0, C.shadow); g.addColorStop(0.51, C.deep); g.addColorStop(1, "rgba(18,57,66,0)");
+    ink.fillStyle = g; ink.fillRect(0, 0, 96, 96);
+  }
+  ctx.save(); ctx.globalAlpha *= alpha;
+  ctx.drawImage(depthTile, x - rx, y - ry, rx * 2, ry * 2); ctx.restore();
+}
+
+function whitecap(ctx, x, y, size, elapsed) {
+  if (elapsed < 0 || elapsed >= 0.12) return;
+  const u = elapsed / 0.12, r = size * (0.72 + 0.28 * ease(u));
+  glow(ctx, x, y, r, r * 0.64, "#FFFFFF", (1 - u) ** 1.5);
+  cell(ctx, "lv_pf_splash", 6 + u * 5, x, y, r / 62, { a: 1 - u, op: "lighter" });
+}
+
+// 작고 젖은 포말 조각. 같은 물방울이 중심으로 휘어들거나 수면 바깥으로 쪼개져 흩어진다.
+function foamDrift(ctx, x, y, r, sq, u, alpha, inward) {
+  const count = nq(15), travel = inward ? 1 - u * u : 0.22 + 0.78 * ease(u);
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const th = i * 2.4 + travel * 1.36, d = r * travel * (0.73 + 0.24 * Math.sin(i * 8.1));
+    const px = x + Math.cos(th) * d, py = y + Math.sin(th) * d * sq;
+    const w = (2.8 + i % 3) * (inward ? 0.7 + u : 1 - 0.65 * u);
+    ctx.globalAlpha = alpha * (0.67 + 0.3 * Math.sin(i + u * 2));
+    ctx.fillStyle = i === 2 ? (inward ? C.warn : C.rim) : i % 3 ? C.foam : C.wave;
+    ctx.fillRect(px, py, w * 1.45, w);
+    if (!inward && u > 0.38 && i % 2 === 0) ctx.fillRect(px + Math.cos(th) * u * 12, py + Math.sin(th) * u * 7, w * 0.7, w * 0.6);
+  }
+  ctx.restore();
+}
+
+function compress(ctx, x, y, r, sq, elapsed) {
+  if (elapsed < -0.2 || elapsed >= 0) return;
+  const u = 1 + elapsed / 0.2, radius = r * (1 - 0.84 * u * u);
+  depth(ctx, x, y, r, r * sq, 0.68 * ease(u));
+  pfx(ctx, "lv_pf_whirl", 0.4 + u * 1.35, x, y, radius * 2 / PFX.lv_pf_whirl.w, { a: ease(u) * 0.85 });
+  foamDrift(ctx, x, y, r, sq, u, ease(u), true);
+  glow(ctx, x, y, radius * 0.55, radius * sq * 0.38, C.eye, u * 0.72);
+}
+
 // 퍼지는 충격 물결 — 두 겹 고리 + 번짐(e 0~1)
 function shock(ctx, x, y, r, sq, e, color = C.foam) {
   if (e <= 0 || e >= 1) return;
@@ -201,14 +248,6 @@ function pool(ctx, f, t, sq) {
   ctx.strokeStyle = f.shade ? "rgba(114,229,239,0.55)" : C.wave; ctx.setLineDash([4, 3]); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
 }
 
-// 초승달 — 땅 각도 th0 둘레로 꼬리 φ0 → 머리 φ1. 머리 쪽이 두껍고 꼬리로 가늘어진다
-function crescent(ctx, cx, cy, th0, R, sq, f0, f1, thick, tilt, fill) {
-  const N = 22, P = (phi, r, fr) => [cx + Math.cos(th0 + phi) * r, cy + Math.sin(th0 + phi) * r * sq + tilt * (fr - 0.5)];
-  ctx.beginPath();
-  for (let k = 0; k <= N; k++) { const fr = k / N, [X, Y] = P(f0 + (f1 - f0) * fr, R, fr); if (k) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
-  for (let k = N; k >= 0; k--) { const fr = k / N, w = Math.sin(Math.PI * Math.min(1, fr ** 2.5)) * thick + 2, [X, Y] = P(f0 + (f1 - f0) * fr, R - w, fr); ctx.lineTo(X, Y); }
-  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-}
 function callFx(ctx, f, t, sq) {
   const r = f.r, a = ease(t / 0.18) * (1 - clamp((t - f.hit) / 0.3)), pull = clamp(t / f.pull);
   const k = (r * 2 * (1.05 - 0.35 * pull)) / PFX.lv_pf_whirl.w;
@@ -335,6 +374,7 @@ function geyser(ctx, f, t, sq) {
   f.hits.forEach(({ at, r }, i) => {
     const e = t - at, final = i === last;
     const linger = final ? f.life - at : 0.42;
+    compress(ctx, f.x, f.y, r * 0.8, sq, e);
     if (e < 0 || e >= linger) return;
     const rise = ease(e / (final ? 0.22 : 0.13));
     const fall = clamp((e - (final ? 0.34 : 0.13)) / (linger - (final ? 0.34 : 0.13)));
@@ -352,6 +392,7 @@ function geyser(ctx, f, t, sq) {
       droplets(ctx, x + bend * height, y - top * 0.94, final ? 19 : 9, 140 + i * 60, 115 + i * 50,
         e, f.x + side * 15 + i * 7, linger);
     }
+    whitecap(ctx, f.x, f.y, 42 + 27 * i, e);
     if (final) {
       glow(ctx, f.x, f.y - 7, r * 0.72, r * sq * 0.42, C.foam, 0.75 * (1 - clamp(e / 0.24)));
       foamEdge(ctx, f.x, f.y, r * (0.73 + ease(e / linger) * 0.36), sq, f.y, t, alpha, 36);
@@ -449,6 +490,7 @@ function tide(ctx, f, t, sq) {
     if (e < 0 || e >= 0.76) continue;
     const d = from + depth * (i + 1), x = f.x + f.ax * d, y = f.y + f.ay * d * sq;
     const w = leviathanWaveWidth(f.profile, d);
+    whitecap(ctx, x, y, w * 0.12, e);
     const fade = 1 - e / 0.76;
     const spread = nq(5);
     for (let j = 0; j < spread; j++) {
@@ -564,12 +606,27 @@ function tideWarnPath(ctx, f, sq) {
 // 바닥 연출은 스킬에 실려 온 범위를 그린다.
 function warn(ctx, f, t, sq) {
   const charge = clamp(t / f.hit), fade = clamp((f.life - t) / 0.45);
+  if (f.skill === "hunt") {
+    for (const { at } of f.hits) {
+      const age = t - at;
+      if (age < -0.16 || age > 0.22) continue;
+      ctx.save(); ctx.resetTransform();
+      ctx.fillStyle = C.shadow; ctx.globalAlpha = 0.39 * (age < 0 ? ease(1 + age / 0.16) : 1 - ease(age / 0.22));
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore();
+    }
+  }
   if (f.skill === "geyser") return geyserGround(ctx, f, t, sq);
   if (f.profile) {
     tideWarnPath(ctx, f, sq);
   } else if (f.r) {
     pool(ctx, f, t, sq);
     ring(ctx, f.x, f.y, f.r, sq, C.rim, (0.2 + 0.6 * charge) * fade, 9, 2);
+    return;
+  } else if (!LV_LINES) {
+    // 직선 전조의 양끝과 옆면이 심해 음영 속으로 스며든다.
+    ctx.translate(f.x, f.y); ctx.scale(1, sq); ctx.rotate(Math.atan2(f.ay, f.ax));
+    depth(ctx, f.len / 2, 0, f.len / 2, f.w / 2, fade * 0.88);
+    if (t < f.hit) glow(ctx, f.len * charge * 0.85, 0, Math.min(f.len * 0.18, 72), f.w * 0.12, C.warn, 0.09 * charge, 1);
     return;
   } else bandPath(ctx, f.x, f.y, f.ax, f.ay, f.len, f.w, sq);
   ctx.globalAlpha = fade * 0.48; ctx.fillStyle = C.deep; ctx.fill();
@@ -581,17 +638,14 @@ function warn(ctx, f, t, sq) {
 function fracture(ctx, f, t, sq) {
   const e = t - f.hit, fade = clamp((f.life - t) / (f.life - f.hit));
   const spin = LV_PICK.spinStart + (LV_PICK.spinPeak - LV_PICK.spinStart) * ease(t / f.hit) + Math.max(0, e);
-  const side = f.combo ? -1 : 1, a = Math.atan2(f.ay, f.ax);
-  const half = f.arc * Math.PI / 360, sweep = ease((e + 0.18) / 0.4);
-  const tip = side * half * (2 * sweep - 1);
-  pfx(ctx, "lv_pf_spin", spin, f.x, f.y + 8, f.len * LV_PICK.spinK / 46, { a: fade, fx: side < 0, op: "lighter" });
-  if (LV_LINES) {
-    ctx.globalAlpha = fade;
-    crescent(ctx, f.x, f.y, a, f.len, sq, tip - side * 0.95, tip, 52, -12, C.whale);
-    crescent(ctx, f.x, f.y, a, f.len + 2, sq, tip - side * 0.92, tip, 9, -12, C.eye);
-  }
-  const x = f.x + Math.cos(a + tip) * f.len, y = f.y + Math.sin(a + tip) * f.len * sq;
-  droplets(ctx, x, y, 12, 155, 195, e, f.y);
+  // 초승달의 두꺼운 마루가 먼저 읽히게 밝은 앞쪽 칸과 옅은 꼬리 칸을 어긋나게 겹친다.
+  const flip = !!f.combo, k = f.len * LV_PICK.spinK / 46;
+  ctx.save(); ctx.translate(f.x, f.y + 8); ctx.scale(1, sq);
+  ctx.rotate(Math.atan2(f.ay, f.ax) + (flip ? -1 : 1) * (ease(t / f.hit) - 0.5) * 1.25); ctx.scale(1, 1 / sq);
+  if (DETAIL > 0.55) pfx(ctx, "lv_pf_spin", spin, -4, 1, k, { a: fade * 0.35, fx: flip });
+  pfx(ctx, "lv_pf_spin", Math.min(spin, 0.16), 0, 0, k, { a: fade, fx: flip, op: "lighter" });
+  whitecap(ctx, (flip ? 1 : -1) * k * 42, -k * 11, 19, e);
+  ctx.restore();
 }
 
 // wave-crash 시트를 띠를 따라 놓는다 — 부서지는 칸이 e = 0(타격)에 오도록. at 은 길이 비율
@@ -611,7 +665,11 @@ function tailSlam(ctx, f, t, sq) {
   if (e > -0.45) crashAlong(ctx, f, sq, [0.45, 0.85], e, 2.1, clamp((f.life - t) / 0.45));
   if (e >= 0) {
     waterFront(ctx, f, sq, f.len * ease(e / 0.26), 84 * (1 - clamp(e / 0.5)), t, 0.9);
-    droplets(ctx, x, y, 20, 250, 360, e, f.x);
+    whitecap(ctx, x, y, 68, e);
+    const drift = Math.min(f.len * 0.38, e * 310);
+    const px = x + f.ax * drift, py = y + f.ay * drift * sq;
+    pfx(ctx, "lv_pf_jet", e + 0.18, x, y, drift / LV_PICK.jetLen, { rot: ang(f.ax, f.ay, sq), a: clamp(1 - e / 0.55) });
+    droplets(ctx, px, py, 20, 155, 310, e, f.x);
   }
 }
 
@@ -630,6 +688,8 @@ function fault(ctx, f, t, sq) {
   }
   ctx.restore();
   // 사용자 시트 — 모으는 동안 떠 있는 구체가 빨아들이다가 붕괴 순간 한 점으로 꺼지고 바닥에서 터진다
+  compress(ctx, f.x, f.y, f.r * 0.86, sq, t - first);
+  compress(ctx, f.x, f.y, f.r, sq, t - last);
   const T = PFX.lv_pf_core, P = LV_PICK, burst = t >= last, ck = f.r / P.coreR;
   if (burst) {
     const b = t - last, u = clamp(b / P.corePlay), rest = clamp((b - P.corePlay) / Math.max(0.01, f.life - last - P.corePlay));
@@ -638,6 +698,8 @@ function fault(ctx, f, t, sq) {
   } else cell(ctx, "lv_pf_core", (t / last) * T.burst, f.x, f.y - 40, ck * P.coreCharge, { a: fade });
   ring(ctx, f.x, f.y, f.r * (1 - ease((t - first) / (last - first))), sq, C.eye, fade, 0, 5);
   shock(ctx, f.x, f.y, f.r, sq, (t - last) / 0.6);
+  whitecap(ctx, f.x, f.y, 52, t - first);
+  whitecap(ctx, f.x, f.y, 96, t - last);
   droplets(ctx, f.x, f.y, 24, 310, 420, t - last, f.x);
 }
 
@@ -648,16 +710,23 @@ function jaw(ctx, f, t, sq) {
   cell(ctx, "leviathan-head", frame, x, y - 12, f.len / ART["leviathan-head"].w,
     { rot: ang(f.ax, f.ay, sq) + (f.ax < 0 ? Math.PI : 0), fx: f.ax < 0, smooth: true, a: fade * ease(t / 0.22) });
   glow(ctx, x - f.ax * f.len * 0.32, y - 48, 40, 16, C.eye, u * fade);
-  // 양쪽 턱을 따라 수압 줄기가 끝으로 몰린다(water-jet)
-  if (e > -0.32 && e < 0.32) {
-    const ja = Math.sin(Math.PI * (e + 0.32) / 0.64) * fade, k = (f.len * 0.95) / LV_PICK.jetLen;
-    for (const s of [-1, 1]) {
-      const side = s * f.w * 0.42;
-      pfx(ctx, "lv_pf_jet", t, f.x - f.ay * side, f.y + f.ax * side * sq - 14, k, { a: ja, rot: ang(f.ax, f.ay, sq) - s * 0.08 * Math.sign(f.ax || 1) });
+  const cx = f.x + f.ax * f.len * 0.5, cy = f.y + f.ay * f.len * sq * 0.5;
+  // 서로 맞은편에서 접근해 같은 지점을 가위처럼 교차한 뒤 부서진다.
+  if (e >= -0.22 && e < 0.36) {
+    const squeeze = ease((e + 0.22) / 0.22), push = ease(e / 0.18);
+    for (const sign of [-1, 1]) {
+      const side = f.w * sign * (0.78 - 0.42 * squeeze);
+      const dx = f.ax * f.len * 0.20 + f.ay * side, dy = (f.ay * f.len * 0.20 - f.ax * side) * sq;
+      const length = Math.hypot(dx, dy), lift = 12 + push * 26;
+      pfx(ctx, "lv_pf_jet", t + sign * 0.12, cx - dx, cy - dy, length / LV_PICK.jetLen * (0.45 + 0.55 * squeeze + 0.7 * push),
+        { rot: Math.atan2(dy - lift, dx), a: (0.4 + 0.6 * squeeze) * (1 - clamp(e / 0.36)) });
     }
   }
-  if (e >= 0) for (const s of [-1, 1]) pfx(ctx, "lv_pf_splash", e * 1.7 + 0.3, x + s * 30, y + 4, 1.4, { a: fade, fx: s > 0 });
-  shock(ctx, x - f.ax * f.len / 2, y - f.ay * f.len / 2 * sq, f.w, sq, e / 0.45);
+  if (e >= 0) {
+    for (const sign of [-1, 1]) pfx(ctx, "lv_pf_splash", e * 1.7 + 0.3, cx + sign * 13, cy, 1.35, { a: fade, rot: sign * 0.48 });
+    whitecap(ctx, cx, cy - 12, 78, e);
+    droplets(ctx, cx, cy, 16, 180, 275, e, f.x);
+  }
 }
 
 function columnLanding(ctx, f, t, sq) {
@@ -671,6 +740,7 @@ function columnLanding(ctx, f, t, sq) {
   }
   pfx(ctx, "lv_pf_geyser", e * 1.5 + 0.2, f.x, f.y + 6, 1.25, { a: 0.75 });
   for (const s of [-1, 1]) pfx(ctx, "lv_pf_splash", e * 1.6 + 0.3, f.x + s * f.r * 0.4, f.y + 6, 1.6, { a: 1 - clamp(e / (f.life - f.hit)), fx: s > 0 });
+  whitecap(ctx, f.x, f.y, 56, e);
   const plume = Math.sin(Math.PI * clamp(e / (f.life - f.hit)));
   waterColumn(ctx, f.x, f.y, 230 * plume, 53 * plume, -16, plume);
   shock(ctx, f.x, f.y, f.r, sq, e / 0.58);
@@ -688,8 +758,7 @@ function beam(ctx, f, t, sq) {
   }
   // 수압 줄기(water-jet)를 판정 띠 안에 이어 붙인다 — 예고 동안은 입구에 가는 줄기 하나만
   const A = ang(f.ax, f.ay, sq), k = LV_PICK.jetK, seg = LV_PICK.jetLen * k * 0.85;
-  if (e < 0) pfx(ctx, "lv_pf_jet", t, f.x, f.y - 12, k * 0.6, { rot: A, a: 0.5 * ease(t / f.hit) });
-  else {
+  if (e >= 0) {
     const rows = DETAIL > 0.5 ? [0, -0.27, 0.27] : [0];
     for (const [r, side] of rows.entries()) for (let d = 0, j = 0; d < f.len; d += seg, j++) {
       const s = side * f.w;
@@ -697,7 +766,11 @@ function beam(ctx, f, t, sq) {
     }
   }
   ctx.restore();
+  const muzzle = Math.min(44, f.len * 0.22);
+  compress(ctx, f.x + f.ax * muzzle, f.y + f.ay * muzzle * sq - 12, f.w * 0.65, sq, e);
   if (e >= 0) {
+    whitecap(ctx, f.x + f.ax * muzzle, f.y + f.ay * muzzle * sq - 12, 44, e);
+    whitecap(ctx, tx, ty, 64, e);
     glow(ctx, (f.x + tx) / 2, (f.y + ty) / 2, f.len / 2, f.w * 0.38, C.eye, power, 1, ang(f.ax, f.ay, sq));
     droplets(ctx, tx, ty, 18, 245, 330, e, f.y);
   }
@@ -728,6 +801,7 @@ function abyssHead(ctx, frame) {
 function abyssOpening(ctx, f, t, sq) {
   const [wave, eye, slam] = f.hits.map(p => p.at);
   const x = f.x + f.ax * f.len / 2, y = f.y + f.ay * f.len * sq / 2;
+  for (const phase of f.hits) compress(ctx, x, y, f.w * 0.48, sq, t - phase.at);
   const waveU = clamp((t - wave + 0.34) / 0.68);
   if (waveU > 0 && waveU < 1)
     rollingWave(ctx, f, sq, f.len * waveU, 245 * Math.sin(Math.PI * waveU), t, 0.95);
@@ -796,6 +870,23 @@ function abyssOpening(ctx, f, t, sq) {
       pfx(ctx, "lv_pf_rain", e - 0.12 + u, px, py, (f.w * 0.62) / PFX.lv_pf_rain.w, { a: alpha * clamp((e - 0.12) / 0.2), op: "lighter" });
     }
   }
+  for (const [i, at] of [wave, eye, slam].entries()) {
+    const age = t - at;
+    if (age < 0 || age > 0.46) continue;
+    const lift = i === 1 ? 62 : 12;
+    const fans = DETAIL > 0.55 ? 5 : 3;
+    for (let j = 0; j < fans; j++) {
+      const side = (j / (fans - 1) - 0.5) * f.w * (0.64 + i * 0.17);
+      const spread = 0.28 + 0.72 * ease(age / 0.22);
+      const front = (ease(age / 0.28) - 0.36) * f.len * 0.24;
+      const px = x - f.ay * side * spread + f.ax * front;
+      const py = y + (f.ax * side * spread + f.ay * front) * sq;
+      pfx(ctx, "lv_pf_splash", 0.22 + age * 2 + j * 0.046, px, py,
+        1.15 + i * 0.49, { a: (1 - (age / 0.46) ** 2) * 0.92, rot: (j / (fans - 1) - 0.5) * 0.64, fx: j % 2 === 1 });
+    }
+    whitecap(ctx, x, y - lift, 89 + 30 * i, age);
+    foamDrift(ctx, x, y - lift, f.w * (0.37 + i * 0.09), sq, age / 0.46, 1 - age / 0.46, false);
+  }
 }
 
 function vortex(ctx, f, t, sq) {
@@ -803,26 +894,84 @@ function vortex(ctx, f, t, sq) {
   for (const phase of f.hits) shock(ctx, f.x, f.y, f.r, sq, (t - phase.at) / 0.5);
   // 소용돌이 위에 수압 구체가 떠서 눌릴 때마다 부푼다(water-orb). 마지막 압착에서 터진다
   const last = f.hits.at(-1).at, e = t - last;
+  const turn = (t * 1.42) % 1, weight = ease(t / 0.25) * clamp((f.life - t) / 0.5);
+  depth(ctx, f.x, f.y, f.r * 0.47, f.r * sq * 0.47, weight);
+  const streams = DETAIL > 0.55 ? 3 : 2;
+  for (let i = 0; i < streams; i++) {
+    const u = (turn + i / streams) % 1, th = t * 2.4 + i * TAU / streams + u * 1.6;
+    const d = f.r * (1 - 0.89 * u);
+    pfx(ctx, "lv_pf_jet", t + i * 0.24, f.x + Math.cos(th) * d, f.y + Math.sin(th) * d * sq,
+      d * 0.62 / LV_PICK.jetLen, { rot: Math.atan2(-Math.sin(th - 0.6) * sq, -Math.cos(th - 0.6)), sy: 0.5, a: Math.sin(Math.PI * u) * weight });
+  }
   const pulse = f.hits.reduce((m, p) => t >= p.at ? Math.max(m, Math.exp(-(t - p.at) * 9)) : m, 0);
-  if (e < 0) pfx(ctx, "lv_pf_orb", t, f.x, f.y + 6, LV_PICK.orbK * (0.7 + 0.3 * ease(t / 0.4)) * (1 + 0.22 * pulse), { a: ease(t / 0.25) * 0.95 });
-  else for (const s of [-1, 1]) pfx(ctx, "lv_pf_splash", e * 1.6 + 0.25, f.x + s * 34, f.y + 4, 1.8, { a: 1 - clamp(e / 0.55), fx: s > 0 });
+  if (e < 0) pfx(ctx, "lv_pf_orb", t, f.x, f.y + 6, LV_PICK.orbK * (0.45 + 0.14 * ease(t / 0.4)) * (1 + 0.22 * pulse), { a: ease(t / 0.25) * 0.95 });
+  for (const { at } of f.hits) whitecap(ctx, f.x, f.y, at === last ? 74 : 30, t - at);
+  if (e >= 0) for (const s of [-1, 1]) pfx(ctx, "lv_pf_splash", e * 1.6 + 0.25, f.x + s * 34, f.y + 4, 1.8, { a: 1 - clamp(e / 0.55), fx: s > 0 });
 }
 
-const KINDS = { sk_lv_pool: pool, sk_lv_breach: breach, sk_lv_warn: warn, sk_lv_slash: fracture,
+// 전투 이벤트의 수명은 그대로 두고, 바닥 잔향 하나만 연습장의 그림 목록에 붙인다.
+const scheduled = new WeakSet();
+function queueWash(g, f, t, sq) {
+  const third = f.kind === "sk_lv_slash" && f.combo === 1;
+  if (!g || f.map !== "sandbox" || (!third && f.kind !== "sk_lv_warn") || scheduled.has(f)) return;
+  const skill = third ? "slash" : f.skill, spec = WASH[skill];
+  if (!spec) return;
+  scheduled.add(f);
+  const distance = (f.len || 0) * (spec.along || 0);
+  const delay = third ? LV_SLASH.reset + LV_SLASH.hits[2].at : f.hits.at(-1).at;
+  const life = delay + spec.life;
+  g.fx.push({ kind: "sk_lv_wash", map: f.map, pi: f.pi, by: f.by, skill,
+    x: f.x + (f.ax || 0) * distance, y: f.y + (f.ay || 0) * distance * sq,
+    ax: f.ax, ay: f.ay, len: f.len, life, t: life - t });
+}
+
+function wash(ctx, f, t, sq, g) {
+  const spec = WASH[f.skill];
+  // 3타는 별도 그림 이벤트가 없다. 2타 뒤 실제 3타가 판정된 경우에만 그 자리에 물을 남긴다.
+  if (f.skill === "slash" && !f.landed) {
+    const state = g.heroes[f.pi]?.lev;
+    f.swing ??= state?.acts.find(q => q.k === "slash" && !q.visual && q.src.map === f.map);
+    if (!f.swing?.i) {
+      if (f.swing ? !state?.acts.includes(f.swing) : t >= LV_SLASH.reset) f.t = 0;
+      return;
+    }
+    f.x = f.swing.x; f.y = f.swing.y; f.life = spec.life;
+    f.t = spec.life - Math.max(0, f.swing.t - f.swing.hits[0].at);
+    f.landed = true; delete f.swing;
+  }
+  const elapsed = spec.life - f.t;
+  if (elapsed < 0) return;
+  const u = clamp(elapsed / spec.life), r = spec.radius * (0.7 + ease(u) * 0.5);
+  const a = (1 - u) ** 1.3, trail = f.skill === "tide";
+  const patches = trail ? (DETAIL > 0.55 ? 5 : 3) : 1;
+  for (let j = 0; j < patches; j++) {
+    const offset = trail ? (j / (patches - 1) - 0.5) * f.len * 0.82 : 0;
+    const x = f.x + (f.ax || 0) * offset, y = f.y + (f.ay || 0) * offset * sq;
+    depth(ctx, x, y, r * 1.12, r * sq, a * 0.85);
+    pfx(ctx, "lv_pf_ripple", 0.36 + elapsed * 0.72 + j * 0.15, x, y, r * 2 / PFX.lv_pf_ripple.w, { a: a * 0.85 });
+    foamDrift(ctx, x, y, r, sq, u, a, false);
+  }
+}
+
+const KINDS = { sk_lv_pool: pool, sk_lv_breach: breach, sk_lv_warn: warn, sk_lv_wash: wash, sk_lv_slash: fracture,
   sk_lv_chase: tailSlam, sk_lv_tail: fault, sk_lv_siege: jaw, sk_lv_call: vortex, sk_lv_dive: columnLanding,
   sk_lv_avatar: tide,
   sk_lv_hunt: abyssOpening, sk_lv_geyser: geyser, sk_lv_tide: beam,
   sk_lv_impact: (ctx, f, t, sq) => ring(ctx, f.x, f.y, 12 + t * 80, sq, C.foam, 0.5 * (1 - t / f.life)) };
-export const LEVIATHAN_CAP = Object.fromEntries(Object.keys(KINDS).map(k => [k, k === "sk_lv_warn" ? 8 : k === "sk_lv_pool" ? 6 : 2]));
-export const LEVIATHAN_GROUND = new Set(["sk_lv_pool", "sk_lv_warn"]);
+export const LEVIATHAN_CAP = Object.fromEntries(Object.keys(KINDS).map(k => [k, k === "sk_lv_warn" || k === "sk_lv_wash" ? 8 : k === "sk_lv_pool" ? 6 : 2]));
+export const LEVIATHAN_GROUND = new Set(["sk_lv_pool", "sk_lv_warn", "sk_lv_wash"]);
 
-export function drawLeviathanFx(ctx, f, p, sq, _g, _time, quality = 1) {
+export function drawLeviathanFx(ctx, f, p, sq, g, _time, quality = 1) {
   const fn = KINDS[f.kind]; if (!fn) return false;
   DETAIL = clamp(quality, .15, 1);
+  // R과 R 수면은 기존 품질별 블룸을 그대로 사용한다.
+  outerBloom = DETAIL > (f.kind === "sk_lv_breach" || f.kind === "sk_lv_pool" ? 0.4 : 0.6);
   warmLeviathan();
 
   ctx.save();
-  try { fn(ctx, f, clamp(p) * f.life, sq); } finally { ctx.restore(); }
+  const t = clamp(p) * f.life;
+  queueWash(g, f, t, sq);
+  try { fn(ctx, f, t, sq, g); } finally { ctx.restore(); }
   return true;
 }
 

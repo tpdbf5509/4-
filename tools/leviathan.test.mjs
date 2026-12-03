@@ -41,7 +41,10 @@ test('심해의 파쇄격 — 세 타격 모두 원 안의 앞뒤와 옆을 맞�
   const dummies = g.mobs.filter(m => m.type === 'dummy' && m.map === h.map);
   run(g, h.cd + 0.05);
   rpgInput(g, { cls: 0, kind: 'fire', dir: true });
-  let frame = 0;
+  run(g, 1 / 60);
+  assert.equal(h.cd, 0.48);
+  assert.ok(LV_SLASH.hits.every(({ at }) => at < h.cd));
+  let frame = 1;
   for (const [i, phase] of LV_SLASH.hits.entries()) {
     const next = Math.round((i * LV_SLASH.gap + phase.at + 0.06) * 60);
     run(g, (next - frame) / 60);
@@ -50,14 +53,13 @@ test('심해의 파쇄격 — 세 타격 모두 원 안의 앞뒤와 옆을 맞�
     assert.deepEqual(dummies.map(m => m.flash > 0), [true, true, true, true, true, false, false]);
     const wave = g.fx.find(f => f.kind === 'sk_lv_slash' && f.combo === i);
     const warn = g.fx.find(f => f.kind === 'sk_lv_warn' && f.skill === 'slash' && f.combo === i);
-    const { len, arc, slamAt, slamR } = LV_SLASH.visual;
+    const { len, arc } = LV_SLASH.visual;
+    assert.equal(warn, undefined);
     if (i === 2) {
-      for (const fx of [wave, warn]) {
-        assert.deepEqual([fx.x, fx.y, fx.r], [x + fx.ax * slamAt, y + fx.ay * slamAt * RPG.squash, slamR]);
-      }
+      assert.equal(wave, undefined);
+      assert.ok(g.fx.some(f => f.kind === 'sound' && f.snd === 'lvCallBurst'));
     } else {
       assert.deepEqual([wave.x, wave.y, wave.len, wave.arc], [x, y, len, arc]);
-      assert.equal(warn, undefined);
     }
   }
   rpgInput(g, { cls: 0, kind: 'fire', dir: false });

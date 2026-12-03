@@ -122,9 +122,13 @@ function beginAttack(E, g, h, k, area, hits, combo = 0, visual = area) {
     call(E, g, h, D.name, AQUA);
   }
   h.swing = hits[0].at;
+  if (!visual) {
+    E.fx(g, h.map, { kind: "sound", t: 0.16, life: 0.16, snd: "lvCall" });
+    return;
+  }
   const life = hits.at(-1).at + D.tail;
   const fx = { ...visual, pi: h.pi, life, t: life, combo, hits, hit: hits[0].at };
-  if (!basic || !visual.arc) E.fx(g, h.map, { ...fx, kind: "sk_lv_warn", skill: k });
+  if (!basic) E.fx(g, h.map, { ...fx, kind: "sk_lv_warn", skill: k });
   E.fx(g, h.map, { ...fx, kind: "sk_lv_" + k, snd: k === "hunt" ? "lvDepth" : "lvCall" });
 }
 
@@ -135,14 +139,8 @@ export function leviathanBasic(E, g, h, force) {
   const s = st(h), i = s.calm >= SL.reset ? 0 : s.combo;
   s.combo = (i + 1) % SL.hits.length;
   s.calm = 0;
-  const { x, y } = h, { len, arc, slamAt, slamR } = SL.visual;
-  const visual = { x, y, ax, ay };
-  if (i === 2) {
-    const d = wallCut(E, h, ax, ay, slamAt);
-    Object.assign(visual, { x: x + ax * d, y: y + ay * d * E.squash, r: slamR });
-  } else {
-    Object.assign(visual, { len: wallCut(E, h, ax, ay, len), arc });
-  }
+  const { x, y } = h, { len, arc } = SL.visual;
+  const visual = i === 2 ? null : { x, y, ax, ay, len: wallCut(E, h, ax, ay, len), arc };
   beginAttack(E, g, h, "slash", { x, y, r: SL.r }, [SL.hits[i]], i, visual);
   return true;
 }
@@ -216,7 +214,8 @@ function tickAttack(E, g, h, q) {
       }
     }
     if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, phase.shake);
-    E.fx(g, q.src.map, { kind: "sk_lv_impact", x: q.visual.x, y: q.visual.y, pi: h.pi, t: 0.16, life: 0.16, snd: "lvCallBurst" });
+    const impact = q.visual ? { kind: "sk_lv_impact", x: q.visual.x, y: q.visual.y, pi: h.pi } : { kind: "sound" };
+    E.fx(g, q.src.map, { ...impact, t: 0.16, life: 0.16, snd: "lvCallBurst" });
     q.i++;
   }
   return q.i < q.hits.length;

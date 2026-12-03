@@ -1,5 +1,5 @@
 /* ── 히든 직업 Leviathan 007(레비아탄) 그리기(11월 30일, 연출서 기준) ─────────────
-   전달받은 좌표와 크기로 그린다. 평타는 원형 타격과 별도로 기존 연출 치수를 받는다.
+   전달받은 좌표와 크기로 그린다. 평타 1·2타는 원형 타격과 별도로 물살 연출 치수를 받는다.
    - 고래 · 상어 · 레비아탄 머리: Codex 로 뽑은 그림 시트(LEVIATHAN_ART).
    - 물보라 · 소용돌이 · 파도 · 잔물결: pixelfx(MIT) 물 이펙트 시트(LEVIATHAN_PFX).
    - 12월 2일 스킬마다 pixelfx 를 골라 입혔다(사용자 "스킬 바꿨어 이팩트 작업 부탁해"). 고른 표는 아래 LV_PICK.
@@ -67,7 +67,7 @@ export const LV_FX = {
   whale: 1.35, shark: 1.45, head: 1.35, part: 1.4,   // 고래 도약 · 상어 · 레비아탄 머리 · 고래 꼬리와 등
 };
 /* 스킬마다 고른 pixelfx(12월 2일) — 보이는 값만, 판정과 상관없다.
-   평타 1 · 2타 spin-slash(몸 둘레 물 고리) · 3타 rain-splash(내리찍은 자리 낙수) / 1 wave-crash / 2 사용자 시트(구체가 빨아들였다 터짐)
+   평타 1 · 2타 spin-slash(몸 둘레 물 고리) / 1 wave-crash / 2 사용자 시트(구체가 빨아들였다 터짐)
    3 water-jet(양쪽 턱의 수압 줄기) / 4 water-orb(소용돌이 위 수압 구체) / R rain-splash(떨어지는 물) / Z wave-crash
    Shift water-orb(잠수 중 물방울) + geyser(솟구침) / F wave-crash + rain-splash / H rain-splash / J water-jet(관통 수압포) */
 export const LV_PICK = {
@@ -576,18 +576,9 @@ function warn(ctx, f, t, sq) {
     ctx.strokeStyle = t < f.hit ? C.rim : C.wave; ctx.stroke(); }
 }
 
-// 평타는 좌우로 휘도는 물살, 마지막 타격은 바닥 물보라로 그린다.
+// 평타 1·2타를 좌우로 휘도는 물살로 그린다.
 function fracture(ctx, f, t, sq) {
   const e = t - f.hit, fade = clamp((f.life - t) / 0.35);
-  if (f.r) {
-    shock(ctx, f.x, f.y, f.r, sq, e / 0.45);
-    if (e >= 0) {
-      pfx(ctx, "lv_pf_rain", e * 1.4, f.x, f.y, (f.r * 2) / PFX.lv_pf_rain.w, { a: fade * clamp(e / 0.12), op: "lighter" });
-      for (const s of [-1, 1]) pfx(ctx, "lv_pf_splash", e * 1.6 + 0.3, f.x + s * f.r * 0.42, f.y + 4, 1.5, { a: fade, fx: s > 0 });
-    }
-    droplets(ctx, f.x, f.y, 14, 210, 285, e, f.x);
-    return;
-  }
   const side = f.combo ? -1 : 1, a = Math.atan2(f.ay, f.ax);
   const half = f.arc * Math.PI / 360, sweep = ease((e + 0.18) / 0.4);
   const tip = side * half * (2 * sweep - 1);

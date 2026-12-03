@@ -59,7 +59,7 @@ test('심해의 파쇄격 — 세 타격 모두 원 안의 앞뒤와 옆을 맞�
       assert.equal(wave, undefined);
       assert.ok(g.fx.some(f => f.kind === 'sound' && f.snd === 'lvCallBurst'));
     } else {
-      assert.deepEqual([wave.x, wave.y, wave.len, wave.arc], [x, y, len, arc]);
+      assert.deepEqual([wave.x, wave.y, wave.len, wave.arc, wave.life], [x, y, len, arc, LV_SLASH.gap]);
     }
   }
   rpgInput(g, { cls: 0, kind: 'fire', dir: false });
@@ -73,6 +73,25 @@ test('심해의 파쇄격 — 자동 평타가 원 안에 있는 뒤쪽 적을 �
   rpgInput(g, { cls: 0, kind: 'auto', dir: true });
   run(g, h.cd + LV_SLASH.hits[0].at + 0.1);
   assert.equal(trainView(g, h).hits, 1);
+});
+
+test('심해의 파쇄격 — 공격 직후에 짧게 누른 입력도 다음 타격까지 남는다', () => {
+  const g = world(), h = g.heroes[0];
+  sandboxDummies(g, h.map, [[h.x + 100, h.y]]);
+  const tap = () => {
+    rpgInput(g, { cls: 0, kind: 'fire', dir: true });
+    rpgInput(g, { cls: 0, kind: 'fire', dir: false });
+  };
+  run(g, h.cd + 0.05);
+  tap();
+  run(g, 5 / 60);
+  tap();
+  run(g, 0.45);
+  assert.ok(g.fx.some(f => f.kind === 'sk_lv_slash' && f.combo === 1));
+  run(g, 0.05);
+  tap();
+  run(g, 0.9);
+  assert.equal(trainView(g, h).hits, 3);
 });
 
 // 겨눈 자리 앞뒤와 옆에 허수아비를 놓고 선딜, 각 타격 수, 빗나가는 범위를 함께 본다.

@@ -126,7 +126,7 @@ function beginAttack(E, g, h, k, area, hits, combo = 0, visual = area) {
     E.fx(g, h.map, { kind: "sound", t: 0.16, life: 0.16, snd: "lvCall" });
     return;
   }
-  const life = hits.at(-1).at + D.tail;
+  const life = basic ? SL.gap : hits.at(-1).at + D.tail;
   const fx = { ...visual, pi: h.pi, life, t: life, combo, hits, hit: hits[0].at };
   if (!basic) E.fx(g, h.map, { ...fx, kind: "sk_lv_warn", skill: k });
   E.fx(g, h.map, { ...fx, kind: "sk_lv_" + k, snd: k === "hunt" ? "lvDepth" : "lvCall" });

@@ -1710,7 +1710,7 @@ export function rpgFire(g, pi, on) {
   if (!on || h.down > 0) return;
   if (MAPS[h.map].race) return void rpgRace(g, pi, { op: "item" });   // 몹 레이스 — 공격 키 · 버튼으로 아이템을 쓴다
   if (bloodSwordPress(bloodJobEngine, g, h, fresh)) { h.fireQ = 0; return; }   // BLOOD-001 혈검을 들고 있다 — 새 누름마다 한 번 벤다(원래 무기 평타는 나가지 않는다)
-  h.fireQ = 0.35;
+  h.fireQ = leviathanOn(h) ? Math.max(0.35, h.cd + 0.05) : 0.35;  // 레비아탄은 빠르게 눌러도 다음 평타 틱까지 입력을 남긴다.
   if (MAPS[h.map].safe) return say(g, h.map, h.x, h.y - 90, MAPS[h.map].story ? "이곳에서는 싸울 수 없다" : MAPS[h.map].village ? "마을에서는 싸울 수 없다" : "광장에서는 싸울 수 없다", "#d9c9a6");
   if (isPvp(h.map) && h.dph === 1) say(g, h.map, h.x, h.y - 90, "곧 시작합니다", "#d9c9a6");
   // 사거리 안에 아무도 없어도 친다 — 겨눈 쪽으로 허공을 벤다 · 쏜다(heroAttack)

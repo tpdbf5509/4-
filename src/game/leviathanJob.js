@@ -65,16 +65,6 @@ function band(E, g, h, x0, y0, ax, ay, len, w, map) {
   }
   return out;
 }
-// 부채꼴(반각 half) 안의 대상
-function cone(E, g, h, x0, y0, ax, ay, len, half, map) {
-  return E.near(g, h, x0, y0, len + 60).filter((o) => {
-    if (!E.alive(g, h, o, map)) return false;
-    const dx = o.x - x0, dy = (o.y - y0) / E.squash, d = Math.hypot(dx, dy);
-    if (d - (o.rad || 16) * 0.5 > len) return false;
-    if (d < 20) return true;
-    return Math.acos(Math.max(-1, Math.min(1, (dx * ax + dy * ay) / d))) <= half + Math.atan2((o.rad || 16) * 0.5, d);
-  });
-}
 // 지점 스킬이 떨어질 자리 — 포인터 자리(reach 밖이면 reach 로) · 없으면 가까운 적 · 없으면 보는 쪽 reach 의 절반
 function pointAt(E, g, h, reach) {
   let dx, dy;
@@ -140,16 +130,12 @@ function beginAttack(E, g, h, k, area, hits, combo = 0) {
 
 export function leviathanBasic(E, g, h, force) {
   if (!leviathanOn(h) || h.down > 0 || E.locked(h)) return false;
-  if (!force && !nearest(E, g, h, h.x, h.y, SL.len, h.map)) return false;
-  const [ax, ay] = aimDir(E, g, h, SL.len);
+  if (!force && !foes(E, g, h, h.x, h.y, SL.r, h.map).length) return false;
+  aimDir(E, g, h, SL.r);
   const s = st(h), i = s.calm >= SL.reset ? 0 : s.combo;
   s.combo = (i + 1) % SL.hits.length;
   s.calm = 0;
-  const advance = i === 2 ? wallCut(E, h, ax, ay, SL.slamAt) : 0;
-  const area = { x: h.x + ax * advance, y: h.y + ay * advance * E.squash, ax, ay };
-  if (i === 2) area.r = SL.r;
-  else { area.len = wallCut(E, h, ax, ay, SL.len); area.arc = SL.arc; }
-  beginAttack(E, g, h, "slash", area, [SL.hits[i]], i);
+  beginAttack(E, g, h, "slash", { x: h.x, y: h.y, r: SL.r }, [SL.hits[i]], i);
   return true;
 }
 
@@ -187,7 +173,6 @@ function castAttack(E, g, h, k) {
 }
 
 function targets(E, g, h, q, phase) {
-  if (q.arc) return cone(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.arc * Math.PI / 360, q.src.map);
   if (q.r) return foes(E, g, h, q.x, q.y, phase.r || q.r, q.src.map);
   const line = band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.w, q.src.map);
   if (!q.profile) return line.map(({ o }) => o);

@@ -27,9 +27,9 @@ const P = (pct) => (pct / 100) * LV_BASE_MUL;
 
 // 타격 시각(초), 기획 피해(%), 화면 흔들림. 판정과 예고가 같은 표를 읽는다.
 const hit = (at, pct, shake) => ({ at, mul: P(pct), shake });
-// 평타 — 넓은 좌우 지느러미 두 번 뒤 전방의 바닥을 원형으로 내리찍는다.
-export const LV_SLASH = { name: "심해의 파쇄격", gap: 0.88, reset: 1.75, len: U(4), arc: 145,
-  slamAt: U(2.6), r: U(3.2), tail: 0.48, hits: [hit(0.36, 125, 0.12), hit(0.42, 145, 0.16), hit(0.64, 245, 0.32)] };
+// 평타 — 시전자 둘레 네 칸을 두 번 휩쓴 뒤 같은 원의 바닥을 내리찍는다.
+export const LV_SLASH = { name: "심해의 파쇄격", gap: 0.88, reset: 1.75, r: U(4),
+  tail: 0.48, hits: [hit(0.36, 125, 0.12), hit(0.42, 145, 0.16), hit(0.64, 245, 0.32)] };
 // 1 — 무거운 꼬리가 직선 전체를 내려치고 일반 몹을 밀며 둔화한다.
 export const LV_CHASE = { name: "거신의 꼬리 내려치기", cd: 9, len: U(7.5), w: U(3.4), kb: U(3), slow: 2, tail: 0.55, hits: [hit(0.72, 360, 0.34)] };
 // 2 — 발밑 균열이 끌어당긴 뒤 같은 자리가 무너진다.
@@ -82,4 +82,4 @@ export const LV_SLOTS = [
 ];
 export const LV_SKILLS = { chase: LV_CHASE, tail: LV_TAIL, siege: LV_SIEGE, call: LV_CALL, breach: LV_BREACH, avatar: LV_AVATAR, dive: LV_DIVE, hunt: LV_HUNT, geyser: LV_GEYSER, tide: LV_TIDE };
 // 평타 사거리(히든 계열 표) — 지느러미 휩쓸기 길이
-export const LV_RANGE = LV_SLASH.len;
+export const LV_RANGE = LV_SLASH.r;

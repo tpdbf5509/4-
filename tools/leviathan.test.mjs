@@ -25,7 +25,7 @@ test('연습장에서만 켜진다 · 히든 계열 사거리', () => {
   assert.equal(LEVIATHAN.live, false);
   const g = world(), h = g.heroes[0];
   assert.ok(leviathanOn(h)); assert.equal(hiddenOf(h), 'leviathan');
-  assert.equal(hiddenRange('leviathan'), LV_SLASH.len);
+  assert.equal(hiddenRange('leviathan'), LV_SLASH.r);
   h.map = 'plaza'; assert.ok(!leviathanOn(h));
   assert.deepEqual(LV_SLOTS.map(q => q.act), ['use1', 'use2', 'bSmash', 'bSword', 'use5', 'adv', 'skill', 'bShot', 'bWave', 'bHook']);
   assert.equal(LV_BASE_MUL, 2);
@@ -33,19 +33,36 @@ test('연습장에서만 켜진다 · 히든 계열 사거리', () => {
   assert.equal(LV_SKILLS.hunt.camera.zoom, 0.78);
 });
 
-test('심해의 파쇄격 — 두 번 휩쓴 뒤 전방을 찍고 연계가 초기화된다', () => {
-  const g = world(), h = g.heroes[0];
-  sandboxDummies(g, h.map, [[h.x + 100, h.y]]);
+test('심해의 파쇄격 — 세 타격 모두 원 안의 앞뒤와 옆을 맞히고 연계가 초기화된다', () => {
+  const g = world(), h = g.heroes[0], { x, y } = h, { r } = LV_SLASH;
+  const inside = r - 10, outside = r + 35;
+  const spots = [[inside, 0], [-inside, 0], [0, inside], [0, -inside], [0, r + 4], [outside, 0], [0, -outside]];
+  sandboxDummies(g, h.map, spots.map(([dx, dy]) => [x + dx, y + dy * RPG.squash]));
+  const dummies = g.mobs.filter(m => m.type === 'dummy' && m.map === h.map);
   run(g, h.cd + 0.05);
   rpgInput(g, { cls: 0, kind: 'fire', dir: true });
-  run(g, 2 * LV_SLASH.gap + LV_SLASH.hits[2].at + 0.1);
+  let frame = 0;
+  for (const [i, phase] of LV_SLASH.hits.entries()) {
+    const next = Math.round((i * LV_SLASH.gap + phase.at + 0.06) * 60);
+    run(g, (next - frame) / 60);
+    frame = next;
+    assert.equal(trainView(g, h).hits, (i + 1) * 5);
+    assert.deepEqual(dummies.map(m => m.flash > 0), [true, true, true, true, true, false, false]);
+    const wave = g.fx.find(f => f.kind === 'sk_lv_slash' && f.combo === i);
+    const warn = g.fx.find(f => f.kind === 'sk_lv_warn' && f.skill === 'slash' && f.combo === i);
+    for (const fx of [wave, warn]) assert.deepEqual([fx.x, fx.y, fx.r], [x, y, r]);
+  }
   rpgInput(g, { cls: 0, kind: 'fire', dir: false });
-  assert.equal(trainView(g, h).hits, 3);
-  const slam = g.fx.find(f => f.kind === 'sk_lv_slash' && f.combo === 2);
-  assert.equal(slam.r, LV_SLASH.r);
-  assert.ok(slam.x > h.x);
   run(g, LV_SLASH.reset);
   assert.equal(leviathanView(h).combo, 0);
+});
+
+test('심해의 파쇄격 — 자동 평타가 원 안에 있는 뒤쪽 적을 감지한다', () => {
+  const g = world(), h = g.heroes[0];
+  sandboxDummies(g, h.map, [[h.x - LV_SLASH.r + 10, h.y]]);
+  rpgInput(g, { cls: 0, kind: 'auto', dir: true });
+  run(g, h.cd + LV_SLASH.hits[0].at + 0.1);
+  assert.equal(trainView(g, h).hits, 1);
 });
 
 // 겨눈 자리 앞뒤와 옆에 허수아비를 놓고 선딜, 각 타격 수, 빗나가는 범위를 함께 본다.

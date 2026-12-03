@@ -160,7 +160,8 @@ import { DUNGEON, DUNGEONS, DG_BY_ID, DG_GROUPS } from "./game/dungeonData.js";
 import { ARMOR_SLOTS, ARMOR_GRADES } from "./game/armorData.js";
 import { UPDATES, RPG_NOTICE } from "./game/updates.js";
 import { keyLayout, offCount } from "./game/keyScope.js";
-import { KEY_ACTIONS, KEY_SLOTS, loadKeys, saveKeys, defaultKeys, bindKey, clearKey, keyMap, keyLabel, keyOf, mouseCode, BLOOD_ACTS } from "./game/keys.js";
+import { KEY_SLOTS, defaultKeys, bindKey, clearKey, keyMap, keyLabel, keyOf, mouseCode, BLOOD_ACTS } from "./game/keys.js";
+import { useRpgKeys } from "./useRpgKeys.js";
 import { ShopPanel, BagPanel, OnyxIcon, Tabs } from "./ShopPanel.jsx";
 import LootPanel from "./LootPanel.jsx";                     // 보스 보상 「아이템 획득」 창(11월 27일)
 import { OX_DAILY } from "./game/onyxData.js";
@@ -275,6 +276,15 @@ const HUD_MS_LOAD = 320;   // 화면이 무거워 연출을 덜어내는 중에�
 const GEAR_KEY = "flg:rpgHideGear";   // 장비 외형 숨기기 — 비트 묶음(rpg.js HIDE_GEAR), 처음엔 0(모두 보이기)
 const UI_KEY = "flg:rpgUi";   // 화면 구성 — "old" 면 예전 화면, 그 밖에는 새 화면(처음엔 새 화면)
 const NOTICE_KEY = "flg:rpgNotice";   // 이 기기에서 마지막으로 본 업데이트 공지 id(updates.js RPG_NOTICE)
+const KEY_STATUS_TEXT = {
+  loading: "서버에서 키 설정을 불러오는 중…",
+  loadError: "서버에서 키 설정을 불러오지 못했습니다.",
+  ready: "키를 바꾸면 서버에 저장됩니다.",
+  saving: "키 설정을 서버에 저장하는 중…",
+  saveError: "서버에 저장하지 못했습니다.",
+  saved: "서버에 저장됨 · 다른 기기에서도 같은 캐릭터로 이어 할 수 있습니다.",
+  local: TEST_MODE ? "테스트 모드에서는 이번 접속에만 적용됩니다." : "이 기기에 저장됩니다.",
+};
 // 자동 평타 설정은 이 기기에 남긴다 — 처음엔 켜져 있다
 function loadAuto() {
   try { return localStorage.getItem(AUTO_KEY) !== "0"; } catch { return true; }
@@ -871,8 +881,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     }
     setRank({ list: res.ok ? res.list : null, week: wk.ok ? wk : null, err: res.ok && wk.ok ? "" : errText(res.ok ? wk : res), busy: false });
   }, [room]);
-  const [binds, setBinds] = useState(loadKeys);      // 행동마다 키 두 칸
-  const bindsRef = useRef(binds);
+  const { binds, bindsRef, changeBinds, status: keyStatus, retry: retryKeys } = useRpgKeys(loadHoldRef);
+  const keysUnavailable = keyStatus === "loading" || keyStatus === "loadError";
   const [keysAll, setKeysAll] = useState(false);       // 키 설정 창 — 안 쓰는 행동도 잠긴 줄로 보기
   const [waitKey, setWaitKey] = useState(null);      // 키 설정 창에서 새 키를 기다리는 칸 { id, slot }
   // 채팅 — 줄마다 { id, kind: all · party · sys, name, text, at }
@@ -908,7 +918,6 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     g.camFocus = { x: h.x + 60, y: h.y - 20, map: h.map, lift: STORY_FX.lift, until: performance.now() + STORY_FX.focus * 1000 };
     setStoryPv({ step: id, npc });
   };
-  useEffect(() => { bindsRef.current = binds; saveKeys(binds); }, [binds]);
 
   // 서버 저장 — 코드를 정한 캐릭터만. 다른 기기가 나중에 들어오면 이 기기의 서버 저장을 멈추고 알린다
   const acctRef = useRef(null);                     // { name, tok }
@@ -1511,7 +1520,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       window.removeEventListener("auxclick", onAux);
       window.removeEventListener("blur", onBlur);
     };
-  }, [act, mySeat, pressDir, releaseDir, clearDirs, openChat, toggleWin, waitKey, statOpen, bagOpen, titleOpen, partyOpen, skOpen]);
+  }, [act, mySeat, pressDir, releaseDir, clearDirs, openChat, toggleWin, waitKey, statOpen, bagOpen, titleOpen, partyOpen, skOpen, bindsRef]);
 
   // 키 설정 창 — 고른 칸에 다음으로 누른 키나 마우스 버튼을 넣는다. Esc 는 그만두기, Backspace · Delete 는 비우기
   useEffect(() => {
@@ -1520,8 +1529,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       e.preventDefault();
       e.stopPropagation();
       if (e.code === "Escape") return setWaitKey(null);
-      if (e.code === "Backspace" || e.code === "Delete") setBinds((b) => clearKey(b, waitKey.id, waitKey.slot));
-      else setBinds((b) => bindKey(b, waitKey.id, waitKey.slot, e.code));
+      if (e.code === "Backspace" || e.code === "Delete") changeBinds((b) => clearKey(b, waitKey.id, waitKey.slot));
+      else changeBinds((b) => bindKey(b, waitKey.id, waitKey.slot, e.code));
       setWaitKey(null);
     };
     // 좌클릭은 기다리는 그 칸 위에서 눌러야 넣는다 — 다른 곳 좌클릭은 그만두기(다른 칸 · 닫기 버튼을 그대로 누른다). 다른 버튼은 어디서 눌러도 넣는다
@@ -1531,7 +1540,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (e.button === 0 && !e.target?.closest?.(".rpg-key-slot.wait")) return setWaitKey(null);
       e.preventDefault();
       e.stopPropagation();
-      setBinds((b) => bindKey(b, waitKey.id, waitKey.slot, code));
+      changeBinds((b) => bindKey(b, waitKey.id, waitKey.slot, code));
       setWaitKey(null);
       // 같은 버튼의 뒤따르는 클릭 · 오른쪽 메뉴 · 옆 버튼 페이지 이동을 막는다(칸이 다시 기다림으로 바뀌지 않게). 버튼을 뗀 뒤 잠깐만
       const eat = (ev) => { if (ev.type === "contextmenu" || ev.button === e.button) { ev.preventDefault(); ev.stopPropagation(); } };
@@ -1550,7 +1559,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("mousedown", onMouse, true);
     };
-  }, [waitKey]);
+  }, [waitKey, changeBinds]);
 
   /* 채팅 — 방장을 거치지 않고 서버의 모두에게 바로 보낸다. 파티 채팅은 같은 파티만 띄운다 */
   const seatsRef = useRef(seats);
@@ -2725,7 +2734,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                               const wait = waitKey && waitKey.id === a.id && waitKey.slot === slot;
                               const code = binds[a.id][slot];
                               return (
-                                <button key={slot} type="button" disabled={!on} className={`rpg-key-slot ${wait ? "wait" : ""} ${code ? "" : "empty"}`}
+                                <button key={slot} type="button" disabled={!on || keysUnavailable} className={`rpg-key-slot ${wait ? "wait" : ""} ${code ? "" : "empty"}`}
                                   aria-label={`${a.name} ${slot + 1}번 칸`}
                                   onClick={() => setWaitKey(wait ? null : { id: a.id, slot })}>
                                   {wait ? "키 입력…" : keyLabel(code) || "비어 있음"}
@@ -2743,11 +2752,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                     <p>{mouseMoveOn
                       ? "지금은 마우스 이동입니다. 이동키는 꺼져 있고 오른쪽 클릭으로 걷습니다. ☰ 메뉴에서 키보드로 바꿉니다."
                       : "지금은 키보드 이동입니다. 마우스 이동은 ☰ 메뉴의 이동 방식에서 고릅니다."}</p>
-                    <p>다른 행동에 있던 키는 그 칸에서 빠집니다. 이 기기에 저장됩니다. 쓰지 않는 직업의 키 설정은 지우지 않고 보관합니다.</p>
+                    <p>다른 행동에 있던 키는 그 칸에서 빠집니다. 쓰지 않는 직업의 키 설정도 보관합니다.</p>
                   </details>
+                  <p className="rpg-key-guide" role="status">{KEY_STATUS_TEXT[keyStatus]}</p>
                   <div className="rpg-stat-foot">
                     {off > 0 && <button type="button" className="btn-ghost" onClick={() => setKeysAll((v) => !v)}>{keysAll ? "안 쓰는 키 숨기기" : `안 쓰는 키 ${off}개 보기`}</button>}
-                    <button type="button" className="btn-ghost" onClick={() => { setWaitKey(null); setBinds(defaultKeys()); }}>기본값으로</button>
+                    {(keyStatus === "loadError" || keyStatus === "saveError") && <button type="button" className="btn-ghost" onClick={retryKeys}>다시 시도</button>}
+                    <button type="button" className="btn-ghost" disabled={keysUnavailable} onClick={() => { setWaitKey(null); changeBinds(defaultKeys); }}>기본값으로</button>
                     <button type="button" className="btn-main" onClick={() => { setWaitKey(null); setKeysOpen(false); }}>닫기</button>
                   </div>
                 </div>

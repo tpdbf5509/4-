@@ -39,7 +39,9 @@ export const EN_TRAIN_NAMES = ["포탑 연마", "드론 연마", "동기화 연�
 
 /* 기본 공격 — 펄스 발진. 공격 간격 0.45초 · 사거리 520 · ×2.0 · 유효 적중이면 전력 +6(공격 한 번에 한 번).
    0.08초 뒤 손목에서 떠난다(기획안 타임라인). 탄 지름 · 탄속은 정한 값 */
-export const EN_PULSE = { name: "펄스 발진", gap: 0.45, range: HIDDEN_RANGE.engineer, dia: 22, mul: 2.0, gain: 6, wind: 0.08, v: 1200 };
+// 포인터 조준 보정(12월 4일) — pad 몸 옆 여유 · 몹 그림 키 = max(bodyMin, rad × bodyK) · 사람 키 heroH (BLOOD_AIM 과 같은 값)
+export const EN_PULSE = { name: "펄스 발진", gap: 0.45, range: HIDDEN_RANGE.engineer, dia: 22, mul: 2.0, gain: 6, wind: 0.08, v: 1200,
+  pad: 14, bodyK: 2, bodyMin: 26, heroH: 64 };
 
 /* 센트리 터렛(직업 레벨 5) — 전력 25 · 대기 20초(11월 29일 사용자 — 12 → 20, 최대 개수를 다 놓은 뒤부터만 돈다) · 설치 거리 420. 12초 동안 1.2초마다 ×3.0 · 사거리 520 · 터렛당 최대 10번.
    동시 2기(포탑 연마 50 → 3기). 포탑 연마 25 — 사거리 +15%. 기단이 0.18초에 솟고 0.30초에 포신이 돈다(첫 사격은 0.30초 뒤).

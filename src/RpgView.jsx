@@ -1151,17 +1151,17 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
 
   useEffect(() => { actRef.current = act; }, [act]);
 
-  // 엔지니어 평타를 누른 채 포인터가 움직이면 조준을 다시 보낸다(0.1초마다 · 40px 넘게 움직였을 때만)
+  // 엔지니어 평타를 누른 채 포인터가 움직이면 조준을 다시 보낸다(0.05초마다 · 12px 넘게 움직였을 때만 — 12월 4일 사용자 "포인터를 정확히 따라가게", 예전 0.1초 · 40px)
   useEffect(() => {
     let last = null;
     const id = setInterval(() => {
       const g = G.current, h = g.heroes[mySeat];
       if (!fireRef.current || !skillFollowRef.current || !engineerOn(h)) { last = null; return; }
       const p = pointerSkillPt(h, g.cam, skillPointer.current);
-      if (!p || (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 40)) return;
+      if (!p || (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 12)) return;
       last = p;
       actRef.current?.("fire", "aim");
-    }, 100);
+    }, 50);
     return () => clearInterval(id);
   }, [mySeat]);
 

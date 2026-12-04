@@ -158,6 +158,22 @@ test('자기장 포획 — 사냥터 PvP 의 사람도 묶는다(MG.pvpBind, 몹
   assert.ok(u.h.en.pulses[0].ax > 0.99, '포인터 없으면 가까운 적');
 });
 
+test('평타 포인터 조준(12월 4일) — 포인터로 적의 몸(발밑 위)을 짚으면 맞고, 몸 밖을 짚으면 포인터 쪽으로 나간다', () => {
+  // 먼 적의 가슴을 짚는다 — 예전엔 발에서 포인터로 그은 선이 적 발밑 위로 지나가 빗나갔다
+  const t = setup();
+  const m = mob(t.g, t.h.x + 450, t.h.y + 60);
+  rpgInput(t.g, { cls: 0, kind: 'fire', dir: true, aim: [1, 0], pt: [m.x + 4, m.y - 24] });
+  step(t.g, .01); rpgInput(t.g, { cls: 0, kind: 'fire', dir: false }); run(t.g, .5);
+  assert.ok(m.hp < HP, '몸을 짚으면 맞는다');
+  // 아무 몸도 없는 곳 — 포인터 쪽 그대로
+  const u = setup();
+  mob(u.g, u.h.x + 450, u.h.y);
+  rpgInput(u.g, { cls: 0, kind: 'fire', dir: true, aim: [0, 1], pt: [u.h.x - 100, u.h.y - 200] });
+  step(u.g, .01);
+  const p = u.h.en.pulses[0], d = Math.hypot(-100, -200 / 0.78);
+  assert.ok(p && Math.abs(p.ax - (-100 / d)) < 0.02 && Math.abs(p.ay - (-200 / 0.78 / d)) < 0.02, `포인터 쪽 ${p && [p.ax, p.ay]}`);
+});
+
 test('자기장 포획 · 직선 레일포 — ×10 + 일반 몹 속박 · 0.25초 예고 뒤 ×25 관통(오버클럭 중 +40%)', () => {
   let { g, h } = setup();
   let m = mob(g, h.x + 300, h.y, { stun: 0 });

@@ -187,6 +187,27 @@ function blocked(E, g, h, sk) {
 }
 const spend = (s, sk) => { s.power = Math.max(0, s.power - EN_SKILLS[sk].cost); };
 
+/* 평타 포인터 조준(12월 4일 사용자) — 탄이 나가는 손 높이(EN.lift)에서 포인터로 그은 화면 선이 그림 속 몸(발밑 ~ 머리)을 지나가는 적 가운데
+   가장 앞의 적. 포인터는 몸을 짚는데 판정은 발밑 선이라, 이 보정이 없으면 발에서 포인터로 그은 선이 적 발밑 위로 지나가 빗나갔다 */
+const footOf = (o) => (o.type === undefined ? PU.heroH : Math.max(PU.bodyMin, (o.rad || 16) * PU.bodyK));
+function pointFoe(E, g, h, pt) {
+  const my = h.y - EN.lift, sx = pt[0] - h.x, sy = pt[1] - my, n = Math.hypot(sx, sy);
+  if (!(n > 1)) return null;
+  const ux = sx / n, uy = sy / n;
+  let best = null, bestAlong = Infinity;
+  for (const o of E.near(g, h, h.x, h.y, PU.range + 60)) {
+    if (!E.alive(g, h, o, h.map)) continue;
+    const dx = o.x - h.x, rr = (o.rad || 16) * 0.5;
+    if (Math.hypot(dx, (o.y - h.y) / E.squash) - rr > PU.range) continue;
+    const ty = o.y - footOf(o) - my, fy = o.y - my;          // 머리 · 발밑(손 높이 기준 화면 좌표)
+    const c1 = dx * uy - ty * ux, c2 = dx * uy - fy * ux;     // 선에서 떨어진 거리(부호 있음)
+    const off = c1 * c2 <= 0 ? 0 : Math.min(Math.abs(c1), Math.abs(c2));
+    const along = dx * ux + ((ty + fy) / 2) * uy;
+    if (along <= 0 || off > rr + PU.pad) continue;
+    if (along < bestAlong) { bestAlong = along; best = o; }
+  }
+  return best;
+}
 /* ── 기본 공격 — 펄스 발진 ───────────────────────────
    s.pulses = [{ fid, x, y 시작, ax, ay, d 지난 거리, max 벽까지, v, wait, cast, base, basic, map }] */
 export function engineerBasic(E, g, h, force) {
@@ -196,10 +217,16 @@ export function engineerBasic(E, g, h, force) {
   // 마우스 포인터 조준 — 평타를 누른 동안 포인터 쪽으로 쏜다(h.fpt, rpgInput). 터치 · 포인터 없음이면 예전처럼 가까운 적
   const pdx = h.fpt ? h.fpt[0] - h.x : 0, pdy = h.fpt ? (h.fpt[1] - h.y) / E.squash : 0, pd = Math.hypot(pdx, pdy);
   const pointed = force && pd >= 1;
-  const o = pointed ? null : nearest(E, g, h, h.x, h.y, PU.range, h.map);
+  let o = pointed ? null : nearest(E, g, h, h.x, h.y, PU.range, h.map);
   if (!o && !force) return false;
   let ax, ay;
-  if (pointed) { ax = pdx / pd; ay = pdy / pd; }
+  if (pointed) {
+    // 12월 4일 사용자 "포인터를 정확히 따라가게 · 눈으로 봐도 안 맞는다" — 포인터는 화면에서 적의 몸(발밑보다 위)을 짚는데 판정은 발밑 선이라
+    // 발에서 포인터로 그은 선이 적 발밑 위로 지나가 빗나갔다. 탄이 나가는 손 높이에서 포인터로 그은 화면 선이 몸을 지나는 가장 앞의 적이 있으면 그 적 발밑을 겨눈다
+    o = pointFoe(E, g, h, h.fpt);
+    if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
+    else { ax = pdx / pd; ay = pdy / pd; }
+  }
   else if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
   else [ax, ay] = E.face(h);
   faceAim(h, ax, ay);                              // 치는 쪽을 본다(예전엔 늘 앞)

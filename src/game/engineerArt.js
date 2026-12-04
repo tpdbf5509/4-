@@ -175,9 +175,10 @@ function pulse(ctx, f, t, sq) {
   // 쌍포 구성이면 번갈아 입을 벌린 포의 총구에서 나간다(f.tw 0 A · 1 B)
   const [x0, y0] = f.tw === 0 || f.tw === 1 ? twinMouth(f, f.tw, sq, Math.atan2(ay * sq, ax)) : [f.x0, f.y0];
   if (t < f.d) return void glow(ctx, x0 + ax * 14, y0 + ay * 14 * sq, 18, t / f.d * .3, row);
-  // 총구에서 노린 적 몸(판정 길 위 hd 거리)으로 곧게 날아가 닿으면 끝난다. 노린 적이 없으면 총구에서 겨눈 쪽으로 곧게
-  const d = Math.min(f.len, f.v * (t - f.d)), hd = f.hd || 0;
-  const tx = hd ? f.x0 + ax * hd : x0 + ax * f.len, ty = hd ? f.y0 + ay * hd * sq : y0 + ay * f.len * sq, span = hd || f.len;
+  // 총구에서 노린 적 몸(판정 길 위 hd 거리)으로 곧게 날아가 닿으면 끝난다. 노린 적이 없으면 판정 길 끝(손 높이)으로 —
+  // 예전엔 총구 높이에서 나란히 날아가 쌍포일 때 포인터 · 적 머리 위로 지나가 보였다(12월 4일 사용자 "눈으로 봐도 안 맞는다")
+  const d = Math.min(f.len, f.v * (t - f.d)), hd = f.hd || 0, span = hd || f.len;
+  const tx = f.x0 + ax * span, ty = f.y0 + ay * span * sq;
   if (hd && d > hd + 4) return;
   const u = clamp(d / (span || 1)), x = x0 + (tx - x0) * u, y = y0 + (ty - y0) * u, ang = Math.atan2(ty - y0, tx - x0);
   softRound(ctx, x, y, 30, .55, row);

@@ -14,6 +14,14 @@ export const LEVIATHAN_ART = {
   "leviathan-head": { w: 320, h: 320, cols: 3, n: 6, cx: 282, cy: 170 },
   // 고래 몸 조각 — 0~3 꼬리 쓸기(바닥이 수면) · 4~7 등(물 위로 지나감, 아래 쪽 수면선 cy)
   "whale-parts": { w: 256, h: 256, cols: 4, n: 8, cx: 128, cy: 250, backCy: 170 },
+  /* 12월 4일 큰 본체 시트(Codex, 분홍 바탕을 지움 — design/leviathan-job/key-magenta.py). 오른쪽으로 나아가는 옆모습, 기준점은 그림 바닥 가운데.
+     fill 은 투명 여백을 뺀 그림 상자 — 이 폭이 판정 길이 · 폭에 닿게 키운다 */
+  // F 종말의 해일 — 0 솟음 · 1 마루가 말림 · 2 부서짐 · 3 무너진 거품
+  "hunt-wall": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 218, fill: [19, 65, 365, 218] },
+  // Z 대해일 습격 — 0 부풂 · 1 말린 마루 · 2 내리꽂힘 · 3 거품 물살
+  "avatar-crest": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 226, fill: [45, 37, 339, 226] },
+  // 3 심해의 턱 — 0 솟음 · 1 크게 벌림 · 2 닫힘 · 3 가라앉음(주둥이가 오른쪽)
+  "siege-jaws": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 236, fill: [14, 46, 371, 236] },
 };
 
 /* pixelfx 시트(manifest.json 과 같다) — fps 는 고른 칸 기준 */
@@ -30,6 +38,14 @@ export const LEVIATHAN_PFX = {
   lv_pf_orb: { w: 100, h: 108, cols: 8, n: 30, cx: 50, cy: 100, fps: 10.0, loop: 1, src: "water/water-orb" },
   lv_pf_core: { w: 160, h: 158, cols: 8, n: 49, cx: 72, cy: 70, fps: 15.0, loop: 0, src: "user:core-src", burst: 32 },
   lv_pf_glow: { w: 96, h: 96, cols: 3, n: 3, cx: 48, cy: 48, fps: 0, loop: 0, src: "numpy" },
+};
+
+/* 유효 크기(12월 4일 사용자 "판정 범위와 시각 이펙트 크기를 정확히 동기화") — 칸 안에서 투명 여백을 뺀 그림 상자 [x0, y0, x1, y1](칸 픽셀, 모든 칸을 겹친 외곽).
+   design/effects/pixelfx/leviathan/fill.py 로 잰 값(시험이 같은지 본다). 배율은 이 상자가 판정 범위(f.r · f.len · f.w)에 닿게 정한다(leviathanArt.js fit). */
+export const LEVIATHAN_FILL = {
+  lv_pf_splash: [22, 24, 148, 96], lv_pf_geyser: [8, 10, 165, 164], lv_pf_whirl: [7, 8, 121, 76], lv_pf_wave: [8, 22, 206, 98],
+  lv_pf_ripple: [11, 15, 126, 46], lv_pf_spin: [26, 19, 208, 98], lv_pf_rain: [0, 4, 176, 77], lv_pf_jet: [4, 18, 182, 72],
+  lv_pf_orb: [18, 23, 81, 104], lv_pf_core: [6, 9, 132, 130],
 };
 
 // 타격 뒤 수면에 남는 시간(초), 물웅덩이 반경, 시전 축에서의 위치. 그림 전용.

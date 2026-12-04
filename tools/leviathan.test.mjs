@@ -8,7 +8,8 @@ import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { LEVIATHAN, LV_UNIT, LV_BASE_MUL, LV_SLASH, LV_SKILLS, LV_AVATAR, LV_BREACH, LV_SLOTS } from '../src/game/leviathanData.js';
 import { unlockLeviathan, leviathanOn, leviathanView } from '../src/game/leviathanJob.js';
-import { LEVIATHAN_PFX } from '../src/game/leviathanPxData.js';
+import { LEVIATHAN_PFX, LEVIATHAN_FILL, LEVIATHAN_ART } from '../src/game/leviathanPxData.js';
+import { LV_FIT } from '../src/game/leviathanArt.js';
 import { hiddenRange } from '../src/game/hiddenFamilyData.js';
 
 const world = () => {
@@ -199,4 +200,18 @@ test('거리 1 = 50 · pixelfx 시트 규격이 manifest 와 같다 · 그림 �
   assert.deepEqual(LEVIATHAN_PFX, man);
   for (const f of ['whale-breach', 'shark', 'leviathan-head', 'whale-parts']) assert.ok(fs.existsSync(new URL(`../public/assets/game/rpg/effects/hidden-jobs/leviathan/${f}.webp`, import.meta.url)), f);
   for (const k of Object.keys(man)) assert.ok(fs.existsSync(new URL(`../public/assets/game/rpg/effects/hidden-jobs/leviathan/px/${k}.webp`, import.meta.url)), k);
+});
+
+test('유효 크기(fill) — 모든 pixelfx · 본체 시트에 칸 안의 그림 상자가 있고 한 개 최대 배율은 3배 아래(12월 4일)', () => {
+  for (const [name, T] of Object.entries(LEVIATHAN_PFX)) {
+    if (name === 'lv_pf_glow') continue;
+    const [x0, y0, x1, y1] = LEVIATHAN_FILL[name];
+    assert.ok(x0 >= 0 && y0 >= 0 && x1 <= T.w && y1 <= T.h && x1 > x0 && y1 > y0, name);
+  }
+  for (const name of ['hunt-wall', 'avatar-crest', 'siege-jaws']) {
+    const T = LEVIATHAN_ART[name], [, , x1, y1] = T.fill;
+    assert.ok(x1 <= T.w && y1 <= T.h && T.cy === y1, name);
+    assert.ok(fs.existsSync(new URL(`../public/assets/game/rpg/effects/hidden-jobs/leviathan/${name}.webp`, import.meta.url)), name);
+  }
+  assert.ok(LV_FIT.maxK <= 3);
 });

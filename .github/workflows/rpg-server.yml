@@ -11,11 +11,18 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: server } }
+    outputs: { changed: "${{ steps.diff.outputs.changed }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
+      # 서버 코드가 그대로면 배포하지 않는다(12월 4일) — 배포마다 RPG 방이 새로 떠 모두 광장으로 튕겼다.
+      # src/game 의 그림 파일(*Art.js)만 고쳐도 배포됐다. 묶은 서버 코드를 앞 커밋과 견주어 같으면 건너뛴다
+      - name: 서버 코드가 바뀌었나
+        id: diff
+        env: { BEFORE: "${{ github.event.before }}" }
+        run: bash diff-bundle.sh "$BEFORE"
       # 비밀값을 붙여 넣을 때 딸려 온 줄바꿈 · 띄어쓰기를 지운다(남아 있으면 "invalid header value" 로 실패한다)
       - name: 비밀값 다듬기
         run: |
@@ -28,12 +35,15 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: 배포
+        if: steps.diff.outputs.changed == 'true'
         run: npx wrangler deploy
       - name: 배포 확인(health · 접속 · 장부)
+        if: steps.diff.outputs.changed == 'true'
         run: sleep 5 && node smoke.mjs
   # 테스트 서버(?test) 전용 워커 — 광장 새 배치로 묶는다(server/wrangler.test.toml). 본 서버 배포가 끝난 뒤 따로 돌아 실패해도 본 서버에 영향이 없다
   deploy-test:
     needs: deploy
+    if: needs.deploy.outputs.changed == 'true'
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: server } }
     steps:

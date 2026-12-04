@@ -49,7 +49,7 @@ import { LeviathanBar } from "./LeviathanHud.jsx";
 import SkillInfoPanel from "./SkillInfoPanel.jsx";
 import { hiddenSkillInfo } from "./game/hiddenSkillInfo.js";
 import sfx from "./game/sfx.js";
-import { pointerSkillAim, pointerSkillPt, aimedSkillInput } from "./game/skillAim.js";
+import { pointerSkillAim, pointerSkillPt, aimedSkillInput, engineerAimPt } from "./game/skillAim.js";
 import { KEY_ACTIONS, BLOOD_ACTS, SANDBOX_KEYS, loadKeys, saveKeys, keyMap, keyOf, mouseCode } from "./game/keys.js";
 import SandboxKeys from "./SandboxKeys.jsx";
 import { SANDBOX, SANDBOX_LAYOUTS } from "./game/sandboxData.js";
@@ -320,7 +320,8 @@ export default function Sandbox() {
     const g = G.current, h = g && g.heroes[0];
     if (!h) return;
     const aim = aimedSkillInput(kind, dir) ? pointerSkillAim(h, g.cam, pointer.current, RPG.squash) : null;
-    const pt = (kind === "adv" || kind === "hidden" || (kind === "blood" && dir?.s === "wave")) && aim ? pointerSkillPt(h, g.cam, pointer.current) : null;
+    let pt = (kind === "adv" || kind === "hidden" || (kind === "fire" && engineerView(h)) || (kind === "blood" && dir?.s === "wave")) && aim ? pointerSkillPt(h, g.cam, pointer.current) : null;
+    if (kind === "fire" && pt) pt = engineerAimPt(g, h, pt, ENGINEER.lift, EN_PULSE.range, RPG.squash);   // 엔지니어 평타 — 화면에 그린 몸으로 짚은 몹을 찾는다(게임과 같게)   // 엔지니어 평타도 포인터 자리로(게임과 같게, 12월 4일)
     rpgInput(g, { cls: 0, kind, dir, aim, pt });
   };
   const actRef = useRef(act);
@@ -450,7 +451,14 @@ export default function Sandbox() {
     const onMUp = (e) => { if (e.pointerType !== "touch" && e.button !== 2) release(kmap()[mouseCode(e.button)]); };
     const blur = () => { held.length = 0; A("hold", []); A("fire", false); };
     // 크림슨 레퀴엠 차징 중 — 포인터 쪽이 바뀌면 다시 겨눈다
+    let enLast = null;
     const aimT = setInterval(() => {
+      // 엔지니어 평타를 누른 채 포인터가 움직이면 다시 겨눈다(RpgView 와 같은 규칙)
+      const gh = G.current && G.current.heroes[0];
+      if (gh && gh.fire && engineerView(gh)) {
+        const p = engineerAimPt(G.current, gh, pointerSkillPt(gh, G.current.cam, pointer.current), ENGINEER.lift, EN_PULSE.range, RPG.squash);
+        if (p && !(enLast && Math.hypot(p[0] - enLast[0], p[1] - enLast[1]) < 12)) { enLast = p; actRef.current("fire", "aim"); }
+      } else enLast = null;
       if (!chargeRef.current) return;
       const g = G.current, a = g && pointerSkillAim(g.heroes[0], g.cam, pointer.current, RPG.squash);
       const l = lastWaim.current;

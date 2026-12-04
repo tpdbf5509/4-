@@ -47,7 +47,7 @@ import {
   HIDE_GEAR, testSpots,
 } from "./game/rpg.js";
 import { rpgInput } from "./game/rpgInput.js";
-import { pointerSkillAim, pointerSkillPt, aimedSkillInput } from "./game/skillAim.js";
+import { pointerSkillAim, pointerSkillPt, aimedSkillInput, engineerAimPt } from "./game/skillAim.js";
 import { bloodView } from "./game/bloodJob.js";
 import { BLOOD_NAME } from "./game/bloodJobData.js";
 import { spotNear, spotLine } from "./game/bloodUnlock.js";   // BLOOD-001 단서 조사 자리
@@ -61,7 +61,7 @@ import { GAMBLER_NAME, GM_SLOTS } from "./game/gamblerData.js";
 import { gamblerHud, GamblerBar, GamblerButtons, GamblerStat } from "./GamblerHud.jsx";
 import { HiddenStat } from "./HiddenStat.jsx";   // 엔지니어 · 네크로맨서 · 마술사 · 와이번 나이트 스탯 창 칸(11월 24일)
 import { engineerView, engineerOn } from "./game/engineerJob.js";   // 히든 직업 Engineer 003(11월 19일 실제 게임에 이음)
-import { ENGINEER_NAME, EN_SLOTS, EN_SKILLS, EN_KEY_SLOTS, EN_KEY_SKILLS, EN_FORM_ACT, EN_PULSE } from "./game/engineerData.js";
+import { ENGINEER_NAME, EN_SLOTS, EN_SKILLS, EN_KEY_SLOTS, EN_KEY_SKILLS, EN_FORM_ACT, EN_PULSE, ENGINEER } from "./game/engineerData.js";
 import { engineerSkillIcon } from "./game/engineerArt.js";
 import { EngineerBar } from "./EngineerHud.jsx";
 import EngineerQuestPanel from "./EngineerQuestPanel.jsx";   // Engineer 003 획득 루트 조사 창
@@ -1141,7 +1141,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     }
     if (kind === "use" && !isHost) predictLunge(g, g.heroes[mySeat], dir);   // 급소 찌르기 돌진도 먼저 그린다
     const aim = skillFollowRef.current && aimedSkillInput(kind, dir) && (kind !== "fire" || engineerOn(g.heroes[mySeat])) ? pointerSkillAim(g.heroes[mySeat], g.cam, skillPointer.current, RPG.squash) : null;
-    const pt = (kind === "adv" || kind === "hidden" || (kind === "fire" && engineerOn(g.heroes[mySeat])) || (kind === "blood" && dir?.s === "wave")) && aim ? pointerSkillPt(g.heroes[mySeat], g.cam, skillPointer.current) : null;   // 전직 스킬 · 혈류 파동만 — 포인터 자리(그림자 일섬이 가까운 적을 고른다 · 파동 중심)
+    let pt = (kind === "adv" || kind === "hidden" || (kind === "fire" && engineerOn(g.heroes[mySeat])) || (kind === "blood" && dir?.s === "wave")) && aim ? pointerSkillPt(g.heroes[mySeat], g.cam, skillPointer.current) : null;
+    if (kind === "fire" && pt) pt = engineerAimPt(g, g.heroes[mySeat], pt, ENGINEER.lift, EN_PULSE.range, RPG.squash);   // 엔지니어 평타 — 화면에 그린 몸으로 짚은 몹을 찾는다   // 전직 스킬 · 혈류 파동만 — 포인터 자리(그림자 일섬이 가까운 적을 고른다 · 파동 중심)
     if (isHost) {
       rpgInput(g, { cls: mySeat, kind, dir, aim, pt });
     } else {
@@ -1157,7 +1158,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     const id = setInterval(() => {
       const g = G.current, h = g.heroes[mySeat];
       if (!fireRef.current || !skillFollowRef.current || !engineerOn(h)) { last = null; return; }
-      const p = pointerSkillPt(h, g.cam, skillPointer.current);
+      const p = engineerAimPt(g, h, pointerSkillPt(h, g.cam, skillPointer.current), ENGINEER.lift, EN_PULSE.range, RPG.squash);   // 짚은 몹이 움직여도 따라간다
       if (!p || (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 12)) return;
       last = p;
       actRef.current?.("fire", "aim");

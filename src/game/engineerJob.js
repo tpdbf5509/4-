@@ -225,7 +225,11 @@ export function engineerBasic(E, g, h, force) {
     // 발에서 포인터로 그은 선이 적 발밑 위로 지나가 빗나갔다. 탄이 나가는 손 높이에서 포인터로 그은 화면 선이 몸을 지나는 가장 앞의 적이 있으면 그 적 발밑을 겨눈다
     o = pointFoe(E, g, h, h.fpt);
     if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
-    else { ax = pdx / pd; ay = pdy / pd; }
+    else {
+      // 몸을 짚지 않았으면 손 높이에서 포인터로 — 탄이 화면에서 포인터를 지나간다(예전엔 발에서 포인터로 그어 탄이 포인터보다 위로 지나갔다)
+      const hy = (h.fpt[1] - (h.y - EN.lift)) / E.squash, hn = Math.hypot(pdx, hy);
+      if (hn >= 1) { ax = pdx / hn; ay = hy / hn; } else { ax = pdx / pd; ay = pdy / pd; }
+    }
   }
   else if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
   else [ax, ay] = E.face(h);
@@ -245,7 +249,7 @@ export function engineerBasic(E, g, h, force) {
     const q = i ? { ...p, fid: `ep${h.pi}.${++s.q}`, nog: 1, cast: castOnly(E, h, "basic") } : p;
     if (both) q.mul = TW.ocMul;
     s.pulses.push(q);
-    E.fx(g, h.map, { kind: "sk_en_pulse", x: h.x, y: h.y, x0: h.x, y0: h.y - EN.lift, ax: q.ax, ay: q.ay, len: q.max, v: q.v, d: PU.wind, fid: q.fid, pi: h.pi, t: life, life, snd: i ? undefined : "enPulse", tw: c, hd });
+    E.fx(g, h.map, { kind: "sk_en_pulse", x: h.x, y: h.y, x0: h.x, y0: h.y - EN.lift, ax: q.ax, ay: q.ay, len: q.max, v: q.v, d: PU.wind, fid: q.fid, pi: h.pi, t: life, life, snd: i ? undefined : "enPulse", tw: c, hd, ...(pointed && !o ? { px: Math.round(h.fpt[0]), py: Math.round(h.fpt[1]) } : {}) });
   });
   return true;
 }

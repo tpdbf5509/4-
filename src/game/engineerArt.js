@@ -178,7 +178,12 @@ function pulse(ctx, f, t, sq) {
   // 총구에서 노린 적 몸(판정 길 위 hd 거리)으로 곧게 날아가 닿으면 끝난다. 노린 적이 없으면 판정 길 끝(손 높이)으로 —
   // 예전엔 총구 높이에서 나란히 날아가 쌍포일 때 포인터 · 적 머리 위로 지나가 보였다(12월 4일 사용자 "눈으로 봐도 안 맞는다")
   const d = Math.min(f.len, f.v * (t - f.d)), hd = f.hd || 0, span = hd || f.len;
-  const tx = f.x0 + ax * span, ty = f.y0 + ay * span * sq;
+  let tx = f.x0 + ax * span, ty = f.y0 + ay * span * sq;
+  // 포인터로 빈 곳을 쐈으면 총구에서 포인터 자리를 지나 사거리 끝까지(쌍포 총구는 손보다 높아 판정 길과 나란히 그리면 포인터 위로 지나간다)
+  if (!hd && Number.isFinite(f.px)) {
+    const vx = f.px - x0, vy = f.py - y0, vn = Math.hypot(vx, vy), L = Math.hypot(tx - f.x0, ty - f.y0);
+    if (vn > 1) { tx = x0 + vx / vn * L; ty = y0 + vy / vn * L; }
+  }
   if (hd && d > hd + 4) return;
   const u = clamp(d / (span || 1)), x = x0 + (tx - x0) * u, y = y0 + (ty - y0) * u, ang = Math.atan2(ty - y0, tx - x0);
   softRound(ctx, x, y, 30, .55, row);

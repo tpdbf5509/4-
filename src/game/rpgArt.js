@@ -1,4 +1,5 @@
 import {drawRqGround,drawRqMob} from './requiemArt.js';
+import { MOB_TOPS } from "./skillAim.js";
 import {paintStory, drawStoryBackdrop, drawStoryObject, drawStoryNpc, storyObjectsOf, drawStoryMarks, drawStoryGateLock, drawWildShadows} from './storyArt.js';
 import {paintVillage, warmVillageArt, drawVillageGate, drawVillageNpc, drawVillageObject, drawVillageGround, villageObjects, villageTrees} from './villageArt.js';
 import {drawPlazaNpc, warmPlazaNpcArt} from "./plazaNpcArt.js";
@@ -2305,6 +2306,7 @@ const BOSS_HP_COL = "#d8645a", BOSS_GHOST_COL = "#f0b052";   // 보스 체력 �
 /* 몹 머리 위 — 걸린 것(불 · 독 · 기절), 체력, 레벨. top 은 발밑에서 머리 꼭대기까지의 높이 */
 function drawMobMarks(ctx, m, time, top) {
   if (m.portrait) return;                               // 도감 그림 — 체력 · 이름표 없이 몸만
+  if (m.id !== undefined) { if (MOB_TOPS.size > 4000) MOB_TOPS.clear(); MOB_TOPS.set(m.id, top); }   // 엔지니어 평타 몸 조준이 쓴다(skillAim.js)
   const x = m.x, y = m.y;
   if (m.burn > 0 || m.poison > 0) {
     ctx.fillStyle = m.burn > 0 ? "rgba(245,140,40,0.8)" : "rgba(150,220,90,0.7)";

@@ -170,8 +170,9 @@ test('평타 포인터 조준(12월 4일) — 포인터로 적의 몸(발밑 위
   mob(u.g, u.h.x + 450, u.h.y);
   rpgInput(u.g, { cls: 0, kind: 'fire', dir: true, aim: [0, 1], pt: [u.h.x - 100, u.h.y - 200] });
   step(u.g, .01);
-  const p = u.h.en.pulses[0], d = Math.hypot(-100, -200 / 0.78);
-  assert.ok(p && Math.abs(p.ax - (-100 / d)) < 0.02 && Math.abs(p.ay - (-200 / 0.78 / d)) < 0.02, `포인터 쪽 ${p && [p.ax, p.ay]}`);
+  // 손 높이(EN.lift)에서 포인터로 — 화면에서 탄이 포인터를 지나간다
+  const sy = (-200 + EN.lift) / 0.78, p = u.h.en.pulses[0], d = Math.hypot(-100, sy);
+  assert.ok(p && Math.abs(p.ax - (-100 / d)) < 0.02 && Math.abs(p.ay - (sy / d)) < 0.02, `포인터 쪽 ${p && [p.ax, p.ay]}`);
 });
 
 test('자기장 포획 · 직선 레일포 — ×10 + 일반 몹 속박 · 0.25초 예고 뒤 ×25 관통(오버클럭 중 +40%)', () => {
@@ -301,4 +302,14 @@ test('밀도 보강 — 작은 입자 시트(en_bits)와 그리기 상한', asyn
   assert.ok(existsSync('public/assets/game/rpg/effects/hidden-jobs/engineer/px/en_bits.webp'));
   const { EN_BITS } = await import('../src/game/engineerArt.js');
   assert.ok(EN_BITS.perFx > 0 && EN_BITS.perFx <= 64 && EN_BITS.perFrame <= 400, '입자 수 상한');
+});
+
+test('평타 몸 조준(화면 쪽, 12월 4일) — 그린 몸 높이로 짚은 몹을 찾아 그 몹 손 높이 자리를 보낸다', async () => {
+  const { engineerAimPt, MOB_TOPS } = await import('../src/game/skillAim.js');
+  const h = { x: 900, y: 900, map: 'm' }, m = { id: 'aimT', x: 1300, y: 900, hp: 1, map: 'm', rad: 16 };
+  const g = { mobs: [m] };
+  MOB_TOPS.set('aimT', 70);
+  assert.deepEqual(engineerAimPt(g, h, [1302, 838], EN.lift, PU.range, 0.78), [1300, 900 - EN.lift], '머리를 짚으면 그 몹');
+  assert.deepEqual(engineerAimPt(g, h, [1000, 700], EN.lift, PU.range, 0.78), [1000, 700], '빈 곳은 그대로');
+  MOB_TOPS.delete('aimT');
 });

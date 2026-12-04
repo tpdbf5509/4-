@@ -231,7 +231,7 @@ export class RpgRoom {
     if (!d || this.seatOf(c.id) !== d.cls) return;
     const a = this.accts.get(c.id);
     const data = d.data && typeof d.data === "object" ? d.data : {};
-    const use = a ? { ...a.base, admin: a.admin, auto: data.auto, hold: data.hold, mv: data.mv, hideGear: data.hideGear } : { ...protectOx(protectRq(data)), admin: false };   // 계정 없는 캐릭터는 관리자가 될 수 없다
+    const use = a ? { ...a.base, admin: a.admin, auto: data.auto, hold: data.hold, mv: data.mv, hideGear: data.hideGear } : { ...protectOx(protectRq(data)), admin: false, at: 0 };   // 계정 없는 캐릭터는 관리자가 될 수 없다 · 화면이 보낸 자리(at)로는 옮기지 않는다
     rpgJoin(this.g, d.cls, use, c.id);
   }
   chat(c, d) {
@@ -267,7 +267,7 @@ export class RpgRoom {
     if (!a || a.dead || pi < 0 || !this.g) return Promise.resolve();
     const rec = heroRecord(this.g.heroes[pi], a.base, a.look);
     if (!rec) return Promise.resolve();
-    const key = JSON.stringify(rec);
+    const key = JSON.stringify({ ...rec, at: rec.at && [rec.at[0], rec.at[3]] });   // 마지막 자리는 맵 · 시간 칸만 본다 — 걷기만 해도 10초마다 쓰지 않게(D1 쓰기 한도)
     if (key === a.savedKey) return a.saving || Promise.resolve();   // 바뀐 것이 없다(가는 중인 저장이 있으면 그것을 기다리게 한다)
     a.savedKey = key;
     a.base = rec;

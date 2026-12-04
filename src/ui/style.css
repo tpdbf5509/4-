@@ -1293,6 +1293,7 @@ kbd {
   font-size: 13px; letter-spacing: -0.02em; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 .ver-note .btn-ghost { padding: 5px 10px; font-size: 12px; }
+.ver-note .ver-x { padding: 0 4px; border: 0; background: none; color: #a99a7e; font-size: 16px; line-height: 1; cursor: pointer; }
 .rpg-admin { margin-left: 6px; padding: 0 6px; border: 1px solid #d6b26a; border-radius: 999px; font-style: normal; font-size: 10px; color: #ffe08a; }
 .rpg-lv-sk { font-size: 10.5px; color: #a8987a; }
 /* 레벨 칸의 스탯 버튼 — 찍을 포인트가 남아 있으면 숫자가 붙는다 */

@@ -1156,7 +1156,31 @@ export function heroRecord(h, base, look) {
     rec: cleanRec(h.rec), titles: cleanTitles(h.titles), title: TITLE_BY_ID[h.title] ? h.title : "",
     honor: Math.max(0, Math.floor(Number(h.honor) || 0)), reqs: cleanReqs(h.reqs),
     gift: h.gift === GIFT.id ? GIFT.id : b.gift || "", rs: h.rs === RESET.id ? RESET.id : b.rs || "",
+    at: backAt(h),
     ...advRecord(h, b, (h.rs === RESET.id && b.rs !== RESET.id) || rb || advResetUp(h.bag, b.bag), h.job) };
+}
+
+/* 다시 붙을 때 제자리로(12월 4일) — 전용 서버가 새로 뜨면(서버 배포 · 재시작) 세계가 메모리에서 사라져 모두 광장에서 다시 시작했다.
+   기록에 마지막 자리 at = [맵 id, x, y, 시간 칸] 을 남기고, 방금(BACK.recent 칸 안) 남긴 자리면 다시 들어올 때 그 자리에 세운다.
+   사냥터 · 마을 · 이야기 · 바깥 장소 · 도서관 · 훈련장만 — 던전 · 탑 · 결투장 · 시험 맵은 그 판 상태가 사라지니 광장 그대로.
+   시간 칸은 2분마다 바뀌어, 가만히 있는 사람도 2분에 한 번만 저장된다(room.js saveOne 은 칸만 본다) */
+export const BACK = { slot: 120000, recent: 2 };   // 시간 칸 길이(밀리초) · 몇 칸 전까지 되살리나
+const backSlot = () => Math.floor(Date.now() / BACK.slot);
+const backOk = (M) => !!M && !M.sandbox && !!(M.zone || M.village || M.train || (M.story && (M.chapter || M.wild || M.library)));
+function backAt(h) {
+  const M = MAPS[h.map];
+  return backOk(M) ? [M.id, Math.round(h.x), Math.round(h.y), backSlot()] : 0;
+}
+// 기록의 자리로 세운다 — 처음 들어올 때만(rpgJoin). 오래된 자리 · 맞지 않는 맵이면 광장 그대로
+function backTo(h, at) {
+  if (!Array.isArray(at) || at.length < 4) return;
+  const M = MAPS[at[0]];
+  if (!backOk(M) || !(backSlot() - Number(at[3]) <= BACK.recent && backSlot() - Number(at[3]) >= 0)) return;
+  const x = Number(at[1]), y = Number(at[2]);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  h.map = M.id; h.x = x; h.y = y;
+  keepIn(h, M, 20);
+  h.tx = undefined; h.ty = undefined;
 }
 
 /* ── 세계 ──────────────────────────────────────────────── */
@@ -1278,6 +1302,7 @@ export function rpgJoin(g, pi, d, who) {
   if (rb && d.admin) d = { ...d, admin: 0 };       // 되돌리기 대상은 관리자 표시가 실려 와도 관리자가 아니다
   if (!d.admin && d.rs !== RESET.id) d = resetRecord(d);   // 서버 초기화 — 관리자만 빼고 처음으로
   const keepHp = h.migr && h.hp > 0 ? h.hp : 0;   // 방장을 이어받는 중이면 체력은 그대로
+  const first = !h.loaded && !h.migr;            // 막 들어왔다 — 거래 · 길드 뒤 다시 불러오기(reload)는 자리를 옮기지 않는다
   h.ts = Math.max(0, Math.floor(Number(d.ts) || 0));
   h.lv = clamp(Math.floor(Number(d.lv) || 1), 1, LV_TOP);   // 800 을 넘은 기록도 그대로(레벨업 상한은 giveXp 의 lvCap)
   h.xp = clamp(Math.floor(Number(d.xp) || 0), 0, needXp(h.lv) - 1);
@@ -1328,6 +1353,7 @@ export function rpgJoin(g, pi, d, who) {
   if (Array.isArray(d.hold)) rpgHold(g, pi, d.hold);   // 누르고 있던 방향 — 이어받을 때 멈추지 않게
   refreshHp(h, true);
   if (keepHp) h.hp = Math.min(h.max, keepHp);
+  if (first) backTo(h, d.at);
   h.migr = 0;
   h.loaded = 1;
   if (d.mv) rpgMove(g, pi, d.mv);                 // 가던 목적지 — 이어받을 때 멈추지 않게(맵이 다르면 버려진다)

@@ -373,9 +373,9 @@ const TW = { len: 120,
   sky: "#70CFFF", gold: "#FFD84F", ice: "#E7F7FF" };
 const scrAng = (a, sq) => Math.atan2(Math.sin(a) * sq, Math.cos(a));
 // 매끈한 그림 시트(s = 화면 1단위당 픽셀) — 돌려서 매끈하게 그린다. upright 면 위를 향한 그림(노란 포)
-function cellHi(ctx, name, i, x, y, ang, a = 1, row = 0, mirror = false, upright = false) {
+function cellHi(ctx, name, i, x, y, ang, a = 1, row = 0, mirror = false, upright = false, scale = 1) {
   const T = SH[name], im = sheet(name); if (!im || a <= 0) return;
-  const j = clamp(i | 0, 0, T.n - 1), k = 1 / (T.s || 1);
+  const j = clamp(i | 0, 0, T.n - 1), k = scale / (T.s || 1);
   ctx.save(); ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = true;
   ctx.translate(x, y); ctx.rotate(upright ? ang + Math.PI / 2 : ang);
   if (!upright && Math.cos(ang) < -1e-3) ctx.scale(1, -1);
@@ -634,20 +634,18 @@ function hyTime(o) {
   const q = o.v.hr, d = since(`${o.key}:hr`, `${q.t},${q.et},${q.end}`);
   return q.end ? { t: q.t, et: q.et + d } : { t: q.t + d, et: 0 };
 }
-const HYD = { chest: 40, side: 32, back: 18, k: 1.1, len: 96, kick: 12 };   // 가슴 높이 · 양옆 간격 · 뒤로 · 포신 배율 · 포신 길이(그림 픽셀, 뒤 끝 → 총구) · 반동
+// 12월 4일 사용자 "하이퍼 레일 캐논 이미지 쌍포로" — 포신은 쌍포 그림(en_tw_blue)을 k 배로 줄여 쓴다. len 은 뒤 끝 → 총구(화면 단위, 쌍포 TW.len)
+const HYD = { chest: 40, side: 38, back: 18, k: 0.8, len: TW.len, kick: 12 };   // 가슴 높이 · 양옆 간격 · 뒤로 · 포 배율 · 포신 길이 · 반동
 // 두 포신 자리와 모이는 총구(화면) — sa 화면 각
 function hyGeom(o, sa) {
   const cx = o.x, cy = o.y - HYD.chest, px = -Math.sin(sa), py = Math.cos(sa);
   const rears = [-1, 1].map((s) => [cx + px * HYD.side * s - Math.cos(sa) * HYD.back, cy + py * HYD.side * s * 0.7 - Math.sin(sa) * HYD.back]);
-  const r = HYD.len * HYD.k - HYD.back;
+  const r = HYD.len * HYD.k * 0.95 - HYD.back;   // 쌍포 총구는 뒤 끝에서 len × 0.95
   return { rears, mouth: [cx + Math.cos(sa) * r, cy + Math.sin(sa) * r] };
 }
 function drawHyper(ctx, o, sq) {
   const q = o.v.hr, { t, et } = hyTime(o), sa = Math.atan2(Math.sin(q.a) * sq, Math.cos(q.a)), G = hyGeom(o, sa);
   const firing = !q.end && t >= HY.charge, fade = q.end ? clamp(1 - et / HY.fold) : 1;
-  // 포신 칸 — 0~0.3 펼침 · 충전 · 쏘는 중 코어 · 끝나면 냉각 뒤 접힘
-  let i = t < HY.open ? Math.floor(t / HY.open * 4) : 4;
-  if (q.end) i = et < HY.fold * .5 ? 5 : Math.max(0, 3 - Math.floor((et - HY.fold * .5) / (HY.fold * .5) * 4));
   const kick = firing && t - HY.charge < 0.2 ? (1 - (t - HY.charge) / 0.2) ** 2 * HYD.kick : 0;   // 0.8초 강한 반동
   // 광선 — 총구에서 판정 끝(바닥 선을 가슴 높이로 올린 점)까지 늘린다. 끝날 때 가늘어지며 사라진다
   const ex = o.x + Math.cos(q.a) * q.len, ey = o.y + Math.sin(q.a) * q.len * sq - HYD.chest;
@@ -677,8 +675,15 @@ function drawHyper(ctx, o, sq) {
       });
     }
   }
-  // 포신 둘(양옆) — 겨눈 쪽으로 돌고 반동에 뒤로 밀린다
-  G.rears.forEach(([x, y]) => cellRot(ctx, "en_hy_cannon", i, x - Math.cos(sa) * kick, y - Math.sin(sa) * kick, sa, HYD.k, q.end && et > HY.fold * .85 ? (1 - et / HY.fold) / .15 : 1));
+  // 포 둘(양옆) — 겨눈 쪽으로 돌고 반동에 뒤로 밀린다
+  // 쌍포 칸 — 펼칠 때 닫힌 채 나타나 충전 동안 입을 벌리고, 쏘는 순간 섬광 · 쏘는 동안 벌린 채 · 냉각 뒤 다물며 접힌다
+  const ti = q.end ? (et < HY.fold * .5 ? 4 : 1) : t < HY.open ? 0 : !firing ? 3 : t - HY.charge < 0.08 ? 5 : 4;
+  const ta = q.end ? (et > HY.fold * .6 ? clamp((1 - et / HY.fold) / .4) : 1) : clamp(t / HY.open * 1.5);
+  G.rears.forEach(([x, y]) => {
+    const rx = x - Math.cos(sa) * kick, ry = y - Math.sin(sa) * kick;
+    if (DETAIL > .4) softRound(ctx, rx + Math.cos(sa) * HYD.len * HYD.k * .5, ry + Math.sin(sa) * HYD.len * HYD.k * .5, 54, (firing ? .45 : .2) * ta, 0, .7);
+    cellHi(ctx, "en_tw_blue", ti, rx, ry, sa, ta, 0, false, false, HYD.k);
+  });
   // 0.3~0.8 충전 — 총구 사이에 푸른 에너지가 모이고 전자기 고리가 돈다
   if (!q.end && t >= HY.open * .5 && t < HY.charge + 0.1) {
     const u = clamp((t - HY.open * .5) / (HY.charge - HY.open * .5));

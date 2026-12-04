@@ -71,7 +71,6 @@ export const ENGINEER_PFX2 = {
 // 장치 몸(직접 그린 도트, design/effects/engineer/hyper.py → hyper-manifest.json) — 미사일 발사기 · 레일 캐논 포신 · 아이콘
 export const ENGINEER_HYPER = {
   en_hy_pod: { w: 32, h: 24, cols: 4, n: 4, cx: 16, cy: 22 },   // 0 접힘 · 1 반쯤 · 2 열림 · 3 관 안이 빛남
-  en_hy_cannon: { w: 112, h: 44, cols: 6, n: 6, cx: 10, cy: 22 },   // 0~3 펼침 · 4 코어 충전 · 5 냉각(뒤 끝 기준, 총구가 오른쪽)
   en_hy_icons: { w: 24, h: 24, cols: 2, n: 2, cx: 0, cy: 0 },   // 0 미사일 스웜 · 1 하이퍼 레일 캐논
 };
 export const EN_HYPER_ICON = { swarm: 0, hyper: 1 };

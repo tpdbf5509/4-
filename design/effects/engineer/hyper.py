@@ -75,10 +75,11 @@ def icon(i):
             d.line([x - 1, y, x + 3, y - 2], fill=SIL); d.point([x + 3, y - 2], fill=CORE)
             d.point([x - 2, y + 1], fill=SKY)
         rect(d, 2, 15, 7, 21, BLK)
-    else:
-        rect(d, 2, 8, 11, 16, BLK); d.rectangle([5, 10, 8, 14], fill=SKY)
-        d.line([11, 9, 15, 9], fill=SIL); d.line([11, 15, 15, 15], fill=SIL)
-        d.rectangle([14, 10, 23, 14], fill=GLO); d.rectangle([14, 11, 23, 13], fill=SKY); d.line([14, 12, 23, 12], fill=CORE)
+    else:   # 12월 4일 사용자 "하이퍼 레일 캐논 이미지 쌍포로" — 쌍포 그림(en_tw_blue 0칸)을 줄여 위아래로 둘, 사이로 광선
+        d.rectangle([12, 10, 23, 14], fill=GLO); d.rectangle([12, 11, 23, 13], fill=SKY); d.line([12, 12, 23, 12], fill=CORE)
+        tw = Image.open(os.path.join(OUT, "en_tw_blue.webp")).convert("RGBA"); W = tw.width // 6
+        c = tw.crop((0, 0, W, tw.height)); c = c.crop(c.getbbox()).resize((15, 9), Image.LANCZOS)
+        im.alpha_composite(c, (1, 2)); im.alpha_composite(c, (1, 13))
     return im
 
 def sheet(name, cells, w, h, cx, cy):
@@ -89,7 +90,6 @@ def sheet(name, cells, w, h, cx, cy):
 
 man = {
     "en_hy_pod": sheet("en_hy_pod", [pod(i) for i in range(4)], 32, 24, 16, 22),
-    "en_hy_cannon": sheet("en_hy_cannon", [cannon(i) for i in range(6)], 112, 44, 10, 22),
     "en_hy_icons": sheet("en_hy_icons", [icon(i) for i in range(2)], 24, 24, 0, 0),
 }
 json.dump(man, open(os.path.join(HERE, "hyper-manifest.json"), "w"), indent=1)

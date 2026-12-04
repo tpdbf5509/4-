@@ -87,6 +87,7 @@ export const LV_PICK = {
   corePlay: 0.3,       // 터짐 칸을 다 보여 주는 시간(초), 남은 시간은 그 칸을 조금 키우며 흐린다
   orbK: 2.2,           // 4 · Shift 수압 구체 배율
   jetK: 2, jetLen: 118, // J 수압 줄기 배율 · 시트 줄기 길이(시트 픽셀)
+  pillarR: 86,         // K 물기둥 시트의 수면 고리 반지름(시트 픽셀) — 판정 원 반경에 맞춘다
 };
 /* ── 판정 범위에 맞추기(12월 4일 사용자 "판정 범위와 시각 이펙트 크기를 정확히 동기화") ──
    pixelfx 한 개를 maxK 배 넘게 키우지 않는다. 원은 가운데 하나 + 판정 원 안을 채우는 여러 개(씨앗 자리 · 시간차),
@@ -965,6 +966,164 @@ function vortex(ctx, f, t, sq) {
   }
 }
 
+/* ── K 해일의 심판(12월 4일) — 물기둥 넷(tide-pillar, pixelfx geyser 를 굵게 고친 사본). 물기둥마다 0.2초씩 늦게 같은 시트를 튼다.
+   시트 안의 수면 고리(반지름 pillarR 칸 픽셀)가 판정 원(반경 f.r)에 닿게 키운다. 높이 · 굵기는 물기둥마다 조금씩 다르다(굵기는 판정 원 안으로만 줄인다) ── */
+const JUDGE_VAR = [[1, 1], [0.95, 1.08], [0.98, 0.93], [0.93, 1.04]];   // [굵기, 높이] 배 — 물기둥마다
+function judge(ctx, f, t, sq) {
+  const k0 = f.r / LV_PICK.pillarR, fade = clamp((f.life - t) / 0.4);
+  // 0.00 — 네 자리 수면이 함께 어두워진다(부드러운 음영만, 테두리 없음)
+  for (const c of f.cols) depth(ctx, c.x, c.y, f.r * 0.85, f.r * 0.85 * sq, 0.6 * ease(t / 0.25) * clamp((f.rise + 0.3 - t) / 0.3));
+  const order = f.cols.map((c, i) => ({ c, i })).sort((a, b) => a.c.y - b.c.y);   // 뒤(위)부터 그린다
+  for (const { c, i } of order) {
+    const e = t - i * f.gap, [wk, hk] = JUDGE_VAR[i % JUDGE_VAR.length];
+    if (e < 0) continue;
+    const k = k0 * wk;
+    glow(ctx, c.x, c.y - 150 * hk, f.r * 0.55, 190 * hk, C.wave, 0.32 * clamp((e - f.rise) / 0.15) * clamp((2 - e) / 0.4), 2);   // 물기둥 둘레 은은한 물빛
+    pfx(ctx, "lv_pf_pillar", e, c.x, c.y, k, { sy: hk / wk, fx: i % 2 === 1, a: fade, fit: true });
+    whitecap(ctx, c.x, c.y - 12, f.r * 0.6, e - f.rise);
+    droplets(ctx, c.x, c.y - 300 * hk, 14, 150, 60, e - 1.2, (c.x | 0) + i, 0.8);   // 1.2초 — 꼭대기에서 넘친 물이 떨어진다
+  }
+}
+
+/* ── Y 심해룡의 강림(12월 4일) — 레비아탄 본체(drake-parts)가 발밑에서 나선으로 감아 오르고, 하늘에서 몸을 틀어 지점으로 내리꽂힌다.
+   머리가 지나간 길을 몸 마디 · 꼬리가 같은 거리 간격으로 따라온다. 높이 z 는 화면에서 위로만 올린다(그림자는 땅 자리).
+   땅 층(sk_lv_drake_back)은 발밑 수면 · 그림자 · 캐릭터 뒤로 감기는 마디, 위 층(sk_lv_drake)은 나머지와 착지 연출 ── */
+export const LV_DRAKE = {
+  scale: 0.62,         // 원본 그림 1 픽셀의 화면 크기(몸 굵기 약 70)
+  len: 720,            // 머리에서 꼬리까지 길이(화면 거리)
+  step: 34,            // 마디 간격
+  coil: 150,           // 나선 반지름(캐릭터 둘레)
+  turns: 1.15,         // 0.40~0.90 감아 오르는 바퀴 수
+  rise: 190,           // 0.90 나선 끝 높이
+  top: 310, apex: 360, // 1.40 솟은 높이 · 1.60 몸을 트는 꼭대기 — 캐릭터가 가운데일 때 화면 위 끝 안쪽
+  twist: 1.9,          // 나선 물살 배율(fire-tornado 를 물빛으로)
+};
+const drakePaths = new WeakMap();
+function drakePath(f, sq) {
+  let P = drakePaths.get(f);
+  if (P) return P;
+  const D = LV_DRAKE, dx = f.tx - f.x, dy = f.ty - f.y, key = [];
+  const at = (u, gx, gy, z) => key.push({ u, gx, gy, z });
+  // 0.40~0.90 — 캐릭터 둘레를 감아 오른다(물속에서 시작)
+  for (let i = 0; i <= 10; i++) {
+    const v = i / 10, th = v * D.turns * TAU;
+    at(0.4 + v * 0.5, f.x + Math.cos(th) * D.coil, f.y + Math.sin(th) * D.coil * sq, -80 + (D.rise + 80) * v ** 1.15);
+  }
+  at(1.15, f.x + dx * 0.06, f.y + dy * 0.06, D.top * 0.72);   // 0.90~1.40 몸을 펴고 솟구친다
+  at(1.4, f.x + dx * 0.2, f.y + dy * 0.2, D.top);
+  at(1.6, f.x + dx * 0.45, f.y + dy * 0.45, D.apex);          // 1.40~1.80 크게 휘어 머리가 땅을 향한다
+  at(1.8, f.x + dx * 0.78, f.y + dy * 0.78, D.top * 0.7);
+  at(2.1, f.tx, f.ty, 0);                                     // 2.10 수면을 뚫는다
+  at(2.45, f.tx, f.ty, -360);
+  at(3.0, f.tx, f.ty, -1000);
+  // Catmull-Rom 으로 촘촘히 · 길이 누적
+  const pts = [];
+  for (let i = 0; i < key.length - 1; i++) {
+    const p0 = key[Math.max(0, i - 1)], p1 = key[i], p2 = key[i + 1], p3 = key[Math.min(key.length - 1, i + 2)];
+    for (let j = 0; j < 12; j++) {
+      const w = j / 12, w2 = w * w, w3 = w2 * w, cr = (a, b, c, d) => 0.5 * (2 * b + (c - a) * w + (2 * a - 5 * b + 4 * c - d) * w2 + (3 * b - a - 3 * c + d) * w3);
+      pts.push({ u: p1.u + (p2.u - p1.u) * w, gx: cr(p0.gx, p1.gx, p2.gx, p3.gx), gy: cr(p0.gy, p1.gy, p2.gy, p3.gy), z: cr(p0.z, p1.z, p2.z, p3.z) });
+    }
+  }
+  pts.push({ ...key.at(-1) });
+  let s = 0;
+  pts.forEach((p, i) => { if (i) s += Math.hypot(p.gx - pts[i - 1].gx, (p.gy - p.z) - (pts[i - 1].gy - pts[i - 1].z)); p.s = s; });
+  P = { pts, spiralEnd: 0.95 };
+  drakePaths.set(f, P);
+  return P;
+}
+// 길 위 한 점 — by 'u'(시간) 또는 's'(길이)
+function onPath(P, v, by) {
+  const a = P.pts;
+  if (v <= a[0][by]) return { ...a[0] };
+  let lo = 0, hi = a.length - 1;
+  if (v >= a[hi][by]) return { ...a[hi] };
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m][by] <= v) lo = m; else hi = m; }
+  const p = a[lo], q = a[hi], w = (v - p[by]) / ((q[by] - p[by]) || 1), L = (x, y) => x + (y - x) * w;
+  return { u: L(p.u, q.u), gx: L(p.gx, q.gx), gy: L(p.gy, q.gy), z: L(p.z, q.z), s: L(p.s, q.s) };
+}
+// 지금 보이는 마디들 — 꼬리 → 머리 차례. back 은 나선 중 캐릭터 뒤(땅 층)
+function drakeBones(f, t, sq) {
+  const P = drakePath(f, sq), D = LV_DRAKE, head = onPath(P, Math.min(t, 3), "u").s, out = [];
+  const n = Math.ceil(D.len / D.step);
+  for (let i = n; i >= 0; i--) {
+    const s = head - i * D.step;
+    if (s < 0) continue;
+    const p = onPath(P, s, "s"), q = onPath(P, s + 6, "s");
+    const sx = p.gx, sy = p.gy - p.z, ang2 = Math.atan2((q.gy - q.z) - sy, q.gx - sx);
+    out.push({ i, n, p, sx, sy, a: ang2, back: p.u < P.spiralEnd && p.gy < f.y - 2, spiral: p.u < P.spiralEnd });
+  }
+  return out;
+}
+function drakePiece(ctx, b, f, a) {
+  const T = ART["drake-parts"], D = LV_DRAKE, im = sheet("drake-parts");
+  if (!im || b.p.z < -6) return;
+  const left = b.spiral ? Math.cos(b.a) < 0 : f.tx < f.x;     // 왼쪽으로 나아가면 등 가시가 위로 오게 뒤집는다
+  const part = b.i === 0 ? 0 : b.i === b.n ? 2 : 1, P = part === 0 ? T.head : part === 2 ? T.tail : T.body;
+  const k = D.scale / P.k;
+  ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true;
+  ctx.translate(b.sx, b.sy); ctx.rotate(b.a); if (left) ctx.scale(1, -1);
+  let px, py;
+  if (part === 0) { ctx.rotate(-Math.atan2(P.snout[1] - P.neck[1], P.snout[0] - P.neck[0])); [px, py] = P.neck; }
+  else if (part === 2) { ctx.rotate(Math.PI - Math.atan2(P.tip[1] - P.stem[1], P.tip[0] - P.stem[0]) - 0.5); [px, py] = P.stem; }
+  else [px, py] = P.mid;
+  ctx.drawImage(im, part * T.w, 0, T.w, T.h, -px * k, -py * k, T.w * k, T.h * k);
+  ctx.restore();
+}
+function drakeBack(ctx, f, t, sq) {
+  const fade = clamp((f.life - t) / 0.4);
+  // 0.00~0.40 — 발밑에 깊고 어두운 수면이 열린다(부드러운 음영 + 큰 소용돌이). 꼬리가 다 빠져나가면 닫힌다
+  const open = ease(t / 0.4) * (1 - clamp((t - 1.3) / 0.4));
+  if (open > 0) {
+    depth(ctx, f.x, f.y, LV_DRAKE.coil * 1.5, LV_DRAKE.coil * 1.5 * sq, 0.95 * open);
+    flow(ctx, f.x, f.y, LV_DRAKE.coil * 1.25, t * 1.8, 0.9 * open);
+  }
+  // 착지 지점 — 내리꽂기 전에 수면이 열린다
+  const land = ease((t - 1.5) / 0.5) * (1 - clamp((t - f.hit - 0.5) / 0.4));
+  if (land > 0) { depth(ctx, f.tx, f.ty, f.r * 0.7, f.r * 0.7 * sq, 0.7 * land); flow(ctx, f.tx, f.ty, f.r, t * 1.4, 0.75 * land); }
+  // 공중에 뜬 몸의 큰 그림자 — 마디마다 땅 자리에 부드러운 음영
+  const bones = drakeBones(f, t, sq);
+  for (const b of bones) {
+    if (b.p.z < 30 || b.i % 2) continue;
+    const h = clamp(b.p.z / 700), w = 64 * (1 - 0.35 * h) * (b.i === 0 ? 1.4 : 1);
+    depth(ctx, b.p.gx, b.p.gy, w, w * 0.42, 0.55 * (1 - 0.6 * h) * fade);
+  }
+  for (const b of bones) if (b.back) drakePiece(ctx, b, f, fade);
+}
+function drake(ctx, f, t, sq) {
+  const fade = clamp((f.life - t) / 0.4), e = t - f.hit;
+  // 0.30~1.40 — 캐릭터 둘레를 감싸는 나선 물살(fire-tornado 를 물빛으로)
+  const tw = ease((t - 0.3) / 0.2) * (1 - clamp((t - 1.2) / 0.3));
+  if (tw > 0) {
+    glow(ctx, f.x, f.y - 120, LV_DRAKE.coil, 160, C.wave, 0.35 * tw, 2);
+    pfx(ctx, "lv_pf_twist", t, f.x, f.y + 8, LV_DRAKE.twist, { a: tw * 0.9 });
+  }
+  if (t >= 0.4 && t < 1.2) whitecap(ctx, f.x + LV_DRAKE.coil, f.y, 70, t - 0.4);   // 수면을 뚫고 나오는 순간
+  if (t >= 0.38) pfx(ctx, "lv_pf_splash", (t - 0.38) * 1.6 + 0.3, f.x + LV_DRAKE.coil * 0.6, f.y + 6, 1.8, { a: fade });
+  // 몸 — 꼬리부터 머리까지
+  const bones = drakeBones(f, t, sq);
+  for (const b of bones) if (!b.back) drakePiece(ctx, b, f, fade);
+  // 1.80~2.10 — 내리꽂는 머리를 감싸는 청백색 물줄기와 빛
+  const head = bones.find((b) => b.i === 0);
+  if (head && t > 1.7 && e < 0.05 && head.p.z > 0) {
+    const w = clamp((t - 1.7) / 0.15);
+    glow(ctx, head.sx, head.sy, 90, 60, C.foam, 0.45 * w, 0, head.a);
+    pfx(ctx, "lv_pf_jet", t * 1.5, head.sx, head.sy, 1.6, { rot: head.a + Math.PI, a: 0.85 * w });
+    for (const b of bones) if (b.i > 0 && b.i < 7 && b.p.z > 0) glow(ctx, b.sx, b.sy, 50, 34, C.eye, 0.22 * w, 0, b.a);
+  }
+  // 2.10 — 수면을 뚫고 내리꽂히며 거대한 물 폭발 · 바깥으로 퍼지는 큰 파도
+  if (e >= 0) {
+    const a = 1 - clamp((e - 0.5) / 0.4);
+    pfx(ctx, "lv_pf_slam2", e, f.tx, f.ty, fitW("lv_pf_slam2", f.r * 2), { a, fit: true });
+    pfx(ctx, "lv_pf_pillar", 0.35 + e * 1.3, f.tx, f.ty, (f.r * 0.42) / LV_PICK.pillarR, { a: a * 0.85, fit: true });
+    const fl = clamp(1 - e / 0.35);
+    glow(ctx, f.tx, f.ty - 40, f.r * 0.9, f.r * 0.5, C.foam, 0.55 * fl);
+    glow(ctx, f.tx, f.ty, f.r * 1.05, f.r * sq * 1.05, C.wave, 0.5 * fl);
+    whitecap(ctx, f.tx, f.ty, 150, e);
+    droplets(ctx, f.tx, f.ty - 60, 60, 420, 620, e, (f.tx | 0) + 7, 1.1);
+  }
+}
+
 // 전투 이벤트의 수명은 그대로 두고, 바닥 잔향 하나만 연습장의 그림 목록에 붙인다.
 const scheduled = new WeakSet();
 function queueWash(g, f, t, sq) {
@@ -999,9 +1158,10 @@ const KINDS = { sk_lv_pool: pool, sk_lv_breach: breach, sk_lv_warn: warn, sk_lv_
   sk_lv_chase: tailSlam, sk_lv_tail: fault, sk_lv_siege: jaw, sk_lv_call: vortex, sk_lv_dive: columnLanding,
   sk_lv_avatar: tide,
   sk_lv_hunt: abyssOpening, sk_lv_geyser: geyser, sk_lv_tide: beam,
+  sk_lv_judge: judge, sk_lv_drake: drake, sk_lv_drake_back: drakeBack,
   sk_lv_impact: (ctx, f, t, sq) => ring(ctx, f.x, f.y, 12 + t * 80, sq, C.foam, 0.5 * (1 - t / f.life)) };
 export const LEVIATHAN_CAP = Object.fromEntries(Object.keys(KINDS).map(k => [k, k === "sk_lv_warn" || k === "sk_lv_wash" ? 8 : k === "sk_lv_pool" ? 6 : 2]));
-export const LEVIATHAN_GROUND = new Set(["sk_lv_pool", "sk_lv_warn", "sk_lv_wash"]);
+export const LEVIATHAN_GROUND = new Set(["sk_lv_pool", "sk_lv_warn", "sk_lv_wash", "sk_lv_drake_back"]);
 
 export function drawLeviathanFx(ctx, f, p, sq, g, _time, quality = 1) {
   const fn = KINDS[f.kind]; if (!fn) return false;
@@ -1020,7 +1180,7 @@ export function drawLeviathanFx(ctx, f, p, sq, g, _time, quality = 1) {
 
 /* 스킬 아이콘 — 그림 시트의 한 부분을 잘라 보인다(CSS background). 아이콘 전용 시트는 아직 없다 */
 const ICON = { fire: ["whale-parts", 4], chase: ["whale-parts", 1], tail: ["lv_pf_core", 18], siege: ["leviathan-head", 3], call: ["lv_pf_orb", 3], breach: ["whale-breach", 2], avatar: ["lv_pf_wave", 12], dive: ["lv_pf_ripple", 2], hunt: ["leviathan-head", 4],
-  geyser: ["lv_pf_geyser", 8], tide: ["lv_pf_jet", 4] };
+  geyser: ["lv_pf_geyser", 8], tide: ["lv_pf_jet", 4], judge: ["lv_pf_pillar", 14], drake: ["drake-parts", 0] };
 export function leviathanIconStyle(s, size = 48) {
   const [name, i] = ICON[s] || ICON.fire, T = ART[name] || PFX[name], k = size / Math.max(T.w, T.h);
   return { width: size, height: size, backgroundImage: `url(${LEVIATHAN_SRC}${PFX[name] ? "px/" : ""}${name}.webp)`, backgroundSize: `${T.w * T.cols * k}px ${T.h * Math.ceil(T.n / T.cols) * k}px`,

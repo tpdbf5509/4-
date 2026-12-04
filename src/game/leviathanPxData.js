@@ -24,6 +24,10 @@ export const LEVIATHAN_ART = {
   "hunt-serpent": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 216, fill: [18, 17, 366, 216] },
   // 3 심해의 턱 — 0 솟음 · 1 크게 벌림 · 2 닫힘 · 3 가라앉음(주둥이가 오른쪽)
   "siege-jaws": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 232, fill: [27, 46, 359, 232] },
+  /* 12월 4일 Y 심해룡의 강림 — 종말의 해일 본체(hunt-serpent)에서 자른 조각(design/leviathan-job/drake-parts.py). 길을 따라 마디마디 이어 그린다.
+     k 는 원본 1 픽셀이 칸 몇 픽셀인지(조각마다 다르다 — 같은 크기로 그리려면 나눈다). 0 머리: 목 neck → 주둥이 snout · 1 몸 마디: 가운데 mid · 2 꼬리: 줄기 stem → 끝 tip */
+  "drake-parts": { w: 192, h: 192, cols: 3, n: 3, cx: 96, cy: 96,
+    head: { k: 0.914, neck: [64, 161], snout: [178, 98] }, body: { k: 1.103, mid: [96, 122] }, tail: { k: 1.28, stem: [31, 189], tip: [154, 28] } },
 };
 
 /* pixelfx 시트(manifest.json 과 같다) — fps 는 고른 칸 기준 */
@@ -42,6 +46,10 @@ export const LEVIATHAN_PFX = {
   // 12월 4일 원형 스킬 바닥 — 큰 소용돌이(whirlpool 사본, 반지름 128 · 납작함 0.78) · 내려찍는 충격(ground-slam)
   lv_pf_mael: { w: 272, h: 224, cols: 8, n: 30, cx: 136, cy: 112, fps: 10.0, loop: 1, src: "water/whirlpool-big" },
   lv_pf_slam: { w: 288, h: 208, cols: 9, n: 45, cx: 144, cy: 164, fps: 15.0, loop: 0, src: "impacts/ground-slam" },
+  // 12월 4일 신규 — K 해일의 심판 굵은 물기둥(geyser 를 굵게 고친 사본) · Y 심해룡의 강림 나선 물살(fire-tornado 를 물빛으로) · 착지 충격(ground-slam 캔버스를 넓힌 사본)
+  lv_pf_pillar: { w: 192, h: 384, cols: 8, n: 44, cx: 96, cy: 304, fps: 15.0, loop: 0, src: "water/tide-pillar" },
+  lv_pf_twist: { w: 120, h: 152, cols: 8, n: 30, cx: 60, cy: 136, fps: 15.0, loop: 1, src: "fire/fire-tornado" },
+  lv_pf_slam2: { w: 336, h: 224, cols: 8, n: 49, cx: 168, cy: 176, fps: 15.0, loop: 0, src: "impacts/ground-slam-big" },
   lv_pf_glow: { w: 96, h: 96, cols: 3, n: 3, cx: 48, cy: 48, fps: 0, loop: 0, src: "numpy" },
 };
 
@@ -51,6 +59,7 @@ export const LEVIATHAN_FILL = {
   lv_pf_splash: [22, 24, 148, 96], lv_pf_geyser: [8, 10, 165, 164], lv_pf_whirl: [7, 8, 121, 76], lv_pf_wave: [8, 22, 206, 98],
   lv_pf_ripple: [11, 15, 126, 46], lv_pf_spin: [26, 19, 208, 98], lv_pf_rain: [0, 4, 176, 77], lv_pf_jet: [4, 18, 182, 72],
   lv_pf_orb: [18, 23, 81, 104], lv_pf_core: [6, 9, 132, 130], lv_pf_mael: [14, 17, 258, 207], lv_pf_slam: [27, 41, 260, 203],
+  lv_pf_pillar: [0, 60, 192, 373], lv_pf_twist: [20, 8, 100, 144], lv_pf_slam2: [6, 53, 329, 218],
 };
 
 // 타격 뒤 수면에 남는 시간(초), 물웅덩이 반경, 시전 축에서의 위치. 그림 전용.

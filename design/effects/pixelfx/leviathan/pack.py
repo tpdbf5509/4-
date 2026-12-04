@@ -36,6 +36,15 @@ PICK = {
     #   node tools/render.mjs impacts/ground-slam --sheet --no-actor --opts '{"palette":PAL7,"stone":"#1d5a63"}'
     "lv_pf_mael": ("water/whirlpool-big", range(0, 90, 3), 8),
     "lv_pf_slam": ("impacts/ground-slam", range(0, 90, 2), 9),
+    # 12월 4일 신규 스킬 — 해일의 심판 굵은 물기둥 · 심해룡의 강림 나선 물살 · 착지 충격. 고친 사본은 src/ 에 둔다(pixelfx MIT)
+    #   water/tide-pillar = water/geyser 를 굵게(반폭 34~46) · 0.35 솟음 · 1.2 넘침 · 1.6~2.0 무너짐으로 고친 사본
+    #   impacts/ground-slam-big = ground-slam 캔버스만 336 × 224 로 넓힌 사본(reach 150)
+    #   node tools/render.mjs water/tide-pillar --sheet --no-actor --opts '{"palette":["#0b1e26","#123942","#1d5a63","#2c8a90","#55bfc4","#9fd8d8","#d6ece8"]}'   (한 톤 낮춘 물빛)
+    #   node tools/render.mjs fire/fire-tornado --sheet --no-actor --opts '{"palette":PAL7}'   (불 회오리를 물빛으로)
+    #   node tools/render.mjs impacts/ground-slam-big --sheet --no-actor --opts '{"palette":PAL7,"stone":"#1d5a63","reach":150}'
+    "lv_pf_pillar": ("water/tide-pillar", range(0, 88, 2), 8),
+    "lv_pf_twist": ("fire/fire-tornado", range(0, 60, 2), 8),
+    "lv_pf_slam2": ("impacts/ground-slam-big", range(0, 97, 2), 8),
 }
 ONLY = set(sys.argv[2:])   # 이름을 주면 그 시트만 다시 묶고 manifest 는 합친다
 CORE_PIVOT = (72, 70)       # 사용자 시트의 구체 가운데(알파 무게중심으로 잼) — 원래 pivot 은 손 자리라 쓰지 않는다

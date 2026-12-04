@@ -8,7 +8,7 @@
    E(엔진, rpg.js leviathanEngine): engineerEngine 것(keep · open) + stop · pull(일반 몹 끌어당기기) */
 import { faceAim } from './faceDir.js';
 import { LEVIATHAN as LV, LEVIATHAN_ID, LV_SLASH as SL, LV_CHASE as CH, LV_BREACH as BR,
-  LV_DIVE as DV, LV_SKILLS, leviathanWaveWidth } from "./leviathanData.js";
+  LV_DIVE as DV, LV_JUDGE as JG, LV_DESCENT as DR, LV_SKILLS, leviathanWaveWidth } from "./leviathanData.js";
 
 const TEXT = "#DDF2F0", DIM = "#c9d6d0", WARN = "#f0dcb4", AQUA = "#8FE3E0";
 
@@ -242,6 +242,67 @@ function tickBreach(E, g, h, q) {
   return false;
 }
 
+/* ── K 해일의 심판 — 시전 방향 앞에 물기둥 넷. 자리는 시전 때 고정, 물기둥이 솟는 순간 그 원 안의 적이 맞는다(대상마다 한 번) ── */
+function judgeUse(E, g, h) {
+  if (blocked(E, g, h, "judge")) return;
+  const [ax, ay] = aimDir(E, g, h, JG.first + JG.step * (JG.n - 1));
+  const cut = wallCut(E, h, ax, ay, JG.first + JG.step * (JG.n - 1));
+  const cols = [];
+  for (let i = 0; i < JG.n; i++) {
+    const d = JG.first + JG.step * i;
+    if (d > cut + 1) break;                          // 벽 너머 물기둥은 솟지 않는다
+    const c = { x: Math.round(h.x + ax * d), y: Math.round(h.y + ay * d * E.squash) };
+    E.keep(c, h.map); cols.push(c);
+  }
+  if (!cols.length) return;
+  const s = st(h);
+  start(s, "judge", JG);
+  s.acts.push({ k: "judge", t: 0, i: 0, cols, struck: new Set(), src: makeSrc(E, h) });
+  h.swing = JG.rise;
+  E.fx(g, h.map, { kind: "sk_lv_judge", x: h.x, y: h.y, ax, ay, cols, r: JG.r, rise: JG.rise, gap: JG.gap, pi: h.pi, life: JG.end + JG.tail, t: JG.end + JG.tail, snd: "lvCall" });
+  call(E, g, h, JG.name, AQUA);
+}
+function tickJudge(E, g, h, q) {
+  while (q.i < q.cols.length && q.t >= JG.rise + q.i * JG.gap) {
+    const c = q.cols[q.i];
+    for (const o of foes(E, g, h, c.x, c.y, JG.r, q.src.map)) {
+      if (q.struck.has(o)) continue;
+      q.struck.add(o);
+      strike(E, g, h, q.src, o, JG.mul);
+      if (movable(E, o)) E.cc(g, h, o, { air: JG.air });
+    }
+    if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, JG.shake);
+    E.fx(g, q.src.map, { kind: "sound", t: 0.16, life: 0.16, snd: "lvCallBurst" });
+    q.i++;
+  }
+  return q.i < q.cols.length;
+}
+
+/* ── Y 심해룡의 강림 — 포인터 지점을 고정. 2.10초에 착지 원(반경 350) 안의 적이 한 번 맞고, 일반 몹은 띄워지며 바깥으로 밀린다 ── */
+function drakeUse(E, g, h) {
+  if (blocked(E, g, h, "drake")) return;
+  const s = st(h), [x, y] = pointAt(E, g, h, DR.reach);
+  start(s, "drake", DR);
+  s.acts.push({ k: "drake", t: 0, x, y, src: makeSrc(E, h, "ult") });
+  h.swing = 0.4;
+  const life = DR.end;
+  E.fx(g, h.map, { kind: "sk_lv_drake_back", x: h.x, y: h.y, tx: x, ty: y, r: DR.r, hit: DR.hit, pi: h.pi, life, t: life });   // 땅 층 — 발밑 수면 · 그림자 · 캐릭터 뒤로 감기는 몸
+  E.fx(g, h.map, { kind: "sk_lv_drake", x: h.x, y: h.y, tx: x, ty: y, r: DR.r, hit: DR.hit, pi: h.pi, life, t: life, snd: "lvDrake" });
+  call(E, g, h, DR.name, AQUA);
+}
+function tickDrake(E, g, h, q) {
+  if (q.t < DR.hit) return true;
+  for (const o of foes(E, g, h, q.x, q.y, DR.r, q.src.map)) {
+    strike(E, g, h, q.src, o, DR.mul);
+    if (!movable(E, o)) continue;
+    const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, d = Math.hypot(dx, dy) || 1, ax = d > 1 ? dx / d : 1, ay = d > 1 ? dy / d : 0;
+    E.cc(g, h, o, { air: DR.air, kb: [ax, ay, wallCut(E, h, ax, ay, DR.shove, o.x, o.y)] });   // 충격파 — 원 밖으로
+  }
+  if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, DR.shake);
+  E.fx(g, q.src.map, { kind: "sound", t: 0.16, life: 0.16, snd: "lvSlam" });
+  return false;
+}
+
 // 잠수 중 피해 회피 여부를 게임 엔진과 그리기가 함께 읽는다.
 export const leviathanDodge = (h) => !!h?.lev?.dodge;
 
@@ -250,6 +311,8 @@ export function leviathanInput(E, g, pi, req) {
   if (!h || !h.loaded || !req || typeof req !== "object" || !leviathanOn(h)) return false;
   if (req.op !== "use" || !Object.hasOwn(LV_SKILLS, req.s)) return false;
   if (req.s === "breach") breachUse(E, g, h);
+  else if (req.s === "judge") judgeUse(E, g, h);
+  else if (req.s === "drake") drakeUse(E, g, h);
   else castAttack(E, g, h, req.s);
   return false;
 }
@@ -261,7 +324,7 @@ export function tickLeviathan(E, g, h, dt) {
   for (const k in s.cd) s.cd[k] = Math.max(0, s.cd[k] - dt);
   if (E.cdOff(g, h)) for (const k in s.cd) s.cd[k] = 0;
   s.calm += dt;
-  s.acts = s.acts.filter((q) => { if (q.src && q.src.map !== h.map) return false; q.t += dt; return q.k === "breach" ? tickBreach(E, g, h, q) : tickAttack(E, g, h, q); });
+  s.acts = s.acts.filter((q) => { if (q.src && q.src.map !== h.map) return false; q.t += dt; return q.k === "breach" ? tickBreach(E, g, h, q) : q.k === "judge" ? tickJudge(E, g, h, q) : q.k === "drake" ? tickDrake(E, g, h, q) : tickAttack(E, g, h, q); });
   if (!s.acts.some((q) => q.k === "dive")) s.dodge = 0;
 }
 // 쓰러졌다 — 진행 중인 스킬을 걷는다

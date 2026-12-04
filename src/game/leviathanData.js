@@ -68,7 +68,20 @@ export const LV_GEYSER = { name: "심연의 대분출", cd: 23, reach: U(10), ta
 // J — 긴 예고 뒤 좁은 직선의 모든 적을 동시에 관통한다.
 export const LV_TIDE = { name: "리바이어던의 진노", cd: 26, len: U(16), w: U(2.3), tail: 0.78, hits: [hit(1.02, 655, 0.42)] };
 
-/* 조작 — 새 키 칸 없이 기존 행동 키를 빌린다. SPACE 평타 · 1 · 2 · 3 · 4 · R · Z · SHIFT · F · H · J */
+/* K 해일의 심판(12월 4일 사용자 기획) — 시전 방향 앞에 물기둥 넷이 0.2초 간격으로 솟는다. 물기둥마다 반경 130 원.
+   기획 수치: 대기 25초 · 4개 · 반경 130 · 간격 0.2초 · 2초 · 일반 몹 띄우기. 첫 물기둥은 0.35초.
+   정한 값: 물기둥 중심 거리 first + step × i(160 · 340 · 520 · 700, 이웃과 조금 겹침) · 대상마다 한 번(먼저 닿은 물기둥) · 피해 560% · 띄움 0.65초(R 과 같음).
+   벽 너머 물기둥은 솟지 않는다. */
+export const LV_JUDGE = { name: "해일의 심판", cd: 25, n: 4, r: 130, first: 160, step: 180, gap: 0.2, rise: 0.35, end: 2, tail: 0.9,
+  mul: P(560), air: 0.65, shake: 0.22 };
+LV_JUDGE.hits = Array.from({ length: LV_JUDGE.n }, (_, i) => hit(LV_JUDGE.rise + i * LV_JUDGE.gap, 560, LV_JUDGE.shake));
+/* Y 심해룡의 강림(12월 4일 사용자 기획 · 최상위 스킬) — 포인터 지점(사거리 800)을 고정하고 레비아탄 본체가 발밑에서 나선으로 솟았다가 2.10초에 내리꽂힌다.
+   기획 수치: 대기 45초 · 사거리 800 · 착지 반경 350 · 약 3초 · 일반 몹 띄우기 + 충격파.
+   정한 값: 피해 1150%(궁극기 시전 — 결투 25% 상한) · 띄움 0.9초 · 충격파는 원 밖으로 150 밀어내기(벽 앞에서 멈춤) · 화면 흔들림 0.6. */
+export const LV_DESCENT = { name: "심해룡의 강림", cd: 45, reach: 800, r: 350, hit: 2.1, end: 3, mul: P(1150), air: 0.9, shove: 150, shake: 0.6 };
+LV_DESCENT.hits = [hit(LV_DESCENT.hit, 1150, LV_DESCENT.shake)];
+
+/* 조작 — 새 키 칸 없이 기존 행동 키를 빌린다. SPACE 평타 · 1 · 2 · 3 · 4 · R · Z · SHIFT · F · H · J · K · Y */
 export const LV_SLOTS = [
   { s: "chase", act: "use1" },     // 기본 1
   { s: "tail", act: "use2" },      // 기본 2
@@ -80,7 +93,9 @@ export const LV_SLOTS = [
   { s: "hunt", act: "bShot" },     // 기본 F
   { s: "geyser", act: "bWave" },   // 기본 H
   { s: "tide", act: "bHook" },     // 기본 J
+  { s: "judge", act: "bPierce" },  // 기본 K(12월 4일)
+  { s: "drake", act: "bOrigin" },  // 기본 Y(12월 4일, 최상위 스킬 — BLOOD-001 궁극기와 같은 칸)
 ];
-export const LV_SKILLS = { chase: LV_CHASE, tail: LV_TAIL, siege: LV_SIEGE, call: LV_CALL, breach: LV_BREACH, avatar: LV_AVATAR, dive: LV_DIVE, hunt: LV_HUNT, geyser: LV_GEYSER, tide: LV_TIDE };
+export const LV_SKILLS = { chase: LV_CHASE, tail: LV_TAIL, siege: LV_SIEGE, call: LV_CALL, breach: LV_BREACH, avatar: LV_AVATAR, dive: LV_DIVE, hunt: LV_HUNT, geyser: LV_GEYSER, tide: LV_TIDE, judge: LV_JUDGE, drake: LV_DESCENT };
 // 평타 사거리(히든 계열 표) — 지느러미 휩쓸기 길이
 export const LV_RANGE = LV_SLASH.r;

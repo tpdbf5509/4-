@@ -690,6 +690,18 @@ export function play(name) {
     if (!gate("lvDepth", 700)) return;
     tone({ type: "sine", f0: 54, f1: 108, t: 0.8, gain: 0.16 });
     noise({ t: 0.7, gain: 0.10, f: 480, q: 0.65, swell: true });
+  } else if (name === "lvDrake") {          // 심해룡의 강림(12월 4일) — 수면이 열리는 저음 · 솟는 물살 · 하늘에서 내리꽂는 바람
+    if (!gate("lvDrake", 1500)) return;
+    tone({ type: "sine", f0: 48, f1: 72, t: 0.5, gain: 0.14 });
+    noise({ t: 0.9, gain: 0.12, f: 520, q: 0.6, delay: 0.4, swell: true });
+    tone({ type: "triangle", f0: 180, f1: 120, t: 0.5, gain: 0.05, delay: 1.4 });
+    noise({ t: 0.32, gain: 0.1, f: 1400, q: 0.7, delay: 1.8, swell: true });
+  } else if (name === "lvSlam") {           // 심해룡의 강림 착지 — 묵직한 저음과 큰 물 폭발
+    if (!gate("lvSlam", 600)) return;
+    tone({ type: "sine", f0: 90, f1: 26, t: 0.8, gain: 0.36 });
+    tone({ type: "sine", f0: 46, f1: 30, t: 1.0, gain: 0.22 });
+    noise({ t: 0.8, gain: 0.4, f: 360, q: 0.45 });
+    for (let i = 0; i < 6; i++) tone({ type: "sine", f0: 1200 + i * 160, f1: 650, t: 0.05, gain: 0.022, delay: 0.45 + i * 0.1 });
   } else if (name === "clear") {
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ type: "square", f0: f, t: 0.4, gain: 0.12, delay: i * 0.12 }));
   }

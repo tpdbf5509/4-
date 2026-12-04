@@ -142,5 +142,38 @@
   "fps": 15.0,
   "loop": 0,
   "src": "impacts/ground-slam"
+ },
+ "lv_pf_pillar": {
+  "w": 192,
+  "h": 384,
+  "cols": 8,
+  "n": 44,
+  "cx": 96,
+  "cy": 304,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "water/tide-pillar"
+ },
+ "lv_pf_twist": {
+  "w": 120,
+  "h": 152,
+  "cols": 8,
+  "n": 30,
+  "cx": 60,
+  "cy": 136,
+  "fps": 15.0,
+  "loop": 1,
+  "src": "fire/fire-tornado"
+ },
+ "lv_pf_slam2": {
+  "w": 336,
+  "h": 224,
+  "cols": 8,
+  "n": 49,
+  "cx": 168,
+  "cy": 176,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "impacts/ground-slam-big"
  }
 }

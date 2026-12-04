@@ -6,7 +6,7 @@ import { rpgInput } from '../src/game/rpgInput.js';
 import { RPG, makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, sandboxMobs, hiddenOf } from '../src/game/rpg.js';
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
-import { LEVIATHAN, LV_UNIT, LV_BASE_MUL, LV_SLASH, LV_SKILLS, LV_AVATAR, LV_BREACH, LV_SLOTS } from '../src/game/leviathanData.js';
+import { LEVIATHAN, LV_UNIT, LV_BASE_MUL, LV_SLASH, LV_SKILLS, LV_AVATAR, LV_BREACH, LV_SLOTS, LV_JUDGE, LV_DESCENT } from '../src/game/leviathanData.js';
 import { unlockLeviathan, leviathanOn, leviathanView } from '../src/game/leviathanJob.js';
 import { LEVIATHAN_PFX, LEVIATHAN_FILL, LEVIATHAN_ART } from '../src/game/leviathanPxData.js';
 import { LV_FIT } from '../src/game/leviathanArt.js';
@@ -28,7 +28,7 @@ test('연습장에서만 켜진다 · 히든 계열 사거리', () => {
   assert.ok(leviathanOn(h)); assert.equal(hiddenOf(h), 'leviathan');
   assert.equal(hiddenRange('leviathan'), LV_SLASH.r);
   h.map = 'plaza'; assert.ok(!leviathanOn(h));
-  assert.deepEqual(LV_SLOTS.map(q => q.act), ['use1', 'use2', 'bSmash', 'bSword', 'use5', 'adv', 'skill', 'bShot', 'bWave', 'bHook']);
+  assert.deepEqual(LV_SLOTS.map(q => q.act), ['use1', 'use2', 'bSmash', 'bSword', 'use5', 'adv', 'skill', 'bShot', 'bWave', 'bHook', 'bPierce', 'bOrigin']);
   assert.equal(LV_BASE_MUL, 2);
   assert.equal(LV_SKILLS.hunt.cd, 55);
   assert.equal(LV_SKILLS.hunt.camera.zoom, 0.78);
@@ -214,4 +214,39 @@ test('유효 크기(fill) — 모든 pixelfx · 본체 시트에 칸 안의 그�
     assert.ok(fs.existsSync(new URL(`../public/assets/game/rpg/effects/hidden-jobs/leviathan/${name}.webp`, import.meta.url)), name);
   }
   assert.ok(LV_FIT.maxK <= 3);
+});
+
+test('K 해일의 심판 — 물기둥 넷이 0.35초부터 0.2초 간격으로 솟고 대상마다 한 번 · 일반 몹은 뜬다(12월 4일)', () => {
+  const D = LV_JUDGE;
+  assert.deepEqual(D.hits.map(p => +p.at.toFixed(2)), [0.35, 0.55, 0.75, 0.95]);
+  assert.equal(D.cd, 25); assert.equal(D.r, 130);
+  const g = world(), h = g.heroes[0];
+  // 첫째와 넷째 물기둥 자리에 하나씩 — 둘째 · 셋째가 겹치는 자리에 하나(한 번만 맞아야 한다)
+  sandboxDummies(g, h.map, [[h.x + D.first, h.y], [h.x + D.first + D.step * 1.5, h.y], [h.x + D.first + D.step * 3, h.y]]);
+  cast(g, 'judge', [h.x + 600, h.y]);
+  run(g, D.rise - 0.03); assert.equal(trainView(g, h).hits, 0);
+  run(g, 0.06); assert.equal(trainView(g, h).hits, 1);
+  run(g, 0.8); assert.equal(trainView(g, h).hits, 3, '겹친 자리는 한 번만');
+  assert.equal(leviathanView(h).cd.judge > 20, true);
+  const g2 = world(), h2 = g2.heroes[0];
+  sandboxMobs(g2, SANDBOX.id, [[h2.x + D.first, h2.y, 'wolf']]);
+  const m = g2.mobs.find((q) => q.sb && q.type === 'wolf'); m.x = h2.x + D.first; m.y = h2.y; m.stun = 3;
+  cast(g2, 'judge', [h2.x + 600, h2.y]); run(g2, D.rise + 0.02);
+  assert.ok(m.air > 0 || m.dead);
+});
+
+test('Y 심해룡의 강림 — 포인터 지점(사거리 800) 고정 · 2.10초에 반경 350 안을 한 번 · 일반 몹은 뜨고 밖으로 밀린다(12월 4일)', () => {
+  const D = LV_DESCENT;
+  assert.equal(D.cd, 45); assert.equal(D.reach, 800); assert.equal(D.r, 350); assert.equal(D.hit, 2.1);
+  const g = world(), h = g.heroes[0], x = h.x + 700, y = h.y;
+  sandboxDummies(g, h.map, [[x + 330, y], [x + 380, y]]);
+  cast(g, 'drake', [x, y]);
+  run(g, D.hit - 0.05); assert.equal(trainView(g, h).hits, 0);
+  run(g, 0.1); assert.equal(trainView(g, h).hits, 1, '반경 안 하나만');
+  run(g, 1); assert.equal(trainView(g, h).hits, 1);
+  const g2 = world(), h2 = g2.heroes[0];
+  sandboxMobs(g2, SANDBOX.id, [[h2.x + 500, h2.y, 'wolf']]);
+  const m = g2.mobs.find((q) => q.sb && q.type === 'wolf'); m.x = h2.x + 500; m.y = h2.y; m.stun = 3; m.hp = m.max = 1e9;
+  cast(g2, 'drake', [h2.x + 400, h2.y]); run(g2, D.hit + 0.15);
+  assert.ok(m.air > 0 && m.x > h2.x + 500, '띄우고 착지 지점 바깥으로 민다');
 });

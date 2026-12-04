@@ -5,7 +5,7 @@ import { GAMBLER, GAMBLER_NAME, GAMBLER_TITLE, GM_SLOTS, GM_TRAIN_NAMES, GM_CHIP
 import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT, EN_TWIN, EN_MARK, EN_BLAST, EN_SWARM, EN_HYPER, EN_HYPER_FOLD_HITS } from "./engineerData.js";
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
-import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_SIEGE, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_BASE_MUL } from "./leviathanData.js";
+import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_SIEGE, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL } from "./leviathanData.js";
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -249,6 +249,10 @@ function leviathan() {
       hunt: { ...detail(LV_HUNT, "전조 해일이 밀려오고 심연의 눈이 열리면 거대한 본체가 내려칩니다.", line(LV_HUNT)), ult: 1 },
       geyser: detail(LV_GEYSER, "지정 지점에서 점점 넓은 물기둥이 연쇄 폭발합니다.", LV_GEYSER.hits.map(p => p.r).join(" → "), [["사거리", LV_GEYSER.reach]]),
       tide: detail(LV_TIDE, "압축된 심해 수류가 긴 직선의 모든 적을 한 번에 관통합니다.", line(LV_TIDE)),
+      judge: detail(LV_JUDGE, "앞으로 물기둥 네 개가 차례로 솟아 일반 몬스터를 띄웁니다. 대상마다 한 번 맞습니다.", `물기둥 ${LV_JUDGE.n}개 · 반지름 ${LV_JUDGE.r}`,
+        [["띄움", LV_JUDGE.air + "초"]]),
+      drake: { ...detail(LV_DESCENT, "레비아탄이 나선으로 솟아오른 뒤 지정 지점에 내리꽂힙니다. 일반 몬스터를 띄우고 바깥으로 밀어냅니다.", radius(LV_DESCENT),
+        [["사거리", LV_DESCENT.reach], ["띄움", LV_DESCENT.air + "초"], ["밀기", LV_DESCENT.shove]]), ult: 1 },
     }[q.s] })),
   };
 }

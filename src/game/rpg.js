@@ -24,7 +24,7 @@ import { bloodJobInput, bloodJobOnHit, tickBloodJob, bloodJobKill, bloodRaidKill
 import { gamblerInput, gamblerBasic, tickGambler, gamblerTake, gamblerDown, gamblerFill, gamblerKill, gamblerRaidKill, gamblerOn, gamblerLook, packGambler, applyGambler } from './gamblerJob.js';   // 히든 직업 Gambler 002(11월 16일 — 연습장에서 확인한 뒤 실제 게임에)
 import { gamblerSpotTalk, gamblerDummyHit, tickGamblerTrial } from './gamblerUnlock.js';   // Gambler 002 해금 경로
 import { GM_CHIP, GM_CASINO } from './gamblerData.js';
-import { engineerInput, engineerBasic, tickEngineer, engineerDown, engineerFill, engineerKill, engineerRaidKill, engineerOn, engineerLook, packEngineer, applyEngineer } from './engineerJob.js';   // 히든 직업 Engineer 003(11월 17일 — 격자 연습장에만)
+import { engineerInput, engineerBasic, tickEngineer, engineerDown, engineerFill, engineerKill, engineerRaidKill, engineerOn, engineerLook, engineerRooted, packEngineer, applyEngineer } from './engineerJob.js';   // 히든 직업 Engineer 003(11월 17일 — 격자 연습장에만)
 import { EN_PULSE } from './engineerData.js';
 import { EQ_MAPS, EQ_EXITS, EQ_VILLAGE, EQ_SITE_MAPS, EQ_SITE_EXIT, EQ_TRIAL } from './engineerQuestData.js';   // Engineer 003 획득 루트(11월 19일)
 import { eqInput, tickEq, eqMobHit, packEq, applyEq, eqInTrial } from './engineerQuest.js';
@@ -1589,7 +1589,7 @@ export function rpgMove(g, pi, d) {
 // 누르고 있는 만큼 걷는다 — 방장과 손님 화면 양쪽에서 같은 식으로 돈다
 export function rpgWalk(h, dt) {
   if (h && MAPS[h.map] && MAPS[h.map].race) return;   // 레이스 트랙 — 위치는 레이스가 정한다(race.js)
-  if (!h || h.down > 0 || ccRooted(h) || stormBusy(h)) return;   // 결투에서 경직 · 띄움 · 속박이면 걷지 못한다 — 목적지는 남겨 둔다
+  if (!h || h.down > 0 || ccRooted(h) || stormBusy(h) || engineerRooted(h)) return;   // 하이퍼 레일 캐논을 쏘는 동안도 · 결투에서 경직 · 띄움 · 속박이면 걷지 못한다 — 목적지는 남겨 둔다
   if (!h.hold || !h.hold.length) {
     if (!h.dest) return;
     const ms = mapSpeed(MAPS[h.map]);   // 빠른 맵(건물 안)은 틱을 나눠 걷는다 — 한 번에 가는 거리를 보통 걸음(1배)으로 맞춰 돌아가기 · 막힘 판단이 보통 걸음과 같이 돈다(1.5배처럼 정수가 아니면 마지막 한 번만 짧다)
@@ -3636,6 +3636,7 @@ const gamblerEngine = { ...bloodJobEngine,
 const engineerEngine = { ...gamblerEngine,
   base: (h) => (eqInTrial(h) ? EQ_TRIAL.base : gamblerEngine.base(h)),   // 획득 루트 최종 시험 — 레벨 · 장비와 관계없이 같은 기준 피해
   keep: (o, map) => keepIn(o, MAPS[map], 20),
+  stop: (h) => { stopMove(h); h.hold = []; h.dash = 0; },   // 하이퍼 레일 캐논 — 쏘는 동안 제자리
   open: (x, y, map) => !(MAPS[map]?.train ? [] : MAPS[map]?.blocks || []).some((b) => Math.hypot(x - b.x, (y - b.y) / RPG.squash) < b.r + 16) };
 /* Engineer 003 획득 루트(engineerQuest.js) — place: 그 자리로 밀어 둔다(위험 장치 · 미믹) · spawnOf: 맵 처음 자리 */
 const eqEngine = { ...engineerEngine,

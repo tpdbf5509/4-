@@ -37,7 +37,7 @@ function EngineerBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"
       })}
       {v.lv >= ENGINEER.unlock.mark && (
         <button type="button" className={`gm-skill en-form ${v.form ? "on" : ""}`} onPointerDown={(e) => { e.preventDefault(); onUse("form"); }}
-          title={v.form ? `${EN_TWIN.name} — 누르면 기본 구성(자기장 · 레일포)` : `누르면 ${EN_TWIN.name}(3 · 4번 칸이 좌표 각인 · 역행 포격)`}>
+          title={v.form ? `${EN_TWIN.name} — 누르면 기본 구성` : `누르면 ${EN_TWIN.name}(2 · 3 · 4 · R 칸이 미사일 스웜 · 좌표 각인 · 역행 포격 · 하이퍼 레일 캐논)`}>
           <span className="gm-ico" style={engineerIconStyle(EN_TWIN_ICON.form, 48, "en_tw_icons")} />
           <span className="gm-label">{v.form ? "쌍포 구성" : "기본 구성"}</span>
           {key(EN_FORM_ACT) && <kbd>{key(EN_FORM_ACT)}</kbd>}

@@ -478,7 +478,11 @@ export default function Sandbox() {
     const r = cvsRef.current.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H, map: SANDBOX.id };
   };
-  const onMove = (e) => { pointer.current = boardAt(e); };
+  const onMove = (e) => {
+    pointer.current = boardAt(e);
+    const v = G.current && engineerView(G.current.heroes[0]);
+    if (v && v.hr && !v.hr.end) act("hidden", { op: "aim" });   // 하이퍼 레일 캐논 — 쏘는 동안 포인터를 따라 돈다
+  };
   const onPress = (e) => {
     pointer.current = boardAt(e);
     if (e.pointerType !== "touch" && e.button !== 2) return;

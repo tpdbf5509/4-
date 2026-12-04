@@ -8,7 +8,8 @@
    E(엔진, rpg.js engineerEngine): gamblerEngine 것 + keep(맵 안으로) · open(막힌 곳이 아닌가) */
 import { faceAim } from './faceDir.js';
 import { ENGINEER as EN, ENGINEER_ID, ENGINEER_NAME, ENGINEER_TINT, EN_TRAIN_NAMES, EN_PULSE as PU, EN_TURRET as TU, EN_DRONE as DR,
-  EN_MAGNET as MG, EN_RAIL as RL, EN_MECH as MC, EN_OC as OC, EN_ORBIT as OB, EN_SKILLS, EN_UNIT, EN_TWIN as TW, EN_MARK as MK, EN_BLAST as BL } from "./engineerData.js";
+  EN_MAGNET as MG, EN_RAIL as RL, EN_MECH as MC, EN_OC as OC, EN_ORBIT as OB, EN_SKILLS, EN_UNIT, EN_TWIN as TW, EN_MARK as MK, EN_BLAST as BL,
+  EN_SWARM as SW, EN_HYPER as HY } from "./engineerData.js";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -36,6 +37,8 @@ const jobOf = (h) => h.bag.hj.jobs[ENGINEER_ID];
 export const enTrainSum = (J) => (J ? J.tr.reduce((n, q) => n + q[0], 0) : 0);
 export const engineerTint = (sum) => ENGINEER_TINT.find((t) => sum >= t.from).id;
 export const enCentral = (J) => enTrainSum(J) >= EN.central;   // 중앙 제어 — 연마 합계 150
+// 최대 전력 — 직업 레벨 10마다 +20, 200레벨 500(12월 4일 사용자 "최대 500")
+export const enPowerMax = (J) => Math.min(EN.powerCap, EN.power + EN.powerPer * Math.floor((J ? J.lv : 1) / EN.powerStep));
 export const enLock = (J, sk) => (!J ? "잠김" : J.lv < EN.unlock[sk] ? `직업 레벨 ${EN.unlock[sk]}에 열립니다` : "");
 // 연마로 바뀌는 값
 export const turretRange = (J) => TU.range * (J && J.tr[0][0] >= TU.sp25 ? 1 + TU.range25 : 1);
@@ -70,14 +73,14 @@ export function dropEngineer(h) {
 }
 
 /* ── 싸우는 동안의 상태 h.en ───────────────────────── */
-const NO_CD = { turret: 0, drone: 0, magnet: 0, rail: 0, mech: 0, oc: 0, orbit: 0, mark: 0, blast: 0 };
+const NO_CD = { turret: 0, drone: 0, magnet: 0, rail: 0, mech: 0, oc: 0, orbit: 0, mark: 0, blast: 0, swarm: 0, hyper: 0 };
 /* 쌍포 자세(화면만 쓴다) — [0 좌표 각인 뒤 초, 1 역행 포격 뒤 초, 2 각인 각, 3 포격 각, 4 평타 뒤 초, 5 마지막 평타 포(0 A · 1 B), 6 평타 각, 7 각인 포].
    초는 TW_AGE_MAX 에서 멈춘다 — 화면은 셋 다 10초가 지나면 두 포를 세운다(11월 30일 사용자) */
 const TW_AGE_MAX = 12;
 const NO_TW = [TW_AGE_MAX, TW_AGE_MAX, 0, 0, TW_AGE_MAX, 0, 0, 0, 0];   // 9번째 = 평타가 노린 적까지 거리(0 이면 없음) — 포가 그 적을 겨눈다
 function st(h) {
-  return h.en || (h.en = { power: EN.powerStart, heat: 0, oc: 0, ocT: 0, ocXp: 0, lock: 0, cd: { ...NO_CD }, units: [], pulses: [], mag: [], rail: [], orb: [], xm: [0, 0], q: 0, uid: 0,
-    marks: [], mk: [], bl: [], tw: [...NO_TW] });   // 패러독스 쌍포 — 남은 표식 · 날아가는 각인탄 · 예고 중인 기폭 · 포 자세
+  return h.en || (h.en = { power: enPowerMax(jobOf(h)), heat: 0, oc: 0, ocT: 0, ocXp: 0, lock: 0, cd: { ...NO_CD }, units: [], pulses: [], mag: [], rail: [], orb: [], xm: [0, 0], q: 0, uid: 0,
+    marks: [], mk: [], bl: [], tw: [...NO_TW], ms: [], ml: TW_AGE_MAX, hr: null, mid: 0 });   // 패러독스 쌍포 — 남은 표식 · 날아가는 각인탄 · 예고 중인 기폭 · 포 자세 · 미사일 · 발사기 나이 · 레일 캐논
 }
 const sq = (E, x, y, o) => Math.hypot(o.x - x, (o.y - y) / E.squash);
 const no = (E, g, h, text, color = DIM) => void E.say(g, h.map, h.x, h.y - 90, text, color);
@@ -189,6 +192,7 @@ const spend = (s, sk) => { s.power = Math.max(0, s.power - EN_SKILLS[sk].cost); 
 export function engineerBasic(E, g, h, force) {
   if (!engineerOn(h)) return false;
   const s = st(h);
+  if (s.hr && !s.hr.end) return false;                  // 하이퍼 레일 캐논을 쏘는 동안은 평타를 쏘지 않는다
   // 마우스 포인터 조준 — 평타를 누른 동안 포인터 쪽으로 쏜다(h.fpt, rpgInput). 터치 · 포인터 없음이면 예전처럼 가까운 적
   const pdx = h.fpt ? h.fpt[0] - h.x : 0, pdy = h.fpt ? (h.fpt[1] - h.y) / E.squash : 0, pd = Math.hypot(pdx, pdy);
   const pointed = force && pd >= 1;
@@ -229,7 +233,7 @@ function stepPulse(E, g, h, c, dt) {
   if (!hit) return c.d < c.max;
   const o = hit.o, s = st(h);
   strike(E, g, h, c, o, PU.mul * (c.mul ?? 1));
-  if (!c.nog) s.power = Math.min(EN.power, s.power + PU.gain);     // 유효 적중 — 공격 한 번에 한 번(기계 공격은 전력을 주지 않는다)
+  if (!c.nog) s.power = Math.min(enPowerMax(jobOf(h)), s.power + PU.gain);     // 유효 적중 — 공격 한 번에 한 번(기계 공격은 전력을 주지 않는다)
   E.fx(g, c.map, { kind: "cut", ref: c.fid });
   E.fx(g, c.map, { kind: "sk_en_hit", x: o.x, y: o.y, pi: h.pi, t: 0.3, life: 0.3, snd: "enHit" });
   return false;
@@ -591,13 +595,134 @@ function tickBlast(E, g, h, q, dt) {
   return false;
 }
 
+/* ── 미사일 스웜(12월 4일 사용자 기획) ─────────────────
+   s.ms = [{ id, t, wait 발사까지, x, y 땅 자리, vx, vy(세로는 눌리지 않은 단위), z 높이, tk 노리는 적, cast, base, map }]
+   12발은 한 시전 객체를 함께 쓴다(결투 상한을 나눠 쓴다). 적은 가까운 차례로 돌아가며 나눈다 — 보스 하나뿐이면 모두 그 보스 */
+function swarmUse(E, g, h) {
+  if (blocked(E, g, h, "swarm")) return;
+  const s = st(h), list = foes(E, g, h, h.x, h.y, SW.seek, h.map).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b));
+  if (!list.length) return void no(E, g, h, "주변에 적이 없습니다");   // 정한 해석 — 쏠 곳이 없으면 쓰지 않는다(전력 · 대기 그대로)
+  spend(s, "swarm"); s.cd.swarm = SW.cd;
+  const o0 = list[0], base = Math.atan2((o0.y - h.y) / E.squash, o0.x - h.x), back = h.dir < 0 ? 1 : -1, cast = E.cast(h), dmg = E.base(h);
+  if (Math.abs(Math.cos(base)) > 0.05) h.dir = Math.cos(base) < 0 ? -1 : 1;
+  for (let i = 0; i < SW.n; i++) {
+    const side = i % 2 ? 1 : -1, a = base + SW.spread * (i / (SW.n - 1) - 0.5);   // 부채꼴로 나간 뒤 꺾어 쫓는다
+    s.ms.push({ id: ++s.mid, t: 0, wait: i * SW.gap, x: h.x + back * 14 + side * 18, y: h.y, vx: Math.cos(a) * SW.v0, vy: Math.sin(a) * SW.v0, z: SW.z0,
+      tk: keyOf(list[i % list.length]), cast, base: dmg, map: h.map, xp: 0 });
+  }
+  s.ml = 0; h.swing = 0.2;
+  E.fx(g, h.map, { kind: "sk_en_swarm", x: Math.round(h.x), y: Math.round(h.y), b: back, pi: h.pi, t: SW.pod, life: SW.pod, snd: "enSwarm" });
+  call(E, g, h, SW.name, TWIN_SKY);
+}
+function tickMissile(E, g, h, s, q, dt) {
+  if (q.wait > 0) { q.wait -= dt; if (q.wait > 0) return true; dt = -q.wait; q.wait = 0; }
+  q.t += dt;
+  let o = find(g, q.tk);
+  if (!o || !E.alive(g, h, o, q.map)) {                // 노리던 적이 쓰러졌다 — 미사일 자리에서 다시 찾는다
+    o = nearest(E, g, h, q.x, q.y, SW.seek, q.map);
+    q.tk = o ? keyOf(o) : "";
+  }
+  if (q.t > SW.life) { E.fx(g, q.map, { kind: "sk_en_mhit", x: Math.round(q.x), y: Math.round(q.y), z: Math.round(q.z), pi: h.pi, t: 0.5, life: 0.5 }); return false; }
+  let v = Math.hypot(q.vx, q.vy), a = Math.atan2(q.vy, q.vx);
+  v = Math.min(SW.vmax, v + SW.acc * dt);
+  let d = Infinity;
+  if (o) {
+    d = sq(E, q.x, q.y, o);
+    if (q.t > SW.fan) {                                // 부채꼴 뒤 — 꺾는 힘이 점점 세진다
+      const want = Math.atan2((o.y - q.y) / E.squash, o.x - q.x), turn = (SW.turn0 + (SW.turn1 - SW.turn0) * Math.min(1, q.t / 0.6)) * dt;
+      let da = want - a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+      a += Math.max(-turn, Math.min(turn, da));
+    }
+  }
+  q.vx = Math.cos(a) * v; q.vy = Math.sin(a) * v;
+  q.x += q.vx * dt; q.y += q.vy * dt * E.squash;
+  q.z += ((o ? SW.zHit + (SW.z0 - SW.zHit) * Math.min(1, d / 260) : SW.z0) - q.z) * Math.min(1, dt * 8);
+  if (!o) return true;
+  if (sq(E, q.x, q.y, o) - (o.rad || 16) * 0.5 > SW.hitR) return true;
+  strike(E, g, h, q, o, SW.mul);
+  if (q.xp && !q.cast.enXp) { q.cast.enXp = 1; trainXp(E, g, h, 2); }   // 동기화 연마 — 시전당 한 번
+  E.fx(g, q.map, { kind: "sk_en_mhit", x: Math.round(o.x), y: Math.round(o.y), z: SW.zHit, pi: h.pi, t: 0.5, life: 0.5, snd: "enMsl" });
+  return false;
+}
+const packMissile = (q) => [q.id, Math.round(q.x), Math.round(q.y), r2(Math.atan2(q.vy, q.vx)), Math.round(q.z), Math.round(Math.hypot(q.vx, q.vy)), q.wait > 0 ? 1 : 0];
+const missileView = (a) => ({ id: +a[0] || 0, x: +a[1] || 0, y: +a[2] || 0, a: +a[3] || 0, z: +a[4] || 0, v: +a[5] || 0, wait: +a[6] || 0 });
+
+/* ── 하이퍼 레일 캐논(12월 4일 사용자 기획) ─────────────
+   s.hr = { t 누른 뒤 초, a 겨눈 각(눌리지 않은 단위), pt 포인터 자리, n 친 수, len 지금 길이, hd 가장 앞 적까지, hs 경직을 건 사람, end 접는 중, et 접은 뒤 초, cast, base, map }
+   충전 0.8초 → 5초 동안 0.1초마다 한 줄 판정(50번) → 접힘 0.4초. 쏘는 동안 걷지 못한다(engineerRooted) */
+function endHyper(E, g, h, q) {
+  if (q.end) return;
+  q.end = 1; q.et = 0;
+  if (q.xp) trainXp(E, g, h, 2);
+  E.fx(g, q.map, { kind: "sk_en_vent", x: Math.round(h.x), y: Math.round(h.y), pi: h.pi, t: HY.fold, life: HY.fold, snd: "enVent" });
+}
+function hyperUse(E, g, h) {
+  const s = st(h);
+  if (s.hr && !s.hr.end) return void endHyper(E, g, h, s.hr);   // 다시 누르면 멈춘다
+  if (blocked(E, g, h, "hyper")) return;
+  const [ax, ay] = aimDir(E, g, h, HY.len);
+  spend(s, "hyper"); s.cd.hyper = HY.cd;               // 대기는 누르는 순간부터
+  s.hr = { t: 0, a: Math.atan2(ay, ax), pt: h.inputPt ? [...h.inputPt] : null, n: 0, len: Math.round(wallCut(E, h, ax, ay, HY.len)), hd: 0, hs: [], end: 0, et: 0,
+    cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 };
+  if (E.stop) E.stop(h);
+  E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text: HY.name, color: TWIN_SKY, who: h.pi, t: 0.7, life: 0.7, snd: "enHyper" });
+}
+function hyperAim(E, g, h) {
+  const q = h.en && h.en.hr;
+  if (q && !q.end && h.inputPt) q.pt = [...h.inputPt];
+}
+function tickHyper(E, g, h, s, q, dt) {
+  q.t += dt;
+  if (q.end) { q.et += dt; return q.et < HY.fold; }
+  if (h.down > 0) { endHyper(E, g, h, q); return true; }
+  if (q.pt) {                                           // 마우스 쪽으로 돈다(초당 turn 라디안까지)
+    const dx = q.pt[0] - h.x, dy = (q.pt[1] - h.y) / E.squash;
+    if (Math.hypot(dx, dy) > 8) {
+      let da = Math.atan2(dy, dx) - q.a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+      q.a += Math.max(-HY.turn * dt, Math.min(HY.turn * dt, da));
+    }
+  }
+  const ax = Math.cos(q.a), ay = Math.sin(q.a);
+  if (Math.abs(ax) > 0.05) h.dir = ax < 0 ? -1 : 1;
+  q.len = Math.round(wallCut(E, h, ax, ay, HY.len));
+  if (q.t < HY.charge) return true;
+  const k = s.oc > 0 ? 1 + HY.ocDmg : 1;
+  while (q.n < HY.hits && q.t >= HY.charge + q.n * HY.gap) {
+    q.n += 1;
+    if (q.n === 1) g.shake = Math.max(g.shake || 0, 0.3);   // 첫 발 — 강한 반동
+    let hd = 0;
+    for (const o of onLine(E, g, h, h.x, h.y, ax, ay, q.len, HY.w, q.map)) {
+      strike(E, g, h, q, o, HY.mul * k);
+      const along = (o.x - h.x) * ax + (o.y - h.y) / E.squash * ay;
+      if (!hd || along < hd) hd = Math.max(1, along);
+      if (E.boss(o)) continue;                          // 보스 — 경직 면역 · 피해만
+      if (o.type) E.cc(g, h, o, { stun: HY.stun + HY.stunPad });   // 일반 몹 — 맞을 때마다 경직을 새로(계속 맞으면 못 움직인다)
+      else if (!q.hs.includes(o.pi)) { q.hs.push(o.pi); E.cc(g, h, o, { stun: HY.stun }); }   // 사람 — 한 번만(연속 경직 없음)
+    }
+    q.hd = Math.round(hd);
+  }
+  if (q.n >= HY.hits || q.t >= HY.charge + HY.dur) endHyper(E, g, h, q);
+  return true;
+}
+const packHyper = (q) => [r2(q.t), r2(q.a), q.len, q.end ? 1 : 0, r2(q.et), q.n, q.hd];
+const hyperView = (a) => ({ t: +a[0] || 0, a: +a[1] || 0, len: +a[2] || 0, end: +a[3] || 0, et: +a[4] || 0, n: +a[5] || 0, hd: +a[6] || 0 });
+// 쏘는 동안 제자리 — 판정 세계는 h.en, 손님 화면은 스냅샷 h.env 로 같은 답(rpgWalk 가 둘 다 본다)
+export function engineerRooted(h) {
+  if (!h) return false;
+  const q = h.en && engineerOn(h) ? h.en.hr : h.env ? h.env.hr : null;
+  return !!(q && !q.end);
+}
+
 /* ── 입력 — req = { op: "use", s: "turret" | "drone" | "magnet" | "rail" | "mech" | "oc" | "orbit" | "form" } ──
    쌍포 구성이면 "magnet" · "rail" 칸이 좌표 각인 · 역행 포격으로 간다. "form" 은 구성 전환 */
-const USE = { turret: turretUse, drone: droneUse, magnet: magnetUse, rail: railUse, mech: mechUse, oc: ocUse, orbit: orbitUse, mark: markUse, blast: blastUse, form: formUse };
+const USE = { turret: turretUse, drone: droneUse, magnet: magnetUse, rail: railUse, mech: mechUse, oc: ocUse, orbit: orbitUse, mark: markUse, blast: blastUse, swarm: swarmUse, hyper: hyperUse, form: formUse };
 export function engineerInput(E, g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req || typeof req !== "object" || !engineerOn(h)) return false;
-  if (req.op !== "use" || typeof req.s !== "string" || req.s === "mark" || req.s === "blast") return false;   // 쌍포 기술은 칸을 거쳐서만
+  if (req.op === "aim") return void hyperAim(E, g, h);   // 하이퍼 레일 캐논 — 쏘는 동안 포인터 자리를 다시 받는다
+  if (req.op !== "use" || typeof req.s !== "string" || Object.values(TW.swap).includes(req.s)) return false;   // 쌍포 기술은 칸을 거쳐서만
+  const s0 = enSlotSkill(jobOf(h), req.s);
+  if (st(h).hr && !st(h).hr.end && s0 !== "hyper" && s0 !== "oc") return false;   // 레일 캐논을 쏘는 동안은 다시 누르기(멈춤) · 오버클럭만
   const sk = enSlotSkill(jobOf(h), req.s);
   if (Object.prototype.hasOwnProperty.call(USE, sk)) USE[sk](E, g, h);
   return false;
@@ -607,10 +732,10 @@ export function engineerInput(E, g, pi, req) {
 export function tickEngineer(E, g, h, dt) {
   if (!engineerOn(h)) { if (h.en) h.en = null; if (h.env) h.env = null; return; }
   const s = st(h);
-  if (h.env) { s.power = clampN(h.env.power, 0, EN.power); s.heat = clampN(h.env.heat, 0, EN.heatMax); h.env = null; }   // 방장 승계 — 전력 · 과열을 이어받는다
+  if (h.env) { s.power = clampN(h.env.power, 0, enPowerMax(jobOf(h))); s.heat = clampN(h.env.heat, 0, EN.heatMax); h.env = null; }   // 방장 승계 — 전력 · 과열을 이어받는다
   for (const k in s.cd) s.cd[k] = Math.max(0, s.cd[k] - dt);
   if (E.cdOff(g, h)) for (const k in s.cd) s.cd[k] = 0;
-  if (h.down <= 0 && !E.fight(h)) s.power = Math.min(EN.power, s.power + EN.regen * dt);
+  if (h.down <= 0 && !E.fight(h)) s.power = Math.min(enPowerMax(jobOf(h)), s.power + EN.regen * dt);
   tickHeat(E, g, h, s, dt);
   const here = (q) => q.map === h.map;
   s.pulses = s.pulses.filter((c) => here(c) && stepPulse(E, g, h, c, dt));
@@ -620,6 +745,9 @@ export function tickEngineer(E, g, h, dt) {
   s.mk = s.mk.filter((q) => here(q) && tickMarkShot(E, g, h, q, dt));
   s.bl = s.bl.filter((q) => here(q) && tickBlast(E, g, h, q, dt));
   tickMarks(E, g, h, s, dt);
+  s.ms = s.ms.filter((q) => here(q) && tickMissile(E, g, h, s, q, dt));
+  if (s.hr && (s.hr.map !== h.map || !tickHyper(E, g, h, s, s.hr, dt))) s.hr = null;
+  s.ml = Math.min(TW_AGE_MAX, s.ml + dt);
   for (const i of [0, 1, 4]) s.tw[i] = Math.min(TW_AGE_MAX, s.tw[i] + dt);
   tickUnits(E, g, h, s, dt);
 }
@@ -630,21 +758,23 @@ export function engineerDown(E, g, h) {
   for (const u of s.units.slice()) removeUnit(E, g, h, s, u, "down");
   if (s.oc > 0) endOc(E, g, h, s, false);
   s.marks = [];                                         // 패러독스 쌍포 표식도 정리(기획안)
+  s.ms = []; if (s.hr) s.hr = null;                     // 미사일 · 레일 캐논도 거둔다
 }
 // 훈련장 · 연습장 "스택 가득" — 전력을 가득
-export function engineerFill(h) { if (engineerOn(h)) st(h).power = EN.power; }
+export function engineerFill(h) { if (engineerOn(h)) st(h).power = enPowerMax(jobOf(h)); }
 
 /* ── 스냅샷 영웅 줄 58 — 이 직업이 아니면 0. 칸 수는 고정이고 뒤에만 더한다 ──
    [0 전력, 1 과열, 2 직업 레벨, 3 경험치, 4 연마 편 것, 5 대기 [터렛, 드론, 자기장, 레일, 수호자, 오버클럭, 궤도],
     6 오버클럭 남은 초, 7 과열 잠김 남은 초, 8 설치물 [[종류, x, y, 나이, 남은 초, 겨눈 각, 마지막 공격 뒤, 높이, 뒤집기 · 걷기]],
     9 쌍포 구성(0 · 1), 10 표식 [[번호, x, y, 남은 초, 대상 x, 대상 y]], 11 포 자세 [파란 포 쏜 뒤, 노란 포 쏜 뒤, 파란 각, 노란 각]] — 9~11 은 11월 29일, 대기 칸 끝에 mark · blast */
-const CD_KEYS = ["turret", "drone", "magnet", "rail", "mech", "oc", "orbit", "mark", "blast"];
+const CD_KEYS = ["turret", "drone", "magnet", "rail", "mech", "oc", "orbit", "mark", "blast", "swarm", "hyper"];
 const packUnit = (u) => [EN_UNIT[u.k], Math.round(u.x), Math.round(u.y), r1(u.t), r1(Math.max(0, u.dur - u.t)), r2(u.a || 0), r1(Math.min(9, u.f)), u.hz || 0, (u.fl ? 1 : 0) | (u.mv ? 2 : 0)];
 export function packEngineer(h) {
   if (!engineerOn(h)) return 0;
   const J = jobOf(h), s = h.en;
-  return [s ? Math.round(s.power) : EN.powerStart, s ? Math.round(s.heat) : 0, J.lv, J.xp, J.tr.flat(), CD_KEYS.map((k) => (s ? r1(s.cd[k]) : 0)),
-    s ? r1(s.oc) : 0, s ? r1(s.lock) : 0, s ? s.units.map(packUnit) : [], J.fm ? 1 : 0, s ? packMarks(h, s) : [], s ? s.tw.map(r2) : NO_TW];
+  return [s ? Math.round(s.power) : enPowerMax(J), s ? Math.round(s.heat) : 0, J.lv, J.xp, J.tr.flat(), CD_KEYS.map((k) => (s ? r1(s.cd[k]) : 0)),
+    s ? r1(s.oc) : 0, s ? r1(s.lock) : 0, s ? s.units.map(packUnit) : [], J.fm ? 1 : 0, s ? packMarks(h, s) : [], s ? s.tw.map(r2) : NO_TW,
+    s ? s.ms.map(packMissile) : [], s && s.hr ? packHyper(s.hr) : 0, s ? r1(s.ml) : TW_AGE_MAX];
 }
 // 표식 — 대상의 지금 자리(tickMarks 가 적는다)도 싣는다. 손님 화면이 대상 위 번호를 그린다
 const packMarks = (h, s) => s.marks.map((m) => [m.n, m.x, m.y, r1(m.t), Math.round(m.tx ?? m.x), Math.round(m.ty ?? m.y)]);
@@ -657,12 +787,13 @@ export function applyEngineer(h, a) {
   J.fm = a[9] ? 1 : 0;
   h.env = viewOf(J, +a[0] || 0, +a[1] || 0, Object.fromEntries(CD_KEYS.map((k, i) => [k, +cd[i] || 0])), +a[6] || 0, +a[7] || 0,
     (Array.isArray(a[8]) ? a[8] : []).filter(Array.isArray).map(unitView), (Array.isArray(a[10]) ? a[10] : []).filter(Array.isArray).map(markView),
-    Array.isArray(a[11]) ? NO_TW.map((d, i) => (a[11][i] === undefined ? d : +a[11][i] || 0)) : NO_TW);
+    Array.isArray(a[11]) ? NO_TW.map((d, i) => (a[11][i] === undefined ? d : +a[11][i] || 0)) : NO_TW,
+    (Array.isArray(a[12]) ? a[12] : []).filter(Array.isArray).map(missileView), Array.isArray(a[13]) ? hyperView(a[13]) : null, a[14] === undefined ? TW_AGE_MAX : +a[14] || 0);
 }
 const markView = (a) => ({ n: +a[0] || 1, x: +a[1] || 0, y: +a[2] || 0, left: +a[3] || 0, tx: +a[4] || 0, ty: +a[5] || 0 });
-const viewOf = (J, power, heat, cd, oc, lock, units, marks = [], tw = NO_TW) => ({ power, max: EN.power, heat, heatMax: EN.heatMax, hot: heat >= OC.hot, lv: J.lv, xp: J.xp, tr: J.tr, cd,
-  cdMax: { turret: TU.cd, drone: DR.cd, magnet: MG.cd, rail: RL.cd, mech: MC.cd, oc: OC.cd, orbit: OB.cd, mark: MK.cd, blast: BL.cd },
-  oc, lock, units, cap: unitCap(J), central: enCentral(J), tint: engineerTint(enTrainSum(J)), form: J.fm ? 1 : 0, marks, tw });
+const viewOf = (J, power, heat, cd, oc, lock, units, marks = [], tw = NO_TW, ms = [], hr = null, ml = TW_AGE_MAX) => ({ power, max: enPowerMax(J), heat, heatMax: EN.heatMax, hot: heat >= OC.hot, lv: J.lv, xp: J.xp, tr: J.tr, cd,
+  cdMax: { turret: TU.cd, drone: DR.cd, magnet: MG.cd, rail: RL.cd, mech: MC.cd, oc: OC.cd, orbit: OB.cd, mark: MK.cd, blast: BL.cd, swarm: SW.cd, hyper: HY.cd },
+  oc, lock, units, cap: unitCap(J), central: enCentral(J), tint: engineerTint(enTrainSum(J)), form: J.fm ? 1 : 0, marks, tw, ms, hr, ml });
 
 /* ── 화면 값 — 방장(판정 세계)은 h.bag.hj · h.en 에서, 손님은 h.env 에서 같은 모양으로 ── */
 export function engineerView(h) {
@@ -670,6 +801,7 @@ export function engineerView(h) {
   if (h.env) return h.env;
   if (!engineerOn(h)) return null;
   const J = jobOf(h), s = h.en;
-  return viewOf(J, s ? s.power : EN.powerStart, s ? s.heat : 0, s ? { ...s.cd } : { ...NO_CD }, s ? r1(s.oc) : 0, s ? r1(s.lock) : 0,
-    s ? s.units.map((u) => unitView(packUnit(u))) : [], s ? packMarks(h, s).map(markView) : [], s ? [...s.tw] : NO_TW);
+  return viewOf(J, s ? s.power : enPowerMax(J), s ? s.heat : 0, s ? { ...s.cd } : { ...NO_CD }, s ? r1(s.oc) : 0, s ? r1(s.lock) : 0,
+    s ? s.units.map((u) => unitView(packUnit(u))) : [], s ? packMarks(h, s).map(markView) : [], s ? [...s.tw] : NO_TW,
+    s ? s.ms.map((q) => missileView(packMissile(q))) : [], s && s.hr ? hyperView(packHyper(s.hr)) : null, s ? s.ml : TW_AGE_MAX);
 }

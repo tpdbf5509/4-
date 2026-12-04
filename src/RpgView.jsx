@@ -1165,6 +1165,20 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     return () => clearInterval(id);
   }, [mySeat]);
 
+  // 엔지니어 하이퍼 레일 캐논을 쏘는 동안 — 포인터 자리를 다시 보낸다(0.08초마다 · 20px 넘게 움직였을 때만, 12월 4일)
+  useEffect(() => {
+    let last = null;
+    const id = setInterval(() => {
+      const g = G.current, h = g.heroes[mySeat], v = h && engineerView(h);
+      if (!v || !v.hr || v.hr.end || !skillFollowRef.current) { last = null; return; }
+      const p = pointerSkillPt(h, g.cam, skillPointer.current);
+      if (!p || (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 20)) return;
+      last = p;
+      actRef.current?.("hidden", { op: "aim" });
+    }, 80);
+    return () => clearInterval(id);
+  }, [mySeat]);
+
   // 크림슨 레퀴엠 차징 중 — 마우스 포인터 방향이 바뀌면 서버에 알린다(0.08초마다 보고, 방향이 바뀐 때만 보낸다)
   useEffect(() => {
     const id = setInterval(() => {

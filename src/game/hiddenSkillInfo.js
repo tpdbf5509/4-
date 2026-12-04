@@ -2,7 +2,7 @@
    숫자는 모두 각 직업 데이터 파일 상수에서 만든다(수치를 바꾸면 설명도 따라 바뀐다). 설명 문장은 데이터 파일 주석을 짧게 옮긴 것.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에는 적지 않는다 */
 import { GAMBLER, GAMBLER_NAME, GAMBLER_TITLE, GM_SLOTS, GM_TRAIN_NAMES, GM_CHIP, GM_BET, GM_LUCK, GM_VEIL, GM_DICE, GM_RAIN, GM_DD, GM_TABLE, GM_EDGE, GM_JACK, GM_DOPA } from "./gamblerData.js";
-import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT, EN_TWIN, EN_MARK, EN_BLAST } from "./engineerData.js";
+import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT, EN_TWIN, EN_MARK, EN_BLAST, EN_SWARM, EN_HYPER } from "./engineerData.js";
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_SIEGE, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_BASE_MUL } from "./leviathanData.js";
@@ -59,7 +59,8 @@ function engineer() {
     rules: [
       `펄스 발진을 맞혀 전력을 모으고 기계를 놓습니다. 설치물은 합쳐 ${ENGINEER.units}기까지(포탑 연마 50 — ${ENGINEER.units50}기).`,
       `연마 합계 ${ENGINEER.central} — 중앙 제어: 오버클럭 중 모든 설치물 피해 +${pct(EN_OC.central)}.`,
-      `${EN_TWIN.name} 구성(직업 레벨 ${ENGINEER.unlock.mark}) — 3번 · 4번 칸이 ${EN_MARK.name} · ${EN_BLAST.name}으로 바뀝니다. 스킬 칸 「구성」 단추로 바꿉니다.`,
+      `${EN_TWIN.name} 구성(직업 레벨 ${ENGINEER.unlock.mark}) — 2번 · 3번 · 4번 · R 칸이 ${EN_SWARM.name} · ${EN_MARK.name} · ${EN_BLAST.name} · ${EN_HYPER.name}(직업 레벨 ${ENGINEER.unlock.hyper})으로 바뀝니다. 스킬 칸 「구성」 단추로 바꿉니다.`,
+      `최대 전력은 직업 레벨 ${ENGINEER.powerStep}마다 +${ENGINEER.powerPer}(${ENGINEER.power} → ${ENGINEER.powerCap}).`,
     ],
     basic: { s: "pulse", act: "fire", name: EN_PULSE.name, lv: U.pulse,
       desc: ["손목에서 펄스를 쏘는 기본 공격입니다.", `맞히면 전력 +${EN_PULSE.gain}(한 번 쏠 때 한 번).`],
@@ -94,6 +95,14 @@ function engineer() {
         "경로는 누른 순간 정해집니다. 겹치면 대상마다 가장 센 한 번만 맞습니다."],
         stats: [["비용", `전력 ${EN_BLAST.cost}`], ["대기", `${EN_BLAST.cd}초`], ["준비", `${EN_BLAST.wind}초`], ["사거리", EN_BLAST.range], ["폭", EN_BLAST.w]],
         train: [`동기화 연마 ${EN_BLAST.sp25} — 폭 ${EN_BLAST.w25}`, `오버클럭 중 피해 +${pct(EN_BLAST.ocDmg)}`] },
+      { s: "swarm", act: "use2", name: EN_SWARM.name, lv: ENGINEER.unlock.swarm, desc: [`${EN_TWIN.name} 2번 칸.`, "가까운 적부터 나눠 노립니다. 보스뿐이면 모두 보스에게 갑니다.",
+        "노리던 적이 쓰러지면 둘레의 다른 적을 찾습니다. 둘레에 적이 없으면 쓰지 않습니다."],
+        stats: [["비용", `전력 ${EN_SWARM.cost}`], ["대기", `${EN_SWARM.cd}초`], ["미사일", `${EN_SWARM.n}발`], ["피해", `한 발 ${x(EN_SWARM.mul)} (최대 ${x(EN_SWARM.mul * EN_SWARM.n)})`], ["탐색", EN_SWARM.seek]] },
+      { s: "hyper", act: "use5", name: EN_HYPER.name, lv: ENGINEER.unlock.hyper, desc: [`${EN_TWIN.name} R 칸.`, "쏘는 동안 움직이지 못하고 마우스 쪽으로 돕니다. 다시 누르면 멈춥니다.",
+        `맞을 때마다 경직 ${EN_HYPER.stun}초. 보스는 경직되지 않습니다. 사람은 한 번만 경직됩니다.`],
+        stats: [["비용", `전력 ${EN_HYPER.cost}`], ["대기", `${EN_HYPER.cd}초`], ["충전", `${EN_HYPER.charge}초`], ["지속", `${EN_HYPER.dur}초`],
+          ["피해", `${x(EN_HYPER.mul)} · ${EN_HYPER.gap}초마다(최대 ${EN_HYPER.hits}번, ${x(EN_HYPER.mul * EN_HYPER.hits)})`], ["사거리", EN_HYPER.len], ["폭", EN_HYPER.w]],
+        train: [`오버클럭 중 피해 +${pct(EN_HYPER.ocDmg)}`] },
     ]),
   };
 }

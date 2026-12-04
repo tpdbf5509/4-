@@ -59,7 +59,7 @@ test('크림슨 레퀴엠을 막 든 캐릭터의 첫 평타가 멈추지 않는
 
 test("히든 직업 스킬 설명 — 직업별 스킬 수와 설명을 확인한다", async () => {
   const { hiddenSkillInfo, HIDDEN_SKILL_JOBS } = await import("../src/game/hiddenSkillInfo.js");
-  const count = { gambler: 8, engineer: 9, wyvern: 9, leviathan: 10 };
+  const count = { gambler: 8, engineer: 11, wyvern: 9, leviathan: 10 };
   for (const id of HIDDEN_SKILL_JOBS) {
     const v = hiddenSkillInfo(id);
     assert.equal(v.skills.length, count[id] ?? 7, id);

@@ -4,7 +4,7 @@ import { stormBusy } from './stormWeaponCombat.js';
 import { cleanSkillAim, cleanSkillPt, aimedSkillInput } from './skillAim.js';
 import { bloodOn } from './bloodJob.js';
 import { gamblerOn } from './gamblerJob.js';
-import { engineerOn } from './engineerJob.js';   // 히든 직업 Engineer 003(11월 17일 — 격자 연습장에만)
+import { engineerOn, engineerRooted } from './engineerJob.js';   // 히든 직업 Engineer 003(11월 17일 — 격자 연습장에만)
 import { necroOn } from './necroJob.js';
 import { wyvernOn } from './wyvernJob.js';
 import { leviathanOn } from './leviathanJob.js';   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)   // 히든 직업 Wyvern Knight 006(11월 17일 — 격자 연습장에만)
@@ -70,6 +70,7 @@ export function rpgInput(g, d) {
   // Gambler 002 · Engineer 003 · Necromancer 004 · Illusionist 005 · Wyvern Knight 006 — 무기 · 일반 스킬 칸 · 큰 기술 · 전직 스킬 · 무기 스킬을 쓰지 않는다(전용 기본 공격과 스킬만, 사용자 기획)
   if ((gamblerOn(g.heroes[d.cls]) || engineerOn(g.heroes[d.cls]) || necroOn(g.heroes[d.cls]) || illusionOn(g.heroes[d.cls]) || wyvernOn(g.heroes[d.cls]) || leviathanOn(g.heroes[d.cls])) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
   if(stormBusy(g.heroes[d.cls]) && ['skill','use','adv','dash','blood'].includes(d.kind))return;
+  if (d.kind === 'dash' && engineerRooted(g.heroes[d.cls])) return;   // 하이퍼 레일 캐논을 쏘는 동안 제자리
   if (d.kind !== "trade" && !(d.kind==="guild"&&["sync","settled"].includes(d.dir?.op)) && trading(g.heroes[d.cls])) return;
   const act = Object.prototype.hasOwnProperty.call(ACTS, d.kind) ? ACTS[d.kind] : null;
   if (!act || !freshInput(g.heroes[d.cls], d.kind, d.q, g.t)) return;

@@ -18,8 +18,9 @@ export const ENGINEER_TINT = [{ from: 130, id: "gold" }, { from: 75, id: "pale" 
 export const ENGINEER = {
   live: true,                 // 실제 게임 연결(11월 19일 사용자 결정) — false 로 되돌리면 저장 값은 남긴 채 해금 경로 · 명령어 · 직업 판정이 모두 꺼진다(연습장은 그대로)
   maxLv: 200,                 // 직업 레벨 최대
-  power: 100,                 // 전력 최대
-  powerStart: 100,            // 켤 때 · 연습장에 들어올 때 전력(정한 값 — 기획안 "전용 자원 : 전력 100")
+  power: 100,                 // 전력 최대(직업 레벨 1) — 직업 레벨이 오르면 늘어난다(아래 powerPer · powerStep, enPowerMax)
+  powerPer: 20, powerStep: 10, powerCap: 500,   // 12월 4일 사용자 "직업 레벨에 따라 전력을 최대 500" — 10레벨마다 +20, 200레벨 500(곡선은 정한 값)
+  powerStart: 100,            // (옛 값) 켤 때 전력 — 지금은 그 레벨의 최대 전력으로 시작한다
   regen: 2,                   // 전투 중 자연 회복(초당) — PvP 에서도 같다. 정한 해석: 싸울 수 있는 맵이면 늘(광장 · 마을은 아니다)
   heatMax: 100,
   // 직업 레벨 경험치(공통 제안) — 다음 레벨까지 10 + 지금 레벨. 일반 몹 1 · 사냥터 보스 10 · 토벌 · 월드보스 20 · 1분 120 까지
@@ -29,7 +30,7 @@ export const ENGINEER = {
   tint: { pale: 75, gold: 130 },
   central: 150,               // 연마 합계 150 — 중앙 제어
   // 직업 레벨 해금(공통 구간) — 펄스 1 · 터렛 5 · 드론 15 · 자기장 30 · 레일포 55 · 강철 수호자 100 · 오버클럭 150 · 궤도 섬멸 200
-  unlock: { pulse: 1, turret: 5, drone: 15, magnet: 30, rail: 55, mech: 100, oc: 150, orbit: 200, mark: 30, blast: 55 },   // mark · blast — 패러독스 쌍포(아래 EN_TWIN)
+  unlock: { pulse: 1, turret: 5, drone: 15, magnet: 30, rail: 55, mech: 100, oc: 150, orbit: 200, mark: 30, blast: 55, swarm: 30, hyper: 100 },   // mark · blast · swarm · hyper — 패러독스 쌍포(아래 EN_TWIN)
   lift: 34,                   // 손목 높이(그림 · 탄 시작점) — 다른 원거리 스킬과 같다
   units: 5, units50: 6,       // 시전자당 설치물 합계(포탑 연마 50 이면 6)
   seek: 0.2,                  // 기계가 목표를 다시 찾는 간격(초)
@@ -93,7 +94,7 @@ export const EN_KEY_SLOTS = [...EN_SLOTS, { s: "form", act: EN_FORM_ACT }];
    쌍포 구성을 켜면 3번(자기장 포획) · 4번(직선 레일포) 칸이 좌표 각인 · 역행 포격으로 바뀐다(EN_TWIN.swap). 키는 그대로.
    정한 해석 — 구성 전환은 스킬 칸 「쌍포 구성」 단추 하나(직업 레벨 30부터). 바꾸면 새로 든 칸의 대기가 빠진 칸의 남은 대기보다 짧지 않게 맞춘다(번갈아 쓰기 막기).
    기획안 수치는 플레이테스트용 초안이다 */
-export const EN_TWIN = { name: "패러독스 쌍포", swap: { magnet: "mark", rail: "blast" },
+export const EN_TWIN = { name: "패러독스 쌍포", swap: { magnet: "mark", rail: "blast", drone: "swarm", mech: "hyper" },   // 12월 4일 — 2번(드론) · R(수호자) 칸이 미사일 스웜 · 하이퍼 레일 캐논(칸은 정한 해석)
   ocMul: 1.0 };   // 오버클럭 중엔 두 포가 함께 평타를 쏜다(11월 30일 사용자) — 한 발 피해 배율. 둘 다 맞으면 평타 피해 2배(정한 값)
 /* 3번 · 좌표 각인 — 전력 16 · 대기 10초(누르는 순간부터) · 준비 0.18초 · 사거리 620. 가느다란 관통탄이 맞은 차례로 최대 3마리에 ×5,
    맞은 순간의 발밑 좌표를 5초 남긴다(적이 움직여도 표식은 제자리). 남은 시간 1초 아래면 표식이 느리게 깜박인다. 탄 폭은 정한 값 */
@@ -104,7 +105,17 @@ export const EN_MARK = { name: "좌표 각인", cost: 16, cd: 10, wind: 0.18, ra
    겹치면 대상마다 가장 센 한 번만. 오버클럭 중 +40% · 동기화 연마 25 — 전류 · 직선 폭 54. 전류 길이는 적까지(+ reachPad, 정한 값) */
 export const EN_BLAST = { name: "역행 포격", cost: 28, cd: 14, wind: 0.30, range: 780, still: 27.0, ring: 22.0, stay: 50, ringR: 70,
   arc: 22.0, arcLen: 480, line: 18.0, w: 45, w25: 54, sp25: 25, ocDmg: 0.4, reachPad: 30, tail: 0.45 };
-export const EN_SKILLS = { turret: EN_TURRET, drone: EN_DRONE, magnet: EN_MAGNET, rail: EN_RAIL, mech: EN_MECH, oc: EN_OC, orbit: EN_ORBIT, mark: EN_MARK, blast: EN_BLAST };
+/* ── 쌍포 구성 신규 스킬(12월 4일 사용자 기획) ─────────────
+   2번 · 미사일 스웜 — 전력 20 · 대기 12초 · 12발 · 한 발 ×4(합계 ×48) · 탐색 650. 적을 가까운 차례로 나눠 노린다(보스뿐이면 모두 보스).
+   노리던 적이 쓰러지면 미사일 자리에서 다시 찾는다. 발사 간격 · 속도 · 꺾임 · 높이는 정한 값. 둘레에 적이 없으면 쓰지 않는다(정한 해석) */
+export const EN_SWARM = { name: "미사일 스웜", cost: 20, cd: 12, n: 12, mul: 4.0, seek: 650,
+  gap: 0.03, spread: 1.3, v0: 420, vmax: 1150, acc: 1800, turn0: 5, turn1: 14, fan: 0.18, life: 3, hitR: 22, z0: 86, zHit: 26, pod: 1.1 };
+/* R · 하이퍼 레일 캐논 — 전력 40 · 대기 30초 · 충전 0.8초 · 5초 동안 0.1초마다 ×1.5(최대 50번) · 사거리 850 · 폭 90 · 맞을 때마다 경직 0.1초.
+   쏘는 동안 제자리 · 마우스 쪽으로 돈다(초당 turn 라디안, 정한 값) · 관통. 보스는 경직을 받지 않는다 · 사람은 한 번만 경직(연속 경직 없음).
+   다시 누르면 멈춘다. 오버클럭 중 피해 +40%(직선 레일포와 같은 정한 해석). fold 접히는 시간(연출 5.8~6.2초) */
+export const EN_HYPER = { name: "하이퍼 레일 캐논", cost: 40, cd: 30, charge: 0.8, dur: 5, gap: 0.1, hits: 50, mul: 1.5, len: 850, w: 90, stun: 0.1, stunPad: 0.03,
+  turn: 7, ocDmg: 0.4, fold: 0.4, open: 0.3 };
+export const EN_SKILLS = { turret: EN_TURRET, drone: EN_DRONE, magnet: EN_MAGNET, rail: EN_RAIL, mech: EN_MECH, oc: EN_OC, orbit: EN_ORBIT, mark: EN_MARK, blast: EN_BLAST, swarm: EN_SWARM, hyper: EN_HYPER };
 export const EN_KEY_SKILLS = { ...EN_SKILLS, form: { name: "쌍포 구성 바꾸기", short: "쌍포 구성 켜기 · 끄기" } };   // 키 설정 창 이름
 // 설치물 종류 번호(스냅샷 · 그림) — 뒤에만 더한다
 export const EN_UNIT = { turret: 0, drone: 1, mech: 2 };

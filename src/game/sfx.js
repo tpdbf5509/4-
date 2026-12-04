@@ -461,6 +461,26 @@ export function play(name) {
     tone({ type: "sine", f0: 300, f1: 1200, t: 0.2, gain: 0.05, delay: 0.1 });
     noise({ t: 0.3, gain: 0.2, f: 900, q: 0.7, delay: 0.3 });
     tone({ type: "sawtooth", f0: 1600, f1: 200, t: 0.22, gain: 0.09, delay: 0.3 });
+  } else if (name === "enSwarm") {           // 미사일 스웜 — 발사기가 열리고 미사일이 연달아 빠져나간다(12월 4일)
+    if (!gate("enSwarm", 300)) return;
+    noise({ t: 0.08, gain: 0.07, f: 1800, q: 4 });
+    for (let i = 0; i < 6; i++) noise({ t: 0.12, gain: 0.06, f: 2600 - i * 120, q: 1.2, delay: 0.06 + i * 0.06 });
+    tone({ type: "sawtooth", f0: 300, f1: 900, t: 0.4, gain: 0.03, delay: 0.06 });
+  } else if (name === "enMsl") {             // 미사일 적중 — 작은 폭음
+    if (!gate("enMsl", 60)) return;
+    noise({ t: 0.14, gain: 0.12, f: 700, q: 0.8 });
+    tone({ type: "sine", f0: 180, f1: 60, t: 0.12, gain: 0.08 });
+  } else if (name === "enHyper") {           // 하이퍼 레일 캐논 — 포신이 펼쳐지고 0.8초 충전 뒤 굵은 발사
+    if (!gate("enHyper", 400)) return;
+    noise({ t: 0.12, gain: 0.08, f: 1400, q: 3 });
+    tone({ type: "square", f0: 120, f1: 200, t: 0.25, gain: 0.06 });
+    tone({ type: "sine", f0: 300, f1: 2600, t: 0.5, gain: 0.06, delay: 0.3 });
+    noise({ t: 0.5, gain: 0.22, f: 800, q: 0.6, delay: 0.8 });
+    tone({ type: "sawtooth", f0: 1400, f1: 90, t: 0.45, gain: 0.12, delay: 0.8 });
+  } else if (name === "enVent") {            // 레일 캐논 냉각 — 증기 빠지는 소리
+    if (!gate("enVent", 300)) return;
+    noise({ t: 0.4, gain: 0.08, f: 5000, q: 0.8 });
+    tone({ type: "square", f0: 200, f1: 120, t: 0.08, gain: 0.04, delay: 0.3 });
   } else if (name === "enPunch") {           // 수호자 주먹 — 묵직한 금속 타격
     if (!gate("enPunch", 120)) return;
     tone({ type: "square", f0: 160, f1: 60, t: 0.14, gain: 0.12 });

@@ -6,10 +6,11 @@
    연출 종류: sk_en_pulse · hit(펄스 발진) · zap(기계 사격) · place · fold(터렛 · 드론 · 수호자) · hexsum(드론 소환) · pad · punch · boom(수호자)
               · magnet(자기장 포획) · rail(직선 레일포) · oc · heat(오버클럭 · 과열) · orbit(궤도 섬멸 명령).
    설치물 몸(터렛 · 드론 · 수호자)은 연출이 아니라 상태(engineerView(h).units)라 rpgArt 가 사람 · 몹과 앞뒤를 맞춰 drawEngineerUnit 으로 그린다 */
-import { ENGINEER_COLORS as C, EN_TURRET as TU, EN_MECH as MC, EN_DRONE as DR, EN_MARK as MK, EN_BLAST as BL } from "./engineerData.js";
+import { ENGINEER_COLORS as C, EN_TURRET as TU, EN_MECH as MC, EN_DRONE as DR, EN_MARK as MK, EN_BLAST as BL, EN_SWARM as SW, EN_HYPER as HY } from "./engineerData.js";
 import { engineerView } from "./engineerJob.js";
-import { ENGINEER_PX_SRC, ENGINEER_PX, ENGINEER_TWIN, ENGINEER_PFX as PF, ENGINEER_ICON, EN_TWIN_ICON } from "./engineerPxData.js";
-const SH = { ...ENGINEER_PX, ...ENGINEER_TWIN };   // 패러독스 쌍포 시트도 같은 도구로 그린다
+import { ENGINEER_PX_SRC, ENGINEER_PX, ENGINEER_TWIN, ENGINEER_PFX, ENGINEER_PFX2, ENGINEER_HYPER, ENGINEER_ICON, EN_TWIN_ICON, EN_HYPER_ICON } from "./engineerPxData.js";
+const SH = { ...ENGINEER_PX, ...ENGINEER_TWIN, ...ENGINEER_HYPER };   // 패러독스 쌍포 시트도 같은 도구로 그린다
+const PF = { ...ENGINEER_PFX, ...ENGINEER_PFX2 };   // pixelfx 시트(12월 4일 쌍포 신규 스킬 것 포함)
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -561,13 +562,159 @@ function twinBlast(ctx, f, t, sq) {
   P.forEach((q, i) => { if (q[0] === 0 && u < .45) beam(J[0], J[1], q[1], q[2] - 18, 4, 1 - u / .45, i + 11); });
 }
 
+/* ── 쌍포 구성 신규 스킬(12월 4일 사용자 기획 · "이팩트는 pixelfx를 통해서 만들어") ─────────────
+   불꽃 · 연기 · 광선 · 충전 · 적중 · 증기는 pixelfx 시트(ENGINEER_PFX2, pack_twin2.py)이고, 미사일 발사기 · 포신 몸만 직접 그린 도트(ENGINEER_HYPER).
+   미사일 · 레일 캐논은 연출이 아니라 상태(engineerView(h).ms · hr)라 engineerUnits 가 사람과 함께 줄 세워 그린다. 판정과는 상관없다 */
+// pixelfx 칸 하나 — 실수 배 · 회전 · 합성 방식(빛 더하기가 아니면 연기 · 미사일 몸처럼 그대로)
+function pfX(ctx, name, i, x, y, k, a = 1, o = {}) {
+  const T = PF[name], im = sheet(name); if (!im || a <= 0 || k <= 0) return;
+  const j = clamp(i | 0, 0, T.n - 1);
+  ctx.save(); if (o.add !== false) ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = false;
+  ctx.translate(Math.round(x), Math.round(y)); if (o.ang) ctx.rotate(o.ang);
+  ctx.drawImage(im, (j % T.cols) * T.w, ((o.row || 0) * T.per + Math.floor(j / T.cols)) * T.h, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+  ctx.restore();
+}
+// 장치 몸(직접 그린 도트) — 실수 배 · 회전. 왼쪽을 겨누면 위아래를 뒤집어 윗면이 늘 위
+function cellRot(ctx, name, i, x, y, ang, k, a = 1) {
+  const T = SH[name], im = sheet(name); if (!im || a <= 0) return;
+  const j = clamp(i | 0, 0, T.n - 1);
+  ctx.save(); ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = false;
+  ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(ang); if (Math.cos(ang) < -1e-3) ctx.scale(1, -1);
+  ctx.drawImage(im, j * T.w, 0, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+  ctx.restore();
+}
+// 손님 화면은 스냅샷 사이를 이 기기 시계로 잇는다(값이 바뀐 때부터 지난 시간)
+const hyClock = new Map();
+function since(key, v) {
+  const c = hyClock.get(key);
+  if (!c || c.v !== v) { hyClock.set(key, { v, at: NOW }); if (hyClock.size > 256) hyClock.delete(hyClock.keys().next().value); return 0; }
+  return Math.min(0.12, NOW - c.at);
+}
+// 미사일 연기 꼬리 — 지나간 자리에 흰 연기 뭉치를 남긴다(이 기기에서만, 미사일이 터져도 잠깐 남는다)
+const PUFFS = [], PUFF = { gap: 0.035, life: 0.75, k: 0.2, max: 260 };
+const lastPuff = new Map();
+function puffAt(id, x, y) {
+  const p = lastPuff.get(id);
+  if (p && NOW - p < PUFF.gap / Math.max(.3, DETAIL)) return;
+  lastPuff.set(id, NOW); if (lastPuff.size > 128) lastPuff.delete(lastPuff.keys().next().value);
+  PUFFS.push({ x, y, at: NOW, r: rnd(x, y) });
+  if (PUFFS.length > PUFF.max) PUFFS.shift();
+}
+let puffDrawn = -1;
+function drawPuffs(ctx) {
+  if (puffDrawn === NOW) return;                       // 엔지니어가 여럿이어도 한 프레임에 한 번
+  puffDrawn = NOW;
+  while (PUFFS.length && NOW - PUFFS[0].at > PUFF.life) PUFFS.shift();
+  for (const p of PUFFS) {
+    const u = (NOW - p.at) / PUFF.life;
+    pfX(ctx, "en_pf_puff", 3 + Math.floor(u * 14), p.x, p.y - u * 10, PUFF.k * (0.8 + p.r * 0.5 + u * 0.6), (1 - u) * 0.85, { add: false });
+  }
+}
+// 등 뒤 발사기 두 대 — b 뒤쪽(-1 왼쪽 · 1 오른쪽), 왼쪽 · 오른쪽 어깨
+const POD = { back: 14, side: 18, up: 68, k: 1.5 };
+const podAt = (x, y, b, side) => [x + b * POD.back + side * POD.side, y - POD.up];
+function drawPods(ctx, o) {
+  const age = o.v.ml, b = o.side, fold = SW.pod - 0.2;
+  const i = age < 0.12 ? Math.floor(age / 0.04) : age < SW.n * SW.gap + 0.2 ? 3 : age < fold ? 2 : Math.max(0, 2 - Math.floor((age - fold) / 0.07));
+  for (const side of [-1, 1]) {
+    const [x, y] = podAt(o.x, o.y, b, side);
+    cellK(ctx, "en_hy_pod", i, x, y, POD.k, age > SW.pod - 0.05 ? 0 : 1);
+    if (i === 3) softRound(ctx, x, y - 14, 22, .5, 1);
+  }
+}
+function drawMissile(ctx, o, sq) {
+  const m = o.m, dt = since(`${o.key}:m${m.id}`, `${m.x},${m.y}`), x = m.x + Math.cos(m.a) * m.v * dt, y = m.y + Math.sin(m.a) * m.v * dt * sq;
+  const sx = x, sy = y - m.z, ang = Math.atan2(Math.sin(m.a) * sq, Math.cos(m.a));
+  puffAt(`${o.key}:${m.id}`, sx - Math.cos(ang) * 14, sy - Math.sin(ang) * 14);
+  softRound(ctx, sx - Math.cos(ang) * 8, sy - Math.sin(ang) * 8, 16, .55, 1);
+  pfX(ctx, "en_pf_rocket", pfLoop("en_pf_rocket", m.id * .13), sx, sy, 0.55, 1, { add: false, ang });
+}
+// 레일 캐논 — 시각(손님은 스냅샷 사이를 이어 센다)
+function hyTime(o) {
+  const q = o.v.hr, d = since(`${o.key}:hr`, `${q.t},${q.et},${q.end}`);
+  return q.end ? { t: q.t, et: q.et + d } : { t: q.t + d, et: 0 };
+}
+const HYD = { chest: 40, side: 32, back: 18, k: 1.1, len: 96, kick: 12 };   // 가슴 높이 · 양옆 간격 · 뒤로 · 포신 배율 · 포신 길이(그림 픽셀, 뒤 끝 → 총구) · 반동
+// 두 포신 자리와 모이는 총구(화면) — sa 화면 각
+function hyGeom(o, sa) {
+  const cx = o.x, cy = o.y - HYD.chest, px = -Math.sin(sa), py = Math.cos(sa);
+  const rears = [-1, 1].map((s) => [cx + px * HYD.side * s - Math.cos(sa) * HYD.back, cy + py * HYD.side * s * 0.7 - Math.sin(sa) * HYD.back]);
+  const r = HYD.len * HYD.k - HYD.back;
+  return { rears, mouth: [cx + Math.cos(sa) * r, cy + Math.sin(sa) * r] };
+}
+function drawHyper(ctx, o, sq) {
+  const q = o.v.hr, { t, et } = hyTime(o), sa = Math.atan2(Math.sin(q.a) * sq, Math.cos(q.a)), G = hyGeom(o, sa);
+  const firing = !q.end && t >= HY.charge, fade = q.end ? clamp(1 - et / HY.fold) : 1;
+  // 포신 칸 — 0~0.3 펼침 · 충전 · 쏘는 중 코어 · 끝나면 냉각 뒤 접힘
+  let i = t < HY.open ? Math.floor(t / HY.open * 4) : 4;
+  if (q.end) i = et < HY.fold * .5 ? 5 : Math.max(0, 3 - Math.floor((et - HY.fold * .5) / (HY.fold * .5) * 4));
+  const kick = firing && t - HY.charge < 0.2 ? (1 - (t - HY.charge) / 0.2) ** 2 * HYD.kick : 0;   // 0.8초 강한 반동
+  // 광선 — 총구에서 판정 끝(바닥 선을 가슴 높이로 올린 점)까지 늘린다. 끝날 때 가늘어지며 사라진다
+  const ex = o.x + Math.cos(q.a) * q.len, ey = o.y + Math.sin(q.a) * q.len * sq - HYD.chest;
+  const [mx, my] = G.mouth, L = Math.hypot(ex - mx, ey - my), ba = Math.atan2(ey - my, ex - mx);
+  if ((firing || (q.end && q.n > 0)) && L > 4) {
+    const T = PF.en_pf_beam, im = sheet("en_pf_beam"), thin = q.end ? fade : 1, yk = 3 * thin, xk = L / T.bl;
+    for (let j = 0, n = nq(Math.max(3, Math.round(L / 90))); j <= n; j++) softRound(ctx, mx + (ex - mx) * j / n, my + (ey - my) * j / n, 46 * thin + 8, .5 * fade, 1);
+    if (im) {
+      const fi = pfLoop("en_pf_beam");
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= fade; ctx.imageSmoothingEnabled = false;
+      ctx.translate(Math.round(mx), Math.round(my)); ctx.rotate(ba);
+      ctx.drawImage(im, (fi % T.cols) * T.w, Math.floor(fi / T.cols) * T.h, T.w, T.h, -T.bx * xk, -T.by * yk, T.w * xk, T.h * yk);
+      ctx.restore();
+    }
+    if (firing) {
+      // 둘레 전류 — 광선을 따라 짧은 번개가 튄다(zap-hit) · 적중 지점 · 끝에서 불꽃이 이어진다(hit-spark)
+      for (let j = 0, n = nq(3); j < n; j++) {
+        const u = (rnd(Math.floor(NOW / 0.12), j) * 0.85 + 0.1), x = mx + (ex - mx) * u, y = my + (ey - my) * u;
+        pfX(ctx, "en_pf_zap", pfOnce("en_pf_zap", (NOW / 0.12) % 1), x, y + (j % 2 ? -14 : 14), 0.6, .9, { row: 1, ang: ba });
+      }
+      const hits = [[ex, ey]];
+      if (q.hd > 0 && q.hd < q.len - 20) hits.push([o.x + Math.cos(q.a) * q.hd, o.y + Math.sin(q.a) * q.hd * sq - HYD.chest]);
+      hits.forEach(([x, y], j) => {
+        softRound(ctx, x, y, 40, .7, 1);
+        pfX(ctx, "en_pf_spark", Math.floor(((NOW + j * .13) % 0.27) / 0.27 * 9), x, y, 1.5, 1, { ang: ba + Math.PI });
+        pfX(ctx, "en_pf_spark", Math.floor(((NOW + j * .13 + .13) % 0.27) / 0.27 * 9), x, y, 1.2, .8, { ang: ba + Math.PI * .7 });
+      });
+    }
+  }
+  // 포신 둘(양옆) — 겨눈 쪽으로 돌고 반동에 뒤로 밀린다
+  G.rears.forEach(([x, y]) => cellRot(ctx, "en_hy_cannon", i, x - Math.cos(sa) * kick, y - Math.sin(sa) * kick, sa, HYD.k, q.end && et > HY.fold * .85 ? (1 - et / HY.fold) / .15 : 1));
+  // 0.3~0.8 충전 — 총구 사이에 푸른 에너지가 모이고 전자기 고리가 돈다
+  if (!q.end && t >= HY.open * .5 && t < HY.charge + 0.1) {
+    const u = clamp((t - HY.open * .5) / (HY.charge - HY.open * .5));
+    softRound(ctx, mx, my, 20 + 50 * u, .4 + .5 * u, 1);
+    pfX(ctx, "en_pf_charge", pfLoop("en_pf_charge"), mx, my, 0.8 + 1.2 * u, 1, { row: 0 });
+  }
+  if (firing && t - HY.charge < 0.25) glow(ctx, mx, my, 60, (t - HY.charge) / 0.25, 1);   // 발사 섬광
+  // 5.8~6.2 냉각 — 포신 틈에서 증기가 뿜어 나온다
+  if (q.end) for (const [x, y] of G.rears) for (const s of [-1, 1]) {
+    const u = clamp(et / HY.fold);
+    pfX(ctx, "en_pf_puff", 2 + Math.floor(u * 12), x + Math.cos(sa) * 30 * HYD.k * .5, y + s * 14 - u * 20, 0.35 + u * .3, 1 - u * .6, { add: false });
+  }
+}
+function swarmFx(ctx, f, t) {   // 발사 — 미사일이 나갈 때마다 발사기 관에서 섬광(collect-burst)
+  for (let i = 0; i < SW.n; i++) {
+    const u = (t - i * SW.gap) / 0.18; if (u < 0 || u > 1) continue;
+    const [x, y] = podAt(f.x, f.y, f.b || -1, i % 2 ? 1 : -1);
+    pfX(ctx, "en_pf_burst", pfOnce("en_pf_burst", u), x, y - 4, 0.35, 1, { row: 1 });
+  }
+}
+function missileHit(ctx, f, t, sq) {   // 미사일 적중 — 작은 청백 플라즈마 · 불꽃 · 연기
+  const u = t / f.life, y = f.y - (f.z || 26);
+  softRound(ctx, f.x, y, 34, (1 - u) * .7, 1);
+  pfX(ctx, "en_pf_plasma", pfOnce("en_pf_plasma", u), f.x, y, 0.45, 1, { row: 1 });
+  pfX(ctx, "en_pf_spark", pfOnce("en_pf_spark", u * 1.6), f.x, y, 1, 1, { ang: rnd(f.x, f.y) * TAU });
+  if (u > .15) pfX(ctx, "en_pf_puff", 3 + Math.floor(u * 14), f.x, y - 6, 0.3, 1 - u, { add: false });
+}
+const ventFx = () => {};   // 레일 캐논 냉각 — 증기는 상태(drawHyper)가 그린다. 소리만 낸다
+
 const KINDS = { sk_en_pulse: pulse, sk_en_hit: hit, sk_en_zap: zap, sk_en_place: place, sk_en_hexsum: hexSum, sk_en_pad: pad, sk_en_fold: fold, sk_en_punch: punch,
   sk_en_boom: boom, sk_en_magnet: magnet, sk_en_rail: rail, sk_en_mrail: mrail, sk_en_oc: oc, sk_en_heat: heat, sk_en_orbit: orbit,
-  sk_en_mark: twinMark, sk_en_lock: twinLock, sk_en_blast: twinBlast, sk_en_form: twinForm };
+  sk_en_mark: twinMark, sk_en_lock: twinLock, sk_en_blast: twinBlast, sk_en_form: twinForm, sk_en_swarm: swarmFx, sk_en_mhit: missileHit, sk_en_vent: ventFx };
 // 같은 종류는 최근 몇 개만 그린다(rpgArt FX_LOD.cap)
 export const ENGINEER_CAP = { sk_en_pulse: 10, sk_en_hit: 14, sk_en_zap: 16, sk_en_place: 4, sk_en_hexsum: 4, sk_en_pad: 2, sk_en_fold: 6, sk_en_punch: 4,
-  sk_en_boom: 3, sk_en_magnet: 3, sk_en_rail: 3, sk_en_mrail: 8, sk_en_oc: 2, sk_en_heat: 2, sk_en_orbit: 2, sk_en_mark: 3, sk_en_lock: 9, sk_en_blast: 3, sk_en_form: 2 };
-const FOLLOW = new Set(["sk_en_oc", "sk_en_heat", "sk_en_form"]);
+  sk_en_boom: 3, sk_en_magnet: 3, sk_en_rail: 3, sk_en_mrail: 8, sk_en_oc: 2, sk_en_heat: 2, sk_en_orbit: 2, sk_en_mark: 3, sk_en_lock: 9, sk_en_blast: 3, sk_en_form: 2, sk_en_swarm: 3, sk_en_mhit: 24, sk_en_vent: 2 };
+const FOLLOW = new Set(["sk_en_oc", "sk_en_heat", "sk_en_form", "sk_en_swarm"]);
 // 땅에 깔리는 연출 — 사람 · 몹 아래에 그린다(skillArt GROUND_FX)
 export const ENGINEER_GROUND = new Set(["sk_en_place", "sk_en_hexsum", "sk_en_pad", "sk_en_magnet"]);
 
@@ -592,7 +739,15 @@ export function drawEngineerFx(ctx, f, p, sq, g, time, quality = 1) {
 export function engineerUnits(h) {
   const v = engineerView(h); if (!v) return null;
   const out = v.units.map((u) => ({ u, v }));
+  const busy = v.hr || v.ml < SW.pod;   // 레일 캐논 · 미사일 발사기가 나온 동안은 쌍포를 거둔다
   if (v.form && !(h.down > 0)) {
+    const side = h.dir < 0 ? -1 : 1, key = h.pi, view = h.face === 2 ? "back" : h.face === 1 ? "side" : "front";
+    if (v.ml < SW.pod) out.push({ u: { k: "pods", x: h.x, y: h.y }, v, side: -side, x: h.x, y: h.y, oy: h.y + (view === "back" ? 0.5 : -0.5) });
+    if (v.hr) out.push({ u: { k: "hyper", x: h.x, y: h.y }, v, key, x: h.x, y: h.y, oy: 1e9 - 1 });
+  }
+  for (const m of v.ms || []) if (!m.wait) out.push({ u: { k: "msl", x: m.x, y: m.y }, v, m, key: h.pi, oy: 1e9 });
+  if (v.ms && v.ms.length || PUFFS.length) out.push({ u: { k: "smoke", x: h.x, y: h.y }, v, oy: 1e9 - 2 });
+  if (v.form && !(h.down > 0) && !busy) {
     const side = h.dir < 0 ? -1 : 1, key = h.pi, view = h.face === 2 ? "back" : h.face === 1 ? "side" : "front";
     // 역행 포격 때 · 위를 볼 때(등 쪽)는 사람 앞, 평소엔 뒤
     const front = view === "back" || (v.tw && (v.tw[1] ?? 12) < TW.frontFor);
@@ -610,9 +765,12 @@ export function drawEngineerUnit(ctx, o, time, sq, quality = 1) {
   DETAIL = clamp(quality, .15, 1);
   warmEngineer();
   const { u, v } = o, row = ROW[v.tint] || 0;
-  if (u.k === "twin" || u.k === "mark" || u.k === "tag") {   // 패러독스 쌍포
+  if (u.k === "twin" || u.k === "mark" || u.k === "tag" || u.k === "pods" || u.k === "hyper" || u.k === "msl" || u.k === "smoke") {   // 패러독스 쌍포
     ctx.save(); ctx.imageSmoothingEnabled = false;
-    try { if (u.k === "twin") drawTwinCannon(ctx, o, o.c, sq); else if (u.k === "mark") drawTwinMark(ctx, o.m, sq); else drawTwinTag(ctx, o.m); }
+    try {
+      if (u.k === "twin") drawTwinCannon(ctx, o, o.c, sq); else if (u.k === "mark") drawTwinMark(ctx, o.m, sq); else if (u.k === "tag") drawTwinTag(ctx, o.m);
+      else if (u.k === "pods") drawPods(ctx, o); else if (u.k === "hyper") drawHyper(ctx, o, sq); else if (u.k === "msl") drawMissile(ctx, o, sq); else drawPuffs(ctx);
+    }
     finally { ctx.restore(); }
     return;
   }
@@ -652,7 +810,7 @@ export function engineerIconStyle(i, size = 48, name = "en_icons") {   // name "
     backgroundPosition: `${-i * T.w * k}px 0`, imageRendering: "pixelated", backgroundRepeat: "no-repeat" };
 }
 // 스킬 이름으로 아이콘 — 패러독스 쌍포 기술은 en_tw_icons
-export const engineerSkillIcon = (s, size = 48) => (s in EN_TWIN_ICON ? engineerIconStyle(EN_TWIN_ICON[s], size, "en_tw_icons") : engineerIconStyle(ENGINEER_ICON[s], size));
+export const engineerSkillIcon = (s, size = 48) => (s in EN_HYPER_ICON ? engineerIconStyle(EN_HYPER_ICON[s], size, "en_hy_icons") : s in EN_TWIN_ICON ? engineerIconStyle(EN_TWIN_ICON[s], size, "en_tw_icons") : engineerIconStyle(ENGINEER_ICON[s], size));
 
 /* 얼굴 홀로그램(11월 29일 사용자 「얼굴에 홀로그램 진 거도 같이」) — 쌍포 구성일 때 눈을 가리는 반투명 파란 판.
    rpgArt drawHero 가 몸 그림 바로 뒤에 부른다(뒤집기 · 몸 크기가 걸린 몸 좌표). 눈 자리는 몸 그림 픽셀(남 · 여, 앞 · 옆) */

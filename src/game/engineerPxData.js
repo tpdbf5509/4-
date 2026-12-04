@@ -59,3 +59,19 @@ export const ENGINEER_TWIN = {
   en_tw_icons: { w: 24, h: 24, cols: 3, n: 3, cx: 0, cy: 0 },   // 아이콘 — 좌표 각인 · 역행 포격 · 쌍포 구성
 };
 export const EN_TWIN_ICON = { mark: 0, blast: 1, form: 2 };
+/* 쌍포 구성 신규 스킬 연출(12월 4일 사용자 "이팩트는 pixelfx를 통해서 만들어") — pixelfx(MIT) 시트를 design/effects/pixelfx/engineer/pack_twin2.py 가 한 줄(청백)로 묶었다.
+   값은 manifest-twin2.json 과 같아야 한다(tools/engineer-twin.test.mjs 가 본다). bx · by · bl — 광선이 나가는 손 자리와 그림 속 길이 */
+export const ENGINEER_PFX2 = {
+  en_pf_beam: { w: 264, h: 100, cols: 6, n: 18, per: 3, cx: 26, cy: 84, fps: 15, loop: 1, bx: 41, by: 60, bl: 168 },   // arcane-beam — 흰 가운데 · 하늘색 바깥 · 짙은 파랑 줄기
+  en_pf_charge: { w: 120, h: 86, cols: 8, n: 24, per: 3, cx: 62, cy: 58, fps: 15, loop: 1 },   // spell-charge — 모여드는 빛 · 도는 전자기 고리
+  en_pf_rocket: { w: 114, h: 56, cols: 6, n: 18, per: 3, cx: 102, cy: 28, fps: 15, loop: 1 },   // rocket — 청백 추진 불꽃 · 흰 연기(기준점 = 탄두, 오른쪽을 본다)
+  en_pf_puff: { w: 112, h: 92, cols: 10, n: 20, per: 2, cx: 56, cy: 58, fps: 15, loop: 0 },   // poof — 연기 꼬리 · 냉각 증기
+  en_pf_spark: { w: 136, h: 80, cols: 8, n: 16, per: 2, cx: 44, cy: 44, fps: 30, loop: 0 },   // hit-spark — 적중 불꽃
+};
+// 장치 몸(직접 그린 도트, design/effects/engineer/hyper.py → hyper-manifest.json) — 미사일 발사기 · 레일 캐논 포신 · 아이콘
+export const ENGINEER_HYPER = {
+  en_hy_pod: { w: 32, h: 24, cols: 4, n: 4, cx: 16, cy: 22 },   // 0 접힘 · 1 반쯤 · 2 열림 · 3 관 안이 빛남
+  en_hy_cannon: { w: 112, h: 44, cols: 6, n: 6, cx: 10, cy: 22 },   // 0~3 펼침 · 4 코어 충전 · 5 냉각(뒤 끝 기준, 총구가 오른쪽)
+  en_hy_icons: { w: 24, h: 24, cols: 2, n: 2, cx: 0, cy: 0 },   // 0 미사일 스웜 · 1 하이퍼 레일 캐논
+};
+export const EN_HYPER_ICON = { swarm: 0, hyper: 1 };

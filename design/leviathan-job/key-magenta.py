@@ -25,7 +25,7 @@ def feather(alpha, ex_k=EDGE_X, ey_k=EDGE_Y, radial=False):
         fx = np.clip(np.minimum(X - x0, x1 - X) / ex, 0, 1); fy = np.clip((y1 - Y) / ey, 0, 1)
         c *= (fx * fx * (3 - 2 * fx)) * (fy * fy * (3 - 2 * fy))   # 부드러운 계단
     return out
-for name in ["hunt-wall", "avatar-crest", "siege-jaws", "hunt-serpent", "maelstrom", "eruption"]:
+for name in ["hunt-wall", "avatar-crest", "siege-jaws", "hunt-serpent"]:
     a = np.asarray(Image.open(HERE / f"{name}-src.webp").convert("RGB")).astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     m = np.minimum(r, b) - g                                   # 분홍기 — 바탕은 200 넘음, 물 · 비늘은 0 아래

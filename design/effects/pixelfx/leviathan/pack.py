@@ -30,11 +30,19 @@ PICK = {
     "lv_pf_jet": ("water/water-jet", range(0, 30, 2), 8),
     "lv_pf_orb": ("water/water-orb", range(0, 90, 3), 8),
     "lv_pf_core": ("user:core-src", range(0, 97, 2), 8),
+    # 12월 4일 사용자 "pixelfx 여러 효과를 조합해 크게" — 원형 스킬 바닥. whirlpool-big 은 water/whirlpool 을 반지름 128 · 납작함 0.78(게임 squash)로 고친 사본
+    #   (src/fx/water/whirlpool-big.js = whirlpool.js 의 size [272,224] · origin [136,112] · R 128 · SY 0.78, 팔레트 TEAL)
+    #   node tools/render.mjs water/whirlpool-big --sheet --no-actor --opts '{"palette":TEAL}'
+    #   node tools/render.mjs impacts/ground-slam --sheet --no-actor --opts '{"palette":PAL7,"stone":"#1d5a63"}'
+    "lv_pf_mael": ("water/whirlpool-big", range(0, 90, 3), 8),
+    "lv_pf_slam": ("impacts/ground-slam", range(0, 90, 2), 9),
 }
+ONLY = set(sys.argv[2:])   # 이름을 주면 그 시트만 다시 묶고 manifest 는 합친다
 CORE_PIVOT = (72, 70)       # 사용자 시트의 구체 가운데(알파 무게중심으로 잼) — 원래 pivot 은 손 자리라 쓰지 않는다
 CORE_BURST = 63             # 사용자 시트에서 구체가 한 점으로 꺼졌다 터지는 칸 — 판정 순간에 맞춘다
-man = {}
+man = json.load(open(os.path.join(HERE, "manifest.json"))) if ONLY else {}
 for name, (fid, frames, cols) in PICK.items():
+    if ONLY and name not in ONLY: continue
     if fid.startswith("user:"):
         d, base, ext = os.path.join(HERE, "user"), fid[5:], ".webp"
     else:
@@ -59,6 +67,8 @@ for name, (fid, frames, cols) in PICK.items():
     if name == "lv_pf_core":
         man[name].update(cx=CORE_PIVOT[0], cy=CORE_PIVOT[1], burst=next(j for j, i in enumerate(fr) if i >= CORE_BURST))
 
+if ONLY:
+    json.dump(man, open(os.path.join(HERE, "manifest.json"), "w"), indent=1); sys.exit()
 # 부드러운 빛 — 칸 0 둥근 빛 · 칸 1 가로로 긴 빛(띠) · 칸 2 세로 빛 기둥. 흰 청록, lighter 로 더한다
 S = 96
 yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)

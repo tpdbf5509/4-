@@ -120,5 +120,27 @@
   "fps": 0,
   "loop": 0,
   "src": "numpy"
+ },
+ "lv_pf_mael": {
+  "w": 272,
+  "h": 224,
+  "cols": 8,
+  "n": 30,
+  "cx": 136,
+  "cy": 112,
+  "fps": 10.0,
+  "loop": 1,
+  "src": "water/whirlpool-big"
+ },
+ "lv_pf_slam": {
+  "w": 288,
+  "h": 208,
+  "cols": 9,
+  "n": 45,
+  "cx": 144,
+  "cy": 164,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "impacts/ground-slam"
  }
 }

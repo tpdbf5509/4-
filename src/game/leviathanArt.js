@@ -302,32 +302,6 @@ function pool(ctx, f, t, sq) {
   ctx.strokeStyle = f.shade ? "rgba(114,229,239,0.55)" : C.wave; ctx.setLineDash([4, 3]); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
 }
 
-function callFx(ctx, f, t, sq) {
-  const r = f.r, a = ease(t / 0.18) * (1 - clamp((t - f.hit) / 0.3)), pull = clamp(t / f.pull);
-  const k = (r * 2 * (1.05 - 0.35 * pull)) / PFX.lv_pf_whirl.w;
-  pfx(ctx, "lv_pf_whirl", t * 2.5, f.x, f.y, k, { a: 0.9 * a, op: "lighter" });
-  // 소용돌이의 넓은 물줄기 위를 흰 거품이 따라가다가 중심으로 빨려 든다.
-  ctx.save();
-  ctx.lineCap = "round";
-  const arms = LV_LINES ? nq(4) : 0;
-  for (let i = 0; i < arms; i++) {
-    const q0 = i * TAU / arms - t * (3 + pull * 2);
-    ctx.beginPath();
-    for (let j = 0; j <= 20; j++) {
-      const u = j / 20, q = q0 + u * 2.2, R = r * (0.16 + 0.82 * u ** 1.5);
-      const x = f.x + Math.cos(q) * R, y = f.y + Math.sin(q) * R * sq;
-      if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-    }
-    ctx.globalAlpha = 0.42 * a; ctx.strokeStyle = C.wave; ctx.lineWidth = 9;
-    ctx.stroke();
-    ctx.globalAlpha = 0.82 * a; ctx.strokeStyle = C.foam; ctx.lineWidth = 2;
-    ctx.setLineDash([24, 9, 9, 20]); ctx.lineDashOffset = t * 155;
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  ctx.restore();
-  glow(ctx, f.x, f.y, r * 0.6 * (1.2 - pull * 0.5), r * 0.6 * sq, C.eye, a * (0.35 + 0.35 * pull));
-}
 
 function waterFront(ctx, f, sq, at, height, t, alpha) {
   if (height <= 0 || alpha <= 0) return;
@@ -417,57 +391,21 @@ function waterColumn(ctx, x, y, height, width, bend, alpha) {
   ctx.restore();
 }
 
-// 분출의 크기는 판정 반경과 별개다. 세 번째에만 중앙 물기둥과 옆 물기둥을 함께 올린다.
-const GEYSER_PLUMES = [
-  [[0, 0, 96, 19, -12]],
-  [[-0.34, -0.14, 172, 34, -40], [0.36, 0.19, 136, 26, 38]],
-  [[-0.62, -0.24, 230, 37, -110], [0, 0, 348, 61, 16], [0.61, 0.24, 244, 42, 108]],
-];
-function geyser(ctx, f, t, sq) {
-  const last = f.hits.length - 1;
-  // 분출마다 그 판정 원 지름만 한 큰 물기둥 한 장(eruption, 12월 4일 사용자 "크게 하나"). 그림이 없으면 예전 물기둥 무리
-  if (sheet("eruption")) return f.hits.forEach(({ at, r }, i) => {
-    const e = t - at, final = i === last, linger = final ? f.life - at : 0.5;
-    compress(ctx, f.x, f.y, r * 0.8, sq, e);
-    if (e < -0.12 || e >= linger) return;
-    shock(ctx, f.x, f.y, r * 1.1, sq, e / 0.5);
-    bigArt(ctx, "eruption", keyAt(e, [[-0.12, 0], [0, 1], [final ? 0.24 : 0.14, 2], [linger * 0.7, 3]]), f.x, f.y + r * sq * 0.25, r, sq,
-      ease((e + 0.12) / 0.12) * (1 - clamp((e - linger * 0.55) / (linger * 0.45))));
-    whitecap(ctx, f.x, f.y, 42 + 27 * i, e);
-  });
+function geyser(ctx, f, t) {
+  const fin = f.hits.at(-1), last = f.hits.length - 1, end = fin.at;
+  // 바닥 — 다음 분출 원을 채우는 큰 소용돌이가 물을 빨아들이며 커진다. 마지막 분출 뒤 흩어진다
+  const ni = f.hits.findIndex(({ at }) => t < at), nx = ni < 0 ? last : ni, prev = nx ? f.hits[nx - 1] : { at: 0, r: fin.r * 0.2 };
+  const r = prev.r + (f.hits[nx].r - prev.r) * ease(clamp((t - prev.at) / Math.max(0.01, f.hits[nx].at - prev.at) * 2.2));
+  flow(ctx, f.x, f.y, r, t * 1.6, ease(t / 0.2) * (1 - clamp((t - end) / 0.6)) * 0.9);
+  // 분출마다 — 그 원만 한 물기둥(핵)과 발밑 물보라(충격)
   f.hits.forEach(({ at, r }, i) => {
-    const e = t - at, final = i === last;
-    const linger = final ? f.life - at : 0.42;
-    compress(ctx, f.x, f.y, r * 0.8, sq, e);
+    const e = t - at, final = i === last, linger = final ? f.life - at : 0.5;
     if (e < 0 || e >= linger) return;
-    const rise = ease(e / (final ? 0.22 : 0.13));
-    const fall = clamp((e - (final ? 0.34 : 0.13)) / (linger - (final ? 0.34 : 0.13)));
-    const alpha = 1 - fall;
-    const height = rise * (1 - fall ** 2);
-    shock(ctx, f.x, f.y, r * 1.16, sq, e / (final ? 0.62 : 0.32));
-    if (final) shock(ctx, f.x, f.y, r, sq, (e - 0.12) / 0.62, C.eye);
-    ring(ctx, f.x, f.y, r, sq, C.foam, 0.84 * (1 - clamp(e / 0.25)), 0, 2);
-    for (const [side, depth, h, w, bend] of GEYSER_PLUMES[i]) {
-      const x = f.x + side * r, y = f.y + depth * r * sq, top = h * height * 1.3;
-      glow(ctx, x + bend * 0.4, y - top * 0.53, w * 1.4, top * 0.6, C.wave, alpha * rise * 0.58, 2);
-      waterColumn(ctx, x, y, top, w * rise, bend * height, alpha);
-      pfx(ctx, "lv_pf_geyser", 0.28 + e * 1.05, x, y, top / 182, { a: alpha * 0.82, rot: Math.atan2(bend, h) });
-      pfx(ctx, "lv_pf_splash", 0.28 + e * 1.9, x, y + 5, w / 36, { a: alpha, fx: side > 0 });
-      droplets(ctx, x + bend * height, y - top * 0.94, final ? 19 : 9, 140 + i * 60, 115 + i * 50,
-        e, f.x + side * 15 + i * 7, linger);
-    }
+    const a = 1 - clamp((e - linger * 0.6) / (linger * 0.4));
+    glow(ctx, f.x, f.y - r * 0.4, r * 0.5, r * 0.6, C.wave, 0.5 * a * (1 - clamp(e / 0.5)), 2);
+    pfx(ctx, "lv_pf_geyser", 0.28 + e * (final ? 0.9 : 1.6), f.x, f.y, fitH("lv_pf_geyser", r * 1.1), { a, fit: true });
+    pfx(ctx, "lv_pf_splash", 0.25 + e * 1.8, f.x, f.y + 4, fitW("lv_pf_splash", r * 1.4), { a, fit: true });
     whitecap(ctx, f.x, f.y, 42 + 27 * i, e);
-    if (final) {
-      glow(ctx, f.x, f.y - 7, r * 0.72, r * sq * 0.42, C.foam, 0.75 * (1 - clamp(e / 0.24)));
-      foamEdge(ctx, f.x, f.y, r * (0.73 + ease(e / linger) * 0.36), sq, f.y, t, alpha, 36);
-      if (e > 0.3) for (const s of [{ dx: 0, dy: 0, i: 0 }, ...circleSpots(r, nq(5), f.y | 0, 0)])   // 물기둥이 원 곳곳에 떨어진다
-        burstIn(ctx, "lv_pf_rain", f.x, f.y, r, sq, s, e - 0.3 + s.i * 0.1, { a: alpha * clamp((e - 0.3) / 0.2), op: "lighter", flat: true });
-    }
-    // 분출마다 그 판정 원 안을 채우는 물기둥 무리(12월 4일) — 1 · 2 · 3 번째 3 · 6 · 9 개
-    for (const s of circleSpots(r, nq(3 * (i + 1)), (f.x | 0) + i * 17, i + 1)) {
-      burstIn(ctx, "lv_pf_geyser", f.x, f.y, r, sq, s, (e - s.delay) * 1.05 + 0.28, { a: alpha * 0.9, fx: s.dx < 0 });
-      if (s.outer) burstIn(ctx, "lv_pf_splash", f.x, f.y, r, sq, s, (e - s.delay) * 1.9 + 0.28, { a: alpha, fx: s.dx > 0 });
-    }
   });
 }
 
@@ -753,26 +691,14 @@ function bodyBand(ctx, f, sq, name, frame, a, { rows = 1, at = 0, span = 1, cols
     cell(ctx, name, frame, s.x, s.y, s.k, { smooth: true, fx: f.ax < 0, a: a * (rows > 1 && s.r < rows - 1 ? 0.8 : 1) });
   return true;
 }
-/* 원형 스킬 본체(12월 4일 사용자 "작은 이펙트 여러 개보다 크게 하나") — Codex 큰 그림 한 장을 판정 원에 맞춘다.
-   disc: 위에서 본 그림을 땅에 눕혀 돌린다(그림 상자 폭 = 지름). 아니면 옆모습을 원 지름 폭으로 세운다(바닥 = 원 가운데). p 는 칸 차례(소수면 다음 칸이 겹쳐 나온다) */
-function bigArt(ctx, name, p, x, y, r, sq, a, { disc = false, rot = 0, k: kk = 1 } = {}) {
-  const T = ART[name], im = sheet(name);
-  if (!im) return false;
-  if (a <= 0) return true;
-  const V = vis(name), k = (2 * r / V.w) * kk, i = clamp(Math.floor(p), 0, T.n - 1), fr = clamp(p - i);
-  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y);
-  if (disc) { ctx.scale(1, sq); ctx.rotate(rot); }
-  const ox = (T.cx + V.mx) * k, oy = (disc ? T.cy + V.my : T.cy) * k;
-  for (const [j, w] of [[i, 1], [i + 1, fr]]) {
-    if (w <= 0 || j >= T.n) continue;
-    ctx.globalAlpha = clamp(a * w);
-    ctx.drawImage(im, (j % T.cols) * T.w, Math.floor(j / T.cols) * T.h, T.w, T.h, -ox, -oy, T.w * k, T.h * k);
-  }
-  ctx.restore();
-  return true;
+/* 원형 스킬(2 · 4 · H) — 12월 4일 사용자 "pixelfx 여러 효과를 조합해 잘 어우러지게". 작은 무리 대신 역할이 다른 몇 장만 겹친다:
+   바닥 흐름(큰 소용돌이 lv_pf_mael, 판정 원 지름에 맞춤) · 가운데 핵(구체 · 물기둥) · 순간 충격(물보라 · ground-slam). 한 장 배율은 LV_FIT.maxK 안 */
+const fitW = (name, w) => w / vis(name).w;          // 그림 상자 폭이 w 가 되는 배율
+const fitH = (name, h) => h / vis(name).h;
+function flow(ctx, x, y, r, t, a) {                    // 판정 원을 채우는 바닥 소용돌이(납작함은 시트에 들어 있다)
+  const V = vis("lv_pf_mael"), k = fitW("lv_pf_mael", r * 2);
+  pfx(ctx, "lv_pf_mael", t, x - V.mx * k, y - V.my * k, k, { a });
 }
-// 시간 → 칸 차례(구간마다 곧게 잇는다)
-const keyAt = (t, K) => { for (let i = 1; i < K.length; i++) if (t < K[i][0]) return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * clamp((t - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K.at(-1)[1]; };
 function tailSlam(ctx, f, t, sq) {
   const e = t - f.hit, u = clamp(t / f.hit);
   const x = f.x + f.ax * f.len * 0.56, y = f.y + f.ay * f.len * sq * 0.56;
@@ -804,8 +730,9 @@ function fault(ctx, f, t, sq) {
   }
   ctx.restore();
   // 사용자 시트 — 모으는 동안 떠 있는 구체가 빨아들이다가 붕괴 순간 한 점으로 꺼지고 바닥에서 터진다
-  compress(ctx, f.x, f.y, f.r * 0.86, sq, t - first);
-  compress(ctx, f.x, f.y, f.r, sq, t - last);
+  // 바닥 — 큰 소용돌이가 원을 채우고 붕괴 쪽으로 조여 들다 무너지는 순간 사라진다
+  const b0 = t - last;
+  flow(ctx, f.x, f.y, f.r * (1 - 0.12 * ease(clamp((t - first) / (last - first)))), t * 1.4, ease(t / 0.2) * (b0 < 0 ? 0.85 : 1 - clamp(b0 / 0.25)));
   const T = PFX.lv_pf_core, P = LV_PICK, burst = t >= last, ck = f.r / P.coreR;
   if (burst) {
     const b = t - last, u = clamp(b / P.corePlay), rest = clamp((b - P.corePlay) / Math.max(0.01, f.life - last - P.corePlay));
@@ -817,15 +744,10 @@ function fault(ctx, f, t, sq) {
   whitecap(ctx, f.x, f.y, 52, t - first);
   whitecap(ctx, f.x, f.y, 96, t - last);
   droplets(ctx, f.x, f.y, 24, 310, 420, t - last, f.x);
-  // 무너지는 순간 원 지름만 한 큰 분출 한 장(eruption). 작은 물보라 · 물기둥 무리는 조잡해 뺐다(12월 4일 사용자) — 그림이 없을 때만 무리
-  const b = t - last;
-  if (bigArt(ctx, "eruption", keyAt(b, [[-0.12, 0], [0, 1], [0.2, 2], [0.5, 3]]), f.x, f.y + f.r * sq * 0.25, f.r, sq,
-    ease((b + 0.12) / 0.12) * fade)) return;
-  const seed = (f.x * 3 + f.y) | 0;
-  for (const s of circleSpots(f.r, nq(7), seed, 2)) burstIn(ctx, "lv_pf_splash", f.x, f.y, f.r, sq, s, (t - first - s.delay) * 1.9 + 0.3, { a: fade, fx: s.dx > 0 });
-  for (const s of circleSpots(f.r, nq(9), seed + 5, 3)) {
-    burstIn(ctx, "lv_pf_geyser", f.x, f.y, f.r, sq, s, (t - last - s.delay) * 1.1 + 0.25, { a: fade, fx: s.dx < 0 });
-    if (s.outer) burstIn(ctx, "lv_pf_splash", f.x, f.y, f.r, sq, s, (t - last - s.delay) * 1.7 + 0.3, { a: fade, fx: s.dx > 0 });
+  // 무너지는 순간 — 원 끝까지 퍼지는 충격(ground-slam)과 가운데 물기둥
+  if (b0 >= 0) {
+    pfx(ctx, "lv_pf_slam", b0, f.x, f.y, fitW("lv_pf_slam", f.r * 2), { a: fade, fit: true });
+    pfx(ctx, "lv_pf_geyser", 0.28 + b0 * 1.2, f.x, f.y, fitH("lv_pf_geyser", f.r * 0.9), { a: fade, fit: true });
   }
 }
 
@@ -1026,40 +948,19 @@ function abyssOpening(ctx, f, t, sq) {
 }
 
 function vortex(ctx, f, t, sq) {
-  // 위에서 본 큰 소용돌이 한 장(maelstrom)이 돌며 조여 들다 마지막 압착에 터진다. 없으면 예전 무리 연출
   const last = f.hits.at(-1).at, e = t - last, weight = ease(t / 0.25) * clamp((f.life - t) / 0.5);
-  const p = keyAt(t, [[0, 0], [last * 0.25, 1], [last * 0.62, 1], [last * 0.88, 2], [last, 2], [last + 0.14, 3]]);
-  const r = f.r * (e < 0 ? 1.02 - 0.08 * clamp(t / last) : 0.94 + 0.12 * ease(e / 0.3));
-  if (!bigArt(ctx, "maelstrom", p, f.x, f.y, r, sq, weight, { disc: true, rot: -t * 1.8 - ease(clamp(t / last)) * 1.2 })) return vortexOld(ctx, f, t, sq);
-  for (const phase of f.hits) shock(ctx, f.x, f.y, f.r, sq, (t - phase.at) / 0.5);
-  glow(ctx, f.x, f.y, f.r * 0.3, f.r * sq * 0.3, C.eye, weight * (0.25 + 0.35 * clamp(t / last)) * (e < 0 ? 1 : 1 - clamp(e / 0.4)));
-  for (const { at } of f.hits) whitecap(ctx, f.x, f.y, at === last ? 74 : 30, t - at);
-}
-function vortexOld(ctx, f, t, sq) {
-  callFx(ctx, { ...f, hit: f.hits.at(-1).at, pull: f.hit }, t, sq);
-  for (const phase of f.hits) shock(ctx, f.x, f.y, f.r, sq, (t - phase.at) / 0.5);
-  // 소용돌이 위에 수압 구체가 떠서 눌릴 때마다 부푼다(water-orb). 마지막 압착에서 터진다
-  const last = f.hits.at(-1).at, e = t - last;
-  const turn = (t * 1.42) % 1, weight = ease(t / 0.25) * clamp((f.life - t) / 0.5);
-  depth(ctx, f.x, f.y, f.r * 0.47, f.r * sq * 0.47, weight);
-  const streams = DETAIL > 0.55 ? 3 : 2;
-  for (let i = 0; i < streams; i++) {
-    const u = (turn + i / streams) % 1, th = t * 2.4 + i * TAU / streams + u * 1.6;
-    const d = f.r * (1 - 0.89 * u);
-    pfx(ctx, "lv_pf_jet", t + i * 0.24, f.x + Math.cos(th) * d, f.y + Math.sin(th) * d * sq,
-      d * 0.62 / LV_PICK.jetLen, { rot: Math.atan2(-Math.sin(th - 0.6) * sq, -Math.cos(th - 0.6)), sy: 0.5, a: Math.sin(Math.PI * u) * weight });
-  }
+  const tight = clamp(t / last);
+  // 바닥 — 큰 소용돌이가 원을 채우고 압착마다 빨라지며 조금씩 조여 든다. 마지막 압착 뒤 풀리며 사라진다
+  flow(ctx, f.x, f.y, f.r * (1 - 0.08 * tight), t * (1 + tight), weight * (e < 0 ? 0.95 : 1 - clamp(e / 0.5)));
+  glow(ctx, f.x, f.y, f.r * 0.32, f.r * sq * 0.32, C.eye, weight * (0.2 + 0.3 * tight) * (e < 0 ? 1 : 1 - clamp(e / 0.4)));
+  // 핵 — 가운데 수압 구체가 눌릴 때마다 부풀고, 마지막 압착에 꺼지며 물기둥이 솟는다
   const pulse = f.hits.reduce((m, p) => t >= p.at ? Math.max(m, Math.exp(-(t - p.at) * 9)) : m, 0);
   if (e < 0) pfx(ctx, "lv_pf_orb", t, f.x, f.y + 6, LV_PICK.orbK * (0.45 + 0.14 * ease(t / 0.4)) * (1 + 0.22 * pulse), { a: ease(t / 0.25) * 0.95 });
   for (const { at } of f.hits) whitecap(ctx, f.x, f.y, at === last ? 74 : 30, t - at);
-  // 가운데 소용돌이 하나로는 판정 원이 비어 보인다(12월 4일) — 작은 소용돌이 무리가 원을 따라 돌며 안으로 조금씩 끌려 들고, 압착마다 물보라가 원 곳곳에서 튄다
-  const seed = (f.x * 5 + f.y) | 0, turnA = -t * 1.1, inK = 1 - 0.18 * clamp(t / last);
-  for (const s0 of circleSpots(f.r, nq(7), seed, 2)) {
-    const c = Math.cos(turnA), sn = Math.sin(turnA), s = { ...s0, dx: (s0.dx * c - s0.dy * sn) * inK, dy: (s0.dx * sn + s0.dy * c) * inK };
-    burstIn(ctx, "lv_pf_whirl", f.x, f.y, f.r, sq, s, t * 2.5 + s.delay * 4, { a: 0.5 * weight, op: "lighter", flat: true });
+  if (e >= 0) {
+    pfx(ctx, "lv_pf_geyser", 0.28 + e * 1.05, f.x, f.y, fitH("lv_pf_geyser", f.r * 0.95), { a: 1 - clamp((e - 0.6) / 0.4), fit: true });
+    pfx(ctx, "lv_pf_splash", 0.25 + e * 1.6, f.x, f.y + 4, fitW("lv_pf_splash", f.r * 1.3), { a: 1 - clamp(e / 0.6), fit: true });
   }
-  f.hits.forEach(({ at }, h) => { for (const s of circleSpots(f.r, nq(4), seed + h * 11, 1)) burstIn(ctx, "lv_pf_splash", f.x, f.y, f.r, sq, s, (t - at - s.delay * 0.5) * 1.9 + 0.3, { a: weight, fx: s.dx > 0 }); });
-  if (e >= 0) for (const s of [-1, 1]) pfx(ctx, "lv_pf_splash", e * 1.6 + 0.25, f.x + s * 34, f.y + 4, 1.8, { a: 1 - clamp(e / 0.55), fx: s > 0 });
 }
 
 // 전투 이벤트의 수명은 그대로 두고, 바닥 잔향 하나만 연습장의 그림 목록에 붙인다.

@@ -6,7 +6,7 @@ import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgPack, rpgApply } from '..
 import { rpgInput } from '../src/game/rpgInput.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { SANDBOX } from '../src/game/sandboxData.js';
-import { ENGINEER as EN, EN_PULSE as PU, EN_MARK as MK, EN_BLAST as BL, EN_TWIN, EN_SWARM as SW, EN_HYPER as HY } from '../src/game/engineerData.js';
+import { ENGINEER as EN, EN_PULSE as PU, EN_MARK as MK, EN_BLAST as BL, EN_TWIN, EN_SWARM as SW, EN_HYPER as HY, EN_HYPER_FOLD_HITS as FH } from '../src/game/engineerData.js';
 import { unlockEngineer, engineerView, cleanEnJob, enSlotSkill, enPowerMax, engineerRooted } from '../src/game/engineerJob.js';
 import { ENGINEER_TWIN, EN_TWIN_ICON, ENGINEER_PFX2, ENGINEER_HYPER, EN_HYPER_ICON } from '../src/game/engineerPxData.js';
 import { rpgWalk } from '../src/game/rpg.js';
@@ -209,9 +209,10 @@ test('하이퍼 레일 캐논 — 0.8초 충전 · 0.1초마다 ×1.5 · 50번 �
   assert.ok(a.stun > 0, '일반 몹 경직');
   assert.equal(boss.stun, 0, '보스는 경직 없음');
   run(g, 5.5);
-  near(lost(a), U * HY.mul * HY.hits, .02, '×75');
-  near(lost(b), U * HY.mul * HY.hits, .02, '관통');
-  near(lost(boss), U * HY.mul * HY.hits, .02, '보스도 피해');
+  assert.equal(FH, 3);
+  near(lost(a), U * HY.mul * (HY.hits + FH), .02, '×75 + 사라지는 동안 3번');
+  near(lost(b), U * HY.mul * (HY.hits + FH), .02, '관통');
+  near(lost(boss), U * HY.mul * (HY.hits + FH), .02, '보스도 피해');
   assert.equal(lost(far), 0, '사거리 850 밖');
   assert.ok(!engineerRooted(h), '끝나면 다시 걷는다');
   run(g, .5); assert.equal(h.en.hr, null, '접힌 뒤 사라진다');

@@ -115,6 +115,8 @@ export const EN_SWARM = { name: "미사일 스웜", cost: 20, cd: 12, n: 12, mul
    다시 누르면 멈춘다. 오버클럭 중 피해 +40%(직선 레일포와 같은 정한 해석). fold 접히는 시간(연출 5.8~6.2초) */
 export const EN_HYPER = { name: "하이퍼 레일 캐논", cost: 40, cd: 30, charge: 0.8, dur: 5, gap: 0.1, hits: 50, mul: 1.5, len: 850, w: 90, stun: 0.1, stunPad: 0.03,
   turn: 7, ocDmg: 0.4, fold: 0.4, open: 0.3 };
+// 접는 동안(fold) 광선이 사라질 때까지 gap 마다 더 치는 수 — 0.1 · 0.2 · 0.3초(12월 4일 사용자 "사라지기 전까지 데미지")
+export const EN_HYPER_FOLD_HITS = Math.round(EN_HYPER.fold / EN_HYPER.gap) - 1;
 export const EN_SKILLS = { turret: EN_TURRET, drone: EN_DRONE, magnet: EN_MAGNET, rail: EN_RAIL, mech: EN_MECH, oc: EN_OC, orbit: EN_ORBIT, mark: EN_MARK, blast: EN_BLAST, swarm: EN_SWARM, hyper: EN_HYPER };
 export const EN_KEY_SKILLS = { ...EN_SKILLS, form: { name: "쌍포 구성 바꾸기", short: "쌍포 구성 켜기 · 끄기" } };   // 키 설정 창 이름
 // 설치물 종류 번호(스냅샷 · 그림) — 뒤에만 더한다

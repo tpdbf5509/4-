@@ -648,7 +648,7 @@ const packMissile = (q) => [q.id, Math.round(q.x), Math.round(q.y), r2(Math.atan
 const missileView = (a) => ({ id: +a[0] || 0, x: +a[1] || 0, y: +a[2] || 0, a: +a[3] || 0, z: +a[4] || 0, v: +a[5] || 0, wait: +a[6] || 0 });
 
 /* ── 하이퍼 레일 캐논(12월 4일 사용자 기획) ─────────────
-   s.hr = { t 누른 뒤 초, a 겨눈 각(눌리지 않은 단위), pt 포인터 자리, n 친 수, len 지금 길이, hd 가장 앞 적까지, hs 경직을 건 사람, end 접는 중, et 접은 뒤 초, cast, base, map }
+   s.hr = { t 누른 뒤 초, a 겨눈 각(눌리지 않은 단위), pt 포인터 자리, n 친 수, len 지금 길이, hd 가장 앞 적까지, end 접는 중, et 접은 뒤 초, fn 접는 동안 친 수, cast, base, map }
    충전 0.8초 → 5초 동안 0.1초마다 한 줄 판정(50번) → 접힘 0.4초. 쏘는 동안 걷지 못한다(engineerRooted) */
 function endHyper(E, g, h, q) {
   if (q.end) return;
@@ -662,7 +662,7 @@ function hyperUse(E, g, h) {
   if (blocked(E, g, h, "hyper")) return;
   const [ax, ay] = aimDir(E, g, h, HY.len);
   spend(s, "hyper"); s.cd.hyper = HY.cd;               // 대기는 누르는 순간부터
-  s.hr = { t: 0, a: Math.atan2(ay, ax), pt: h.inputPt ? [...h.inputPt] : null, n: 0, len: Math.round(wallCut(E, h, ax, ay, HY.len)), hd: 0, hs: [], end: 0, et: 0,
+  s.hr = { t: 0, a: Math.atan2(ay, ax), pt: h.inputPt ? [...h.inputPt] : null, n: 0, len: Math.round(wallCut(E, h, ax, ay, HY.len)), hd: 0, end: 0, et: 0, fn: 0,
     cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 };
   if (E.stop) E.stop(h);
   E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text: HY.name, color: TWIN_SKY, who: h.pi, t: 0.7, life: 0.7, snd: "enHyper" });
@@ -671,9 +671,25 @@ function hyperAim(E, g, h) {
   const q = h.en && h.en.hr;
   if (q && !q.end && h.inputPt) q.pt = [...h.inputPt];
 }
+// 한 번 치기 — 줄 위 모두 피해 · 보스 말고는 몹 · 사람 모두 맞을 때마다 경직을 새로(12월 4일 사용자 "캐릭터도 똑같이 기절")
+function hyperHit(E, g, h, s, q) {
+  const ax = Math.cos(q.a), ay = Math.sin(q.a), k = s.oc > 0 ? 1 + HY.ocDmg : 1;
+  let hd = 0;
+  for (const o of onLine(E, g, h, h.x, h.y, ax, ay, q.len, HY.w, q.map)) {
+    strike(E, g, h, q, o, HY.mul * k);
+    const along = (o.x - h.x) * ax + (o.y - h.y) / E.squash * ay;
+    if (!hd || along < hd) hd = Math.max(1, along);
+    if (!E.boss(o)) E.cc(g, h, o, { stun: HY.stun + HY.stunPad });   // 보스 — 경직 면역 · 피해만
+  }
+  q.hd = Math.round(hd);
+}
 function tickHyper(E, g, h, s, q, dt) {
   q.t += dt;
-  if (q.end) { q.et += dt; return q.et < HY.fold; }
+  if (q.end) {                                          // 접는 중 — 광선이 사라질 때까지 같은 간격으로 계속 친다(12월 4일 사용자)
+    q.et += dt;
+    if (q.n > 0 && !(h.down > 0)) while (q.et >= ((q.fn || 0) + 1) * HY.gap && q.et < HY.fold) { q.fn = (q.fn || 0) + 1; hyperHit(E, g, h, s, q); }
+    return q.et < HY.fold;
+  }
   if (h.down > 0) { endHyper(E, g, h, q); return true; }
   if (q.pt) {                                           // 마우스 쪽으로 돈다(초당 turn 라디안까지)
     const dx = q.pt[0] - h.x, dy = (q.pt[1] - h.y) / E.squash;
@@ -686,20 +702,10 @@ function tickHyper(E, g, h, s, q, dt) {
   if (Math.abs(ax) > 0.05) h.dir = ax < 0 ? -1 : 1;
   q.len = Math.round(wallCut(E, h, ax, ay, HY.len));
   if (q.t < HY.charge) return true;
-  const k = s.oc > 0 ? 1 + HY.ocDmg : 1;
   while (q.n < HY.hits && q.t >= HY.charge + q.n * HY.gap) {
     q.n += 1;
     if (q.n === 1) g.shake = Math.max(g.shake || 0, 0.3);   // 첫 발 — 강한 반동
-    let hd = 0;
-    for (const o of onLine(E, g, h, h.x, h.y, ax, ay, q.len, HY.w, q.map)) {
-      strike(E, g, h, q, o, HY.mul * k);
-      const along = (o.x - h.x) * ax + (o.y - h.y) / E.squash * ay;
-      if (!hd || along < hd) hd = Math.max(1, along);
-      if (E.boss(o)) continue;                          // 보스 — 경직 면역 · 피해만
-      if (o.type) E.cc(g, h, o, { stun: HY.stun + HY.stunPad });   // 일반 몹 — 맞을 때마다 경직을 새로(계속 맞으면 못 움직인다)
-      else if (!q.hs.includes(o.pi)) { q.hs.push(o.pi); E.cc(g, h, o, { stun: HY.stun }); }   // 사람 — 한 번만(연속 경직 없음)
-    }
-    q.hd = Math.round(hd);
+    hyperHit(E, g, h, s, q);
   }
   if (q.n >= HY.hits || q.t >= HY.charge + HY.dur) endHyper(E, g, h, q);
   return true;

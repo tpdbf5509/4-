@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import sfx from "./game/sfx.js";
 import { STATS, statValue, MAPS, JOB_BY_ID, ELEMS, ELEM_BY_ID, highOn, hiddenOf, jobOf } from "./game/rpg.js";
 import { SKINS, skinOwned, skinSeen, skinWornIdx, skinArtPath } from "./game/skinData.js";
+import SkinPreview from "./SkinPreview.jsx";
 import { HIGH, HIGH_BY_ID } from "./game/highData.js";
 import { TEST_MODE } from "./net/testMode.js";
 const HIGH_OPEN = highOn({ high: TEST_MODE });   // 800~1200 사냥터가 열렸나 — 테스트 모드 또는 HIGH.live
@@ -60,11 +61,11 @@ export const Price = ({ n, old }) => (
 const Grade = ({ g }) => <span className={`shop-grade g${g}`}>{GRADES[g].name}</span>;
 
 /* 한 줄 — acts: [{ label, why, onClick, main, quiet }]. 막힌 버튼이 있으면 이유를 줄 아래에 적는다(quiet 는 적지 않는다) */
-export function Item({ art, ico, name, meta, desc, price, acts = [], dim }) {
+export function Item({ art, ico, name, meta, desc, price, acts = [], dim, onPick, picked }) {
   const blocked = acts.filter((a) => a.why && a.why.length && !a.quiet);
   const why = blocked.map((a) => (acts.length > 1 ? `${a.label} — ${a.why.join(" · ")}` : a.why.join(" · ")));
   return (
-    <div className={`shop-item ${art || ico ? "has-art" : ""} ${art?.includes("#world=") ? "world-equipment-item" : ""} ${dim ? "dim" : ""}`}>
+    <div className={`shop-item ${art || ico ? "has-art" : ""} ${art?.includes("#world=") ? "world-equipment-item" : ""} ${dim ? "dim" : ""} ${onPick ? "pickable" : ""} ${picked ? "picked" : ""}`} onClick={onPick}>
       {ico && <b className="shop-art shop-ox-ico" style={ico} aria-hidden="true" />}
       {art && <EquipmentArt className="shop-art" src={art} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />}
       <div className="shop-main">
@@ -771,7 +772,7 @@ export function OnyxAccList({ h, send, shop }) {
 const skinIco = (h, s) => ({ backgroundImage: `url("${skinArtPath(s, h, "front", jobOf(h).id)}")`, backgroundSize: "contain",
   backgroundPosition: "center bottom", backgroundRepeat: "no-repeat" });
 const skinTag = (s) => (s.job === "" ? "일반" : s.job === "admin" ? "관리자 전용" : "전용");
-function SkinList({ h, send, closet }) {
+function SkinList({ h, send, closet, pick, setPick }) {
   const hid = hiddenOf(h), worn = skinWornIdx(h);
   const list = SKINS.map((s, i) => ({ s, i })).filter(({ s }) => skinSeen(h, s, hid) && (!closet || skinOwned(h, s.id)));
   if (!list.length) return <p className="shop-note">{closet ? "아직 산 스킨이 없습니다. 스킨 탭에서 고를 수 있습니다." : "지금 살 수 있는 스킨이 없습니다."}</p>;
@@ -781,14 +782,18 @@ function SkinList({ h, send, closet }) {
       : on ? [{ label: "벗기", why: whySkinWear(h, ""), onClick: () => send({ op: "skwear", id: "" }) }]
       : [{ label: "입기", main: true, why: whySkinWear(h, s.id), onClick: () => send({ op: "skwear", id: s.id }) }];
     return (
-      <Item key={s.id} ico={skinIco(h, s)} name={s.name}
+      <Item key={s.id} ico={skinIco(h, s)} name={s.name} onPick={() => setPick(s.id)} picked={pick === s.id}
         meta={<span className="shop-meta"><span>{skinTag(s)}</span>{s.g === "f" && <span>여성 전용</span>}{s.g === "m" && <span>남성 전용</span>}{on ? <span className="shop-tag">입음</span> : has && <span className="shop-tag">가짐</span>}</span>}
         desc={s.note} price={!has ? <OxPrice n={s.ox} /> : null} acts={acts} />
     );
   });
 }
-function OnyxShop({ h, send }) {
+function OnyxShop({ h, send, setPv }) {
   const [tab, setTab] = useState("acc");
+  const [pick, setPick] = useState("");               // 오른쪽 미리보기에 세운 스킨(없으면 입은 스킨)
+  const skinTab = tab === "skin" || tab === "closet";
+  useEffect(() => { setPv(skinTab ? { pick } : null); }, [skinTab, pick, setPv]);
+  useEffect(() => () => setPv(null), [setPv]);
   const [ask, setAsk] = useState(null);
   const owned = new Set(h.titles || []);
   return (
@@ -798,7 +803,7 @@ function OnyxShop({ h, send }) {
         ["skin", "스킨", SKINS.filter((k) => skinSeen(h, k, hiddenOf(h))).length], ["closet", "옷장", SKINS.filter((k) => skinSeen(h, k, hiddenOf(h)) && skinOwned(h, k.id)).length]]} />
       <p className="shop-note">{tab === "skin" || tab === "closet" ? "스킨은 겉모습만 바꿉니다. 한 벌만 입고 옷장에서 바꿔 입습니다." : `${ONYX.name}는 도박장 랜덤 상자에서 나옵니다. 장신구는 겉모습만 바꾸고 여러 개를 함께 달 수 있습니다.`}</p>
       {tab === "acc" && <OnyxAccList h={h} send={send} shop />}
-      {(tab === "skin" || tab === "closet") && <SkinList h={h} send={send} closet={tab === "closet"} />}
+      {(tab === "skin" || tab === "closet") && <SkinList h={h} send={send} closet={tab === "closet"} pick={pick} setPick={setPick} />}
       {tab === "title" && OX_TITLES.map((t) => (
         <Item key={t.id} ico={oxIconStyle(OX_ICON.title)} name={`「${t.name}」`}
           meta={<span className="shop-meta"><span>칭호</span>{owned.has(t.id) && <span className="shop-tag">가짐</span>}</span>}
@@ -822,10 +827,8 @@ function OnyxShop({ h, send }) {
 const BODIES = { scroll: ScrollShop, weapon: WeaponShop, skill: SkillShop, potion: PotionShop, casino: Casino, forge: Forge, junk: JunkShop, onyx: OnyxShop };
 
 // 창의 틀 — 머리(이름 · 한 줄 · 코인 · 닫기) · 결과 한 줄 · 내용
-export function Frame({ title, sub, coins, ox, admin, note, quiet, onClose, children }) {
-  return (
-    <>
-      <div className="rpg-menu-back" onClick={onClose} />
+export function Frame({ title, sub, coins, ox, admin, note, quiet, onClose, side, children }) {
+  const win = (
       <div className="shop" role="dialog" aria-label={title}>
         <div className="shop-top">
           <div className="shop-title">
@@ -840,6 +843,11 @@ export function Frame({ title, sub, coins, ox, admin, note, quiet, onClose, chil
         {note && <p className={`shop-result ${note.ok ? "ok" : "no"} ${quiet ? "hold" : ""}`} key={quiet ? "hold" : note.at}>{note.msg}</p>}
         <div className="shop-body">{children}</div>
       </div>
+  );
+  return (
+    <>
+      <div className="rpg-menu-back" onClick={onClose} />
+      <div className={side ? "shop-duo" : "shop-solo"}>{win}{side}</div>   {/* 같은 자리 · 같은 모양이라 미리보기가 켜지고 꺼져도 창이 다시 만들어지지 않는다 */}
     </>
   );
 }
@@ -847,10 +855,12 @@ export function Frame({ title, sub, coins, ox, admin, note, quiet, onClose, chil
 export function ShopPanel({ shop, h, send, note, onClose }) {
   const s = SHOP_BY_ID[shop] || SHOPS[0];
   const Body = BODIES[s.id];
+  const [pv, setPv] = useState(null);                 // 황금 진열장 스킨 · 옷장 탭의 캐릭터 미리보기(SkinPreview.jsx) — { pick }
   const [quiet, setQuiet] = useState(false);          // 강화 망치질 · 도박 연출 중에는 결과 줄을 숨긴다(연출이 끝날 때 보인다). { coins } 면 코인도 그 숫자로 둔다
   return (
-    <Frame title={s.name} sub={`${s.keeper} · ${s.line}`} coins={h.coins} ox={s.ox ? oxOf(h.bag) : undefined} admin={h.admin} note={note} quiet={quiet} onClose={onClose}>
-      <Body h={h} send={send} note={note} setQuiet={setQuiet} />
+    <Frame title={s.name} sub={`${s.keeper} · ${s.line}`} coins={h.coins} ox={s.ox ? oxOf(h.bag) : undefined} admin={h.admin} note={note} quiet={quiet} onClose={onClose}
+      side={pv ? <SkinPreview h={h} pick={pv.pick} /> : null}>
+      <Body h={h} send={send} note={note} setQuiet={setQuiet} setPv={setPv} />
     </Frame>
   );
 }

@@ -3718,3 +3718,42 @@ button.forge-stage:disabled { cursor: default; }
 }
 /* 이동 조이스틱을 잡은 채 스킬 칸을 눌러도 브라우저가 두 번째 손가락을 화면 밀기로 가져가지 않게 한다(11월 29일) */
 .rpg-page.touch .gm-skill, .rpg-page.touch .rpg-skill, .rpg-page.touch .pbtn { touch-action: none; }
+
+/* 황금 진열장 스킨 · 옷장 탭의 캐릭터 미리보기(SkinPreview.jsx, 12월 4일) — 상점 틀(.shop)을 그대로 쓰고 오른쪽에 나란히 둔다.
+   색은 상점과 같고 금빛은 고른 단추 한 곳만. 휴대폰 너비에서는 숨긴다 */
+.shop-solo { display: contents; }
+.shop-duo { position: absolute; left: 12px; top: 12px; z-index: 5; display: flex; gap: 12px; align-items: stretch;
+  max-width: calc(100% - 24px); max-height: calc(100% - 24px); }
+.shop-duo > .shop { position: relative; left: auto; top: auto; flex: 0 1 640px; width: 640px; min-width: 0; max-height: calc(100dvh - 24px); }
+.hud2 .shop-duo { zoom: var(--wz, 1); }
+.hud2 .shop-duo > .shop { zoom: 1; }
+.shop-duo > .skin-pv { flex: 0 0 340px; width: 340px; }
+.skin-pv-top { padding: 12px 16px 10px; }
+.skin-pv-stage { position: relative; flex: 1 1 auto; min-height: 340px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
+  border-bottom: 1px solid var(--sh-line); }
+.skin-pv-stage.bg-dark { background: #1f1913; }
+.skin-pv-stage.bg-mid { background: #3b3025; }
+.skin-pv-stage.bg-light { background: #d8ccb2; }
+.skin-pv-img { height: 82%; max-width: 100%; object-fit: contain; transform-origin: 50% 100%; margin-bottom: 14px;
+  image-rendering: auto; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45)); user-select: none; }
+.skin-pv-img.bob { animation: skin-pv-bob 0.5s ease-in-out infinite; }
+@keyframes skin-pv-bob { 50% { margin-bottom: 20px; } }
+.skin-pv-ground { position: absolute; left: 16px; right: 16px; bottom: 14px; height: 1px; background: rgba(226, 205, 165, 0.22); }
+.skin-pv-bar { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px; }
+.skin-pv-row { display: flex; align-items: center; gap: 6px; }
+.skin-pv-row button { flex: 1 1 0; min-width: 0; padding: 6px 4px; cursor: pointer; border-radius: 8px; font-family: inherit; font-size: 13px; letter-spacing: -0.02em;
+  color: var(--sh-text); background: transparent; border: 1px solid var(--sh-line); white-space: nowrap; }
+.skin-pv-row button:hover:not(:disabled) { border-color: var(--sh-gold); }
+.skin-pv-row button.on { color: var(--sh-gold); border-color: var(--sh-gold); }
+.skin-pv-row button:disabled { opacity: 0.32; cursor: not-allowed; }
+.skin-pv-zoom { flex: 2 1 0; text-align: center; font-size: 13px; color: var(--sh-mute); }
+.shop-item.pickable { cursor: pointer; }
+.shop-item.picked { background: var(--sh-row); }
+@media (max-width: 900px) {
+  .skin-pv { display: none; }
+  .shop-duo { width: calc(100% - 24px); }
+  .shop-duo > .shop { flex: 1 1 auto; width: auto; }
+}
+@media (max-width: 560px), (max-height: 560px) {
+  .shop-duo { left: 6px; top: 6px; width: calc(100% - 12px); max-width: none; max-height: calc(100% - 12px); }
+}

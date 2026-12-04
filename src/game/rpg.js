@@ -1142,7 +1142,7 @@ function advRecord(d, base, clear, job) {
 }
 
 // 전용 서버가 저장할 기록 — 불러온 기록(base) 위에 지금 영웅 상태를 덮는다(writeChar 와 같은 칸). 레벨이 내려갔으면 null
-export function heroRecord(h, base, look) {
+export function heroRecord(h, base, look, g) {
   const b = base && typeof base === "object" ? base : {};
   if (!h || !h.loaded) return null;
   const rb = rolledBack(h.bag, b.bag);
@@ -1156,7 +1156,7 @@ export function heroRecord(h, base, look) {
     rec: cleanRec(h.rec), titles: cleanTitles(h.titles), title: TITLE_BY_ID[h.title] ? h.title : "",
     honor: Math.max(0, Math.floor(Number(h.honor) || 0)), reqs: cleanReqs(h.reqs),
     gift: h.gift === GIFT.id ? GIFT.id : b.gift || "", rs: h.rs === RESET.id ? RESET.id : b.rs || "",
-    at: backAt(h),
+    at: backAt(h), tw: g ? towerRecord(g, h) : 0,
     ...advRecord(h, b, (h.rs === RESET.id && b.rs !== RESET.id) || rb || advResetUp(h.bag, b.bag), h.job) };
 }
 
@@ -1354,6 +1354,7 @@ export function rpgJoin(g, pi, d, who) {
   refreshHp(h, true);
   if (keepHp) h.hp = Math.min(h.max, keepHp);
   if (first) backTo(h, d.at);
+  if (first) abyssResume(g, h, d.tw);
   h.migr = 0;
   h.loaded = 1;
   if (d.mv) rpgMove(g, pi, d.mv);                 // 가던 목적지 — 이어받을 때 멈추지 않게(맵이 다르면 버려진다)
@@ -5172,7 +5173,7 @@ export function rpgAbyss(g, pi, req) {
   g.mobs = g.mobs.filter((m) => m.map !== map);
   const crew = abyssCrew(g, h);
   const hpScale = Math.max(1, Math.max(...crew.map((o) => o.lv)) / COMBAT_RULES.dungeonScaleLevel);   // 던전과 같은 파티 배율
-  const run = { slot, map, f: 0, best: 0, t: 0, phase: "pick", end: 1.5, hpScale };   // 들어가자마자 카드부터 고른다
+  const run = { id: abyssRunId(), slot, map, f: 0, best: 0, t: 0, phase: "pick", end: 1.5, hpScale };   // 들어가자마자 카드부터 고른다
   g.aruns.push(run);
   crew.forEach((o, i) => {
     const [sx, sy] = MAPS[map].spawn;
@@ -5201,7 +5202,7 @@ export function abyssPlace(g, h, floor) {
   const slot = abyssFree(g.aruns), map = abyssMap(slot);
   g.mobs = g.mobs.filter((m) => m.map !== map);
   const hpScale = Math.max(1, h.lv / COMBAT_RULES.dungeonScaleLevel);
-  (g.aruns || (g.aruns = [])).push({ slot, map, f: f - 1, best: 0, t: 0, phase: "pick", end: 1.5, hpScale, adm: 1 });
+  (g.aruns || (g.aruns = [])).push({ id: abyssRunId(), slot, map, f: f - 1, best: 0, t: 0, phase: "pick", end: 1.5, hpScale, adm: 1 });
   const [sx, sy] = MAPS[map].spawn;
   h.map = map; h.x = sx - 120; h.y = sy; h.gateCd = 1; stopMove(h);
   h.hold = []; h.dest = null; h.dash = 0;
@@ -5209,9 +5210,55 @@ export function abyssPlace(g, h, floor) {
   acStart(g, h);
   return "";
 }
+/* 다시 붙으면 탑을 잇는다(12월 4일 사용자 「심연의 탑 중에 광장으로 가지는 문제」).
+   서버가 다시 뜨거나 6초 넘게 끊기면 세계 · 탑 칸이 사라져 광장으로 갔다. 저장 기록에 tw 를 남기고, 막 들어올 때(rpgJoin first) 그 층부터 잇는다.
+   tw = { id 탑 칸, f 깬 층, t 싸우던 층의 남은 초, best, hs 체력 배율, adm, hp 체력 비율, ac 강화 카드(acPack), sl 시간 칸 }.
+   - 파편 · 주간 기록 · 최고 층은 층을 깰 때 가방에 들어가 tw 와 같은 기록으로 저장된다 — 이은 뒤엔 f + 1 층부터라 같은 층 보상을 두 번 받지 않는다.
+   - 싸우던 층은 그 층을 처음부터(몹 새로) 하되 시간은 끊기기 전 남은 만큼만(minT 아래로는 안 줄임). 쓰러졌거나 도전이 끝난 칸은 남기지 않는다(광장).
+   - 체력 비율 · 카드 · 입장료는 이어 간다(입장료를 다시 받지 않는다). tw 는 전용 서버만 적는다 — 화면 저장은 장부가 옛 값을 지킨다(ledger.js) */
+export const ABYSS_RESUME = { minT: 10 };   // 이어 하는 층의 남은 시간 하한(초) — 곧 끝나던 층도 몹을 다시 볼 틈은 준다
+const abyssRunId = () => 1 + Math.floor(Math.random() * 2e9);
+export function towerRecord(g, h) {
+  const r = abyssRunOf(g, h);
+  if (!r || !h || !h.ac || !h.loaded || h.down > 0 || r.phase === "fail" || !inAbyss(h)) return 0;
+  const go = r.phase === "go";
+  return { id: r.id || 0, f: Math.max(0, go ? r.f - 1 : r.f), t: go ? Math.max(0, Math.ceil(r.t)) : 0, best: r.best || 0,
+    hs: r.hpScale || 1, adm: r.adm ? 1 : 0, hp: h.max > 0 ? Math.round((h.hp / h.max) * 1000) / 1000 : 1, ac: acPack(h), sl: backSlot() };
+}
+// 저장할지 견줄 값 — 보호막 · 고르는 시간처럼 늘 바뀌는 칸은 빼고, 남은 시간은 10초 단위만(D1 쓰기 한도)
+export const towerKey = (tw) => (tw ? [tw.id, tw.f, Math.ceil(tw.t / 10), Math.round(tw.hp * 20), tw.ac[0], tw.ac[1], tw.ac[3], tw.ac[4], tw.ac[5], tw.sl] : 0);
+function abyssResume(g, h, tw) {
+  if (!tw || typeof tw !== "object" || !Array.isArray(tw.ac)) return;
+  const age = backSlot() - Number(tw.sl);
+  if (!(age >= 0 && age <= BACK.recent)) return;   // 오래된 기록 — 광장
+  if (!h.admin && h.lv < ABYSS.lv) return;
+  const f = clamp(Math.floor(Number(tw.f) || 0), 0, 1e6);
+  g.aruns ||= [];
+  let r = tw.id ? g.aruns.find((q) => q.id === tw.id && q.phase !== "fail") : null;   // 같이 오르던 사람이 아직 탑 안 — 그 칸으로
+  if (!r) {
+    const slot = abyssFree(g.aruns);
+    if (slot < 0) return;
+    const map = abyssMap(slot);
+    g.mobs = g.mobs.filter((m) => m.map !== map);
+    r = { id: tw.id || abyssRunId(), slot, map, f, best: clamp(Math.floor(Number(tw.best) || 0), 0, f + 1), t: 0, phase: "pick", end: 1.5,
+      hpScale: clamp(Number(tw.hs) || 1, 1, 100), resT: Math.max(0, Number(tw.t) || 0) };
+    if (tw.adm) r.adm = 1;
+    g.aruns.push(r);
+  }
+  const [sx, sy] = MAPS[r.map].spawn;
+  h.map = r.map; h.x = sx - 120; h.y = sy; h.gateCd = 1; stopMove(h);
+  h.tx = undefined; h.ty = undefined;
+  h.ac = null;
+  acUnpack(h, tw.ac);
+  h.ac.v = 1; h.ac.ph = r.phase === "go" ? "go" : "next"; h.ac.dl = GRACE.pickTime;
+  refreshHp(h, true);
+  h.hp = Math.max(1, Math.round(h.max * clamp(Number(tw.hp) || 1, 0.01, 1)));
+  sys(g, h.pi, `연결이 다시 이어져 심연의 탑으로 돌아왔습니다. ${r.phase === "go" ? r.f : f + 1}층부터 이어 오릅니다.`);
+}
 // 층을 연다 — 수호자 층이면 수호자 하나, 아니면 몹 무리
 function abyssFloor(g, r) {
   r.f += 1; r.phase = "go"; r.t = floorTime(r.f);
+  if (r.resT) { r.t = Math.min(r.t, Math.max(r.resT, ABYSS_RESUME.minT)); r.resT = 0; }   // 이어 하는 층 — 끊기기 전 남은 시간으로
   const M = MAPS[r.map];
   g.heroes.forEach((h) => { if (h && h.map === r.map && h.ac) acFloorStart(g, h); });   // 강화 카드 — 층 시작 효과
   if (isGuardFloor(r.f)) {

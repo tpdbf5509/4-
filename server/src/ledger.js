@@ -118,7 +118,7 @@ export class LedgerCore {
     const tok = randHex(16), now = this.now();
     const r = await this.run(
       "INSERT INTO chars (name_key, name, code_hash, token_hash, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (name_key) DO NOTHING",
-      rpgKey(name), name, bcrypt.hashSync(a.p_code, 8), await sha256(tok), JSON.stringify(protectOx(protectRq(a.p_data))), now, now);
+      rpgKey(name), name, bcrypt.hashSync(a.p_code, 8), await sha256(tok), JSON.stringify({ ...protectOx(protectRq(a.p_data)), tw: 0 }), now, now);
     if (!r.meta.changes) return { ok: false, err: "taken" };
     return { ok: true, token: tok, name };
   }
@@ -314,6 +314,7 @@ export class LedgerCore {
     const c = await this.authChar(a.p_name, a.p_token);
     if (!c) return { ok: false, err: "token" };
     p = protectOx(protectRq(p, c.data), c.data);
+    p = { ...p, tw: c.data && c.data.tw ? c.data.tw : 0 };   // 탑 이어 하기(tw)는 전용 서버만 적는다 — 화면 저장으로 층을 만들 수 없다
     const now = this.now();
     let note = null;                                   // 막지 않고 남기기만 하는 기록(코인)
     if (!c.admin) {

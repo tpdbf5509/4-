@@ -34,7 +34,6 @@ export const LEVIATHAN_PFX = {
 
 // 타격 뒤 수면에 남는 시간(초), 물웅덩이 반경, 시전 축에서의 위치. 그림 전용.
 export const LEVIATHAN_WASH = {
-  slash: { life: 1.05, radius: 64 },
   chase: { life: 1.3, radius: 78, along: 0.64 },
   tail: { life: 1.55, radius: 148 },
   siege: { life: 1.3, radius: 80, along: 0.5 },

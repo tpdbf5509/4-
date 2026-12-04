@@ -5,7 +5,7 @@
    - 12월 2일 스킬마다 pixelfx 를 골라 입혔다(사용자 "스킬 바꿨어 이팩트 작업 부탁해"). 고른 표는 아래 LV_PICK.
    - 빛: 번개 대신 하이라이터처럼 부드럽게 번지는 빛(lv_pf_glow)을 lighter 로 더한다 — 수면 테두리 · 고래 림라이트 · 눈빛 · 타격 순간.
    수면과 해일의 물막은 곡선으로 그린다. 시트가 없을 때도 범위 선과 물막은 보인다. */
-import { LEVIATHAN_COLORS as C, LV_SLASH, leviathanWaveWidth } from "./leviathanData.js";
+import { LEVIATHAN_COLORS as C, leviathanWaveWidth } from "./leviathanData.js";
 import { LEVIATHAN_SRC, LEVIATHAN_ART as ART, LEVIATHAN_PFX as PFX, LEVIATHAN_WASH as WASH } from "./leviathanPxData.js";
 
 
@@ -638,14 +638,12 @@ function warn(ctx, f, t, sq) {
 function fracture(ctx, f, t, sq) {
   const e = t - f.hit, fade = clamp((f.life - t) / (f.life - f.hit));
   const spin = LV_PICK.spinStart + (LV_PICK.spinPeak - LV_PICK.spinStart) * ease(t / f.hit) + Math.max(0, e);
-  // 초승달의 두꺼운 마루가 먼저 읽히게 밝은 앞쪽 칸과 옅은 꼬리 칸을 어긋나게 겹친다.
-  const flip = !!f.combo, k = f.len * LV_PICK.spinK / 46;
-  ctx.save(); ctx.translate(f.x, f.y + 8); ctx.scale(1, sq);
-  ctx.rotate(Math.atan2(f.ay, f.ax) + (flip ? -1 : 1) * (ease(t / f.hit) - 0.5) * 1.25); ctx.scale(1, 1 / sq);
-  if (DETAIL > 0.55) pfx(ctx, "lv_pf_spin", spin, -4, 1, k, { a: fade * 0.35, fx: flip });
-  pfx(ctx, "lv_pf_spin", Math.min(spin, 0.16), 0, 0, k, { a: fade, fx: flip, op: "lighter" });
-  whitecap(ctx, (flip ? 1 : -1) * k * 42, -k * 11, 19, e);
-  ctx.restore();
+  const side = f.combo ? -1 : 1, a = Math.atan2(f.ay, f.ax);
+  const half = f.arc * Math.PI / 360, sweep = ease((e + 0.18) / 0.4);
+  const tip = side * half * (2 * sweep - 1);
+  pfx(ctx, "lv_pf_spin", spin, f.x, f.y + 8, f.len * LV_PICK.spinK / 46, { a: fade, fx: side < 0, op: "lighter" });
+  const x = f.x + Math.cos(a + tip) * f.len, y = f.y + Math.sin(a + tip) * f.len * sq;
+  droplets(ctx, x, y, 12, 155, 195, e, f.y);
 }
 
 // wave-crash 시트를 띠를 따라 놓는다 — 부서지는 칸이 e = 0(타격)에 오도록. at 은 길이 비율
@@ -912,33 +910,19 @@ function vortex(ctx, f, t, sq) {
 // 전투 이벤트의 수명은 그대로 두고, 바닥 잔향 하나만 연습장의 그림 목록에 붙인다.
 const scheduled = new WeakSet();
 function queueWash(g, f, t, sq) {
-  const third = f.kind === "sk_lv_slash" && f.combo === 1;
-  if (!g || f.map !== "sandbox" || (!third && f.kind !== "sk_lv_warn") || scheduled.has(f)) return;
-  const skill = third ? "slash" : f.skill, spec = WASH[skill];
+  if (!g || f.map !== "sandbox" || f.kind !== "sk_lv_warn" || scheduled.has(f)) return;
+  const skill = f.skill, spec = WASH[skill];
   if (!spec) return;
   scheduled.add(f);
   const distance = (f.len || 0) * (spec.along || 0);
-  const delay = third ? LV_SLASH.reset + LV_SLASH.hits[2].at : f.hits.at(-1).at;
-  const life = delay + spec.life;
+  const life = f.hits.at(-1).at + spec.life;
   g.fx.push({ kind: "sk_lv_wash", map: f.map, pi: f.pi, by: f.by, skill,
     x: f.x + (f.ax || 0) * distance, y: f.y + (f.ay || 0) * distance * sq,
     ax: f.ax, ay: f.ay, len: f.len, life, t: life - t });
 }
 
-function wash(ctx, f, t, sq, g) {
+function wash(ctx, f, _t, sq) {
   const spec = WASH[f.skill];
-  // 3타는 별도 그림 이벤트가 없다. 2타 뒤 실제 3타가 판정된 경우에만 그 자리에 물을 남긴다.
-  if (f.skill === "slash" && !f.landed) {
-    const state = g.heroes[f.pi]?.lev;
-    f.swing ??= state?.acts.find(q => q.k === "slash" && !q.visual && q.src.map === f.map);
-    if (!f.swing?.i) {
-      if (f.swing ? !state?.acts.includes(f.swing) : t >= LV_SLASH.reset) f.t = 0;
-      return;
-    }
-    f.x = f.swing.x; f.y = f.swing.y; f.life = spec.life;
-    f.t = spec.life - Math.max(0, f.swing.t - f.swing.hits[0].at);
-    f.landed = true; delete f.swing;
-  }
   const elapsed = spec.life - f.t;
   if (elapsed < 0) return;
   const u = clamp(elapsed / spec.life), r = spec.radius * (0.7 + ease(u) * 0.5);
@@ -971,7 +955,7 @@ export function drawLeviathanFx(ctx, f, p, sq, g, _time, quality = 1) {
   ctx.save();
   const t = clamp(p) * f.life;
   queueWash(g, f, t, sq);
-  try { fn(ctx, f, t, sq, g); } finally { ctx.restore(); }
+  try { fn(ctx, f, t, sq); } finally { ctx.restore(); }
   return true;
 }
 

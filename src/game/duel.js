@@ -2,6 +2,7 @@ import {trading} from './tradeData.js';
 /* 1대1·2대2 결투. 팀·소유자·귀환 위치를 통째로 스냅샷에 보존한다. */
 import { COMBAT_RULES } from './combatRules.js';
 import { blocks } from './block.js';
+import { DUEL } from './duelBalance.js';
 import { honorWin, honorLose, heroWeekHonor } from './honorData.js';   // 총 명예 · 주간 명예(11월 30일)
 // 2대2 팀 색 — 넷 가운데 두 색을 뽑아 팀마다 하나씩. 톤을 낮춘 빨강 · 파랑 · 녹색 · 노랑(11월 2일 사용자 요청)
 export const DUEL_COLORS=[{id:'red',name:'빨강',c:'#e07a6e'},{id:'blue',name:'파랑',c:'#6f9fd8'},{id:'green',name:'녹색',c:'#7cc08a'},{id:'yellow',name:'노랑',c:'#e8c766'}];
@@ -9,6 +10,13 @@ export const DUEL_COLORS=[{id:'red',name:'빨강',c:'#e07a6e'},{id:'blue',name:'
 // noLimit: 2대2 는 시간 제한 없이 한 팀이 모두 쓰러지거나 기권할 때까지(1대1 은 그대로 DUEL.time 무승부)
 export const DUEL_TEAM={rollT:2.4,noLimit:true};
 const endless=d=>d.size===2&&DUEL_TEAM.noLimit;
+// 줄어드는 결투장 — 지금 칸 크기 비율(1 = 원래, 싸움 단계에서만 줄어든다). 판정(rpg.js keepIn)과 화면(rpgArt.js drawArenaFloor)이 같은 값을 쓴다.
+// 단계 dph · 남은 시간 dtl(2대2 는 지난 시간) · 크기 duelSize 는 이미 스냅샷에 실려 관전 · 재접속 화면도 같다
+export function duelZoneK(h){
+  if(!h||h.dph!==2)return 1;
+  const S=DUEL.shrink,past=h.duelSize===2&&DUEL_TEAM.noLimit?(h.dtl||0):DUEL.time-(h.dtl||0);
+  return 1-(1-S.min)*Math.min(1,Math.max(0,(past-S.start)/S.span));
+}
 export const duelMembers=d=>d.members||[{pi:d.a,owner:d.wa,team:0},{pi:d.b,owner:d.wb,team:1}];
 const present=(g,p)=>{const h=g.heroes[p.pi];return h?.who===p.owner?h:null;};
 export const duelOpponents=(g,h)=>g.heroes.filter(o=>o&&o!==h&&o.loaded&&o.map===h.map&&o.ring===h.ring&&o.dph===2&&o.down<=0&&
@@ -116,6 +124,9 @@ export function tickDuelMatches(E,g,dt){
       });return false;
     }
     for(const p of members){const h=present(g,p);if(h){h.dph=d.phase==='ready'?1:d.phase==='fight'?2:3;h.dtl=Math.max(0,d.t);}}
+    if(d.phase==='fight')for(const p of members){const h=present(g,p);if(h&&h.map==='arena'&&h.down<=0&&duelZoneK(h)<1)E.keep?.(h);}   // 가만히 서 있어도 줄어드는 벽이 안으로 민다
+    if(d.phase==='fight'&&!d.zs&&members.some(p=>duelZoneK(present(g,p))<1)){d.zs=1;   // 줄어들기 시작 — 한 번만 알린다
+      members.forEach(p=>{const h=present(g,p);if(h)E.sys(g,h.pi,'결투장이 점점 좁아집니다');});}
     return true;
   });
 }

@@ -7,7 +7,7 @@ import {faceAim, faceAt} from './faceDir.js';
 import {storyGateOpen, storyGateWhy, storyCleared} from './storyQuestData.js';
 import {DUEL, inDuel, duelHealing, duelShield, healCut, withCast, makeCast, restoreCasts} from './duelBalance.js';
 export {DUEL} from './duelBalance.js';
-import {duelInput,tickDuelMatches,duelOpponents,duelMembers} from './duel.js';
+import {duelInput,tickDuelMatches,duelOpponents,duelMembers,duelZoneK} from './duel.js';
 import { blocks, blockInput } from './block.js';
 import {COMBAT_RULES, refreshPowerCircles, empowerAttack, empowerHealing, duelAllies, circleAlly} from './combatRules.js';
 import {GUILD,GUILD_BOSSES,guildMap,guildBuff,guildAspd,GUILD_HALL,guildHallMap} from './guildData.js';
@@ -1581,7 +1581,7 @@ export function rpgMove(g, pi, d) {
   if (!h || !h.loaded || h.down > 0 || h.tauntT > 0 || trading(h) || (h.hold && h.hold.length)) return;
   if (!d || typeof d !== "object" || d.m !== h.map || !MAPS[h.map]) return;   // 옛 맵 좌표는 버린다(맵을 옮긴 뒤 늦게 닿은 입력)
   if (!Number.isFinite(d.x) || !Number.isFinite(d.y) || Math.abs(d.x) > MOVE.max || Math.abs(d.y) > MOVE.max) return;
-  const o = { x: d.x, y: d.y, ring: h.ring };
+  const o = { x: d.x, y: d.y, ring: h.ring, dk: duelZoneK(h) };
   keepIn(o, MAPS[h.map], 20);                      // 맵 밖 · 분수 안 · 결투 칸 밖을 눌러도 가장 가까운 걸을 수 있는 곳으로
   h.dest = { map: h.map, x: o.x, y: o.y, mob: -1 };
   h.destT = 0; h.destSide = 0; h.destFree = 0; h.destBest = Infinity; h.destP = 0;
@@ -1698,8 +1698,9 @@ function keepIn(o, M, rad) {
   o.x = clamp(o.x, RPG.edge, M.w - RPG.edge);
   o.y = clamp(o.y, M.top, M.h - RPG.edge);
   const R = M.rings && M.rings[o.ring];
-  if (R) {                                         // 결투 중이면 제 칸(타원) 밖으로 못 나간다
-    const nx = (o.x - R.x) / (R.rx - rad), ny = (o.y - R.y) / (R.ry - rad);
+  if (R) {                                         // 결투 중이면 제 칸(타원) 밖으로 못 나간다 — 3분 뒤부터 칸이 줄어 벽이 안으로 민다(duel.js duelZoneK)
+    const zk = o.dk ?? duelZoneK(o);
+    const nx = (o.x - R.x) / (R.rx * zk - rad), ny = (o.y - R.y) / (R.ry * zk - rad);
     const k = Math.hypot(nx, ny);
     if (k > 1) { o.x = R.x + (o.x - R.x) / k; o.y = R.y + (o.y - R.y) / k; }
   }
@@ -1997,9 +1998,10 @@ function hitFoe(g, h, o, raw, basic, dot) {
   if (!off && archerCut(h)) dmg *= JOB_TUNE.archer.dmg * (hasDefense(o) ? JOB_TUNE.archer.vsArmor : 1);   // 궁수 — 피해 감소 · 방어력 있는 사람에게 더 감소
   if (!off && !dot && h.job === "mage") dmg += mageHpBonus(dmg, o.max, true);   // 마법사 — 최대 체력 비례 피해(PvP 값)
   if (!field) {
-    dmg *= DUEL.dmgMul * (bloodOn(h) ? DUEL.bloodMul : 1);   // 기존 공격 계산 → 결투 배율(BLOOD-001 ×2, 11월 16일) → 상한 → hurtHero의 방어·보호막
     const c = h.cast || newCast(h), key = `${o.pi}:${o.who}`;
-    const pct = c.pct ?? (c.basic ? DUEL.basicPct : c.sid === "ult" ? DUEL.ultPct : DUEL.skillPct);   // c.pct — 시전이 정한 한도(천공 지배 폭격)
+    const rb = basic && c.basic && DUEL.rangedBasic.jobs.includes(hiddenOf(h));   // 원거리 히든 직업 평타(12월 5일) — 피해 · 상한 함께 올린다
+    dmg *= DUEL.dmgMul * (bloodOn(h) ? DUEL.bloodMul : 1) * (rb ? DUEL.rangedBasic.mul : 1);   // 기존 공격 계산 → 결투 배율(BLOOD-001 ×2, 11월 16일) → 상한 → hurtHero의 방어·보호막
+    const pct = c.pct ?? (c.basic ? (rb ? DUEL.rangedBasic.pct : DUEL.basicPct) : c.sid === "ult" ? DUEL.ultPct : DUEL.skillPct);   // c.pct — 시전이 정한 한도(천공 지배 폭격)
     const spent = c.duelSpent || (c.duelSpent = {}), cap = pct * (o.max || 1);
     dmg = Math.min(dmg, Math.max(0, cap - (spent[key] || 0)));
     if (dmg <= 0) return;                        // 상한보다 약한 피해는 소수까지 그대로 준다
@@ -2036,7 +2038,7 @@ const newCast = (h) => (h.cast = makeCast());
 const pvpSoft = (raw, cap) => cap * (1 - Math.exp(-raw / (cap * FIELD_PVP.skillSoft)));
 
 /* 결투 신청 · 답 — req = { op: "ask", to } · { op: "accept" } · { op: "decline" } · { op: "giveup" } */
-const duelEngine={config:DUEL,rings:MAPS.arena.rings,sys,name:(g,pi)=>nameOf(g,pi),fx,honorGain,win:(g,h)=>advDuelWin(advEngine,g,h),map:id=>MAPS[id],plaza:{map:'plaza',x:MAPS.plaza.spawn[0],y:MAPS.plaza.spawn[1]}};
+const duelEngine={config:DUEL,keep:h=>keepIn(h,MAPS[h.map],20),rings:MAPS.arena.rings,sys,name:(g,pi)=>nameOf(g,pi),fx,honorGain,win:(g,h)=>advDuelWin(advEngine,g,h),map:id=>MAPS[id],plaza:{map:'plaza',x:MAPS.plaza.spawn[0],y:MAPS.plaza.spawn[1]}};
 export const rpgDuel=(g,pi,req)=>duelInput(duelEngine,g,pi,req);
 export const rpgBlock=(g,pi,req)=>blockInput({name:nameOf,sys},g,pi,req);   // 차단 목록 추가 · 해제(block.js)
 const tickDuels=(g,dt)=>tickDuelMatches(duelEngine,g,dt);

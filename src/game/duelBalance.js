@@ -7,7 +7,15 @@ export const DUEL = {
   bloodShotCd: 4.5,      // 적혈탄 결투 대기 — 모든 단계 4.5초(11월 30일 사용자). 사냥터 · PvE 는 단계별 0.1 · 0.5 · 0.7초 그대로
   healMul: 0.5, shieldMul: 0.6,                              // 회복·보호막은 생성할 때 한 번만 줄인다
   calm: 7, calmRegen: 0.01,                                 // 피해 없이 7초 뒤 초당 최대 체력의 1% 회복
-  ready: 3, time: 90, end: 2.5, reqT: 30, honorRate: 0.1, honorBase: 10,
+  ready: 3, time: 300, end: 2.5,                            // time — 1대1 제한 시간 300초(12월 5일 사용자 「결투장 시간 5분」, 예전 90초)
+  // 줄어드는 결투장(12월 5일 사용자 「3분 초과부터 맵 크기가 점점 줄어들게」) — 싸움 시작 뒤 start 초부터 span 초 동안
+  // 칸(타원)이 원래 크기의 min 까지 줄고 그 뒤로는 그대로. 벽이 안쪽으로 밀어내므로 바깥에 남는 사람은 없다(피해 없음).
+  // 2대2 는 시간 제한이 없어도 지난 시간으로 똑같이 줄어든다
+  shrink: { start: 180, span: 90, min: 0.35 },
+  // 원거리 히든 직업 평타(12월 5일 사용자 「원거리 히든 직업 결투장 평타 데미지 올리자」) — 결투장에서만.
+  // 평타 피해 ×mul, 평타 한 대 상한도 basicPct → pct. 사거리 400 넘는 평타(hiddenFamilyData.js HIDDEN_RANGE)만.
+  // BLOOD-001 은 이미 모든 결투 피해 ×2(bloodMul)라 넣지 않았다
+  rangedBasic: { jobs: ['gambler', 'engineer', 'illusionist'], mul: 1.5, pct: 0.06 }, reqT: 30, honorRate: 0.1, honorBase: 10,
   askGap: 5, reaskGap: 20,                                  // 결투 신청 간격 — 아무에게나 5초에 한 번 · 같은 사람에게는 20초에 한 번(11월 7일 반복 신청으로 렉)
 };
 // BLOOD-001 탈진(11월 28일 사용자) — 체력 회복 -95%. 모든 회복 길이 이 값을 곱한다(h.bd.rg.k 2 = 탈진)

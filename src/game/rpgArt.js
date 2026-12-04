@@ -58,7 +58,7 @@ import { GUARD_IDS } from "./abyssData.js";
 import { drawAbyssUnder, drawAbyssBack, drawAbyssFront, drawAbyssOver, drawAbyssHandGlow, abyssWeapon, setAbyssLookQuality, LOOK_BIT } from "./abyssLookArt.js";
 import { drawRaceTrack, drawRaceNpc, drawRaceAura } from "./raceArt.js";
 import { MOUNT_BY_ID } from "./raceData.js";
-import { DUEL_COLORS, DUEL_TEAM } from "./duel.js";
+import { DUEL_COLORS, DUEL_TEAM, duelZoneK } from "./duel.js";
 /* RPG 모드 그리기 — 광장과 사냥터, 영웅, 토끼, 사냥꾼, 문.
    맵은 화면보다 넓다. 내 영웅을 따라 화면(카메라)이 움직인다. */
 import { W, H } from "./world.js";
@@ -2626,7 +2626,7 @@ function drawHero(ctx, g, h, time) {
 }
 
 /* 결투장 바닥 — 칸(rings)마다 모래 원형 경기장 · 돌 테두리 · 네 귀퉁이 깃발. 결투 중인 사람은 제 칸 밖으로 못 나간다 */
-function drawArenaFloor(ctx, M) {
+function drawArenaFloor(ctx, M, g, time) {
   ctx.save();
   (M.rings || []).forEach(({ x: cx, y: cy, rx, ry }, k) => {
     ctx.fillStyle = "rgba(222,196,150,0.55)";
@@ -2647,6 +2647,19 @@ function drawArenaFloor(ctx, M) {
     });
     ctx.font = "15px 'Do Hyeon', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(90,66,44,0.7)";
     ctx.fillText(`${k + 1}번 결투장`, cx, cy - ry - 16);
+    // 줄어드는 결투장(12월 5일) — 이 칸에서 싸우는 사람의 단계 · 시간으로 판정과 같은 크기를 그린다(duel.js duelZoneK)
+    const who = g?.heroes?.find((h) => h && h.map === "arena" && h.ring === k && h.dph === 2);
+    const zk = duelZoneK(who);
+    if (zk < 1) {
+      const zx = rx * zk, zy = ry * zk;
+      ctx.fillStyle = "rgba(52,30,26,0.42)";      // 벽 밖 — 들어갈 수 없는 모래를 어둡게
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.ellipse(cx, cy, zx, zy, 0, 0, Math.PI * 2); ctx.fill("evenodd");
+      const pulse = 0.55 + 0.25 * Math.sin((time || 0) * 4);
+      ctx.strokeStyle = `rgba(214,128,110,${pulse})`; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(cx, cy, zx, zy, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(246,214,196,0.7)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, cy, zx - 5, zy - 4, 0, 0, Math.PI * 2); ctx.stroke();
+    }
   });
   ctx.restore();
 }
@@ -2973,7 +2986,7 @@ export function drawRpg(ctx, g, bgs) {
   if (M.village) drawVillageGround(ctx);
   if (M.dungeon) drawTorches(ctx, M, cam, time);
   drawRqGround(ctx,g,M,me,time);
-  if (M.pvp) drawArenaFloor(ctx, M);
+  if (M.pvp) drawArenaFloor(ctx, M, g, time);
   if (M.race) drawRaceTrack(ctx, M, g, time, cam, W);   // 몹 레이스 트랙(raceArt.js)
   const inView = (x, y, pad = 160) => x > cam.x - pad && x < cam.x + VW + pad && y > cam.y - pad && y < cam.y + VH + pad;
   inViewNow = inView;

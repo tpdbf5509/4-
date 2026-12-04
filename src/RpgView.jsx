@@ -201,7 +201,9 @@ function useSidePanel(touch) {
 }
 import { blocks, BLOCK } from "./game/block.js";
 const BLOCK_PEND_MS = 4000;   // 차단 단추를 누른 뒤 서버 답을 기다리며 바뀐 모습을 지키는 시간
-import { DUEL_COLORS, DUEL_TEAM } from "./game/duel.js";
+import { DUEL_COLORS, DUEL_TEAM, duelZoneK } from "./game/duel.js";
+// 결투 시간 — 5분이 되어 분:초로 보인다(12월 5일)
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 // 실시간 서버(Supabase 무료)는 프로젝트 전체에서 초당 메시지 100개가 한도다. 넘으면 모두의 연결을 끊는다.
 // 메시지는 보낼 때 1개, 받는 사람마다 1개로 센다. 그래서 스냅샷 빈도를 서버 인원으로 나눈다
@@ -2242,7 +2244,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                 칭호는 레벨 · 사냥 수 · 보스 · 퀘스트 조건을 채우면 얻습니다. 칭호 창(T)에서 하나를 골라 이름 아래에 답니다.
                 ☰ 메뉴의 키 설정에서 키를 바꿀 수 있습니다(PC).
                 파티 창(P)의 "결투"로 다른 사람에게 1대1 결투를 신청합니다. 2인 파티끼리는 2대2로 신청할 수 있습니다. 상대가 수락하면 결투장으로 옮겨 가 {DUEL.ready}초를 센 뒤 싸웁니다.
-                결투장에서는 자동 평타가 꺼지고 공격력이 {Math.round((1 - DUEL.dmgMul) * 100)}% 줄어듭니다. 한 팀이 모두 쓰러지면 끝나고 1대1 은 {DUEL.time}초가 지나면 무승부입니다. 2대2 는 시간 제한이 없고 시작 전에 팀 색(빨강 · 파랑 · 녹색 · 노랑 가운데 둘)을 정합니다. 결투용 소형 물약 5개만 쓸 수 있으며 응급 처치는 금지입니다. 끝나면 원래 자리로 돌아가고 남은 결투용 물약은 회수합니다.
+                결투장에서는 자동 평타가 꺼지고 공격력이 {Math.round((1 - DUEL.dmgMul) * 100)}% 줄어듭니다. 한 팀이 모두 쓰러지면 끝나고 1대1 은 {DUEL.time / 60}분이 지나면 무승부입니다. 싸움이 {DUEL.shrink.start / 60}분을 넘기면 결투장이 점점 좁아집니다. 2대2 는 시간 제한이 없고 시작 전에 팀 색(빨강 · 파랑 · 녹색 · 노랑 가운데 둘)을 정합니다. 결투용 소형 물약 5개만 쓸 수 있으며 응급 처치는 금지입니다. 끝나면 원래 자리로 돌아가고 남은 결투용 물약은 회수합니다.
                 이기면 상대 주간 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 주간 명예가 오르고 지면 그만큼 잃습니다. 총 명예는 얻은 명예를 모은 기록이라 줄지 않습니다. 주간 명예는 매주 월요일 0시에 0이 되고 총 명예는 그대로 남습니다. 지난주 주간 순위 1 · 2 · 3등은 오닉스 {HONOR_WEEK.reward.join(" · ")}개를 받습니다. 광장의 명예 순위판(E)에서 순위를 봅니다.
               </details>
             </>} />
@@ -2783,7 +2785,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             <div className="rpg-duelbar" role="status">
               <span className="rpg-duelbar-vs">{me.duelSize}대{me.duelSize} 결투 · <b>{names[me.dvs] || "모험가"}</b></span>
               <span className="rpg-duelbar-t">
-                {me.dph === 1 ? `${Math.ceil(Math.min(me.dtl, DUEL.ready))}초 뒤 시작` : me.dph === 2 ? (me.duelSize === 2 && DUEL_TEAM.noLimit ? `시간 제한 없음 · ${Math.floor(me.dtl)}초` : `남은 시간 ${Math.ceil(me.dtl)}초`) : "끝"}
+                {me.dph === 1 ? `${Math.ceil(Math.min(me.dtl, DUEL.ready))}초 뒤 시작` : me.dph === 2 ? (me.duelSize === 2 && DUEL_TEAM.noLimit ? `시간 제한 없음 · ${mmss(me.dtl)}` : `남은 시간 ${mmss(Math.ceil(me.dtl))}`) + (duelZoneK(me) < 1 ? " · 결투장이 좁아지는 중" : "") : "끝"}
               </span>
               <span className="rpg-duelbar-rule">구매 물약·응급 처치 사용 불가</span>
               <button type="button" className="btn-ghost" disabled={me.dph!==2||me.duelPotions<=0||me.self.hp>=me.self.max||me.self.down>0} onClick={()=>act('shop',{op:'puse',id:'heal_s'})}>회복 물약 (소) {me.duelPotions}/5</button>

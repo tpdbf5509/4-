@@ -76,6 +76,8 @@ export const LV_PICK = {
   spinHitFrame: 6,     // 고리가 다 닫힌 가장 밝은 칸을 타격 순간에 맞춘다(0 칸부터 누른 순간에 보인다)
   spinRingW: 115,      // 6 칸 고리의 가로 폭(시트 픽셀) — 고리 지름을 평타 원 지름에 맞춘다
   spinRingMx: 4.5,     // 6 칸 고리 가운데가 기준점에서 오른쪽으로 떨어진 거리(시트 픽셀)
+  spinSweep: 0.12,     // 타격 전 이 시간(초) 안에 0 → 6 칸을 휘감는다(본래 속도의 약 1.7배). 그 앞은 0 칸 반짝임만
+  spinAfter: 1.6,      // 타격 뒤 흩어지는 속도 — 본래 속도의 이 배
   crash: 1.1,          // wave-crash 시트가 부서지는 때(초) — 타격 순간에 맞춘다
   crashDx: 28,         // 부서지는 자리가 기준점에서 앞으로 떨어진 거리(시트 픽셀)
   coreR: 66,           // 사용자 시트에서 다 펼쳐진 고리 반지름(시트 픽셀) — 판정 반경에 맞춘다
@@ -647,24 +649,22 @@ function warn(ctx, f, t, sq) {
 }
 
 // 평타 1·2타를 좌우로 휘도는 물살로 그린다.
-// 누른 순간 0 칸(물방울 반짝임)부터 보이고, 점점 빨라져 타격 순간에 시트 본래 속도로 6 칸(닫힌 고리)에 닿는다.
-// 그 뒤는 본래 속도 그대로 흩어진다 — 속도가 타격에서 끊기지 않는다(12월 4일 사용자 "평타 모션이 이상해").
-// 예전: 타격 0.13초 전까지 아무것도 없다가(1타 0.23초 · 2타 0.29초 빈 시간) 갑자기 나타났고, 고리가 몸 왼쪽으로 치우쳤다.
+// 누른 순간 0 칸(물방울 반짝임)이 바로 보이고, 타격 직전 spinSweep 초 안에 고리를 빠르게 휘감아 타격 순간 6 칸(닫힌 고리)에 닿는다.
+// 타격 뒤는 본래 속도의 spinAfter 배로 흩어진다(12월 4일 사용자 "모션이 느리게 보인다" — 타격까지 천천히 감으면 굼떠 보였다).
 function fracture(ctx, f, t, sq) {
-  const e = t - f.hit, fade = clamp((f.life - t) / (f.life - f.hit));
-  const { spinHitFrame: H, spinRingW, spinRingMx } = LV_PICK, fps = PFX.lv_pf_spin.fps;
-  const p = Math.max(1, fps * f.hit / H);           // 타격 순간 속도 = H × p / hit = 본래 속도
-  const spin = e < 0 ? H * Math.pow(clamp(t / f.hit), p) : H + e * fps;
+  const e = t - f.hit, fade = clamp((f.life - t) / (f.life - f.hit)) * clamp(t / 0.04);
+  const { spinHitFrame: H, spinRingW, spinRingMx, spinSweep, spinAfter } = LV_PICK, fps = PFX.lv_pf_spin.fps;
+  const spin = e < 0 ? H * clamp(1 + e / Math.min(spinSweep, f.hit)) : H + e * fps * spinAfter;
   const frame = Math.floor(spin), blend = spin - frame;
   const side = f.combo ? -1 : 1, a = Math.atan2(f.ay, f.ax);
-  const half = f.arc * Math.PI / 360, sweep = ease((e + 0.18) / 0.4);
+  const half = f.arc * Math.PI / 360, sweep = ease((e + spinSweep) / (spinSweep * 2));
   const tip = side * half * (2 * sweep - 1);
   // 두 칸의 밝기 합을 유지하며 이어 그려 칸이 바뀔 때 튀지 않는다. 고리 지름을 평타 원 지름에 맞추고 몸 가운데에 둔다.
   const k = Math.min(LV_FIT.maxK, (f.len * 2) / spinRingW), sx = f.x - spinRingMx * k * side;
   cell(ctx, "lv_pf_spin", frame, sx, f.y + 8, k, { a: fade * (1 - blend), fx: side < 0, op: "lighter" });
   if (blend > 0) cell(ctx, "lv_pf_spin", frame + 1, sx, f.y + 8, k, { a: fade * blend, fx: side < 0, op: "lighter" });
   const x = f.x + Math.cos(a + tip) * f.len, y = f.y + Math.sin(a + tip) * f.len * sq;
-  droplets(ctx, x, y, 12, 155, 195, e, f.y);
+  droplets(ctx, x, y, 12, 155 * spinAfter, 195 * spinAfter, e * spinAfter, f.y);
 }
 
 // wave-crash 시트를 띠를 따라 놓는다 — 부서지는 칸이 e = 0(타격)에 오도록. at 은 길이 비율

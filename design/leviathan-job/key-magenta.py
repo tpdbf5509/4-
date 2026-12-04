@@ -7,7 +7,8 @@ from PIL import Image
 HERE = pathlib.Path(__file__).parent
 OUT = HERE.parents[1] / "public/assets/game/rpg/effects/hidden-jobs/leviathan"
 EDGE_X, EDGE_Y = 0.16, 0.14   # 12월 4일 사용자 "끊기는 부분 어색해" — 칸마다 그림 양 끝 16% · 바닥 14% 를 흐리게(칼로 자른 세로 끝 · 바닥 줄을 없앤다)
-def feather(alpha):
+EDGE = {"hunt-serpent": (0.05, 0.14)}   # 레비아탄 본체는 머리 · 꼬리 끝이 흐려지지 않게 양 끝을 조금만
+def feather(alpha, ex_k=EDGE_X, ey_k=EDGE_Y):
     out = alpha.copy()
     for i in range(4):
         x, y = (i % 2) * 768, (i // 2) * 512
@@ -15,18 +16,18 @@ def feather(alpha):
         if not len(xs): continue
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
         X = np.arange(768)[None, :]; Y = np.arange(512)[:, None]
-        ex = max(1, (x1 - x0) * EDGE_X); ey = max(1, (y1 - y0) * EDGE_Y)
+        ex = max(1, (x1 - x0) * ex_k); ey = max(1, (y1 - y0) * ey_k)
         fx = np.clip(np.minimum(X - x0, x1 - X) / ex, 0, 1); fy = np.clip((y1 - Y) / ey, 0, 1)
         c *= (fx * fx * (3 - 2 * fx)) * (fy * fy * (3 - 2 * fy))   # 부드러운 계단
     return out
-for name in ["hunt-wall", "avatar-crest", "siege-jaws"]:
+for name in ["hunt-wall", "avatar-crest", "siege-jaws", "hunt-serpent"]:
     a = np.asarray(Image.open(HERE / f"{name}-src.webp").convert("RGB")).astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     m = np.minimum(r, b) - g                                   # 분홍기 — 바탕은 200 넘음, 물 · 비늘은 0 아래
     alpha = np.clip(1 - (m - 60) / 110, 0, 1)
     spill = np.clip((np.minimum(r, b) - g) * 0.8, 0, None) * (alpha < 1)   # 가장자리 분홍 번짐을 덜어 낸다
     rgb = np.stack([r - spill * (r > g), g, b - spill * (b > g)], -1).clip(0, 255)
-    alpha = feather(alpha)
+    alpha = feather(alpha, *EDGE.get(name, (EDGE_X, EDGE_Y)))
     im = Image.fromarray(np.dstack([rgb, alpha * 255]).astype(np.uint8), "RGBA")
     im = im.resize((768, 512), Image.LANCZOS)
     im.save(OUT / f"{name}.webp", quality=86, method=6)

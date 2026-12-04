@@ -933,6 +933,9 @@ function abyssOpening(ctx, f, t, sq) {
   const rise = ease((t - eye) / (slam - eye)), e = t - slam;
   if (rise > 0) {
     const alpha = clamp((f.life - t) / 0.65);
+    // 본체 — 등 가시 · 왕관 뿔이 있는 긴 바다뱀(hunt-serpent, 12월 4일 사용자 "레비아탄 느낌")이 솟아 울부짖고 머리를 내리꽂는다. 없으면 예전 코드 몸
+    const sf = e < 0 ? (rise < 0.5 ? 0 : 1) : e < 0.35 ? 2 : 3;
+    if (!bodyBand(ctx, f, sq, "hunt-serpent", sf, alpha * rise, { rows: 1, cols: 1 })) {
     ctx.save(); ctx.translate(x, y - Math.sin(rise * Math.PI) * 132);
     ctx.rotate(ang(f.ax, f.ay, sq)); ctx.scale(f.len / 600, f.len / 600 * (f.ax < 0 ? -1 : 1));
     ctx.globalAlpha = alpha * rise;
@@ -958,6 +961,7 @@ function abyssOpening(ctx, f, t, sq) {
     }
     abyssHead(ctx, e < -0.35 ? 1 : e < 0 ? 3 : 4);
     ctx.restore();
+    }
     if (e >= 0 && e < 0.74) {
       const swell = Math.sin(Math.PI * e / 0.74);
       for (const sign of [-1, 1]) {
@@ -972,7 +976,6 @@ function abyssOpening(ctx, f, t, sq) {
     // 본체가 친 자리에 물이 쏟아져 내린다(rain-splash)
     if (e > 0.12) for (const s of bandSpots(f, sq, "lv_pf_rain", Math.max(3, colsFor("lv_pf_rain", f.len)), 2))
       pfx(ctx, "lv_pf_rain", e - 0.12 + s.u, s.x, s.y, s.k, { a: alpha * clamp((e - 0.12) / 0.2), op: "lighter" });
-    if (e >= 0 && e < 0.6) bodyBand(ctx, f, sq, "hunt-wall", e < 0.22 ? 2 : 3, alpha * (1 - e / 0.6) * 0.75, { rows: 2 });   // 본체 강타에 물벽이 한 번 더 무너진다
   }
   for (const [i, at] of [wave, eye, slam].entries()) {
     const age = t - at;

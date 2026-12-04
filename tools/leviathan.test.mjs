@@ -208,7 +208,7 @@ test('유효 크기(fill) — 모든 pixelfx · 본체 시트에 칸 안의 그�
     const [x0, y0, x1, y1] = LEVIATHAN_FILL[name];
     assert.ok(x0 >= 0 && y0 >= 0 && x1 <= T.w && y1 <= T.h && x1 > x0 && y1 > y0, name);
   }
-  for (const name of ['hunt-wall', 'avatar-crest', 'siege-jaws']) {
+  for (const name of ['hunt-wall', 'avatar-crest', 'siege-jaws', 'hunt-serpent']) {
     const T = LEVIATHAN_ART[name], [, , x1, y1] = T.fill;
     assert.ok(x1 <= T.w && y1 <= T.h && T.cy === y1, name);
     assert.ok(fs.existsSync(new URL(`../public/assets/game/rpg/effects/hidden-jobs/leviathan/${name}.webp`, import.meta.url)), name);

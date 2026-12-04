@@ -17,11 +17,11 @@ export const LEVIATHAN_ART = {
   /* 12월 4일 큰 본체 시트(Codex, 분홍 바탕을 지움 — design/leviathan-job/key-magenta.py). 오른쪽으로 나아가는 옆모습, 기준점은 그림 바닥 가운데.
      fill 은 투명 여백을 뺀 그림 상자 — 이 폭이 판정 길이 · 폭에 닿게 키운다 */
   // F 종말의 해일 — 0 솟음 · 1 마루가 말림 · 2 부서짐 · 3 무너진 거품
-  "hunt-wall": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 218, fill: [19, 65, 365, 218] },
+  "hunt-wall": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 216, fill: [29, 65, 355, 216] },
   // Z 대해일 습격 — 0 부풂 · 1 말린 마루 · 2 내리꽂힘 · 3 거품 물살
-  "avatar-crest": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 226, fill: [45, 37, 339, 226] },
+  "avatar-crest": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 224, fill: [54, 37, 330, 224] },
   // 3 심해의 턱 — 0 솟음 · 1 크게 벌림 · 2 닫힘 · 3 가라앉음(주둥이가 오른쪽)
-  "siege-jaws": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 236, fill: [14, 46, 371, 236] },
+  "siege-jaws": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 232, fill: [27, 46, 359, 232] },
 };
 
 /* pixelfx 시트(manifest.json 과 같다) — fps 는 고른 칸 기준 */

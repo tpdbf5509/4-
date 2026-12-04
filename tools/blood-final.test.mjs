@@ -215,10 +215,10 @@ test('원초적 지배 — 15초 · 대기 120 · 피해 +100% · 소모 -50% ·
   const m = mob(g, h.x + 200, h.y);
   send(g, { op: 'press', s: 'awake' });
   assert.ok(h.bd.aw); assert.equal(h.bd.cd.awake, AW.cd);
-  assert.equal(bloodCost(true, 20), 10); assert.equal(bloodCost(true, 5), 5); assert.equal(bloodCost(true, 35), 20);
+  assert.equal(bloodCost(true, 20), 10); assert.equal(bloodCost(true, 5), 3); assert.equal(bloodCost(true, 35), 18);
   const b0 = h.bag.bd.b;
   send(g, { op: 'press', s: 'shot' }); run(g, S.full + .02); send(g, { op: 'release', s: 'shot' }); run(g, .6);
-  assert.equal(h.bag.bd.b, b0 - bloodCost(true, 20, 200), '2단계 20 → 지배 10 → 200레벨 감소까지 5');
+  assert.equal(h.bag.bd.b, b0 - bloodCost(true, 20, 200), '2단계 20 → 지배 10 → 200레벨 감소까지 7');
   const str = 1 + S.strDmg * S.strPer * 50;
   near(HP - m.hp, U * ((11 * str) * 2 * (1 + AW.echo) + 5 * 2), 0.03, '피해 +100% · 첫 적중(본탄)에만 잔상 60% 한 번');
   // 평타 — 혈흔 3중첩
@@ -321,25 +321,26 @@ test('쓰러지면 혈해 · 분신 · 차징 · 각성이 모두 걷힌다', ()
 });
 
 /* ── 11월 28일 — 레벨별 혈량 소모 감소 · 탈진 디버프 ── */
-test('혈량 소모 감소 — 직업 레벨 25 · 50 … 200 에서 단계당 3.75% · 최대 30% · 5 단위 · 0 아래로 내려가지 않는다', () => {
+test('혈량 소모 감소 — 직업 레벨 25 · 50 … 200 에서 단계당 3.75% · 최대 30% · 1 단위 · 0 아래로 내려가지 않는다', () => {
   assert.equal(BLOOD_COST_CUT.steps.length, 8); assert.equal(costCut(24), 0);
   const eq = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m} ${a} ${b}`);
   BLOOD_COST_CUT.steps.forEach((lv, i) => { eq(costCut(lv), 0.0375 * (i + 1), `${lv}레벨`); eq(costCut(lv - 1), 0.0375 * i, `${lv - 1}레벨`); });
   eq(costCut(200), 0.3, '200');
   assert.equal(bloodCost(false, 50, 0), 50, '레벨 감소가 없으면 그대로'); assert.equal(bloodCost(false, 50, 24), 50);
-  assert.equal(bloodCost(false, 50, 200), 35); assert.equal(bloodCost(false, 120, 200), 85); assert.equal(bloodCost(false, 20, 200), 15);
-  assert.equal(bloodCost(true, 50, 200), 20, '지배 -50% 와 곱한다 — 50 × 0.7 × 0.5 = 17.5 → 5 단위 반올림 20');
+  assert.equal(bloodCost(false, 50, 200), 35); assert.equal(bloodCost(false, 120, 200), 84); assert.equal(bloodCost(false, 20, 200), 14);
+  assert.equal(bloodCost(false, 10, 200), 7, '작은 소모도 30% 줄어든다(5 단위 반올림으로 그대로이던 것)'); assert.equal(bloodCost(false, 5, 200), 4);
+  assert.equal(bloodCost(true, 50, 200), 18, '지배 -50% 와 곱한다 — 50 × 0.7 × 0.5 = 17.5 → 반올림 18');
   for (let lv = 1; lv <= 200; lv++) for (const n of [5, 10, 15, 20, 25, 30, 35, 50, 70, 90, 120]) for (const aw of [false, true]) {
     const c = bloodCost(aw, n, lv);
-    assert.ok(c >= 5 && c % 5 === 0 && c <= n, `${lv}레벨 ${n} → ${c}`);
+    assert.ok(c >= 1 && c <= n, `${lv}레벨 ${n} → ${c}`);
     if (lv < 200) assert.ok(bloodCost(aw, n, lv + 1) <= c, '레벨이 오르면 소모는 늘지 않는다');
   }
 });
 test('혈량 소모 감소 — 줄어든 값으로 차징 단계가 열리고 실제로 그만큼 쓴다', () => {
-  assert.equal(shotTier(1.3, 15, false, 0), 1); assert.equal(shotTier(1.3, 15, false, 200), 2, '200레벨 2단계 20 → 15');
+  assert.equal(shotTier(1.3, 15, false, 0), 1); assert.equal(shotTier(1.3, 15, false, 200), 2, '200레벨 2단계 20 → 14');
   const { g, h } = setup(); job(h, 200, [0, 0, 0], 100); mob(g, h.x + 200, h.y);
   send(g, { op: 'press', s: 'shot' }); run(g, S.full + .02); send(g, { op: 'release', s: 'shot' }); run(g, .2);
-  assert.equal(h.bag.bd.b, 100 - 15, '200레벨 적혈탄 2단계 20 → 15');
+  assert.equal(h.bag.bd.b, 100 - 14, '200레벨 적혈탄 2단계 20 → 14');
 });
 test('탈진 — 25초 · 피해 -90% · 이동 -85% · 체력 회복 -95%, 폭주 10초 · 회복 길이 모두 같은 값', () => {
   assert.equal(BLOOD_STATE.tired.dur, 25); assert.equal(BLOOD_STATE.rage.dur, 10);

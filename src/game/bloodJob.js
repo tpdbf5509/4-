@@ -100,12 +100,13 @@ export function gainBlood(h, n, over = false) {
 function spend(h, n) { const bd = h.bag.bd; bd.b = Math.max(0, bd.b - costOf(h, n)); }
 // 레벨별 혈량 소모 감소(11월 28일) — 직업 레벨 25 · 50 … 200 에서 단계당 3.75%, 최대 30%
 export const costCut = (lv) => (BLOOD_COST_CUT.max * BLOOD_COST_CUT.steps.filter((q) => lv >= q).length) / BLOOD_COST_CUT.steps.length;
-// 혈량 소모 — 원초적 지배 -50%(11월 16일)와 레벨 감소를 곱하고 5 단위로 맞춘다(반은 올림 · 0 보다 큰 값은 5 아래로 내려가지 않는다).
+// 혈량 소모 — 원초적 지배 -50%(11월 16일)와 레벨 감소를 곱하고 1 단위로 반올림한다(0 보다 큰 값은 1 아래로 내려가지 않는다).
+// 5 단위로 맞추면 소모 5 · 10 짜리가 최대 30% 감소에도 그대로였다(12월 4일 사용자 신고) — 소모만 1 단위로 낮춘다. 얻는 양은 그대로 5 단위(저장 때 5 로 맞춘다)
 // 쓸 수 있는지 볼 때도 같은 값. 레벨 · 지배가 없으면 원래 값 그대로
 export function bloodCost(aw, n, lv = 0) {
   const m = (1 - costCut(lv)) * (aw ? AW.cost : 1);
   if (m >= 1 || !(n > 0)) return n;
-  return Math.max(BLOOD.unit, Math.round(n * m / BLOOD.unit + 1e-9) * BLOOD.unit);
+  return Math.max(1, Math.round(n * m + 1e-9));
 }
 const costOf = (h, n) => bloodCost(!!(h.bd && h.bd.aw), n, h.bag.bd.lv);
 const short = (h, n) => h.bag.bd.b < costOf(h, n);

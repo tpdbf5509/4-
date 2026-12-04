@@ -72,8 +72,8 @@ export const LV_FX = {
    3 water-jet(양쪽 턱의 수압 줄기) / 4 water-orb(소용돌이 위 수압 구체) / R rain-splash(떨어지는 물) / Z wave-crash
    Shift water-orb(잠수 중 물방울) + geyser(솟구침) / F wave-crash + rain-splash / H rain-splash / J water-jet(관통 수압포) */
 export const LV_PICK = {
-  spinStart: 0.10,     // 처음부터 물살이 보이는 시트 구간(초)
-  spinPeak: 0.2,       // spin-slash 고리가 가장 밝은 때(초) — 타격 순간에 맞춘다
+  spinStartFrame: 2,   // 휘감기 시작하는 물살이 보이는 칸
+  spinHitFrame: 6,     // 가장 밝은 칸을 타격 순간에 맞춘다
   spinK: 0.7,          // 고리 반지름 = 평타 길이 × 이 값
   crash: 1.1,          // wave-crash 시트가 부서지는 때(초) — 타격 순간에 맞춘다
   crashDx: 28,         // 부서지는 자리가 기준점에서 앞으로 떨어진 거리(시트 픽셀)
@@ -637,11 +637,16 @@ function warn(ctx, f, t, sq) {
 // 평타 1·2타를 좌우로 휘도는 물살로 그린다.
 function fracture(ctx, f, t, sq) {
   const e = t - f.hit, fade = clamp((f.life - t) / (f.life - f.hit));
-  const spin = LV_PICK.spinStart + (LV_PICK.spinPeak - LV_PICK.spinStart) * ease(t / f.hit) + Math.max(0, e);
+  const { spinStartFrame, spinHitFrame, spinK } = LV_PICK;
+  const spin = spinStartFrame + (spinHitFrame - spinStartFrame) * clamp(t / f.hit) + Math.max(0, e) * PFX.lv_pf_spin.fps;
+  const frame = Math.floor(spin), blend = spin - frame;
   const side = f.combo ? -1 : 1, a = Math.atan2(f.ay, f.ax);
   const half = f.arc * Math.PI / 360, sweep = ease((e + 0.18) / 0.4);
   const tip = side * half * (2 * sweep - 1);
-  pfx(ctx, "lv_pf_spin", spin, f.x, f.y + 8, f.len * LV_PICK.spinK / 46, { a: fade, fx: side < 0, op: "lighter" });
+  // 두 칸의 밝기 합을 유지하며 이어 그려, 느린 준비 동작에서도 물살이 매 프레임 움직인다.
+  const k = f.len * spinK / 46;
+  cell(ctx, "lv_pf_spin", frame, f.x, f.y + 8, k, { a: fade * (1 - blend), fx: side < 0, op: "lighter" });
+  if (blend > 0) cell(ctx, "lv_pf_spin", frame + 1, f.x, f.y + 8, k, { a: fade * blend, fx: side < 0, op: "lighter" });
   const x = f.x + Math.cos(a + tip) * f.len, y = f.y + Math.sin(a + tip) * f.len * sq;
   droplets(ctx, x, y, 12, 155, 195, e, f.y);
 }

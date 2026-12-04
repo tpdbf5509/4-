@@ -76,7 +76,8 @@ export const LV_PICK = {
   spinHitFrame: 6,     // 고리가 다 닫힌 가장 밝은 칸을 타격 순간에 맞춘다(0 칸부터 누른 순간에 보인다)
   spinRingW: 115,      // 6 칸 고리의 가로 폭(시트 픽셀) — 고리 지름을 평타 원 지름에 맞춘다
   spinRingMx: 4.5,     // 6 칸 고리 가운데가 기준점에서 오른쪽으로 떨어진 거리(시트 픽셀)
-  spinSweep: 0.12,     // 타격 전 이 시간(초) 안에 0 → 6 칸을 휘감는다(본래 속도의 약 1.7배). 그 앞은 0 칸 반짝임만
+  spinSweep: 0.12,     // 누른 순간부터 이 시간(초) 안에 0 → 6 칸을 휘감는다(본래 속도의 약 1.7배). 타격까지는 닫힌 고리를 유지
+  spinHold: 0.6,       // 고리를 유지하는 동안 다음 칸으로 한 번 부풀었다 돌아오는 양(칸)
   spinAfter: 1.6,      // 타격 뒤 흩어지는 속도 — 본래 속도의 이 배
   crash: 1.1,          // wave-crash 시트가 부서지는 때(초) — 타격 순간에 맞춘다
   crashDx: 28,         // 부서지는 자리가 기준점에서 앞으로 떨어진 거리(시트 픽셀)
@@ -649,15 +650,16 @@ function warn(ctx, f, t, sq) {
 }
 
 // 평타 1·2타를 좌우로 휘도는 물살로 그린다.
-// 누른 순간 0 칸(물방울 반짝임)이 바로 보이고, 타격 직전 spinSweep 초 안에 고리를 빠르게 휘감아 타격 순간 6 칸(닫힌 고리)에 닿는다.
-// 타격 뒤는 본래 속도의 spinAfter 배로 흩어진다(12월 4일 사용자 "모션이 느리게 보인다" — 타격까지 천천히 감으면 굼떠 보였다).
+// 누른 순간 바로 물살이 감기 시작해 spinSweep 초 안에 닫힌 고리(6 칸)가 되고, 타격까지 그 고리를 살짝 부풀리며 유지한다.
+// 타격 순간부터 본래 속도의 spinAfter 배로 흩어진다(12월 4일 사용자 "평타 누르면 바로 이펙트 뜨게"). 판정 · 타격 시각 그대로.
 function fracture(ctx, f, t, sq) {
-  const e = t - f.hit, fade = clamp((f.life - t) / (f.life - f.hit)) * clamp(t / 0.04);
-  const { spinHitFrame: H, spinRingW, spinRingMx, spinSweep, spinAfter } = LV_PICK, fps = PFX.lv_pf_spin.fps;
-  const spin = e < 0 ? H * clamp(1 + e / Math.min(spinSweep, f.hit)) : H + e * fps * spinAfter;
+  const e = t - f.hit, fade = clamp((f.life - t) / (f.life - f.hit)) * clamp(t / 0.03);
+  const { spinHitFrame: H, spinRingW, spinRingMx, spinSweep, spinHold, spinAfter } = LV_PICK, fps = PFX.lv_pf_spin.fps;
+  const sw = Math.min(spinSweep, f.hit);
+  const spin = e >= 0 ? H + e * fps * spinAfter : t < sw ? H * t / sw : H + spinHold * Math.sin(Math.PI * (t - sw) / (f.hit - sw));
   const frame = Math.floor(spin), blend = spin - frame;
   const side = f.combo ? -1 : 1, a = Math.atan2(f.ay, f.ax);
-  const half = f.arc * Math.PI / 360, sweep = ease((e + spinSweep) / (spinSweep * 2));
+  const half = f.arc * Math.PI / 360, sweep = ease(t / sw);
   const tip = side * half * (2 * sweep - 1);
   // 두 칸의 밝기 합을 유지하며 이어 그려 칸이 바뀔 때 튀지 않는다. 고리 지름을 평타 원 지름에 맞추고 몸 가운데에 둔다.
   const k = Math.min(LV_FIT.maxK, (f.len * 2) / spinRingW), sx = f.x - spinRingMx * k * side;

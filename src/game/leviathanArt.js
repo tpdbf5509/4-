@@ -638,15 +638,17 @@ function warn(ctx, f, t, sq) {
 function fracture(ctx, f, t, sq) {
   const e = t - f.hit, fade = clamp((f.life - t) / (f.life - f.hit));
   const { spinStartFrame, spinHitFrame, spinK } = LV_PICK;
-  const spin = spinStartFrame + (spinHitFrame - spinStartFrame) * clamp(t / f.hit) + Math.max(0, e) * PFX.lv_pf_spin.fps;
-  const frame = Math.floor(spin), blend = spin - frame;
+  // 시트 본래 속도(fps)로 재생해 타격 순간에 spinHitFrame 이 오게 한다. 예전에는 시작 칸에서 타격 칸까지를
+  // 타격 시각에 억지로 늘려 준비 구간이 3배쯤 느리게 보였다. 시작 칸이 보일 때부터 그린다.
+  const spin = spinHitFrame + e * PFX.lv_pf_spin.fps;
+  const frame = Math.floor(spin), blend = spin - frame, shown = spin >= spinStartFrame;
   const side = f.combo ? -1 : 1, a = Math.atan2(f.ay, f.ax);
   const half = f.arc * Math.PI / 360, sweep = ease((e + 0.18) / 0.4);
   const tip = side * half * (2 * sweep - 1);
   // 두 칸의 밝기 합을 유지하며 이어 그려, 느린 준비 동작에서도 물살이 매 프레임 움직인다.
   const k = f.len * spinK / 46;
-  cell(ctx, "lv_pf_spin", frame, f.x, f.y + 8, k, { a: fade * (1 - blend), fx: side < 0, op: "lighter" });
-  if (blend > 0) cell(ctx, "lv_pf_spin", frame + 1, f.x, f.y + 8, k, { a: fade * blend, fx: side < 0, op: "lighter" });
+  if (shown) cell(ctx, "lv_pf_spin", frame, f.x, f.y + 8, k, { a: fade * (1 - blend), fx: side < 0, op: "lighter" });
+  if (shown && blend > 0) cell(ctx, "lv_pf_spin", frame + 1, f.x, f.y + 8, k, { a: fade * blend, fx: side < 0, op: "lighter" });
   const x = f.x + Math.cos(a + tip) * f.len, y = f.y + Math.sin(a + tip) * f.len * sq;
   droplets(ctx, x, y, 12, 155, 195, e, f.y);
 }

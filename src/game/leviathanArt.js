@@ -968,20 +968,17 @@ function abyssOpening(ctx, f, t, sq) {
         const side = sign * f.w * 0.31;
         const px = x - f.ay * side, py = y + f.ax * side * sq;
         waterColumn(ctx, px, py, swell * 169, swell * 37, sign * 54, alpha * 0.85);
-        pfx(ctx, "lv_pf_splash", 0.26 + e * 1.7, px, py, 1.7, { a: alpha, fx: sign < 0 });
       }
     }
     shock(ctx, x, y, f.w * 0.68, sq, e / 0.7);
     droplets(ctx, x, y, 32, 370, 500, e, f.x);
-    // 본체가 친 자리에 물이 쏟아져 내린다(rain-splash)
-    if (e > 0.12) for (const s of bandSpots(f, sq, "lv_pf_rain", Math.max(3, colsFor("lv_pf_rain", f.len)), 2))
-      pfx(ctx, "lv_pf_rain", e - 0.12 + s.u, s.x, s.y, s.k, { a: alpha * clamp((e - 0.12) / 0.2), op: "lighter" });
+    // 강타 뒤 물웅덩이 고리(splash 끝 칸 · rain-splash)는 뺐다 — 원이 겹쳐 조잡해 보였다(12월 4일 사용자)
   }
   for (const [i, at] of [wave, eye, slam].entries()) {
     const age = t - at;
     if (age < 0 || age > 0.46) continue;
     const lift = i === 1 ? 62 : 12;
-    const fans = DETAIL > 0.55 ? 5 : 3;
+    const fans = i === 2 ? 0 : DETAIL > 0.55 ? 5 : 3;   // 강타는 바다뱀 그림의 물보라가 맡는다(12월 4일 사용자 "원이 너무 많아")
     for (let j = 0; j < fans; j++) {
       const side = (j / (fans - 1) - 0.5) * f.w * (0.64 + i * 0.17);
       const spread = 0.28 + 0.72 * ease(age / 0.22);

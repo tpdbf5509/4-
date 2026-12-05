@@ -169,6 +169,12 @@ test('테스트 서버 — 도서관부터 해금 · 후일담까지', () => {
   tick(w, 0.05);
   assert.equal(h.lqRun.tr.hp, ES.hp);
   for (let c = 1; c <= 3; c++) { const r = ES.reach[c]; h.x = (r[0] + r[2]) / 2; h.y = (r[1] + r[3]) / 2; tick(w, 0.05); assert.equal(lqCp(h), c); }
+  // 출구 구간에서 물 구간으로 되돌아가도 가라앉은 발판 위 물에서는 직전 체크포인트(출구)로 돌아온다
+  { const tr = h.lqRun.tr; tr.t = 0;                                 // 0초: 발판 0 · 2 · 3 이 떠 있고 1 은 가라앉았다
+    h.x = ES.rafts[1][0]; h.y = ES.rafts[1][1]; tick(w, 0.05);
+    assert.deepEqual([h.x, h.y], ES.cps[3], '출구 구간에서도 물에 빠진다');
+    tr.t = 0; h.x = ES.rafts[2][0]; h.y = ES.rafts[2][1]; tick(w, 0.05);
+    assert.notDeepEqual([h.x, h.y], ES.cps[3], '떠 있는 발판 위는 안전'); }
   // 10 AWAKEN — 빗나감 → 2초 뒤 회복 → 표식에 맞히면 0.65초에 수문
   lqInput(w.E, w.g, 0, { op: 'skill', s: 'R', x: 400, y: 1300 });
   assert.equal(h.lqRun.tr.pr, ES.press - ES.cost);

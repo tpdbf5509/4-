@@ -340,6 +340,10 @@ function tickEscape(E, g, h, dt) {
   // 체크포인트 — 다음 구간 네모에 닿으면 넘어가고 저장한다(접속이 끊겨도 남는다)
   const nx = ES.reach[tr.cp + 1];
   if (nx && inRect(h.x, h.y, nx)) { tr.cp += 1; setCp(h, tr.cp); tr.deb = []; tr.sk = { ph: 0, t: 0, lane: 0 }; call(E, g, h, '체크포인트', 1.2); if (tr.cp === 1) tell(E, g, h, '물살이 향하는 방향을 확인.', WARN); if (tr.cp === 3) gateNote(E, g, h); }
+  // 물 구간 — 고래 수역(구간 2)과 출구(구간 3) 모두. 출구에서 왼쪽으로 되돌아가도 발판이 가라앉은 물 위를 걸을 수 없다(12월 5일 사용자 영상)
+  if (tr.cp >= 2 && inRect(h.x, h.y, ES.water) && !ES.rafts.some((p, i) => raftUp(tr.t, i) && dist(h, p) <= ES.raftR)) {
+    E.place(g, h, ES.cps[tr.cp][0], ES.cps[tr.cp][1]); mine(E, g, h, h.x, h.y - 90, '물에 빠졌다 — 안전지대로 돌아왔다', WARN);
+  }
   if (tr.cp === 0) {
     for (const c of ES.currents) if (inRect(h.x, h.y, c.r)) { h.x = Math.max(c.r[0] - 30, h.x + c.v[0] * dt); }
     if ((tr.dt -= dt) <= 0) {
@@ -363,11 +367,6 @@ function tickEscape(E, g, h, dt) {
       const cover = ES.pillars.some(([px, py]) => px > h.x && Math.abs(py - h.y) < S.cover);
       if (Math.abs(h.y - k.lane) <= S.lane && !cover) hurt(E, g, h, tr, '상어가 스쳐 갔다.');
       k.ph = 0; k.t = 0;
-    }
-  } else if (tr.cp === 2) {
-    if (inRect(h.x, h.y, ES.water)) {
-      const on = ES.rafts.some((p, i) => raftUp(tr.t, i) && dist(h, p) <= ES.raftR);
-      if (!on) { E.place(g, h, ES.cps[2][0], ES.cps[2][1]); mine(E, g, h, h.x, h.y - 90, '물에 빠졌다 — 안전지대로 돌아왔다', WARN); }
     }
   } else if (tr.cp === 3) {
     if (tr.rt >= 0) {

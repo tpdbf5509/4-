@@ -15,6 +15,7 @@ import { tradeMethods } from "./ledger-trade.js";
 import { guildMethods } from "./ledger-guild.js";
 import { marketMethods } from "./ledger-market.js";
 import { hiddenMethods } from "./ledger-hidden.js";
+import { KEY_ACTIONS, KEY_SLOTS } from "../../src/game/keys.js";
 import { giftMethods } from "./ledger-gift.js";   // 모두에게 선물(11월 30일)
 import { honorMethods } from "./ledger-honor.js";   // 결투장 주간 명예 순위 · 보상(11월 30일)
 
@@ -37,6 +38,17 @@ const ABYSS_SQL = [
   "CREATE TABLE IF NOT EXISTS abyss_claims (char_key TEXT NOT NULL, week TEXT NOT NULL, rank INTEGER NOT NULL, give TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (char_key, week))",
 ];
 const COIN_BLOCK = false;              // false — 막지 않고 save_blocks 에 why 'coins' 로 남기기만 한다
+const KEYS_SQL = `CREATE TABLE IF NOT EXISTS rpg_keys (
+  char_key TEXT PRIMARY KEY NOT NULL REFERENCES chars(name_key) ON UPDATE CASCADE ON DELETE CASCADE,
+  binds TEXT NOT NULL
+)`;
+const KEY_IDS = new Set(KEY_ACTIONS.map((a) => a.id));
+const keysOk = (binds) => isObj(binds) && Number.isSafeInteger(binds.v) && binds.v > 0
+  && Object.keys(binds).length > 1
+  && Object.entries(binds).every(([id, slots]) => id === "v" || (
+    KEY_IDS.has(id) && Array.isArray(slots) && slots.length === KEY_SLOTS
+    && slots.every((code) => typeof code === "string" && /^[a-zA-Z0-9]{0,40}$/.test(code) && code !== "Escape")
+  ));
 
 /* ── 작은 도구 ─────────────────────────────────────── */
 const cleanName = (name) => String(name == null ? "" : name).trim().replace(/\s+/g, " ");
@@ -302,6 +314,34 @@ export class LedgerCore {
   async fenceFail(err, name) {
     if (err === "moved") await this.run("INSERT INTO save_blocks (at, name, why) VALUES (?, ?, 'moved')", this.now(), String(name == null ? "" : name));
     return { ok: false, err };
+  }
+
+  /* ── 키 설정 — 캐릭터 진행 기록을 저장하거나 되돌릴 때도 함께 덮어쓰지 않는다 ── */
+  async keysReady() {
+    if (this.keysMade) return;
+    await this.run(KEYS_SQL);
+    this.keysMade = true;
+  }
+  async fn_rpg_keys_load(a) {
+    const c = await this.authChar(a.p_name, a.p_token);
+    if (!c) return { ok: false, err: "token" };
+    await this.keysReady();
+    const row = await this.first("SELECT binds FROM rpg_keys WHERE char_key = ?", c.name_key);
+    return { ok: true, binds: row ? JSON.parse(row.binds) : null };
+  }
+  async fn_rpg_keys_save(a) {
+    const c = await this.authChar(a.p_name, a.p_token);
+    if (!c) return { ok: false, err: "token" };
+    if (!keysOk(a.p_binds)) return { ok: false, err: "data" };
+    await this.keysReady();
+    const conflict = a.p_if_missing === true ? "DO NOTHING" : "DO UPDATE SET binds = excluded.binds";
+    const result = await this.run("INSERT INTO rpg_keys (char_key, binds) VALUES (?, ?) ON CONFLICT (char_key) " + conflict,
+      c.name_key, JSON.stringify(a.p_binds));
+    if (!result.meta.changes) {
+      const row = await this.first("SELECT binds FROM rpg_keys WHERE char_key = ?", c.name_key);
+      return { ok: true, binds: JSON.parse(row.binds) };
+    }
+    return { ok: true, binds: a.p_binds };
   }
 
   /* ── 저장 ──────────────────────────────────────── */

@@ -1,6 +1,6 @@
 -- Cloudflare D1 표 — Supabase(supabase/*.sql)의 표를 그대로 옮겼다.
 -- 시간은 모두 밀리초 정수(Date.now), 날짜(주 · 출석)는 'YYYY-MM-DD' 글자, JSON 은 글자로 둔다.
--- 외래 키는 두지 않았다. 이름이 바뀔 때(rpg_admin_rename)는 ledger.js 가 길드 표를 직접 고친다.
+-- 이름이 바뀔 때(rpg_admin_rename)는 ledger.js 가 길드 표를 직접 고친다.
 -- 적용: D1 에 이 파일을 한 번 실행한다(IF NOT EXISTS 라 다시 실행해도 된다). 접속 중 표시(live)는 장부가 메모리에 둔다.
 
 CREATE TABLE IF NOT EXISTS chars (
@@ -14,6 +14,10 @@ CREATE TABLE IF NOT EXISTS chars (
   trade_id   TEXT,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rpg_keys (
+  char_key TEXT PRIMARY KEY NOT NULL REFERENCES chars(name_key) ON UPDATE CASCADE ON DELETE CASCADE,
+  binds    TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS fails (
   name_key TEXT PRIMARY KEY,

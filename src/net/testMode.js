@@ -8,6 +8,6 @@ export const TEST_MODE = (() => {
 
 // 테스트 모드에서 막는 장부 함수 — 계정 만들기 · 지우기 · 저장 · 접속 표시 · 거래 · 길드 · 장터. 읽기(불러오기 · 순위)와 이어 하기는 그대로
 export const TEST_BLOCK_RPC = new Set([
-  "rpg_create", "rpg_delete", "rpg_save", "rpg_live", "rpg_unlive",
+  "rpg_create", "rpg_delete", "rpg_save", "rpg_keys_save", "rpg_live", "rpg_unlive",
   "rpg_trade_open", "rpg_trade_action", "rpg_guild_action", "rpg_market",
 ]);

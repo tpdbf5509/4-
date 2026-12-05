@@ -1,4 +1,4 @@
-/* ── RPG 키 설정 — 행동마다 키 두 칸. 이 기기에 남는다 ─────────────────
+/* ── RPG 키 설정 — 행동마다 키 두 칸 ─────────────────
    기본 키는 이 표 한 곳에서 고친다. Esc 는 창을 닫는 데 쓰여 바꿀 수 없다.
    칸에는 키보드 키(e.code)나 마우스 버튼(MOUSE_BUTTONS 의 code)을 넣는다. 휠 굴리기 · DPI 버튼은 브라우저가 버튼으로 알려 주지 않아 넣지 못한다 */
 export const KEY_ACTIONS = [
@@ -62,35 +62,42 @@ const REFILL_V3 = ["bShot"];
 export const defaultKeys = () => Object.fromEntries(KEY_ACTIONS.map((a) => [a.id, a.keys.slice(0, KEY_SLOTS)]));
 
 // 저장된 키 — 없거나 망가졌으면 기본값. 새로 생긴 행동은 기본 키를 쓴다
-export function loadKeys(store = STORE) {
+export function decodeKeys(v) {
   const base = defaultKeys();
-  try {
-    const v = JSON.parse(localStorage.getItem(store) || (store !== STORE && localStorage.getItem(STORE)) || "null");
-    if (!v || typeof v !== "object") return base;
-    const ver = v.v || 0;
-    const moved = [];                               // 새 기본 키로 옮긴 행동
-    KEY_ACTIONS.forEach((a) => {
-      const k = v[a.id];
-      if (!Array.isArray(k)) return;
-      const od = OLD_DEFAULTS[a.id];
-      if (od && ver < od[1] && od[0].every((c, i) => (k[i] || "") === c)) { moved.push(a.id); return; }
-      base[a.id] = [0, 1].map((i) => (typeof k[i] === "string" && !LOCKED.includes(k[i]) ? k[i] : ""));
-    });
-    if (ver < 3) REFILL_V3.forEach((id) => { if (!base[id].some(Boolean)) base[id] = defaultKeys()[id]; });
-    // 옮긴 새 기본 키가 다른 칸과 겹치면 그 칸에서 뺀다
-    moved.forEach((id) => base[id].forEach((c) => {
-      if (!c) return;
-      KEY_ACTIONS.forEach((a) => { if (a.id !== id) base[a.id] = base[a.id].map((x) => (x === c ? "" : x)); });
-    }));
-    // 새로 생긴 행동(예: 전직 스킬 Z)의 기본 키를 사람이 이미 다른 행동에 쓰고 있으면 새 행동 칸을 비운다 — 쓰던 키를 빼앗지 않는다
-    const taken = new Set(KEY_ACTIONS.filter((a) => Array.isArray(v[a.id])).flatMap((a) => base[a.id]).filter(Boolean));
-    // BLOOD-001 키는 빼앗지 않고 함께 둔다 — 이 직업일 때만 keyMap 이 먼저 고른다
-    KEY_ACTIONS.forEach((a) => { if (!Array.isArray(v[a.id]) && !BLOOD_ACTS.includes(a.id) && a.id !== "enForm") base[a.id] = base[a.id].map((x) => (taken.has(x) ? "" : x)); });
-  } catch { /* 저장이 막혀 있으면 기본값 */ }
+  if (!v || typeof v !== "object") return base;
+  const ver = v.v || 0;
+  const moved = [];                               // 새 기본 키로 옮긴 행동
+  KEY_ACTIONS.forEach((a) => {
+    const k = v[a.id];
+    if (!Array.isArray(k)) return;
+    const od = OLD_DEFAULTS[a.id];
+    if (od && ver < od[1] && od[0].every((c, i) => (k[i] || "") === c)) { moved.push(a.id); return; }
+    base[a.id] = [0, 1].map((i) => (typeof k[i] === "string" && !LOCKED.includes(k[i]) ? k[i] : ""));
+  });
+  if (ver < 3) REFILL_V3.forEach((id) => { if (!base[id].some(Boolean)) base[id] = defaultKeys()[id]; });
+  // 옮긴 새 기본 키가 다른 칸과 겹치면 그 칸에서 뺀다
+  moved.forEach((id) => base[id].forEach((c) => {
+    if (!c) return;
+    KEY_ACTIONS.forEach((a) => { if (a.id !== id) base[a.id] = base[a.id].map((x) => (x === c ? "" : x)); });
+  }));
+  // 새로 생긴 행동(예: 전직 스킬 Z)의 기본 키를 사람이 이미 다른 행동에 쓰고 있으면 새 행동 칸을 비운다 — 쓰던 키를 빼앗지 않는다
+  const taken = new Set(KEY_ACTIONS.filter((a) => Array.isArray(v[a.id])).flatMap((a) => base[a.id]).filter(Boolean));
+  // BLOOD-001 키는 빼앗지 않고 함께 둔다 — 이 직업일 때만 keyMap 이 먼저 고른다
+  KEY_ACTIONS.forEach((a) => { if (!Array.isArray(v[a.id]) && !BLOOD_ACTS.includes(a.id) && a.id !== "enForm") base[a.id] = base[a.id].map((x) => (taken.has(x) ? "" : x)); });
   return base;
 }
+
+export const encodeKeys = (binds) => ({ ...binds, v: KEYS_V });
+
+export function loadKeys(store = STORE) {
+  try {
+    const raw = localStorage.getItem(store) || (store !== STORE && localStorage.getItem(STORE));
+    return decodeKeys(raw ? JSON.parse(raw) : null);
+  } catch { return defaultKeys(); }
+}
+
 export function saveKeys(binds, store = STORE) {
-  try { localStorage.setItem(store, JSON.stringify({ ...binds, v: KEYS_V })); } catch { /* 저장이 막혀 있으면 이번만 */ }
+  try { localStorage.setItem(store, JSON.stringify(encodeKeys(binds))); } catch { /* 저장이 막혀 있으면 이번만 */ }
 }
 
 // 한 칸에 키를 넣는다 — 같은 키가 다른 칸에 있으면 그 칸은 비운다. Esc 는 받지 않는다

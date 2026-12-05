@@ -102,3 +102,15 @@ test('숲끼리 오간다 — 별이슬숲 ↔ 등불고개 숲 · 너덜재 숲
   }
  }
 });
+
+test('루엔 마을 v2 — 빈 땅을 채운 소품 그림이 모두 있고, 로웬 연못가 · 건물 문 앞까지 걸어간다',()=>{
+ const L=WILD_MAPS.find(m=>m.id==='luen');
+ assert.ok(L.props.length>=60,`소품 ${L.props.length}`);
+ L.props.forEach(p=>assert.ok(existsSync(`public/assets/game/rpg/story/places/prop-${p.look}.webp`),p.look));
+ const M=MAPS.luen,targets=[[720,1580,'로웬 앞'],...L.buildings.filter(b=>b.id!=='luen-library').map(b=>[b.x,b.y+70,b.name])];   // 도서관 문은 밟으면 들어가서 위 시험(출구)이 본다
+ for(const [x,y,name] of targets){
+  const g=world(false),h=g.heroes[0];Object.assign(h,{map:'luen',x:M.spawn[0],y:M.spawn[1],gateCd:3});
+  rpgMove(g,0,{x,y,m:'luen'});step(g,1500);
+  assert.ok(distance(h,{x,y})<60,`${name}: ${h.x.toFixed(0)},${h.y.toFixed(0)}`);
+ }
+});

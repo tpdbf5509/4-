@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lqInput, tickLq, lqHas, lqSpotById, lqSpotNear, lqSpotShown, cleanLu, protectLu, packLq, applyLq, lqStage, lqView, pipeSolved, pipeOpen, sluicePull, sluiceOpen, raftUp, lqCp } from '../src/game/leviQuest.js';
-import { LQ_ROUTE, LQ_FLAGS, LQ_SPOTS, LQ_MAPS, LQ_EXITS, LQ_STAGES, LQ_SLUICE, LQ_PIPE, LQ_ESCAPE as ES, LQ_CARDS } from '../src/game/leviQuestData.js';
+import { LQ_ROUTE, LQ_ROWEN_MAP, LQ_ROWEN, LQ_FLAGS, LQ_SPOTS, LQ_MAPS, LQ_EXITS, LQ_STAGES, LQ_SLUICE, LQ_PIPE, LQ_ESCAPE as ES, LQ_CARDS } from '../src/game/leviQuestData.js';
 import { LEVIATHAN } from '../src/game/leviathanData.js';
 import { MAPS, SNAP_ORDER } from '../src/game/rpg.js';
 import { cleanBag } from '../src/game/shop.js';
@@ -48,7 +48,7 @@ test('실제 게임에는 열리지 않는다 — 레비아탄 007 이 연습장
   const w = world(false);
   assert.equal(act(w, 'lb-chart', 3), -1);
   assert.equal(lqHas(w.h, 'm_sign'), false);
-  w.h.map = 'dawnwood'; w.h.x = lqSpotById('vl-rowen').at[0]; w.h.y = lqSpotById('vl-rowen').at[1];
+  w.h.map = 'luen'; w.h.x = lqSpotById('vl-rowen').at[0]; w.h.y = lqSpotById('vl-rowen').at[1];
   assert.equal(lqSpotNear(w.h), null);
   assert.equal(packLq(w.h), 0);                                   // 영웅 줄 68 도 비어 있다
 });
@@ -61,6 +61,18 @@ test('맵 7곳은 MAP_IDS 끝에 붙고 안전 지역이다 · 출구가 이어�
   for (const s of LQ_SPOTS) { assert.ok(MAPS[s.map], s.id); if (s.act.to) assert.ok(MAPS[s.act.to], s.id); }
   // 깃발은 저장 값 — 24개씩 묶음 두 개 안에 든다
   assert.ok(LQ_FLAGS.length <= 48);
+});
+
+test('로웬은 루엔 마을 연못가 — 방파제에서 돌아오면 로웬 앞, 길 · 건물 막힘 밖', () => {
+  assert.equal(LQ_ROWEN_MAP, 'luen');
+  const s = lqSpotById('vl-rowen'), back = LQ_EXITS.find((q) => q.map === 'levi_breakwater');
+  assert.equal(s.map, 'luen');
+  assert.equal(back.to, 'luen');
+  assert.ok(Math.hypot(back.back[0] - LQ_ROWEN[0], back.back[1] - LQ_ROWEN[1]) < s.r + 40, '돌아온 자리에서 몇 걸음이면 로웬');
+  for (const st of LQ_STAGES.filter((q) => q.map === 'luen')) assert.ok(Math.hypot(st.at[0] - LQ_ROWEN[0], st.at[1] - LQ_ROWEN[1]) < s.r + 40, st.name);
+  const M = MAPS.luen, open = (x, y) => !M.blocks.some((b) => Math.hypot(x - b.x, (y - b.y) / 0.62) < b.r + 16);
+  assert.ok(open(...back.back), '돌아온 자리가 막히지 않는다');
+  for (const st of LQ_STAGES.filter((q) => q.map === 'luen')) assert.ok(open(...st.at), st.name);
 });
 
 test('퍼즐 규칙 — 수위 · 배관', () => {
@@ -200,7 +212,7 @@ test('테스트 서버 — 도서관부터 해금 · 후일담까지', () => {
   assert.equal(act(w, 'bw-leviathan', 'yes'), 6);                  // 해금 기록은 한 번만
   assert.equal(h.bag.v, v0);
   // 11 EPILOGUE — 후일담 뒤에만 사진
-  h.map = 'dawnwood'; tick(w, 4);
+  h.map = 'luen'; tick(w, 4);
   act(w, 'vl-photo');
   assert.equal(lqHas(h, 'x_photo'), false);
   act(w, 'vl-rowen', 11);

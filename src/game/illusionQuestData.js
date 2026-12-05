@@ -362,7 +362,7 @@ export const IQ_LOG = [
 
 /* 방문한 보관처 — 소품실에서 다녀온 곳만 오간다(기획서 4.5) */
 export const IQ_TRAVEL = [
-  { f: 'visited_luen', name: '루엔 마을 — 산마루 여관', to: 'luen', at: [1150, 1320] },
+  { f: 'visited_luen', name: '루엔 마을 — 산마루 여관', to: 'luen', at: [1150, 1310] },
   { f: 'visited_lantern', name: '등불고개 — 고개 등불', to: 'lantern-forest', at: [1700, 1320] },
   { f: 'visited_scree', name: '너덜재 — 너덜 비탈', to: 'scree-forest', at: [2300, 1760] },
   { f: 'visited_frost', name: '서리봉 — 전망 바위', to: 'frost-peak', at: [1590, 880] },

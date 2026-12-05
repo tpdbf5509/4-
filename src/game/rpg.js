@@ -514,7 +514,7 @@ WQ_MAPS.forEach((m) => {
   MAP_IDS.push(m.id);
 });
 /* Leviathan 007 획득 루트 「가라앉은 항구」(leviQuestData.js, 12월 5일) — 숨은 전용 맵 7곳. 맵 차례는 뒤에만(와이번 루트 다음).
-   입구는 에르덴 마을 서쪽 끝 로웬 작업대 옆 옛길(조사 단추)이라 마을에 새 문 · 빛이 생기지 않는다. walk — 걸을 수 있는 네모(keepIn) */
+   입구는 에르덴 마을 서쪽 끝 옛길(조사 단추 — 로웬은 12월 5일 루엔 마을로 옮겼다)이라 마을에 새 문 · 빛이 생기지 않는다. walk — 걸을 수 있는 네모(keepIn) */
 LQ_MAPS.forEach((m) => {
   const gates = LQ_EXITS.filter((q) => q.map === m.id).map((q) => ({ x: q.at[0], y: q.at[1], r: q.r, to: q.to, at: q.back, label: q.label, eqGate: 1 }));
   MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, lq: 1, spawn: m.spawn, gates, blocks: LQ_BLOCKS[m.id] || [], walk: m.walk, npcs: [] };

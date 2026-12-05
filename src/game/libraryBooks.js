@@ -83,7 +83,7 @@ export const LIB_BOOKS = [
       {end: WQ_VERSE[3]}],
   ]},
   // 사용자 원고 5권 — 양쪽 도서관 공통 장서. 본문과 원고의 쪽 구분을 보존한다.
-  {id: "nameless-traveler", spine: "여행자 수첩", tab: 'legend', look: "traveler", title: "이름 없는 여행자의 수첩", by: "탐험 기록 · 저자 미상", pages: [
+  {id: "nameless-traveler", reflow: true, spine: "여행자 수첩", tab: 'legend', look: "traveler", title: "이름 없는 여행자의 수첩", by: "탐험 기록 · 저자 미상", pages: [
     [
       "1쪽 — 지도에 없는 길",
       "이 외딴 마을에 짐을 푼 지 사흘째 되던 날, 나는 낡은 양피지 지도 어디에도 표시되어 있지 않은 기이한 오솔길을 발견했다. 마을 북쪽의 덤불 뒤편으로 희미하게 이어진 그 길은, 사람들의 발길이 닿은 흔적이 전혀 없는데도 이상하리만치 잡초 하나 없이 말끔히 트여 있었다.",
@@ -106,7 +106,7 @@ export const LIB_BOOKS = [
       "이후의 기록은 거칠게 찢겨 나가 있어 더는 확인할 수 없다.",
     ],
   ]},
-  {id: "vanished-sea", spine: "사라진 바다", tab: 'legend', look: "sea", title: "바다가 사라진 날", by: "저자 미상 · 에르덴 도서관 소장", pages: [
+  {id: "vanished-sea", reflow: true, spine: "사라진 바다", tab: 'legend', look: "sea", title: "바다가 사라진 날", by: "저자 미상 · 에르덴 도서관 소장", pages: [
     [
       "1쪽 — 바다 아래 잠든 존재",
       "아주 오랜 옛날, 에르덴의 서쪽 끝에는 드넓은 바다가 펼쳐져 있었다고 전한다.",
@@ -136,7 +136,7 @@ export const LIB_BOOKS = [
       "숲속에서 파도 소리를 들었다.\n바다가 사라진 지 그렇게 오랜 세월이 흘렀는데도.",
     ],
   ]},
-  {id: "fifth-footstep", spine: "다섯 발자국", tab: 'legend', look: "footstep", title: "다섯 번째 발자국", by: "공포 괴담 · 발견된 일기에서 발췌", pages: [
+  {id: "fifth-footstep", reflow: true, spine: "다섯 발자국", tab: 'legend', look: "footstep", title: "다섯 번째 발자국", by: "공포 괴담 · 발견된 일기에서 발췌", pages: [
     [
       "1쪽 — 숲에서 돌아오는 길",
       "그날, 우리 넷은 사냥감을 쫓아 짙은 안개가 낀 깊은 숲으로 들어갔다. 해가 기울 무렵 적당한 수확을 거두고 마을로 발걸음을 돌렸을 때, 숲은 이상하리만치 고요함에 잠겨 있었다. 나뭇가지를 스치는 바람 소리도, 저녁이면 으레 울어 대던 풀벌레 소리조차 감쪽같이 사라져, 오직 우리가 밟는 젖은 낙엽 소리만이 어둠 속에 울려 퍼졌다.",
@@ -164,7 +164,7 @@ export const LIB_BOOKS = [
       "‘이 기록을 읽는 동안, 당신의 등 뒤에서는 몇 번의 발소리가 들렸는가?’",
     ],
   ]},
-  {id: "king-of-the-dead", spine: "망자의 왕", tab: 'legend', look: "king", title: "죽은 자들의 왕", by: "금서 · 저자 미상", pages: [
+  {id: "king-of-the-dead", reflow: true, spine: "망자의 왕", tab: 'legend', look: "king", title: "죽은 자들의 왕", by: "금서 · 저자 미상", pages: [
     [
       "1쪽 — 돌아오지 않은 군대",
       "까마득한 옛날, 왕국의 북쪽 변방에서 대지를 붉게 물들이는 거대한 전쟁이 벌어졌다. 수많은 깃발 아래 수천 명의 병사가 전장으로 향했으나, 피비린내 나는 그 땅에서 살아 돌아온 자는 단 한 명도 없었다.",
@@ -190,7 +190,7 @@ export const LIB_BOOKS = [
       "그들은 이미 새로운 주인을 찾아냈을지도 모르니.",
     ],
   ]},
-  {id: "goblin-warrior", spine: "도깨비 용사", tab: 'legend', look: "goblin", title: "핏빗 도깨비 용사", by: "저자 미상", pages: [
+  {id: "goblin-warrior", reflow: true, spine: "도깨비 용사", tab: 'legend', look: "goblin", title: "핏빗 도깨비 용사", by: "저자 미상", pages: [
     [
       "1쪽 — 신발 한 짝",
       "내가 일곱 살이 되던 해, 동쪽 산에 큰불이 났다. 어머니의 손을 꼭 잡고 산문까지 정신없이 달려 내려왔을 때, 문득 한쪽 발이 맨발이라는 것을 깨달았다. 그날 아침 장터에서 사 주신 귀한 새 신발이었다. 신발을 잃어버렸다고 하면 꾸중을 들을 것만 같아, 나는 어머니의 손을 슬그머니 놓고 불길이 번지던 길을 거슬러 올라갔다.",

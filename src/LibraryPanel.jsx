@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useLayoutEffect, useEffect, useRef, useState} from 'react';
 import {LIB_ART, LIB_TABS, LIB_BOOKS, LIB_LOOKS, shelfRows, libBooksFor, libBookOpen, libLockWhy} from './game/libraryBooks.js';
 import {WQ_BOOK} from './game/wyvernQuestData.js';
 import sfx from './game/sfx.js';
@@ -29,35 +29,63 @@ function Block({b}) {
   return null;
 }
 
+// 브라우저의 다단 조판으로 긴 문단도 실제 줄 높이에 맞춰 다음 종이로 흐른다.
+function FlowPage({book, index, measure}) {
+  return <div className="lib-flow-window">
+    <div ref={measure} className="lib-flow" style={{transform: `translateX(-${index * 100}%)`}}>
+      {book.pages.flat().map((line, i) => <p key={i}>{line.replace(/^\d+쪽 — /, '')}</p>)}
+    </div>
+  </div>;
+}
+
 function Reader({book, onClose, hero, onRead}) {
   const [closing,setClosing] = useState(false);
   const clue = closing && hero?.bag?.rq?.clue;
   const narrow = useNarrow();
-  const [pg, setPg] = useState(0);
-  const pages = book.pages;
-  const shown = narrow ? [pg] : [0, 1].map((k) => pg + k).filter((k) => k < pages.length);
+  const [position, setPg] = useState(0);
+  const [count, setCount] = useState(1);
+  const measure = useRef(null);
+  const flow = book.reflow;
+  useLayoutEffect(() => {
+    const el = measure.current;
+    if (!el) return;
+    const update = () => {
+      if (el.isConnected && el.clientWidth) setCount(Math.max(1, Math.round(el.scrollWidth / el.getBoundingClientRect().width)));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    document.fonts.ready.then(update);
+    document.fonts.addEventListener('loadingdone', update);
+    return () => { observer.disconnect(); document.fonts.removeEventListener('loadingdone', update); };
+  }, [flow, narrow]);
+  const total = flow ? count : book.pages.length;
   const step = narrow ? 1 : 2;
+  const pg = Math.floor(Math.min(position, total - 1) / step) * step;
+  const pages = book.pages;
+  const shown = narrow ? [pg] : [0, 1].map((k) => pg + k).filter((k) => k < total);
   const page = (k, side) => (
-    <div key={k} className={`lib-page ${side}`}>
+    <div key={side} className={`lib-page ${side}`}>
       {/* 두 쪽 보기 첫 장은 오른쪽에도 같은 높이의 빈 머리를 두어 양쪽 본문 첫 줄을 맞춘다 */}
-      {(k === 0 || (!narrow && k === 1)) && <header className={`lib-page-h${k ? ' ghost' : ''}`} aria-hidden={k ? true : undefined}><b>{book.title}</b><small>{book.by}</small></header>}
-      <div className="lib-text">{pages[k].map((b, i) => <Block key={i} b={b}/>)}</div>
+      {!flow && (k === 0 || (!narrow && k === 1)) && <header className={`lib-page-h${k ? ' ghost' : ''}`} aria-hidden={k ? true : undefined}><b>{book.title}</b><small>{book.by}</small></header>}
+      {flow ? <FlowPage book={book} index={k} measure={k === pg ? measure : null}/> : <div className="lib-text">{pages[k].map((b, i) => <Block key={i} b={b}/>)}</div>}
       <span className="lib-no">{k + 1}</span>
     </div>
   );
   return (
     <div className={`lib-read lk-${book.look}${narrow ? ' one' : ''}`} role="document" aria-label={book.title}>
+      {flow && <header className="lib-flow-heading"><b>{book.title}</b> <small>{book.by}</small></header>}
       <div className="lib-stage">
         <div className={`lib-book${narrow && pg % 2 ? ' r' : ''}`} style={{'--open': `url(${LIB_ART.open})`}}>
-          {narrow ? page(pg, pg % 2 ? 'right' : 'left') : shown.map((k, i) => page(k, i ? 'right' : 'left'))}
+          {narrow ? page(pg, 'left') : shown.map((k, i) => page(k, i ? 'right' : 'left'))}
         </div>
       </div>
       {clue && <div className="rq-clue" role="status"><div className="rq-dust"/>{RQ_CLUE.map(s=><p key={s}>{s}</p>)}<b>마지막 진혼곡</b><p>폐쇄 연구시설을 다시 조사하세요.</p><button className="shop-btn" onClick={onClose}>기록 확인</button></div>}
       <div className="lib-read-nav">
         <button type="button" className="shop-btn" disabled={pg === 0} onClick={() => { setPg(Math.max(0, pg - step)); play('page'); }} aria-label="앞 쪽">◀</button>
-        <span>{shown.map((k) => k + 1).join(' · ')} / {pages.length}</span>
-        <button type="button" className="shop-btn" disabled={pg + step >= pages.length} onClick={() => { setPg(pg + step); play('page'); }} aria-label="다음 쪽">▶</button>
-        <button type="button" className="shop-btn main" onClick={() => { if (book.id === RQ.book && hero?.map === "erden-library-2" && rqEligible(hero) && !hero.bag.rq && shown.includes(pages.length-1)) {setClosing(true); onRead(book.id);} else { if (book.id === WQ_BOOK && shown.includes(pages.length-1)) onRead(book.id); onClose(); } }}>책 덮기</button>
+        <span>{shown.map((k) => k + 1).join(' · ')} / {total}</span>
+        <button type="button" className="shop-btn" disabled={pg + step >= total} onClick={() => { setPg(pg + step); play('page'); }} aria-label="다음 쪽">▶</button>
+        <button type="button" className="shop-btn main" onClick={() => { if (book.id === RQ.book && hero?.map === "erden-library-2" && rqEligible(hero) && !hero.bag.rq && shown.includes(total-1)) {setClosing(true); onRead(book.id);} else { if (book.id === WQ_BOOK && shown.includes(total-1)) onRead(book.id); onClose(); } }}>책 덮기</button>
       </div>
     </div>
   );

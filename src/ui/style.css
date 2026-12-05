@@ -3162,6 +3162,12 @@ button.forge-stage:disabled { cursor: default; }
 .lib-page-h.ghost { visibility: hidden; }
 .lib-page-h small { font-size: 12px; color: #7a6248; letter-spacing: -0.02em; }
 .lib-text { display: flex; flex-direction: column; gap: 7px; overflow-y: auto; scrollbar-width: thin; font-size: clamp(12.5px, 1.3vw, 15px); line-height: 1.58; letter-spacing: -0.02em; }
+.lib-flow-heading { flex: none; text-align: center; }
+.lib-flow-heading small { color: var(--sh-mute); }
+.lib-flow-window { flex: 1; min-height: 0; min-width: 0; overflow: hidden; position: relative; }
+.lib-flow { position: absolute; inset: 0; columns: 1; column-gap: 0; column-fill: auto;
+  font-size: clamp(12.5px, 1.3vw, 15px); line-height: 1.58; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.lib-flow p { margin: 0 0 7px; }
 .lib-text p { margin: 0; }
 .lib-say { padding-left: 10px; color: #4a3626; }
 .lib-hand { font-family: 'Jua', sans-serif; color: #4b4a6e; transform: rotate(-0.6deg); }

@@ -56,8 +56,8 @@ test('도서관 위치는 손님 스냅샷에 그대로 보인다',()=>{
 });
 
 import {LIB_BOOKS,LIB_TABS,LIB_LOOKS,shelfRows,libBookOpen,libBooksFor} from '../src/game/libraryBooks.js';
-test('공통 장서 16권 — 탭 셋 · 여러 쪽 · 책장에 한 번씩 꽂히고 나머지는 고를 수 없는 꽂이 책',()=>{
- assert.equal(LIB_BOOKS.filter(b=>!b.only).length,16);
+test('공통 장서 17권 — 탭 셋 · 여러 쪽 · 책장에 한 번씩 꽂히고 나머지는 고를 수 없는 꽂이 책',()=>{
+ assert.equal(LIB_BOOKS.filter(b=>!b.only).length,17);
  assert.deepEqual(LIB_TABS.map(t=>t.name),['마을 기록','수송대','전설 · 민담']);
  for(const b of LIB_BOOKS){assert.ok(b.pages.length>=2,b.id);assert.ok(LIB_LOOKS[b.look]&&b.spine&&b.title&&b.by,b.id);}
  for(const t of LIB_TABS){

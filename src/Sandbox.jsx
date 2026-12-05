@@ -91,7 +91,7 @@ const TOOLS = [
 ];
 // 자동 평타 켜고 끄기 — 이 기기에만 기억한다(연습장 전용, 게임 설정과 따로)
 const AUTO_STORE = "flg:sbAuto";
-// 스킬이 마우스 방향을 따라가기 — 게임 ☰ 설정과 같은 칸(flg:skillFollow)을 쓴다. 끄면 포인터 자리 · 방향을 보내지 않는다(12월 5일, 심해룡의 강림 시험)
+// 스킬이 마우스 방향을 따라가기 — 게임 ☰ 설정 값(flg:skillFollow)을 그대로 따른다(연습장에는 따로 단추를 두지 않는다, 12월 5일 사용자). 끄면 포인터 자리 · 방향을 보내지 않는다
 const FOLLOW_STORE = "flg:skillFollow";
 const loadFollow = () => { try { return localStorage.getItem(FOLLOW_STORE) !== "0"; } catch { return true; } };
 /* Necromancer 004 그림자 이름(11월 20일 사용자 "저장한 이름은 어딜가도 유지") — 연습장은 아무것도 저장하지 않으므로 이 기기에 { 몹 종류: 이름 } 으로 둔다.
@@ -284,10 +284,6 @@ export default function Sandbox() {
   const [autoOn, setAutoOn] = useState(loadAuto);           // 자동 평타
   const autoRef = useRef(autoOn);
   autoRef.current = autoOn;
-  const [followOn, setFollowOn] = useState(loadFollow);     // 스킬이 마우스를 따라가기
-  const followRef = useRef(followOn);
-  followRef.current = followOn;
-  const toggleFollow = () => setFollowOn((v) => { try { localStorage.setItem(FOLLOW_STORE, v ? "0" : "1"); } catch { /* 저장이 막힌 브라우저 */ } return !v; });
   const set = (patch) => setCfg((c) => ({ ...c, ...patch }));
 
   const blood = cfg.adv === "blood", engineer = cfg.adv === "engineer", gambler = cfg.adv === "gambler" || engineer, necro = cfg.adv === "necro", illusion = cfg.adv === "illusion", wyvern = cfg.adv === "wyvern", leviathan = cfg.adv === "leviathan";   // gambler — 무기 없는 히든 직업(002~) 공통 칸
@@ -327,7 +323,7 @@ export default function Sandbox() {
   const act = (kind, dir) => {
     const g = G.current, h = g && g.heroes[0];
     if (!h) return;
-    const aim = aimedSkillInput(kind, dir) && (followRef.current || kind === "fire") ? pointerSkillAim(h, g.cam, pointer.current, RPG.squash) : null;
+    const aim = aimedSkillInput(kind, dir) && (kind === "fire" || loadFollow()) ? pointerSkillAim(h, g.cam, pointer.current, RPG.squash) : null;
     let pt = (kind === "adv" || kind === "hidden" || (kind === "fire" && engineerView(h)) || (kind === "blood" && dir?.s === "wave")) && aim ? pointerSkillPt(h, g.cam, pointer.current) : null;
     if (kind === "fire" && pt) pt = engineerAimPt(g, h, pt, ENGINEER.lift, EN_PULSE.range, RPG.squash);   // 엔지니어 평타 — 화면에 그린 몸으로 짚은 몹을 찾는다(게임과 같게)   // 엔지니어 평타도 포인터 자리로(게임과 같게, 12월 4일)
     rpgInput(g, { cls: 0, kind, dir, aim, pt });
@@ -619,7 +615,6 @@ export default function Sandbox() {
               <button type="button" className="jt-chip" onClick={() => tool("heal")}>체력 · 대기 되돌리기</button>
               <button type="button" className="jt-chip" onClick={() => setRound((r) => r + 1)}>처음부터</button>
               <button type="button" className={`jt-chip ${autoOn ? "on" : ""}`} aria-pressed={autoOn} title="끄면 평타 키를 누를 때만 칩니다" onClick={toggleAuto}>자동 평타 {autoOn ? "켬" : "끔"}</button>
-              {!touch && <button type="button" className={`jt-chip ${followOn ? "on" : ""}`} aria-pressed={followOn} title="끄면 스킬이 가까운 적이나 바라보는 쪽으로 나갑니다(게임 설정과 같은 칸)" onClick={toggleFollow}>스킬 마우스 따라가기 {followOn ? "켬" : "끔"}</button>}
               {!touch && <button type="button" className={`jt-chip ${keysOpen ? "on" : ""}`} aria-pressed={keysOpen} onClick={() => { setSkOpen(false); setNcOpen(false); setKeysOpen((o) => !o); }}>키 설정</button>}
               {skJob && <button type="button" className={`jt-chip ${skOpen ? "on" : ""}`} aria-pressed={skOpen} onClick={() => skToggle.current()}>스킬 설명{!touch && <em>M</em>}</button>}
               {gambler && !engineer && <button type="button" className="jt-chip" title="무적이어도 최대 체력 8% 피해를 한 번 받습니다" onClick={() => G.current && rpgSandboxHit(G.current, 0)}>시험 타격 받기</button>}

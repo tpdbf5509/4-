@@ -284,6 +284,32 @@ export const LIB_BOOKS = [
       "이윽고 기나긴 밤이 지나고 날이 밝아 조심히 손을 펴 보았을 때, 내 손바닥 위에는 한 줌의 차가운 재만이 고요히 남아 있었다.",
     ],
   ]},
+  {id: 'fourth-lantern', spine: '네번째등불', tab: 'village', look: 'footstep', reflow: true, only: 'erden',
+    title: '북문 밖 네 번째 등불', by: '에르덴 북문 외곽 초소 유실물', pages: [
+      [
+        '1쪽 – 야간 수칙',
+        '북문 밖 늑대 숲 초소에는 해가 진 뒤 등불을 세 개만 걸어 두어야 한다. 네 번째 불빛이 보인다면, 그것은 경비대가 건 것이 아니다.',
+        '초소 수칙 제4조에는 이렇게 적혀 있다. "자정 이후 안개 속에서 누군가 초소 이름을 부르며 다가오더라도 빗장을 열지 마라. 그것은 횃불을 들고 있는 것이 아니라, 제 목을 꺾어 빛을 비추는 것이다."',
+        '나는 오늘 처음 야간 근무를 서며 이 문장을 비웃었다. 숲에서 불빛이 하나 더 흔들리기 전까지는.',
+      ],
+      [
+        '2쪽 – 문 틈 너머',
+        '자정이 조금 지나자 안개 사이로 익숙한 목소리가 들려왔다. 지난주 교대 근무 때 함께 국밥을 먹었던 선임병 하렌의 목소리였다.',
+        {say: '"문 좀 열어 봐. 바람이 너무 차다."'},
+        '빗장에 손을 올렸다가 나는 그대로 얼어붙었다. 문 틈 아래로 비친 그림자의 발끝이 땅에 닿아 있지 않았기 때문이다. 숨소리도 없이, 그저 내 키보다 한 뼘쯤 더 높은 허공에 매달린 채 문고리를 긁고 있었다.',
+        '나는 촛불을 불어 끄고 책상 밑으로 기어들어 갔다. 그런데 어둠 속에서 문 너머의 목소리가 갑자기 내 목소리로 바뀌었다.',
+        {say: '"왜 안 열어 줘? 안에 있는 게 내가 아니잖아."'},
+        {scrape: 2},
+      ],
+      [
+        '3쪽 – 마지막 서명',
+        '해가 뜨고 교대병이 왔을 때, 나는 떨리는 손으로 어젯밤 일을 보고하려 했다. 하지만 교대병은 내 얼굴을 보자마자 창백하게 질려 뒷걸음질쳤다.',
+        '그가 가리킨 경비 일지 표지에는 내가 어제 적었다고 믿었던 서명이 있었다. 날짜는 석 달 전이었고, 그 아래에는 눅눅한 먹물로 이런 메모가 휘갈겨져 있었다.',
+        {hand: '3월 14일 실종자 명단 추가. 북문 초소 근무 중 안개 속으로 걸어 나감. 시신 미수습.'},
+        '교대병이 비명을 지르며 도망친 지금, 초소 안은 다시 캄캄하다. 그리고 방금 전, 안개 낀 북문 밖에서 내 목소리가 나를 부르기 시작했다.',
+        {end: '"누구 없어요? 여기 추워서 그러는데 문 좀 열어 주세요."'},
+      ],
+    ]},
 ];
 export const LIB_BOOK_BY_ID = Object.fromEntries(LIB_BOOKS.map((b) => [b.id, b]));
 
@@ -310,8 +336,13 @@ export const LIB_LOOKS = {
 // 책장 채우기 — 고를 수 없는 꽂이 책(색 · 굵기 · 높이 · 무늬). 탭마다 정해진 씨앗으로 같은 모양
 const FILL_COLORS = ['#4a5e44', '#6e3b34', '#7a5a3a', '#cbb78f', '#3e4c5e', '#8a6b45', '#5b4636', '#6b7350', '#9a7b52', '#4f3a48'];
 const FILL_MARKS = ['', '✦', '❖', '✧', '◆', '❦', ''];
-// 이 사람 · 이 도서관에 꽂히는 책 — only 책은 루엔 도서관에서 루트가 보일 때만
-export const libBooksFor = (hero) => LIB_BOOKS.filter((b) => !b.only || (b.only === 'luen' && String(hero?.map || '').startsWith('luen-library') && wqOn(hero)));
+// 루엔 전용 책은 해당 이야기의 열람 조건도 적용한다.
+export const libBooksFor = (hero) => LIB_BOOKS.filter((b) => {
+  const map = hero?.map;
+  if (b.only === 'erden') return map === 'erden-library' || map === 'erden-library-2';
+  if (b.only === 'luen') return String(map || '').startsWith('luen-library') && wqOn(hero);
+  return true;
+});
 export function shelfRows(tab, hero) {
   let seed = tab.length * 977 + tab.charCodeAt(0) * 31;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };

@@ -56,13 +56,21 @@ test('도서관 위치는 손님 스냅샷에 그대로 보인다',()=>{
 });
 
 import {LIB_BOOKS,LIB_TABS,LIB_LOOKS,shelfRows,libBookOpen,libBooksFor} from '../src/game/libraryBooks.js';
-test('장서 16권(+ 루엔 전용 한 권) — 탭 셋 · 여러 쪽 · 책장에 한 번씩 꽂히고 나머지는 고를 수 없는 꽂이 책',()=>{
+test('공통 장서 16권 — 탭 셋 · 여러 쪽 · 책장에 한 번씩 꽂히고 나머지는 고를 수 없는 꽂이 책',()=>{
  assert.equal(LIB_BOOKS.filter(b=>!b.only).length,16);
  assert.deepEqual(LIB_TABS.map(t=>t.name),['마을 기록','수송대','전설 · 민담']);
  for(const b of LIB_BOOKS){assert.ok(b.pages.length>=2,b.id);assert.ok(LIB_LOOKS[b.look]&&b.spine&&b.title&&b.by,b.id);}
  for(const t of LIB_TABS){
   const real=shelfRows(t.id).flat().filter(s=>s.book).map(s=>s.book.id).sort();
   assert.deepEqual(real,LIB_BOOKS.filter(b=>b.tab===t.id&&!b.only).map(b=>b.id).sort(),t.id);
+ }
+});
+test('네 번째 등불은 에르덴의 두 층 마을 기록 탭에서 처음부터 열 수 있다',()=>{
+ const book=LIB_BOOKS.find(b=>b.id==='fourth-lantern');
+ assert.ok(libBookOpen(book,null,false));
+ for(const map of ['erden-library','erden-library-2','luen-library','luen-library-2']){
+  const shown=shelfRows('village',{map}).flat().filter(slot=>slot.book?.id===book.id);
+  assert.equal(shown.length,map.startsWith('erden')?1:0,map);
  }
 });
 test('붉은 강 설화는 처음부터 전설 · 민담에 있고 001 단서는 오른쪽 쪽 마지막 문장에만',()=>{

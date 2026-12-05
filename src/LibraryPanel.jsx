@@ -34,7 +34,8 @@ function FlowPage({book, index, measure}) {
   return <div className="lib-flow-window">
     <div ref={measure} className="lib-flow" style={{transform: `translateX(-${index * 100}%)`}}>
       {book.pages.flat().map((line, i) => {
-        const section = /^\d+쪽 — (.+)$/.exec(line);
+        if (typeof line !== 'string') return <Block key={i} b={line}/>;
+        const section = /^\d+쪽 [–—] (.+)$/.exec(line);
         if (section) return <h3 key={i}>{section[1]}</h3>;
         const dialogue = /^[“‘].*[”’]$/.test(line);
         return <p key={i} className={dialogue ? 'lib-say' : undefined}>{line}</p>;

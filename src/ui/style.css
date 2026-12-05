@@ -3166,6 +3166,7 @@ button.forge-stage:disabled { cursor: default; }
 .lib-flow { position: absolute; inset: 0; columns: 1; column-gap: 0; column-fill: auto;
   font-size: clamp(12.5px, 1.3vw, 15px); line-height: 1.65; letter-spacing: -0.02em; text-align: left; word-break: keep-all; overflow-wrap: anywhere; }
 .lib-flow p { margin: 0 0 .65em; widows: 2; orphans: 2; }
+.lib-flow .lib-scrape { break-inside: avoid; margin-bottom: .65em; }
 .lib-flow h3 { margin: 0 0 7px; font-size: 1em; color: #62492d; break-after: avoid-column; }
 .lib-text p { margin: 0; }
 .lib-say { padding-left: 10px; color: #4a3626; }

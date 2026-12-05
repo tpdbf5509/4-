@@ -40,12 +40,13 @@ import {
   makeWorld, rpgStep, rpgStepVisual, rpgHold, rpgMove, FIELD_PVP,
   rpgSyncSeats, rpgLooks, rpgJoin, rpgPromote, rpgPack, rpgApply, rpgApplyOut, holdKey, noteSent, aimDir, needXp, ownHero, loadChar, saveLook, forceLook, writeChar, deleteChar,
   charRecord, setAccount, coinOf, xpOf, DUEL, honorGain, MOB_REGEN, ACTIVE_SKILLS, heldSpecial, trainView, predictDash, predictLunge, DASH,
-  npcNear, jobOf, elemOf, skillName, heroArtPath, cleanLook, hasElem, elemFor, lookTitle,
+  npcNear, jobOf, elemOf, skillName, heroArtPath, advArtPath, cleanLook, hasElem, elemFor, lookTitle,
   titleName, needNow, titleMet, metNpc, QUEST_NPC, whyReqDone, requestXp, MOB,
   whyDungeon, dgNear, dgCrew, runOf, abyssCrew, abyssRunOf, abyssNear, raceNear,
   RPG_SERVERS, SPAWNS, STATS, STAT_IDS, STAT_PER_LV, statValue, statLeft, statEarned, noStats, lvCap, statCap,
   HIDE_GEAR, testSpots, hiddenOf, extraOf,
 } from "./game/rpg.js";
+import { hiddenName } from "./game/hiddenUnique.js";
 import { rpgInput } from "./game/rpgInput.js";
 import { pointerSkillAim, pointerSkillPt, aimedSkillInput, engineerAimPt } from "./game/skillAim.js";
 import { bloodView } from "./game/bloodJob.js";
@@ -337,6 +338,10 @@ export function RpgSetup({ room, onStart, onLeave, error }) {
   const admin = named && char.admin;                  // 관리자 캐릭터 — 직업 · 원소 · 성별을 언제든 바꾼다
   const fixed = named && char.picked && !admin;       // 직업 · 원소 · 성별까지 정해 두었다
   const look = { name: char ? char.name : "", job: job || "warrior", elem: elemFor(job || "warrior", elem), gender: gender || "m" };
+  // 미리 보기 — 게임 안과 같은 길(advArtPath → heroArtPath). 히든 직업 · 입은 스킨 · 전직은 가방에서 읽는다(관리자 스킨은 직업 고르기를 가리니 뺀다)
+  const view = char && char.picked ? { ...look, bag: char.bag, advClass: char.advClass, advM: char.advM } : look;
+  const artOf = (v) => advArtPath(view, v) || heroArtPath(view, v);
+  const hid = hiddenOf(view);
   const needElem = !!job && hasElem(job);             // 원소는 마법사만 고른다(11월 1일) — 검사 · 궁수는 원소 칸이 없다
   const picked = !!job && (!needElem || !!elem) && !!gender;
   const ready = named && picked && !(room && room.full);
@@ -381,7 +386,7 @@ export function RpgSetup({ room, onStart, onLeave, error }) {
   };
   // 고른 것이 바뀌면 묻던 것은 거둔다
   const choose = (set) => (v) => { set(v); setSure(false); setLookErr(""); };
-  const lookText = [job ? JOB_BY_ID[job].name : "직업", ...(needElem ? [el ? el.name : "원소"] : []), gender ? (gender === "f" ? "여" : "남") : "성별"].join(" · ");
+  const lookText = [hid ? hiddenName(hid) : job ? JOB_BY_ID[job].name : "직업", ...(needElem ? [el ? el.name : "원소"] : []), gender ? (gender === "f" ? "여" : "남") : "성별"].join(" · ");
   const fixedRow = (text) => (
     <div className="mk-name-fixed">
       <b>{text}</b>
@@ -437,12 +442,12 @@ export function RpgSetup({ room, onStart, onLeave, error }) {
           {/* 왼쪽 — 고른 모습 미리 보기 */}
           <div className="mk-preview" style={el ? { "--ec": el.light, "--ed": el.dark } : undefined}>
             <div className={`mk-stage ${job && gender ? "" : "blank"}`}>
-              <img key={heroArtPath(look, "front")} src={heroArtPath(look, "front")} alt="" />
+              <img key={artOf("front")} src={artOf("front")} alt="" />
             </div>
             <div className="mk-views">
               {VIEWS.map(([v, label]) => (
                 <span key={v} className="mk-view">
-                  <img src={heroArtPath(look, v)} alt="" />
+                  <img src={artOf(v)} alt="" />
                   <em>{label}</em>
                 </span>
               ))}
@@ -473,7 +478,7 @@ export function RpgSetup({ room, onStart, onLeave, error }) {
 
             <fieldset className="mk-step" disabled={!named}>
               <h2 className="mk-h">직업</h2>
-              {fixed ? fixedRow(`${JOB_BY_ID[job].name} · ${JOB_BY_ID[job].weapon}`) : (
+              {fixed ? fixedRow(hid ? hiddenName(hid) : `${JOB_BY_ID[job].name} · ${JOB_BY_ID[job].weapon}`) : (
               <div className="mk-jobs">
                 {JOBS.map((j) => (
                   <button key={j.id} type="button" className={`mk-job ${job === j.id ? "on" : ""}`}
@@ -486,7 +491,7 @@ export function RpgSetup({ room, onStart, onLeave, error }) {
                 ))}
               </div>
               )}
-              {fixed && <p className="mk-note">{JOB_BY_ID[job].note}</p>}
+              {fixed && <p className="mk-note">{hid ? `바탕 직업 ${JOB_BY_ID[job].name} · ${JOB_BY_ID[job].weapon}` : JOB_BY_ID[job].note}</p>}
             </fieldset>
 
             {needElem && (

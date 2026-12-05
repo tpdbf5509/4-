@@ -249,7 +249,7 @@ function leviathan() {
       hunt: { ...detail(LV_HUNT, "전조 해일이 밀려오고 심연의 눈이 열리면 거대한 본체가 내려칩니다.", line(LV_HUNT)), ult: 1 },
       geyser: detail(LV_GEYSER, "지정 지점에서 점점 넓은 물기둥이 연쇄 폭발합니다.", LV_GEYSER.hits.map(p => p.r).join(" → "), [["사거리", LV_GEYSER.reach]]),
       tide: detail(LV_TIDE, "압축된 심해 수류가 긴 직선의 모든 적을 한 번에 관통합니다.", line(LV_TIDE)),
-      judge: detail(LV_JUDGE, "앞으로 물기둥 네 개가 차례로 솟아 일반 몬스터를 띄웁니다. 대상마다 한 번 맞습니다.", `물기둥 ${LV_JUDGE.n}개 · 반지름 ${LV_JUDGE.r}`,
+      judge: detail(LV_JUDGE, "앞쪽 여기저기에 물기둥 다섯 개가 차례로 솟아 일반 몬스터를 띄웁니다. 대상마다 한 번 맞습니다.", `물기둥 ${LV_JUDGE.n}개 · 반지름 ${LV_JUDGE.r}`,
         [["띄움", LV_JUDGE.air + "초"]]),
       drake: { ...detail(LV_DESCENT, "레비아탄이 나선으로 솟아오른 뒤 지정 지점에 내리꽂힙니다. 일반 몬스터를 띄우고 바깥으로 밀어냅니다.", radius(LV_DESCENT),
         [["사거리", LV_DESCENT.reach], ["띄움", LV_DESCENT.air + "초"], ["밀기", LV_DESCENT.shove]]), ult: 1 },

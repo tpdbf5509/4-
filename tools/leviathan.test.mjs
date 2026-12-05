@@ -216,21 +216,21 @@ test('유효 크기(fill) — 모든 pixelfx · 본체 시트에 칸 안의 그�
   assert.ok(LV_FIT.maxK <= 3);
 });
 
-test('K 해일의 심판 — 물기둥 넷이 0.35초부터 0.2초 간격으로 솟고 대상마다 한 번 · 일반 몹은 뜬다(12월 4일)', () => {
+test('K 해일의 심판 — 물기둥 다섯이 0.35초부터 0.2초 간격으로 솟고 대상마다 한 번 · 일반 몹은 뜬다(12월 4일)', () => {
   const D = LV_JUDGE;
-  assert.deepEqual(D.hits.map(p => +p.at.toFixed(2)), [0.35, 0.55, 0.75, 0.95]);
+  assert.deepEqual(D.hits.map(p => +p.at.toFixed(2)), [0.35, 0.55, 0.75, 0.95, 1.15]);
   assert.equal(D.cd, 25); assert.equal(D.r, 130);
   const g = world(), h = g.heroes[0];
-  // 첫째와 넷째 물기둥 자리에 하나씩 — 둘째 · 셋째가 겹치는 자리에 하나(한 번만 맞아야 한다)
-  sandboxDummies(g, h.map, [[h.x + D.first, h.y], [h.x + D.first + D.step * 1.5, h.y], [h.x + D.first + D.step * 3, h.y]]);
+  // 첫째 · 셋째 · 다섯째 물기둥 자리에 하나씩(12월 5일 흩어진 배치)
+  sandboxDummies(g, h.map, [[h.x + D.at[0][0], h.y + D.at[0][1] * 0.78], [h.x + D.at[2][0], h.y + D.at[2][1] * 0.78], [h.x + D.at[4][0], h.y + D.at[4][1] * 0.78]]);
   cast(g, 'judge', [h.x + 600, h.y]);
   run(g, D.rise - 0.03); assert.equal(trainView(g, h).hits, 0);
   run(g, 0.06); assert.equal(trainView(g, h).hits, 1);
-  run(g, 0.8); assert.equal(trainView(g, h).hits, 3, '겹친 자리는 한 번만');
+  run(g, 0.9); assert.equal(trainView(g, h).hits, 3);
   assert.equal(leviathanView(h).cd.judge > 20, true);
   const g2 = world(), h2 = g2.heroes[0];
-  sandboxMobs(g2, SANDBOX.id, [[h2.x + D.first, h2.y, 'wolf']]);
-  const m = g2.mobs.find((q) => q.sb && q.type === 'wolf'); m.x = h2.x + D.first; m.y = h2.y; m.stun = 3;
+  sandboxMobs(g2, SANDBOX.id, [[h2.x + D.at[0][0], h2.y + D.at[0][1] * 0.78, 'wolf']]);
+  const m = g2.mobs.find((q) => q.sb && q.type === 'wolf'); m.x = h2.x + D.at[0][0]; m.y = h2.y + D.at[0][1] * 0.78; m.stun = 3;
   cast(g2, 'judge', [h2.x + 600, h2.y]); run(g2, D.rise + 0.02);
   assert.ok(m.air > 0 || m.dead);
 });

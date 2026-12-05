@@ -245,13 +245,13 @@ function tickBreach(E, g, h, q) {
 /* ── K 해일의 심판 — 시전 방향 앞에 물기둥 넷. 자리는 시전 때 고정, 물기둥이 솟는 순간 그 원 안의 적이 맞는다(대상마다 한 번) ── */
 function judgeUse(E, g, h) {
   if (blocked(E, g, h, "judge")) return;
-  const [ax, ay] = aimDir(E, g, h, JG.first + JG.step * (JG.n - 1));
-  const cut = wallCut(E, h, ax, ay, JG.first + JG.step * (JG.n - 1));
+  const [ax, ay] = aimDir(E, g, h, JG.reach);
+  const cut = wallCut(E, h, ax, ay, JG.reach);
   const cols = [];
   for (let i = 0; i < JG.n; i++) {
-    const d = JG.first + JG.step * i;
+    const [d, side] = JG.at[i];
     if (d > cut + 1) break;                          // 벽 너머 물기둥은 솟지 않는다
-    const c = { x: Math.round(h.x + ax * d), y: Math.round(h.y + ay * d * E.squash) };
+    const c = { x: Math.round(h.x + ax * d - ay * side), y: Math.round(h.y + (ay * d + ax * side) * E.squash) };
     E.keep(c, h.map); cols.push(c);
   }
   if (!cols.length) return;

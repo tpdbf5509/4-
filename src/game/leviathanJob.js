@@ -140,7 +140,7 @@ export function leviathanBasic(E, g, h, force) {
   s.combo = (i + 1) % SL.hits.length;
   s.calm = 0;
   const { x, y } = h, { len, arc } = SL.visual;
-  const visual = i === 2 ? null : { x, y, ax, ay, len: wallCut(E, h, ax, ay, len), arc };
+  const visual = { x, y, ax, ay, len: wallCut(E, h, ax, ay, len), arc };   // 3타도 같은 물살(12월 5일 사용자 — 박자대로 누르면 3번째에 이펙트가 안 떴다)
   beginAttack(E, g, h, "slash", { x, y, r: SL.r }, [SL.hits[i]], i, visual);
   return true;
 }

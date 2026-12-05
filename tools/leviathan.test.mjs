@@ -47,7 +47,7 @@ test('심해의 파쇄격 — 세 타격 모두 원 안의 앞뒤와 옆을 맞�
   assert.ok(LV_SLASH.hits.every(({ at }) => at < h.cd));
   let frame = 1;
   for (const [i, phase] of LV_SLASH.hits.entries()) {
-    const next = Math.round((i * LV_SLASH.gap + phase.at + 0.06) * 60);
+    const next = Math.round((i * LV_SLASH.gap + phase.at + 0.03) * 60);
     run(g, (next - frame) / 60);
     frame = next;
     assert.equal(trainView(g, h).hits, (i + 1) * 5);
@@ -56,12 +56,7 @@ test('심해의 파쇄격 — 세 타격 모두 원 안의 앞뒤와 옆을 맞�
     const warn = g.fx.find(f => f.kind === 'sk_lv_warn' && f.skill === 'slash' && f.combo === i);
     const { len, arc } = LV_SLASH.visual;
     assert.equal(warn, undefined);
-    if (i === 2) {
-      assert.equal(wave, undefined);
-      assert.ok(g.fx.some(f => f.kind === 'sound' && f.snd === 'lvCallBurst'));
-    } else {
-      assert.deepEqual([wave.x, wave.y, wave.len, wave.arc, wave.life], [x, y, len, arc, LV_SLASH.gap]);
-    }
+    assert.deepEqual([wave.x, wave.y, wave.len, wave.arc, wave.life], [x, y, len, arc, LV_SLASH.gap]);   // 3타도 같은 물살
   }
   rpgInput(g, { cls: 0, kind: 'fire', dir: false });
   run(g, LV_SLASH.reset);

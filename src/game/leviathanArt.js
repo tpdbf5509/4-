@@ -656,7 +656,7 @@ function fracture(ctx, f, t, sq) {
   const { spinHitFrame: H, spinRingW, spinRingMx } = LV_PICK, fps = PFX.lv_pf_spin.fps;
   const spin = t * fps;
   const frame = Math.floor(spin), blend = spin - frame;
-  const side = f.combo ? -1 : 1, a = Math.atan2(f.ay, f.ax);
+  const side = f.combo === 1 ? -1 : 1, a = Math.atan2(f.ay, f.ax);
   const half = f.arc * Math.PI / 360, sweep = ease(clamp(spin / H));
   const tip = side * half * (2 * sweep - 1);
   // 두 칸의 밝기 합을 유지하며 이어 그려 칸이 바뀔 때 튀지 않는다. 고리 지름을 평타 원 지름에 맞추고 몸 가운데에 둔다.

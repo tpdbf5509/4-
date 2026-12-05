@@ -33,7 +33,10 @@ function Block({b}) {
 function FlowPage({book, index, measure}) {
   return <div className="lib-flow-window">
     <div ref={measure} className="lib-flow" style={{transform: `translateX(-${index * 100}%)`}}>
-      {book.pages.flat().map((line, i) => <p key={i}>{line.replace(/^\d+쪽 — /, '')}</p>)}
+      {book.pages.flat().map((line, i) => {
+        const section = /^\d+쪽 — (.+)$/.exec(line);
+        return section ? <h3 key={i}>{section[1]}</h3> : <p key={i}>{line}</p>;
+      })}
     </div>
   </div>;
 }
@@ -66,15 +69,18 @@ function Reader({book, onClose, hero, onRead}) {
   const shown = narrow ? [pg] : [0, 1].map((k) => pg + k).filter((k) => k < total);
   const page = (k, side) => (
     <div key={side} className={`lib-page ${side}`}>
-      {/* 두 쪽 보기 첫 장은 오른쪽에도 같은 높이의 빈 머리를 두어 양쪽 본문 첫 줄을 맞춘다 */}
-      {!flow && (k === 0 || (!narrow && k === 1)) && <header className={`lib-page-h${k ? ' ghost' : ''}`} aria-hidden={k ? true : undefined}><b>{book.title}</b><small>{book.by}</small></header>}
+      {/* 자동 쪽 나눔은 매 쪽의 본문 높이가 같아야 이어진다. 첫 쪽에만 머리를 보여 준다. */}
+      {(flow || k === 0 || (!narrow && k === 1)) && (
+        <header className={`lib-page-h${k ? ' ghost' : ''}`} aria-hidden={k ? true : undefined}>
+          <b>{book.title}</b><small>{book.by}</small>
+        </header>
+      )}
       {flow ? <FlowPage book={book} index={k} measure={k === pg ? measure : null}/> : <div className="lib-text">{pages[k].map((b, i) => <Block key={i} b={b}/>)}</div>}
       <span className="lib-no">{k + 1}</span>
     </div>
   );
   return (
     <div className={`lib-read lk-${book.look}${narrow ? ' one' : ''}`} role="document" aria-label={book.title}>
-      {flow && <header className="lib-flow-heading"><b>{book.title}</b> <small>{book.by}</small></header>}
       <div className="lib-stage">
         <div className={`lib-book${narrow && pg % 2 ? ' r' : ''}`} style={{'--open': `url(${LIB_ART.open})`}}>
           {narrow ? page(pg, 'left') : shown.map((k, i) => page(k, i ? 'right' : 'left'))}

@@ -3757,3 +3757,34 @@ button.forge-stage:disabled { cursor: default; }
 @media (max-width: 560px), (max-height: 560px) {
   .shop-duo { left: 6px; top: 6px; width: calc(100% - 12px); max-width: none; max-height: calc(100% - 12px); }
 }
+
+/* Leviathan 007 수압 줄(12월 5일) — 톤다운 청록. 물결 빠르기 · 어두움 · 깜빡임 · 소용돌이로 상태를 보인다 */
+.lv-press { display: inline-flex; align-items: center; gap: 8px; }
+.lv-press i { position: relative; display: block; width: 180px; height: 12px; overflow: hidden; border: 1px solid rgba(120, 178, 176, 0.42); background: rgba(10, 22, 26, 0.88); }
+.lv-press i > span { position: absolute; inset: 0 auto 0 0; overflow: hidden; background: #2c6a7e; transition: width 0.18s linear; }
+.lv-press i > span em { position: absolute; inset: 0 0 0 0; width: calc(100% + 24px);
+  background: radial-gradient(12px 6px at 6px 0, rgba(170, 222, 214, 0.55) 45%, transparent 52%) 0 0 / 12px 100% repeat-x,
+    linear-gradient(180deg, rgba(150, 210, 206, 0.2), transparent 70%);
+  animation: lv-wave 2.6s linear infinite; }
+.lv-press i > span s { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; display: none; text-decoration: none;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(176, 226, 220, 0.55) 0 10deg, rgba(176, 226, 220, 0) 30deg 60deg);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 62%); mask: radial-gradient(circle, #000 30%, transparent 62%);
+  animation: lv-swirl 0.8s linear infinite; }
+.lv-press b { min-width: 72px; font-weight: 400; font-size: 12px; color: #bcd9d4; font-variant-numeric: tabular-nums; }
+.lv-press b small { font-size: 10.5px; color: #7f9c98; }
+.lv-press.high i > span { background: #24607a; }
+.lv-press.high i > span em { animation-duration: 0.9s; }
+.lv-press.high b { color: #d6eeea; }
+.lv-press.calm i > span em { animation-duration: 4.2s; opacity: 0.7; }
+.lv-press.low i > span { background: #23464f; }
+.lv-press.low i > span em { animation-duration: 5.5s; opacity: 0.4; }
+.lv-press.low i { animation: lv-blink 0.8s steps(2, jump-none) infinite; }
+.lv-press.low b { color: #8fa9a5; }
+.lv-press.empty i > span { display: none; }
+.lv-press.empty b { color: #6f8380; }
+.lv-press.flood i > span s { display: block; }
+.lv-press.flood i > span { background: #2a5368; }
+.lv-press.flood b { color: #d9c4a4; }
+@keyframes lv-wave { to { transform: translateX(-12px); } }
+@keyframes lv-swirl { to { transform: rotate(360deg); } }
+@keyframes lv-blink { 50% { border-color: rgba(214, 186, 140, 0.85); } }

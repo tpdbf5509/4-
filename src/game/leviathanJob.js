@@ -8,7 +8,8 @@
    E(엔진, rpg.js leviathanEngine): engineerEngine 것(keep · open) + stop · pull(일반 몹 끌어당기기) */
 import { faceAim } from './faceDir.js';
 import { LEVIATHAN as LV, LEVIATHAN_ID, LV_SLASH as SL, LV_CHASE as CH, LV_BREACH as BR,
-  LV_DIVE as DV, LV_JUDGE as JG, LV_DESCENT as DR, LV_SKILLS, leviathanWaveWidth } from "./leviathanData.js";
+  LV_DIVE as DV, LV_JUDGE as JG, LV_DESCENT as DR, LV_SKILLS, leviathanWaveWidth,
+  LV_PRESSURE as PR, lvPressureMax, lvPressureTier } from "./leviathanData.js";
 
 const TEXT = "#DDF2F0", DIM = "#c9d6d0", WARN = "#f0dcb4", AQUA = "#8FE3E0";
 
@@ -17,9 +18,10 @@ export const leviathanOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.active =
 export const leviathanLook = (h) => !!(h && (h.levv || leviathanOn(h)));
 
 /* 켜기 — 1차 전직 · BLOOD-001 · 다른 히든 직업과 함께 쓰지 못한다(한 번에 하나). 든 무기는 내려놓는다 */
-export function unlockLeviathan(h) {
+export function unlockLeviathan(h, opt = {}) {
   const old = h.bag.hj && h.bag.hj.jobs ? h.bag.hj.jobs : {};
-  h.bag.hj = { active: LEVIATHAN_ID, jobs: { ...old, [LEVIATHAN_ID]: { lv: 1 } }, version: 1 };
+  const lv = Math.max(1, Math.min(PR.maxLv, Math.floor(opt.lv) || 1));   // 직업 레벨 — 지금은 수압 최대치에만 쓴다(12월 5일)
+  h.bag.hj = { active: LEVIATHAN_ID, jobs: { ...old, [LEVIATHAN_ID]: { lv } }, version: 1 };
   h.env = null; h.gm = null; h.gmv = null; h.en = null; h.nc = null; h.il = null; h.wy = null;
   if (h.bag.bd && h.bag.bd.on) h.bag.bd = { ...h.bag.bd, on: 0 };
   h.advClass = ""; h.advQ = null; h.advM = 0; h.as = null; h.healMode = false;
@@ -32,7 +34,24 @@ export function unlockLeviathan(h) {
 /* ── 싸우는 동안의 상태 h.lev ───────────────────────── */
 const NO_CD = Object.fromEntries(Object.keys(LV_SKILLS).map((k) => [k, 0]));
 function st(h) {
-  return h.lev || (h.lev = { cd: { ...NO_CD }, combo: 0, calm: SL.reset, acts: [], dodge: 0 });
+  return h.lev || (h.lev = { cd: { ...NO_CD }, combo: 0, calm: SL.reset, acts: [], dodge: 0, p: pMax(h), clk: 0, log: [], fl: 0 });
+}
+/* ── 수압(12월 5일) — p 지금 수압 · log 최근 소모 [시각, 양] · fl 심해 역류 남은 시간 ── */
+const pMax = (h) => lvPressureMax(h.bag?.hj?.jobs?.[LEVIATHAN_ID]?.lv);
+const gain = (h, n) => { const s = st(h); s.p = Math.min(pMax(h), s.p + n); };
+// 쓰기 직전 수압으로 피해 배율을 정하고 소모한다. 5초 안에 70 이상 썼으면 심해 역류
+function pay(E, g, h, k) {
+  const s = st(h), cost = PR.cost[k] || 0, tier = lvPressureTier(s.p, pMax(h));
+  s.p = Math.max(0, s.p - cost);
+  if (cost > 0) {
+    s.log = s.log.filter(([t]) => t > s.clk - PR.flood.win);
+    s.log.push([s.clk, cost]);
+    if (s.log.reduce((a, [, n]) => a + n, 0) >= PR.flood.need) {
+      s.fl = PR.flood.dur; s.log = [];
+      no(E, g, h, PR.flood.name, WARN);
+    }
+  }
+  return tier ? tier.mul : 1;
 }
 const sq = (E, x, y, o) => Math.hypot(o.x - x, (o.y - y) / E.squash);
 const no = (E, g, h, text, color = DIM) => void E.say(g, h.map, h.x, h.y - 90, text, color);
@@ -95,7 +114,7 @@ function aimDir(E, g, h, range) {
 /* 한 대 — src = { cast, base, basic, map } */
 function strike(E, g, h, src, o, mul) {
   const prev = h.cast; h.cast = src.cast;
-  try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul); } finally { h.cast = prev; }
+  try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul * (src.pk || 1)); } finally { h.cast = prev; }
 }
 const makeSrc = (E, h, sid) => ({ cast: E.cast(h, sid || "lv"), base: E.base(h), map: h.map });
 
@@ -105,6 +124,8 @@ function blocked(E, g, h, sk) {
   const w = E.fight(h);
   if (w) { if (w !== "-") no(E, g, h, w); return true; }
   if (s.cd[sk] > 0) { no(E, g, h, `${D.name} ${Math.ceil(s.cd[sk])}초`, WARN); return true; }
+  const cost = PR.cost[sk] || 0;                  // 수압 0 이면 모든 스킬, 모자라면 그 스킬을 못 쓴다
+  if (s.p <= 0 || s.p < cost) { no(E, g, h, s.p <= 0 ? PR.empty : `수압 부족 ${Math.floor(s.p)}/${cost}`, WARN); return true; }
   return false;
 }
 const start = (s, sk, D) => { s.cd[sk] = D.cd; };
@@ -119,6 +140,7 @@ function beginAttack(E, g, h, k, area, hits, combo = 0, visual = area) {
   st(h).acts.push(q);
   if (!basic) {
     start(st(h), k, D);
+    src.pk = pay(E, g, h, k);
     call(E, g, h, D.name, AQUA);
   }
   h.swing = hits[0].at;
@@ -195,8 +217,9 @@ function tickAttack(E, g, h, q) {
     E.keep(h, h.map);
   }
   while (q.i < q.hits.length && q.t >= q.hits[q.i].at) {
-    const phase = q.hits[q.i];
-    for (const o of targets(E, g, h, q, phase)) {
+    const phase = q.hits[q.i], hitList = targets(E, g, h, q, phase);
+    if (q.k === "slash" && hitList.length) gain(h, PR.hit);   // 평타 적중 — 한 번 휘두를 때 한 번(역류 중에도)
+    for (const o of hitList) {
       q.struck?.add(o);
       strike(E, g, h, q.src, o, phase.mul);
       if (!movable(E, o)) continue;
@@ -221,7 +244,7 @@ function breachUse(E, g, h) {
   if (blocked(E, g, h, "breach")) return;
   const s = st(h), [x, y] = pointAt(E, g, h, BR.reach);
   start(s, "breach", BR);
-  s.acts.push({ k: "breach", t: 0, x, y, src: makeSrc(E, h) });
+  s.acts.push({ k: "breach", t: 0, x, y, src: { ...makeSrc(E, h), pk: pay(E, g, h, "breach") } });
   h.swing = 0.5;
   E.fx(g, h.map, { kind: "sk_lv_pool", x, y, r: BR.r, deep: 1, pi: h.pi, t: BR.end, life: BR.end });   // 땅에 깔리는 원 안의 수면(사람 · 몹 아래)
   E.fx(g, h.map, { kind: "sk_lv_breach", x, y, r: BR.r, hit: BR.hit, dir: x < h.x ? -1 : 1, pi: h.pi, t: BR.end, life: BR.end, snd: "lvBreach" });
@@ -252,7 +275,7 @@ function judgeUse(E, g, h) {
   if (!cols.length) return;
   const s = st(h);
   start(s, "judge", JG);
-  s.acts.push({ k: "judge", t: 0, i: 0, cols, struck: new Set(), src: makeSrc(E, h) });
+  s.acts.push({ k: "judge", t: 0, i: 0, cols, struck: new Set(), src: { ...makeSrc(E, h), pk: pay(E, g, h, "judge") } });
   h.swing = JG.rise;
   E.fx(g, h.map, { kind: "sk_lv_judge", x: h.x, y: h.y, ax, ay, cols, r: JG.r, rise: JG.rise, gap: JG.gap, pi: h.pi, life: JG.end + JG.tail, t: JG.end + JG.tail, snd: "lvCall" });
   call(E, g, h, JG.name, AQUA);
@@ -278,7 +301,7 @@ function drakeUse(E, g, h) {
   if (blocked(E, g, h, "drake")) return;
   const s = st(h), [x, y] = pointAt(E, g, h, DR.reach);
   start(s, "drake", DR);
-  s.acts.push({ k: "drake", t: 0, x, y, src: makeSrc(E, h, "ult") });
+  s.acts.push({ k: "drake", t: 0, x, y, src: { ...makeSrc(E, h, "ult"), pk: pay(E, g, h, "drake") } });
   h.swing = 0.4;
   const life = DR.end;
   E.fx(g, h.map, { kind: "sk_lv_drake_back", x: h.x, y: h.y, tx: x, ty: y, r: DR.r, hit: DR.hit, pi: h.pi, life, t: life });   // 땅 층 — 발밑 수면 · 그림자 · 캐릭터 뒤로 감기는 몸
@@ -297,6 +320,16 @@ function tickDrake(E, g, h, q) {
   E.fx(g, q.src.map, { kind: "sound", t: 0.16, life: 0.16, snd: "lvSlam" });
   return false;
 }
+
+// 일반 몬스터 처치 — 친 사람 가운데 레비아탄에게 수압(보스 · 허수아비 제외)
+export function leviathanKill(E, g, m, got) {
+  if (!m || E.boss(m) || m.type === "dummy") return;
+  for (const h of got) if (leviathanOn(h)) gain(h, PR.kill);
+}
+// 훈련장 「스택 가득」 — 수압 가득 · 역류 풀림
+export function leviathanFill(h) { if (!leviathanOn(h)) return; const s = st(h); s.p = pMax(h); s.fl = 0; s.log = []; }
+// 심해 역류 중 이동 속도 −20%
+export const leviathanSpd = (h) => (h && h.lev && h.lev.fl > 0 && leviathanOn(h) ? 1 - PR.flood.slow : 1);
 
 // 잠수 중 피해 회피 여부를 게임 엔진과 그리기가 함께 읽는다.
 export const leviathanDodge = (h) => !!h?.lev?.dodge;
@@ -319,6 +352,10 @@ export function tickLeviathan(E, g, h, dt) {
   for (const k in s.cd) s.cd[k] = Math.max(0, s.cd[k] - dt);
   if (E.cdOff(g, h)) for (const k in s.cd) s.cd[k] = 0;
   s.calm += dt;
+  s.clk += dt;
+  if (s.fl > 0) s.fl = Math.max(0, s.fl - dt);
+  else gain(h, PR.regen * dt);                    // 자연 회복 — 심해 역류 동안 멈춘다
+  if (s.p > pMax(h)) s.p = pMax(h);
   s.acts = s.acts.filter((q) => { if (q.src && q.src.map !== h.map) return false; q.t += dt; return q.k === "breach" ? tickBreach(E, g, h, q) : q.k === "judge" ? tickJudge(E, g, h, q) : q.k === "drake" ? tickDrake(E, g, h, q) : tickAttack(E, g, h, q); });
   if (!s.acts.some((q) => q.k === "dive")) s.dodge = 0;
 }
@@ -332,6 +369,8 @@ export function leviathanDown(E, g, h) {
 export function leviathanView(h) {
   if (!h || !leviathanOn(h)) return null;
   const s = h.lev;
+  const max = pMax(h), p = s ? s.p : max, tier = lvPressureTier(p, max);
   return { cd: s ? { ...s.cd } : { ...NO_CD }, combo: s && s.calm < SL.reset ? s.combo : 0, dodge: !!(s && s.dodge),
+    p, max, tier: tier ? tier.name : PR.empty, pk: tier ? tier.mul : 0, fl: s ? s.fl : 0, cost: PR.cost,
     cdMax: Object.fromEntries(Object.keys(NO_CD).map((k) => [k, LV_SKILLS[k].cd])) };
 }

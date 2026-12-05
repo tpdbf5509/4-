@@ -5,7 +5,7 @@ import { GAMBLER, GAMBLER_NAME, GAMBLER_TITLE, GM_SLOTS, GM_TRAIN_NAMES, GM_CHIP
 import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT, EN_TWIN, EN_MARK, EN_BLAST, EN_SWARM, EN_HYPER, EN_HYPER_FOLD_HITS } from "./engineerData.js";
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
-import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL } from "./leviathanData.js";
+import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE } from "./leviathanData.js";
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -226,8 +226,11 @@ function leviathan() {
   const line = D => D.len + " × " + D.w;
   const radius = D => "반지름 " + D.r;
   return {
-    id: "leviathan", name: LEVIATHAN_NAME, title: LEVIATHAN_TITLE, res: "", trainNames: [],
+    id: "leviathan", name: LEVIATHAN_NAME, title: LEVIATHAN_TITLE, res: "수압", trainNames: [],
     rules: [
+      `수압은 평타가 맞으면 ${LV_PRESSURE.hit}, 초당 ${LV_PRESSURE.regen}, 일반 몬스터를 잡으면 ${LV_PRESSURE.kill} 찹니다. 최대치는 직업 레벨에 따라 ${LV_PRESSURE.base}에서 ${LV_PRESSURE.base + LV_PRESSURE.per * Math.floor(LV_PRESSURE.maxLv / LV_PRESSURE.step)}까지 늘어납니다.`,
+      "쓰기 직전 수압이 최대치의 75%를 넘으면 스킬 피해 +15%, 50%를 넘으면 +5%, 25% 이하면 −15%입니다. 수압이 0이면 스킬을 쓸 수 없습니다.",
+      `${LV_PRESSURE.flood.win}초 안에 수압을 ${LV_PRESSURE.flood.need} 이상 쓰면 ${LV_PRESSURE.flood.name}: ${LV_PRESSURE.flood.dur}초 동안 자연 회복이 멈추고 이동 속도가 ${LV_PRESSURE.flood.slow * 100}% 느려집니다.`,
       "보스와 결투 상대에게는 밀치기 · 끌어당기기 · 띄우기가 걸리지 않습니다.",
       "지점 스킬은 쓸 때 자리가 정해집니다. 타격 순간 범위 안에 있는 적이 맞습니다.",
       "무기를 들 수 없습니다.",
@@ -252,7 +255,7 @@ function leviathan() {
         [["띄움", LV_JUDGE.air + "초"]]),
       drake: { ...detail(LV_DESCENT, "레비아탄이 나선으로 솟아오른 뒤 지정 지점에 내리꽂힙니다. 일반 몬스터를 띄우고 바깥으로 밀어냅니다.", radius(LV_DESCENT),
         [["사거리", LV_DESCENT.reach], ["띄움", LV_DESCENT.air + "초"], ["밀기", LV_DESCENT.shove]]), ult: 1 },
-    }[q.s] })),
+    }[q.s] })).map((k) => ({ ...k, stats: [["수압", String(LV_PRESSURE.cost[k.s] || 0)], ...k.stats] })),
   };
 }
 

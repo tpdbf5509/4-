@@ -42,7 +42,7 @@ import { unlockIllusion, illusionView, ilLock } from "./game/illusionJob.js";
 import { illusionIconStyle } from "./game/illusionArt.js";
 import { IllusionBar } from "./IllusionHud.jsx";
 import { ILLUSION_ICON } from "./game/illusionPxData.js";
-import { LEVIATHAN_NAME, LV_SLOTS, LV_SKILLS, LV_SLASH } from "./game/leviathanData.js";   // 히든 직업 Leviathan 007(11월 30일 — 연습장에만)
+import { LEVIATHAN_NAME, LV_SLOTS, LV_SKILLS, LV_SLASH, LV_PRESSURE, lvPressureMax } from "./game/leviathanData.js";   // 히든 직업 Leviathan 007(11월 30일 — 연습장에만)
 import { unlockLeviathan, leviathanView } from "./game/leviathanJob.js";
 import { leviathanIconStyle } from "./game/leviathanArt.js";
 import { LeviathanBar } from "./LeviathanHud.jsx";
@@ -131,6 +131,7 @@ const DEFAULT = {
   enLv: ENGINEER.maxLv, enTr: [ENGINEER.train.max, ENGINEER.train.max, ENGINEER.train.max],   // Engineer 003 — 직업 레벨 · 연마 셋(포탑 · 드론 · 동기화)
   ilLv: ILLUSION.maxLv, ilTr: [ILLUSION.train.max, ILLUSION.train.max, ILLUSION.train.max],   // Illusionist 005 — 직업 레벨 · 연마 셋(카드 · 공간 · 트릭)
   ncLv: NECRO.maxLv, ncTr: [NECRO.train.max, NECRO.train.max, NECRO.train.max], ncGrade: 3,   // Necromancer 004 — 직업 레벨 · 연마 셋(추출 · 지휘 · 군주) · 처음 명부 등급(0 이면 빈 명부)
+  lvLv: LV_PRESSURE.maxLv,   // Leviathan 007 — 직업 레벨(수압 최대치만 정한다, 12월 5일)
   wyLv: WYVERN.maxLv, wyTr: [WYVERN.train.max, WYVERN.train.max, WYVERN.train.max],   // Wyvern Knight 006 — 직업 레벨 · 연마 셋(조련 · 용혈 · 천공)
 };
 
@@ -183,7 +184,7 @@ function sandboxWorld(c) {
     refreshHp(h, true);
   }
   if (c.adv === "leviathan") {                    // Leviathan 007 — 직업 레벨 · 연마 없음(기획서), 연습장에서만 켠다(LEVIATHAN.live)
-    unlockLeviathan(h);
+    unlockLeviathan(h, { lv: c.lvLv });
     refreshHp(h, true);
   }
   if (c.adv === "illusion") {                     // Illusionist 005 — 직업 레벨 · 연마 셋(연습장에서만 켠다 — ILLUSION.live)
@@ -691,7 +692,12 @@ export default function Sandbox() {
                 <button type="button" className={`jt-chip ${wyvern ? "on" : ""}`} aria-pressed={wyvern} onClick={() => pickAdv("wyvern")}>{WYVERN_NAME}</button>
                 <button type="button" className={`jt-chip ${leviathan ? "on" : ""}`} aria-pressed={leviathan} onClick={() => pickAdv("leviathan")}>{LEVIATHAN_NAME}</button>
               </div>
-              {leviathan && <p className="mk-note">직업 레벨 · 연마 없이 모든 스킬을 씁니다. 보스와 결투 상대에게는 밀치기 · 끌어당기기 · 띄우기가 걸리지 않습니다.</p>}
+              {leviathan && <>
+                <label className="sb-row">직업 레벨
+                  <input type="number" min="1" max={LV_PRESSURE.maxLv} value={cfg.lvLv} onChange={(e) => set({ lvLv: Number(e.target.value) })} />
+                </label>
+                <p className="mk-note">직업 레벨은 수압 최대치만 정합니다(지금 {lvPressureMax(cfg.lvLv)}). 모든 스킬을 씁니다. 보스와 결투 상대에게는 밀치기 · 끌어당기기 · 띄우기가 걸리지 않습니다.</p>
+              </>}
               {wyvern && <>
                 <label className="sb-row">직업 레벨
                   <input type="number" min="1" max={WYVERN.maxLv} value={cfg.wyLv} onChange={(e) => set({ wyLv: Number(e.target.value) })} />

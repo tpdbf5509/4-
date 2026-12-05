@@ -100,3 +100,24 @@ export const LV_SLOTS = [
 export const LV_SKILLS = { chase: LV_CHASE, tail: LV_TAIL, call: LV_CALL, breach: LV_BREACH, avatar: LV_AVATAR, dive: LV_DIVE, hunt: LV_HUNT, geyser: LV_GEYSER, tide: LV_TIDE, judge: LV_JUDGE, drake: LV_DESCENT };
 // 평타 사거리(히든 계열 표) — 지느러미 휩쓸기 길이
 export const LV_RANGE = LV_SLASH.r;
+
+/* ── 수압(12월 5일 사용자 기획 「수압 시스템」) — 스킬마다 수압을 쓰고, 쓰기 직전 수압 구간에 따라 스킬 피해가 달라진다.
+   기획 표의 최대 100 은 직업 레벨 1 기준, 「직업레벨 200렙 기준 수압 최대 400」은 10레벨마다 +15 로 늘려 200레벨에 400(정한 해석).
+   소모 · 회복 · 역류 기준은 레벨과 관계없이 표의 고정값(최대치가 늘면 연달아 쓸 수 있는 수가 는다 — 정한 해석).
+   구간은 최대치에 대한 비율(최대 100 일 때 표와 같다: 76~100 · 51~75 · 26~50 · 1~25 · 0). 결투 · 사냥터 PvP 에서도 같게 쓴다(정한 값). */
+export const LV_PRESSURE = {
+  maxLv: 200, base: 100, per: 15, step: 10,      // 최대 = 100 + 15 × floor(직업 레벨 / 10) → 200레벨 400
+  hit: 4,                                         // 평타가 하나라도 맞으면(한 번 휘두를 때 한 번 — 정한 해석)
+  regen: 1.5,                                     // 초당 자연 회복
+  kill: 2,                                        // 일반 몬스터 처치(보스 · 허수아비 제외)
+  // 쓰기 직전 수압 / 최대 — 이 비율보다 크면 그 배율(위에서부터)
+  tiers: [{ over: 0.75, mul: 1.15, name: "초고압" }, { over: 0.5, mul: 1.05, name: "고압" }, { over: 0.25, mul: 1, name: "정상" }, { over: 0, mul: 0.85, name: "저압" }],
+  empty: "수압 고갈",
+  // 심해 역류 — 5초 안에 70 이상 쓰면 4초 동안 자연 회복이 멈추고 이동 속도 −20%(평타 회복은 그대로)
+  flood: { win: 5, need: 70, dur: 4, slow: 0.2, name: "심해 역류" },
+  // 스킬별 소모(기획 이름 → 지금 칸). 평타 물살 베기 = 심해의 파쇄격 0.
+  // H 심연의 대분출 · J 리바이어던의 진노는 기획 표에 없어 대기 시간이 비슷한 스킬에 맞춘 정한 값(25 · 30).
+  cost: { chase: 8, tail: 12, call: 10, breach: 25, avatar: 20, dive: 5, hunt: 40, judge: 30, drake: 50, geyser: 25, tide: 30 },
+};
+export const lvPressureMax = (lv) => LV_PRESSURE.base + LV_PRESSURE.per * Math.floor(Math.max(1, Math.min(LV_PRESSURE.maxLv, lv || 1)) / LV_PRESSURE.step);
+export const lvPressureTier = (p, max) => (p <= 0 ? null : LV_PRESSURE.tiers.find((q) => p / max > q.over) || LV_PRESSURE.tiers.at(-1));

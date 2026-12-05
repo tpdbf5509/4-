@@ -244,3 +244,71 @@ test('Y 심해룡의 강림 — 포인터 지점(사거리 800) 고정 · 2.10�
   cast(g2, 'drake', [h2.x + 400, h2.y]); run(g2, D.hit + 0.15);
   assert.ok(m.air > 0 && m.x > h2.x + 500, '띄우고 착지 지점 바깥으로 민다');
 });
+
+/* 수압(12월 5일 사용자 기획) */
+import { LV_PRESSURE, lvPressureMax, lvPressureTier } from '../src/game/leviathanData.js';
+test('수압 — 최대치 · 구간 · 소모 · 고갈 · 심해 역류 · 회복', () => {
+  assert.equal(lvPressureMax(1), 100); assert.equal(lvPressureMax(9), 100); assert.equal(lvPressureMax(10), 115); assert.equal(lvPressureMax(200), 400);
+  assert.equal(lvPressureTier(100, 100).mul, 1.15); assert.equal(lvPressureTier(76, 100).mul, 1.15); assert.equal(lvPressureTier(75, 100).mul, 1.05);
+  assert.equal(lvPressureTier(51, 100).mul, 1.05); assert.equal(lvPressureTier(50, 100).mul, 1); assert.equal(lvPressureTier(26, 100).mul, 1);
+  assert.equal(lvPressureTier(25, 100).mul, 0.85); assert.equal(lvPressureTier(1, 100).mul, 0.85); assert.equal(lvPressureTier(0, 100), null);
+  assert.equal(lvPressureTier(301, 400).mul, 1.15);
+  assert.deepEqual(Object.keys(LV_PRESSURE.cost).sort(), Object.keys(LV_SKILLS).sort());   // 모든 스킬에 소모량
+
+  const g = world(), h = g.heroes[0];
+  rpgTrain(g, 0, { op: 'nocd' });
+  assert.equal(leviathanView(h).p, 100);
+  cast(g, 'drake'); run(g, 0.05);
+  const v1 = leviathanView(h);
+  assert.ok(Math.abs(v1.p - 50) < 1, `강림 50 소모 → ${v1.p}`);
+  assert.equal(v1.fl, 0);
+  cast(g, 'judge'); run(g, 0.05);                 // 5초 안에 80 → 심해 역류
+  const v2 = leviathanView(h);
+  assert.ok(v2.fl > 3.8, '역류 4초');
+  const p0 = v2.p; run(g, 1);
+  assert.ok(Math.abs(leviathanView(h).p - p0) < 0.01, '역류 중 자연 회복 없음');
+  cast(g, 'judge'); run(g, 0.05);                 // 20 남짓 < 30 → 못 쓴다
+  assert.ok(Math.abs(leviathanView(h).p - p0) < 0.2, '모자라면 쓰지 못한다');
+  run(g, 3.2);                                    // 역류가 끝나면 초당 1.5
+  const p1 = leviathanView(h).p; run(g, 2);
+  assert.ok(Math.abs(leviathanView(h).p - p1 - 3) < 0.1, '자연 회복 초당 1.5');
+  h.lev.p = 0; h.lev.fl = 1; cast(g, 'dive'); run(g, 0.05);
+  assert.ok(!h.lev.acts.some((q) => q.k === 'dive'), '수압 0 이면 스킬 불가');
+});
+
+test('수압 — 쓰기 직전 구간으로 피해 배율', () => {
+  const dmg = (p) => {
+    const g = world(), h = g.heroes[0], rnd = Math.random;
+    Math.random = () => 0.99;                     // 치명타 없이
+    try {
+      sandboxDummies(g, h.map, [[h.x + 100, h.y]]);
+      run(g, 1 / 60); h.lev.p = p;
+      cast(g, 'breach', [h.x + 100, h.y]); run(g, 1);
+      return [trainView(g, h).tot, h.lev.p];
+    } finally { Math.random = rnd; }
+  };
+  const [hi, left] = dmg(100), [mid] = dmg(60), [nor] = dmg(40), [low] = dmg(25);
+  assert.ok(left <= 100 - 25 + 2, '25 소모');
+  const k = (a, b) => a / b;
+  assert.ok(Math.abs(k(hi, nor) - 1.15) < 0.02, `초고압 ${k(hi, nor)}`);
+  assert.ok(Math.abs(k(mid, nor) - 1.05) < 0.02, `고압 ${k(mid, nor)}`);
+  assert.ok(Math.abs(k(low, nor) - 0.85) < 0.02, `저압 ${k(low, nor)}`);
+});
+
+test('수압 — 평타 적중 +4(역류 중에도) · 일반 몬스터 처치 +2', () => {
+  const g = world(), h = g.heroes[0];
+  sandboxDummies(g, h.map, [[h.x + 60, h.y]]);
+  run(g, h.cd + 0.05);
+  h.lev.p = 10; h.lev.fl = 3;
+  rpgInput(g, { cls: 0, kind: 'fire', dir: true }); run(g, 0.45);
+  assert.equal(h.lev.p, 10 + LV_PRESSURE.hit);
+  const g2 = world(), h2 = g2.heroes[0];
+  run(g2, h2.cd + 0.05); h2.lev.p = 10; h2.lev.fl = 30;
+  sandboxMobs(g2, h2.map, [[h2.x + 60, h2.y, 'wolf']]);
+  const m = g2.mobs.find((q) => q.map === h2.map && q.type !== 'dummy');
+  assert.ok(m, '연습 몹');
+  m.hp = 1;
+  rpgInput(g2, { cls: 0, kind: 'fire', dir: true }); run(g2, 0.45);
+  assert.ok(m.dead || m.hp <= 0, '잡힘');
+  assert.equal(h2.lev.p, 10 + LV_PRESSURE.hit + LV_PRESSURE.kill);
+});

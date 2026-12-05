@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { lqSpotById, lqSpotIndex, lqHas, lqView, lqStep, lqLock, lqCond, pipeOpen } from './game/leviQuest.js';
 import { LQ_LOG, LQ_LINES, LQ_LEVIATHAN as LV, LQ_SLUICE, LQ_MATCH, LQ_CARDS, LQ_PIPE, LQ_PRESS, LQ_LOCK, LQ_TRACES, LQ_WHERE, LQ_PORT_NEED } from './game/leviQuestData.js';
 import sfx from './game/sfx.js';
+import TalkFace, {talkFace, TALK_BOX} from './TalkFace.jsx';
 
 /* Leviathan 007 획득 루트 「가라앉은 항구」 조사 창 — 다른 획득 루트와 같은 마을 대화 틀(.shop.village-panel.eq-panel).
    대사를 보여 주고 자리마다 입력(고르기 · 퍼즐 조작 · 들어가기)을 서버에 보낸다(onAct → 입력 kind "lq").
@@ -131,6 +132,8 @@ export default function LeviQuestPanel({ spotId, getHero, tick, onAct, onClose }
   };
   const line = lines[at] ? split(lines[at]) : null;
   const input = mode === 'input' ? after : null;
+  // 대사 · 고르기 · 기록은 마을 대화처럼 자막형(12월 5일 사용자), 퍼즐 · 계승 창은 상자 그대로
+  const talk = !TALK_BOX.has(input), who = mode === 'read' && line ? line[0] : '';
   const h = h0(), v = lqView(h), P = v && v.pz;
   const st = k === 'steps' ? lqStep(h, a) : null;
   const pickStep = (i) => send(i, (c) => {
@@ -149,10 +152,11 @@ export default function LeviQuestPanel({ spotId, getHero, tick, onAct, onClose }
   void tick;
   return <>
     <div className="rpg-menu-back" onClick={onClose}/>
-    <section className="shop village-panel eq-panel nq-panel lq-panel" role="dialog" aria-modal="true" aria-labelledby="lq-dialog-title" ref={box} tabIndex={-1}
+    <section className={`shop village-panel eq-panel nq-panel lq-panel${talk ? ' talk' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lq-dialog-title" ref={box} tabIndex={-1}
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); else if ((e.key === 'Enter' || e.key === ' ') && mode === 'read' && !log) { e.preventDefault(); next(); } }}>
+      {talk && <TalkFace face={talkFace(who, s.name)}/>}
       <header className="shop-top">
-        <div className="shop-title"><b id="lq-dialog-title">{s.name}</b><span>{s.map.startsWith('levi_forest') && !has('t_match') ? `흔적 ${LQ_TRACES.filter(has).length}/3` : '조사'}</span></div>
+        <div className="shop-title"><b id="lq-dialog-title">{talk && who ? who : s.name}</b><span>{s.map.startsWith('levi_forest') && !has('t_match') ? `흔적 ${LQ_TRACES.filter(has).length}/3` : '조사'}</span></div>
         <button type="button" className="shop-x" aria-label="창 닫기" onClick={onClose}>×</button>
       </header>
       {log && <div className="story-log" role="region" aria-label="항구 조사 기록">

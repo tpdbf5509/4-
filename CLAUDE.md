@@ -163,6 +163,8 @@ npx vite --port 5199   # 백그라운드로 띄운다. 자주 죽으니 연결 �
 - 광장 북쪽 문 ↔ 마을 남쪽 문. 안전 지역이며 기존 상점·의뢰를 복제하지 않는다. 메인 스토리·보상·진행 저장은 아직 없다. 장소·NPC id는 이후 이야기에서도 유지한다.
 - `VillagePanel.jsx`는 기존 `.shop` 틀에 큰 초상화를 두고, 11월 19일부터 자막형(`.village-panel.talk`: 아래 어둠 띠 가운데 이름 · 대사, 오른쪽 알약 선택지, 왼쪽 아래 기록 단추 — 사용자 참고 사진)으로 보인다. 엔지니어 조사 창(`eq-panel`)은 예전 상자 그대로. 클릭·Enter·스페이스로 넘기고 Esc로 닫는다. 상세 기획·참고 출처는 `docs/새벽숲-마을.md`. 시험은 `tools/village.test.mjs`.
 
+- **히든 직업 루트 조사 창도 자막형(12월 5일 사용자 「갈색 상자 대화도 미나 대화처럼, 전부」)**: `EngineerQuestPanel` · `NecroQuestPanel` · `IllusionQuestPanel` · `WyvernQuestPanel` · `LeviQuestPanel` 이 대사 · 고르기 · 기록일 때 `.talk` 를 붙이고 말하는 사람을 머리 이름 칸과 큰 그림(`TalkFace.jsx`)으로 보인다. 그림은 이름으로 찾는다 — 마을 주민 · 이야기 인물 초상, 초상이 없으면 맵 그림에서 윗몸을 잘라 쓴다(로웬 · 003 · 네크로 장군 · 길손 · 상인 · 관객, 레비아탄은 그림 통째). 숫자판 · 다이얼 · 퍼즐 · 계승 창(`TALK_BOX`)은 상자 그대로. 새 인물 그림은 `TalkFace.jsx` 에 한 줄 더한다.
+
 ### 메인 스토리 1부 맵 · 인물 (11월 6일, 정식 그림)
 - `storyData.js`가 1~6장 맵 10곳(`convoy` `lab7` `ruin-*` 4 `core` `relay` `mine` `vault`, `MAP_IDS` 마을 뒤) · 인물 7명 · 마을에 더한 시설 3과 인물 4를 관리한다. `storyArt.js`가 그림(없으면 임시 도형)을 그리고 `public/assets/game/rpg/story/` 에 같은 이름의 그림이 있으면 그림을 쓴다(그림 자리 표는 그 폴더 README).
 - 에르덴 마을 가장자리 문 6곳(`storyData.js STORY_GATES`)으로 이야기 맵에 간다. 이야기를 그 장소까지 진행해야 열린다(`storyGateOpen`, 관리자는 늘 열림). 봉인 유적은 `RUIN_CHAIN` 순서로 이어지고 서쪽 유적 → 중앙 제어 시설. 관리자 `/이동` · 대화 끝 `go` · 퀘스트 창 "가기"도 그대로다. 안전 지역. 마을 화면 이름은 에르덴, 기록관 주민은 소은(설계자 세린과 구분). 상세는 `docs/메인스토리-1부-맵.md`, 시험은 `tools/story.test.mjs`.

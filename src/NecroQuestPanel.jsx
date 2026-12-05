@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { nqSpotById, nqSpotIndex, nqHas, nqView, nqGenStep, nqLock, nqTorchLit, nqDial, nqSealCount, nqGaugeOf, nqGaugeSafe } from './game/necroQuest.js';
 import { NQ_THRONE, NQ_LOG, NQ_TRIALS, NQ_SEALS } from './game/necroQuestData.js';
 import sfx from './game/sfx.js';
+import TalkFace, {talkFace, TALK_BOX} from './TalkFace.jsx';
 
 /* Necromancer 004 획득 루트 조사 창 — Engineer 003 조사 창과 같은 마을 대화 틀(.shop.village-panel.eq-panel)을 쓴다.
    대사를 보여 주고, 자리마다 퍼즐 입력(고르기 · 차례 · 다이얼 · 문답)을 받아 서버에 보낸다(onAct → 입력 kind "nq").
@@ -131,6 +132,8 @@ export default function NecroQuestPanel({ spotId, getHero, tick, onAct, onGlyph,
   };
   const genSend = (val, okLines, m, bad) => send(val, (c) => (c === 1 ? genNext(okLines) : retry(m, bad)));
   const input = mode === 'input' ? after : null;
+  // 대사 · 고르기 · 기록은 마을 대화처럼 자막형(12월 5일 사용자), 퍼즐 · 계승 창은 상자 그대로
+  const talk = !TALK_BOX.has(input) && !sealsOpen, who = mode === 'read' && line ? line[0] : '';
   const h = h0(), tr = nqView(h)?.tr;
   const ord = k === 'trialGen' && a.order ? a.order : a;
   const ordIdx = ord.shuffle || (ord.items || []).map((_, i) => i);
@@ -138,10 +141,11 @@ export default function NecroQuestPanel({ spotId, getHero, tick, onAct, onGlyph,
   void tick;
   return <>
     <div className="rpg-menu-back" onClick={onClose}/>
-    <section className="shop village-panel eq-panel nq-panel" role="dialog" aria-modal="true" aria-labelledby="nq-dialog-title" ref={box} tabIndex={-1}
+    <section className={`shop village-panel eq-panel nq-panel${talk ? ' talk' : ''}`} role="dialog" aria-modal="true" aria-labelledby="nq-dialog-title" ref={box} tabIndex={-1}
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); else if ((e.key === 'Enter' || e.key === ' ') && mode === 'read' && !log && !sealsOpen) { e.preventDefault(); next(); } }}>
+      {talk && <TalkFace face={talkFace(who, s.name)}/>}
       <header className="shop-top">
-        <div className="shop-title"><b id="nq-dialog-title">{s.name}</b><span>{NQ_SEALS.some((n) => has(n)) ? `인장 ${nqSealCount(h)}/7` : '조사'}</span></div>
+        <div className="shop-title"><b id="nq-dialog-title">{talk && who ? who : s.name}</b><span>{NQ_SEALS.some((n) => has(n)) ? `인장 ${nqSealCount(h)}/7` : '조사'}</span></div>
         <button type="button" className="shop-x" aria-label="창 닫기" onClick={onClose}>×</button>
       </header>
       {sealsOpen && <div className="story-log" role="region" aria-label="획득한 인장 확인">

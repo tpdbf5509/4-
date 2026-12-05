@@ -3343,6 +3343,18 @@ button.forge-stage:disabled { cursor: default; }
   .eq-panel .village-dialogue-actions { padding: 0 10px 6px; }
 }
 .eq-panel .eq-who { margin-right: 10px; font-family: 'Do Hyeon', sans-serif; font-weight: 400; color: #e4c987; letter-spacing: -0.02em; }
+/* 12월 5일 사용자 「갈색 상자 대화도 미나 대화처럼」 — 대사 · 고르기 · 기록일 때 조사 창도 자막형(.talk). 말하는 사람은 머리 이름 칸으로 옮긴다.
+   퍼즐 · 계승 창은 상자 그대로(TalkFace.jsx TALK_BOX). 큰 그림 · 오른쪽 대답이 창 밖으로 나오니 넘김 상자를 푼다 */
+.shop.village-panel.eq-panel.talk { max-height: none; overflow: visible; }
+.eq-panel.talk .shop-top { position: relative; background: none; }
+.eq-panel.talk .eq-who { display: none; }
+.talk .story-picks .eq-q, .talk .story-picks .eq-note { margin: 0; padding: 6px 14px; border-radius: 10px; background: rgba(20, 15, 10, 0.74); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+.eq-panel.talk .eq-row.eq-end { justify-content: center; padding: 4px 16px 8px; }
+.village-portrait.cell { aspect-ratio: 1; width: auto; background-repeat: no-repeat; -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
+@media (max-height: 520px) {
+  .shop.village-panel.eq-panel.talk { bottom: 0; }
+  .eq-panel.talk .village-dialogue-line { padding: 3px 28px 5px; text-align: center; }
+}
 .eq-q { margin: 0 0 4px; font-size: 14px; color: #e8dcc0; letter-spacing: -0.02em; }
 .eq-note { margin: 4px 0 0; font-size: 13px; color: #c4b28e; letter-spacing: -0.02em; }
 .eq-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

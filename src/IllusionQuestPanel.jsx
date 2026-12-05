@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { iqSpotById, iqSpotIndex, iqHas, iqView, iqStep, iqLock, iqCond, iqDial, iqOpen, iqEvidence, iqCardCount } from './game/illusionQuest.js';
 import { IQ_LOG, IQ_FOREST as FO, IQ_RIDGE, IQ_DESK, IQ_TRAVEL, IQ_TRIAL } from './game/illusionQuestData.js';
 import sfx from './game/sfx.js';
+import TalkFace, {talkFace, TALK_BOX} from './TalkFace.jsx';
 
 /* Illusionist 005 획득 루트 조사 창 — Necromancer 004 조사 창과 같은 마을 대화 틀(.shop.village-panel.eq-panel)을 쓴다.
    대사를 보여 주고, 자리마다 입력(고르기 · 차례 · 다이얼 · 증거)을 받아 서버에 보낸다(onAct → 입력 kind "iq").
@@ -89,6 +90,8 @@ export default function IllusionQuestPanel({ spotId, getHero, tick, onAct, onCon
   };
   const line = lines[at] ? split(lines[at]) : null;
   const input = mode === 'input' ? after : null;
+  // 대사 · 고르기 · 기록은 마을 대화처럼 자막형(12월 5일 사용자), 퍼즐 · 계승 창은 상자 그대로
+  const talk = !TALK_BOX.has(input), who = mode === 'read' && line ? line[0] : '';
   const h = h0();
   const st = k === 'steps' ? iqStep(h, a) : null;
   const stOpts = st && st.k === 'pick' ? (st.opts === 'evidence' ? iqEvidence(h).map((e) => ({ t: e.t, i: e.i })) : st.opts.map((o, i) => ({ t: typeof o === 'string' ? o : o.t, i }))) : [];
@@ -102,10 +105,11 @@ export default function IllusionQuestPanel({ spotId, getHero, tick, onAct, onCon
   void tick;
   return <>
     <div className="rpg-menu-back" onClick={onClose}/>
-    <section className="shop village-panel eq-panel nq-panel" role="dialog" aria-modal="true" aria-labelledby="iq-dialog-title" ref={box} tabIndex={-1}
+    <section className={`shop village-panel eq-panel nq-panel${talk ? ' talk' : ''}`} role="dialog" aria-modal="true" aria-labelledby="iq-dialog-title" ref={box} tabIndex={-1}
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); else if ((e.key === 'Enter' || e.key === ' ') && mode === 'read' && !log) { e.preventDefault(); next(); } }}>
+      {talk && <TalkFace face={talkFace(who, s.name)}/>}
       <header className="shop-top">
-        <div className="shop-title"><b id="iq-dialog-title">{s.name}</b><span>{has('dispatch_found') ? `카드 ${iqCardCount(h)}/5` : '조사'}</span></div>
+        <div className="shop-title"><b id="iq-dialog-title">{talk && who ? who : s.name}</b><span>{has('dispatch_found') ? `카드 ${iqCardCount(h)}/5` : '조사'}</span></div>
         <button type="button" className="shop-x" aria-label="창 닫기" onClick={onClose}>×</button>
       </header>
       {log && <div className="story-log" role="region" aria-label="낡은 공연 기록">

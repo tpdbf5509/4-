@@ -3,6 +3,7 @@ import { eqSpotById, eqSpotIndex, eqHas, eqView, eqDollParts, eqTravelOpen, eqRe
 import { EQ_TRAVEL, EQ_CONTRACT, EQ_TRIAL, EQ_REC, EQ_REC_NAMES } from './game/engineerQuestData.js';
 import { ENGINEER_NAME } from './game/engineerData.js';
 import sfx from './game/sfx.js';
+import TalkFace, {talkFace, TALK_BOX} from './TalkFace.jsx';
 import VideoCut from './VideoCut.jsx';
 import { videoSeen, VIDEO_CUTS } from './game/cutsceneData.js';
 
@@ -114,16 +115,19 @@ export default function EngineerQuestPanel({ spotId, getHero, tick, onAct, onTra
   };
 
   const input = mode === 'input' ? after : null;
+  // 대사 · 고르기 · 기록은 마을 대화처럼 자막형(12월 5일 사용자), 퍼즐 · 계승 창은 상자 그대로
+  const talk = !TALK_BOX.has(input), who = mode === 'read' && line ? line[0] : '';
   const travelList = EQ_TRAVEL.map((t) => ({ ...t, open: eqTravelOpen(getHero(), t), got: has(t.rec) }));
   const trialNow = eqView(getHero())?.tr;
   void tick;
   if (cut) return <VideoCut id={cut} onDone={() => { setCut(null); read(WON, 'contract'); }}/>;
   return <>
     <div className="rpg-menu-back" onClick={onClose}/>
-    <section className="shop village-panel eq-panel" role="dialog" aria-modal="true" aria-labelledby="eq-dialog-title" ref={box} tabIndex={-1}
+    <section className={`shop village-panel eq-panel${talk ? ' talk' : ''}`} role="dialog" aria-modal="true" aria-labelledby="eq-dialog-title" ref={box} tabIndex={-1}
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); else if ((e.key === 'Enter' || e.key === ' ') && mode === 'read') { e.preventDefault(); next(); } }}>
+      {talk && <TalkFace face={talkFace(who, s.name)}/>}
       <header className="shop-top">
-        <div className="shop-title"><b id="eq-dialog-title">{s.name}</b><span>{EQ_REC.some((r) => has(r)) ? `설계 기록 ${eqRecCount(getHero())}/6` : '조사'}</span></div>
+        <div className="shop-title"><b id="eq-dialog-title">{talk && who ? who : s.name}</b><span>{EQ_REC.some((r) => has(r)) ? `설계 기록 ${eqRecCount(getHero())}/6` : '조사'}</span></div>
         <button type="button" className="shop-x" aria-label="창 닫기" onClick={onClose}>×</button>
       </header>
       {mode === 'read' && line && (

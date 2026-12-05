@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { wqSpotById, wqSpotIndex, wqHas, wqView, wqStep, wqLock, wqCond } from './game/wyvernQuest.js';
 import { WQ_LOG, WQ_DESK, WQ_TRIAL, WQ_LOOKS, WQ_LOOK_NAMES, WQ_FOUND, WQ_NAME, AQ_LOG, AQ_LOOKS, AQ_LOOK_NAMES, AQ_LINE, AQ_TITLE } from './game/wyvernQuestData.js';
 import sfx from './game/sfx.js';
+import TalkFace, {talkFace, TALK_BOX} from './TalkFace.jsx';
 
 /* Wyvern Knight 006 획득 루트 조사 창 — 마술사 루트 조사 창과 같은 마을 대화 틀(.shop.village-panel.eq-panel)을 쓴다.
    대사를 보여 주고, 자리마다 입력(고르기 · 들어가기)을 받아 서버에 보낸다(onAct → 입력 kind "wq").
@@ -113,6 +114,8 @@ export default function WyvernQuestPanel({ spotId, getHero, tick, onAct, onContr
   };
   const line = lines[at] ? split(lines[at]) : null;
   const input = mode === 'input' ? after : null;
+  // 대사 · 고르기 · 기록은 마을 대화처럼 자막형(12월 5일 사용자), 퍼즐 · 계승 창은 상자 그대로
+  const talk = !TALK_BOX.has(input), who = mode === 'read' && line ? line[0] : '';
   const h = h0();
   const st = k === 'steps' ? wqStep(h, a) : null;
   const pickStep = (i) => send(i, (c) => {
@@ -131,10 +134,11 @@ export default function WyvernQuestPanel({ spotId, getHero, tick, onAct, onContr
   void tick;
   return <>
     <div className="rpg-menu-back" onClick={onClose}/>
-    <section className="shop village-panel eq-panel nq-panel wq-panel" role="dialog" aria-modal="true" aria-labelledby="wq-dialog-title" ref={box} tabIndex={-1}
+    <section className={`shop village-panel eq-panel nq-panel wq-panel${talk ? ' talk' : ''}`} role="dialog" aria-modal="true" aria-labelledby="wq-dialog-title" ref={box} tabIndex={-1}
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); else if ((e.key === 'Enter' || e.key === ' ') && mode === 'read' && !log) { e.preventDefault(); next(); } }}>
+      {talk && <TalkFace face={talkFace(who, s.name)}/>}
       <header className="shop-top">
-        <div className="shop-title"><b id="wq-dialog-title">{s.name}</b><span>{s.id.startsWith('ra-') || s.id === 'br-door' ? aqNote() : has('ember_got') && !has('awakened') ? '용심 불씨를 지녔다' : has('wyvern_found') && !has('ember_got') ? '다음 — 와이번을 깨울 불씨' : s.map === 'wq_sanctum' && !has('wyvern_found') ? `조사 ${WQ_LOOKS.filter(has).length}/${WQ_LOOKS.length}` : '조사'}</span></div>
+        <div className="shop-title"><b id="wq-dialog-title">{talk && who ? who : s.name}</b><span>{s.id.startsWith('ra-') || s.id === 'br-door' ? aqNote() : has('ember_got') && !has('awakened') ? '용심 불씨를 지녔다' : has('wyvern_found') && !has('ember_got') ? '다음 — 와이번을 깨울 불씨' : s.map === 'wq_sanctum' && !has('wyvern_found') ? `조사 ${WQ_LOOKS.filter(has).length}/${WQ_LOOKS.length}` : '조사'}</span></div>
         <button type="button" className="shop-x" aria-label="창 닫기" onClick={onClose}>×</button>
       </header>
       {log && <div className="story-log" role="region" aria-label="옛 날개의 기록">

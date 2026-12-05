@@ -55,11 +55,11 @@ test('도서관 위치는 손님 스냅샷에 그대로 보인다',()=>{
  const guest=makeWorld();rpgApply(guest,rpgPack(g));assert.equal(guest.heroes[0].map,'erden-library-2');
 });
 
-import {LIB_BOOKS,LIB_TABS,LIB_LOOKS,shelfRows,libBookOpen} from '../src/game/libraryBooks.js';
-test('장서 11권(+ 루엔 전용 한 권) — 탭 셋 · 두 쪽 · 책장에 한 번씩 꽂히고 나머지는 고를 수 없는 꽂이 책',()=>{
- assert.equal(LIB_BOOKS.filter(b=>!b.only).length,11);
+import {LIB_BOOKS,LIB_TABS,LIB_LOOKS,shelfRows,libBookOpen,libBooksFor} from '../src/game/libraryBooks.js';
+test('장서 16권(+ 루엔 전용 한 권) — 탭 셋 · 여러 쪽 · 책장에 한 번씩 꽂히고 나머지는 고를 수 없는 꽂이 책',()=>{
+ assert.equal(LIB_BOOKS.filter(b=>!b.only).length,16);
  assert.deepEqual(LIB_TABS.map(t=>t.name),['마을 기록','수송대','전설 · 민담']);
- for(const b of LIB_BOOKS){assert.equal(b.pages.length,2,b.id);assert.ok(LIB_LOOKS[b.look]&&b.spine&&b.title&&b.by,b.id);}
+ for(const b of LIB_BOOKS){assert.ok(b.pages.length>=2,b.id);assert.ok(LIB_LOOKS[b.look]&&b.spine&&b.title&&b.by,b.id);}
  for(const t of LIB_TABS){
   const real=shelfRows(t.id).flat().filter(s=>s.book).map(s=>s.book.id).sort();
   assert.deepEqual(real,LIB_BOOKS.filter(b=>b.tab===t.id&&!b.only).map(b=>b.id).sort(),t.id);
@@ -78,4 +78,20 @@ test('수송대 일지 · 검사표는 1장, 축제 · 리아의 수첩은 4장�
  assert.equal(libBookOpen(by('guard'),{ch:1},false),false);assert.equal(libBookOpen(by('guard'),{ch:2},false),true);
  assert.equal(libBookOpen(by('lia'),{ch:4},false),false);assert.equal(libBookOpen(by('lia'),{ch:5},false),true);
  assert.equal(libBookOpen(by('lia'),{done:true},false),true);assert.equal(libBookOpen(by('lia'),null,true),true);
+});
+
+test('양쪽 도서관 모든 층에서 새 원고 5권과 기존 전용 책을 빠짐없이 읽는다',()=>{
+ const added = ['nameless-traveler','vanished-sea','fifth-footstep','king-of-the-dead','goblin-warrior'];
+ for(const map of ['erden-library','erden-library-2','luen-library','luen-library-2']){
+  const hero={map};
+  const books=libBooksFor(hero).filter(b=>b.tab==='legend');
+  const shown=shelfRows('legend',hero).flat().filter(s=>s.book).map(s=>s.book.id);
+  assert.deepEqual(shown.slice().sort(),books.map(b=>b.id).sort(),map);
+  for(const id of added){
+   const b=books.find(b=>b.id===id);
+   assert.ok(b&&libBookOpen(b,null,false),map+'/'+id);
+   assert.equal(b.pages.length,id==='goblin-warrior'?4:3);
+   b.pages.forEach((page,k)=>assert.ok(page[0].startsWith(`${k+1}쪽 — `)));
+  }
+ }
 });

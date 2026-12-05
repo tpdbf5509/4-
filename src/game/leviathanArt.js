@@ -966,14 +966,36 @@ function vortex(ctx, f, t, sq) {
   }
 }
 
-/* ── K 해일의 심판(12월 4일) — 물기둥 넷(tide-pillar, pixelfx geyser 를 굵게 고친 사본). 물기둥마다 0.2초씩 늦게 같은 시트를 튼다.
-   시트 안의 수면 고리(반지름 pillarR 칸 픽셀)가 판정 원(반경 f.r)에 닿게 키운다. 높이 · 굵기는 물기둥마다 조금씩 다르다(굵기는 판정 원 안으로만 줄인다) ── */
+/* ── K 해일의 심판(12월 5일 다시 만듦 — 쿠키런 킹덤 바다요정 「솟아오르는 동정심」 흐름)
+   물줄기를 쏘아 보내고 → 맞은 자리 아래에 보름달 모양 물웅덩이가 번지고 → 시간 차를 두고 웅덩이가 솟구친다.
+   물기둥마다 0.2초씩 늦게 같은 순서를 되풀이한다. 판정 시각(rise 0.35)은 그대로 — 물줄기 0~0.16 · 보름달 웅덩이 0.08~0.35 · 솟구침 0.35~.
+   물기둥 시트(tide-pillar)의 수면 고리 반지름이 판정 원(f.r)에 닿게 키우는 것도 그대로. ── */
 const JUDGE_VAR = [[1, 1], [0.95, 1.08], [0.98, 0.93], [0.93, 1.04]];   // [굵기, 높이] 배 — 물기둥마다
+const MOON = { stream: 0.16, pool: 0.08, color: "#FFF4D2" };            // 물줄기가 닿는 시간 · 웅덩이 번지기 시작 · 보름달 빛
+// 시전자 손에서 웅덩이 자리까지 뻗는 물줄기 — water-jet 칸을 이어 붙이고 머리에 수압 구체
+function jetStream(ctx, f, c, e, fade) {
+  const u = e / MOON.stream; if (u <= 0 || e > 0.42) return;
+  const x0 = f.x, y0 = f.y - 34, dx = c.x - x0, dy = c.y - y0, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+  const reach = len * ease(u), step = vis("lv_pf_jet").w * 2.2, a = fade * (1 - clamp((e - 0.2) / 0.22));
+  for (let s = 0, n = 0; s < reach && n < 6; s += step, n++)
+    pfx(ctx, "lv_pf_jet", 0.1 + e * 2.2 + n * 0.05, x0 + Math.cos(ang) * s, y0 + Math.sin(ang) * s, 2.2, { rot: ang, a, fit: true });
+  if (u < 1.1) pfx(ctx, "lv_pf_orb", e * 1.5, x0 + dx * ease(u), y0 + dy * ease(u) + 10, 0.5, { a: a * 0.9, fit: true });
+}
+// 보름달 웅덩이 — 수면이 어두워지고 둥근 달빛이 번졌다가 솟구치는 순간 터진다
+function moonPool(ctx, c, f, e, sq) {
+  const u = clamp((e - MOON.pool) / (f.rise - MOON.pool)), out = clamp((e - f.rise) / 0.3);
+  if (u <= 0 || out >= 1) return;
+  const r = f.r * (0.55 + 0.45 * ease(u)) * (1 + 0.18 * out), a = 1 - out;
+  depth(ctx, c.x, c.y, r * 1.05, r * 1.05 * sq, 0.62 * ease(u) * a);
+  pfx(ctx, "lv_pf_whirl", 0.4 + e * 1.1, c.x, c.y, r * 2 / PFX.lv_pf_whirl.w, { a: ease(u) * 0.7 * a });
+  glow(ctx, c.x, c.y, r * 0.92, r * 0.92 * sq, MOON.color, (0.35 + 0.45 * u) * a);          // 보름달 — 둥글고 은은한 흰 달빛
+  glow(ctx, c.x, c.y, r * 0.5, r * 0.5 * sq, "#FFFFFF", 0.28 * u * a);
+}
 function judge(ctx, f, t, sq) {
   const k0 = f.r / LV_PICK.pillarR, fade = clamp((f.life - t) / 0.4);
-  // 0.00 — 네 자리 수면이 함께 어두워진다(부드러운 음영만, 테두리 없음)
-  for (const c of f.cols) depth(ctx, c.x, c.y, f.r * 0.85, f.r * 0.85 * sq, 0.6 * ease(t / 0.25) * clamp((f.rise + 0.3 - t) / 0.3));
   const order = f.cols.map((c, i) => ({ c, i })).sort((a, b) => a.c.y - b.c.y);   // 뒤(위)부터 그린다
+  for (const { c, i } of order) moonPool(ctx, c, f, t - i * f.gap, sq);
+  for (const { c, i } of order) jetStream(ctx, f, c, t - i * f.gap, fade);
   for (const { c, i } of order) {
     const e = t - i * f.gap, [wk, hk] = JUDGE_VAR[i % JUDGE_VAR.length];
     if (e < 0) continue;

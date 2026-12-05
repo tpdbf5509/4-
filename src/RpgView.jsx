@@ -1859,7 +1859,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           lv: me.lv, xp: me.xp, need: needXp(me.lv), hp: Math.max(0, Math.round(me.hp)), max: me.max,
           coins: me.coins, quest: { ...me.quest }, sk: me.sk, down: me.down, map: me.map, near: npcNear(me), herb: herbNear(g, me), gath: !!me.gath,
           bspot: (() => { const rq = rqNear(me); if (rq) return rq; const s = spotNear(me); if (s) return { name: s.name, line: spotLine(me, s) }; const q = gmSpotNear(me); return q ? { name: q.name, line: gmSpotLine(me, q) } : null; })(),   // BLOOD-001 · Gambler 002 조사 자리
-          st: { ...me.st }, left: statLeft(me), loaded: !!me.loaded, bagV: me.bag.v, admin: !!me.admin,
+          st: { ...me.st }, left: statLeft(me), loaded: !!me.loaded, bagV: me.bag.v, admin: !!me.admin, hid: hiddenOf(me),   // hid — 히든 직업이면 스탯 창이 공격력 한 줄(12월 5일)
           // 산 스킬 칸 — 배운 것만, 남은 대기 시간과 함께
           // 스킬 칸 — 직업 칸 · 일반 칸 1 · 2 에 넣은 것만(가방 "스킬" 탭)
           skills: (me.bag.ks ? [[me.bag.ks.job, "use5"], [me.bag.ks.g[0], "use1"], [me.bag.ks.g[1], "use2"]] : [])
@@ -2529,7 +2529,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                     400레벨까지 레벨당 2포인트 · 이후 3포인트 · 스탯마다 최대 {STAT_MAX} · {LV_MAX}레벨까지 모두 {statEarned(LV_MAX)}포인트
                   </p>
                   <div className="rpg-stat-list">
-                    {(hiddenOf(me) ? STATS.filter((q) => q.id !== "str").map((q) => (q.id === "int" ? { ...q, name: "공격력", note: "평타 · 스킬 · 화상 · 독 피해" } : q)) : STATS).map((t) => {
+                    {(me.hid ? STATS.filter((q) => q.id !== "str").map((q) => (q.id === "int" ? { ...q, name: "공격력", note: "평타 · 스킬 · 화상 · 독 피해" } : q)) : STATS).map((t) => {
                       const cur = me.st[t.id] || 0;
                       const add = plan[t.id];
                       const v0 = statValue(t.id, cur), v1 = statValue(t.id, cur + add);

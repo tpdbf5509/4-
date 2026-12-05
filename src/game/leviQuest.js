@@ -339,7 +339,7 @@ function tickEscape(E, g, h, dt) {
   tr.t += dt; tr.inv = Math.max(0, tr.inv - dt);
   // 체크포인트 — 다음 구간 네모에 닿으면 넘어가고 저장한다(접속이 끊겨도 남는다)
   const nx = ES.reach[tr.cp + 1];
-  if (nx && inRect(h.x, h.y, nx)) { tr.cp += 1; setCp(h, tr.cp); tr.deb = []; tr.sk = { ph: 0, t: 0, lane: 0 }; call(E, g, h, '체크포인트', 1.2); if (tr.cp === 1) tell(E, g, h, '물살이 향하는 방향을 확인하세요.', WARN); if (tr.cp === 3) gateNote(E, g, h); }
+  if (nx && inRect(h.x, h.y, nx)) { tr.cp += 1; setCp(h, tr.cp); tr.deb = []; tr.sk = { ph: 0, t: 0, lane: 0 }; call(E, g, h, '체크포인트', 1.2); if (tr.cp === 1) tell(E, g, h, '물살이 향하는 방향을 확인.', WARN); if (tr.cp === 3) gateNote(E, g, h); }
   if (tr.cp === 0) {
     for (const c of ES.currents) if (inRect(h.x, h.y, c.r)) { h.x = Math.max(c.r[0] - 30, h.x + c.v[0] * dt); }
     if ((tr.dt -= dt) <= 0) {

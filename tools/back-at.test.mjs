@@ -55,3 +55,30 @@ test('레비아탄 루트 맵 — 그 문을 지난 사람만, 루트가 닫혀 
   assert.equal(join({at:at('levi_port',600,800)}).heroes[0].map,'plaza');
  }finally{LQ_ROUTE.live=false;}
 });
+
+// 12월 5일 사용자 — 홈 버튼으로 직접 나간 사람은 다시 들어오면 광장. 끊김 · 창 닫기(그냥 bye · 연결 끊김)는 제자리 그대로
+test('홈 버튼 표시가 있으면 자리를 남기지 않는다',()=>{
+ const h=join({}).heroes[0];h.map='wolf';[h.x,h.y]=MAPS.wolf.spawn;
+ assert.equal(heroRecord(h,{}).at[0],'wolf');
+ h.homeOut=1;assert.equal(heroRecord(h,{}).at,0);
+});
+test('전용 서버 — bye 에 home 이 있으면 at 0 으로 저장, 그냥 bye 는 자리 그대로 · 탑 기록은 둘 다 그대로',async()=>{
+ const {RpgRoom}=await import('../server/src/room.js');
+ const run=async(d)=>{
+  const saved=[];
+  const env={LEDGER:{idFromName:()=>1,get:()=>({fetch:async(url,init)=>{const b=JSON.parse(init.body);if(String(url).endsWith('rpg_srv_save'))saved.push(b.p_data);return new Response(JSON.stringify({ok:true}));}})}};
+  const r=new RpgRoom({},env);r.start();r.stop();
+  const id='h0me0001';const hero={name:NAME,job:'warrior',elem:'flame',gender:'m'};
+  r.seats[0]={id,name:NAME,hero};r.publish();
+  r.accts.set(id,{name:NAME,tok:'t',base:{...base},admin:false,look:hero,savedKey:'',dead:false});
+  const c={id,ok:true,ws:{send(){},close(){}},gone:0};r.conns.set(id,c);
+  r.rjoin(c,{cls:0,data:{}});
+  const h=r.g.heroes[0];h.map='wolf';[h.x,h.y]=MAPS.wolf.spawn;
+  r.onMessage(c,JSON.stringify({k:'bye',d}));
+  await new Promise((res)=>setTimeout(res,20));
+  assert.equal(r.seatOf(id),-1,'자리를 뺀다');
+  return saved.at(-1);
+ };
+ assert.equal((await run({home:1})).at,0);
+ assert.equal((await run(undefined)).at[0],'wolf');
+});

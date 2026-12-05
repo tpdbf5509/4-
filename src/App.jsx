@@ -398,7 +398,7 @@ export default function App() {
   const leave = useCallback(() => {
     if (hostRef.current && modeRef.current === "rpg") handoffRef.current?.();   // 방장이 나가면 남은 사람이 멈추지 않게 바로 넘긴다
     if (modeRef.current === "rpg") unliveRef.current?.();                       // 접속 중 표시를 바로 푼다(다른 기기에서 곧장 들어오게)
-    roomRef.current?.leave();
+    roomRef.current?.leave({ home: true });                                     // 직접 나갔다 — 다시 들어오면 광장(창 닫기 · 끊김은 제자리)
     roomRef.current = null;
     hostRef.current = false;
     modeRef.current = "defense";

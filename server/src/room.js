@@ -187,7 +187,7 @@ export class RpgRoom {
     }
     else if (m.k === "ledger") this.ledger(c, d);
     else if (m.k === "chat") this.chat(c, d);
-    else if (m.k === "bye") this.drop(c.id);
+    else if (m.k === "bye") this.drop(c.id, !!(d && d.home));   // home — 홈 버튼으로 직접 나갔다(다음 입장은 광장)
     else if (m.k === "ping") this.send(c, "pong", d);   // 왕복 시간 재기
   }
   seatOf(id) { return this.seats.findIndex((s) => s && s.id === id); }
@@ -245,8 +245,10 @@ export class RpgRoom {
     this.conns.forEach((o) => { if (o !== c) this.send(o, "chat", out, from); });
   }
   // 떠났다 — 저장하고 자리를 뺀다
-  drop(id) {
+  drop(id, home = false) {
     const c = this.conns.get(id);
+    const pi0 = this.seatOf(id);
+    if (home && pi0 >= 0 && this.g && this.g.heroes[pi0]) this.g.heroes[pi0].homeOut = 1;   // 마지막 자리(at)를 0 으로 남긴다 — 탑 이어 하기(tw)는 그대로
     this.saveOne(id);
     const gone = this.accts.get(id);
     if (gone) this.trades.delete(rpgKey(gone.name));

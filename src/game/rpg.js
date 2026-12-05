@@ -1177,7 +1177,9 @@ export function heroRecord(h, base, look, g) {
 export const BACK = { slot: 120000, recent: 2 };   // 시간 칸 길이(밀리초) · 몇 칸 전까지 되살리나
 const backSlot = () => Math.floor(Date.now() / BACK.slot);
 const backOk = (M) => !!M && !M.sandbox && !!(M.zone || M.village || M.train || M.lq || (M.story && (M.chapter || M.wild || M.library)));   // lq — 레비아탄 루트 맵(탈출 중이면 leviQuest.js startEscape 가 체크포인트로 옮긴다)
+// 홈 버튼으로 직접 나간 사람(h.homeOut, room.js drop)은 자리를 남기지 않는다 — 다시 들어오면 광장(12월 5일 사용자). 끊김 · 새로 고침은 그대로 제자리
 function backAt(h) {
+  if (h.homeOut) return 0;
   const M = MAPS[h.map];
   return backOk(M) ? [M.id, Math.round(h.x), Math.round(h.y), backSlot()] : 0;
 }

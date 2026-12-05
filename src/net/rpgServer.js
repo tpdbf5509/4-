@@ -90,10 +90,11 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
     on(k, fn) { handlers.set(k, fn); return () => { if (handlers.get(k) === fn) handlers.delete(k); }; },
     ledger,
     setPresence() { /* 서버가 자리를 안다 */ },
-    leave() {
+    leave(opt) {
       gone = true;
       clearTimeout(timer);
-      try { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ k: "bye" })); ws && ws.close(1000); } catch { /* 이미 닫혔다 */ }
+      // home — 홈 버튼(다음 입장은 광장). 창 닫기 · 새로 고침은 그냥 bye
+      try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(opt && opt.home ? { k: "bye", d: { home: 1 } } : { k: "bye" })); ws && ws.close(1000); } catch { /* 이미 닫혔다 */ }
       handlers.clear();
       asks.forEach((fin) => fin({ ok: false, err: "net" }));
       asks.clear();

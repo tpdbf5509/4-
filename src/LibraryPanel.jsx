@@ -76,12 +76,20 @@ export default function LibraryPanel({tab0 = 'village', story, admin, onClose, h
     if (!target || pulling || !libBookOpen(target, story, admin)) return;
     play('page');
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setReading(target.id);
-    else setPulling(target.id);
+    else {
+      const spine = box.current.querySelector(`[data-book="${target.id}"]`).getBoundingClientRect();
+      const panel = box.current.getBoundingClientRect();
+      setPulling({book: target, x: spine.left + spine.width / 2 - panel.left - panel.width / 2,
+        y: spine.top + spine.height / 2 - panel.top - panel.height / 2, width: spine.width, height: spine.height});
+    }
   };
   useEffect(() => {
     if (!pulling) return;
-    const timer = window.setTimeout(() => { setReading(pulling); setPulling(null); }, 360);
-    return () => window.clearTimeout(timer);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finish = () => { setReading(pulling.book.id); setPulling(null); };
+    if (motion.matches) finish();
+    motion.addEventListener('change', finish);
+    return () => motion.removeEventListener('change', finish);
   }, [pulling]);
   // 키는 창 어디에 초점이 있든 받는다(쪽 넘김 단추가 비활성이 되며 초점을 잃어도). Esc 는 책 → 책장 → 닫기 차례이고, 게임 쪽 Esc(창 모두 닫기)보다 먼저 잡는다
   const keyRef = useRef(null);
@@ -123,7 +131,7 @@ export default function LibraryPanel({tab0 = 'village', story, admin, onClose, h
                 if (s.fill) return <i key={k} className={`lib-spine fill${s.band ? ' band' : ''}`} style={{'--c': s.c, width: s.w, height: s.h}} aria-hidden="true">{s.m && <em>{s.m}</em>}</i>;
                 const b = s.book, L = LIB_LOOKS[b.look], ok = libBookOpen(b, story, admin);
                 return (
-                  <button key={k} type="button" className={`lib-spine book lk-${b.look}${pulling === b.id ? ' pulling' : ''}${pick === b.id ? ' on' : ''}${ok ? '' : ' locked'}`}
+                  <button key={k} data-book={b.id} type="button" className={`lib-spine book lk-${b.look}${pulling?.book.id === b.id ? ' pulling' : ''}${pick === b.id ? ' on' : ''}${ok ? '' : ' locked'}`}
                     style={{'--c': L.spine, '--band': L.band}} aria-pressed={pick === b.id} aria-label={ok ? b.title : `잠긴 책 · ${b.title}`}
                     onClick={() => { setPick(b.id); play('page'); }} onDoubleClick={() => { if (ok) { setPick(b.id); read(b); } }}>
                     <em aria-hidden="true">{L.mark}</em><span>{b.spine}</span>
@@ -139,6 +147,14 @@ export default function LibraryPanel({tab0 = 'village', story, admin, onClose, h
             <button type="button" className="shop-btn main" disabled={!open} onClick={() => read()}>읽기</button>
           </> : <span className="lib-hint">빛나는 책등만 꺼낼 수 있습니다. 책등에 마우스를 올려 보세요.</span>}
         </div>
+      </div>}
+      {pulling && <div aria-hidden="true" className="lib-flight" style={{
+        '--dx': pulling.x+'px', '--dy': pulling.y+'px', '--w': pulling.width+'px', '--h': pulling.height+'px',
+        '--c': LIB_LOOKS[pulling.book.look].spine, '--band': LIB_LOOKS[pulling.book.look].band
+      }}>
+        <div className="lib-flight-book"><div className="lib-flight-cover" onAnimationEnd={e=>{
+          if (e.animationName === 'lib-turn-cover') { setReading(pulling.book.id); setPulling(null); }
+        }}><i>{LIB_LOOKS[pulling.book.look].mark}</i><b>{pulling.book.spine}</b></div></div>
       </div>}
     </section>
   </>;

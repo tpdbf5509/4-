@@ -3195,22 +3195,29 @@ button.forge-stage:disabled { cursor: default; }
   .lib-spine.fill em { font-size: 9px; }
   .lib-spine.book { width: 32px; }
 }
-/* 책등을 앞으로 당기면 표지가 돌아 나오고 펼친 책으로 이어진다. */
+/* 책이 책장을 완전히 벗어나 멈춘 뒤, 등 쪽을 축으로 표지를 연다. */
+.lib-spine.book.pulling { visibility: hidden; }
+.lib-flight { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.lib-flight-book { position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h);
+  border-radius: 3px; background: repeating-linear-gradient(#ead9b7 0 4px,#cebc99 5px);
+  animation: lib-withdraw 440ms cubic-bezier(.48,.03,.78,.48) both; }
+.lib-flight-cover { position: absolute; inset: 0; border-radius: 3px; border: 1px solid var(--band);
+  background: linear-gradient(90deg,#0004,transparent 14%),var(--c); color: #f3e2bd;
+  display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px;
+  transform-origin: left center; animation: lib-turn-cover 360ms ease-in 600ms both; }
+.lib-flight-cover i { color: var(--band); font-style: normal; }
+.lib-flight-cover b { writing-mode: vertical-rl; font-size: 12px; }
+@keyframes lib-withdraw {
+  from { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)); }
+  to { width: 78px; transform: translate(-50%, -50%) scale(1.28); box-shadow: 3px 9px 16px #0008; }
+}
+@keyframes lib-turn-cover {
+  from { transform: perspective(480px) rotateY(0); }
+  to { transform: perspective(480px) rotateY(-166deg); }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .lib-spine.book.pulling { z-index: 3; animation: lib-pull 360ms ease-in both; }
-  .lib-spine.book.pulling::after {
-    content: ''; position: absolute; left: 100%; top: 0; bottom: 0; width: 115%;
-    border-radius: 0 4px 4px 0; background: var(--c); border: 1px solid var(--band);
-    box-shadow: inset -4px 0 #d6c4a4, inset 3px 0 #0004;
-    transform-origin: left; animation: lib-cover 360ms ease-out both;
-  }
-  @keyframes lib-pull {
-    from { transform: translateY(-7px); }
-    to { transform: translateY(-14px) scale(1.16) rotate(-5deg); filter: drop-shadow(4px 6px 4px #0008); }
-  }
-  @keyframes lib-cover { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  .lib-read { animation: lib-unfold 220ms ease-out both; }
-  @keyframes lib-unfold { from { opacity: 0; transform: perspective(800px) rotateY(-9deg) scale(.94); } }
+  .lib-read { animation: lib-reveal 150ms ease-out; }
+  @keyframes lib-reveal { from { opacity: .25; } }
 }
 /* 격자 연습장 — Necromancer 004 명부에 넣을 몹 고르기 */
 .sb-ncpick { display: inline-flex; gap: 6px; align-items: center; max-width: 100%; }

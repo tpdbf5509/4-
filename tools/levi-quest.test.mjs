@@ -2,7 +2,7 @@
 //   node --test tools/levi-quest.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lqInput, tickLq, lqHas, lqSpotById, lqSpotNear, cleanLu, protectLu, packLq, applyLq, lqStage, lqView, pipeSolved, pipeOpen, sluicePull, sluiceOpen, raftUp, lqCp } from '../src/game/leviQuest.js';
+import { lqInput, tickLq, lqHas, lqSpotById, lqSpotNear, lqSpotShown, cleanLu, protectLu, packLq, applyLq, lqStage, lqView, pipeSolved, pipeOpen, sluicePull, sluiceOpen, raftUp, lqCp } from '../src/game/leviQuest.js';
 import { LQ_ROUTE, LQ_FLAGS, LQ_SPOTS, LQ_MAPS, LQ_EXITS, LQ_STAGES, LQ_SLUICE, LQ_PIPE, LQ_ESCAPE as ES, LQ_CARDS } from '../src/game/leviQuestData.js';
 import { LEVIATHAN } from '../src/game/leviathanData.js';
 import { MAPS, SNAP_ORDER } from '../src/game/rpg.js';
@@ -26,7 +26,12 @@ function at(w, id) {
   return s;
 }
 const R = (w) => (w.h.lqRun ? w.h.lqRun.R : [-1, -1, 0, 0]);
-const act = (w, id, v) => { at(w, id); lqInput(w.E, w.g, 0, { op: 'act', id, v }); return R(w)[1]; };
+// 화면처럼 — 그 자리에 서서 말 걸기 키로 잡히는 자리여야 누를 수 있다(같은 자리에 겹친 문이 가려지지 않는지)
+const act = (w, id, v) => {
+  const s = at(w, id);
+  if (lqSpotShown(w.h, s)) assert.equal(lqSpotNear(w.h, true)?.id, id, `${id} 자리에 서면 이 자리가 잡혀야 한다`);
+  lqInput(w.E, w.g, 0, { op: 'act', id, v }); return R(w)[1];
+};
 const tick = (w, sec) => { for (let t = 0; t < sec; t += 0.05) { w.h.gateCd = Math.max(0, (w.h.gateCd || 0) - 0.05); tickLq(w.E, w.g, w.h, 0.05); } };
 // 배관 — 정답 방향(입구 → 출구)을 찾을 때까지 칸을 돌린다(화면이 보내는 값과 같다)
 function solvePipe(w) {
@@ -221,4 +226,24 @@ test('고래 발판 — 6초마다 3초, 발판마다 2초 어긋난다', () => 
   assert.equal(raftUp(3.5, 0), false);
   assert.equal(raftUp(2.5, 1), true);
   assert.equal(raftUp(0.5, 1), false);
+});
+
+test('문을 거치지 않고 들어온 맵에서는 조사 자리가 작동하지 않는다(서버 순차 검증)', () => {
+  const w = world(true), h = w.h;
+  for (const [id, v] of [['ct-window'], ['pt-office'], ['sl-ctrl', 1], ['ob-gauge'], ['fr-anchor']]) {
+    const s = at(w, id);
+    assert.equal(lqSpotShown(h, s), false, id);
+    lqInput(w.E, w.g, 0, { op: 'act', id, v });
+  }
+  assert.ok(!h.bag.lu || h.bag.lu.f.every((x) => !x));
+});
+
+test('내 문구 · 낙석은 나에게만(only) · 다시 접속하면 루트 맵 제자리', async () => {
+  const w = world(true), h = w.h, out = [];
+  w.E.fx = (g0, m, f) => out.push(f);
+  h.bag.lu = { f: [0, 0], c: 0 };
+  h.map = 'levi_sluice'; h.x = 1210; h.y = 500; tickLq(w.E, w.g, h, 0.05);   // 물 찬 통로
+  assert.ok(out.length && out.every((f) => f.only === 0));
+  const { MAPS: M } = await import('../src/game/rpg.js');
+  assert.ok(LQ_MAPS.every((m) => M[m.id].lq));
 });

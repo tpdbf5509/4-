@@ -44,3 +44,14 @@ test('화면 저장 · 계정 만들기로는 at 을 바꿀 수 없다',async()=
  await L.call('rpg_save',{p_name:NAME,p_token:tok,p_data:{...c2.data,at:fake}});
  assert.deepEqual((await L.call('rpg_srv_load',{p_name:NAME,p_token:tok})).data.at,real);
 });
+
+test('레비아탄 루트 맵 — 그 문을 지난 사람만, 루트가 닫혀 있으면 광장',async()=>{
+ const {LQ_ROUTE,LQ_FLAGS}=await import('../src/game/leviQuestData.js');
+ const bit=(n)=>{const i=LQ_FLAGS.indexOf(n);const f=[0,0];f[Math.floor(i/24)]=1<<(i%24);return f;};
+ assert.equal(join({at:at('levi_port',600,800),bag:{...base.bag,lu:{f:bit('s_done'),c:0}}}).heroes[0].map,'plaza');   // 실제 게임은 닫혀 있다
+ LQ_ROUTE.live=true;
+ try{
+  assert.equal(join({at:at('levi_port',600,800),bag:{...base.bag,lu:{f:bit('s_done'),c:0}}}).heroes[0].map,'levi_port');
+  assert.equal(join({at:at('levi_port',600,800)}).heroes[0].map,'plaza');
+ }finally{LQ_ROUTE.live=false;}
+});

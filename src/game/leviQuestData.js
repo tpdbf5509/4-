@@ -39,6 +39,8 @@ export const LQ_MAPS = [
   M('levi_breakwater', '침몰 방파제', { spawn: [560, 480], walk: [[305, 398, 734, 531], [609, 516, 1000, 719], [812, 594, 1250, 844], [1094, 656, 1531, 969], [1406, 734, 1688, 1062], [1500, 938, 1953, 1188], [1797, 1016, 2219, 1297], [1984, 125, 2312, 1078]] }),  // 비스듬한 방파제를 작은 네모로 이어 붙였다
 ];
 export const LQ_MAP_IDS = LQ_MAPS.map((m) => m.id);
+// 맵마다 들어오는 문의 조건 — 이 깃발이 없으면 그 맵의 조사 자리는 보이지도 · 작동하지도 않는다(서버 순차 검증, 기획서 2.12)
+export const LQ_MAP_NEED = { levi_forest: 'w_talk', levi_sluice: 't_open', levi_port: 's_done', levi_observatory: 'p_board', levi_containment: 'o_key', levi_escape: 'r_release', levi_breakwater: 'e_gate' };
 export const lqMap = (id) => LQ_MAP_IDS.includes(id);
 // 바깥 조사 자리가 있는 원래 맵 — 에르덴 도서관 1층(두 지도 · 사서) · 에르덴 마을(로웬 · 옛길)
 export const LQ_OUT_MAPS = ['erden-library', 'dawnwood'];
@@ -183,7 +185,7 @@ export const LQ_SPOTS = [
   S('fr-anchor', 'levi_forest', LQ_FOREST.anchor, '닻이 박힌 바위', { k: 'talk', set: 't_anchor', lines: ['|바위에 박힌 고리 주변이 한쪽으로 닳아 있다.', '|고정 고리 주변의 마모 방향이 서쪽을 향한다.'] }, { r: 140, look: 'anchor' }),
   S('fr-pillar', 'levi_forest', LQ_FOREST.pillars[1], '돌기둥', { k: 'talk', set: 't_pillar', lines: ['|모든 기둥에 같은 높이의 선이 새겨져 있다.', '|일정한 간격으로 놓인 돌기둥이다. 물이 닿던 높이 같다.'] }, { r: 170, look: 'pillars' }),
   S('fr-sign', 'levi_forest', LQ_FOREST.sign, '뒤집힌 표지판', { k: 'talk', set: 't_sign', lines: ['|뒷면에 \'수문 관리소\'와 방향 표시가 남아 있다.', '|화살표는 숲 가운데를 가리킨다.'] }, { r: 120, look: 'sign' }),
-  S('fr-wall', 'levi_forest', [LQ_FOREST.wall[0], LQ_FOREST.wall[1] + 70], '덩굴 덮인 벽', { k: 'match' }, { r: 150, look: 'vine' }),
+  S('fr-wall', 'levi_forest', [LQ_FOREST.wall[0], LQ_FOREST.wall[1] + 70], '덩굴 덮인 벽', { k: 'match' }, { r: 150, look: 'vine', show: ['!t_open'] }),   // 열리면 같은 자리의 수로 입구에 자리를 넘긴다
   S('fr-door', 'levi_forest', [LQ_FOREST.wall[0], LQ_FOREST.wall[1] + 70], '수로 입구', { k: 'gate', to: 'levi_sluice', back: [330, 1380], need: ['t_open'] }, { r: 150, show: ['t_open'] }),
 
   /* ── 04 SLUICE — 수위 퍼즐 ── */
@@ -213,7 +215,7 @@ export const LQ_SPOTS = [
       '|마지막 연구 기록 — 리안.', '|「놈이 움직일 때마다 수압이 내려간다.」', '|「고정 장치를 다시 켰더니 오히려 수치가 올랐다.」', '|「처음부터 이 장치를 멈췄어야 했다.」'] },
     { flag: 'o_key', k: 'pick', q: '서랍에 비상 해제 지시서와 출입 키가 있다.', opts: ['지시서와 키를 챙긴다'], ans: 0, ok: [
       '|비상 해제 지시서.', '|「1. 순환 펌프를 비상 회로로 연결.」', '|「2. 누출 밸브 폐쇄 후 추출 차단.」', '|「3. 고정 장치 보호핀을 제거하고 수동 레버 유지.」', '|「회로가 불안정할 경우 남쪽 비상로 사용.」', '|격리실 비상 출입 키를 얻었다.'] },
-  ], done: ['|기록실 안쪽 문패 — 「격리 구역 07 / 관측 대상 LEVIATHAN」.'] }, { r: 130 }),
+  ], done: ['|기록실 안쪽 문패 — 「격리 구역 07 / 관측 대상 LEVIATHAN」.'] }, { r: 130, show: ['!o_key'] }),   // 키를 얻으면 같은 자리의 격리 구역 문에 자리를 넘긴다
   S('ob-cdoor', 'levi_observatory', [1211, 540], '격리 구역 07', { k: 'gate', to: 'levi_containment', back: [330, 1150], need: ['o_key'], set: 'c_door', first: ['|문패에 「격리 구역 07 / 관측 대상 LEVIATHAN」이라고 적혀 있다.', '|출입 키를 꽂자 잠금이 풀린다.'] }, { r: 130, show: ['o_key'] }),
 
   /* ── 07 · 08 SIGHT · RELEASE — 제7 격리시설 ── */

@@ -3022,7 +3022,7 @@ export function drawRpg(ctx, g, bgs) {
     }
   }
   drawMoveMark(ctx, g, me, time);                      // 클릭한 곳 표시 — 땅 위, 몸 아래
-  const here = (f) => !f.map || f.map === M.id;
+  const here = (f) => (!f.map || f.map === M.id) && !(f.only >= 0 && f.only !== g.mySeat);   // only — 그 사람에게만 보이는 연출(레비아탄 루트 문구 · 낙석)
   g.fx.forEach((f) => { if (here(f) && f.kind === "art" && !(FX_ART[f.art] || {}).over) drawFx(ctx, f); });
   // 스킬 연출 — 화면 안 · 종류마다 최근 것만(FX_LOD)
   const fxSeen = (f) => inView(f.x, f.y, 320) || (f.x1 !== undefined && inView(f.x1, f.y1, 320));

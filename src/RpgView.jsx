@@ -1728,6 +1728,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (!f.snd || sfx.isMuted()) continue;
       if (f.map && me && f.map !== me.map) continue;
       if (f.who !== undefined && f.who !== mySeat) continue;
+      if (f.only >= 0 && f.only !== mySeat) continue;   // 그 사람에게만 보이는 연출(레비아탄 루트 낙석)
       if (f.snd === "shot") sfx.shot("arrow");
       else if (f.snd === "orb") sfx.shot("orb");
       else if (f.snd === "slash") sfx.shot("blade");

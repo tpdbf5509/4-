@@ -35,8 +35,8 @@ import { IQ_MAPS, IQ_EXITS, IQ_BLOCKS } from './illusionQuestData.js';
 import { iqInput, tickIq, packIq, applyIq, iqStage } from './illusionQuest.js';
 import { WQ_MAPS, WQ_EXITS, WQ_BLOCKS } from './wyvernQuestData.js';
 import { wqInput, tickWq, packWq, applyWq, wqStage } from './wyvernQuest.js';
-import { LQ_MAPS, LQ_EXITS, LQ_BLOCKS } from './leviQuestData.js';
-import { lqInput, tickLq, packLq, applyLq, lqStage } from './leviQuest.js';
+import { LQ_MAPS, LQ_EXITS, LQ_BLOCKS, LQ_MAP_NEED } from './leviQuestData.js';
+import { lqInput, tickLq, packLq, applyLq, lqStage, lqHas, lqOn } from './leviQuest.js';
 import { heroWeekHonor } from './honorData.js';   // 결투 주간 명예 — 남의 화면의 「이기면 +N」(11월 30일)
 import { HIDDEN_FAMILY, hiddenRange } from "./hiddenFamilyData.js";   // 히든 계열 · 전용 사거리(11월 20일)
 import { necroInput, necroBasic, tickNecro, necroDown, necroFill, necroKill, necroRaidKill, necroOn, necroLook, packNecro, applyNecro } from './necroJob.js';   // 히든 직업 Necromancer 004(11월 17일 — 격자 연습장에만)
@@ -1175,7 +1175,7 @@ export function heroRecord(h, base, look, g) {
    시간 칸은 2분마다 바뀌어, 가만히 있는 사람도 2분에 한 번만 저장된다(room.js saveOne 은 칸만 본다) */
 export const BACK = { slot: 120000, recent: 2 };   // 시간 칸 길이(밀리초) · 몇 칸 전까지 되살리나
 const backSlot = () => Math.floor(Date.now() / BACK.slot);
-const backOk = (M) => !!M && !M.sandbox && !!(M.zone || M.village || M.train || (M.story && (M.chapter || M.wild || M.library)));
+const backOk = (M) => !!M && !M.sandbox && !!(M.zone || M.village || M.train || M.lq || (M.story && (M.chapter || M.wild || M.library)));   // lq — 레비아탄 루트 맵(탈출 중이면 leviQuest.js startEscape 가 체크포인트로 옮긴다)
 function backAt(h) {
   const M = MAPS[h.map];
   return backOk(M) ? [M.id, Math.round(h.x), Math.round(h.y), backSlot()] : 0;
@@ -1184,6 +1184,7 @@ function backAt(h) {
 function backTo(h, at) {
   if (!Array.isArray(at) || at.length < 4) return;
   const M = MAPS[at[0]];
+  if (M && M.lq && !(lqOn(h) && lqHas(h, LQ_MAP_NEED[M.id]))) return;   // 레비아탄 루트 맵은 그 문을 지난 사람만(닫혀 있으면 광장)
   if (!backOk(M) || !(backSlot() - Number(at[3]) <= BACK.recent && backSlot() - Number(at[3]) >= 0)) return;
   const x = Number(at[1]), y = Number(at[2]);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;

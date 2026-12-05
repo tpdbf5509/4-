@@ -7,7 +7,7 @@
    입력 kind "lq": { op: 'act', id, v } · { op: 'skill', s: 'R', x, y } · { op: 'skip' }(장면 건너뛰기 — 결과 상태는 이미 저장됐다).
    E(엔진, rpg.js eqEngine): fx · say · sys · goMap · place */
 import { LQ_ROUTE, LQ_FLAGS, LQ_SPOTS, LQ_STAGES, LQ_MAPS, LQ_TRACES, LQ_PORT_NEED, LQ_SLUICE as SL, LQ_MATCH, LQ_CARDS, LQ_PIPE, LQ_PRESS, LQ_LOCK,
-  LQ_SCENE, LQ_ESCAPE as ES, LQ_WALK_GATES, LQ_PASSAGE, LQ_CARD, lqMap, lqSpotMap } from './leviQuestData.js';
+  LQ_SCENE, LQ_ESCAPE as ES, LQ_WALK_GATES, LQ_PASSAGE, LQ_CARD, LQ_MAP_NEED, lqMap, lqSpotMap } from './leviQuestData.js';
 import { LEVIATHAN } from './leviathanData.js';
 
 const SQ = 0.78, CH = 24;
@@ -72,6 +72,7 @@ const dist = (h, at) => Math.hypot(h.x - at[0], (h.y - at[1]) / SQ);
 export function lqSpotShown(h, s) {
   if (!lqOn(h) || !h || !h.bag || h.map !== s.map) return false;
   if (trOf(h)) return false;                                         // 탈출 중에는 조사하지 않는다
+  if (LQ_MAP_NEED[s.map] && !lqHas(h, LQ_MAP_NEED[s.map])) return false;   // 문을 거치지 않고 들어온 맵(이동 도구 등)에서는 아무것도 하지 않는다
   return lqCond(h, s.show);
 }
 const trOf = (h) => (h.lqRun ? h.lqRun.tr : h.lqv ? h.lqv.tr : null);
@@ -101,8 +102,10 @@ export function lqSpotLine(h, s) {
 const run = (h) => h.lqRun || (h.lqRun = { R: [-1, 0, 0, 0], w: {}, tr: null, sc: null, pz: null });
 const KEEP = 3;
 function res(h, s, code, extra = 0) { const r = run(h); r.R = [s ? lqSpotIndex(s.id) : -1, code, (r.R[2] + 1) % 1000, extra]; r.keep = KEEP; }
-const tell = (E, g, h, text, color) => (color ? E.say(g, h.map, h.x, h.y - 100, text, color) : E.sys(g, h.pi, text));
-const call = (E, g, h, text, life = 1.4, snd = 'eqBeep') => E.fx(g, h.map, { kind: 'call', x: h.x, y: h.y - 130, text, color: GOLD, t: life, life, snd, who: h.pi });
+// 그 사람에게만 보이는 말(같은 맵의 다른 사람에게는 그리지 않는다 — rpgArt.js here 의 only)
+const mine = (E, g, h, x, y, text, color, life = 1.6) => E.fx(g, h.map, { kind: 'call', x, y, text, color, t: life, life, only: h.pi });
+const tell = (E, g, h, text, color) => (color ? mine(E, g, h, h.x, h.y - 100, text, color, 2.4) : E.sys(g, h.pi, text));
+const call = (E, g, h, text, life = 1.4, snd = 'eqBeep') => E.fx(g, h.map, { kind: 'call', x: h.x, y: h.y - 130, text, color: GOLD, t: life, life, snd, who: h.pi, only: h.pi });
 const go = (E, g, h, to, at) => { endTrial(h); E.goMap(g, h, to, at); };
 function wrong(h, s, extra = 0) { const w = run(h).w; w[s.id] = (w[s.id] || 0) + 1; res(h, s, 2, extra); }
 const scene = (h, k) => { run(h).sc = { k, t: 0 }; };
@@ -319,11 +322,11 @@ function startEscape(E, g, h) {
   if (cp === 3) gateNote(E, g, h);
 }
 // 마지막 수문 — 조사 문구(기획서 3.3)와 임시 R 표시. 의미를 해설하지 않는다(3.6)
-function gateNote(E, g, h) { E.say(g, h.map, ES.gate[0], ES.gate[1] - 200, '휘어진 수문이 바닥에 끼어 있다. 아래쪽에 빈틈이 보인다.', GOLD); call(E, g, h, 'R · 고래의 도약', 2.5, 'eqBeep'); }
+function gateNote(E, g, h) { mine(E, g, h, ES.gate[0], ES.gate[1] - 200, '휘어진 수문이 바닥에 끼어 있다. 아래쪽에 빈틈이 보인다.', GOLD); call(E, g, h, 'R · 고래의 도약', 2.5, 'eqBeep'); }
 function hurt(E, g, h, tr, why) {
   if (tr.inv > 0) return;
   tr.hp -= 1; tr.inv = ES.inv;
-  E.say(g, h.map, h.x, h.y - 90, `${why} 시험 체력 ${Math.max(0, tr.hp)}/${ES.hp}`, RED);
+  mine(E, g, h, h.x, h.y - 90, `${why} 시험 체력 ${Math.max(0, tr.hp)}/${ES.hp}`, RED);
   if (tr.hp > 0) return;
   tr.hp = ES.hp; tr.deb = []; tr.sk = { ph: 0, t: 0, lane: 0 };
   E.place(g, h, ES.cps[tr.cp][0], ES.cps[tr.cp][1]);
@@ -347,7 +350,7 @@ function tickEscape(E, g, h, dt) {
     for (const d of tr.deb) {
       const t0 = d.t; d.t += dt;
       if (t0 < ES.debris.warn && d.t >= ES.debris.warn) {
-        E.fx(g, h.map, { kind: 'sk_eq_wave', x: d.x, y: d.y, r: ES.debris.r, t: 0.35, life: 0.35, snd: 'eqClank' });
+        E.fx(g, h.map, { kind: 'sk_eq_wave', x: d.x, y: d.y, r: ES.debris.r, t: 0.35, life: 0.35, snd: 'eqClank', only: h.pi });
         if (dist(h, [d.x, d.y]) <= ES.debris.r) hurt(E, g, h, tr, '낙석에 맞았다.');
       }
     }
@@ -364,14 +367,14 @@ function tickEscape(E, g, h, dt) {
   } else if (tr.cp === 2) {
     if (inRect(h.x, h.y, ES.water)) {
       const on = ES.rafts.some((p, i) => raftUp(tr.t, i) && dist(h, p) <= ES.raftR);
-      if (!on) { E.place(g, h, ES.cps[2][0], ES.cps[2][1]); E.say(g, h.map, h.x, h.y - 90, '물에 빠졌다 — 안전지대로 돌아왔다', WARN); }
+      if (!on) { E.place(g, h, ES.cps[2][0], ES.cps[2][1]); mine(E, g, h, h.x, h.y - 90, '물에 빠졌다 — 안전지대로 돌아왔다', WARN); }
     }
   } else if (tr.cp === 3) {
     if (tr.rt >= 0) {
       const t0 = tr.rt; tr.rt += dt;
       if (tr.hit && t0 < ES.hit && tr.rt >= ES.hit) {               // 0.65초 — 고래가 솟아 수문을 든다
         setAll(h, 'e_gate'); run(h).lift = 0;
-        E.fx(g, h.map, { kind: 'call', x: ES.gate[0], y: ES.gate[1] - 220, text: '수문이 들린다', color: GOLD, t: 2, life: 2, snd: 'lvup', who: h.pi });
+        E.fx(g, h.map, { kind: 'call', x: ES.gate[0], y: ES.gate[1] - 220, text: '수문이 들린다', color: GOLD, t: 2, life: 2, snd: 'lvup', who: h.pi, only: h.pi });
         endTrial(h);
         return;
       }
@@ -388,7 +391,7 @@ function escapeSkill(E, g, h, req) {
   tr.pr -= ES.cost; tr.rt = 0;
   tr.hit = Math.hypot(aim[0] - ES.mark[0], (aim[1] - ES.mark[1]) / SQ) <= ES.markR ? 1 : 0;
   tr.aim = [Math.round(aim[0]), Math.round(aim[1])];
-  E.fx(g, h.map, { kind: 'call', x: aim[0], y: aim[1] - 60, text: tr.hit ? '' : '빗나갔다', color: WARN, t: 0.8, life: 0.8, snd: 'eqBeep', who: h.pi });
+  E.fx(g, h.map, { kind: 'call', x: aim[0], y: aim[1] - 60, text: tr.hit ? '' : '빗나갔다', color: WARN, t: 0.8, life: 0.8, snd: 'eqBeep', who: h.pi, only: h.pi });
 }
 
 /* ── 해금 — 안전지대에 직접 걸어 들어가야 확정된다(기획서 2.10). 한 번만 저장한다(a_unlock) ── */
@@ -405,7 +408,7 @@ function tickUnlock(E, g, h) {
 function tickWalkGates(E, g, h) {
   // 물이 빠지기 전 중앙 통로 — 들어가면 물살에 밀려 나온다(그 사람 진행에 맞춘 막힘)
   if (h.map === 'levi_sluice' && !lqHas(h, 's_done') && inRect(h.x, h.y, [LQ_PASSAGE[0], LQ_PASSAGE[1], LQ_PASSAGE[2], LQ_PASSAGE[3] - 10])) {
-    E.place(g, h, 1210, 920); E.say(g, h.map, h.x, h.y - 90, '물이 가득 차 들어갈 수 없다', WARN);
+    E.place(g, h, 1210, 920); mine(E, g, h, h.x, h.y - 90, '물이 가득 차 들어갈 수 없다', WARN);
   }
   if ((h.gateCd || 0) > 0) return;
   for (const q of LQ_WALK_GATES) {

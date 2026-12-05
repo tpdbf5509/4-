@@ -1,6 +1,7 @@
 """엔지니어 003 최종 시험 뒤 컷신 — 「관리자 금고 문」이 차례로 풀리며 열린다.
    블렌더(bpy) 로 장면을 만들고 Cycles 로 프레임을 뽑는다. 사용:
      python3 design/cutscene/eq-vault/vault.py <출력 폴더> [가로] [샘플] [첫 프레임] [끝 프레임]
+     python3 design/cutscene/eq-vault/vault.py <이름>.blend   — 렌더 없이 블렌더 원본 파일만 저장
    뒤이어 make.sh 가 ffmpeg 로 mp4 를 만든다. 타임라인(24fps)은 아래 T 한 곳."""
 import math, sys
 import bpy
@@ -296,4 +297,7 @@ for o, a in lockp:
     key(o, f(T['seg'] + 0.3), location=(p.x - math.sin(a) * 0.28, p.y, p.z - math.cos(a) * 0.28))
 emit(SCREEN, f(0), 0); emit(SCREEN, f(0.6), 0.7)
 ease_all()
-bpy.ops.render.render(animation=True)
+if OUT.endswith('.blend'):   # 출력 자리가 .blend 면 렌더 대신 블렌더 원본 파일로 저장한다(블렌더에서 열어 보기)
+    bpy.ops.wm.save_as_mainfile(filepath=OUT)
+else:
+    bpy.ops.render.render(animation=True)

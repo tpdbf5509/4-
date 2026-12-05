@@ -44,7 +44,7 @@ import {
   titleName, needNow, titleMet, metNpc, QUEST_NPC, whyReqDone, requestXp, MOB,
   whyDungeon, dgNear, dgCrew, runOf, abyssCrew, abyssRunOf, abyssNear, raceNear,
   RPG_SERVERS, SPAWNS, STATS, STAT_IDS, STAT_PER_LV, statValue, statLeft, statEarned, noStats, lvCap, statCap,
-  HIDE_GEAR, testSpots,
+  HIDE_GEAR, testSpots, hiddenOf, extraOf,
 } from "./game/rpg.js";
 import { rpgInput } from "./game/rpgInput.js";
 import { pointerSkillAim, pointerSkillPt, aimedSkillInput, engineerAimPt } from "./game/skillAim.js";
@@ -1871,7 +1871,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             const id = (me.bag.qs || [])[i];
             return id && POTION_BY_ID[id] ? { id, name: POTION_BY_ID[id].name, n: me.dvs>=0?(id==="heal_s"?me.duelPotions||0:0):me.bag.p[id]||0 } : null;
           }),
-          extra: Object.fromEntries(STAT_IDS.map((k) => [k, extraStat(me, k)])),
+          extra: Object.fromEntries(STAT_IDS.map((k) => [k, extraOf(me, k)])),
           // 마신 물약 효과 — 남은 시간이 있는 것만(화면 오른쪽에 띄운다)
           buffs: [...(me.empower?[{k:'empower',name:'강화 마법진 · 공격·치유 +20%',t:.3}]:[]),...(me.tauntT>0?[{k:'taunt',name:'도발당함',t:me.tauntT}]:[]),...BUFF_SHOW.filter(([k]) => me.bf && me.bf[k] && me.bf[k].t > 0).map(([k, name]) => ({ k, name, t: me.bf[k].t })),
             // 방어구 효과 — 추격 이속 · 위기 피해 감소 · 전설 갑옷 부활 대기
@@ -2529,7 +2529,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                     400레벨까지 레벨당 2포인트 · 이후 3포인트 · 스탯마다 최대 {STAT_MAX} · {LV_MAX}레벨까지 모두 {statEarned(LV_MAX)}포인트
                   </p>
                   <div className="rpg-stat-list">
-                    {STATS.map((t) => {
+                    {(hiddenOf(me) ? STATS.filter((q) => q.id !== "str").map((q) => (q.id === "int" ? { ...q, name: "공격력", note: "평타 · 스킬 · 화상 · 독 피해" } : q)) : STATS).map((t) => {
                       const cur = me.st[t.id] || 0;
                       const add = plan[t.id];
                       const v0 = statValue(t.id, cur), v1 = statValue(t.id, cur + add);

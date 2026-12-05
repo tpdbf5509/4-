@@ -72,7 +72,7 @@ import { WEAPON_SKILLS } from "./skillData.js";
 import { TRAIN } from "./trainData.js";
 import { SANDBOX } from "./sandboxData.js";
 import { TEST_SERVER, TEST_GROUPS } from "./testData.js";
-import { TITLES, TITLE_BY_ID, REC_IDS, PARTY, TITLE_BITS, titleUp, titleUpText } from "./socialData.js";
+import { TITLES, TITLE_BY_ID, REC_IDS, PARTY, TITLE_BITS, titleUp, titleUpText, titleStat } from "./socialData.js";
 import { accWorn } from "./onyxData.js";
 import { skinLookOf, skinArtPath, skinWornIdx } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
 import { oxCount, claimOxDaily, addOx } from "./onyxSource.js";   // 오닉스 얻는 곳 — 일일 의뢰 · 레이스 · 월드보스(11월 27일)
@@ -1248,7 +1248,14 @@ function wear(h, look) {
 }
 
 // 실제로 쓰는 스탯 — 찍은 포인트의 값 + 장착한 무기 · 패시브 스킬 · 버프 물약
-export const statTotal = (h, id) => statValue(id, h.st[id]) + extraStat(h, id);
+/* 히든 직업 공격력(12월 5일 사용자) — 히든 직업은 물리력 · 마법력을 따로 두지 않고 「공격력」 하나만 찍는다.
+   값은 마법력 칸(int)에 모이고 효과는 마법력과 같다(평타 · 스킬 · 화상 · 독 모두). 아직 옮기지 못한 물리력 포인트도 셈에 함께 넣는다(상한 안에서).
+   칭호 공격력은 물리력 · 마법력 양쪽에 붙으므로 한 번만 센다. 전용 무기 · 물약 · 전직 몫은 두 칸을 합친다 */
+const hiddenAtkExtra = (h) => extraStat(h, "int") + extraStat(h, "str") - titleStat(h.titles, "str");
+export const extraOf = (h, id) => (!hiddenOf(h) ? extraStat(h, id) : id === "int" ? hiddenAtkExtra(h) : id === "str" ? 0 : extraStat(h, id));
+export const statTotal = (h, id) => (hiddenOf(h) && (id === "int" || id === "str")
+  ? statValue("int", Math.min(STAT_TOP, h.st.int + h.st.str)) + hiddenAtkExtra(h)
+  : statValue(id, h.st[id]) + extraStat(h, id));
 // 최대 체력 = 체력 스탯 × 직업 배율 — 레벨은 포인트로만 오른다
 const heroMaxHp = (h) => Math.round(statTotal(h, "hp") * jobOf(h).hp * armorHpMul(h) * guildBuff(h) * advHpMul(h) * acHpMul(h));   // 심연의 탑 강화 카드(abyssCards.js)   // 암살자 · 엘프는 체력이 낮다(advData.js ADV_BODY)   // 투구가 최대 체력을 올린다
 export function refreshHp(h, full) {
@@ -1490,6 +1497,7 @@ function givePersonal(g, h) {
 export function rpgStat(g, pi, add) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !add || typeof add !== "object") return false;
+  if (hiddenOf(h) && add.str) add = { ...add, int: (Number(add.int) || 0) + (Number(add.str) || 0), str: 0 };   // 히든 직업은 공격력 하나 — 물리력으로 온 요청도 공격력으로
   const next = { ...h.st };
   let n = 0;
   for (const k of STAT_IDS) {
@@ -4176,6 +4184,7 @@ function stepHeroes(g, dt) {
       MATERIALS.forEach((m) => { h.bag.m[m.id] = matMax(m.id); });
       h.bag.v += 1;
     }
+    if (!h.admin && h.loaded && h.st.str > 0 && hiddenOf(h)) h.st = { ...h.st, int: Math.min(statCap(g), h.st.int + h.st.str), str: 0 };   // 히든 직업 — 찍은 물리력을 공격력(마법력 칸)으로 옮긴다. 상한을 넘는 몫은 남은 포인트로 돌아간다
     if (h.admin && STAT_IDS.some((k) => h.st[k] < statCap(g))) { h.st = maxStats(statCap(g)); refreshHp(h, true); }   // 초기화 물약을 마셔도 다시 최대
     h.guard = Math.max(0, h.guard - cdt);
     h.numT = Math.max(0, h.numT - dt);

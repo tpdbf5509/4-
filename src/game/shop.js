@@ -185,7 +185,9 @@ export function itemBonus(w) {
 }
 const baseName = (w) => (specOf(w) ? specOf(w).name : `${GRADES[w.g].name} ${WEAPON_BY_ID[w.t].name}`);
 export const weaponName = (w) => (w.up ? `+${w.up} ${baseName(w)}` : baseName(w));
-export const weaponLine = (w) => `${statName(weaponStat(w))} +${fmtStat(weaponStat(w), itemBonus(w))}`;
+// 히든 직업 전용 무기(그림자 낫 · 아르카디온 · 크림슨 레퀴엠)는 물리력 · 마법력 대신 「공격력」으로 보인다(12월 5일 사용자) — 값은 그대로
+const ATK_LABEL_WEAPONS = ["nc_scythe", "wy_arcadion", "blood_gun"];
+export const weaponLine = (w) => `${w.sp && ATK_LABEL_WEAPONS.includes(w.sp) ? "공격력" : statName(weaponStat(w))} +${fmtStat(weaponStat(w), itemBonus(w))}`;
 export const weaponArt = (w) => (specOf(w) ? specialArt(specOf(w)) : null);
 export const sellPrice = (w) => Math.floor(w.p * WEAPON.sellRate);
 

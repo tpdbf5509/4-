@@ -3216,8 +3216,11 @@ button.forge-stage:disabled { cursor: default; }
   to { transform: perspective(480px) rotateY(-166deg); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .lib-read { animation: lib-reveal 150ms ease-out; }
-  @keyframes lib-reveal { from { opacity: .25; } }
+  .lib-stage { animation: lib-reveal 260ms ease-out; }
+  @keyframes lib-reveal {
+    from { opacity: 0; filter: blur(2px); }
+    to { opacity: 1; filter: blur(0); }
+  }
 }
 /* 격자 연습장 — Necromancer 004 명부에 넣을 몹 고르기 */
 .sb-ncpick { display: inline-flex; gap: 6px; align-items: center; max-width: 100%; }

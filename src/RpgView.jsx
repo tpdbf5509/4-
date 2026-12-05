@@ -67,6 +67,7 @@ import { EngineerBar } from "./EngineerHud.jsx";
 import EngineerQuestPanel from "./EngineerQuestPanel.jsx";   // Engineer 003 획득 루트 조사 창
 import { eqSpotNear, eqSpotLine, eqView, eqHas } from "./game/engineerQuest.js";
 import { EQ_TRIAL } from "./game/engineerQuestData.js";
+import { VIDEO_CUTS } from "./game/cutsceneData.js";   // 엔지니어 시험 뒤 금고 문 컷신 스위치(live)
 import NecroQuestPanel from "./NecroQuestPanel.jsx";   // Necromancer 004 획득 루트 조사 창(11월 20일)
 import { nqSpotNear, nqSpotLine, nqView, nqCap, NQ_TEST_GENERALS } from "./game/necroQuest.js";
 import { NQ_TRIALS, NQ_TEST, NQ_SKILLS } from "./game/necroQuestData.js";
@@ -1853,7 +1854,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         hudAt = now;
         const me = g.heroes[mySeat];
         // Engineer 003 최종 시험을 막 통과하면 중앙 단말기 창을 연다 — 처음이면 금고 문 컷신 뒤 계약 창(EngineerQuestPanel)
-        if (me) { const won = me.map === "eng-trial" && eqHas(me, "won") && !eqHas(me, "claim"); if (won && eqWonRef.current === false) { closeAll(); setEqOpen("trl-console"); } eqWonRef.current = won; }
+        if (me) { const won = VIDEO_CUTS["eq-vault"].live && me.map === "eng-trial" && eqHas(me, "won") && !eqHas(me, "claim"); if (won && eqWonRef.current === false) { closeAll(); setEqOpen("trl-console"); } eqWonRef.current = won; }
         setHud(me ? {
           lv: me.lv, xp: me.xp, need: needXp(me.lv), hp: Math.max(0, Math.round(me.hp)), max: me.max,
           coins: me.coins, quest: { ...me.quest }, sk: me.sk, down: me.down, map: me.map, near: npcNear(me), herb: herbNear(g, me), gath: !!me.gath,

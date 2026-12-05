@@ -4,7 +4,7 @@ import { EQ_TRAVEL, EQ_CONTRACT, EQ_TRIAL, EQ_REC, EQ_REC_NAMES } from './game/e
 import { ENGINEER_NAME } from './game/engineerData.js';
 import sfx from './game/sfx.js';
 import VideoCut from './VideoCut.jsx';
-import { videoSeen } from './game/cutsceneData.js';
+import { videoSeen, VIDEO_CUTS } from './game/cutsceneData.js';
 
 /* Engineer 003 획득 루트 조사 창 — 기존 마을 대화 틀(.shop.village-panel)을 쓴다.
    대사를 보여 주고, 자리마다 퍼즐 입력(숫자판 · 고르기 · 차례 · 다이얼)을 받아 서버에 보낸다(onAct → 입력 kind "eq").
@@ -65,7 +65,7 @@ export default function EngineerQuestPanel({ spotId, getHero, tick, onAct, onTra
     if (k === 'trial') {
       const tr = v0 && v0.tr;
       if (has('claim')) return read(['중앙 단말기|관리자 권한은 이미 계승되었습니다.']);
-      if (has('won')) return videoSeen(VAULT_CUT) ? read(WON, 'contract') : setCut(VAULT_CUT);
+      if (has('won')) return !VIDEO_CUTS[VAULT_CUT].live || videoSeen(VAULT_CUT) ? read(WON, 'contract') : setCut(VAULT_CUT);
       if (tr && tr.ph === 3 && tr.open) return read([], 'cmd');
       if (tr) return read([`중앙 단말기|시험 ${tr.ph}단계 진행 중입니다.`]);
       return read(TRIAL_INTRO, 'trial');

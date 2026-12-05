@@ -93,6 +93,7 @@ export const cutImages = (id) => [...new Set((CUTSCENES[id] || []).flatMap((s) =
 export const VIDEO_SEEN = 'flg:cutSeen';
 export const VIDEO_CUTS = {
   'eq-vault': {
+    live: false,   // 12월 5일 사용자 「컷신은 아직 넣지마」 — true 로 바꾸면 시험 통과 뒤 단말기가 저절로 열리고 컷신이 나온다
     src: '/assets/game/rpg/cutscene/eq-vault.mp4',
     label: [[0.9, 1.6, '톱니 구동'], [1.6, 2.6, '분절 잠금 해제'], [2.6, 3.5, '주 볼트 후퇴'], [3.5, 4.3, '잠금 고리 정렬'], [4.3, 5.1, '압력 피스톤 개방'], [5.1, 6.2, '금고 문 이동']],
     text: [[0.2, 2.4, '중앙 단말기 — 관리자 후보 승인. 심층 금고를 엽니다.'], [6.0, 8.6, '고대 기계 문명의 관리자 권한이 깨어난다.']],

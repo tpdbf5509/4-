@@ -3195,21 +3195,24 @@ button.forge-stage:disabled { cursor: default; }
   .lib-spine.fill em { font-size: 9px; }
   .lib-spine.book { width: 32px; }
 }
-/* 책이 책장을 완전히 벗어나 멈춘 뒤, 등 쪽을 축으로 표지를 연다. */
+/* 세워 꺼내기 → 정지 → 가로로 눕히기 → 정지 → 표지 열기. */
 .lib-spine.book.pulling { visibility: hidden; }
 .lib-flight { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .lib-flight-book { position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h);
-  border-radius: 3px; background: repeating-linear-gradient(#ead9b7 0 4px,#cebc99 5px);
-  animation: lib-withdraw 440ms cubic-bezier(.48,.03,.78,.48) both; }
+  animation: lib-withdraw 580ms cubic-bezier(.48,.03,.78,.48) both; }
+.lib-flight-lay { position: absolute; inset: 0; border-radius: 3px;
+  background: repeating-linear-gradient(90deg,#ead9b7 0 4px,#cebc99 5px); box-shadow: 2px 3px 6px #0006;
+  animation: lib-lay 540ms ease-in-out 800ms both; }
+@keyframes lib-lay { to { transform: rotate(-90deg) translateX(45%); } }
 .lib-flight-cover { position: absolute; inset: 0; border-radius: 3px; border: 1px solid var(--band);
   background: linear-gradient(90deg,#0004,transparent 14%),var(--c); color: #f3e2bd;
   display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px;
-  transform-origin: left center; animation: lib-turn-cover 900ms cubic-bezier(.42,0,.36,1) 600ms both; }
+  transform-origin: left center; animation: lib-turn-cover 900ms cubic-bezier(.42,0,.36,1) 1560ms both; }
 .lib-flight-cover i { color: var(--band); font-style: normal; }
 .lib-flight-cover b { writing-mode: vertical-rl; font-size: 12px; }
 @keyframes lib-withdraw {
   from { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)); }
-  to { transform: translate(-50%, -50%) scale(var(--zoom)) translateX(45%); box-shadow: 3px 9px 16px #0008; }
+  to { transform: translate(-50%, -50%) scale(var(--zoom)); }
 }
 @keyframes lib-turn-cover {
   from { transform: perspective(480px) rotateY(0); }

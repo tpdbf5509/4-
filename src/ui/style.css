@@ -3422,6 +3422,11 @@ button.forge-stage:disabled { cursor: default; }
 .cutscene canvas { width: 100%; height: 100%; display: block; }
 .cutscene-skip { position: absolute; top: 10px; right: 12px; padding: 5px 12px; border: 1px solid rgba(226,205,165,.28); border-radius: 999px; background: rgba(20,16,12,.55); color: #cdbfa8; font: inherit; font-size: 12px; letter-spacing: -0.01em; cursor: pointer; }
 .cutscene-skip:hover, .cutscene-skip:focus-visible { color: #e3c48a; border-color: #bba06a; outline: none; }
+.video-cut { background: #050708; }
+.video-cut video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.video-cut-label { position: absolute; top: 14%; left: 7%; padding: 3px 0 4px 10px; border-left: 1px solid rgba(120,220,205,.6); color: #a9d8cf; font-size: 13px; letter-spacing: -0.01em; animation: vcut-in .35s ease-out; }
+.video-cut-text { position: absolute; left: 7%; right: 7%; bottom: 9%; margin: 0; color: #e6dccb; font-size: 15px; line-height: 1.45; letter-spacing: -0.02em; text-shadow: 0 1px 3px #000; animation: vcut-in .45s ease-out; }
+@keyframes vcut-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .village-panel.cut-on { visibility: hidden; }
 
 /* 전체 화면(11월 23일) — 판의 가로세로 비율(1160 × 760)을 지키며 화면 가득 키운다 */

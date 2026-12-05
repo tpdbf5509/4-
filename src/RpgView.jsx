@@ -65,7 +65,7 @@ import { ENGINEER_NAME, EN_SLOTS, EN_SKILLS, EN_KEY_SLOTS, EN_KEY_SKILLS, EN_FOR
 import { engineerSkillIcon } from "./game/engineerArt.js";
 import { EngineerBar } from "./EngineerHud.jsx";
 import EngineerQuestPanel from "./EngineerQuestPanel.jsx";   // Engineer 003 획득 루트 조사 창
-import { eqSpotNear, eqSpotLine, eqView } from "./game/engineerQuest.js";
+import { eqSpotNear, eqSpotLine, eqView, eqHas } from "./game/engineerQuest.js";
 import { EQ_TRIAL } from "./game/engineerQuestData.js";
 import NecroQuestPanel from "./NecroQuestPanel.jsx";   // Necromancer 004 획득 루트 조사 창(11월 20일)
 import { nqSpotNear, nqSpotLine, nqView, nqCap, NQ_TEST_GENERALS } from "./game/necroQuest.js";
@@ -803,6 +803,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [marketOpen, setMarketOpen] = useState(false); // 장터 게시판 창(MarketPanel)
   const [villageOpen, setVillageOpen] = useState(null);
   const [eqOpen, setEqOpen] = useState(null);       // Engineer 003 획득 루트 조사 창 — 자리 id
+  const eqWonRef = useRef(null);                    // 시험 통과를 이번 접속 중에 봤는지(null 은 아직 모름 — 접속하자마자 열지 않는다)
   const [nqQuitSure, setNqQuitSure] = useState(false);
   const [nqFold, setNqFold] = useState(false);   // 시험 표 접기 — 접으면 시험 체력만 보인다(시험 중 유지)   // 시험 포기 — 한 번 더 눌러야 포기
   const [wqOpen, setWqOpen] = useState(null);       // Wyvern Knight 006 획득 루트 조사 창 — 자리 id
@@ -1851,6 +1852,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (now - hudAt >= (fxLoaded() ? HUD_MS_LOAD : HUD_MS)) {
         hudAt = now;
         const me = g.heroes[mySeat];
+        // Engineer 003 최종 시험을 막 통과하면 중앙 단말기 창을 연다 — 처음이면 금고 문 컷신 뒤 계약 창(EngineerQuestPanel)
+        if (me) { const won = me.map === "eng-trial" && eqHas(me, "won") && !eqHas(me, "claim"); if (won && eqWonRef.current === false) { closeAll(); setEqOpen("trl-console"); } eqWonRef.current = won; }
         setHud(me ? {
           lv: me.lv, xp: me.xp, need: needXp(me.lv), hp: Math.max(0, Math.round(me.hp)), max: me.max,
           coins: me.coins, quest: { ...me.quest }, sk: me.sk, down: me.down, map: me.map, near: npcNear(me), herb: herbNear(g, me), gath: !!me.gath,

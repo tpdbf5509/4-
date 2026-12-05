@@ -3,6 +3,8 @@ import { eqSpotById, eqSpotIndex, eqHas, eqView, eqDollParts, eqTravelOpen, eqRe
 import { EQ_TRAVEL, EQ_CONTRACT, EQ_TRIAL, EQ_REC, EQ_REC_NAMES } from './game/engineerQuestData.js';
 import { ENGINEER_NAME } from './game/engineerData.js';
 import sfx from './game/sfx.js';
+import VideoCut from './VideoCut.jsx';
+import { videoSeen } from './game/cutsceneData.js';
 
 /* Engineer 003 획득 루트 조사 창 — 기존 마을 대화 틀(.shop.village-panel)을 쓴다.
    대사를 보여 주고, 자리마다 퍼즐 입력(숫자판 · 고르기 · 차례 · 다이얼)을 받아 서버에 보낸다(onAct → 입력 kind "eq").
@@ -12,6 +14,8 @@ const DOLL_FIRST = ['가슴 판에 「003」이 새겨진 정비 자동인형이
 const DOLL_UP = ['003|…동력 확인. 기억 장치 연결. 관절 정상.', '003|당신이 저를 깨웠습니까?', '003|저는 정비 자동인형 003. 관리자의 귀환을 기다리고 있었습니다.',
   '003|벽의 고대 정비 지도를 읽을 수 있게 되었습니다. 흩어진 설계 기록 여섯을 모으면 숨겨진 도시로 갈 수 있습니다.', '자동인형 003 이 곁을 따라오기 시작했다.'];
 const CODE_HINT = '희미한 기억이 떠오른다 — 숫자는 작업 순서표대로 읽는다. 장인이 모이고 → 동력이 돌고 → 톱날이 움직이고 → 작업이 끝난다.';
+const WON = ['중앙 단말기|관리자 후보의 판단을 확인했습니다.'];
+const VAULT_CUT = 'eq-vault';   // 시험을 이긴 뒤 처음 단말기를 열면 금고 문 컷신 → 계약 창(이 기기에서 한 번)
 const TRIAL_INTRO = ['중앙 단말기|관리자 후보를 확인했습니다.', '중앙 단말기|최종 병기 시험 — 제어 장치 방어 · E-003 제압 · 과부하 제어.', `중앙 단말기|시험 동안 ${ENGINEER_NAME} 의 기술을 빌려드립니다. 레벨과 장비는 영향을 주지 않습니다.`];
 
 export default function EngineerQuestPanel({ spotId, getHero, tick, onAct, onTravel, onContract, onCmd, onVillage, onClose }) {
@@ -26,6 +30,7 @@ export default function EngineerQuestPanel({ spotId, getHero, tick, onAct, onTra
   const [sel, setSel] = useState([]);
   const [dials, setDials] = useState(() => (a.items ? a.items.map(() => 0) : []));
   const [note, setNote] = useState('');
+  const [cut, setCut] = useState(null);
   const waitN = useRef(-1);
   const has = (n) => eqHas(getHero(), n);
   const read = (ls, next) => { setLines(ls); setAt(0); setMode(ls.length ? 'read' : next ? 'input' : 'end'); setAfter(() => next || null); };
@@ -60,7 +65,7 @@ export default function EngineerQuestPanel({ spotId, getHero, tick, onAct, onTra
     if (k === 'trial') {
       const tr = v0 && v0.tr;
       if (has('claim')) return read(['중앙 단말기|관리자 권한은 이미 계승되었습니다.']);
-      if (has('won')) return read(['중앙 단말기|관리자 후보의 판단을 확인했습니다.'], 'contract');
+      if (has('won')) return videoSeen(VAULT_CUT) ? read(WON, 'contract') : setCut(VAULT_CUT);
       if (tr && tr.ph === 3 && tr.open) return read([], 'cmd');
       if (tr) return read([`중앙 단말기|시험 ${tr.ph}단계 진행 중입니다.`]);
       return read(TRIAL_INTRO, 'trial');
@@ -88,7 +93,7 @@ export default function EngineerQuestPanel({ spotId, getHero, tick, onAct, onTra
     if (c === 1) sfx.play('eqBeep');
     if (f) f(c); else read(resultLines(c));
   });
-  useEffect(() => { box.current?.focus(); }, [mode, at]);
+  useEffect(() => { box.current?.focus(); }, [mode, at, cut]);
 
   const next = () => {
     if (mode !== 'read') return;
@@ -112,6 +117,7 @@ export default function EngineerQuestPanel({ spotId, getHero, tick, onAct, onTra
   const travelList = EQ_TRAVEL.map((t) => ({ ...t, open: eqTravelOpen(getHero(), t), got: has(t.rec) }));
   const trialNow = eqView(getHero())?.tr;
   void tick;
+  if (cut) return <VideoCut id={cut} onDone={() => { setCut(null); read(WON, 'contract'); }}/>;
   return <>
     <div className="rpg-menu-back" onClick={onClose}/>
     <section className="shop village-panel eq-panel" role="dialog" aria-modal="true" aria-labelledby="eq-dialog-title" ref={box} tabIndex={-1}

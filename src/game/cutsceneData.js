@@ -85,3 +85,19 @@ export function shotAt(id, ms) {
 }
 // 컷신이 쓰는 그림 목록(미리 불러오기)
 export const cutImages = (id) => [...new Set((CUTSCENES[id] || []).flatMap((s) => (s.layers || []).map((l) => l.img)))];
+
+/* 렌더 영상 컷신(12월 5일 사용자 「엔지니어 루트 최종시험 후 컷신」 · 참고 영상은 금고 문이 차례로 풀리는 연출)
+   블렌더로 뽑은 영상을 그대로 튼다(도트 변환은 나중). 원본 장면 design/cutscene/<id>/ · 재생 VideoCut.jsx.
+   판정 · 저장과 상관없다 — 건너뛰거나 이미 봤어도 결과는 같다. 본 컷신은 이 기기에 적어 두고(VIDEO_SEEN) 다시 틀지 않는다.
+   label [시작 초, 끝 초, 글] — 왼쪽 위 단계 이름 · text — 아래 띠 자막 · snd [[초, 소리 이름]] */
+export const VIDEO_SEEN = 'flg:cutSeen';
+export const VIDEO_CUTS = {
+  'eq-vault': {
+    src: '/assets/game/rpg/cutscene/eq-vault.mp4',
+    label: [[0.9, 1.6, '톱니 구동'], [1.6, 2.6, '분절 잠금 해제'], [2.6, 3.5, '주 볼트 후퇴'], [3.5, 4.3, '잠금 고리 정렬'], [4.3, 5.1, '압력 피스톤 개방'], [5.1, 6.2, '금고 문 이동']],
+    text: [[0.2, 2.4, '중앙 단말기 — 관리자 후보 승인. 심층 금고를 엽니다.'], [6.0, 8.6, '고대 기계 문명의 관리자 권한이 깨어난다.']],
+    snd: [[0.9, 'eqBeep'], [1.6, 'eqBeep'], [2.6, 'eqBeep'], [3.5, 'eqBeep'], [4.3, 'eqBeep'], [6.0, 'lvup']],
+  },
+};
+export const videoSeen = (id) => { try { return JSON.parse(localStorage.getItem(VIDEO_SEEN) || '[]').includes(id); } catch { return false; } };
+export const markVideoSeen = (id) => { try { const a = JSON.parse(localStorage.getItem(VIDEO_SEEN) || '[]'); if (!a.includes(id)) localStorage.setItem(VIDEO_SEEN, JSON.stringify([...a, id].slice(-40))); } catch { /* 저장 못 해도 진행은 같다 */ } };

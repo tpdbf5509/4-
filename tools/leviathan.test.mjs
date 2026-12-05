@@ -3,9 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { rpgInput } from '../src/game/rpgInput.js';
-import { RPG, makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, sandboxMobs, hiddenOf } from '../src/game/rpg.js';
+import { RPG, makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, sandboxMobs, hiddenOf, rpgSandboxHit } from '../src/game/rpg.js';
+const rpgTrainHit = (g) => rpgSandboxHit(g, 0, 0.1);
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
+import { LV_SLOW, LV_HUNT, LV_CALL, LV_DIVE } from '../src/game/leviathanData.js';
 import { LEVIATHAN, LV_UNIT, LV_BASE_MUL, LV_SLASH, LV_SKILLS, LV_AVATAR, LV_BREACH, LV_SLOTS, LV_JUDGE, LV_DESCENT } from '../src/game/leviathanData.js';
 import { unlockLeviathan, leviathanOn, leviathanView } from '../src/game/leviathanJob.js';
 import { LEVIATHAN_PFX, LEVIATHAN_FILL, LEVIATHAN_ART } from '../src/game/leviathanPxData.js';
@@ -158,7 +160,7 @@ test('꼬리 강타는 일반 몹을 밀고 둔화하며, 지각과 소용돌이
     cast(g, skill, [h.x + (skill === 'call' ? 40 : 240), h.y]);
     run(g, LV_SKILLS[skill].hits[0].at + 0.12);
     if (skill === 'chase') {
-      assert.ok(wolf.x > before && wolf.slow > 0);
+      assert.ok(wolf.x > before && wolf.ps > 0 && wolf.psA === 0.1);   // 슬로우 10%(12월 5일)
     } else assert.ok(wolf.x < before);
   }
 });
@@ -174,7 +176,7 @@ test('심연 잠수 — 지정 지점까지 잠수 중 회피하고 도착지에
   assert.equal(h.x, x); assert.equal(trainView(g, h).hits, 1);
 });
 
-test('R 고래의 도약 — 0.65초에 한 번만 맞고 일반 몹은 뜬다', () => {
+test('R 고래의 도약 — 0.65초에 한 번만 맞고 일반 몹은 밀려나며 슬로우 20%(12월 5일)', () => {
   const g = world(), h = g.heroes[0];
   sandboxDummies(g, SANDBOX.id, [[h.x + 300, h.y]]);
   cast(g, 'breach', [h.x + 300, h.y]);
@@ -184,8 +186,9 @@ test('R 고래의 도약 — 0.65초에 한 번만 맞고 일반 몹은 뜬다',
   const g2 = world(), h2 = g2.heroes[0];
   sandboxMobs(g2, SANDBOX.id, [[h2.x + 300, h2.y, 'wolf']]);
   const m = g2.mobs.find((q) => q.sb && q.type === 'wolf'); m.x = h2.x + 300; m.y = h2.y; m.stun = 3;   // 걸어오지 않게 세워 둔다
-  cast(g2, 'breach', [m.x, m.y]); run(g2, LV_BREACH.hit + 0.02);
-  assert.ok(m.air > 0 || m.dead);
+  m.hp = m.max = 1e9;
+  cast(g2, 'breach', [m.x - 60, m.y]); run(g2, LV_BREACH.hit + 0.25);
+  assert.ok(m.x > h2.x + 330 && !(m.air > 0) && m.psA === 0.2, '띄우지 않고 원 밖 쪽으로 민다');
 });
 
 test('거리 1 = 50 · pixelfx 시트 규격이 manifest 와 같다 · 그림 파일이 있다', () => {
@@ -321,4 +324,65 @@ test('스킬 설명 — 수압 구간 · 물기둥 수가 상수를 따른다', 
   for (const q of LV_PRESSURE.tiers) if (q.mul !== 1) assert.ok(txt.includes(`${Math.round(Math.abs(q.mul - 1) * 100)}%`), q.name);
   assert.ok(txt.includes(`${Math.round(LV_PRESSURE.tiers[0].over * 100)}%를 넘으면`));
   assert.ok(i.skills.find((k) => k.s === 'judge').desc[0].includes(`물기둥 ${LV_JUDGE.n}개`));
+});
+
+/* 슬로우 · 군중 제어(12월 5일 사용자) */
+// 연습 몹은 한 번에 세운다(sandboxMobs 가 앞 것을 치운다)
+const wolves = (g, at) => { sandboxMobs(g, SANDBOX.id, at.map(([x, y]) => [x, y, 'wolf'])); return g.mobs.filter((q) => q.sb && q.type === 'wolf').map((m, i) => { [m.x, m.y] = at[i]; m.hp = m.max = 1e9; m.stun = 9; return m; }); };
+const wolfAt = (g, x, y) => wolves(g, [[x, y]])[0];
+test('슬로우 — 스킬마다 표의 몫 · 보스는 받지 않는다 · 몹 걸음이 줄어든다', () => {
+  assert.deepEqual([LV_SLOW.chase, LV_SLOW.tail, LV_SLOW.call, LV_SLOW.breach, LV_SLOW.dive, LV_SLOW.hunt, LV_SLOW.geyser, LV_SLOW.tide, LV_SLOW.judge, LV_SLOW.drake, LV_SLOW.drakeCore], [0.1, 0.35, 0.5, 0.2, 0.1, 0.1, 0.25, 0.3, 0.3, 0.25, 0.6]);
+  assert.equal(LV_SLOW.slash, undefined); assert.equal(LV_SLOW.avatar, undefined);
+  for (const [k, pt] of [['tail', null], ['geyser', 1], ['tide', 0]]) {
+    const g = world(), h = g.heroes[0], m = wolfAt(g, h.x + 60, h.y);
+    cast(g, k, [h.x + 60, h.y]); run(g, LV_SKILLS[k].hits.at(-1).at + 0.05);
+    assert.equal(m.psA, LV_SLOW[k], k);
+  }
+  const g = world(), h = g.heroes[0], b = wolfAt(g, h.x + 60, h.y); b.boss = 1;
+  cast(g, 'tail', null); run(g, 1.3); assert.ok(!(b.ps > 0), '보스는 슬로우 없음');
+});
+test('3 압사의 소용돌이 — 가운데에 가까울수록 세게 계속 끌어당긴다', () => {
+  const g = world(), h = g.heroes[0], cx = h.x + 300, cy = h.y;
+  const [far, near] = wolves(g, [[cx + 240, cy], [cx + 70, cy]]);
+  cast(g, 'call', [cx, cy]); run(g, LV_CALL.pullFrom + 0.01);
+  const f0 = far.x, n0 = near.x; run(g, 0.1);
+  const df = (f0 - far.x) / 240, dn = (n0 - near.x) / 70;
+  assert.ok(f0 > far.x && n0 > near.x, '둘 다 당겨진다');
+  assert.ok((n0 - near.x) > (f0 - far.x), '가운데 쪽이 더 세다');
+  assert.ok(df > 0 && dn > 0);
+});
+test('Z 대해일 습격 — 해일 방향으로 계속 밀고 기절', () => {
+  const g = world(), h = g.heroes[0], m = wolfAt(g, h.x + 150, h.y); m.stun = 0;
+  cast(g, 'avatar', [h.x + 600, h.y]); run(g, 1.3);
+  assert.ok(m.x > h.x + 330, '마루와 함께 밀려간다: ' + Math.round(m.x - h.x));
+  assert.ok(m.stun > 0.3, '기절');
+});
+test('F 종말의 해일 — 공포 2.5초: 몹은 기술을 시작하지 못하고 사람은 스킬을 못 쓴다', () => {
+  assert.equal(LV_HUNT.fear, 2.5);
+  const g = world(), h = g.heroes[0], m = wolfAt(g, h.x + 200, h.y);
+  cast(g, 'hunt', [h.x + 600, h.y]); run(g, LV_HUNT.hits[0].at + 0.05);
+  assert.ok(m.fear > 2.3 && m.psA === 0.1);
+  assert.ok(g.fx.some((f) => f.kind === 'sk_lv_fear' && f.mob === m.id));
+  // 사람 — 공포면 스킬 입력을 버린다
+  h.cc = { stun: 0, air: 0, root: 0, slow: 0, slowAmt: 0, brand: 0, chase: 0, fear: 1 };
+  h.lev.cd.chase = 0; const p0 = h.lev.p;
+  cast(g, 'chase', [h.x + 100, h.y]); assert.equal(h.lev.cd.chase, 0, '공포 중엔 못 쓴다');
+  run(g, 1.1); cast(g, 'chase', [h.x + 100, h.y]); assert.ok(h.lev.cd.chase > 0 || h.lev.p < p0, '풀리면 쓴다');
+});
+test('Shift 심연 잠수 — 누른 순간부터 몸이 다시 보일 때까지 무적', () => {
+  const g = world(), h = g.heroes[0]; h.trn.god = false;
+  cast(g, 'dive', [h.x + 200, h.y]); run(g, 0.05);
+  const hp = h.hp; rpgTrainHit(g); assert.equal(h.hp, hp, '숨기 전(0.05초)에도 무적');
+  run(g, LV_DIVE.dodge[1]); rpgTrainHit(g); assert.ok(h.hp < hp, '몸이 보이면 맞는다');
+});
+test('K 해일의 심판 띄움 0.8초 · Y 심해룡의 강림 가운데 60% · 따라가기 끔이면 서 있는 자리', () => {
+  assert.equal(LV_JUDGE.air, 0.8);
+  const g = world(), h = g.heroes[0], x = h.x + 500;
+  const [core, edge] = wolves(g, [[x + 50, h.y], [x + 300, h.y]]);
+  cast(g, 'drake', [x, h.y]); run(g, LV_DESCENT.hit + 0.05);
+  assert.equal(core.psA, 0.6); assert.equal(edge.psA, 0.25);
+  const g2 = world(), h2 = g2.heroes[0], [me, away] = wolves(g2, [[h2.x + 40, h2.y], [h2.x + 600, h2.y]]);
+  rpgInput(g2, { cls: 0, kind: 'hidden', dir: { op: 'use', s: 'drake' } });   // 포인터 없음
+  run(g2, LV_DESCENT.hit + 0.05);
+  assert.equal(me.psA, 0.6, '내 자리에 떨어진다'); assert.ok(!(away.ps > 0));
 });

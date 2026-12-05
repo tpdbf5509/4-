@@ -175,7 +175,7 @@ export function stepHigh(E, g, m, dt) {
   // 기술 — 대기가 끝난 것 가운데 앞에서부터 하나
   const cds = m.hcd || (m.hcd = {});
   for (const k in cds) cds[k] -= dt;
-  if (tg) {
+  if (tg && !(m.fear > 0)) {                      // 공포(레비아탄 종말의 해일) — 기술을 시작하지 못한다
     const d = E.dist(m.x, m.y, tg.x, tg.y), tag = listTag(m), list = movesOf(m);
     for (let i = 0; i < list.length; i++) {
       const mv = list[i], key = tag + ":" + i;
@@ -197,7 +197,7 @@ function keepAway(E, g, m, tg, dt, keep, B, M) {
   if (Math.abs(dx) > 2) m.ax = dx < 0 ? -1 : 1;
   const dir = d > keep + 60 ? 1 : d < keep - 80 ? -0.7 : 0;
   m.moving = dir ? 1 : 0;
-  if (dir) { const v = B.walk * dir * (m.slow > 0 ? 0.5 : 1); m.x += (dx / d) * v * dt; m.y += (dy / d) * v * SQ * dt; }
+  if (dir) { const v = B.walk * dir * (m.slow > 0 ? 0.5 : 1) * (m.ps > 0 ? 1 - m.psA : 1); m.x += (dx / d) * v * dt; m.y += (dy / d) * v * SQ * dt; }
   const [x, y] = landAt(E, M, m.x, m.y, m.rad * 0.5); m.x = x; m.y = y;
 }
 // 보스 체력 단계 · 형태

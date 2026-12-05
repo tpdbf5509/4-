@@ -8,7 +8,7 @@
    E(엔진, rpg.js leviathanEngine): engineerEngine 것(keep · open) + stop · pull(일반 몹 끌어당기기) */
 import { faceAim } from './faceDir.js';
 import { LEVIATHAN as LV, LEVIATHAN_ID, LV_SLASH as SL, LV_CHASE as CH, LV_BREACH as BR,
-  LV_DIVE as DV, LV_JUDGE as JG, LV_DESCENT as DR, LV_SKILLS, leviathanWaveWidth,
+  LV_DIVE as DV, LV_JUDGE as JG, LV_DESCENT as DR, LV_SKILLS, leviathanWaveWidth, LV_CALL as CL, LV_AVATAR as AV, LV_HUNT as HU, LV_SLOW,
   LV_PRESSURE as PR, lvPressureMax, lvPressureTier } from "./leviathanData.js";
 
 const TEXT = "#DDF2F0", DIM = "#c9d6d0", WARN = "#f0dcb4", AQUA = "#8FE3E0";
@@ -34,7 +34,7 @@ export function unlockLeviathan(h, opt = {}) {
 /* ── 싸우는 동안의 상태 h.lev ───────────────────────── */
 const NO_CD = Object.fromEntries(Object.keys(LV_SKILLS).map((k) => [k, 0]));
 function st(h) {
-  return h.lev || (h.lev = { cd: { ...NO_CD }, combo: 0, calm: SL.reset, acts: [], dodge: 0, p: pMax(h), clk: 0, log: [], fl: 0 });
+  return h.lev || (h.lev = { cd: { ...NO_CD }, combo: 0, calm: SL.reset, acts: [], dodge: 0, inv: 0, p: pMax(h), clk: 0, log: [], fl: 0 });
 }
 /* ── 수압(12월 5일) — p 지금 수압 · log 최근 소모 [시각, 양] · fl 심해 역류 남은 시간 ── */
 const pMax = (h) => lvPressureMax(h.bag?.hj?.jobs?.[LEVIATHAN_ID]?.lv);
@@ -57,7 +57,22 @@ const sq = (E, x, y, o) => Math.hypot(o.x - x, (o.y - y) / E.squash);
 const no = (E, g, h, text, color = DIM) => void E.say(g, h.map, h.x, h.y - 90, text, color);
 const call = (E, g, h, text, color = TEXT) => E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text, color, who: h.pi, t: 0.7, life: 0.7 });
 const isHero = (o) => !o.type;
-const movable = (E, o) => !isHero(o) && !E.boss(o) && o.type !== "dummy";   // 밀치기 · 끌어당기기 · 띄우기를 받는 일반 몹
+/* 군중 제어를 받는 대상 — 일반 몹과 결투 · 사냥터 PvP 상대(12월 5일 사용자 「몬스터 및 플레이어, 보스 미적용」). 보스 · 허수아비는 받지 않는다 */
+const movable = (E, o) => !E.boss(o) && o.type !== "dummy";
+// 슬로우 — 피해가 들어간 대상만. 사람은 둔화 칸(cc.slow · slowAmt), 몹은 비율 둔화 칸(ps · psA — rpg.js ccMob)
+function slowFoe(E, g, h, o, amt) {
+  if (!amt || !movable(E, o)) return;
+  E.cc(g, h, o, isHero(o) ? { slow: LV_SLOW.dur, slowAmt: amt } : { ps: [LV_SLOW.dur, amt] });
+}
+// 몸을 직접 옮긴다(끌어당김 · 해일 밀기) — 몹은 엔진 pull(보스 · 허수아비는 거절), 사람은 자리만 옮겨 막힌 곳 안으로
+function shift(E, g, o, x, y, px) {
+  if (!isHero(o)) return void E.pull(g, o, x, y, px);
+  const d = Math.hypot(x - o.x, y - o.y);
+  if (d < 6) return;
+  const k = Math.min(px, d) / d;
+  o.x += (x - o.x) * k; o.y += (y - o.y) * k;
+  E.keep(o, o.map);
+}
 
 // 막힌 곳까지의 거리 — 물날 · 돌진 · 지점이 벽 너머로 가지 않는다
 function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
@@ -189,6 +204,7 @@ function castAttack(E, g, h, k) {
   if (k === "dive") {
     if (st(h).acts.some(q => q.k === k)) return;
     E.stop(h);
+    st(h).inv = 1;                                 // 누른 순간부터 무적
     area.fromX = h.x;
     area.fromY = h.y;
   }
@@ -211,11 +227,14 @@ function tickAttack(E, g, h, q) {
   if (q.k === "dive") {
     const submerged = q.t >= DV.dodge[0] && q.t < DV.dodge[1];
     st(h).dodge = +submerged;
+    st(h).inv = +(q.t < DV.dodge[1]);               // 누른 때부터 몸이 다시 보일 때까지 무적(12월 5일 사용자)
     const u = Math.max(0, Math.min(1, (q.t - DV.dodge[0]) / (DV.dodge[1] - DV.dodge[0])));
     h.x = q.fromX + (q.x - q.fromX) * u;
     h.y = q.fromY + (q.y - q.fromY) * u;
     E.keep(h, h.map);
   }
+  if (q.k === "call") pullVortex(E, g, h, q);
+  if (q.k === "avatar") surf(E, g, h, q);
   while (q.i < q.hits.length && q.t >= q.hits[q.i].at) {
     const phase = q.hits[q.i], hitList = targets(E, g, h, q, phase);
     if (q.k === "slash" && hitList.length) gain(h, PR.hit);   // 평타 적중 — 한 번 휘두를 때 한 번(역류 중에도)
@@ -223,13 +242,14 @@ function tickAttack(E, g, h, q) {
       q.struck?.add(o);
       strike(E, g, h, q.src, o, phase.mul);
       if (!movable(E, o)) continue;
+      slowFoe(E, g, h, o, LV_SLOW[q.k]);
       if (q.k === "chase") {
         const kb = wallCut(E, h, q.ax, q.ay, CH.kb, o.x, o.y);
-        E.cc(g, h, o, { kb: [q.ax, q.ay, kb], slow: CH.slow });
+        E.cc(g, h, o, { kb: [q.ax, q.ay, kb] });
       }
-      if (q.k === "call" || (q.k === "tail" && q.i === 0)) {
-        E.pull(g, o, q.x, q.y, LV_SKILLS[q.k].pull);
-      }
+      if (q.k === "tail" && q.i === 0) shift(E, g, o, q.x, q.y, LV_SKILLS.tail.pull);
+      if (q.k === "avatar") E.cc(g, h, o, { stun: AV.surf.stun });
+      if (q.k === "hunt") fear(E, g, h, o);
     }
     if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, phase.shake);
     const impact = q.visual ? { kind: "sk_lv_impact", x: q.visual.x, y: q.visual.y, pi: h.pi } : { kind: "sound" };
@@ -237,6 +257,35 @@ function tickAttack(E, g, h, q) {
     q.i++;
   }
   return q.i < q.hits.length;
+}
+
+/* ── 3 압사의 소용돌이 — 소용돌이가 도는 동안 원 안의 대상을 가운데로 계속 당긴다. 가운데에 가까울수록 세다(가장자리 pullMin ~ 가운데 pullMax, 초당) ── */
+function pullVortex(E, g, h, q) {
+  const dt = q.t - (q.pt ?? q.t);
+  q.pt = q.t;
+  if (dt <= 0 || q.t < CL.pullFrom || q.t > q.hits.at(-1).at) return;
+  for (const o of foes(E, g, h, q.x, q.y, q.r, q.src.map)) {
+    if (!movable(E, o)) continue;
+    const u = Math.min(1, sq(E, q.x, q.y, o) / q.r);
+    shift(E, g, o, q.x, q.y, (CL.pullMin + (CL.pullMax - CL.pullMin) * (1 - u)) * dt);
+  }
+}
+/* ── Z 대해일 습격 — 해일 마루가 앞으로 나아가며 그 안의 대상을 마루 속도로 함께 밀어낸다(벽 앞에서 멈춤) ── */
+function surf(E, g, h, q) {
+  const S = AV.surf, from = q.profile[0].d, speed = (q.len - from) / (S.to - S.from);
+  if (q.t < S.from || q.t > S.to) return;
+  const front = from + (q.t - S.from) * speed;
+  for (const { o, along, side } of band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.w, q.src.map)) {
+    if (!movable(E, o) || along > front + 10 || along < front - S.crest) continue;
+    if (side > leviathanWaveWidth(q.profile, Math.max(from, along)) / 2 + (o.rad || 16) * 0.5) continue;
+    const d = wallCut(E, h, q.ax, q.ay, speed * E.kbTime, o.x, o.y);
+    E.cc(g, h, o, { kb: [q.ax, q.ay, d] });
+  }
+}
+/* ── F 종말의 해일 공포 — 맞은 대상은 HU.fear 초 동안 스킬을 못 쓴다. 머리 위 공포 연출은 대상을 따라간다 ── */
+function fear(E, g, h, o) {
+  E.cc(g, h, o, { fear: HU.fear });
+  E.fx(g, h.map, { kind: "sk_lv_fear", ...(isHero(o) ? { hp: o.pi } : { mob: o.id }), x: o.x, y: o.y, pi: h.pi, t: HU.fear, life: HU.fear });
 }
 
 /* ── R 고래의 도약 — 지점 고정. 0.65초 단타 · 일반 몹 띄움. 정점 · 하강은 다시 치지 않는다 ── */
@@ -254,7 +303,10 @@ function tickBreach(E, g, h, q) {
   if (q.t < BR.hit) return true;
   for (const o of foes(E, g, h, q.x, q.y, BR.r, q.src.map)) {
     strike(E, g, h, q.src, o, BR.mul);
-    if (movable(E, o)) E.cc(g, h, o, { air: BR.air });
+    if (!movable(E, o)) continue;
+    slowFoe(E, g, h, o, LV_SLOW.breach);
+    const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, d = Math.hypot(dx, dy), ax = d > 1 ? dx / d : (o.x < h.x ? -1 : 1), ay = d > 1 ? dy / d : 0;
+    E.cc(g, h, o, { kb: [ax, ay, wallCut(E, h, ax, ay, BR.kb, o.x, o.y)] });   // 넉백 — 원 밖 쪽으로(12월 5일 사용자)
   }
   if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, BR.shake);
   return false;
@@ -287,6 +339,7 @@ function tickJudge(E, g, h, q) {
       if (q.struck.has(o)) continue;
       q.struck.add(o);
       strike(E, g, h, q.src, o, JG.mul);
+      slowFoe(E, g, h, o, LV_SLOW.judge);
       if (movable(E, o)) E.cc(g, h, o, { air: JG.air });
     }
     if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, JG.shake);
@@ -299,7 +352,8 @@ function tickJudge(E, g, h, q) {
 /* ── Y 심해룡의 강림 — 포인터 지점을 고정. 2.10초에 착지 원(반경 350) 안의 적이 한 번 맞고, 일반 몹은 띄워지며 바깥으로 밀린다 ── */
 function drakeUse(E, g, h) {
   if (blocked(E, g, h, "drake")) return;
-  const s = st(h), [x, y] = pointAt(E, g, h, DR.reach);
+  // 스킬이 마우스를 따라가기 켬(포인터 자리가 왔다) → 포인터 자리, 끔 → 캐릭터가 서 있는 자리(12월 5일 사용자)
+  const s = st(h), [x, y] = h.inputPt ? pointAt(E, g, h, DR.reach) : [Math.round(h.x), Math.round(h.y)];
   start(s, "drake", DR);
   s.acts.push({ k: "drake", t: 0, x, y, src: { ...makeSrc(E, h, "ult"), pk: pay(E, g, h, "drake") } });
   h.swing = 0.4;
@@ -313,6 +367,7 @@ function tickDrake(E, g, h, q) {
   for (const o of foes(E, g, h, q.x, q.y, DR.r, q.src.map)) {
     strike(E, g, h, q.src, o, DR.mul);
     if (!movable(E, o)) continue;
+    slowFoe(E, g, h, o, sq(E, q.x, q.y, o) <= DR.core ? LV_SLOW.drakeCore : LV_SLOW.drake);   // 충돌 가운데는 60%
     const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, d = Math.hypot(dx, dy) || 1, ax = d > 1 ? dx / d : 1, ay = d > 1 ? dy / d : 0;
     E.cc(g, h, o, { air: DR.air, kb: [ax, ay, wallCut(E, h, ax, ay, DR.shove, o.x, o.y)] });   // 충격파 — 원 밖으로
   }
@@ -333,6 +388,8 @@ export const leviathanSpd = (h) => (h && h.lev && h.lev.fl > 0 && leviathanOn(h)
 
 // 잠수 중 피해 회피 여부를 게임 엔진과 그리기가 함께 읽는다.
 export const leviathanDodge = (h) => !!h?.lev?.dodge;
+// 피해를 받지 않는가 — 심연 잠수를 누른 때부터 몸이 다시 보일 때까지(12월 5일 사용자)
+export const leviathanGuard = (h) => !!(h?.lev?.inv || h?.lev?.dodge);
 
 export function leviathanInput(E, g, pi, req) {
   const h = g.heroes[pi];
@@ -357,12 +414,12 @@ export function tickLeviathan(E, g, h, dt) {
   else gain(h, PR.regen * dt);                    // 자연 회복 — 심해 역류 동안 멈춘다
   if (s.p > pMax(h)) s.p = pMax(h);
   s.acts = s.acts.filter((q) => { if (q.src && q.src.map !== h.map) return false; q.t += dt; return q.k === "breach" ? tickBreach(E, g, h, q) : q.k === "judge" ? tickJudge(E, g, h, q) : q.k === "drake" ? tickDrake(E, g, h, q) : tickAttack(E, g, h, q); });
-  if (!s.acts.some((q) => q.k === "dive")) s.dodge = 0;
+  if (!s.acts.some((q) => q.k === "dive")) s.dodge = s.inv = 0;
 }
 // 쓰러졌다 — 진행 중인 스킬을 걷는다
 export function leviathanDown(E, g, h) {
   if (!h.lev) return;
-  h.lev.acts = []; h.lev.combo = 0; h.lev.dodge = 0;
+  h.lev.acts = []; h.lev.combo = 0; h.lev.dodge = 0; h.lev.inv = 0;
 }
 
 /* ── 화면 값 ── */

@@ -70,6 +70,8 @@ export function rpgInput(g, d) {
   if (bloodOn(g.heroes[d.cls]) && (d.kind === "skill" || d.kind === "use" || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
   // Gambler 002 · Engineer 003 · Necromancer 004 · Illusionist 005 · Wyvern Knight 006 — 무기 · 일반 스킬 칸 · 큰 기술 · 전직 스킬 · 무기 스킬을 쓰지 않는다(전용 기본 공격과 스킬만, 사용자 기획)
   if ((gamblerOn(g.heroes[d.cls]) || engineerOn(g.heroes[d.cls]) || necroOn(g.heroes[d.cls]) || illusionOn(g.heroes[d.cls]) || wyvernOn(g.heroes[d.cls]) || leviathanOn(g.heroes[d.cls])) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
+  // 공포(레비아탄 종말의 해일, 12월 5일) — 걷기 · 평타 · 대쉬는 되고 스킬 · 큰 기술 · 전직 · 무기 · 히든 직업 스킬은 막힌다
+  if (g.heroes[d.cls].cc?.fear > 0 && (['skill', 'use', 'wskill', 'wcharge', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)) || (d.kind === "hidden" && d.dir?.op === "use"))) return;
   if(stormBusy(g.heroes[d.cls]) && ['skill','use','adv','dash','blood'].includes(d.kind))return;
   if (d.kind === 'dash' && engineerRooted(g.heroes[d.cls])) return;   // 하이퍼 레일 캐논을 쏘는 동안 제자리
   if (d.kind !== "trade" && !(d.kind==="guild"&&["sync","settled"].includes(d.dir?.op)) && trading(g.heroes[d.cls])) return;

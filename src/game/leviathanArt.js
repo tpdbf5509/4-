@@ -1120,13 +1120,33 @@ function wash(ctx, f, _t, sq) {
   }
 }
 
-const KINDS = { sk_lv_pool: pool, sk_lv_breach: breach, sk_lv_warn: warn, sk_lv_wash: wash, sk_lv_slash: fracture,
+/* 공포(F 종말의 해일, 12월 5일) — 맞은 대상 머리 위에 검푸른 기운과 떨리는 두 눈 · 떨어지는 검은 물방울. 대상을 따라간다(도트 사각형만, 선 없음) */
+function fearMark(ctx, f, t, _sq, g) {
+  const o = f.mob != null ? g?.mobs?.find((m) => m.id === f.mob && !m.dead) : f.hp != null ? g?.heroes?.[f.hp] : null;
+  if (!o || o.map !== f.map || o.down > 0) return;
+  const k = o.type ? (o.size || 1) : 1, x = Math.round(o.x), y = Math.round(o.y - (o.type ? 58 * k : 82));
+  const a = Math.min(1, t / 0.2, f.t / 0.35), j = Math.round(Math.sin(t * 40) * 1.2);
+  glow(ctx, x, y, 26 * k, 18 * k, "#3a2a6a", a * 0.9);
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.fillStyle = "#0b1424"; ctx.fillRect(x - 13 + j, y - 6, 26, 12);
+  ctx.fillStyle = "#b9a8ff";                       // 떨리는 두 눈
+  for (const sx of [-7, 4]) { ctx.fillRect(x + sx + j, y - 3, 4, 4); ctx.fillRect(x + sx + 1 + j, y - 4, 2, 6); }
+  ctx.fillStyle = "#e8e2ff"; ctx.fillRect(x - 6 + j, y - 2, 1, 1); ctx.fillRect(x + 5 + j, y - 2, 1, 1);
+  ctx.fillStyle = "#16233a";                       // 떨어지는 검은 물방울
+  for (let i = 0; i < nq(4); i++) {
+    const u = (t * 0.9 + rnd(i, f.mob ?? f.hp)) % 1;
+    ctx.fillRect(x - 12 + Math.round(rnd(i + 3, 7) * 24), y + 6 + Math.round(u * 18), 2, 3);
+  }
+  ctx.restore();
+}
+
+const KINDS = { sk_lv_fear: fearMark, sk_lv_pool: pool, sk_lv_breach: breach, sk_lv_warn: warn, sk_lv_wash: wash, sk_lv_slash: fracture,
   sk_lv_chase: tailSlam, sk_lv_tail: fault, sk_lv_call: vortex, sk_lv_dive: columnLanding,
   sk_lv_avatar: tide,
   sk_lv_hunt: abyssOpening, sk_lv_geyser: geyser, sk_lv_tide: beam,
   sk_lv_judge: judge, sk_lv_drake: drake, sk_lv_drake_back: drakeBack,
   sk_lv_impact: (ctx, f, t, sq) => ring(ctx, f.x, f.y, 12 + t * 80, sq, C.foam, 0.5 * (1 - t / f.life)) };
-export const LEVIATHAN_CAP = Object.fromEntries(Object.keys(KINDS).map(k => [k, k === "sk_lv_warn" || k === "sk_lv_wash" ? 8 : k === "sk_lv_pool" ? 6 : 2]));
+export const LEVIATHAN_CAP = Object.fromEntries(Object.keys(KINDS).map(k => [k, k === "sk_lv_fear" ? 24 : k === "sk_lv_warn" || k === "sk_lv_wash" ? 8 : k === "sk_lv_pool" ? 6 : 2]));
 export const LEVIATHAN_GROUND = new Set(["sk_lv_pool", "sk_lv_warn", "sk_lv_wash", "sk_lv_drake_back"]);
 
 export function drawLeviathanFx(ctx, f, p, sq, g, _time, quality = 1) {
@@ -1140,7 +1160,7 @@ export function drawLeviathanFx(ctx, f, p, sq, g, _time, quality = 1) {
   ctx.save();
   const t = clamp(p) * f.life;
   queueWash(g, f, t, sq);
-  try { fn(ctx, f, t, sq); } finally { ctx.restore(); }
+  try { fn(ctx, f, t, sq, g); } finally { ctx.restore(); }
   return true;
 }
 

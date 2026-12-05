@@ -5,7 +5,7 @@ import { GAMBLER, GAMBLER_NAME, GAMBLER_TITLE, GM_SLOTS, GM_TRAIN_NAMES, GM_CHIP
 import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT, EN_TWIN, EN_MARK, EN_BLAST, EN_SWARM, EN_HYPER, EN_HYPER_FOLD_HITS } from "./engineerData.js";
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
-import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE } from "./leviathanData.js";
+import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW } from "./leviathanData.js";
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -231,13 +231,14 @@ function leviathan() {
       ["피해", D.hits.map(p => P(p.mul)).join(" · ")], ...extra] });
   const line = D => D.len + " × " + D.w;
   const radius = D => "반지름 " + D.r;
+  const pc = (v) => Math.round(v * 100) + "%";
   return {
     id: "leviathan", name: LEVIATHAN_NAME, title: LEVIATHAN_TITLE, res: "수압", trainNames: [],
     rules: [
       `수압은 평타가 맞으면 ${LV_PRESSURE.hit}, 초당 ${LV_PRESSURE.regen}, 일반 몬스터를 잡으면 ${LV_PRESSURE.kill} 찹니다. 최대치는 직업 레벨에 따라 ${LV_PRESSURE.base}에서 ${LV_PRESSURE.base + LV_PRESSURE.per * Math.floor(LV_PRESSURE.maxLv / LV_PRESSURE.step)}까지 늘어납니다.`,
       `쓰기 직전 수압이 최대치의 ${pressTiers()}입니다. 수압이 0이면 스킬을 쓸 수 없습니다.`,
       `${LV_PRESSURE.flood.win}초 안에 수압을 ${LV_PRESSURE.flood.need} 이상 쓰면 ${LV_PRESSURE.flood.name}: ${LV_PRESSURE.flood.dur}초 동안 자연 회복이 멈추고 이동 속도가 ${LV_PRESSURE.flood.slow * 100}% 느려집니다.`,
-      "보스와 결투 상대에게는 밀치기 · 끌어당기기 · 띄우기가 걸리지 않습니다.",
+      `슬로우는 피해가 들어간 몬스터와 결투 상대의 이동 속도를 ${LV_SLOW.dur}초 동안 줄입니다. 보스에게는 슬로우와 군중 제어가 걸리지 않습니다.`,
       "지점 스킬은 쓸 때 자리가 정해집니다. 타격 순간 범위 안에 있는 적이 맞습니다.",
       "무기를 들 수 없습니다.",
     ],
@@ -245,23 +246,23 @@ function leviathan() {
       desc: ["세 타격 모두 자신을 중심으로 원형 범위에 피해를 줍니다.", `${LV_SLASH.reset}초 넘게 끊기면 1타로 돌아갑니다.`],
       stats: [["피해", LV_SLASH.hits.map(p => P(p.mul)).join(" → ")], ["공격 간격", `${LV_SLASH.gap.toFixed(2)}초`], ["반지름", LV_SLASH.r]] },
     skills: LV_SLOTS.map((q) => ({ ...q, lv: 1, ...{
-      chase: detail(LV_CHASE, "꼬리를 내려쳐 일반 몬스터를 밀고 둔화합니다.", line(LV_CHASE),
-        [["밀기", LV_CHASE.kb], ["둔화", LV_CHASE.slow + "초"]]),
+      chase: detail(LV_CHASE, "꼬리를 내려쳐 맞은 적을 밀어냅니다.", line(LV_CHASE),
+        [["밀기", LV_CHASE.kb]]),
       tail: detail(LV_TAIL, "발밑이 갈라지며 적을 끌어당긴 후 폭발합니다.", radius(LV_TAIL)),
-      call: detail(LV_CALL, "지정 지점의 소용돌이가 타격할 때마다 일반 몬스터를 중심으로 당깁니다.", radius(LV_CALL), [["사거리", LV_CALL.reach]]),
-      breach: { name: LV_BREACH.name, desc: [`${LV_BREACH.hit}초 뒤 한 번 맞히고 일반 몬스터를 ${LV_BREACH.air}초 띄웁니다.`], stats: [["대기", `${LV_BREACH.cd}초`], ["사거리", LV_BREACH.reach], ["범위", `반지름 ${LV_BREACH.r}`], ["피해", P(LV_BREACH.mul)]] },
-      avatar: { name: LV_AVATAR.name, desc: ["한 덩어리로 퍼지는 해일이 가까운 곳부터 덮칩니다. 대상마다 한 번 맞습니다."],
-        stats: [["대기", LV_AVATAR.cd + "초"], ["범위", `거리 ${LV_AVATAR.len} · 최대 폭 ${LV_AVATAR.w}`], ["피해", P(LV_AVATAR.hits[0].mul)]] },
-      dive: detail(LV_DIVE, "겨눈 지점으로 잠수해 공격을 피하고 물기둥으로 솟구칩니다.", radius(LV_DIVE),
-        [["거리", LV_DIVE.reach], ["회피", LV_DIVE.dodge.join(" ~ ") + "초"]]),
-      hunt: { ...detail(LV_HUNT, "전조 해일이 밀려오고 심연의 눈이 열리면 거대한 본체가 내려칩니다.", line(LV_HUNT)), ult: 1 },
+      call: detail(LV_CALL, "소용돌이가 도는 동안 적을 가운데로 계속 끌어당깁니다. 가운데에 가까울수록 세게 당깁니다.", radius(LV_CALL), [["사거리", LV_CALL.reach]]),
+      breach: { name: LV_BREACH.name, desc: [`${LV_BREACH.hit}초 뒤 한 번 맞히고 맞은 적을 바깥으로 밀쳐냅니다.`], stats: [["대기", `${LV_BREACH.cd}초`], ["사거리", LV_BREACH.reach], ["범위", `반지름 ${LV_BREACH.r}`], ["피해", P(LV_BREACH.mul)]] },
+      avatar: { name: LV_AVATAR.name, desc: ["한 덩어리로 퍼지는 해일이 가까운 곳부터 덮칩니다. 대상마다 한 번 맞습니다.", "해일이 나아가는 쪽으로 적을 계속 밀어내고 맞은 적은 기절합니다."],
+        stats: [["대기", LV_AVATAR.cd + "초"], ["범위", `거리 ${LV_AVATAR.len} · 최대 폭 ${LV_AVATAR.w}`], ["피해", P(LV_AVATAR.hits[0].mul)], ["기절", LV_AVATAR.surf.stun + "초"]] },
+      dive: detail(LV_DIVE, "겨눈 지점으로 잠수해 물기둥으로 솟구칩니다. 몸이 다시 보이기 전까지 피해를 받지 않습니다.", radius(LV_DIVE),
+        [["거리", LV_DIVE.reach], ["무적", "0 ~ " + LV_DIVE.dodge[1] + "초"]]),
+      hunt: { ...detail(LV_HUNT, "전조 해일이 밀려오고 심연의 눈이 열리면 거대한 본체가 내려칩니다. 맞은 적은 공포에 빠져 스킬을 쓰지 못합니다.", line(LV_HUNT), [["공포", LV_HUNT.fear + "초"]]), ult: 1 },
       geyser: detail(LV_GEYSER, "지정 지점에서 점점 넓은 물기둥이 연쇄 폭발합니다.", LV_GEYSER.hits.map(p => p.r).join(" → "), [["사거리", LV_GEYSER.reach]]),
       tide: detail(LV_TIDE, "압축된 심해 수류가 긴 직선의 모든 적을 한 번에 관통합니다.", line(LV_TIDE)),
-      judge: detail(LV_JUDGE, `앞쪽 여기저기에 물기둥 ${LV_JUDGE.n}개가 차례로 솟아 일반 몬스터를 띄웁니다. 대상마다 한 번 맞습니다.`, `물기둥 ${LV_JUDGE.n}개 · 반지름 ${LV_JUDGE.r}`,
+      judge: detail(LV_JUDGE, `앞쪽 여기저기에 물기둥 ${LV_JUDGE.n}개가 차례로 솟아 맞은 적을 띄웁니다. 대상마다 한 번 맞습니다.`, `물기둥 ${LV_JUDGE.n}개 · 반지름 ${LV_JUDGE.r}`,
         [["띄움", LV_JUDGE.air + "초"]]),
-      drake: { ...detail(LV_DESCENT, "레비아탄이 나선으로 솟아오른 뒤 지정 지점에 내리꽂힙니다. 일반 몬스터를 띄우고 바깥으로 밀어냅니다.", radius(LV_DESCENT),
+      drake: { ...detail(LV_DESCENT, "레비아탄이 나선으로 솟아오른 뒤 내리꽂힙니다. 스킬이 마우스를 따라가면 포인터 자리, 아니면 서 있는 자리입니다. 맞은 적을 띄우고 바깥으로 밀어냅니다.", radius(LV_DESCENT),
         [["사거리", LV_DESCENT.reach], ["띄움", LV_DESCENT.air + "초"], ["밀기", LV_DESCENT.shove]]), ult: 1 },
-    }[q.s] })).map((k) => ({ ...k, stats: [["수압", String(LV_PRESSURE.cost[k.s] || 0)], ...k.stats] })),
+    }[q.s] })).map((k) => ({ ...k, stats: [["수압", String(LV_PRESSURE.cost[k.s] || 0)], ...k.stats, ...(LV_SLOW[k.s] ? [["슬로우", k.s === "drake" ? `${pc(LV_SLOW.drake)} · 가운데 ${pc(LV_SLOW.drakeCore)}` : pc(LV_SLOW[k.s])]] : [])] })),
   };
 }
 

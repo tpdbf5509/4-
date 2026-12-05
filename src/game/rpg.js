@@ -43,7 +43,7 @@ import { necroInput, necroBasic, tickNecro, necroDown, necroFill, necroKill, nec
 import { NC_SCYTHE } from './necroData.js';
 import { wyvernInput, wyvernBasic, tickWyvernJob, wyvernDown, wyvernFill, wyvernKill, wyvernRaidKill, wyvernOn, wyvernTake, wyvernSpd, wyvernLook, packWyvern, applyWyvern } from './wyvernJob.js';   // 히든 직업 Wyvern Knight 006(11월 17일 — 격자 연습장에만)
 import { WY_CLAW } from './wyvernData.js';
-import { leviathanInput, leviathanBasic, tickLeviathan, leviathanDown, leviathanOn, leviathanLook, leviathanDodge, leviathanKill, leviathanFill, leviathanSpd } from './leviathanJob.js';   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)
+import { leviathanInput, leviathanBasic, tickLeviathan, leviathanDown, leviathanOn, leviathanLook, leviathanDodge, leviathanGuard, leviathanKill, leviathanFill, leviathanSpd } from './leviathanJob.js';   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)
 import { LV_SLASH } from './leviathanData.js';
 import { illusionInput, illusionBasic, tickIllusion, illusionDown, illusionFill, illusionKill, illusionRaidKill, illusionOn, illusionLook, packIllusion, applyIllusion } from './illusionJob.js';   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
 import { IL_CARD } from './illusionData.js';
@@ -2415,7 +2415,7 @@ function hurtHero(g, h, raw, source, kind) {
     return;
   }
   let dmg;
-  if (leviathanDodge(h)) return;                  // Leviathan 007 심연 잠수 — 잠긴 동안 회피
+  if (leviathanGuard(h)) return;                  // Leviathan 007 심연 잠수 — 누른 때부터 몸이 다시 보일 때까지 무적
   if (source?.doom) dmg = h.hp;                   // 월드보스 즉사 기술 — 방어 · 감소 · 보호막을 건너뛰고 남은 체력만큼(대쉬 회피 위 · 전설 갑옷 부활 아래는 그대로)
   else {
     const defended=advTakeCut(h,0)>0||armorTakeMul(h)<1||h.guard>0||h.jb?.iron>0||h.as?.gT>0||h.as?.pT>0||h.as?.blT>0;
@@ -2926,7 +2926,7 @@ export const wsOf = (h) => h.ws || (h.ws = { emb: 0, star: 0, wcd: 0, cmb: null,
   mark: 0, markT: 0, aim: 0, aimWalk: 0, dashT: 0, dashUsed: 0, emT: 0, riftT: 0, fyT: 0 });
 const jbOf = (h) => h.jb || (h.jb = { iron: 0, ironCut: 0, sh: 0, shT: 0 });
 // 결투에서 맞은 사람의 군중 제어 — 경직 · 띄움 · 속박(걷지 못함) · 둔화 · 낙인(암흑검) · 잔영(그림자 활 추가 화살을 이미 받았나)
-const ccOf = (h) => h.cc || (h.cc = { stun: 0, air: 0, root: 0, slow: 0, slowAmt: 0, brand: 0, chase: 0 });
+const ccOf = (h) => h.cc || (h.cc = { stun: 0, air: 0, root: 0, slow: 0, slowAmt: 0, brand: 0, chase: 0, fear: 0 });   // fear — 공포(스킬을 못 쓴다, 레비아탄 종말의 해일)
 // 걷지도 치지도 못한다(경직 · 띄움) · 걷지 못한다(속박까지)
 export const ccLocked = (h) => !!(h && h.cc && (h.cc.stun > 0 || h.cc.air > 0));
 export const ccRooted = (h) => !!(h && h.cc && (h.cc.stun > 0 || h.cc.air > 0 || h.cc.root > 0));
@@ -3096,6 +3096,11 @@ function ccMob(m, c) {
     else { m.air = Math.max(m.air || 0, c.air); m.stun = Math.max(m.stun, c.air); }
   }
   if (c.slow) m.slow = Math.max(m.slow, c.slow);
+  if (c.ps && !m.boss) {                          // 비율 둔화 [시간, 몫] — 걷는 빠르기를 (1 − 몫)으로(레비아탄 슬로우, 12월 5일)
+    m.psA = m.ps > 0 ? Math.max(m.psA || 0, c.ps[1]) : c.ps[1];
+    m.ps = Math.max(m.ps || 0, c.ps[0]);
+  }
+  if (c.fear && !m.boss) m.fear = Math.max(m.fear || 0, c.fear);   // 공포 — 기술(돌진 · 내려찍기 · 고유 기술)을 시작하지 못한다
   if (c.kb && !m.boss && m.type !== "dummy") {
     const [ax, ay, d] = c.kb;
     m.kbx = (ax * d) / KB_TIME; m.kby = (ay * d) / KB_TIME; m.kbT = KB_TIME;
@@ -3110,6 +3115,7 @@ function ccHero(o, c) {
   if (c.air) q.air = Math.max(q.air, c.air);
   if (c.bind) q.root = Math.max(q.root, c.bind);
   if (c.slow) { q.slow = Math.max(q.slow, c.slow); q.slowAmt = Math.max(q.slowAmt || 0, c.slowAmt || 0.3); }
+  if (c.fear) q.fear = Math.max(q.fear || 0, c.fear);
   if (c.kb) {                                     // 대쉬와 같은 걸음으로 밀려난다(맞지 않는 시간은 없다)
     const [ax, ay, d] = c.kb;
     o.dvx = (ax * d) / KB_TIME; o.dvy = (ay * d) / KB_TIME; o.dash = KB_TIME;
@@ -3131,7 +3137,7 @@ function tickCc(h, dt) {
   const q = h.cc;
   if (!q) return;
   q.stun = Math.max(0, q.stun - dt); q.air = Math.max(0, q.air - dt); q.root = Math.max(0, q.root - dt);
-  q.slow = Math.max(0, q.slow - dt); q.brand = Math.max(0, q.brand - dt);
+  q.slow = Math.max(0, q.slow - dt); q.brand = Math.max(0, q.brand - dt); q.fear = Math.max(0, (q.fear || 0) - dt);
   if (q.slow <= 0) q.slowAmt = 0;
   if (q.stun <= 0 && q.air <= 0 && q.root <= 0) q.chase = 0;
 }
@@ -3689,7 +3695,7 @@ const wyvernEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold = [
 const illusionEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold = []; }, bounds: necroEngine.bounds };
 // 입력 kind "hidden" — 켜진 히든 직업으로 보낸다(Gambler · Necromancer 입력은 제 직업이 아니면 받지 않는다)
 /* 히든 직업 Leviathan 007(leviathanJob.js, 11월 30일 — 격자 연습장에만). Engineer 003 엔진에 stop · pull(일반 몹만 끌어당긴다 — 공허의 지팡이와 같은 함수) */
-const leviathanEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold = []; }, pull: pullMob };
+const leviathanEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold = []; }, pull: pullMob, kbTime: KB_TIME };
 export const rpgHidden = (g, pi, req) => { if (leviathanOn(g.heroes[pi])) return leviathanInput(leviathanEngine, g, pi, req); if (wyvernOn(g.heroes[pi])) return wyvernInput(wyvernEngine, g, pi, req); if (engineerOn(g.heroes[pi])) return engineerInput(engineerEngine, g, pi, req); if (illusionOn(g.heroes[pi])) return illusionInput(illusionEngine, g, pi, req); gamblerInput(gamblerEngine, g, pi, req); necroInput(necroEngine, g, pi, req); };
 // 격자 연습장 시험 타격 — 허수아비는 때리지 않아 보호막(칩 장막)을 써 볼 수 없다. 연습장 맵에서만 최대 체력의 pct 만큼 한 대
 export function rpgSandboxHit(g, pi, pct) {
@@ -4284,7 +4290,7 @@ function moveSpeedOf(o) {
   if (isHeroT(o)) return heroSpeed(o);
   if (o.stun > 0 || o.freeze > 0 || o.type === "dummy") return 0;
   const base = (BRUTE[o.type] && BRUTE[o.type].walk) || (BOSS_AI[o.type] && BOSS_AI[o.type].walk) || MOB_WALK[o.type] || 180;
-  return base * (o.boss ? 1.1 : 1) * (o.slow > 0 ? 0.5 : 1);
+  return base * (o.boss ? 1.1 : 1) * (o.slow > 0 ? 0.5 : 1) * (o.ps > 0 ? 1 - o.psA : 1);
 }
 // 몹이 이 사람을 알아채는가 — 투명화 물약을 마신 사람은 보스도 일반 몹도 알아채지 못한다(공격해도 그대로)
 const notices = (m, h) => !buffLeft(h, "hide") && !advHidden(h);   // 암살자 그림자 일섬(지정 불가)도 놓친다
@@ -4300,7 +4306,7 @@ function nearestHero(g, m, range) {
 }
 
 // 몹 걷는 빠르기 배수 — 둔화(slow)가 우선, 없으면 차원의 지배자 4세트 공간 폭발 둔화(vslow · 20% 감소)
-const mobSlow = (m, slowMul) => (m.slow > 0 ? slowMul : m.vslow > 0 ? 1 - WORLD_SET_BY_ID.void.slowAmt : 1);
+const mobSlow = (m, slowMul) => (m.slow > 0 ? slowMul : m.vslow > 0 ? 1 - WORLD_SET_BY_ID.void.slowAmt : 1) * (m.ps > 0 ? 1 - m.psA : 1);   // ps — 비율 둔화(레비아탄)
 // 걸린 것 · 시간 — 모든 몹이 같다. 죽었거나 얼었거나 기절했으면 false
 function tickMob(g, m, dt) {
   m.age += dt;
@@ -4310,6 +4316,8 @@ function tickMob(g, m, dt) {
   m.flash = Math.max(0, m.flash - dt);
   m.slow = Math.max(0, m.slow - dt);
   if (m.vslow > 0) m.vslow = Math.max(0, m.vslow - dt);
+  if (m.ps > 0) m.ps = Math.max(0, m.ps - dt);
+  if (m.fear > 0) m.fear = Math.max(0, m.fear - dt);
   m.freeze = Math.max(0, m.freeze - dt);
   m.stun = Math.max(0, m.stun - dt);
   m.shred = Math.max(0, m.shred - dt);
@@ -4508,7 +4516,7 @@ function stepBoar(g, m, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const reach = m.rad + 16;
     if (Math.abs(dx) > 2) m.ax = dx < 0 ? -1 : 1;
-    if (m.chargeCd <= 0 && d > reach && d < BOAR.chargeRange * (m.boss ? 1.3 : 1)) {
+    if (m.chargeCd <= 0 && !(m.fear > 0) && d > reach && d < BOAR.chargeRange * (m.boss ? 1.3 : 1)) {
       m.state = "wind"; m.t = BOAR.wind * (m.boss ? 0.8 : 1); m.moving = 0;
       return;
     }
@@ -4607,7 +4615,7 @@ function stepBrute(g, m, dt, P) {
     if (Math.abs(dx) > 2) m.ax = dx < 0 ? -1 : 1;
     const S = FAR_SKILL[m.type];
     const range = (S ? S.range : P.slamRange) * (m.boss ? 1.3 : 1);
-    if (range && m.chargeCd <= 0 && d < range && !(S && S.min && d < S.min)) {
+    if (range && m.chargeCd <= 0 && !(m.fear > 0) && d < range && !(S && S.min && d < S.min)) {
       m.state = "wind"; m.t = (S ? S.wind : P.wind) * (m.boss ? 0.8 : 1); m.moving = 0;
       if (S) farAim(g, m, S, tg);
       return;

@@ -32,20 +32,25 @@ export const LV_SLASH = { name: "심해의 파쇄격", gap: 0.48, reset: 1.75, r
   visual: { len: U(4), arc: 145 },
   hits: [hit(0.36, 125, 0.12), hit(0.42, 145, 0.16), hit(0.46, 245, 0.32)] };
 // 1 — 무거운 꼬리가 직선 전체를 내려치고 일반 몹을 밀며 둔화한다.
-export const LV_CHASE = { name: "거신의 꼬리 내려치기", cd: 9, len: U(7.5), w: U(3.4), kb: U(3), slow: 2, tail: 0.55, hits: [hit(0.72, 360, 0.34)] };
+export const LV_CHASE = { name: "거신의 꼬리 내려치기", cd: 9, len: U(7.5), w: U(3.4), kb: U(3), tail: 0.55, hits: [hit(0.72, 360, 0.34)] };
 // 2 — 발밑 균열이 끌어당긴 뒤 같은 자리가 무너진다.
 export const LV_TAIL = { name: "해저 지각 붕괴", cd: 13, r: U(5.4), pull: U(2.8), tail: 0.65, hits: [hit(0.48, 115, 0.15), hit(1.18, 345, 0.38)] };
 // 3 — 지정 지점을 중심으로 시전 방향을 따라 긴 턱이 닫힌다.
 // 4 — 고정된 소용돌이에서 다섯 번 수압 피해를 주며 중앙으로 당긴다.
-export const LV_CALL = { name: "압사의 소용돌이", cd: 18, reach: U(9), r: U(5.1), pull: U(1.2), tail: 0.55,
+// 끌어당김(12월 5일 사용자 "중앙으로 갈수록 강해짐") — 첫 타격 조금 전부터 마지막 타격까지 초당 pullMin(가장자리) ~ pullMax(가운데) 로 계속 당긴다(정한 값)
+export const LV_CALL = { name: "압사의 소용돌이", cd: 18, reach: U(9), r: U(5.1), pullMin: 50, pullMax: 260, pullFrom: 0.5, tail: 0.55,
   hits: Array.from({ length: 5 }, (_, i) => hit(0.65 + i * 0.6, 95, 0.12)) };
-/* R 고래의 도약 — 사거리 9 · 반경 4.5의 원형 단타. 넓은 곳에 모인 일반 몹을 띄운다. */
-export const LV_BREACH = { name: "고래의 도약", cd: 22, reach: U(9), r: U(4.5), hit: 0.65, mul: P(620), air: 0.65, end: 1.8, shake: 0.3 };
+/* R 고래의 도약 — 사거리 9 · 반경 4.5의 원형 단타.
+   12월 5일 사용자 「슬로우 20 및 넉백」 — 띄움 대신 원 밖 쪽으로 kb 만큼 밀친다(밀 거리는 정한 값). */
+export const LV_BREACH = { name: "고래의 도약", cd: 22, reach: U(9), r: U(4.5), hit: 0.65, mul: P(620), kb: U(2.4), end: 1.8, shake: 0.3 };
 // Z — 이전 두 물길의 바깥 꼭짓점을 잇고 가운데를 채운다. d는 앞쪽 거리, w는 그 자리의 전체 폭이다.
 const TIDAL_OUTLINE = [{ d: U(0.3), w: U(3.2) }, { d: U(10.4), w: U(12.2) }, { d: U(11.8), w: U(5.8) }];
 export const LV_AVATAR = { name: "대해일 습격", cd: 19, profile: TIDAL_OUTLINE,
   len: TIDAL_OUTLINE.at(-1).d, w: TIDAL_OUTLINE[1].w, tail: 0.85,
-  hits: [0.68, 0.92, 1.16].map(at => hit(at, 465, 0.26)) };
+  hits: [0.68, 0.92, 1.16].map(at => hit(at, 465, 0.26)),
+  // 12월 5일 사용자 「기절 및 넉백 — 해일이 나아가는 방향으로 계속 밀어냄」. 해일 마루(crest 깊이)가 from ~ to 초 동안 처음 → 끝으로 나아가며
+  // 그 안의 적을 마루 속도로 함께 밀고, 맞으면 stun 초 기절(정한 값)
+  surf: { from: 0.55, to: 1.4, crest: U(2.2), stun: 1.2 } };
 
 // 해일 바깥선은 꼭짓점 사이에서 곧게 이어진다.
 export function leviathanWaveWidth(profile, distance) {
@@ -56,9 +61,11 @@ export function leviathanWaveWidth(profile, distance) {
   return a.w + (b.w - a.w) * (distance - a.d) / (b.d - a.d);
 }
 // Shift — 지정 지점으로 잠수한 뒤 솟구친다. 회피는 잠긴 동안에만 적용한다.
+// 12월 5일 사용자 「몸 보이기 전까지 무적」 — 누른 때부터 몸이 다시 보이는 dodge[1] 까지 피해를 받지 않는다(숨는 그림은 dodge 그대로)
 export const LV_DIVE = { name: "심연 잠수", cd: 10, reach: U(7), r: U(3.6), dodge: [0.18, 0.76], tail: 0.65, hits: [hit(0.8, 265, 0.26)] };
 // F — 전조 해일, 눈 개안, 본체 강타가 같은 전방 영역을 차례로 덮는다.
 export const LV_HUNT = { name: "종말의 해일: 심해 개방", cd: 55, len: U(14), w: U(9), tail: 1,
+  fear: 2.5,   // 12월 5일 사용자 — 공포: 맞은 적은 2.5초 동안 스킬을 못 쓴다
   hits: [hit(0.85, 240, 0.24), hit(1.68, 320, 0.32), hit(2.65, 785, 0.58)], camera: { zoom: 0.78, lead: 0.27, fade: 0.65 } };
 // H — 중심에서는 세 번, 가장자리에서는 마지막 분출만 맞는다.
 export const LV_GEYSER = { name: "심연의 대분출", cd: 23, reach: U(10), tail: 1, hits: [
@@ -73,14 +80,16 @@ export const LV_TIDE = { name: "리바이어던의 진노", cd: 26, len: U(16), 
    12월 5일 사용자 그림으로 배치를 바꿨다 — 앞으로 일직선이 아니라 위아래로 어긋나게 흩어진 다섯 곳(at = [앞 거리, 옆 거리(+ 는 화면 아래)], 격자 1칸 = 50 으로 그림에서 잰 값을 5 단위로 맞춤).
    솟는 차례는 앞 거리가 가까운 것부터. 개수는 그림대로 5개(기획 수치 4개에서 바뀜). */
 export const LV_JUDGE = { name: "해일의 심판", cd: 25, at: [[125, 65], [220, -25], [295, 75], [355, -25], [435, 70]], r: 130, gap: 0.2, rise: 0.35, end: 2, tail: 0.9,
-  mul: P(560), air: 0.65, shake: 0.22 };
+  mul: P(560), air: 0.8, shake: 0.22 };   // 띄움 0.8초(12월 5일 사용자, 예전 0.65)
 LV_JUDGE.n = LV_JUDGE.at.length;
 LV_JUDGE.reach = Math.max(...LV_JUDGE.at.map((q) => q[0]));   // 가장 먼 물기둥까지 앞 거리
 LV_JUDGE.hits = Array.from({ length: LV_JUDGE.n }, (_, i) => hit(LV_JUDGE.rise + i * LV_JUDGE.gap, 560, LV_JUDGE.shake));
 /* Y 심해룡의 강림(12월 4일 사용자 기획 · 최상위 스킬) — 포인터 지점(사거리 800)을 고정하고 레비아탄 본체가 발밑에서 나선으로 솟았다가 2.10초에 내리꽂힌다.
    기획 수치: 대기 45초 · 사거리 800 · 착지 반경 350 · 약 3초 · 일반 몹 띄우기 + 충격파.
    정한 값: 피해 1150%(궁극기 시전 — 결투 25% 상한) · 띄움 0.9초 · 충격파는 원 밖으로 150 밀어내기(벽 앞에서 멈춤) · 화면 흔들림 0.6. */
-export const LV_DESCENT = { name: "심해룡의 강림", cd: 45, reach: 800, r: 350, hit: 2.1, end: 3, mul: P(1150), air: 0.9, shove: 150, shake: 0.6 };
+/* 12월 5일 사용자 — 스킬이 마우스를 따라가기 켬이면 포인터 자리, 끔이면 캐릭터가 서 있는 자리에 내리꽂힌다.
+   가운데(core 안, 정한 값 반경 120)에 맞으면 슬로우 60% · 나머지 25%(LV_SLOW.drake) */
+export const LV_DESCENT = { name: "심해룡의 강림", cd: 45, reach: 800, r: 350, core: 120, hit: 2.1, end: 3, mul: P(1150), air: 0.9, shove: 150, shake: 0.6 };
 LV_DESCENT.hits = [hit(LV_DESCENT.hit, 1150, LV_DESCENT.shake)];
 
 /* 조작 — 새 키 칸 없이 기존 행동 키를 빌린다. SPACE 평타 · 1 · 2 · 3 · 4 · R · Z · SHIFT · F · H · J · K · Y */
@@ -97,6 +106,9 @@ export const LV_SLOTS = [
   { s: "judge", act: "bPierce" },  // 기본 K(12월 4일)
   { s: "drake", act: "bOrigin" },  // 기본 Y(12월 4일, 최상위 스킬 — BLOOD-001 궁극기와 같은 칸)
 ];
+/* 슬로우(12월 5일 사용자) — 피해가 들어간 몹 · 결투 상대의 이동 속도를 이만큼 줄인다. 보스 · 허수아비는 받지 않는다.
+   지속 시간은 기획에 없어 모두 2초(정한 값 — 예전 꼬리 내려치기 둔화와 같은 길이). 평타 심해의 파쇄격 · 대해일 습격은 0 */
+export const LV_SLOW = { dur: 2, chase: 0.1, tail: 0.35, call: 0.5, breach: 0.2, dive: 0.1, hunt: 0.1, geyser: 0.25, tide: 0.3, judge: 0.3, drake: 0.25, drakeCore: 0.6 };
 export const LV_SKILLS = { chase: LV_CHASE, tail: LV_TAIL, call: LV_CALL, breach: LV_BREACH, avatar: LV_AVATAR, dive: LV_DIVE, hunt: LV_HUNT, geyser: LV_GEYSER, tide: LV_TIDE, judge: LV_JUDGE, drake: LV_DESCENT };
 // 평타 사거리(히든 계열 표) — 지느러미 휩쓸기 길이
 export const LV_RANGE = LV_SLASH.r;

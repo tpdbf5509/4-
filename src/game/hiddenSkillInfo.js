@@ -5,7 +5,7 @@ import { GAMBLER, GAMBLER_NAME, GAMBLER_TITLE, GM_SLOTS, GM_TRAIN_NAMES, GM_CHIP
 import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT, EN_TWIN, EN_MARK, EN_BLAST, EN_SWARM, EN_HYPER, EN_HYPER_FOLD_HITS } from "./engineerData.js";
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
-import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_SIEGE, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL } from "./leviathanData.js";
+import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL } from "./leviathanData.js";
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -239,7 +239,6 @@ function leviathan() {
       chase: detail(LV_CHASE, "꼬리를 내려쳐 일반 몬스터를 밀고 둔화합니다.", line(LV_CHASE),
         [["밀기", LV_CHASE.kb], ["둔화", LV_CHASE.slow + "초"]]),
       tail: detail(LV_TAIL, "발밑이 갈라지며 적을 끌어당긴 후 폭발합니다.", radius(LV_TAIL)),
-      siege: detail(LV_SIEGE, "지정 지점에서 거대한 턱이 한 번 닫힙니다.", line(LV_SIEGE), [["사거리", LV_SIEGE.reach]]),
       call: detail(LV_CALL, "지정 지점의 소용돌이가 타격할 때마다 일반 몬스터를 중심으로 당깁니다.", radius(LV_CALL), [["사거리", LV_CALL.reach]]),
       breach: { name: LV_BREACH.name, desc: [`${LV_BREACH.hit}초 뒤 한 번 맞히고 일반 몬스터를 ${LV_BREACH.air}초 띄웁니다.`], stats: [["대기", `${LV_BREACH.cd}초`], ["사거리", LV_BREACH.reach], ["범위", `반지름 ${LV_BREACH.r}`], ["피해", P(LV_BREACH.mul)]] },
       avatar: { name: LV_AVATAR.name, desc: ["한 덩어리로 퍼지는 해일이 가까운 곳부터 덮칩니다. 대상마다 한 번 맞습니다."],

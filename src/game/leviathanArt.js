@@ -92,7 +92,7 @@ export const LV_PICK = {
 /* ── 판정 범위에 맞추기(12월 4일 사용자 "판정 범위와 시각 이펙트 크기를 정확히 동기화") ──
    pixelfx 한 개를 maxK 배 넘게 키우지 않는다. 원은 가운데 하나 + 판정 원 안을 채우는 여러 개(씨앗 자리 · 시간차),
    직선은 길이 · 폭 끝까지 구간을 이어 붙인다. 크기는 유효 크기(LEVIATHAN_FILL · ART fill)로 맞춰 바깥 그림의 외곽이 판정 선에 닿는다.
-   F · Z · 3 의 큰 실루엣은 Codex 본체 시트(hunt-wall · avatar-crest · siege-jaws)가 맡고 pixelfx 는 둘레 물보라만 맡는다. */
+   F · Z 의 큰 실루엣은 Codex 본체 시트(hunt-wall · avatar-crest)가 맡고 pixelfx 는 둘레 물보라만 맡는다. */
 export const LV_FIT = {
   maxK: 2.75,                    // pixelfx 한 개 최대 배율(도트가 뭉개지지 않는 선)
   outer: [0.6, 0.78],            // 바깥 무리가 놓이는 반경 비율 — 여기서 가장자리까지 남은 폭으로 키운다
@@ -754,37 +754,6 @@ function fault(ctx, f, t, sq) {
   }
 }
 
-function jaw(ctx, f, t, sq) {
-  const u = clamp(t / f.hit), e = t - f.hit, fade = clamp((f.life - t) / 0.4);
-  const x = f.x + f.ax * f.len, y = f.y + f.ay * f.len * sq;
-  // 본체 — 긴 턱(siege-jaws)이 판정 띠 길이만큼 솟았다 닫힌다(12월 4일). 없으면 예전 머리 그림
-  const jf = e >= 0.32 ? 3 : e >= 0 ? 2 : u < 0.45 ? 0 : 1;
-  if (!bodyBand(ctx, f, sq, "siege-jaws", jf, fade * ease(t / 0.22))) {
-    const frame = e >= 0 ? 4 : Math.min(3, Math.floor(u * 4));
-    cell(ctx, "leviathan-head", frame, x, y - 12, f.len / ART["leviathan-head"].w,
-      { rot: ang(f.ax, f.ay, sq) + (f.ax < 0 ? Math.PI : 0), fx: f.ax < 0, smooth: true, a: fade * ease(t / 0.22) });
-  }
-  glow(ctx, x - f.ax * f.len * 0.32, y - 48, 40, 16, C.eye, u * fade);
-  const cx = f.x + f.ax * f.len * 0.5, cy = f.y + f.ay * f.len * sq * 0.5;
-  // 서로 맞은편에서 접근해 같은 지점을 가위처럼 교차한 뒤 부서진다.
-  if (e >= -0.22 && e < 0.36) {
-    const squeeze = ease((e + 0.22) / 0.22), push = ease(e / 0.18);
-    for (const sign of [-1, 1]) {
-      const side = f.w * sign * (0.78 - 0.42 * squeeze);
-      const dx = f.ax * f.len * 0.20 + f.ay * side, dy = (f.ay * f.len * 0.20 - f.ax * side) * sq;
-      const length = Math.hypot(dx, dy), lift = 12 + push * 26;
-      pfx(ctx, "lv_pf_jet", t + sign * 0.12, cx - dx, cy - dy, length / LV_PICK.jetLen * (0.45 + 0.55 * squeeze + 0.7 * push),
-        { rot: Math.atan2(dy - lift, dx), a: (0.4 + 0.6 * squeeze) * (1 - clamp(e / 0.36)) });
-    }
-  }
-  if (e >= 0) {
-    for (const s of bandSpots(f, sq, "lv_pf_splash", Math.max(3, colsFor("lv_pf_splash", f.len)), 1))   // 닫힌 턱 길이 끝까지 물보라(12월 4일)
-      pfx(ctx, "lv_pf_splash", (e - s.u * 0.08) * 1.7 + 0.3, s.x, s.y, s.k, { a: fade, fx: s.j % 2 === 1, fit: true });
-    whitecap(ctx, cx, cy - 12, 78, e);
-    droplets(ctx, cx, cy, 16, 180, 275, e, f.x);
-  }
-}
-
 function columnLanding(ctx, f, t, sq) {
   const e = t - f.hit, u = ease(t / f.hit);
   const x = f.fromX + (f.x - f.fromX) * u, y = f.fromY + (f.y - f.fromY) * u;
@@ -1155,7 +1124,7 @@ function wash(ctx, f, _t, sq) {
 }
 
 const KINDS = { sk_lv_pool: pool, sk_lv_breach: breach, sk_lv_warn: warn, sk_lv_wash: wash, sk_lv_slash: fracture,
-  sk_lv_chase: tailSlam, sk_lv_tail: fault, sk_lv_siege: jaw, sk_lv_call: vortex, sk_lv_dive: columnLanding,
+  sk_lv_chase: tailSlam, sk_lv_tail: fault, sk_lv_call: vortex, sk_lv_dive: columnLanding,
   sk_lv_avatar: tide,
   sk_lv_hunt: abyssOpening, sk_lv_geyser: geyser, sk_lv_tide: beam,
   sk_lv_judge: judge, sk_lv_drake: drake, sk_lv_drake_back: drakeBack,
@@ -1179,10 +1148,10 @@ export function drawLeviathanFx(ctx, f, p, sq, g, _time, quality = 1) {
 }
 
 /* 스킬 아이콘 — 그림 시트의 한 부분을 잘라 보인다(CSS background). 아이콘 전용 시트는 아직 없다 */
-const ICON = { fire: ["whale-parts", 4], chase: ["whale-parts", 1], tail: ["lv_pf_core", 18], siege: ["leviathan-head", 3], call: ["lv_pf_orb", 3], breach: ["whale-breach", 2], avatar: ["lv_pf_wave", 12], dive: ["lv_pf_ripple", 2], hunt: ["leviathan-head", 4],
-  geyser: ["lv_pf_geyser", 8], tide: ["lv_pf_jet", 4], judge: ["lv_pf_pillar", 14], drake: ["drake-parts", 0] };
+// 스킬 아이콘(12월 5일 사용자 "이미지로 넣지 말고 도트로") — 직접 찍은 도트 24×24 한 줄(design/effects/leviathan/icons.py). 칸 차례는 그 파일 CELLS 와 같다
+const ICON = ["fire", "chase", "tail", "call", "breach", "avatar", "dive", "hunt", "geyser", "tide", "judge", "drake"], ICON_W = 24;
 export function leviathanIconStyle(s, size = 48) {
-  const [name, i] = ICON[s] || ICON.fire, T = ART[name] || PFX[name], k = size / Math.max(T.w, T.h);
-  return { width: size, height: size, backgroundImage: `url(${LEVIATHAN_SRC}${PFX[name] ? "px/" : ""}${name}.webp)`, backgroundSize: `${T.w * T.cols * k}px ${T.h * Math.ceil(T.n / T.cols) * k}px`,
-    backgroundPosition: `${-(i % T.cols) * T.w * k}px ${-Math.floor(i / T.cols) * T.h * k + (size - T.h * k) / 2}px`, backgroundRepeat: "no-repeat", backgroundColor: "#0e2530", borderRadius: 4 };
+  const i = Math.max(0, ICON.indexOf(s)), k = size / ICON_W;
+  return { width: size, height: size, backgroundImage: `url(${LEVIATHAN_SRC}px/lv_icons.webp)`, backgroundSize: `${ICON_W * ICON.length * k}px ${size}px`,
+    backgroundPosition: `${-i * size}px 0`, backgroundRepeat: "no-repeat", imageRendering: "pixelated", borderRadius: 4 };
 }

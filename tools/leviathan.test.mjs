@@ -28,7 +28,7 @@ test('연습장에서만 켜진다 · 히든 계열 사거리', () => {
   assert.ok(leviathanOn(h)); assert.equal(hiddenOf(h), 'leviathan');
   assert.equal(hiddenRange('leviathan'), LV_SLASH.r);
   h.map = 'plaza'; assert.ok(!leviathanOn(h));
-  assert.deepEqual(LV_SLOTS.map(q => q.act), ['use1', 'use2', 'bSmash', 'bSword', 'use5', 'adv', 'skill', 'bShot', 'bWave', 'bHook', 'bPierce', 'bOrigin']);
+  assert.deepEqual(LV_SLOTS.map(q => q.act), ['use1', 'use2', 'bSmash', 'use5', 'adv', 'skill', 'bShot', 'bWave', 'bHook', 'bPierce', 'bOrigin']);
   assert.equal(LV_BASE_MUL, 2);
   assert.equal(LV_SKILLS.hunt.cd, 55);
   assert.equal(LV_SKILLS.hunt.camera.zoom, 0.78);
@@ -99,7 +99,6 @@ test('심해의 파쇄격 — 공격 직후에 짧게 누른 입력도 다음 �
 for (const [skill, spots, expected] of [
   ['chase', [[100, 0], [350, 0], [130, 160]], [2]],
   ['tail', [[-150, 0], [130, 0], [340, 0]], [2, 4]],
-  ['siege', [[270, 0], [510, 0], [400, 100]], [2]],
   ['call', [[400, 0], [400, 300]], [1, 2, 3, 4, 5]],
   ['hunt', [[200, 0], [610, 130], [400, 270]], [2, 4, 6]],
   ['geyser', [[400, 0], [400, 165], [400, 280], [400, 370]], [1, 3, 6]],
@@ -208,7 +207,7 @@ test('유효 크기(fill) — 모든 pixelfx · 본체 시트에 칸 안의 그�
     const [x0, y0, x1, y1] = LEVIATHAN_FILL[name];
     assert.ok(x0 >= 0 && y0 >= 0 && x1 <= T.w && y1 <= T.h && x1 > x0 && y1 > y0, name);
   }
-  for (const name of ['hunt-wall', 'avatar-crest', 'siege-jaws', 'hunt-serpent']) {
+  for (const name of ['hunt-wall', 'avatar-crest', 'hunt-serpent']) {
     const T = LEVIATHAN_ART[name], [, , x1, y1] = T.fill;
     assert.ok(x1 <= T.w && y1 <= T.h && T.cy === y1, name);
     assert.ok(fs.existsSync(new URL(`../public/assets/game/rpg/effects/hidden-jobs/leviathan/${name}.webp`, import.meta.url)), name);

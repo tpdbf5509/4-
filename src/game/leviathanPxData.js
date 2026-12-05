@@ -23,7 +23,6 @@ export const LEVIATHAN_ART = {
   // F 본체 — 0 솟음 · 1 아치 · 울부짖음 · 2 머리 내리꽂기 · 3 가라앉음
   "hunt-serpent": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 216, fill: [18, 17, 366, 216] },
   // 3 심해의 턱 — 0 솟음 · 1 크게 벌림 · 2 닫힘 · 3 가라앉음(주둥이가 오른쪽)
-  "siege-jaws": { w: 384, h: 256, cols: 2, n: 4, cx: 192, cy: 232, fill: [27, 46, 359, 232] },
   /* 12월 4일 Y 심해룡의 강림 — 종말의 해일 본체(hunt-serpent)에서 자른 조각(design/leviathan-job/drake-parts.py). 길을 따라 마디마디 이어 그린다.
      k 는 원본 1 픽셀이 칸 몇 픽셀인지(조각마다 다르다 — 같은 크기로 그리려면 나눈다). 0 머리: 목 neck → 주둥이 snout · 1 몸 마디: 가운데 mid · 2 꼬리: 줄기 stem → 끝 tip */
   "drake-parts": { w: 192, h: 192, cols: 3, n: 3, cx: 96, cy: 96,
@@ -66,7 +65,6 @@ export const LEVIATHAN_FILL = {
 export const LEVIATHAN_WASH = {
   chase: { life: 1.3, radius: 78, along: 0.64 },
   tail: { life: 1.55, radius: 148 },
-  siege: { life: 1.3, radius: 80, along: 0.5 },
   call: { life: 1.65, radius: 138 },
   geyser: { life: 1.7, radius: 158 },
   tide: { life: 1.55, radius: 58, along: 0.5 },

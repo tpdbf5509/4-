@@ -156,17 +156,12 @@ function castAttack(E, g, h, k) {
   if (D.len) {
     const [ax, ay] = aimDir(E, g, h, D.reach || D.len);
     Object.assign(area, { ax, ay, len: D.len, w: D.w });
-    if (k === "siege") {
-      area.x -= ax * D.len / 2;
-      area.y -= ay * D.len / 2 * E.squash;
-    } else {
-      area.len = wallCut(E, h, ax, ay, D.len);
-      if (area.len <= 0) return;
-      if (D.profile) {
-        area.profile = D.profile.filter(({ d }) => d < area.len);
-        if (!area.profile.length) return;
-        area.profile.push({ d: area.len, w: leviathanWaveWidth(D.profile, area.len) });
-      }
+    area.len = wallCut(E, h, ax, ay, D.len);
+    if (area.len <= 0) return;
+    if (D.profile) {
+      area.profile = D.profile.filter(({ d }) => d < area.len);
+      if (!area.profile.length) return;
+      area.profile.push({ d: area.len, w: leviathanWaveWidth(D.profile, area.len) });
     }
   } else area.r = D.r || D.hits.at(-1).r;
   if (k === "dive") {

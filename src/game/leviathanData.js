@@ -36,7 +36,6 @@ export const LV_CHASE = { name: "거신의 꼬리 내려치기", cd: 9, len: U(7
 // 2 — 발밑 균열이 끌어당긴 뒤 같은 자리가 무너진다.
 export const LV_TAIL = { name: "해저 지각 붕괴", cd: 13, r: U(5.4), pull: U(2.8), tail: 0.65, hits: [hit(0.48, 115, 0.15), hit(1.18, 345, 0.38)] };
 // 3 — 지정 지점을 중심으로 시전 방향을 따라 긴 턱이 닫힌다.
-export const LV_SIEGE = { name: "심해의 턱", cd: 15, reach: U(9), len: U(5.8), w: U(2.3), tail: 0.6, hits: [hit(0.88, 535, 0.38)] };
 // 4 — 고정된 소용돌이에서 다섯 번 수압 피해를 주며 중앙으로 당긴다.
 export const LV_CALL = { name: "압사의 소용돌이", cd: 18, reach: U(9), r: U(5.1), pull: U(1.2), tail: 0.55,
   hits: Array.from({ length: 5 }, (_, i) => hit(0.65 + i * 0.6, 95, 0.12)) };
@@ -88,8 +87,7 @@ LV_DESCENT.hits = [hit(LV_DESCENT.hit, 1150, LV_DESCENT.shake)];
 export const LV_SLOTS = [
   { s: "chase", act: "use1" },     // 기본 1
   { s: "tail", act: "use2" },      // 기본 2
-  { s: "siege", act: "bSmash" },   // 기본 3
-  { s: "call", act: "bSword" },    // 기본 4
+  { s: "call", act: "bSmash" },    // 기본 3(12월 5일 심해의 턱을 지우고 4 → 3 으로 당김)
   { s: "breach", act: "use5" },    // 기본 R
   { s: "avatar", act: "adv" },     // 기본 Z
   { s: "dive", act: "skill" },     // 기본 Shift
@@ -99,6 +97,6 @@ export const LV_SLOTS = [
   { s: "judge", act: "bPierce" },  // 기본 K(12월 4일)
   { s: "drake", act: "bOrigin" },  // 기본 Y(12월 4일, 최상위 스킬 — BLOOD-001 궁극기와 같은 칸)
 ];
-export const LV_SKILLS = { chase: LV_CHASE, tail: LV_TAIL, siege: LV_SIEGE, call: LV_CALL, breach: LV_BREACH, avatar: LV_AVATAR, dive: LV_DIVE, hunt: LV_HUNT, geyser: LV_GEYSER, tide: LV_TIDE, judge: LV_JUDGE, drake: LV_DESCENT };
+export const LV_SKILLS = { chase: LV_CHASE, tail: LV_TAIL, call: LV_CALL, breach: LV_BREACH, avatar: LV_AVATAR, dive: LV_DIVE, hunt: LV_HUNT, geyser: LV_GEYSER, tide: LV_TIDE, judge: LV_JUDGE, drake: LV_DESCENT };
 // 평타 사거리(히든 계열 표) — 지느러미 휩쓸기 길이
 export const LV_RANGE = LV_SLASH.r;

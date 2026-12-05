@@ -71,11 +71,22 @@ export default function LibraryPanel({tab0 = 'village', story, admin, onClose, h
   useEffect(() => { box.current?.focus(); }, [reading]);
   const book = libBooksFor(hero).find((b) => b.id === pick);
   const open = book && libBookOpen(book, story, admin);
-  const read = () => { if (!open) return; setReading(book.id); play('page'); };
+  const [pulling, setPulling] = useState(null);
+  const read = (target = book) => {
+    if (!target || pulling || !libBookOpen(target, story, admin)) return;
+    play('page');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setReading(target.id);
+    else setPulling(target.id);
+  };
+  useEffect(() => {
+    if (!pulling) return;
+    const timer = window.setTimeout(() => { setReading(pulling); setPulling(null); }, 360);
+    return () => window.clearTimeout(timer);
+  }, [pulling]);
   // 키는 창 어디에 초점이 있든 받는다(쪽 넘김 단추가 비활성이 되며 초점을 잃어도). Esc 는 책 → 책장 → 닫기 차례이고, 게임 쪽 Esc(창 모두 닫기)보다 먼저 잡는다
   const keyRef = useRef(null);
   useEffect(() => { keyRef.current = (e) => {
-    if (e.key === 'Escape') { if (reading) setReading(null); else onClose(); return true; }
+    if (e.key === 'Escape') { if (pulling) setPulling(null); else if (reading) setReading(null); else onClose(); return true; }
     if (reading && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       box.current?.querySelector(`.lib-read-nav button[aria-label="${e.key === 'ArrowLeft' ? '앞 쪽' : '다음 쪽'}"]`)?.click(); return true;
     }
@@ -97,7 +108,7 @@ export default function LibraryPanel({tab0 = 'village', story, admin, onClose, h
         <div className="shop-title"><b>{libName}</b><span>{reading ? 'Esc 로 책을 덮고 책장으로 돌아갑니다' : '책등을 골라 꺼냅니다'}</span></div>
         <button type="button" className="shop-x" aria-label="도서관 닫기" onClick={onClose}>×</button>
       </header>
-      {reading ? <Reader key={reading} hero={hero} onRead={onRead} book={LIB_BOOKS.find((b) => b.id === reading)} onClose={() => setReading(null)}/> : <div className="shop-body lib-body">
+      {reading ? <Reader key={reading} hero={hero} onRead={onRead} book={LIB_BOOKS.find((b) => b.id === reading)} onClose={() => setReading(null)}/> : <div className="shop-body lib-body" inert={!!pulling}>
         <div className="shop-tabs" role="tablist">
           {LIB_TABS.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => { setTab(t.id); setPick(null); }}>
@@ -112,9 +123,9 @@ export default function LibraryPanel({tab0 = 'village', story, admin, onClose, h
                 if (s.fill) return <i key={k} className={`lib-spine fill${s.band ? ' band' : ''}`} style={{'--c': s.c, width: s.w, height: s.h}} aria-hidden="true">{s.m && <em>{s.m}</em>}</i>;
                 const b = s.book, L = LIB_LOOKS[b.look], ok = libBookOpen(b, story, admin);
                 return (
-                  <button key={k} type="button" className={`lib-spine book lk-${b.look}${pick === b.id ? ' on' : ''}${ok ? '' : ' locked'}`}
+                  <button key={k} type="button" className={`lib-spine book lk-${b.look}${pulling === b.id ? ' pulling' : ''}${pick === b.id ? ' on' : ''}${ok ? '' : ' locked'}`}
                     style={{'--c': L.spine, '--band': L.band}} aria-pressed={pick === b.id} aria-label={ok ? b.title : `잠긴 책 · ${b.title}`}
-                    onClick={() => { setPick(b.id); play('page'); }} onDoubleClick={() => { if (ok) { setPick(b.id); setReading(b.id); } }}>
+                    onClick={() => { setPick(b.id); play('page'); }} onDoubleClick={() => { if (ok) { setPick(b.id); read(b); } }}>
                     <em aria-hidden="true">{L.mark}</em><span>{b.spine}</span>
                   </button>
                 );
@@ -125,7 +136,7 @@ export default function LibraryPanel({tab0 = 'village', story, admin, onClose, h
         <div className="lib-pick" aria-live="polite">
           {book ? <>
             <div><b>{book.title}</b><span>{open ? book.by : libLockWhy(book)}</span></div>
-            <button type="button" className="shop-btn main" disabled={!open} onClick={read}>읽기</button>
+            <button type="button" className="shop-btn main" disabled={!open} onClick={() => read()}>읽기</button>
           </> : <span className="lib-hint">빛나는 책등만 꺼낼 수 있습니다. 책등에 마우스를 올려 보세요.</span>}
         </div>
       </div>}

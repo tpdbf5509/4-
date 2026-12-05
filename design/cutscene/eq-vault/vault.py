@@ -122,6 +122,37 @@ for i in range(6):
 for i, (R, r) in enumerate([(1.1, 0.03), (1.7, 0.05), (2.4, 0.03)]):
     torus(R, r, (0, -2.6, -2.62), (0, 0, 0), TEAL, f'floorring{i}').scale = (1, 0.55, 1)
 
+
+# ── 배경 장치(12월 5일 사용자 「배경이 너무 단순」) — 벽 판 · 관 · 기둥 · 단말기 · 천장 보 · 경고 띠 ──
+PANEL = mat('panel', (0.05, 0.06, 0.07), 0.8, 0.45)
+PIPE = mat('pipe', (0.22, 0.2, 0.18), 1.0, 0.35)
+STRIPE = mat('stripe', (0.55, 0.4, 0.12), 0.2, 0.6)
+SCREEN = mat('screen', (0.01, 0.04, 0.04), 0.2, 0.25, (0.12, 0.7, 0.62), 0.0)
+for ix in range(-6, 7):
+    for iz in range(-2, 6):
+        x, z = ix * 1.05, iz * 1.05 + 0.3
+        if x * x + z * z < 3.4 ** 2 or abs(ix) == 6: continue   # 문 둘레 · 기둥 자리는 비운다
+        box((0.92, 0.08 + 0.06 * ((ix * 7 + iz * 3) % 3), 0.92), (x, 0.55, z), m=PANEL)
+        if (ix * 5 + iz * 11) % 7 == 0:   # 판 몇 장에 작은 불
+            cyl(0.05, 0.06, (x + 0.3, 0.45, z + 0.3), (math.pi / 2, 0, 0), TEAL, 10)
+for sx in (-1, 1):
+    box((0.7, 0.9, 9), (sx * 6.3, 0.2, 1.6), m=STEEL)                       # 기둥
+    box((0.06, 0.1, 7.5), (sx * 5.93, -0.27, 1.4), m=TEAL)                    # 기둥 빛 줄
+    for zz in (-1.8, 4.6):
+        cyl(0.18, 12.6, (0, 0.25, zz), (0, math.pi / 2, 0), PIPE, 24)       # 가로 관
+    cyl(0.14, 8.5, (sx * 5.35, 0.3, 1.4), (0, 0, 0), PIPE, 24)               # 세로 관
+    for zz in (-1.8, 4.6):
+        cyl(0.24, 0.18, (sx * 5.35, 0.3, zz), (0, math.pi / 2, 0), DARK, 24)   # 관 이음쇠
+    # 단말기 — 바닥에 선 받침 + 기울인 화면
+    box((1.2, 0.8, 1.1), (sx * 4.3, -1.6, -2.1), m=STEEL)
+    box((1.1, 0.06, 0.7), (sx * 4.3, -1.95, -1.35), (math.radians(-35), 0, 0), m=SCREEN)
+    for i in range(6):                                                         # 바닥 경고 띠
+        box((0.32, 0.6, 0.04), (sx * (2.9 + i * 0.36), -0.6, -2.64), (0, 0, math.radians(35)), m=STRIPE if i % 2 == 0 else DARK)
+for x in (-3.5, 0, 3.5):
+    box((0.5, 3.2, 0.4), (x, -0.9, 5.4), m=STEEL)                               # 천장 보
+for i in range(-6, 7):
+    box((0.04, 9, 0.02), (i * 1.0, -3, -2.64), m=PANEL)                           # 바닥 격자
+
 # ── 문(경첩 빈 물체에 묶는다 — 경첩은 오른쪽) ──
 hinge = bpy.data.objects.new('hinge', None); sc.collection.objects.link(hinge); hinge.location = (2.3, 0, 0)
 def door(o):
@@ -140,6 +171,31 @@ ring = door(join([torus(1.75, 0.1, (0, 0, 0), (math.pi / 2, 0, 0), STEEL)] +
 ring.location = (0, -0.38, 0); ring.parent = hinge; ring.matrix_parent_inverse = hinge.matrix_world.inverted()
 # 문 둘레 청록 불(8개) — 단계마다 켜진다
 pips = [door(cyl(0.07, 0.1, (math.sin(2 * math.pi * (i + .5) / 8) * 2.1, -0.3, math.cos(2 * math.pi * (i + .5) / 8) * 2.1), (math.pi / 2, 0, 0), mat(f'pip{i}', (0, 0, 0), 0, .5, (0.15, 0.95, 0.85), 0), 12)) for i in range(8)]
+
+# ── 문 겉면 부품(12월 5일 사용자 「금고 겉면에 여러 부품」) ──
+for i in range(32):   # 가장자리 리벳
+    a = 2 * math.pi * i / 32
+    door(cyl(0.055, 0.12, (math.sin(a) * 2.12, -0.3, math.cos(a) * 2.12), (math.pi / 2, 0, 0), CHROME, 10))
+for i in range(8):    # 바퀴살 사이 장갑판
+    a = 2 * math.pi * (i + .5) / 8
+    door(box((0.5, 0.08, 0.42), (math.sin(a) * 1.25, -0.34, math.cos(a) * 1.25), (0, a, 0), m=PANEL if i % 2 else DARK))
+hubgear = door(gear(0.78, 18, 0.12, (0, -0.4, 0), BRASS, 'hubgear'))                # 중심 톱니(돈다)
+wheel = door(join([torus(0.95, 0.05, (0, 0, 0), (math.pi / 2, 0, 0), CHROME)] +
+                  [box((0.08, 0.08, 1.9), (0, 0, 0), (0, a, 0), CHROME) for a in (0, math.pi / 3, 2 * math.pi / 3)], 'wheel'))
+wheel.location = (0, -0.68, 0)                                                         # 손잡이 바퀴(돈다)
+gauges = []
+for gx, gz in ((-1.05, 1.55), (1.05, 1.55)):                                           # 압력계 둘
+    door(cyl(0.2, 0.12, (gx, -0.4, gz), (math.pi / 2, 0, 0), BRASS, 24))
+    door(cyl(0.16, 0.13, (gx, -0.41, gz), (math.pi / 2, 0, 0), SCREEN, 24))
+    nd = door(box((0.02, 0.02, 0.13), (gx, -0.49, gz), m=CHROME)); gauges.append(nd)
+door(box((1.0, 0.1, 0.26), (0, -0.38, -1.55), m=DARK)); door(box((0.8, 0.12, 0.08), (0, -0.4, -1.55), m=SCREEN))   # 아래 표시창
+lockp = []
+for i in range(4):    # 문 가장자리 잠금 피스톤 넷(안으로 빠진다)
+    a = math.pi / 4 + i * math.pi / 2
+    door(cyl(0.11, 0.5, (math.sin(a) * 1.75, -0.36, math.cos(a) * 1.75), (math.pi / 2, 0, 0), DARK, 16))
+    lockp.append((door(cyl(0.06, 0.6, (math.sin(a) * 1.95, -0.36, math.cos(a) * 1.95), (0, a, 0), CHROME, 12)), a))
+for zz in (1.2, -1.2):   # 경첩 뭉치(문틀 오른쪽)
+    cyl(0.22, 0.7, (2.55, -0.2, zz), (0, 0, 0), STEEL, 24); cyl(0.26, 0.1, (2.55, -0.2, zz + 0.36), (0, 0, 0), BRASS, 24)
 
 # ── 분절 잠금 8 — 문 가장자리에서 문틀로 박혀 있다가 바깥으로 빠진다 ──
 segs = []
@@ -218,7 +274,7 @@ for rod, base, ang in pist:
     key(rod, f(T['piston'] + 0.5), location=(base[0] + math.sin(ang) * 0.75, base[1], base[2] + math.cos(ang) * 0.75))
 # 문 — 앞으로 빠졌다가(pull) 경첩을 축으로 열린다(swing)
 key(hinge, f(T['pull']), location=(2.3, 0, 0)); key(hinge, f(T['pull'] + 0.7), location=(2.3, -0.85, 0))
-key(hinge, f(T['swing']), rotation_euler=(0, 0, 0)); key(hinge, f(T['end'] - 0.3), rotation_euler=(0, 0, math.radians(-105)))
+key(hinge, f(T['swing']), rotation_euler=(0, 0, 0)); key(hinge, f(T['end'] - 0.3), rotation_euler=(0, 0, math.radians(95)))
 # 코어 빛 — 문이 빠질 때부터 새어 나온다
 emit(CORE, f(T['pull']), 0); emit(CORE, f(T['swing'] + 0.6), 4); emit(CORE, f(T['end']), 7)
 emit(GOLDL, f(T['pull']), 0); emit(GOLDL, f(T['swing'] + 0.6), 6)
@@ -228,7 +284,16 @@ for i, o in enumerate(orb):
 energy(coreL, f(T['pull']), 0); energy(coreL, f(T['swing'] + 0.8), 500); energy(coreL, f(T['end']), 800)
 # 카메라 — 천천히 다가가고 마지막에 굴 쪽으로 밀고 들어간다
 key(cam, f(0), location=(0, -13, 1.6)); key(cam, f(T['swing']), location=(0, -11.4, 1.2))
-key(cam, f(T['end']), location=(-0.5, -9.4, 0.8))
+key(cam, f(T['end']), location=(-0.9, -10.2, 0.8))
 key(cam.data, f(0), lens=30); key(cam.data, f(T['end']), lens=34)
+# 문 겉면 부품 — 중심 톱니 · 손잡이 바퀴 · 압력계 바늘 · 잠금 피스톤
+key(hubgear, f(T['gears']), rotation_euler=(0, 0, 0)); key(hubgear, f(T['pull']), rotation_euler=(0, -math.pi * 2.2, 0))
+key(wheel, f(T['ring']), rotation_euler=(0, 0, 0)); key(wheel, f(T['ring'] + 0.8), rotation_euler=(0, math.radians(120), 0))
+for nd in gauges:
+    key(nd, f(T['lights']), rotation_euler=(0, math.radians(-70), 0)); key(nd, f(T['piston'] + 0.4), rotation_euler=(0, math.radians(75), 0))
+for o, a in lockp:
+    p = o.location.copy(); key(o, f(T['seg'] - 0.1), location=p)
+    key(o, f(T['seg'] + 0.3), location=(p.x - math.sin(a) * 0.28, p.y, p.z - math.cos(a) * 0.28))
+emit(SCREEN, f(0), 0); emit(SCREEN, f(0.6), 0.7)
 ease_all()
 bpy.ops.render.render(animation=True)

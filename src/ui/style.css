@@ -3201,21 +3201,29 @@ button.forge-stage:disabled { cursor: default; }
   .lib-spine.fill em { font-size: 9px; }
   .lib-spine.book { width: 32px; }
 }
-/* 세워 꺼내기 → 정지 → 가로로 눕히기 → 정지 → 표지 열기. */
+/* 세워 꺼내기 → 정지 → 앞표지를 정면으로 돌리기 → 정지 → 표지 열기. */
 .lib-spine.book.pulling { visibility: hidden; }
 .lib-flight { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .lib-flight-book { position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h);
   animation: lib-withdraw 580ms cubic-bezier(.48,.03,.78,.48) both; }
-.lib-flight-lay { position: absolute; inset: 0; border-radius: 3px;
-  background: repeating-linear-gradient(90deg,#ead9b7 0 4px,#cebc99 5px); box-shadow: 2px 3px 6px #0006;
-  animation: lib-lay 540ms ease-in-out 800ms both; }
-@keyframes lib-lay { to { transform: rotate(-90deg) translateX(45%); } }
+.lib-flight-turn { position: absolute; left: 50%; top: 0; width: var(--cover-width); height: 100%;
+  transform-origin: left center; transform-style: preserve-3d; animation: lib-face-front 540ms ease-in-out 800ms both; }
+@keyframes lib-face-front { from { transform: rotateY(90deg); } to { transform: rotateY(0); } }
+.lib-flight-spine { position: absolute; inset: 0 auto 0 0; width: var(--w); box-sizing: border-box;
+  transform-origin: left center; transform: translateZ(calc(var(--w) / -2)) rotateY(-90deg);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px;
+  border-radius: 2px; background: var(--c); color: #f1e2bd; }
+.lib-flight-spine b { writing-mode: vertical-rl; font-size: 12px; }
+.lib-flight-spine i { color: var(--band); font-style: normal; }
+.lib-flight-paper { position: absolute; inset: 0; transform: translateZ(calc(var(--w) / 2));
+  background: #ead9b7; border-radius: 3px; }
 .lib-flight-cover { position: absolute; inset: 0; border-radius: 3px; border: 1px solid var(--band);
   background: linear-gradient(90deg,#0004,transparent 14%),var(--c); color: #f3e2bd;
   display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px;
   transform-origin: left center; animation: lib-turn-cover 900ms cubic-bezier(.42,0,.36,1) 1560ms both; }
 .lib-flight-cover i { color: var(--band); font-style: normal; }
-.lib-flight-cover b { writing-mode: vertical-rl; font-size: 12px; }
+.lib-flight-cover b { padding: 0 5px; text-align: center; word-break: keep-all; font-size: 11px; }
+.lib-flight-cover b, .lib-flight-cover i { backface-visibility: hidden; }
 @keyframes lib-withdraw {
   from { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)); }
   to { transform: translate(-50%, -50%) scale(var(--zoom)); }

@@ -108,8 +108,9 @@ export default function LibraryPanel({tab0 = 'village', story, admin, onClose, h
       const spine = box.current.querySelector(`[data-book="${target.id}"]`).getBoundingClientRect();
       const panel = box.current.getBoundingClientRect();
       // 펼친 두 면과 책 높이가 모두 창 안에 들도록 같은 배율로 확대한다.
-      const zoom = Math.min(panel.height * 0.78 / spine.height, panel.width * 0.84 / spine.height, panel.height * 0.42 / spine.width);
-      setPulling({book: target, zoom, x: spine.left + spine.width / 2 - panel.left - panel.width / 2,
+      const coverWidth = spine.height * 0.70;
+      const zoom = Math.min(panel.height * 0.78 / spine.height, panel.width * 0.44 / coverWidth);
+      setPulling({book: target, zoom, coverWidth, x: spine.left + spine.width / 2 - panel.left - panel.width / 2,
         y: spine.top + spine.height / 2 - panel.top - panel.height / 2, width: spine.width, height: spine.height});
     }
   };
@@ -179,12 +180,14 @@ export default function LibraryPanel({tab0 = 'village', story, admin, onClose, h
         </div>
       </div>}
       {pulling && <div aria-hidden="true" className="lib-flight" style={{
-        '--zoom': pulling.zoom, '--dx': pulling.x+'px', '--dy': pulling.y+'px', '--w': pulling.width+'px', '--h': pulling.height+'px',
+        '--cover-width': pulling.coverWidth+'px', '--zoom': pulling.zoom, '--dx': pulling.x+'px', '--dy': pulling.y+'px', '--w': pulling.width+'px', '--h': pulling.height+'px',
         '--c': LIB_LOOKS[pulling.book.look].spine, '--band': LIB_LOOKS[pulling.book.look].band
       }}>
-        <div className="lib-flight-book"><div className="lib-flight-lay"><div className="lib-flight-cover" onAnimationEnd={e=>{
+        <div className="lib-flight-book"><div className="lib-flight-turn">
+          <div className="lib-flight-spine"><i>{LIB_LOOKS[pulling.book.look].mark}</i><b>{pulling.book.spine}</b></div>
+          <div className="lib-flight-paper"><div className="lib-flight-cover" onAnimationEnd={e=>{
           if (e.animationName === 'lib-turn-cover') { setReading(pulling.book.id); setPulling(null); }
-        }}><i>{LIB_LOOKS[pulling.book.look].mark}</i><b>{pulling.book.spine}</b></div></div></div>
+        }}><i>{LIB_LOOKS[pulling.book.look].mark}</i><b>{pulling.book.title}</b></div></div></div></div>
       </div>}
     </section>
   </>;

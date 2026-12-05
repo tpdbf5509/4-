@@ -3164,8 +3164,8 @@ button.forge-stage:disabled { cursor: default; }
 .lib-text { display: flex; flex-direction: column; gap: 7px; overflow-y: auto; scrollbar-width: thin; font-size: clamp(12.5px, 1.3vw, 15px); line-height: 1.58; letter-spacing: -0.02em; }
 .lib-flow-window { flex: 1; min-height: 0; min-width: 0; overflow: hidden; position: relative; }
 .lib-flow { position: absolute; inset: 0; columns: 1; column-gap: 0; column-fill: auto;
-  font-size: clamp(12.5px, 1.3vw, 15px); line-height: 1.58; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.lib-flow p { margin: 0 0 7px; }
+  font-size: clamp(12.5px, 1.3vw, 15px); line-height: 1.65; letter-spacing: -0.02em; text-align: left; word-break: keep-all; overflow-wrap: anywhere; }
+.lib-flow p { margin: 0 0 .65em; widows: 2; orphans: 2; }
 .lib-flow h3 { margin: 0 0 7px; font-size: 1em; color: #62492d; break-after: avoid-column; }
 .lib-text p { margin: 0; }
 .lib-say { padding-left: 10px; color: #4a3626; }

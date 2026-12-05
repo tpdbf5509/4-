@@ -187,7 +187,7 @@ export class RpgRoom {
     }
     else if (m.k === "ledger") this.ledger(c, d);
     else if (m.k === "chat") this.chat(c, d);
-    else if (m.k === "bye") this.drop(c.id);
+    else if (m.k === "bye") this.drop(c.id, !!(d && d.home === 1));   // home — 홈 단추로 나갔다. 다시 들어오면 광장
     else if (m.k === "ping") this.send(c, "pong", d);   // 왕복 시간 재기
   }
   seatOf(id) { return this.seats.findIndex((s) => s && s.id === id); }
@@ -245,8 +245,10 @@ export class RpgRoom {
     this.conns.forEach((o) => { if (o !== c) this.send(o, "chat", out, from); });
   }
   // 떠났다 — 저장하고 자리를 뺀다
-  drop(id) {
+  drop(id, home = false) {
     const c = this.conns.get(id);
+    const left = this.accts.get(id);
+    if (home && left) left.home = true;            // 홈 단추로 나갔다 — 마지막 자리 · 탑 이어 오르기를 남기지 않는다(12월 6일 사용자)
     this.saveOne(id);
     const gone = this.accts.get(id);
     if (gone) this.trades.delete(rpgKey(gone.name));
@@ -266,8 +268,9 @@ export class RpgRoom {
     const a = this.accts.get(id);
     const pi = this.seatOf(id);
     if (!a || a.dead || pi < 0 || !this.g) return Promise.resolve();
-    const rec = heroRecord(this.g.heroes[pi], a.base, a.look, this.g);
-    if (!rec) return Promise.resolve();
+    const got = heroRecord(this.g.heroes[pi], a.base, a.look, this.g);
+    if (!got) return Promise.resolve();
+    const rec = a.home ? { ...got, at: 0, tw: 0 } : got;   // 홈 단추로 나갔으면 다시 들어올 때 광장에서 시작한다
     const key = JSON.stringify({ ...rec, at: rec.at && [rec.at[0], rec.at[3]], tw: towerKey(rec.tw) });   // 마지막 자리는 맵 · 시간 칸만 본다 — 걷기만 해도 10초마다 쓰지 않게(D1 쓰기 한도)
     if (key === a.savedKey) return a.saving || Promise.resolve();   // 바뀐 것이 없다(가는 중인 저장이 있으면 그것을 기다리게 한다)
     a.savedKey = key;

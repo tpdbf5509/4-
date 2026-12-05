@@ -2240,6 +2240,7 @@ function killMob(g, m, pi) {
     if (!o || !o.loaded || !o.pty || !ptys.has(o.pty) || o.map !== m.map || got.includes(o)) return;
     fx(g, o.map, { kind: "text", x: o.x, y: o.y - 100, text: `+${Math.round(huntingXp(o,m,part)*100)/100} XP 파티`, color: "#a9e79c", t: 0.9, life: 0.9, who: o.pi });
     giveXp(g, o, huntingXp(o,m,part));
+    if (!trading(o)) oxCount(o.bag, m.boss ? "b" : "k");   // 일일 의뢰 — 같은 맵 파티원도 한 마리로 센다(12월 6일 사용자 신고: 파티 사냥에서 안 친 사람은 마릿수가 오르지 않았다)
   });
   if (m.boss) dropLoot(g, got, m);
 }

@@ -395,10 +395,10 @@ export default function App() {
     return () => window.removeEventListener("pagehide", bye);
   }, []);
 
-  const leave = useCallback(() => {
+  const leave = useCallback((o) => {
     if (hostRef.current && modeRef.current === "rpg") handoffRef.current?.();   // 방장이 나가면 남은 사람이 멈추지 않게 바로 넘긴다
     if (modeRef.current === "rpg") unliveRef.current?.();                       // 접속 중 표시를 바로 푼다(다른 기기에서 곧장 들어오게)
-    roomRef.current?.leave();
+    roomRef.current?.leave(o && o.home === true ? { home: true } : undefined);   // 홈 단추 — 다시 들어오면 광장(onClick 이 넘기는 이벤트는 무시)
     roomRef.current = null;
     hostRef.current = false;
     modeRef.current = "defense";

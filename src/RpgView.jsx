@@ -3190,7 +3190,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             <button className="sbtn sbtn-img" onClick={toggleMute} title="소리" style={{ opacity: mute ? 0.65 : 1 }}>
               <img src={mute ? "/assets/ui/sound-off.webp" : "/assets/ui/sound-on.webp"} alt="" />
             </button>
-            <button className="sbtn" onClick={onLeave} title="RPG에서 나가기"><HomeIcon /></button>
+            <button className="sbtn" onClick={() => onLeave({ home: true })} title="RPG에서 나가기"><HomeIcon /></button>
           </div>
 
           {toast && <div className={`rpg-toast${toast.msg ? " msg" : ""}`} key={toast.at}>{toast.name}</div>}

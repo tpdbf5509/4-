@@ -74,6 +74,10 @@ import IllusionQuestPanel from "./IllusionQuestPanel.jsx";   // Illusionist 005 
 import { iqSpotNear, iqSpotLine, iqView, IQ_STAGE_LIST } from "./game/illusionQuest.js";
 import { IQ_TRIAL } from "./game/illusionQuestData.js";
 import WyvernQuestPanel from "./WyvernQuestPanel.jsx";   // Wyvern Knight 006 획득 루트 조사 창(11월 23일)
+import LeviQuestPanel from "./LeviQuestPanel.jsx";   // Leviathan 007 획득 루트 조사 창(12월 5일)
+import { lqSpotNear, lqSpotLine, lqView } from "./game/leviQuest.js";
+import { LQ_STAGES, LQ_CARD, LQ_ESCAPE } from "./game/leviQuestData.js";
+import { LEVIATHAN } from "./game/leviathanData.js";
 import { wqSpotNear, wqSpotLine, wqView, WQ_STAGE_LIST } from "./game/wyvernQuest.js";
 import { WQ_TRIAL, WQ_BOOK } from "./game/wyvernQuestData.js";
 import { IL_SKILLS, IL_CARD, IL_SLOTS, ILLUSION_NAME } from "./game/illusionData.js";
@@ -802,6 +806,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [nqQuitSure, setNqQuitSure] = useState(false);
   const [nqFold, setNqFold] = useState(false);   // 시험 표 접기 — 접으면 시험 체력만 보인다(시험 중 유지)   // 시험 포기 — 한 번 더 눌러야 포기
   const [wqOpen, setWqOpen] = useState(null);       // Wyvern Knight 006 획득 루트 조사 창 — 자리 id
+  const [lqOpen, setLqOpen] = useState(null);       // Leviathan 007 획득 루트 조사 창 — 자리 id
   const [iqOpen, setIqOpen] = useState(null);       // Illusionist 005 획득 루트 조사 창 — 자리 id
   const [nqOpen, setNqOpen] = useState(null);       // Necromancer 004 획득 루트 조사 창 — 자리 id
   const [ncOpen, setNcOpen] = useState(false);      // Necromancer 004 그림자 명부 창
@@ -897,7 +902,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const closeAll = useCallback(() => {
     setMenu(false); setStatOpen(false); setShopOpen(null); setBagOpen(false);
     setTitleOpen(false); setCodexOpen(false); setPartyOpen(false); setKeysOpen(false); setInqOpen(false); setWaitKey(null); setHonorOpen(false); setReqOpen(null); setQuestOpen(false); setGiftOpen(null);
-    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);
+    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);
   }, []);
   const toggleWin = useCallback((open, set) => { closeAll(); setNote(null); if (!open) set(true); }, [closeAll]);
   // 이야기 연출 미리보기 — 장면의 대화 상대(없으면 단서 대상)로 대화 창을 열고, 실제 장면처럼 카메라를 잠깐 옮긴다
@@ -1029,7 +1034,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => { raceRef.current = raceOpen; }, [raceOpen]);
   // 창이 하나라도 열려 있거나 채팅 중이면 마우스 이동을 무시한다(onMoveDown)
   const anyWin = menu || statOpen || !!shopOpen || bagOpen || titleOpen || codexOpen || partyOpen || keysOpen || inqOpen || honorOpen || !!reqOpen || questOpen
-    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey;
+    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey;
   useEffect(() => { winOpenRef.current = anyWin; }, [anyWin]);
 
   // 전체 화면 — 브라우저 전체 화면으로 게임 판을 펼친다(지원하지 않는 기기 · 아이폰 사파리는 줄을 숨긴다)
@@ -1106,6 +1111,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (is) { closeAll(); setIqOpen(is.id); return; }
       const ws = !npc0 && h && wqSpotNear(h);         // Wyvern Knight 006 획득 루트 — 조사 자리(서리봉 바위 · 숨은 맵). 원래 주민에 붙은 단추는 말풍선에서 연다
       if (ws) { closeAll(); setWqOpen(ws.id); return; }
+      const ls = !npc0 && h && lqSpotNear(h);         // Leviathan 007 획득 루트 — 조사 자리(도면 · 로웬 · 숨은 맵). 사서에 붙은 단추는 말풍선에서 연다
+      if (ls) { closeAll(); setLqOpen(ls.id); return; }
       if (!npc) return;
       if (npc.shelf) { closeAll(); setLibOpen(npc.shelf); return; }   // 에르덴 도서관 책장 — 대화 대신 책장 화면
       if (npc.village) {
@@ -1371,12 +1378,18 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     const nqTr = () => nqView(G.current.heroes[mySeat])?.tr;   // Necromancer 004 획득 루트 시험 중
     const iqTr = () => iqView(G.current.heroes[mySeat])?.tr;   // Illusionist 005 획득 루트 시험 중
     const wqTr = () => wqView(G.current.heroes[mySeat])?.tr;   // Wyvern Knight 006 획득 루트 시련 · 결투 중
+    const lqTr = () => lqView(G.current.heroes[mySeat])?.tr;   // Leviathan 007 획득 루트 붕괴 탈출 중
     const isIl = () => !!illusionView(G.current.heroes[mySeat]);   // Illusionist 005 — 손님은 스냅샷 h.ilv
     const isWy = () => !!wyvernView(G.current.heroes[mySeat]);   // Wyvern Knight 006 — 손님은 스냅샷 h.wyv
-    const kmap = () => keyMap(bindsRef.current, nqTr() || iqTr() || wqTr() ? [] : isEn() ? EN_FIRST : isNc() ? NC_FIRST : isIl() ? IL_FIRST : isWy() ? WY_FIRST : isGm() ? GM_FIRST : isBlood() ? BLOOD_ACTS : []);
+    const kmap = () => keyMap(bindsRef.current, nqTr() || iqTr() || wqTr() || lqTr() ? [] : isEn() ? EN_FIRST : isNc() ? NC_FIRST : isIl() ? IL_FIRST : isWy() ? WY_FIRST : isGm() ? GM_FIRST : isBlood() ? BLOOD_ACTS : []);
     const BLOOD_OFF = /^(use\d|adv|advUlt|healMode)$/;
     const GM_OFF = /^(use\d|adv|advUlt|healMode|skill|wskill|b[A-Z]\w*)$/;   // 일반 스킬 칸 · 큰 기술 · 전직 · 무기 스킬 · 혈 행동은 쓰지 않는다
     function pressAct(a) {
+      const lt = lqTr();
+      if (lt) {                                     // 붕괴 탈출 — 마지막 수문 앞에서만 R = 임시 고래의 도약(포인터 자리, 없으면 선 자리)
+        if (a === "use5") { const g = G.current, h = g.heroes[mySeat], p = pointerSkillPt(h, g.cam, skillPointer.current); return void act("lq", { op: "skill", s: "R", ...(p ? { x: p[0], y: p[1] } : {}) }); }
+        if (GM_OFF.test(a) || a === "fire") return;
+      }
       if (wqTr()) {                                 // 시련 동안은 평타 키 = 시련 일격만(레벨 · 장비 · 직업과 관계없이)
         if (a === "fire") return void act("wq", { op: "skill", s: "strike" });
         if (GM_OFF.test(a)) return;
@@ -1878,6 +1891,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           iqv: iqView(me),
           wqSpot: (() => { const s = wqSpotNear(me, true); return s ? { id: s.id, name: s.name, npc: s.npc || "", line: wqSpotLine(me, s) } : null; })(),   // Wyvern Knight 006 획득 루트 조사 자리(원래 주민 단추 포함)
           wqv: wqView(me),
+          lqSpot: (() => { const s = lqSpotNear(me, true); return s ? { id: s.id, name: s.name, npc: s.npc || "", line: lqSpotLine(me, s) } : null; })(),   // Leviathan 007 획득 루트 조사 자리(사서 단추 포함)
+          lqv: lqView(me),
           il: illusionView(me),                     // 히든 직업 Illusionist 005 — 트릭 · 스킬
           wy: wyvernView(me),                       // 히든 직업 Wyvern Knight 006 — 용혈 · 스킬
           nc: necroView(me),                        // 히든 직업 Necromancer 004 — 영혼 · 스킬 · 명부
@@ -2618,6 +2633,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             onCmd={(i) => act("eq", { op: "cmd", i })} onVillage={() => { const n = npcNear(G.current.heroes[mySeat]); setEqOpen(null); if (n && n.village) setVillageOpen(n.id); }} onClose={() => setEqOpen(null)} />}
           {me && wqOpen && <WyvernQuestPanel key={wqOpen} spotId={wqOpen} tick={me.wqv} getHero={() => G.current.heroes[mySeat]}
             onAct={(id, v) => act("wq", { op: "act", id, v })} onContract={(yes) => act("wq", { op: "contract", yes })} onClose={() => setWqOpen(null)} />}
+          {me && lqOpen && <LeviQuestPanel key={lqOpen} spotId={lqOpen} tick={me.lqv} getHero={() => G.current.heroes[mySeat]}
+            onAct={(id, v) => act("lq", { op: "act", id, v })} onClose={() => setLqOpen(null)} />}
           {me && iqOpen && <IllusionQuestPanel key={iqOpen} spotId={iqOpen} tick={me.iqv} getHero={() => G.current.heroes[mySeat]}
             onAct={(id, v) => act("iq", { op: "act", id, v })} onContract={(yes) => act("iq", { op: "contract", yes })} onClose={() => setIqOpen(null)} />}
           {me && nqOpen && <NecroQuestPanel key={nqOpen} spotId={nqOpen} tick={me.nqv} getHero={() => G.current.heroes[mySeat]}
@@ -3203,6 +3220,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               {me.eqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setEqOpen(me.eqSpot.id); }}>다른 것 묻기</button>}
               {me.iqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setIqOpen(me.iqSpot.id); }}>{me.iqSpot.line[1]}</button>}
               {me.wqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setWqOpen(me.wqSpot.id); }}>{me.wqSpot.line[1]}</button>}
+              {me.lqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setLqOpen(me.lqSpot.id); }}>{me.lqSpot.line[1]}</button>}
             </div>
           )}
           {me?.eqSpot && !me.eqSpot.npc && !me.near && !eqOpen && (
@@ -3232,6 +3250,30 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </button>
             </div>
           )}
+          {me?.lqSpot && !me.lqSpot.npc && !me.near && !lqOpen && !me.lqv?.tr && (
+            <div className="rpg-talk">
+              <span className="rpg-talk-who">{me.lqSpot.name}</span>
+              <span className="rpg-talk-line">{me.lqSpot.line[0]}</span>
+              <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => act("talk")}>
+                {me.lqSpot.line[1]}{!touch && keyOf(binds, "talk") && <kbd>{keyOf(binds, "talk")}</kbd>}
+              </button>
+            </div>
+          )}
+          {me?.lqv?.tr && (() => { const t = me.lqv.tr, E = LQ_ESCAPE; const k = !touch && keyOf(binds, "use5") && <kbd>{keyOf(binds, "use5")}</kbd>;   // Leviathan 007 붕괴 탈출 — 시험 체력 · 구간 · 임시 수압 · R
+            const part = ["붕괴 수로", "상어 통로", "고래 수역", "마지막 수문"][t.cp];
+            return (
+            <div className="eq-hud nq-hud lq-hud" role="status" aria-live="polite">
+              <b>{part}</b>
+              <span>시험 체력 <span className="lq-hp">{"●".repeat(Math.max(0, t.hp))}{"○".repeat(Math.max(0, E.hp - t.hp))}</span></span>
+              {t.cp === 3 && <><span className="nq-hp"><span>수압 {t.pr}/{E.press}</span><span className="eq-meter nq-bar"><i style={{ width: `${t.pr}%` }} /></span></span>
+                <span className="nq-keys"><button type="button" className="btn-ghost" disabled={t.rt >= 0 || t.pr < E.cost} onClick={() => act("lq", { op: "skill", s: "R" })}>R · 고래의 도약{k}</button></span></>}
+            </div>); })()}
+          {me?.lqv?.sc && ["sight", "release"].includes(me.lqv.sc.k) && <button type="button" className="btn-ghost lq-skip" onClick={() => act("lq", { op: "skip" })}>장면 넘기기</button>}
+          {me?.lqv?.sc?.k === "sight" && me.lqv.sc.t > 4.5 && <div className="rpg-toast" role="status">관측 대상 007</div>}
+          {me?.lqv?.sc?.k === "unlock" && <div className="lq-card-pop" role="dialog" aria-label={LQ_CARD.head}>
+            <span>{LQ_CARD.head}</span><b>{LQ_CARD.code}</b>{!LEVIATHAN.live && <p>{LQ_CARD.test}</p>}
+            <button type="button" className="shop-btn main" onClick={() => act("lq", { op: "card" })}>{LQ_CARD.ok}</button>
+          </div>}
           {me?.wqv?.tr && (() => { const t = me.wqv.tr, T = WQ_TRIAL; const k = !touch && keyOf(binds, "fire") && <kbd>{keyOf(binds, "fire")}</kbd>;   // Wyvern Knight 006 세 시련 · 결투 — 진행 · 일격 단추
             const prog = t.id === "bridge" ? `대피 홈 ${t.got}/3 — ${t.ph === 0 ? "깃발이 처졌다. 다음 홈으로" : t.ph === 1 ? "깃발이 들렸다. 홈 안으로" : "강풍!"}`
               : t.id === "gallery" ? `회차 ${Math.min(t.round + 1, T.gallery.rounds)}/${T.gallery.rounds} — 발톱 자국이 난 석상 앞을 피해 발판 위에`
@@ -3416,6 +3458,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                     <span className="rpg-test-spots">
                       {WQ_STAGE_LIST.map((q, i) => (
                         <button key={q.name} type="button" className="rpg-win-btn" onClick={() => act("train", { op: "wq", n: i })}>{q.name}</button>
+                      ))}
+                    </span>
+                  </div>
+                  <div className="rpg-test-go">
+                    <span className="rpg-test-go-head">레비아탄 「가라앉은 항구」 <em>앞 단계는 끝낸 것으로 하고 그 단계 자리에 섭니다 · 퍼즐은 직접 풉니다</em></span>
+                    <span className="rpg-test-spots">
+                      {LQ_STAGES.map((q, i) => (
+                        <button key={q.name} type="button" className="rpg-win-btn" onClick={() => act("train", { op: "lq", n: i })}>{q.name}</button>
                       ))}
                     </span>
                   </div>

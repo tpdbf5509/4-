@@ -35,6 +35,8 @@ import { IQ_MAPS, IQ_EXITS, IQ_BLOCKS } from './illusionQuestData.js';
 import { iqInput, tickIq, packIq, applyIq, iqStage } from './illusionQuest.js';
 import { WQ_MAPS, WQ_EXITS, WQ_BLOCKS } from './wyvernQuestData.js';
 import { wqInput, tickWq, packWq, applyWq, wqStage } from './wyvernQuest.js';
+import { LQ_MAPS, LQ_EXITS, LQ_BLOCKS } from './leviQuestData.js';
+import { lqInput, tickLq, packLq, applyLq, lqStage } from './leviQuest.js';
 import { heroWeekHonor } from './honorData.js';   // 결투 주간 명예 — 남의 화면의 「이기면 +N」(11월 30일)
 import { HIDDEN_FAMILY, hiddenRange } from "./hiddenFamilyData.js";   // 히든 계열 · 전용 사거리(11월 20일)
 import { necroInput, necroBasic, tickNecro, necroDown, necroFill, necroKill, necroRaidKill, necroOn, necroLook, packNecro, applyNecro } from './necroJob.js';   // 히든 직업 Necromancer 004(11월 17일 — 격자 연습장에만)
@@ -509,6 +511,13 @@ IQ_MAPS.forEach((m) => {
 WQ_MAPS.forEach((m) => {
   const gates = WQ_EXITS.filter((q) => q.map === m.id).map((q) => ({ x: q.at[0], y: q.at[1], r: q.r, to: q.to, at: q.back, label: q.label, eqGate: 1 }));
   MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, wq: 1, spawn: m.spawn, gates, blocks: WQ_BLOCKS[m.id] || [], npcs: [] };
+  MAP_IDS.push(m.id);
+});
+/* Leviathan 007 획득 루트 「가라앉은 항구」(leviQuestData.js, 12월 5일) — 숨은 전용 맵 7곳. 맵 차례는 뒤에만(와이번 루트 다음).
+   입구는 에르덴 마을 서쪽 끝 로웬 작업대 옆 옛길(조사 단추)이라 마을에 새 문 · 빛이 생기지 않는다. walk — 걸을 수 있는 네모(keepIn) */
+LQ_MAPS.forEach((m) => {
+  const gates = LQ_EXITS.filter((q) => q.map === m.id).map((q) => ({ x: q.at[0], y: q.at[1], r: q.r, to: q.to, at: q.back, label: q.label, eqGate: 1 }));
+  MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, lq: 1, spawn: m.spawn, gates, blocks: LQ_BLOCKS[m.id] || [], walk: m.walk, npcs: [] };
   MAP_IDS.push(m.id);
 });
 { const q = WILD_VILLAGE_GATE; MAPS[VILLAGE.id].gates.push({ x: q.x, y: q.y, r: q.r, to: q.to, at: MAPS[q.to].spawn, label: q.label, villageGate: 1, libGate: 'way', wild: 1 }); }
@@ -1697,6 +1706,11 @@ function steerAround(h, M, D, ux, uy, d, dt) {
 function keepIn(o, M, rad) {
   o.x = clamp(o.x, RPG.edge, M.w - RPG.edge);
   o.y = clamp(o.y, M.top, M.h - RPG.edge);
+  if (M.walk && !M.walk.some((w) => o.x >= w[0] && o.x <= w[2] && o.y >= w[1] && o.y <= w[3])) {   // 걸을 수 있는 네모 밖 — 가장 가까운 네모 안으로(레비아탄 루트 물 · 벽)
+    let bx = o.x, by = o.y, bd = Infinity;
+    for (const w of M.walk) { const x = clamp(o.x, w[0], w[2]), y = clamp(o.y, w[1], w[3]), d = Math.hypot(x - o.x, y - o.y); if (d < bd) { bd = d; bx = x; by = y; } }
+    o.x = bx; o.y = by;
+  }
   const R = M.rings && M.rings[o.ring];
   if (R) {                                         // 결투 중이면 제 칸(타원) 밖으로 못 나간다 — 3분 뒤부터 칸이 줄어 벽이 안으로 민다(duel.js duelZoneK)
     const zk = o.dk ?? duelZoneK(o);
@@ -3468,6 +3482,7 @@ export function rpgTrain(g, pi, req) {
   if (req.op === "go") return testGo(g, h, req.map);
   if (req.op === "nq") return testNq(g, h, req.n);   // Necromancer 004 획득 루트 — 여섯 장군 시험 앞으로(테스트 서버만)
   if (req.op === "wq") return testWq(g, h, req.n);   // Wyvern Knight 006 획득 루트 — 장마다 바로 가기(테스트 서버만)
+  if (req.op === "lq") return testLq(g, h, req.n);   // Leviathan 007 획득 루트 — 단계마다 바로 가기(테스트 서버만)
   if (req.op === "iq") return testIq(g, h, req.n);   // Illusionist 005 획득 루트 — 장마다 바로 가기(테스트 서버만)
   if (h.map !== "train" && !g.test) return false;  // 테스트 서버는 어느 맵에서나
   const t = trnOf(h);
@@ -3518,6 +3533,12 @@ function testIq(g, h, n) {
 function testWq(g, h, n) {
   if (!g.test || trading(h) || (h.dvs ?? -1) >= 0 || runOf(g, h) || MAPS[h.map].dungeon || MAPS[h.map].pvp || MAPS[h.map].race) return false;
   wqStage(h, n); h.wyt = 1;
+  return true;
+}
+// 테스트 서버에서만 — 「가라앉은 항구」 그 단계 시작 자리로(앞 단계 깃발을 채운다)
+function testLq(g, h, n) {
+  if (!g.test || trading(h) || (h.dvs ?? -1) >= 0 || runOf(g, h) || MAPS[h.map].dungeon || MAPS[h.map].pvp || MAPS[h.map].race) return false;
+  lqStage(h, n); h.lvt = 1;
   return true;
 }
 // 격자 연습장 — 그 맵의 허수아비를 모두 치우고 spots([x, y] 월드 좌표)에 다시 세운다. 판정 · 그림은 훈련장 허수아비와 같다
@@ -3653,6 +3674,7 @@ export const rpgEq = (g, pi, req) => eqInput(eqEngine, g, pi, req);   // 입력 
 const nqEngine = { ...eqEngine, bagRoom: advEngine.bagRoom, gear: advEngine.gear };
 export const rpgNq = (g, pi, req) => nqInput(nqEngine, g, pi, req);   // 입력 kind "nq"
 export const rpgIq = (g, pi, req) => iqInput(eqEngine, g, pi, req);   // 입력 kind "iq" — Illusionist 005 획득 루트(illusionQuest.js)
+export const rpgLq = (g, pi, req) => lqInput(eqEngine, g, pi, req);   // 입력 kind "lq" — Leviathan 007 획득 루트(leviQuest.js)
 export const rpgWq = (g, pi, req) => wqInput(nqEngine, g, pi, req);   // nqEngine — 아르카디온 획득에서 무기 한 자루(bagRoom · gear)   // 입력 kind "wq" — Wyvern Knight 006 획득 루트(wyvernQuest.js)
 /* 히든 직업 Necromancer 004(necroJob.js, 11월 17일 — 격자 연습장에만). 기준 피해 · 시전 객체는 Gambler 002 와 같다.
    trace: 추출 가능 흔적을 남기는 몹(보스 · 월드 · 길드 보스 포함, 11월 23일 — 허수아비 · 800~1200 소환물 · 시험 몹 제외) · bounds: 맵 [너비, 높이, 위 벽] · stop: 걷기 멈춤 */
@@ -4136,6 +4158,7 @@ function stepHeroes(g, dt) {
     tickNq(nqEngine, g, h, cdt);                   // Necromancer 004 획득 루트 — 의식 · 미믹 · 빛 띠 · 시험 · 계승
     tickIq(eqEngine, g, h, cdt);                   // Illusionist 005 획득 루트 — 최종 시험(테스트 서버 표시 h.ilt)
     tickWq(nqEngine, g, h, cdt);                   // Wyvern Knight 006 획득 루트 — 세 시련 · 결투(테스트 서버 표시 h.wyt)
+    tickLq(eqEngine, g, h, cdt);                   // Leviathan 007 획득 루트 — 퍼즐 · 붕괴 탈출 · 해금(테스트 서버 표시 h.lvt)
     tickNecro(necroEngine, g, h, cdt);             // Necromancer 004 — 영혼 · 그림자 · 예약 타격 · 영역
     tickWyvernJob(wyvernEngine, g, h, cdt);        // Wyvern Knight 006 — 용혈 · 와이번 · 예약 타격 · 변신
     tickLeviathan(leviathanEngine, g, h, cdt);     // Leviathan 007 — 대기 · 연타 · 스킬 진행 · 회피
@@ -5649,7 +5672,7 @@ export function rpgPack(g) {
           oa:accWorn(h.bag),sk:skinWornIdx(h)},   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
         h.dest ? [Math.round(h.dest.x), Math.round(h.dest.y)] : 0,
         packBloodJob(h),
-        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h)] // 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
+        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h)] // 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
       : 0)),
     b: packBags(g),
     hb: packHerbs(g),                             // 채집한 약초 자리 — { 번호: 다시 나기까지 초 }(alchemy.js)
@@ -5695,6 +5718,7 @@ export function rpgApply(g, s) {
     applyIllusion(h, row[63]);                     // Illusionist 005 — 트릭 · 대기 · 거울 집 · 연계(화면 값 h.ilv)
     applyWyvern(h, row[65]);                      // Wyvern Knight 006 — 용혈 · 대기 · 와이번 · 해방(화면 값 h.wyv)
     h.whv = row[67] || 0;                          // 결투 주간 명예(honorData.js heroWeekHonor)
+    applyLq(h, row[68]);                           // Leviathan 007 획득 루트 — 테스트 서버 표시 · 결과 · 퍼즐 · 탈출(화면 값 h.lqv)
     applyWq(h, row[66]);                           // Wyvern Knight 006 획득 루트 — 테스트 서버 표시 · 결과 · 시련(화면 값 h.wqv)
     applyIq(h, row[64]);                           // Illusionist 005 획득 루트 — 테스트 서버 표시 · 결과 · 시험(화면 값 h.iqv)
     applyNq(h, row[61]);                           // Necromancer 004 획득 루트 — 결과 · 미믹 · 시험(화면 값 h.nqv)

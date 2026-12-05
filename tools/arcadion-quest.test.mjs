@@ -31,7 +31,7 @@ const summon = (g) => { rpgInput(g, { cls: 0, kind: 'hidden', dir: { op: 'use', 
 const hint = WQ_SPOTS.find((s) => s.npc === 'ridge-summit' && s.act.lines && s.act.lines[0].includes('날개를 부르면'));
 
 test('맵은 MAP_IDS 끝 · 안전 지역 · 출구가 있는 맵으로 간다', () => {
-  assert.equal(SNAP_ORDER.maps.at(-1), 'wq_return');
+  assert.equal(SNAP_ORDER.maps.indexOf('wq_return'), SNAP_ORDER.maps.indexOf('levi_forest') - 1);   // 그 뒤에는 레비아탄 루트(12월 5일)만
   assert.ok(MAPS.wq_return.safe);
   for (const q of WQ_EXITS.filter((e) => e.map === 'wq_return')) assert.ok(MAPS[q.to]);
   assert.ok(WQ_BLOCKS.wq_return.length > 20);

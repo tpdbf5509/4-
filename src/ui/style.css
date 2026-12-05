@@ -3788,3 +3788,40 @@ button.forge-stage:disabled { cursor: default; }
 @keyframes lv-wave { to { transform: translateX(-12px); } }
 @keyframes lv-swirl { to { transform: rotate(360deg); } }
 @keyframes lv-blink { 50% { border-color: rgba(214, 186, 140, 0.85); } }
+
+/* Leviathan 007 획득 루트 조사 창(12월 5일) — 마을 대화 틀 위에 퍼즐 입력만. 물빛은 톤다운 청록 한 곳만 */
+.lq-pad { display: grid; gap: 8px; padding: 12px 16px 6px; justify-items: start; }
+.lq-pad select { font: inherit; font-size: 13px; padding: 3px 6px; color: #f1e4c8; background: #2b2117; border: 1px solid rgba(186,160,106,.6); border-radius: 4px; }
+.lq-chart { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(420px, 100%); }
+.lq-chart i { height: 70px; border: 1px solid rgba(186,160,106,.5); background: linear-gradient(160deg, #cdbb92, #a8946a); }
+.lq-chart i + i { background: linear-gradient(160deg, #b8a27a, #8c7752); }
+.lq-tanks { display: flex; gap: 14px; }
+.lq-tank { display: grid; justify-items: center; gap: 2px; font-size: 12px; color: #c4b28e; }
+.lq-tank b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 16px; color: #e8dcc0; }
+.lq-tank em { font-style: normal; font-variant-numeric: tabular-nums; color: #f1e4c8; }
+.lq-gauge { position: relative; width: 34px; height: 88px; border: 1px solid rgba(186,160,106,.6); background: repeating-linear-gradient(to top, rgba(20,14,8,.7) 0 8.6px, rgba(186,160,106,.25) 8.6px 8.8px); }
+.lq-gauge i { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(126,196,206,.75); transition: height .4s; }
+.lq-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; width: 100%; }
+.lq-deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.lq-card { display: grid; gap: 2px; min-height: 44px; padding: 5px 8px; text-align: left; font: inherit; font-size: 12.5px; letter-spacing: -0.02em; color: #f1e4c8; background: #2b2117; border: 1px solid rgba(186,160,106,.55); border-radius: 4px; cursor: pointer; }
+.lq-card em { font-style: normal; font-size: 11.5px; color: #c4b28e; font-variant-numeric: tabular-nums; }
+.lq-card:disabled { opacity: .45; cursor: default; }
+.lq-card.on { border-color: #9fd2c8; }
+.lq-card.empty { display: grid; place-items: center; color: #8c7a5c; border-style: dashed; cursor: default; }
+.lq-pipe { display: grid; grid-template-columns: repeat(3, 58px); gap: 4px; }
+.lq-tile { position: relative; height: 58px; font-size: 30px; line-height: 1; color: #9fd2c8; background: #1e1913; border: 1px solid rgba(186,160,106,.55); cursor: pointer; }
+.lq-tile.plate { color: #5d5242; cursor: default; }
+.lq-tile small { position: absolute; right: 3px; bottom: 2px; font-size: 10px; color: #8c7a5c; }
+.lq-tile em { position: absolute; top: 2px; font-style: normal; font-size: 10px; color: #e8dcc0; }
+.lq-in { left: 3px; } .lq-out { right: 3px; }
+.lq-bar { position: relative; width: 160px; height: 8px; border: 1px solid rgba(186,160,106,.5); background: rgba(20,14,8,.6); }
+.lq-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #9fd2c8; }
+.lq-hold { touch-action: none; user-select: none; }
+.lq-hud { min-width: 230px; }
+.lq-hud .lq-hp { letter-spacing: 3px; color: #ff9a8a; }
+.lq-card-pop { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 8; display: grid; gap: 6px; justify-items: center; padding: 18px 34px 14px; border: 1px solid rgba(159,210,200,.6); background: rgba(14,26,32,.92); color: #e4f1f2; text-align: center; }
+.lq-card-pop span { font-size: 13px; color: #9fc6cc; letter-spacing: -0.02em; }
+.lq-card-pop b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 26px; letter-spacing: 0.06em; }
+.lq-card-pop p { margin: 0; max-width: 280px; font-size: 12px; color: #9fc6cc; }
+.lq-skip { position: absolute; right: 12px; bottom: 120px; z-index: 7; }
+@media (max-width: 520px) { .lq-slots, .lq-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

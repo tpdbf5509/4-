@@ -52,7 +52,9 @@ test('책은 루엔 도서관에만, 테스트 서버에서만 꽂힌다', () =>
 
 test('맵 7곳은 MAP_IDS 끝에 붙고 안전 지역이다', () => {
   const ids = WQ_MAPS.map((m) => m.id);
-  assert.deepEqual(MAP_IDS.slice(-ids.length), ids);
+  const i0 = MAP_IDS.indexOf(ids[0]);
+  assert.deepEqual(MAP_IDS.slice(i0, i0 + ids.length), ids);   // 이어 붙었다 — 그 뒤에는 레비아탄 루트(12월 5일)만
+  assert.equal(MAP_IDS[i0 + ids.length], 'levi_forest');
   for (const id of ids) { assert.ok(MAPS[id].safe); assert.ok(MAPS[id].story); }
   for (const q of WQ_EXITS) assert.ok(MAPS[q.to], q.to);
 });

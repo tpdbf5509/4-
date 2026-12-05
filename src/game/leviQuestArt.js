@@ -4,7 +4,7 @@
    숲 나무는 별이슬숲 낱장(story/places/prop-dew-*.webp), 상어 · 고래 · 레비아탄 머리는 직업 시트(LEVIATHAN_ART)를 그대로 쓴다.
    못 불러오면 코드 도형으로 대신한다. 판정과 상관없다 — 내 화면(me)의 진행만 그린다(다른 사람 진행은 보이지 않는다). */
 import { textUp } from "./bodyScale.js";
-import { LQ_SPOTS, LQ_TREES, LQ_FOREST, LQ_TANKS, LQ_LEVERS, LQ_PASSAGE, LQ_CONT, LQ_ESCAPE as ES, LQ_SCENE, LQ_BENCH, LQ_SLUICE, lqSpotMap } from './leviQuestData.js';
+import { LQ_SPOTS, LQ_LEVIATHAN, LQ_TREES, LQ_FOREST, LQ_TANKS, LQ_LEVERS, LQ_PASSAGE, LQ_CONT, LQ_ESCAPE as ES, LQ_SCENE, LQ_BENCH, LQ_SLUICE, lqSpotMap } from './leviQuestData.js';
 import { lqSpotShown, lqView, lqHas, lqOn, raftUp } from './leviQuest.js';
 import { LEVIATHAN_ART } from './leviathanPxData.js';
 import { WILD_FADE } from './wildsData.js';
@@ -70,6 +70,7 @@ export function drawLqSpot(ctx, me, s, time, near) {
   if (SEEN[s.id] && !lqHas(me, SEEN[s.id])) fresh(ctx, x, y, time);
   if (L === 'chart') { if (!cell(ctx, 'misc', 0, x, y, 230)) block(ctx, x, y, 90, 110, '#b9a27a'); top = 150; }
   else if (L === 'rowen') { drawRowen(ctx, x, y, time); top = 96; }
+  else if (L === 'leviathan') { drawLeviathanNpc(ctx, x, y, time); top = LQ_LEVIATHAN.size * 0.92; }
   else if (L === 'photo') { if (!cell(ctx, 'misc', 5, x - 10, y - 46, 90)) block(ctx, x, y - 46, 50, 30, '#d8c9a8'); top = 110; }
   else if (L === 'anchor') { if (!cell(ctx, 'harbor', 0, x, y + 30, 280)) block(ctx, x, y, 200, 120, '#6f7470'); top = 230; }
   else if (L === 'pillars') top = 170;                                  // 기둥 셋은 몸으로 그린다(lqBodies)
@@ -85,6 +86,13 @@ export function drawLqSpot(ctx, me, s, time, near) {
   if (near) label(ctx, s.name, x, y - top - 8);
 }
 function lamp(ctx, x, y, c, time) { const a = 0.6 + Math.sin(time * 4) * 0.3; disc(ctx, x, y, 7, c, a); glow(ctx, x, y + 6, 26, '126,224,194', 0.25 * a); }
+// 방파제 바다의 레비아탄(Codex 그림, 발밑 = 물에 닿는 자리). 천천히 숨 쉬듯 오르내린다
+function drawLeviathanNpc(ctx, x, y, time) {
+  const im = img('levi-quest/leviathan'), S = LQ_LEVIATHAN.size, yy = y + Math.sin(time * 0.9) * 6;
+  glow(ctx, x, y - 6, S * 0.32, '150,220,236', 0.16 + Math.sin(time * 1.4) * 0.04);
+  if (im) { const w = S * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - w / 2, yy - S, w, S); return; }
+  block(ctx, x, yy, 70, S * 0.7, '#2f4b5c'); disc(ctx, x - 20, yy - S * 0.62, 6, '#7ff0ff', 1);
+}
 function drawRowen(ctx, x, y, time) {
   const im = img('village/rowen');
   disc(ctx, x, y + 1, 18, 'rgba(25,32,20,.3)', 1);
@@ -187,7 +195,6 @@ export function drawLqGround(ctx, me, M, time) {
   if (M.id === 'levi_sluice') drawPassage(ctx, me, v, time);
   else if (M.id === 'levi_containment') drawWindow(ctx, me, v, time);
   else if (M.id === 'levi_escape') drawEscape(ctx, me, v, time);
-  else if (M.id === 'levi_breakwater' && lqHas(me, 'e_gate') && !lqHas(me, 'a_unlock')) glow(ctx, 1300, 860, 340, '150,220,236', 0.22 + Math.sin(time * 2) * 0.06);
 }
 function drawPassage(ctx, me, v, time) {
   const [x0, y0, x1, y1] = LQ_PASSAGE, sc = v && v.sc && v.sc.k === 'drain' ? v.sc.t : null;

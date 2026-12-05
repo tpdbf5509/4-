@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { lqSpotById, lqSpotIndex, lqHas, lqView, lqStep, lqLock, lqCond, pipeOpen } from './game/leviQuest.js';
-import { LQ_LOG, LQ_LINES, LQ_SLUICE, LQ_MATCH, LQ_CARDS, LQ_PIPE, LQ_PRESS, LQ_LOCK, LQ_TRACES, LQ_WHERE, LQ_PORT_NEED } from './game/leviQuestData.js';
+import { LQ_LOG, LQ_LINES, LQ_LEVIATHAN as LV, LQ_SLUICE, LQ_MATCH, LQ_CARDS, LQ_PIPE, LQ_PRESS, LQ_LOCK, LQ_TRACES, LQ_WHERE, LQ_PORT_NEED } from './game/leviQuestData.js';
 import sfx from './game/sfx.js';
 
 /* Leviathan 007 획득 루트 「가라앉은 항구」 조사 창 — 다른 획득 루트와 같은 마을 대화 틀(.shop.village-panel.eq-panel).
@@ -71,6 +71,7 @@ export default function LeviQuestPanel({ spotId, getHero, tick, onAct, onClose }
       if (has('a_unlock')) return read(ROWEN.after, 'rowenEpi');
       return read(LQ_LINES.rowenNormal, 'rowenMore');
     }
+    if (k === 'leviathan') return read(has('a_unlock') ? LV.done : LV.intro, has('a_unlock') ? null : 'levPick');
     if (k === 'photo') { onAct(spotId); return read(['|작업대 위에 낡은 사진이 놓여 있다.', '|사진 뒷면 — 「로웬, 엘란, 리안 — 항구 정비일」.']); }
     if (k === 'match') {
       if (has('t_open')) return read(['|덩굴을 걷어 낸 벽에 돌문 틈이 열려 있다.']);
@@ -181,6 +182,18 @@ export default function LeviQuestPanel({ spotId, getHero, tick, onAct, onClose }
       {!log && input === 'rowenFirst' && choice(ROWEN.picks.map(([t, say], i) => [t, () => send(i, () => read(say))]))}
       {!log && input === 'rowenMore' && choice([['쇠사슬 말고 더 볼 게 있을까요?', () => send(9, () => read(LQ_LINES.rowenHint))], ['그만 가 보겠습니다.', onClose]])}
       {!log && input === 'rowenEpi' && choice(ROWEN.epi.map(([t, say], i) => [t, () => send(10 + i, () => read([...say, ROWEN.photo]))]))}
+
+      {/* 방파제 — 레비아탄 승낙(네크로맨서 계승 창과 같은 틀) */}
+      {!log && input === 'levPick' && choice(LV.opts.map((o, i) => [o.t, () => send(i, () => read([...o.lines, ...LV.after], 'levContract'))]))}
+      {!log && input === 'levContract' && <div className="eq-contract" role="group" aria-label={LV.title}>
+        <b>{LV.title}</b>
+        <p>{LV.q}</p>
+        <p className="eq-note">{LV.note}</p>
+        <div className="eq-row">
+          <button type="button" className="shop-btn main" onClick={() => send('yes', (c) => read(c === 1 ? LV.accept : LV.done))}>{LV.yes}</button>
+          <button type="button" className="shop-btn" onClick={() => send('no', () => read(LV.later))}>{LV.no}</button>
+        </div>
+      </div>}
 
       {/* 03 숲 흔적 맞추기 */}
       {!log && input === 'match' && <div className="lq-pad" role="group" aria-label="흔적 맞추기">

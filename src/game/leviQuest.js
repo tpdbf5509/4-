@@ -7,8 +7,7 @@
    입력 kind "lq": { op: 'act', id, v } · { op: 'skill', s: 'R', x, y } · { op: 'skip' }(장면 건너뛰기 — 결과 상태는 이미 저장됐다).
    E(엔진, rpg.js eqEngine): fx · say · sys · goMap · place */
 import { LQ_ROUTE, LQ_FLAGS, LQ_SPOTS, LQ_STAGES, LQ_MAPS, LQ_TRACES, LQ_PORT_NEED, LQ_SLUICE as SL, LQ_MATCH, LQ_CARDS, LQ_PIPE, LQ_PRESS, LQ_LOCK,
-  LQ_SCENE, LQ_ESCAPE as ES, LQ_WALK_GATES, LQ_PASSAGE, LQ_CARD, LQ_MAP_NEED, lqMap, lqSpotMap } from './leviQuestData.js';
-import { LEVIATHAN } from './leviathanData.js';
+  LQ_SCENE, LQ_ESCAPE as ES, LQ_WALK_GATES, LQ_PASSAGE, LQ_MAP_NEED, lqMap, lqSpotMap } from './leviQuestData.js';
 
 const SQ = 0.78, CH = 24;
 const GOLD = '#a8dbe6', WARN = '#f0c98a', RED = '#ff8a8a';
@@ -92,6 +91,7 @@ export function lqSpotLine(h, s) {
   if (s.npc) return [s.name, s.btn];
   if (k === 'gate') return [s.name, lqCond(h, a.need) ? '들어가기' : '살펴보기'];
   if (k === 'rowen') return [s.name, '말 걸기'];
+  if (k === 'leviathan') return [s.name, s.btn];
   if (k === 'sluice' || k === 'pipe' || k === 'press' || k === 'lock') return [s.name, '조작하기'];
   if (k === 'cards') return [s.name, '기록 맞추기'];
   if (k === 'chart') return [s.name, '도면 보기'];
@@ -156,8 +156,7 @@ export function lqInput(E, g, pi, req) {
   if (!h || !h.loaded || !h.bag || h.down > 0 || !req || typeof req !== 'object') return;
   h.lvt = g.test ? 1 : 0;
   if (!lqOn(h)) return;
-  if (req.op === 'skip') { if (h.lqRun && h.lqRun.sc && h.lqRun.sc.k !== 'unlock') h.lqRun.sc.t = 99; return; }
-  if (req.op === 'card') { if (h.lqRun && h.lqRun.sc && h.lqRun.sc.k === 'unlock') h.lqRun.sc = null; return; }
+  if (req.op === 'skip') { if (h.lqRun && h.lqRun.sc) h.lqRun.sc.t = 99; return; }
   if (req.op === 'skill') return void escapeSkill(E, g, h, req);
   if (req.op !== 'act') return;
   const s = lqSpotById(req.id);
@@ -178,6 +177,7 @@ function act(E, g, h, s, v) {
   }
   if (k === 'chart') return void chart(h, s, v);
   if (k === 'rowen') return void rowen(E, g, h, s, v);
+  if (k === 'leviathan') return void contract(E, g, h, s, v);
   if (k === 'photo') { if (!lqHas(h, 'x_talk')) return void res(h, s, 3); setAll(h, 'x_photo'); return void res(h, s, 1); }
   if (k === 'match') return void match(E, g, h, s, v);
   if (k === 'sluice') return void sluice(E, g, h, s, v);
@@ -393,14 +393,16 @@ function escapeSkill(E, g, h, req) {
   E.fx(g, h.map, { kind: 'call', x: aim[0], y: aim[1] - 60, text: tr.hit ? '' : '빗나갔다', color: WARN, t: 0.8, life: 0.8, snd: 'eqBeep', who: h.pi, only: h.pi });
 }
 
-/* ── 해금 — 안전지대에 직접 걸어 들어가야 확정된다(기획서 2.10). 한 번만 저장한다(a_unlock) ── */
-const SAFE = { map: 'levi_breakwater', at: [1300, 860], r: 340 };
-function tickUnlock(E, g, h) {
-  if (h.map !== SAFE.map || !lqHas(h, 'e_gate') || lqHas(h, 'a_unlock') || dist(h, SAFE.at) > SAFE.r) return;
-  // shortcut: 레비아탄 007 이 연습장 전용(LEVIATHAN.live false)이라 기록만 남긴다 — 실제 게임에 열 때 hiddenAsk/hiddenReply(유일 규칙) · unlock · 저장 · 스냅샷을 붙인다
+/* ── 승낙 — 방파제 바다의 레비아탄(12월 5일 사용자, 네크로맨서 계승 틀). v 'yes' 면 한 번만 저장한다(a_unlock) ── */
+function contract(E, g, h, s, v) {
+  if (!lqHas(h, 'e_gate')) return void res(h, s, 3);
+  if (lqHas(h, 'a_unlock')) return void res(h, s, 6);
+  if (v === 'no') return void res(h, s, 1, 'no');
+  if (v !== 'yes') return void res(h, s, 1);                         // 대답 고르기 — 기록 없음
+  // shortcut: 레비아탄 007 이 연습장 전용(LEVIATHAN.live false)이라 기록만 남긴다 — 실제 게임에 열 때 여기서 hiddenAsk/hiddenReply(유일 규칙) · unlock · 저장 · 스냅샷을 붙인다
   setAll(h, 'a_unlock');
-  scene(h, 'unlock');
-  if (!LEVIATHAN.live) tell(E, g, h, LQ_CARD.test, GOLD);
+  E.fx(g, h.map, { kind: 'call', x: h.x, y: h.y - 150, text: 'LEVIATHAN 007', color: GOLD, t: 2.4, life: 2.4, snd: 'lvup', who: h.pi, only: h.pi });
+  res(h, s, 1, 'yes');
 }
 
 /* ── 사람마다 밟는 문 · 물 찬 통로 ── */
@@ -429,9 +431,8 @@ export function tickLq(E, g, h, dt) {
   if (r.lift != null) r.lift += dt;
   tickLock(E, g, h, dt);
   tickWalkGates(E, g, h);
-  tickUnlock(E, g, h);
   if (r.sc) { r.sc.t += dt; const L = r.sc.k === 'sight' ? LQ_SCENE.sight : r.sc.k === 'release' ? LQ_SCENE.release : r.sc.k === 'drain' ? 2.4 : 1e9; if (r.sc.t >= L) r.sc = null; }
-  if (!lqMap(h.map) && !r.tr && !(r.sc && r.sc.k === 'unlock') && !((r.keep = (r.keep || 0) - dt) > 0)) h.lqRun = null;   // 일반 맵으로 나가면 임시 수압 · 퍼즐 중간 값을 거둔다
+  if (!lqMap(h.map) && !r.tr && !((r.keep = (r.keep || 0) - dt) > 0)) h.lqRun = null;   // 일반 맵으로 나가면 임시 수압 · 퍼즐 중간 값을 거둔다
 }
 
 /* ── 단계 건너뛰기 — 테스트 서버 「도구」 ── */

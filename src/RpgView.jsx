@@ -78,8 +78,7 @@ import { IQ_TRIAL } from "./game/illusionQuestData.js";
 import WyvernQuestPanel from "./WyvernQuestPanel.jsx";   // Wyvern Knight 006 획득 루트 조사 창(11월 23일)
 import LeviQuestPanel from "./LeviQuestPanel.jsx";   // Leviathan 007 획득 루트 조사 창(12월 5일)
 import { lqSpotNear, lqSpotLine, lqView } from "./game/leviQuest.js";
-import { LQ_STAGES, LQ_CARD, LQ_ESCAPE } from "./game/leviQuestData.js";
-import { LEVIATHAN } from "./game/leviathanData.js";
+import { LQ_STAGES, LQ_ESCAPE } from "./game/leviQuestData.js";
 import { wqSpotNear, wqSpotLine, wqView, WQ_STAGE_LIST } from "./game/wyvernQuest.js";
 import { WQ_TRIAL, WQ_BOOK } from "./game/wyvernQuestData.js";
 import { IL_SKILLS, IL_CARD, IL_SLOTS, ILLUSION_NAME } from "./game/illusionData.js";
@@ -3280,10 +3279,6 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             </div>); })()}
           {me?.lqv?.sc && ["sight", "release"].includes(me.lqv.sc.k) && <button type="button" className="btn-ghost lq-skip" onClick={() => act("lq", { op: "skip" })}>장면 넘기기</button>}
           {me?.lqv?.sc?.k === "sight" && me.lqv.sc.t > 4.5 && <div className="rpg-toast" role="status">관측 대상 007</div>}
-          {me?.lqv?.sc?.k === "unlock" && <div className="lq-card-pop" role="dialog" aria-label={LQ_CARD.head}>
-            <span>{LQ_CARD.head}</span><b>{LQ_CARD.code}</b>{!LEVIATHAN.live && <p>{LQ_CARD.test}</p>}
-            <button type="button" className="shop-btn main" onClick={() => act("lq", { op: "card" })}>{LQ_CARD.ok}</button>
-          </div>}
           {me?.wqv?.tr && (() => { const t = me.wqv.tr, T = WQ_TRIAL; const k = !touch && keyOf(binds, "fire") && <kbd>{keyOf(binds, "fire")}</kbd>;   // Wyvern Knight 006 세 시련 · 결투 — 진행 · 일격 단추
             const prog = t.id === "bridge" ? `대피 홈 ${t.got}/3 — ${t.ph === 0 ? "깃발이 처졌다. 다음 홈으로" : t.ph === 1 ? "깃발이 들렸다. 홈 안으로" : "강풍!"}`
               : t.id === "gallery" ? `회차 ${Math.min(t.round + 1, T.gallery.rounds)}/${T.gallery.rounds} — 발톱 자국이 난 석상 앞을 피해 발판 위에`

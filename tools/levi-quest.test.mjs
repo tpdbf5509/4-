@@ -187,14 +187,18 @@ test('테스트 서버 — 도서관부터 해금 · 후일담까지', () => {
   assert.equal(h.map, 'levi_escape');                              // 수문이 다 들리기 전
   tick(w, 2); h.gateCd = 0; tick(w, 0.1);
   assert.equal(h.map, 'levi_breakwater');
-  assert.equal(lqHas(h, 'a_unlock'), false);                      // 안전지대까지 직접 걸어간다
-  h.x = 1300; h.y = 860; tick(w, 0.05);
+  assert.equal(lqHas(h, 'a_unlock'), false);                      // 바다의 레비아탄과 대화해 승낙해야 한다
+  h.x = 1500; h.y = 700; tick(w, 0.05);
+  assert.equal(lqHas(h, 'a_unlock'), false);                      // 걸어 들어가기만 해서는 해금되지 않는다
+  assert.equal(lqSpotNear(h, true)?.id, 'bw-leviathan');           // 부두 끝(걷는 네모 안)에서 바다의 레비아탄에게 말을 걸 수 있다
+  assert.equal(act(w, 'bw-leviathan', 0), 1);                      // 대답 고르기 — 기록 없음
+  assert.equal(act(w, 'bw-leviathan', 'no'), 1);
+  assert.equal(lqHas(h, 'a_unlock'), false);
+  assert.equal(act(w, 'bw-leviathan', 'yes'), 1);
   assert.equal(lqHas(h, 'a_unlock'), true);
-  assert.equal(h.lqRun.sc.k, 'unlock');
-  const v0 = h.bag.v; tick(w, 0.5);
-  assert.equal(h.bag.v, v0);                                       // 해금 기록은 한 번만
-  lqInput(w.E, w.g, 0, { op: 'card' });
-  assert.equal(h.lqRun.sc, null);
+  const v0 = h.bag.v;
+  assert.equal(act(w, 'bw-leviathan', 'yes'), 6);                  // 해금 기록은 한 번만
+  assert.equal(h.bag.v, v0);
   // 11 EPILOGUE — 후일담 뒤에만 사진
   h.map = 'dawnwood'; tick(w, 4);
   act(w, 'vl-photo');

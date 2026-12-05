@@ -194,6 +194,7 @@ npx vite --port 5199   # 백그라운드로 띄운다. 자주 죽으니 연결 �
 - **사용자 지시: 배경과 나무를 한 장에 같이 뽑지 않는다.** 바닥(나무 없는 흙길 · 연못)과 나무 낱장을 따로 Codex 로 뽑고, `design/wilds/plant.py` 가 바닥 그림의 흙길을 비워 나무 자리 `wildsPlant.js` 를 만든다(손으로 고치지 않는다). 내 캐릭터가 나무 뒤 잎 안에 들어가면 그 나무를 반투명(`WILD_FADE`), 그림자는 땅 층(`drawWildShadows`).
 - `WILDS.live = true`(11월 22일 사용자 "실제 게임에 적용해줘"). false 로 되돌리면 마을 동쪽 문은 테스트 서버(`g.test`)에서만 보인다(`gatesOf` 의 `wild`). 마을 길 `VILLAGE_ROADS` 끝 줄이 문까지 잇는다. 몬스터 · 보상 · 상점은 정하지 않았다. 시험 `tools/wilds.test.mjs`.
 - 루엔 마을(사용자 추가 지시): 에르덴과 같은 구성, 길 · 건물은 새로. 도서관은 사서 이름 · 그림만 바꾸고 장서는 같게, 2층 큰 유리창은 새로. 건물 · 주민 `wildsData.js LUEN`(그림 `design/wilds/cut-luen.py`), 인물 `WILD_PEOPLE`. 도서관은 `LUEN_LIBRARY_MAPS` 가 `LIBRARY_MAPS` 를 본떠 id 만 바꾼다(조사물 `luen-` 접두, 사서 서하, 2층 창 `LUEN_WINDOW` 서리 무늬 창). 붉은 강 진혼곡 · 네크로맨서 단서는 에르덴 도서관에만 있다.
+- **루엔 v2(12월 6일 사용자 「휑하고 너무 정갈해」)**: 바닥은 굽은 흙길 · 서남쪽 연못(`design/wilds/luen-v2-roads.py` 가 길 자리 안내 그림 → Codex `luen-ground-v2`), 건물은 길을 따라 어긋나게, 빈 땅은 `LUEN_PROPS`(나무 · 살림 소품 — `prop-lu-*` Codex 시트 `cut-luen-props.py`, `prop-v-*` 는 에르덴 마을 소품을 옮긴 낱장). 화면 효과 설정과 상관없이 모두에게 보인다(정한 해석). 레비아탄 루트 로웬 · 작업대는 이 연못가(`leviQuestData.js LQ_ROWEN_MAP`), 옛길 입구는 에르덴 서쪽 그대로. 시험 `tools/wilds.test.mjs` 끝.
 - 서리봉은 위쪽 바위 봉우리를 `top` 700 으로 막고 산자락에만 드문드문 심는다(`plant.py` `floor` · `sparse`). 칼등산은 밝은 능선만 걷는다 — `plant.py ridge()` 가 능선 밖 가장자리에 보이지 않는 막힘 `RIDGE_BLOCKS` 를 깐다. 바닥 그림을 바꾸면 `python3 design/wilds/plant.py` 로 다시 만든다.
 
 ### 건물 안 캐릭터 크기 · 카메라 · 걷기 속도 (11월 19일)

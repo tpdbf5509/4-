@@ -4,7 +4,7 @@
    숲 나무는 별이슬숲 낱장(story/places/prop-dew-*.webp), 상어 · 고래 · 레비아탄 머리는 직업 시트(LEVIATHAN_ART)를 그대로 쓴다.
    못 불러오면 코드 도형으로 대신한다. 판정과 상관없다 — 내 화면(me)의 진행만 그린다(다른 사람 진행은 보이지 않는다). */
 import { textUp } from "./bodyScale.js";
-import { LQ_SPOTS, LQ_LEVIATHAN, LQ_TREES, LQ_FOREST, LQ_TANKS, LQ_LEVERS, LQ_PASSAGE, LQ_CONT, LQ_ESCAPE as ES, LQ_SCENE, LQ_BENCH, LQ_SLUICE, lqSpotMap } from './leviQuestData.js';
+import { LQ_SPOTS, LQ_LEVIATHAN, LQ_TREES, LQ_FOREST, LQ_TANKS, LQ_LEVERS, LQ_PASSAGE, LQ_CONT, LQ_ESCAPE as ES, LQ_SCENE, LQ_BENCH, LQ_ROWEN_MAP, LQ_SLUICE, lqSpotMap } from './leviQuestData.js';
 import { lqSpotShown, lqView, lqHas, lqOn, raftUp } from './leviQuest.js';
 import { LEVIATHAN_ART } from './leviathanPxData.js';
 import { WILD_FADE } from './wildsData.js';
@@ -113,7 +113,7 @@ function drawRowen(ctx, x, y, time) {
 export function lqBodies(me, mapId) {
   if (!me || !lqOn(me) || me.map !== mapId) return [];
   const o = [], B = (y, b) => o.push({ y, lqBody: { ...b, me } });
-  if (mapId === 'dawnwood') B(LQ_BENCH[1] - 4, { k: 'bench', at: LQ_BENCH });
+  if (mapId === LQ_ROWEN_MAP) B(LQ_BENCH[1] - 4, { k: 'bench', at: LQ_BENCH });
   if (mapId === 'levi_forest') {
     LQ_TREES.forEach(([art, x, y, s]) => B(y, { k: 'tree', art, x, y, s }));
     LQ_FOREST.pillars.forEach(([x, y]) => B(y, { k: 'pillar', x, y }));

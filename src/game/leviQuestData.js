@@ -42,13 +42,15 @@ export const LQ_MAP_IDS = LQ_MAPS.map((m) => m.id);
 // 맵마다 들어오는 문의 조건 — 이 깃발이 없으면 그 맵의 조사 자리는 보이지도 · 작동하지도 않는다(서버 순차 검증, 기획서 2.12)
 export const LQ_MAP_NEED = { levi_forest: 'w_talk', levi_sluice: 't_open', levi_port: 's_done', levi_observatory: 'p_board', levi_containment: 'o_key', levi_escape: 'r_release', levi_breakwater: 'e_gate' };
 export const lqMap = (id) => LQ_MAP_IDS.includes(id);
-// 바깥 조사 자리가 있는 원래 맵 — 에르덴 도서관 1층(두 지도 · 사서) · 에르덴 마을(로웬 · 옛길)
-export const LQ_OUT_MAPS = ['erden-library', 'dawnwood'];
+// 바깥 조사 자리가 있는 원래 맵 — 에르덴 도서관 1층(두 지도 · 사서) · 에르덴 마을(옛길) · 루엔 마을(로웬)
+export const LQ_OUT_MAPS = ['erden-library', 'dawnwood', 'luen'];
 export const lqSpotMap = (id) => lqMap(id) || LQ_OUT_MAPS.includes(id);
 
-/* 에르덴 — 로웬 작업대(서쪽 바깥 들판 끝, 정한 자리) · 숲으로 난 옛길 · 도서관의 낡은 항만 도면(마을 지도 오른쪽) */
-export const LQ_ROWEN = [250, 1260];
-export const LQ_BENCH = [330, 1250];
+/* 로웬 작업대 — 12월 5일 사용자 「로웬 루엔 마을에 옮기자」로 루엔 마을 서남쪽 연못가(정한 자리, wildsData.js LUEN 연못 옆).
+   에르덴 — 숲으로 난 옛길 · 도서관의 낡은 항만 도면(마을 지도 오른쪽) */
+export const LQ_ROWEN_MAP = 'luen';
+export const LQ_ROWEN = [720, 1500];
+export const LQ_BENCH = [810, 1490];
 export const LQ_PATH = [110, 1180];
 export const LQ_CHART = [790, 1150];
 
@@ -90,7 +92,7 @@ export const LQ_EXITS = [
   EX('levi_sluice', [190, 1450], 'levi_forest', [1200, 900], '서쪽 숲'),
   EX('levi_port', [50, 560], 'levi_sluice', [1210, 920], '폐쇄 수로'),
   EX('levi_observatory', [1200, 1560], 'levi_port', [1328, 540], '침몰한 항구'),
-  EX('levi_breakwater', [2240, 190], 'dawnwood', [LQ_ROWEN[0] + 160, LQ_ROWEN[1] + 40], '에르덴 마을', 80),
+  EX('levi_breakwater', [2240, 190], LQ_ROWEN_MAP, [LQ_ROWEN[0] + 60, LQ_ROWEN[1] + 110], '루엔 마을', 80),   // 후일담 — 로웬 앞으로 돌아온다
 ];
 export const LQ_WALK_GATES = [
   { map: 'levi_sluice', at: [1210, 240], r: 80, need: ['s_done'], to: 'levi_port', back: [190, 560] },
@@ -153,7 +155,7 @@ export const LQ_LINES = {
   libNormal: ['사서|찾으시는 책이 있으세요? 분류별로 정리해 두었으니 천천히 둘러보세요.'],
   rowenNormal: ['로웬|못 쓰는 낚싯대 있으면 가져오게. 부러진 손잡이 정도는 아직 내가 고쳐 줄 수 있으니.', '로웬|요즘은 다들 바쁜지 찾아오는 이도 별로 없군.'],
   rowenHint: ['로웬|쇠사슬을 찾았으면 주변의 돌기둥들도 유심히 살펴보게. 도서관 지도와 겹쳐 보면 그때 쓰던 오래된 길이 보일 걸세.', '로웬|혼자서는 지나치기 쉬우니 눈여겨보는 편이 좋을 걸세.'],
-  rowenAfter: ['로웬|서쪽 숲 안쪽에 큰 닻이 박힌 바위가 하나 있을 걸세.', '로웬|그 주변 땅이 무척 미끄러우니 아래로 이어진 길은 조심하게.'],
+  rowenAfter: ['로웬|에르덴 서쪽 숲 안쪽에 큰 닻이 박힌 바위가 하나 있을 걸세.', '로웬|그 주변 땅이 무척 미끄러우니 아래로 이어진 길은 조심하게.'],
   board: ['|관측소 문 옆에 낡은 안내판이 기울어 있다.', '|「정문 폐쇄 시 비상 출입은 동쪽 계측실 통로로.」', '|문 아래 쇠판을 밀자 좁은 비상 출입로가 열린다.'],
 };
 
@@ -194,12 +196,12 @@ export const LQ_SPOTS = [
       { t: '엘란이 누구입니까?', say: ['사서|글쎄요, 저도 아래에 적힌 서명만 봤을 뿐이에요.', '사서|오래전에 로웬 씨가 도서관에 가져온 지도거든요.'] },
       { t: '다른 지도도 있습니까?', say: ['사서|바로 옆에 걸린 지도는 비교적 최근에 만든 거예요.', '사서|두 장을 나란히 놓고 비교해 보시면 달라진 부분이 눈에 들어올 거예요.'] },
       { t: '알겠습니다.', say: [] }] },
-  ], done: ['사서|로웬 씨는 보통 마을 서쪽 작업대에 계세요.', '사서|아직 낚싯대를 손보고 계실 테니 금방 찾으실 거예요.'] }, show: ['m_sign'] },
+  ], done: ['사서|로웬 씨는 요즘 고개 너머 루엔 마을에 계세요. 연못가 작업대에서 낚싯대를 손보신대요.', '사서|별이슬숲에서 등불고개를 넘으면 금방 찾으실 거예요.'] }, show: ['m_sign'] },
 
-  /* ── 02 WITNESS — 마을 서쪽 작업대의 로웬(테스트 서버에서만 보인다) ── */
-  S('vl-rowen', 'dawnwood', LQ_ROWEN, '로웬', { k: 'rowen' }, { r: 100, look: 'rowen' }),
+  /* ── 02 WITNESS — 루엔 마을 연못가 작업대의 로웬(테스트 서버에서만 보인다) ── */
+  S('vl-rowen', LQ_ROWEN_MAP, LQ_ROWEN, '로웬', { k: 'rowen' }, { r: 100, look: 'rowen' }),
   S('vl-path', 'dawnwood', LQ_PATH, '숲으로 난 옛길', { k: 'gate', to: 'levi_forest', back: [2200, 800], need: ['w_talk'] }, { r: 90, show: ['w_talk'] }),
-  S('vl-photo', 'dawnwood', LQ_BENCH, '작업대 위 사진', { k: 'photo' }, { r: 80, show: ['x_talk'], look: 'photo' }),
+  S('vl-photo', LQ_ROWEN_MAP, LQ_BENCH, '작업대 위 사진', { k: 'photo' }, { r: 80, show: ['x_talk'], look: 'photo' }),
 
   /* ── 03 TRACE — 서쪽 숲 흔적 셋 · 덩굴 덮인 벽 ── */
   S('fr-anchor', 'levi_forest', LQ_FOREST.anchor, '닻이 박힌 바위', { k: 'talk', set: 't_anchor', lines: ['|바위에 박힌 고리 주변이 한쪽으로 닳아 있다.', '|고정 고리 주변의 마모 방향이 서쪽을 향한다.'] }, { r: 140, look: 'anchor' }),
@@ -255,8 +257,8 @@ export const LQ_SPOTS = [
 /* 「항구 조사 기록」 — 본 것만(정답은 적지 않는다). 지도 사본은 퀘스트 가방이 아니라 여기에 남는다(기획서 2.1) */
 export const LQ_LOG = [
   { f: 'm_sign', t: '두 지도 — 산의 갈라진 봉우리와 하천의 굽이가 일치한다. 낡은 도면에만 정박소 · 방파제 · 관리소. 측량: 엘란.' },
-  { f: 'ask_lib', t: '사서 — 지도는 로웬 씨가 가져왔다. 로웬 씨는 마을 서쪽 작업대에 있다.' },
-  { f: 'w_talk', t: '로웬 — 서쪽 숲 나무 사이에 배 묶던 쇠사슬. 큰 닻이 박힌 바위.' },
+  { f: 'ask_lib', t: '사서 — 지도는 로웬 씨가 가져왔다. 로웬 씨는 루엔 마을 연못가 작업대에 있다.' },
+  { f: 'w_talk', t: '로웬 — 에르덴 서쪽 숲 나무 사이에 배 묶던 쇠사슬. 큰 닻이 박힌 바위.' },
   { f: 'w_hint', t: '로웬 — 돌기둥도 살펴보고 지도와 비교할 것.' },
   { f: 't_anchor', t: '닻 — 고정 고리 주변의 마모 방향이 서쪽.' },
   { f: 't_pillar', t: '돌기둥 — 모든 기둥에 같은 높이의 수위 표시.' },
@@ -293,7 +295,7 @@ export const LQ_WHERE = { p_office: '항구 관리소', p_guard: '경비 초소'
 /* 테스트 서버 「도구」 — 단계마다 앞 단계를 끝낸 것으로 하고 그 자리에 선다(퍼즐은 건너뛰지 않는다) */
 export const LQ_STAGES = [
   { name: '01 도서관 지도', map: 'erden-library', at: [700, 1260], set: [] },
-  { name: '02 로웬', map: 'dawnwood', at: [LQ_ROWEN[0] + 140, LQ_ROWEN[1] + 30], set: ['m_dock', 'm_wall', 'm_office', 'm_sign', 'ask_lib'] },
+  { name: '02 로웬', map: LQ_ROWEN_MAP, at: [LQ_ROWEN[0] + 60, LQ_ROWEN[1] + 110], set: ['m_dock', 'm_wall', 'm_office', 'm_sign', 'ask_lib'] },
   { name: '03 서쪽 숲', map: 'levi_forest', at: [2200, 800], set: ['w_talk'] },
   { name: '04 폐쇄 수로', map: 'levi_sluice', at: [330, 1380], set: ['t_anchor', 't_pillar', 't_sign', 't_match', 't_open'] },
   { name: '05 침몰한 항구', map: 'levi_port', at: [190, 560], set: ['s_memo', 's_done'] },
@@ -302,5 +304,5 @@ export const LQ_STAGES = [
   { name: '08 세 장치', map: 'levi_containment', at: [1200, 1100], set: ['c_sight'] },
   { name: '09 붕괴 탈출', map: 'levi_escape', at: [200, 380], set: ['r_pump', 'r_press', 'r_release'] },
   { name: '10 마지막 수문', map: 'levi_escape', at: [1850, 1300], set: [], cp: 3 },
-  { name: '11 후일담', map: 'dawnwood', at: [LQ_ROWEN[0] + 140, LQ_ROWEN[1] + 30], set: ['e_gate', 'a_unlock'] },
+  { name: '11 후일담', map: LQ_ROWEN_MAP, at: [LQ_ROWEN[0] + 60, LQ_ROWEN[1] + 110], set: ['e_gate', 'a_unlock'] },
 ];

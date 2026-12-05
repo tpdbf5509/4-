@@ -85,7 +85,10 @@ test('양쪽 도서관 모든 층에서 새 원고 5권과 기존 전용 책을 
  for(const map of ['erden-library','erden-library-2','luen-library','luen-library-2']){
   const hero={map};
   const books=libBooksFor(hero).filter(b=>b.tab==='legend');
-  const shown=shelfRows('legend',hero).flat().filter(s=>s.book).map(s=>s.book.id);
+  const rows=shelfRows('legend',hero);
+  assert.equal(rows.length,2,map+' 책장은 두 단');
+  assert.ok(rows.every(row=>row.length===13));
+  const shown=rows.flat().filter(s=>s.book).map(s=>s.book.id);
   assert.deepEqual(shown.slice().sort(),books.map(b=>b.id).sort(),map);
   for(const id of added){
    const b=books.find(b=>b.id===id);

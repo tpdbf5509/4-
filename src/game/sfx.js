@@ -301,6 +301,16 @@ export function play(name) {
     [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone({ type: "triangle", f0: f, t: 0.42, gain: 0.11, delay: i * 0.07 }));
     tone({ type: "sine", f0: 2093, f1: 3136, t: 0.5, gain: 0.05, delay: 0.42 });
     noise({ t: 0.6, gain: 0.05, f: 5200, q: 2, delay: 0.3, down: false });
+  } else if (name === "lqRise") {            // 침몰 방파제 입장 — 깊은 곳에서 물이 차오르는 낮은 울림(leviBwIntro.js)
+    if (!gate("lqRise", 3000)) return;
+    tone({ type: "sine", f0: 55, f1: 82, t: 2.6, gain: 0.16 });
+    tone({ type: "triangle", f0: 110, f1: 147, t: 2.6, gain: 0.05, delay: 0.3 });
+    noise({ t: 2.4, gain: 0.06, f: 380, f1: 1400, q: 0.8, swell: true });
+  } else if (name === "lqChord") {           // 레비아탄을 비출 때 — 넓게 퍼지는 화음(감격)
+    if (!gate("lqChord", 3000)) return;
+    [196, 247, 294, 392, 494].forEach((f, i) => tone({ type: "triangle", f0: f, t: 3.2, gain: 0.05, delay: i * 0.12 }));
+    tone({ type: "sine", f0: 784, f1: 988, t: 2.4, gain: 0.025, delay: 0.7 });
+    noise({ t: 1.6, gain: 0.03, f: 6000, q: 2, delay: 0.5, down: false });
   } else if (name === "wbHorn") {            // 월드보스 출현 예고 — 멀리서 울리는 낮은 뿔피리 두 번(worldBossIntro.js)
     if (!gate("wbHorn", 1500)) return;
     tone({ type: "sawtooth", f0: 98, f1: 92, t: 0.9, gain: 0.12 });

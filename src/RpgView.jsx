@@ -175,6 +175,7 @@ import JobTrial from "./JobTrial.jsx";
 import { GUIDE, GUIDE_STEPS, guideStep } from "./game/guideData.js";
 import { drawGuideArrow } from "./game/guideArt.js";
 import { tickWbIntro, drawWbIntroHud, resetWbIntro } from "./game/worldBossIntro.js";
+import { tickBwIntro, drawBwIntroHud, stopBwIntro, bwIntroOn } from "./game/leviBwIntro.js";
 import InquiryPanel from "./InquiryPanel.jsx";
 import { compareBuild, BUILD } from "./net/version.js";
 import { adminRedeem, joinAdminLink } from "./net/admin.js";
@@ -1829,10 +1830,12 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       // 월드보스 등장 연출 — 불러오기 가림막이 걷히기 시작하면 띄운다(worldBossIntro.js, 화면에만)
       const wbMe = g.heroes[mySeat];
       tickWbIntro(g, !!wbMe && wbMe.map === loadMap && !(loadRef.current && !loadRef.current.end), sfx.play);
+      tickBwIntro(g, wbMe, !!wbMe && wbMe.map === loadMap && !(loadRef.current && !loadRef.current.end), sfx.play, sfx.musicTo);   // 침몰 방파제 입장 연출(화면에만)
       perfFrame(now);
       perfDraw(() => drawRpg(ctx, g, bgsRef.current));
       drawGuideArrow(ctx, g, guideRef.current, now);
       drawWbIntroHud(ctx, g);
+      drawBwIntroHud(ctx);
       // 맵 불러오기 — 내 맵이 바뀌면 가림막을 띄우고, 가림막 뒤에서 그린 그림이 다 오면 걷는다
       const lm = g.heroes[mySeat];
       if (lm && lm.map !== loadMap) {
@@ -3277,6 +3280,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               {t.cp === 3 && <><span className="nq-hp"><span>수압 {t.pr}/{E.press}</span><span className="eq-meter nq-bar"><i style={{ width: `${t.pr}%` }} /></span></span>
                 <span className="nq-keys"><button type="button" className="btn-ghost" disabled={t.rt >= 0 || t.pr < E.cost} onClick={() => act("lq", { op: "skill", s: "R" })}>R · 고래의 도약{k}</button></span></>}
             </div>); })()}
+          {bwIntroOn() && <button type="button" className="btn-ghost lq-skip" onClick={() => stopBwIntro(sfx.play, sfx.musicTo)}>장면 넘기기</button>}
           {me?.lqv?.sc && ["sight", "release"].includes(me.lqv.sc.k) && <button type="button" className="btn-ghost lq-skip" onClick={() => act("lq", { op: "skip" })}>장면 넘기기</button>}
           {me?.lqv?.sc?.k === "sight" && me.lqv.sc.t > 4.5 && <div className="rpg-toast" role="status">관측 대상 007</div>}
           {me?.wqv?.tr && (() => { const t = me.wqv.tr, T = WQ_TRIAL; const k = !touch && keyOf(binds, "fire") && <kbd>{keyOf(binds, "fire")}</kbd>;   // Wyvern Knight 006 세 시련 · 결투 — 진행 · 일격 단추

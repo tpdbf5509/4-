@@ -28,6 +28,15 @@ function cell(ctx, sheet, i, x, y, w, a = 1) {
   return true;
 }
 // 레비아탄 직업 시트 한 칸 — 기준점(cx, cy)을 (x, y)에, k 배
+// 관측창 너머로 지나가는 레비아탄 머리 — 스킬의 파란 해룡과 같은 종(12월 5일 사용자, Codex 그림 두 칸: 옆얼굴 · 멀어지는 뒷모습)
+const WIN_HEAD = { w: 640, h: 427, cx: 563, cy: 226, k: 1.3 };   // 예전 머리 그림(320 칸 × 2.6)과 같은 화면 크기 · 기준점
+function windowHead(ctx, i, x, y, a) {
+  const im = img('levi-quest/window-head'), A = WIN_HEAD;
+  if (!im) return lvCell(ctx, 'leviathan-head', i ? 5 : 0, x, y, 2.6, a);
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.drawImage(im, i * A.w, 0, A.w, A.h, x - A.cx * A.k, y - A.cy * A.k, A.w * A.k, A.h * A.k);
+  ctx.restore();
+}
 function lvCell(ctx, name, i, x, y, k, a = 1, flip = false) {
   const A = LEVIATHAN_ART[name], im = img(`effects/hidden-jobs/leviathan/${name}`); if (!A || !im) return false;
   ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
@@ -219,14 +228,14 @@ function drawWindow(ctx, me, v, time) {
   if (sc && sc.k === 'sight') {
     const t = sc.t;
     ctx.fillStyle = `rgba(4,10,16,${Math.min(0.55, t * 0.5)})`; ctx.fillRect(W.x0, W.y0, W.x1 - W.x0, W.y1 - W.y0);
-    if (t >= 2.4 && t < 4.6) { const k = (t - 2.4) / 2.2; lvCell(ctx, 'leviathan-head', k < 0.5 ? 0 : 4, W.x0 - 200 + k * (W.x1 - W.x0 + 500), cy + 40, 2.6, Math.min(1, Math.sin(k * Math.PI) * 1.4) * 0.85); }   // 창보다 큰 머리가 지나간다
+    if (t >= 2.4 && t < 4.6) { const k = (t - 2.4) / 2.2; windowHead(ctx, 0, W.x0 - 200 + k * (W.x1 - W.x0 + 500), cy + 40, Math.min(1, Math.sin(k * Math.PI) * 1.4) * 0.85); }   // 창보다 큰 머리가 지나간다
     if (t >= 1.2 && t < 4.6) eye(ctx, me, cx, cy, Math.min(1, (t - 1.2) / 0.6) * (t > 4.2 ? (4.6 - t) / 0.4 : 1), time);
     if (t >= 4.5) chains(ctx, W, (t - 4.5) / 1.5, 0);
   } else if (sc && sc.k === 'release') {
     const t = sc.t;
     if (t < 0.8) { ctx.fillStyle = 'rgba(4,10,16,.5)'; ctx.fillRect(W.x0, W.y0, W.x1 - W.x0, W.y1 - W.y0); }
     if (t >= 0.8 && t < 1.8) chains(ctx, W, 1, (t - 0.8) / 1.0);
-    if (t >= 1.8 && t < 3.0) { const k = (t - 1.8) / 1.2; lvCell(ctx, 'leviathan-head', 5, cx + k * 500, cy + 60 + k * 80, 2.6, (1 - k) * 0.8); }
+    if (t >= 1.8 && t < 3.0) { const k = (t - 1.8) / 1.2; windowHead(ctx, 1, cx + k * 500, cy + 60 + k * 80, (1 - k) * 0.8); }
   } else if (lqHas(me, 'c_sight') && !free && Math.sin(time * 0.7) > 0.93) eye(ctx, me, cx + Math.sin(time * 0.3) * 200, cy, 0.4, time);   // 가끔 어둠 속 눈빛
   ctx.restore();
   if (sc && sc.k === 'release' && sc.t >= 3.0) {                      // 벽 균열에서 물이 샌다 · 남쪽 비상등

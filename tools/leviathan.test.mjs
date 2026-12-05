@@ -312,3 +312,13 @@ test('수압 — 평타 적중 +4(역류 중에도) · 일반 몬스터 처치 +
   assert.ok(m.dead || m.hp <= 0, '잡힘');
   assert.equal(h2.lev.p, 10 + LV_PRESSURE.hit + LV_PRESSURE.kill);
 });
+
+// 12월 5일 리뷰 — 스킬 설명의 수압 구간 · 물기둥 수는 상수에서 만든다
+test('스킬 설명 — 수압 구간 · 물기둥 수가 상수를 따른다', async () => {
+  const { hiddenSkillInfo } = await import('../src/game/hiddenSkillInfo.js');
+  const { LV_PRESSURE, LV_JUDGE } = await import('../src/game/leviathanData.js');
+  const i = hiddenSkillInfo('leviathan'), txt = i.rules.join(' ');
+  for (const q of LV_PRESSURE.tiers) if (q.mul !== 1) assert.ok(txt.includes(`${Math.round(Math.abs(q.mul - 1) * 100)}%`), q.name);
+  assert.ok(txt.includes(`${Math.round(LV_PRESSURE.tiers[0].over * 100)}%를 넘으면`));
+  assert.ok(i.skills.find((k) => k.s === 'judge').desc[0].includes(`물기둥 ${LV_JUDGE.n}개`));
+});

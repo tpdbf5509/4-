@@ -242,7 +242,7 @@ export function engineerBasic(E, g, h, force) {
   // 노린 적까지 거리 — 화면이 총구에서 그 적 몸으로 곧게 그린다(판정은 그대로 발밑 선)
   const hd = o ? Math.round(Math.min(p.max, Math.hypot(o.x - h.x, (o.y - h.y) / E.squash))) : 0;
   if (tw !== undefined) { s.tw[4] = 0; s.tw[6] = r2(Math.atan2(p.ay, p.ax)); s.tw[8] = hd; }
-  // 오버클럭 중 쌍포 — 두 포가 함께 쏜다. 두 발은 같은 시전 객체(결투 상한을 나눠 쓴다), 전력은 첫 발만 준다
+  // 오버클럭 중 쌍포 — 두 포가 함께 쏜다. 둘째 발은 따로 시전 객체(아래), 전력은 첫 발만 준다
   const both = tw !== undefined && s.oc > 0;
   (both ? [0, 1] : [tw]).forEach((c, i) => {
     // 둘째 발은 따로 시전 객체를 쓴다 — 같이 쓰면 결투의 평타 한도(시전별 · 대상별)를 나눠 먹어 한 발만 들어간다(12월 1일 사용자)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 서버 묶음(wrangler 가 만드는 index.js)이 앞 커밋과 같은지 본다. 다르면(또는 알 수 없으면) changed=true.
+# 서버 묶음(wrangler 가 만드는 index.js)이 기준 커밋(마지막으로 성공한 배포)과 같은지 본다. 다르면(또는 알 수 없으면) changed=true.
 # 쓰임: bash diff-bundle.sh <앞 커밋 sha> — server 폴더에서. 시험: bash diff-bundle.sh HEAD~1
 set -u
 out() { echo "changed=$1" >> "${GITHUB_OUTPUT:-/dev/stdout}"; echo "서버 코드 바뀜: $1 ($2)"; }

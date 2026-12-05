@@ -260,7 +260,7 @@ function tickBreach(E, g, h, q) {
   return false;
 }
 
-/* ── K 해일의 심판 — 시전 방향 앞에 물기둥 넷. 자리는 시전 때 고정, 물기둥이 솟는 순간 그 원 안의 적이 맞는다(대상마다 한 번) ── */
+/* ── K 해일의 심판 — 시전 방향 앞에 물기둥 다섯(LV_JUDGE.at). 자리는 시전 때 고정, 물기둥이 솟는 순간 그 원 안의 적이 맞는다(대상마다 한 번) ── */
 function judgeUse(E, g, h) {
   if (blocked(E, g, h, "judge")) return;
   const [ax, ay] = aimDir(E, g, h, JG.reach);

@@ -29,3 +29,18 @@ test('기록에는 지금 자리가 남고, 다시 불러오기(거래 뒤)는 �
  h.map='plaza';rpgJoin(g,0,{...base,ts:5,at:at('wolf',100,900)},'back-test');
  assert.equal(h.map,'plaza');
 });
+
+// 12월 5일 리뷰 — 화면 저장 · 계정 만들기로 at 을 넣어 열리지 않은 맵으로 옮겨 갈 수 없다(서버 저장만 적는다)
+test('화면 저장 · 계정 만들기로는 at 을 바꿀 수 없다',async()=>{
+ const {LedgerCore}=await import('../server/src/ledger.js');const {fakeD1}=await import('./fake-d1.mjs');
+ const L=new LedgerCore(fakeD1());const fake=at('wolf',100,900);
+ const made=await L.call('rpg_create',{p_name:NAME,p_code:'24680',p_data:{name:NAME,lv:1,at:fake}});
+ assert.ok(made.ok,JSON.stringify(made));const tok=made.token||made.tok;
+ const c1=await L.call('rpg_srv_load',{p_name:NAME,p_token:tok});assert.equal(c1.data.at,0);
+ await L.call('rpg_save',{p_name:NAME,p_token:tok,p_data:{...c1.data,at:fake}});
+ const c2=await L.call('rpg_srv_load',{p_name:NAME,p_token:tok});assert.equal(c2.data.at,0);
+ // 전용 서버가 적은 자리는 화면 저장이 지운다 · 바꾸지 못한다
+ const real=at('wolf',300,800);await L.call('rpg_srv_save',{p_name:NAME,p_token:tok,p_data:{...c2.data,at:real}});
+ await L.call('rpg_save',{p_name:NAME,p_token:tok,p_data:{...c2.data,at:fake}});
+ assert.deepEqual((await L.call('rpg_srv_load',{p_name:NAME,p_token:tok})).data.at,real);
+});

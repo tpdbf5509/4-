@@ -42,6 +42,7 @@ test('깬 층 · 카드 · 파편이 함께 남고, 다시 들어오면 다음 �
   r.t = 37.2; h.hp = Math.round(h.max * 0.5);
   const rec = heroRecord(h, {}, null, g);
   assert.equal(rec.tw.f, 3); assert.equal(rec.tw.t, 38);
+  r.t = 0; assert.equal(heroRecord(h, {}, null, g).tw.t, 1, '싸우던 층은 남은 시간이 0 이어도 1 — 이을 때 최소 시간을 받는다(12월 5일 리뷰)'); r.t = 37.2;
   const before = shards(h), coins = h.coins;
   // 서버가 새로 떴다 — 새 세계에 같은 기록으로 들어온다
   const g2 = world(rec);

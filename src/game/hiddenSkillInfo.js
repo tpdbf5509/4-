@@ -9,6 +9,12 @@ import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL,
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
+// 수압 구간 설명 — LV_PRESSURE.tiers 에서 만든다(배율 1 구간은 뺀다). 예: 75%를 넘으면 스킬 피해 +15%, … 25% 이하면 −15%
+function pressTiers() {
+  const T = LV_PRESSURE.tiers, sign = (m) => `${m > 1 ? "+" : "−"}${pct(Math.abs(m - 1))}`;
+  return T.map((q, i) => q.mul === 1 ? "" : q.over > 0 ? `${pct(q.over)}를 넘으면 ${i ? "" : "스킬 피해 "}${sign(q.mul)}` : `${pct(T[i - 1].over)} 이하면 ${sign(q.mul)}`)
+    .filter(Boolean).join(", ");
+}
 const x = (v) => `×${Number(v.toFixed(1))}`;
 const deg = (rad) => `${Math.round((rad * 360) / Math.PI)}°`;   // 반각 → 부채꼴 전체 각도
 
@@ -229,7 +235,7 @@ function leviathan() {
     id: "leviathan", name: LEVIATHAN_NAME, title: LEVIATHAN_TITLE, res: "수압", trainNames: [],
     rules: [
       `수압은 평타가 맞으면 ${LV_PRESSURE.hit}, 초당 ${LV_PRESSURE.regen}, 일반 몬스터를 잡으면 ${LV_PRESSURE.kill} 찹니다. 최대치는 직업 레벨에 따라 ${LV_PRESSURE.base}에서 ${LV_PRESSURE.base + LV_PRESSURE.per * Math.floor(LV_PRESSURE.maxLv / LV_PRESSURE.step)}까지 늘어납니다.`,
-      "쓰기 직전 수압이 최대치의 75%를 넘으면 스킬 피해 +15%, 50%를 넘으면 +5%, 25% 이하면 −15%입니다. 수압이 0이면 스킬을 쓸 수 없습니다.",
+      `쓰기 직전 수압이 최대치의 ${pressTiers()}입니다. 수압이 0이면 스킬을 쓸 수 없습니다.`,
       `${LV_PRESSURE.flood.win}초 안에 수압을 ${LV_PRESSURE.flood.need} 이상 쓰면 ${LV_PRESSURE.flood.name}: ${LV_PRESSURE.flood.dur}초 동안 자연 회복이 멈추고 이동 속도가 ${LV_PRESSURE.flood.slow * 100}% 느려집니다.`,
       "보스와 결투 상대에게는 밀치기 · 끌어당기기 · 띄우기가 걸리지 않습니다.",
       "지점 스킬은 쓸 때 자리가 정해집니다. 타격 순간 범위 안에 있는 적이 맞습니다.",
@@ -251,7 +257,7 @@ function leviathan() {
       hunt: { ...detail(LV_HUNT, "전조 해일이 밀려오고 심연의 눈이 열리면 거대한 본체가 내려칩니다.", line(LV_HUNT)), ult: 1 },
       geyser: detail(LV_GEYSER, "지정 지점에서 점점 넓은 물기둥이 연쇄 폭발합니다.", LV_GEYSER.hits.map(p => p.r).join(" → "), [["사거리", LV_GEYSER.reach]]),
       tide: detail(LV_TIDE, "압축된 심해 수류가 긴 직선의 모든 적을 한 번에 관통합니다.", line(LV_TIDE)),
-      judge: detail(LV_JUDGE, "앞쪽 여기저기에 물기둥 다섯 개가 차례로 솟아 일반 몬스터를 띄웁니다. 대상마다 한 번 맞습니다.", `물기둥 ${LV_JUDGE.n}개 · 반지름 ${LV_JUDGE.r}`,
+      judge: detail(LV_JUDGE, `앞쪽 여기저기에 물기둥 ${LV_JUDGE.n}개가 차례로 솟아 일반 몬스터를 띄웁니다. 대상마다 한 번 맞습니다.`, `물기둥 ${LV_JUDGE.n}개 · 반지름 ${LV_JUDGE.r}`,
         [["띄움", LV_JUDGE.air + "초"]]),
       drake: { ...detail(LV_DESCENT, "레비아탄이 나선으로 솟아오른 뒤 지정 지점에 내리꽂힙니다. 일반 몬스터를 띄우고 바깥으로 밀어냅니다.", radius(LV_DESCENT),
         [["사거리", LV_DESCENT.reach], ["띄움", LV_DESCENT.air + "초"], ["밀기", LV_DESCENT.shove]]), ult: 1 },

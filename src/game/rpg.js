@@ -5226,7 +5226,8 @@ export function towerRecord(g, h) {
   const r = abyssRunOf(g, h);
   if (!r || !h || !h.ac || !h.loaded || h.down > 0 || r.phase === "fail" || !inAbyss(h)) return 0;
   const go = r.phase === "go";
-  return { id: r.id || 0, f: Math.max(0, go ? r.f - 1 : r.f), t: go ? Math.max(0, Math.ceil(r.t)) : 0, best: r.best || 0,
+  return { id: r.id || 0, f: Math.max(0, go ? r.f - 1 : r.f), t: go ? Math.max(1, Math.ceil(r.t)) : 0,   // 싸우던 층은 1 이상 — 0 이면 「층 사이」로 읽혀 시간을 처음부터 받았다(12월 5일 리뷰)
+    best: r.best || 0,
     hs: r.hpScale || 1, adm: r.adm ? 1 : 0, hp: h.max > 0 ? Math.round((h.hp / h.max) * 1000) / 1000 : 1, ac: acPack(h), sl: backSlot() };
 }
 // 저장할지 견줄 값 — 보호막 · 고르는 시간처럼 늘 바뀌는 칸은 빼고, 남은 시간은 10초 단위만(D1 쓰기 한도)

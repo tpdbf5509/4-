@@ -314,32 +314,35 @@ function fireArc(ctx, x, y, R, rot, span, u, sq) {
   }
   ctx.restore();
 }
+const FLAME_VIS = { per: 2, life: 0.75, linger: 1.1, tongues: 40 };   // 그림만 — 참격 한 번에 초승달 2개 · 남는 시간 · 잔상 · 불꽃 혀 수(12월 7일 「너무 비어 보여」)
 function awFlame(ctx, f, t, sq, g) {
-  const [x, y] = centerOf(g, f), on = t < f.endAt ? clamp(t / 0.15) : 0;
-  if (on > 0) { glow(ctx, x, y - 24, f.r * 1.15, "rgba(156,34,48,0.5)", on); glow(ctx, x, y - 24, f.r * 0.6, "rgba(240,154,106,0.35)", on); }   // 참격 둘레를 덮는 붉은 열기
-  for (let i = 0; i < f.n; i++) {
-    const e = t - (0.05 + i * f.gap);
-    if (e < 0) break;
-    if (e > 0.5) continue;
-    const u = e / 0.5, a = rnd(i, 1) * TAU, r = f.r * (0.15 + 0.45 * rnd(i, 2)), px = x + Math.cos(a) * r, py = y - 24 + Math.sin(a) * r * sq;
-    const rot = a + Math.PI / 2 + (rnd(i, 5) - 0.5) * 1.2, R = f.r * (0.55 + rnd(i, 3) * 0.35);
-    fireArc(ctx, px, py, R, rot, 2.4 + rnd(i, 6) * 0.8, u, sq);                          // 큰 불꽃 초승달
-    pfx(ctx, i % 3 === 2 ? "wm_aw_fcross" : "wm_aw_fslash", e * 1.2, px, py, 2.2 + rnd(i, 3) * 0.8, { op: "lighter", rot, fy: i % 2 === 1 });   // 픽셀 참격을 겹친다
-    if (e < 0.15) {                                  // 검기 — 바깥으로 튄다
-      const v = e / 0.15;
-      streak(ctx, px, py, px + Math.cos(a) * 120 * v, py + Math.sin(a) * 120 * v * sq, 8, "#9c2230", "#f09a6a", 1 - v);
-    }
+  const [x, y] = centerOf(g, f), on = t < f.endAt ? clamp(t / 0.12) : 0, V = f.n * FLAME_VIS.per, gap = f.gap / FLAME_VIS.per;
+  if (on > 0) { glow(ctx, x, y - 24, f.r * 1.3, "rgba(156,34,48,0.6)", on); glow(ctx, x, y - 24, f.r * 0.8, "rgba(224,96,58,0.45)", on); glow(ctx, x, y - 24, f.r * 0.35, "rgba(251,230,218,0.5)", on); }
+  for (let i = 0; i < nq(FLAME_VIS.tongues); i++) {   // 불꽃 혀 — 참격 둘레를 빈틈없이 채우며 일렁인다
+    if (on <= 0) break;
+    const e = (t * 2.2 + rnd(i)) % 1, a = rnd(i, 8) * TAU + t * 4, r = f.r * (0.1 + 0.95 * rnd(i, 7));
+    glow(ctx, x + Math.cos(a) * r, y - 24 + Math.sin(a) * r * sq - e * 40, (16 - 10 * e) * (0.7 + rnd(i, 2) * 0.6), e < 0.35 ? "#f09a6a" : "#9c2230", (1 - e) * on);
   }
-  for (let i = 0; i < nq(24); i++) {                 // 불똥 — 둘레를 휘돌며 솟는다
-    if (t >= f.endAt) break;
-    const e = (t * 1.8 + rnd(i)) % 1, a = rnd(i, 8) * TAU + t * 5, r = f.r * (0.2 + e * 0.9);
-    glow(ctx, x + Math.cos(a) * r, y - 24 - e * 50 + Math.sin(a) * r * sq, 5 + (1 - e) * 4, i % 3 ? "#f09a6a" : "#fbe6da", (1 - e) * on);
+  for (let i = 0; i < V; i++) {
+    const e = t - (0.05 + i * gap);
+    if (e < 0) break;
+    if (e > FLAME_VIS.linger) continue;
+    const u = Math.min(1, e / FLAME_VIS.life), a = rnd(i, 1) * TAU, r = f.r * (0.1 + 0.55 * rnd(i, 2)), px = x + Math.cos(a) * r, py = y - 24 + Math.sin(a) * r * sq;
+    const rot = a + Math.PI / 2 + (rnd(i, 5) - 0.5) * 1.4, R = f.r * (0.6 + rnd(i, 3) * 0.45);
+    if (e > FLAME_VIS.life) { fireArc(ctx, px, py, R, rot, 2.6, 0.5 + 0.5 * (e - FLAME_VIS.life) / (FLAME_VIS.linger - FLAME_VIS.life), sq); continue; }   // 옅은 잔상
+    fireArc(ctx, px, py, R, rot, 2.4 + rnd(i, 6) * 0.9, u, sq);
+    pfx(ctx, i % 3 === 2 ? "wm_aw_fcross" : "wm_aw_fslash", e * 1.1, px, py, 2.6 + rnd(i, 3) * 0.9, { op: "lighter", rot, fy: i % 2 === 1 });
+    if (e < 0.15) { const v = e / 0.15; streak(ctx, px, py, px + Math.cos(a) * 140 * v, py + Math.sin(a) * 140 * v * sq, 9, "#9c2230", "#f09a6a", 1 - v); }
   }
   const charge = clamp((t - f.n * f.gap) / (f.endAt - f.n * f.gap));
   if (t < f.endAt) { if (charge > 0) glow(ctx, x, y - 40, 14 + 30 * charge, "#f09a6a", charge); return; }
   const b = t - f.endAt;                              // 마무리 — 내려찍은 자리에서 겁화가 솟는다(시트의 바닥 고리는 쓰지 않는다)
-  fireArc(ctx, x - 30, y - 50, f.endR * 0.85, -0.5, 1.9, clamp(b / 0.55), sq);          // 교차한 두 줄기 — 내려찍은 검의 궤적
-  fireArc(ctx, x + 30, y - 50, f.endR * 0.85, Math.PI - 0.2, 1.9, clamp(b / 0.55 - 0.08), sq);
+  const X = [[-30, -50, -0.5], [30, -50, Math.PI - 0.2], [-60, -10, 0.9], [60, -20, 2.3], [0, -70, 1.6]];   // 엇갈린 다섯 줄기 — 내려찍은 검의 궤적
+  X.forEach(([dx, dy, rot], i) => fireArc(ctx, x + dx, y + dy, f.endR * (0.7 + (i % 2) * 0.2), rot, 1.9, clamp(b / 0.6 - i * 0.05), sq));
+  for (let i = 0; i < nq(30); i++) {                 // 폭발 범위를 채우는 불꽃
+    const e = clamp(b / 0.8 + rnd(i, 3) * 0.25), a = rnd(i, 11) * TAU, r = f.endR * Math.sqrt(rnd(i, 12));
+    glow(ctx, x + Math.cos(a) * r, y - 24 + Math.sin(a) * r * sq - e * 50, 22 * (1 - e) + 4, e < 0.4 ? "#f09a6a" : "#9c2230", 1 - e);
+  }
   for (let i = 0; i < nq(22); i++) {                 // 겁화 분출 — 일렁이며 솟는 불꽃 기둥
     const e = (b * 1.6 + rnd(i)) % 1, life = 1 - clamp((b - 0.5) / 0.6), hgt = 240 * e * ease(b / 0.15);
     const jx = Math.sin(e * 9 + i) * 14 * (1 - e);

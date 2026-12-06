@@ -109,17 +109,6 @@
   "loop": 0,
   "src": "ice/ice-spikes"
  },
- "wm_aw_pillar": {
-  "w": 184,
-  "h": 256,
-  "cols": 8,
-  "n": 36,
-  "cx": 92,
-  "cy": 232,
-  "fps": 15.0,
-  "loop": 0,
-  "src": "fire/flame-pillar"
- },
  "wm_aw_burst": {
   "w": 208,
   "h": 150,

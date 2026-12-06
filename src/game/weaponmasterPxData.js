@@ -18,7 +18,6 @@ export const WM_PFX = {
   // 각성 검 5종(12월 6일) — 통합 기획서 색으로 뽑았다
   wm_aw_nova: { w: 288, h: 192, cols: 8, n: 33, cx: 144, cy: 150, fps: 15.0, loop: 0, src: "ice/frost-nova" },
   wm_aw_spikes: { w: 264, h: 112, cols: 8, n: 31, cx: 24, cy: 96, fps: 15.0, loop: 0, src: "ice/ice-spikes" },
-  wm_aw_pillar: { w: 184, h: 256, cols: 8, n: 36, cx: 92, cy: 232, fps: 15.0, loop: 0, src: "fire/flame-pillar" },
   wm_aw_burst: { w: 208, h: 150, cols: 8, n: 24, cx: 104, cy: 124, fps: 15.0, loop: 0, src: "arcane/mana-burst" },
   wm_aw_reap: { w: 184, h: 116, cols: 8, n: 26, cx: 84, cy: 98, fps: 15.0, loop: 0, src: "melee/scythe-reap" },
   wm_aw_dark: { w: 280, h: 248, cols: 8, n: 35, cx: 140, cy: 206, fps: 15.0, loop: 0, src: "shadow/dark-explosion" },

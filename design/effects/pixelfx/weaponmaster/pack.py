@@ -28,7 +28,6 @@ PICK = {
     # 각성 검 5종(12월 6일) — 색은 통합 기획서 색(얼음 남청 · 진홍 · 은남색 · 검보라 · 황금)
     "wm_aw_nova": ("ice/_ice_frost-nova/frost-nova", range(6, 72, 2), 8),          # 빙하 — 철퇴 내려찍기 뒤 서리 확산
     "wm_aw_spikes": ("ice/_ice_ice-spikes/ice-spikes", range(0, 62, 2), 8),         # 빙하 붕괴 — 얼음 결정 융기 · 파편
-    "wm_aw_pillar": ("fire/_red_flame-pillar/flame-pillar", range(12, 84, 2), 8),   # 겁화 분출 — 마지막 내려찍기
     "wm_aw_burst": ("arcane/_star_mana-burst/mana-burst", range(0, 48, 2), 8),      # 성해검진 마지막 — 십자 섬광 · 충격파
     "wm_aw_reap": ("melee/_dark_scythe-reap/scythe-reap", range(0, 52, 2), 8),      # 멸계의 연격 — 낫 원호
     "wm_aw_dark": ("shadow/_dark_dark-explosion/dark-explosion", range(0, 70, 2), 8),   # 3타 지면 파열

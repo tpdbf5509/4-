@@ -300,35 +300,57 @@ function awFrost(ctx, f, t, sq) {
   }
   if (e >= end) { const b = e - end; glow(ctx, f.x, f.y - 20, f.r * (0.6 + b * 1.5), "#c4e4f4", 1 - b / 0.6); pfx(ctx, "wm_aw_nova", b + 0.3, f.x, f.y + 8, f.r / 140, { op: "lighter", sy: sq * 1.6 }); }
 }
-// 겁화난무 — 둘레 곳곳에 진홍 초승달 참격 20번(빠른 발도 · 교차 검기, 점점 빨라 보이게) → 검날에 화염 집중 → 지면 균열과 겁화 분출
+// 겁화난무 — 둘레 곳곳에 진홍 초승달 참격 20번(빠른 발도 · 교차 검기, 점점 빨라 보이게) → 검날에 화염 집중 → 겁화 분출(12월 7일 사용자 「이상한 균열 넣지 마」 — 모든 각성 기술에서 직선 균열을 뺐다)
 // 12월 7일 사용자 「이펙트 이상해 · 아래 동그란 원 빼자」 — 원호 고리 시트와 바닥 원을 뺐다
+// 불꽃 초승달 — 굵은 진홍 바깥 · 주황 가운데 · 흰 심(lighter). u 0→1 그어지고 사라진다
+function fireArc(ctx, x, y, R, rot, span, u, sq) {
+  const grow = clamp(u / 0.25), a = 1 - clamp((u - 0.35) / 0.65);
+  if (a <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, sq * 1.3); ctx.rotate(rot); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+  const a0 = -span / 2, a1 = a0 + span * grow;
+  for (const [w, c, k] of [[R * 0.32, "rgba(156,34,48,0.55)", 1], [R * 0.16, "rgba(224,96,58,0.85)", 1], [R * 0.05, "#fbe6da", 0.9]]) {
+    ctx.globalAlpha = a * k; ctx.strokeStyle = c; ctx.lineWidth = w * (1 - u * 0.5);
+    ctx.beginPath(); ctx.arc(0, 0, R, a0, a1); ctx.stroke();
+  }
+  ctx.restore();
+}
 function awFlame(ctx, f, t, sq, g) {
-  const [x, y] = centerOf(g, f);
+  const [x, y] = centerOf(g, f), on = t < f.endAt ? clamp(t / 0.15) : 0;
+  if (on > 0) { glow(ctx, x, y - 24, f.r * 1.15, "rgba(156,34,48,0.5)", on); glow(ctx, x, y - 24, f.r * 0.6, "rgba(240,154,106,0.35)", on); }   // 참격 둘레를 덮는 붉은 열기
   for (let i = 0; i < f.n; i++) {
     const e = t - (0.05 + i * f.gap);
     if (e < 0) break;
-    if (e > 0.4) continue;
-    const a = rnd(i, 1) * TAU, r = f.r * (0.25 + 0.6 * rnd(i, 2)), px = x + Math.cos(a) * r, py = y - 20 + Math.sin(a) * r * sq;
-    const rot = a + Math.PI / 2 + (rnd(i, 5) - 0.5) * 0.8, k = 1.4 + rnd(i, 3) * 0.6;
-    pfx(ctx, i % 4 === 3 ? "wm_aw_fcross" : "wm_aw_fslash", e * 1.3, px, py, k, { op: "lighter", rot, fy: i % 2 === 1 });
-    if (e < 0.12) {                                  // 검기 — 참격 자리에서 바깥으로 짧게 튄다
-      const u = e / 0.12;
-      streak(ctx, px, py, px + Math.cos(a) * 60 * u, py + Math.sin(a) * 60 * u * sq, 4, "#9c2230", "#f09a6a", 1 - u);
+    if (e > 0.5) continue;
+    const u = e / 0.5, a = rnd(i, 1) * TAU, r = f.r * (0.15 + 0.45 * rnd(i, 2)), px = x + Math.cos(a) * r, py = y - 24 + Math.sin(a) * r * sq;
+    const rot = a + Math.PI / 2 + (rnd(i, 5) - 0.5) * 1.2, R = f.r * (0.55 + rnd(i, 3) * 0.35);
+    fireArc(ctx, px, py, R, rot, 2.4 + rnd(i, 6) * 0.8, u, sq);                          // 큰 불꽃 초승달
+    pfx(ctx, i % 3 === 2 ? "wm_aw_fcross" : "wm_aw_fslash", e * 1.2, px, py, 2.2 + rnd(i, 3) * 0.8, { op: "lighter", rot, fy: i % 2 === 1 });   // 픽셀 참격을 겹친다
+    if (e < 0.15) {                                  // 검기 — 바깥으로 튄다
+      const v = e / 0.15;
+      streak(ctx, px, py, px + Math.cos(a) * 120 * v, py + Math.sin(a) * 120 * v * sq, 8, "#9c2230", "#f09a6a", 1 - v);
     }
   }
-  for (let i = 0; i < nq(10); i++) {                 // 불똥
-    const e = (t * 1.6 + rnd(i)) % 1, a = rnd(i, 8) * TAU, r = f.r * (0.3 + e * 0.7);
-    if (t < f.endAt) glow(ctx, x + Math.cos(a) * r, y - 20 - e * 30 + Math.sin(a) * r * sq, 4, "#f09a6a", 1 - e);
+  for (let i = 0; i < nq(24); i++) {                 // 불똥 — 둘레를 휘돌며 솟는다
+    if (t >= f.endAt) break;
+    const e = (t * 1.8 + rnd(i)) % 1, a = rnd(i, 8) * TAU + t * 5, r = f.r * (0.2 + e * 0.9);
+    glow(ctx, x + Math.cos(a) * r, y - 24 - e * 50 + Math.sin(a) * r * sq, 5 + (1 - e) * 4, i % 3 ? "#f09a6a" : "#fbe6da", (1 - e) * on);
   }
   const charge = clamp((t - f.n * f.gap) / (f.endAt - f.n * f.gap));
   if (t < f.endAt) { if (charge > 0) glow(ctx, x, y - 40, 14 + 30 * charge, "#f09a6a", charge); return; }
-  const b = t - f.endAt;
-  pfx(ctx, "wm_aw_pillar", b, x, y + 6, 1.25, { op: "lighter" });
-  glow(ctx, x, y - 10, f.endR * (0.4 + b), "#d4503a", 0.8 * (1 - b / 0.4));
-  for (let i = 0; i < nq(7); i++) {                   // 지면 균열
-    const a = rnd(i, 9) * TAU, len = f.endR * (0.5 + rnd(i) * 0.5) * ease(b / 0.2);
-    streak(ctx, x, y, x + Math.cos(a) * len, y + Math.sin(a) * len * sq, 5, "#5c1420", "#f09a6a", 1 - b / 1.2);
+  const b = t - f.endAt;                              // 마무리 — 내려찍은 자리에서 겁화가 솟는다(시트의 바닥 고리는 쓰지 않는다)
+  fireArc(ctx, x - 30, y - 50, f.endR * 0.85, -0.5, 1.9, clamp(b / 0.55), sq);          // 교차한 두 줄기 — 내려찍은 검의 궤적
+  fireArc(ctx, x + 30, y - 50, f.endR * 0.85, Math.PI - 0.2, 1.9, clamp(b / 0.55 - 0.08), sq);
+  for (let i = 0; i < nq(22); i++) {                 // 겁화 분출 — 일렁이며 솟는 불꽃 기둥
+    const e = (b * 1.6 + rnd(i)) % 1, life = 1 - clamp((b - 0.5) / 0.6), hgt = 240 * e * ease(b / 0.15);
+    const jx = Math.sin(e * 9 + i) * 14 * (1 - e);
+    glow(ctx, x + jx, y - 10 - hgt, (34 - 22 * e) * (0.7 + rnd(i, 2) * 0.5), e < 0.3 ? "#fbe6da" : e < 0.65 ? "#f09a6a" : "#9c2230", life * (1 - e * 0.6));
   }
+  for (let i = 0; i < nq(26); i++) {                 // 튀어 오르는 불덩이
+    const e = clamp(b / 0.9 + rnd(i) * 0.2), a = rnd(i, 4) * TAU, r = f.endR * e * (0.5 + rnd(i, 5) * 0.6);
+    glow(ctx, x + Math.cos(a) * r, y - 30 + Math.sin(a) * r * sq - Math.sin(e * Math.PI) * 90 * rnd(i, 6), 9 * (1 - e) + 3, i % 3 ? "#f09a6a" : "#fbe6da", 1 - e);
+  }
+  glow(ctx, x, y - 30, f.endR * (0.6 + b * 1.2), "#d4503a", 0.9 * (1 - b / 0.5));
+  glow(ctx, x, y - 30, f.endR * 0.4, "#fbe6da", 1 - b / 0.2);
 }
 // 잔불 수확 — 불꽃 회오리(초승달 참격 셋이 둘레를 돈다)
 function awWhirl(ctx, f, t, sq, g) {
@@ -415,7 +437,7 @@ function awHolyHit(ctx, f, t, sq, g) {
   floor(ctx, x, y, f.r * ease(t / 0.25), sq, "rgba(240,220,174,0.9)", "rgba(212,178,106,0.15)", 1 - t / f.life);
   glow(ctx, x, y - 30, f.r * 0.8 * (1 + t), "#f0dcae", 1 - t / 0.4);
 }
-// 대검 낙하 — 하늘 마법진 · 빛줄기 → 거대한 신성검이 떨어져 꽂힌다 → 황금 균열 · 깃털
+// 대검 낙하 — 하늘 마법진 · 빛줄기 → 거대한 신성검이 떨어져 꽂힌다 → 깃털
 function awHolyFall(ctx, f, t, sq) {
   const out = 1 - clamp((t - f.life + 0.4) / 0.4);
   floor(ctx, f.x, f.y, f.r, sq, "rgba(240,220,174,0.9)", "rgba(212,178,106,0.12)", out);
@@ -427,7 +449,6 @@ function awHolyFall(ctx, f, t, sq) {
     const b = t - f.at;
     pfx(ctx, "wm_aw_cleave", b, f.x + 40, f.y + 10, 2, { op: "lighter" });
     glow(ctx, f.x, f.y - 20, f.r * (0.6 + b * 1.4), "#f0dcae", 1 - b / 0.5);
-    for (let i = 0; i < nq(6); i++) { const a = rnd(i, 4) * TAU, len = f.r * (0.5 + rnd(i) * 0.5) * ease(b / 0.2); streak(ctx, f.x, f.y, f.x + Math.cos(a) * len, f.y + Math.sin(a) * len * sq, 5, "#9c7a3a", "#fbf3df", 1 - b / 1); }
   }
 }
 // 신성 검기 — 앞으로 날아가는 거대한 금빛 초승달
@@ -540,7 +561,7 @@ function awWings(ctx, f, t, sq, g) {
 }
 
 /* ── 각성 지팡이 4종 연출(12월 6일) ── */
-// 태양의 추락 — 오브에서 불씨가 오른다 → 하늘에서 태양이 자라 코로나가 일렁인다 → 지점으로 추락 → 대폭발 · 용암 균열 → 5초 화염 지대
+// 태양의 추락 — 오브에서 불씨가 오른다 → 하늘에서 태양이 자라 코로나가 일렁인다 → 지점으로 추락 → 대폭발 → 5초 화염 지대
 function awSunFx(ctx, f, t, sq) {
   const hit = t - f.prep, out = 1 - clamp((hit - f.zone) / 0.6);
   floor(ctx, f.x, f.y, f.r, sq, "rgba(240,154,106,0.8)", hit > 0 ? "rgba(156,34,48,0.18)" : null, hit > 0 ? out : clamp(t / 0.3) * 0.7);
@@ -560,7 +581,6 @@ function awSunFx(ctx, f, t, sq) {
     const a = rnd(i) * TAU, r = f.r * Math.sqrt(rnd(i, 4)), e = (hit * 1.3 + rnd(i, 6)) % 1;
     glow(ctx, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * sq - e * 26, 10 * (1 - e) + 3, e < 0.4 ? "#f09a6a" : "#9c2230", out * (1 - e));
   }
-  for (let i = 0; i < nq(7); i++) { const a = rnd(i, 9) * TAU, len = f.r * (0.4 + rnd(i) * 0.5) * ease(hit / 0.25); streak(ctx, f.x, f.y, f.x + Math.cos(a) * len, f.y + Math.sin(a) * len * sq, 5, "#5c1420", "#f09a6a", out * 0.8); }
 }
 // 천뢰의 감옥 — 여섯 꼭짓점에 벼락 → 기둥 사이 전류 → 안쪽 불규칙 낙뢰 → 전류가 가운데로 → 집중 낙뢰
 function zig(ctx, x0, y0, x1, y1, seed, w, a) {
@@ -614,7 +634,7 @@ function awHoleFx(ctx, f, t, sq) {
     glow(ctx, f.x, f.y - 30, f.coreR * (1 + b), "#f2ecff", 1 - b / 0.3);
   }
 }
-// 천상의 심판대 — 하늘에 황금 마법진 3겹 · 빛의 날개 → 작은 기둥 8개 → 중앙 정렬 → 대형 광선 · 균열 · 깃털
+// 천상의 심판대 — 하늘에 황금 마법진 3겹 · 빛의 날개 → 작은 기둥 8개 → 중앙 정렬 → 대형 광선 · 깃털
 function awJudgeFx(ctx, f, t, sq) {
   const endAt = f.at0 + f.n * f.gap + f.endAt, out = 1 - clamp((t - endAt - 0.6) / 0.5), top = f.y - 230, align = clamp((t - f.at0 - f.n * f.gap) / f.endAt);
   floor(ctx, f.x, f.y, f.r * ease(t / 0.3), sq, "rgba(240,220,174,0.8)", "rgba(212,178,106,0.1)", out);
@@ -633,7 +653,6 @@ function awJudgeFx(ctx, f, t, sq) {
     pfx(ctx, "wm_aw_hpillar", b + 0.7, f.x, f.y + 4, f.r / 120, { op: "lighter" });
     streak(ctx, f.x, top, f.x, f.y, 90 * (1 - clamp(b / 0.5)), "#d4b26a", "#fbf3df", 1 - b / 0.6);
     glow(ctx, f.x, f.y - 20, f.r * (0.5 + b * 1.2), "#f0dcae", 1 - b / 0.5);
-    for (let i = 0; i < nq(6); i++) { const a = rnd(i, 4) * TAU, len = f.r * (0.4 + rnd(i) * 0.5) * ease(b / 0.2); streak(ctx, f.x, f.y, f.x + Math.cos(a) * len, f.y + Math.sin(a) * len * sq, 4, "#9c7a3a", "#fbf3df", 1 - b / 0.9); }
   }
 }
 // 작은 신성 광선 하나 — 바닥 원 표시 → 기둥

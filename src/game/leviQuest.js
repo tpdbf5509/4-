@@ -401,7 +401,7 @@ function contract(E, g, h, s, v) {
   if (v !== 'yes') return void res(h, s, 1);                         // 대답 고르기 — 기록 없음
   // shortcut: 레비아탄 007 이 연습장 전용(LEVIATHAN.live false)이라 기록만 남긴다 — 실제 게임에 열 때 여기서 hiddenAsk/hiddenReply(유일 규칙) · unlock · 저장 · 스냅샷을 붙인다
   setAll(h, 'a_unlock');
-  E.fx(g, h.map, { kind: 'call', x: h.x, y: h.y - 150, text: 'LEVIATHAN 007', color: GOLD, t: 2.4, life: 2.4, snd: 'lvup', who: h.pi, only: h.pi });
+  // 「LEVIATHAN 007」 알림 · 소리는 화면의 계승 컷신(cutsceneData lv-contract)이 보여 준다
   res(h, s, 1, 'yes');
 }
 

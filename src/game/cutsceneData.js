@@ -102,6 +102,18 @@ export const VIDEO_CUTS = {
       [11.0, 13.8, '잠들어 있던 중앙 동력핵이 떠오른다.'], [16.6, 19.0, '관리자 권한 승인 — 고대 기계 문명이 새 관리자를 맞는다.']],
     snd: [[0.9, 'eqBeep'], [1.6, 'eqBeep'], [2.6, 'eqBeep'], [3.5, 'eqBeep'], [4.3, 'eqBeep'], [6.0, 'lvup'], [10.8, 'eqBeep'], [12.6, 'eqBeep'], [14.6, 'eqBeep'], [16.4, 'lvup']],
   },
+  // 레비아탄 007 계승(12월 6일 사용자) — 침몰 방파제에서 「승낙한다」를 누르면 화면이 어두워지고 바로 나온다(본 적 있어도 승낙은 한 번뿐).
+  // 장면 design/cutscene/lv-contract/sea.py(블렌더 렌더) → make.sh. 넘기기 단추는 테스트 서버(?test)에서만(skipTest)
+  'lv-contract': {
+    live: true,
+    src: '/assets/game/rpg/cutscene/lv-contract.mp4',
+    dim: 1400,         // 승낙 뒤 화면이 어두워지는 시간(밀리초) — 다 어두워지면 영상이 시작된다
+    skipTest: true,
+    label: [[0.4, 4.1, '고요'], [4.3, 7.0, '심해의 빛'], [7.0, 11.4, '해룡의 부상'], [11.4, 14.4, '눈을 뜨다'], [14.4, 18.0, '계약'], [18.0, 20.4, 'LEVIATHAN 007']],
+    text: [[0.8, 3.9, '바다가 숨을 죽인다.'], [4.5, 6.9, '깊은 물 아래에서 푸른 빛이 차오른다.'], [7.6, 11.0, '심해의 주인이 수면을 가르고 솟아오른다.'],
+      [11.8, 14.3, '레비아탄 — 「사슬을 끊은 자여. 나의 바다를 너에게 맡기겠다.」'], [15.0, 17.9, '계약의 빛이 몸에 스며든다.'], [18.3, 20.4, '히든 직업 「Leviathan 007 — 레비아탄」을 얻었다.']],
+    snd: [[0.2, 'lvWave'], [3.0, 'lvWave'], [4.3, 'lqRise'], [7.0, 'cutRumble'], [7.5, 'lvWave'], [8.6, 'cutRumble'], [11.6, 'lqChord'], [14.6, 'lvWave'], [16.6, 'lqChord'], [18.2, 'lvup']],
+  },
 };
 export const videoSeen = (id) => { try { return JSON.parse(localStorage.getItem(VIDEO_SEEN) || '[]').includes(id); } catch { return false; } };
 export const markVideoSeen = (id) => { try { const a = JSON.parse(localStorage.getItem(VIDEO_SEEN) || '[]'); if (!a.includes(id)) localStorage.setItem(VIDEO_SEEN, JSON.stringify([...a, id].slice(-40))); } catch { /* 저장 못 해도 진행은 같다 */ } };

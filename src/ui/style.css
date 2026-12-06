@@ -3480,6 +3480,10 @@ button.forge-stage:disabled { cursor: default; }
 .cutscene-skip:hover, .cutscene-skip:focus-visible { color: #e3c48a; border-color: #bba06a; outline: none; }
 .video-cut { background: #050708; }
 .video-cut video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.video-cut-dim { background: #000; animation: vcut-dim ease-in forwards; }   /* 승낙 뒤 게임 화면이 서서히 어두워진다 */
+.video-cut video { animation: vcut-show .5s ease-out; }
+@keyframes vcut-dim { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vcut-show { from { opacity: 0; } to { opacity: 1; } }
 .video-cut-label { position: absolute; top: 14%; left: 7%; padding: 3px 0 4px 10px; border-left: 1px solid rgba(120,220,205,.6); color: #a9d8cf; font-size: 13px; letter-spacing: -0.01em; animation: vcut-in .35s ease-out; }
 .video-cut-text { position: absolute; left: 7%; right: 7%; bottom: 9%; margin: 0; color: #e6dccb; font-size: 15px; line-height: 1.45; letter-spacing: -0.02em; text-shadow: 0 1px 3px #000; animation: vcut-in .45s ease-out; }
 @keyframes vcut-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

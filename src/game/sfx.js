@@ -306,6 +306,9 @@ export function play(name) {
     tone({ type: "sine", f0: 55, f1: 82, t: 2.6, gain: 0.16 });
     tone({ type: "triangle", f0: 110, f1: 147, t: 2.6, gain: 0.05, delay: 0.3 });
     noise({ t: 2.4, gain: 0.06, f: 380, f1: 1400, q: 0.8, swell: true });
+  } else if (name === "lvWave") {            // 레비아탄 계승 컷신 — 밀려왔다 빠지는 파도(낮은 물살 + 부서지는 거품)
+    noise({ t: 2.6, gain: 0.07, f: 420, f1: 900, q: 0.6, swell: true });
+    noise({ t: 1.4, gain: 0.04, f: 2600, q: 0.8, delay: 1.1 });
   } else if (name === "lqChord") {           // 레비아탄을 비출 때 — 넓게 퍼지는 화음(감격)
     if (!gate("lqChord", 3000)) return;
     [196, 247, 294, 392, 494].forEach((f, i) => tone({ type: "triangle", f0: f, t: 3.2, gain: 0.05, delay: i * 0.12 }));

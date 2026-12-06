@@ -3,6 +3,10 @@ import { lqSpotById, lqSpotIndex, lqHas, lqView, lqStep, lqLock, lqCond, pipeOpe
 import { LQ_LOG, LQ_LINES, LQ_LEVIATHAN as LV, LQ_SLUICE, LQ_MATCH, LQ_CARDS, LQ_PIPE, LQ_PRESS, LQ_LOCK, LQ_TRACES, LQ_WHERE, LQ_PORT_NEED } from './game/leviQuestData.js';
 import sfx from './game/sfx.js';
 import TalkFace, {talkFace, TALK_BOX} from './TalkFace.jsx';
+import VideoCut from './VideoCut.jsx';
+import {VIDEO_CUTS} from './game/cutsceneData.js';
+
+const LV_CUT = 'lv-contract';   // 승낙하면 화면이 어두워지고 계승 컷신 → 끝나면 승낙 대사(12월 6일 사용자)
 
 /* Leviathan 007 획득 루트 「가라앉은 항구」 조사 창 — 다른 획득 루트와 같은 마을 대화 틀(.shop.village-panel.eq-panel).
    대사를 보여 주고 자리마다 입력(고르기 · 퍼즐 조작 · 들어가기)을 서버에 보낸다(onAct → 입력 kind "lq").
@@ -36,6 +40,7 @@ export default function LeviQuestPanel({ spotId, getHero, tick, onAct, onClose }
   const [mode, setMode] = useState('read');          // read · input · wait
   const [after, setAfter] = useState(null);
   const [note, setNote] = useState('');
+  const [cut, setCut] = useState(false);
   const [log, setLog] = useState(false);
   const [match, setMatch] = useState([-1, -1, -1]);
   const [order, setOrder] = useState([]);
@@ -150,6 +155,7 @@ export default function LeviQuestPanel({ spotId, getHero, tick, onAct, onClose }
   const lk = (P && P.lk) || { p: [0, 0], hold: -1 };
   const rot = (P && P.pipe) || LQ_PIPE.tiles.map(() => 0);
   void tick;
+  if (cut) return <VideoCut id={LV_CUT} onDone={() => { setCut(false); read(LV.accept); }}/>;
   return <>
     <div className="rpg-menu-back" onClick={onClose}/>
     <section className={`shop village-panel eq-panel nq-panel lq-panel${talk ? ' talk' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lq-dialog-title" ref={box} tabIndex={-1}
@@ -194,7 +200,7 @@ export default function LeviQuestPanel({ spotId, getHero, tick, onAct, onClose }
         <p>{LV.q}</p>
         <p className="eq-note">{LV.note}</p>
         <div className="eq-row">
-          <button type="button" className="shop-btn main" onClick={() => send('yes', (c) => read(c === 1 ? LV.accept : LV.done))}>{LV.yes}</button>
+          <button type="button" className="shop-btn main" onClick={() => send('yes', (c) => (c === 1 && VIDEO_CUTS[LV_CUT]?.live ? setCut(true) : read(c === 1 ? LV.accept : LV.done)))}>{LV.yes}</button>
           <button type="button" className="shop-btn" onClick={() => send('no', () => read(LV.later))}>{LV.no}</button>
         </div>
       </div>}

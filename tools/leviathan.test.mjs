@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { rpgInput } from '../src/game/rpgInput.js';
-import { RPG, makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, sandboxMobs, hiddenOf, rpgSandboxHit } from '../src/game/rpg.js';
+import { RPG, makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, sandboxMobs, hiddenOf, rpgSandboxHit, rpgPack, rpgApply } from '../src/game/rpg.js';
+import { cleanBag } from '../src/game/shop.js';
 const rpgTrainHit = (g) => rpgSandboxHit(g, 0, 0.1);
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
@@ -24,12 +25,13 @@ const world = () => {
 };
 const run = (g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) rpgStep(g, 1 / 60); };
 const cast = (g, s, pt) => { const h = g.heroes[0]; if (pt) h.inputPt = pt; rpgInput(g, { cls: 0, kind: 'hidden', dir: { op: 'use', s }, pt }); };
-test('연습장에서만 켜진다 · 히든 계열 사거리', () => {
-  assert.equal(LEVIATHAN.live, false);
+test('실제 게임에 열렸다(12월 6일) · 히든 계열 사거리', () => {
+  assert.equal(LEVIATHAN.live, true);
   const g = world(), h = g.heroes[0];
   assert.ok(leviathanOn(h)); assert.equal(hiddenOf(h), 'leviathan');
   assert.equal(hiddenRange('leviathan'), LV_SLASH.r);
-  h.map = 'plaza'; assert.ok(!leviathanOn(h));
+  h.map = 'plaza'; assert.ok(leviathanOn(h));
+  LEVIATHAN.live = false; try { assert.ok(!leviathanOn(h)); } finally { LEVIATHAN.live = true; }   // 되돌리면 연습장에서만
   assert.deepEqual(LV_SLOTS.map(q => q.act), ['use1', 'use2', 'bSmash', 'use5', 'adv', 'skill', 'bShot', 'bWave', 'bHook', 'bPierce', 'bOrigin']);
   assert.equal(LV_BASE_MUL, 2);
   assert.equal(LV_SKILLS.hunt.cd, 55);
@@ -385,4 +387,22 @@ test('K 해일의 심판 띄움 0.8초 · Y 심해룡의 강림 가운데 60% ·
   rpgInput(g2, { cls: 0, kind: 'hidden', dir: { op: 'use', s: 'drake' } });   // 포인터 없음
   run(g2, LV_DESCENT.hit + 0.05);
   assert.equal(me.psA, 0.6, '내 자리에 떨어진다'); assert.ok(!(away.ps > 0));
+});
+
+// 12월 6일 실제 게임 — 저장(bag.hj)과 스냅샷 영웅 줄 69 로 손님 화면에 수압 · 대기가 간다
+test('실제 게임 — 저장 · 스냅샷 줄 69', () => {
+  const g = world(), h = g.heroes[0];
+  cast(g, 'breach'); run(g, 0.2);
+  const v = leviathanView(h);
+  assert.ok(v.cd.breach > 0 && v.p < v.max);
+  const b = cleanBag(JSON.parse(JSON.stringify(h.bag)), h);
+  assert.equal(b.hj.active, 'leviathan'); assert.ok(b.hj.jobs.leviathan.lv >= 1);
+  const s = rpgPack(g);
+  const g2 = makeWorld(); g2.mySeat = 1;
+  rpgSyncSeats(g2, [{ id: 'sb', name: '연습', hero: { name: '연습', job: 'warrior', gender: 'm' } }]);
+  rpgApply(g2, JSON.parse(JSON.stringify(s)));
+  const v2 = leviathanView(g2.heroes[0]);
+  assert.ok(v2, '손님 화면에도 레비아탄 값이 있다');
+  assert.equal(v2.p, Math.floor(v.p)); assert.equal(v2.max, v.max);
+  assert.ok(Math.abs(v2.cd.breach - v.cd.breach) < 0.11);
 });

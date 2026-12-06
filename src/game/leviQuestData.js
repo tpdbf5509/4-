@@ -2,11 +2,11 @@
    사용자 기획서 「Leviathan_007_Acquisition_Plan」 1.0 을 따른다. 규칙은 leviQuest.js, 그림은 leviQuestArt.js, 창은 LeviQuestPanel.jsx.
    와이번 「잠든 날개의 서약」(wyvernQuestData.js)과 같은 틀이다. 히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다.
    바닥(story/ground/levi_*.webp)과 건축물 · 장치(rpg/levi-quest/*.webp)는 Codex 로 따로 뽑았다(design/leviathan-quest/).
-   공개: LQ_ROUTE.live = false — 레비아탄 007 이 아직 연습장 전용이라 테스트 서버(?test, g.test)에서만 열린다. 실제 게임에는 단서도 보이지 않는다.
+   공개: 12월 6일 실제 게임(LQ_ROUTE.live = true). false 로 되돌리면 테스트 서버(?test, g.test)에서만 열린다.
    "정한 값"은 기획서가 비워 둔 곳을 정한 값이다(프로젝트 notes/레비아탄007-획득루트-정한-값.md). */
 import { LIBRARY_MAPS } from './libraryData.js';
 
-export const LQ_ROUTE = { live: false };   // 사용자 지시가 있을 때 true — 그 전에는 테스트 서버에서만(leviQuest.js lqOn)
+export const LQ_ROUTE = { live: true };   // 12월 6일 사용자 「이제 실제 게임에 적용하자」 — false 면 테스트 서버에서만(leviQuest.js lqOn)
 
 /* 깃발 — 저장 값(bag.lu.f)이라 뒤에만 더한다 */
 export const LQ_FLAGS = [

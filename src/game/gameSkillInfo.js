@@ -13,7 +13,8 @@ import { gamblerView } from "./gamblerJob.js";
 import { engineerView } from "./engineerJob.js";
 import { necroView } from "./necroJob.js";
 import { illusionView } from "./illusionJob.js";   // Illusionist 005(11월 23일 실제 게임)
-import { wyvernOn, wyvernView } from "./wyvernJob.js";   // Wyvern Knight 006(11월 24일 실제 게임)
+import { wyvernOn, wyvernView } from "./wyvernJob.js";
+import { leviathanOn } from "./leviathanJob.js";   // Leviathan 007(12월 6일 실제 게임)   // Wyvern Knight 006(11월 24일 실제 게임)
 import { hiddenSkillInfo } from "./hiddenSkillInfo.js";
 
 const pct = (v) => `${Math.round(v * 1000) / 10}%`;
@@ -204,6 +205,7 @@ export function gameSkillInfo(h) {
   const iv = illusionView(h);
   if (iv) return { info: hiddenSkillInfo("illusionist"), lv: iv.lv || 1 };
   if (wyvernOn(h)) return { info: hiddenSkillInfo("wyvern"), lv: wyvernView(h).lv || 1 };
+  if (leviathanOn(h)) return { info: hiddenSkillInfo("leviathan"), lv: h.bag.hj.jobs.leviathan.lv || 1 };
   const bv = bloodView(h);
   if (bv) return { info: bloodInfo(h), lv: bv.lv || 1 };
   if (!JOB_BY_ID[h.job]) return null;

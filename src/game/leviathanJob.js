@@ -4,7 +4,7 @@
    기획서 판정 규칙:
    - 지점형은 시전 때 자리를 고정하고, 각 타격 순간 범위 안의 적이 맞는다. 밀치기 · 끌어당기기 · 돌진은 막힌 곳에서 멈춘다.
    켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "leviathan", jobs: { leviathan: { lv } }, version: 1 }. 직업 레벨 · 연마는 기획서에 없어 두지 않았다.
-   싸우는 동안의 상태 h.lev — 대기 · 연타 차례 · 진행 중인 스킬 · 회피 시간. 저장하지 않는다(스냅샷에도 아직 없다 — 연습장 전용).
+   싸우는 동안의 상태 h.lev — 대기 · 연타 차례 · 진행 중인 스킬 · 회피 시간. 저장하지 않는다. 화면 값은 영웅 줄 69(packLeviathan → h.levv, 12월 6일 실제 게임).
    E(엔진, rpg.js leviathanEngine): engineerEngine 것(keep · open) + stop · pull(일반 몹 끌어당기기) */
 import { faceAim } from './faceDir.js';
 import { LEVIATHAN as LV, LEVIATHAN_ID, LV_SLASH as SL, LV_CHASE as CH, LV_BREACH as BR,
@@ -15,19 +15,32 @@ const TEXT = "#DDF2F0", DIM = "#c9d6d0", WARN = "#f0dcb4", AQUA = "#8FE3E0";
 
 // 이 직업인가 — 가방 값으로만 본다. LEVIATHAN.live 가 false 면 격자 연습장 맵에서만 켜진다
 export const leviathanOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.active === LEVIATHAN_ID && h.bag.hj.jobs && h.bag.hj.jobs[LEVIATHAN_ID] && (LV.live || h.map === "sandbox"));
-export const leviathanLook = (h) => !!(h && (h.levv || leviathanOn(h)));
+export const leviathanLook = (h) => !!(h && (h.levv || leviathanOn(h)));   // 손님 화면은 스냅샷 값(h.levv)으로 본다(12월 6일 실제 게임)
 
-/* 켜기 — 1차 전직 · BLOOD-001 · 다른 히든 직업과 함께 쓰지 못한다(한 번에 하나). 든 무기는 내려놓는다 */
+// 저장 칸 — { lv } 하나(직업 레벨은 수압 최대치에만 쓴다, 12월 5일). 옛 값 · 이상한 값은 1
+export function cleanLvJob(d) {
+  const lv = Math.floor(Number(d && d.lv));
+  return { lv: Number.isFinite(lv) ? Math.max(1, Math.min(PR.maxLv, lv)) : 1 };
+}
+
+/* 켜기 — 1차 전직 · BLOOD-001 · 다른 히든 직업과 함께 쓰지 못한다(한 번에 하나). 든 무기는 내려놓는다.
+   opt.lv 가 있으면 그 직업 레벨(연습장 · 명령어), 없으면 예전 기록에서 잇는다 */
 export function unlockLeviathan(h, opt = {}) {
   const old = h.bag.hj && h.bag.hj.jobs ? h.bag.hj.jobs : {};
-  const lv = Math.max(1, Math.min(PR.maxLv, Math.floor(opt.lv) || 1));   // 직업 레벨 — 지금은 수압 최대치에만 쓴다(12월 5일)
+  const lv = cleanLvJob(opt.lv ? { lv: opt.lv } : old[LEVIATHAN_ID]).lv;
   h.bag.hj = { active: LEVIATHAN_ID, jobs: { ...old, [LEVIATHAN_ID]: { lv } }, version: 1 };
-  h.env = null; h.gm = null; h.gmv = null; h.en = null; h.nc = null; h.il = null; h.wy = null;
+  h.env = null; h.gm = null; h.gmv = null; h.en = null; h.nc = null; h.ncv = null; h.il = null; h.ilv = null; h.wy = null; h.wyv = null;
   if (h.bag.bd && h.bag.bd.on) h.bag.bd = { ...h.bag.bd, on: 0 };
   h.advClass = ""; h.advQ = null; h.advM = 0; h.as = null; h.healMode = false;
   h.bd = null;
   h.bag.e = 0;
   h.lev = null;
+  h.bag.v = (h.bag.v || 0) + 1;
+}
+export function dropLeviathan(h) {
+  if (!h.bag || !h.bag.hj || h.bag.hj.active !== LEVIATHAN_ID) return;
+  h.bag.hj = { ...h.bag.hj, active: "" };
+  h.lev = null; h.levv = null;
   h.bag.v = (h.bag.v || 0) + 1;
 }
 
@@ -387,7 +400,7 @@ export function leviathanFill(h) { if (!leviathanOn(h)) return; const s = st(h);
 export const leviathanSpd = (h) => (h && h.lev && h.lev.fl > 0 && leviathanOn(h) ? 1 - PR.flood.slow : 1);
 
 // 잠수 중 피해 회피 여부를 게임 엔진과 그리기가 함께 읽는다.
-export const leviathanDodge = (h) => !!h?.lev?.dodge;
+export const leviathanDodge = (h) => !!(h?.lev ? h.lev.dodge : h?.levv?.dodge);   // 손님 화면은 스냅샷 값
 // 피해를 받지 않는가 — 심연 잠수를 누른 때부터 몸이 다시 보일 때까지(12월 5일 사용자)
 export const leviathanGuard = (h) => !!(h?.lev?.inv || h?.lev?.dodge);
 
@@ -424,10 +437,26 @@ export function leviathanDown(E, g, h) {
 
 /* ── 화면 값 ── */
 export function leviathanView(h) {
+  if (h && !h.lev && h.levv) return h.levv;          // 전용 서버 · 손님 화면 — 스냅샷 값(영웅 줄 69)
   if (!h || !leviathanOn(h)) return null;
   const s = h.lev;
   const max = pMax(h), p = s ? s.p : max, tier = lvPressureTier(p, max);
   return { cd: s ? { ...s.cd } : { ...NO_CD }, combo: s && s.calm < SL.reset ? s.combo : 0, dodge: !!(s && s.dodge),
     p, max, tier: tier ? tier.name : PR.empty, pk: tier ? tier.mul : 0, fl: s ? s.fl : 0, cost: PR.cost,
     cdMax: Object.fromEntries(Object.keys(NO_CD).map((k) => [k, LV_SKILLS[k].cd])) };
+}
+
+/* ── 스냅샷 — 영웅 줄 69(12월 6일 실제 게임). 칸은 뒤에만 더한다: [수압, 최대, 대기(LV_SKILLS 차례), 연계, 회피, 역류] ── */
+const CD_KEYS = Object.keys(LV_SKILLS);
+const r1 = (v) => Math.round(v * 10) / 10;
+export function packLeviathan(h) {
+  if (!leviathanOn(h)) return 0;
+  const v = leviathanView(h);
+  return [Math.floor(v.p), v.max, CD_KEYS.map((k) => r1(v.cd[k] || 0)), v.combo, v.dodge ? 1 : 0, r1(v.fl)];
+}
+export function applyLeviathan(h, a) {
+  if (!Array.isArray(a)) { h.levv = null; return; }
+  const cd = Array.isArray(a[2]) ? a[2] : [], max = +a[1] || lvPressureMax(1), p = +a[0] || 0, tier = lvPressureTier(p, max);
+  h.levv = { p, max, cd: Object.fromEntries(CD_KEYS.map((k, i) => [k, +cd[i] || 0])), combo: +a[3] || 0, dodge: !!a[4], fl: +a[5] || 0,
+    tier: tier ? tier.name : PR.empty, pk: tier ? tier.mul : 0, cost: PR.cost, cdMax: Object.fromEntries(CD_KEYS.map((k) => [k, LV_SKILLS[k].cd])) };
 }

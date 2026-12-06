@@ -1,6 +1,6 @@
 /* ── 히든 직업 Leviathan 007(레비아탄) — 수치는 모두 여기 한 곳(11월 30일, 사용자 「레비아탄 007 전투 기획서 1.1」 · 「스킬 연출서」) ─────────────
    규칙은 leviathanJob.js(방장 · 전용 서버 판정 꼴), 그림은 leviathanArt.js, 시트 규격은 leviathanPxData.js.
-   격자 연습장(sandbox 맵)에서만 켜진다(LEVIATHAN.live = false). 저장 · 스냅샷 · 관리자 명령어 · 유일 규칙(HIDDEN_JOBS)에는 잇지 않았다.
+   12월 6일 실제 게임(LEVIATHAN.live) — 저장 bag.hj · 스냅샷 영웅 줄 69 · 관리자 /레비아탄 · 유일 규칙(HIDDEN_JOBS)에 이었다.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다.
    고래의 도약 외 기술은 거대 바다 괴수 콘셉트의 연습장 조정값이다. */
 
@@ -14,7 +14,7 @@ export const LEVIATHAN_COLORS = { whale: "#31485D", wet: "#668FA2", shark: "#284
   deep: "#123942", wave: "#3AADA9", foam: "#E0F4EE", text: "#DDF2F0", warn: "#F0DCB4", rim: "#F2A15E" };
 
 export const LEVIATHAN = {
-  live: false,              // 연습장에서만(11월 30일 사용자 "sandbox에만 적용해봐")
+  live: true,               // 12월 6일 사용자 「이제 실제 게임에 적용하자」(획득 루트 「가라앉은 항구」 계승). false 면 연습장에서만(11월 30일)
   lift: 30,                 // 손 높이 — 물날이 떠나는 높이(그림에서만)
 };
 

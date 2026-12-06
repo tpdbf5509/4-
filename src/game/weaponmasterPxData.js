@@ -18,7 +18,6 @@ export const WM_PFX = {
   // 각성 검 5종(12월 6일) — 통합 기획서 색으로 뽑았다
   wm_aw_nova: { w: 288, h: 192, cols: 8, n: 33, cx: 144, cy: 150, fps: 15.0, loop: 0, src: "ice/frost-nova" },
   wm_aw_spikes: { w: 264, h: 112, cols: 8, n: 31, cx: 24, cy: 96, fps: 15.0, loop: 0, src: "ice/ice-spikes" },
-  wm_aw_spin: { w: 208, h: 104, cols: 8, n: 22, cx: 104, cy: 84, fps: 30.0, loop: 0, src: "melee/spin-slash" },
   wm_aw_pillar: { w: 184, h: 256, cols: 8, n: 36, cx: 92, cy: 232, fps: 15.0, loop: 0, src: "fire/flame-pillar" },
   wm_aw_burst: { w: 208, h: 150, cols: 8, n: 24, cx: 104, cy: 124, fps: 15.0, loop: 0, src: "arcane/mana-burst" },
   wm_aw_reap: { w: 184, h: 116, cols: 8, n: 26, cx: 84, cy: 98, fps: 15.0, loop: 0, src: "melee/scythe-reap" },
@@ -40,6 +39,9 @@ export const WM_PFX = {
   wm_aw_hole: { w: 184, h: 132, cols: 8, n: 30, cx: 92, cy: 124, fps: 7.5, loop: 1, src: "shadow/black-hole" },
   wm_aw_implode: { w: 208, h: 184, cols: 8, n: 25, cx: 104, cy: 92, fps: 15.0, loop: 0, src: "explosions/implosion" },
   wm_aw_smite: { w: 224, h: 176, cols: 8, n: 35, cx: 112, cy: 148, fps: 15.0, loop: 0, src: "holy/smite" },
+  // 12월 7일 — 홍련의 재앙 원호 고리 대신 진홍 초승달 참격
+  wm_aw_fslash: { w: 136, h: 104, cols: 8, n: 16, cx: 44, cy: 92, fps: 30.0, loop: 0, src: "melee/sword-slash" },
+  wm_aw_fcross: { w: 164, h: 108, cols: 8, n: 25, cx: 44, cy: 92, fps: 30.0, loop: 0, src: "melee/double-slash" },
 };
 
 /* 등 뒤 자리(정한 값, 기획서 6 · 10장) — 슬롯 차례대로 안쪽부터 왼쪽 · 오른쪽을 번갈아 채운다. a 기울기(도, 바깥으로), x 몸 가운데에서 옆 거리(몸 폭 비율), y 무기 바닥 높이(몸 키 비율, 위로), k 크기 */

@@ -28,7 +28,6 @@ PICK = {
     # 각성 검 5종(12월 6일) — 색은 통합 기획서 색(얼음 남청 · 진홍 · 은남색 · 검보라 · 황금)
     "wm_aw_nova": ("ice/_ice_frost-nova/frost-nova", range(6, 72, 2), 8),          # 빙하 — 철퇴 내려찍기 뒤 서리 확산
     "wm_aw_spikes": ("ice/_ice_ice-spikes/ice-spikes", range(0, 62, 2), 8),         # 빙하 붕괴 — 얼음 결정 융기 · 파편
-    "wm_aw_spin": ("melee/_red_spin-slash/spin-slash", range(0, 22), 8),            # 겁화난무 — 둘레 원호 참격
     "wm_aw_pillar": ("fire/_red_flame-pillar/flame-pillar", range(12, 84, 2), 8),   # 겁화 분출 — 마지막 내려찍기
     "wm_aw_burst": ("arcane/_star_mana-burst/mana-burst", range(0, 48, 2), 8),      # 성해검진 마지막 — 십자 섬광 · 충격파
     "wm_aw_reap": ("melee/_dark_scythe-reap/scythe-reap", range(0, 52, 2), 8),      # 멸계의 연격 — 낫 원호
@@ -50,6 +49,9 @@ PICK = {
     "wm_aw_hole": ("shadow/_gal_black-hole/black-hole", range(0, 120, 4), 8),          # 사건의 지평선 — 강착 원반
     "wm_aw_implode": ("explosions/_gal_implosion/implosion", range(0, 50, 2), 8),      # 압축 · 초신성 폭발
     "wm_aw_smite": ("holy/_gold_smite/smite", range(0, 70, 2), 8),                     # 천상의 심판대 — 작은 신성 광선
+    # 12월 7일 사용자 「홍련의 재앙 이펙트 이상해 · 아래 동그란 원 빼자」 — 원호 고리 대신 진홍 초승달 참격
+    "wm_aw_fslash": ("melee/_red_sword-slash/sword-slash", range(0, 16), 8),
+    "wm_aw_fcross": ("melee/_red_double-slash/double-slash", range(0, 25), 8),
 }
 man = {}
 for name, (fid, frames, cols) in PICK.items():

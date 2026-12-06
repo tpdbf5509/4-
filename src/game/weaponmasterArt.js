@@ -300,62 +300,81 @@ function awFrost(ctx, f, t, sq) {
   }
   if (e >= end) { const b = e - end; glow(ctx, f.x, f.y - 20, f.r * (0.6 + b * 1.5), "#c4e4f4", 1 - b / 0.6); pfx(ctx, "wm_aw_nova", b + 0.3, f.x, f.y + 8, f.r / 140, { op: "lighter", sy: sq * 1.6 }); }
 }
-// 겁화난무 — 둘레 원호 참격 20번(진홍 · 주황) → 검날 집중 → 지면 균열과 겁화 분출
+// 겁화난무 — 둘레 곳곳에 진홍 초승달 참격 20번(빠른 발도 · 교차 검기, 점점 빨라 보이게) → 검날에 화염 집중 → 지면 균열과 겁화 분출
+// 12월 7일 사용자 「이펙트 이상해 · 아래 동그란 원 빼자」 — 원호 고리 시트와 바닥 원을 뺐다
 function awFlame(ctx, f, t, sq, g) {
   const [x, y] = centerOf(g, f);
   for (let i = 0; i < f.n; i++) {
     const e = t - (0.05 + i * f.gap);
     if (e < 0) break;
-    if (e > 0.45) continue;
-    const k = f.r / 62 * (0.85 + rnd(i) * 0.3);
-    pfx(ctx, "wm_aw_spin", e, x, y - 14 + (rnd(i, 2) - 0.5) * 20, k, { op: "lighter", rot: (rnd(i, 5) - 0.5) * 0.5, sy: 0.9, fy: i % 2 === 1 });
-  }
-  const charge = clamp((t - f.n * f.gap) / (f.endAt - f.n * f.gap));
-  if (t < f.endAt) glow(ctx, x, y - 30, 20 + 40 * charge, "#f09a6a", 0.5 + charge * 0.5);
-  else {
-    const b = t - f.endAt;
-    floor(ctx, x, y, f.endR * ease(b / 0.15), sq, "rgba(240,154,106,0.8)", "rgba(156,34,48,0.2)", 1 - b / 1.2);
-    pfx(ctx, "wm_aw_pillar", b, x, y + 6, 1.25, { op: "lighter" });
-    glow(ctx, x, y - 10, f.endR * (0.5 + b), "#d4503a", 1 - b / 0.5);
-    for (let i = 0; i < nq(6); i++) {                 // 지면 균열
-      const a = rnd(i, 9) * TAU, len = f.endR * (0.5 + rnd(i) * 0.5) * ease(b / 0.2);
-      streak(ctx, x, y, x + Math.cos(a) * len, y + Math.sin(a) * len * sq, 6, "#9c2230", "#f09a6a", 1 - b / 1.2);
+    if (e > 0.4) continue;
+    const a = rnd(i, 1) * TAU, r = f.r * (0.25 + 0.6 * rnd(i, 2)), px = x + Math.cos(a) * r, py = y - 20 + Math.sin(a) * r * sq;
+    const rot = a + Math.PI / 2 + (rnd(i, 5) - 0.5) * 0.8, k = 1.4 + rnd(i, 3) * 0.6;
+    pfx(ctx, i % 4 === 3 ? "wm_aw_fcross" : "wm_aw_fslash", e * 1.3, px, py, k, { op: "lighter", rot, fy: i % 2 === 1 });
+    if (e < 0.12) {                                  // 검기 — 참격 자리에서 바깥으로 짧게 튄다
+      const u = e / 0.12;
+      streak(ctx, px, py, px + Math.cos(a) * 60 * u, py + Math.sin(a) * 60 * u * sq, 4, "#9c2230", "#f09a6a", 1 - u);
     }
   }
+  for (let i = 0; i < nq(10); i++) {                 // 불똥
+    const e = (t * 1.6 + rnd(i)) % 1, a = rnd(i, 8) * TAU, r = f.r * (0.3 + e * 0.7);
+    if (t < f.endAt) glow(ctx, x + Math.cos(a) * r, y - 20 - e * 30 + Math.sin(a) * r * sq, 4, "#f09a6a", 1 - e);
+  }
+  const charge = clamp((t - f.n * f.gap) / (f.endAt - f.n * f.gap));
+  if (t < f.endAt) { if (charge > 0) glow(ctx, x, y - 40, 14 + 30 * charge, "#f09a6a", charge); return; }
+  const b = t - f.endAt;
+  pfx(ctx, "wm_aw_pillar", b, x, y + 6, 1.25, { op: "lighter" });
+  glow(ctx, x, y - 10, f.endR * (0.4 + b), "#d4503a", 0.8 * (1 - b / 0.4));
+  for (let i = 0; i < nq(7); i++) {                   // 지면 균열
+    const a = rnd(i, 9) * TAU, len = f.endR * (0.5 + rnd(i) * 0.5) * ease(b / 0.2);
+    streak(ctx, x, y, x + Math.cos(a) * len, y + Math.sin(a) * len * sq, 5, "#5c1420", "#f09a6a", 1 - b / 1.2);
+  }
 }
-// 잔불 수확 — 불꽃 회오리
+// 잔불 수확 — 불꽃 회오리(초승달 참격 셋이 둘레를 돈다)
 function awWhirl(ctx, f, t, sq, g) {
   const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y;
-  pfx(ctx, "wm_aw_spin", t, x, y - 12, f.r / 62, { op: "lighter", sy: 0.9 });
-  glow(ctx, x, y - 16, f.r * 0.7, "#e0603a", 0.6 * (1 - t / f.life));
-  void sq;
+  for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + t * 8; pfx(ctx, "wm_aw_fslash", t * 1.3, x + Math.cos(a) * f.r * 0.45, y - 20 + Math.sin(a) * f.r * 0.45 * sq, 1, { op: "lighter", rot: a + Math.PI / 2 }); }
+  glow(ctx, x, y - 16, f.r * 0.6, "#e0603a", 0.5 * (1 - t / f.life));
 }
-// 성해검진 — 하늘로 든 검에 별빛 응집 → 12자루가 원을 이루고 돈다 → 중앙으로 동시에 돌진 · 십자 섬광
-function awStar(ctx, f, t, sq) {
+// 성해검진 — 하늘로 든 검에 별빛이 모인다 → 별빛 검 12자루가 검진 안을 직접 날아다니며 적을 베고 지나간다 → 중앙으로 동시에 돌진 · 십자 섬광
+// 12월 7일 사용자 「도는 게 아니라 직접 날아다니면서 베어야 해」 — 원을 그리며 돌던 것을 바꿨다(판정은 그대로 0.25초마다 검진 안 전부)
+const STAR_DASH = 0.42;   // 검 한 자루가 한 번 가로지르는 시간(초) — 그림만
+function starPts(f, g, i) {                           // 검 i 가 지날 자리들 — 검진 안 몹을 돌아가며, 없으면 검진 안 빈자리
+  const mobs = (g?.mobs || []).filter((m) => !m.dead && Math.hypot(m.x - f.x, (m.y - f.y) / 0.5) <= f.r);
+  return (k) => {
+    if (mobs.length) { const m = mobs[(i + k * 5) % mobs.length]; return [m.x + (rnd(i, k) - 0.5) * 30, m.y - 20 + (rnd(k, i) - 0.5) * 16]; }
+    const a = rnd(i, k) * TAU, r = f.r * 0.75 * Math.sqrt(rnd(k, i + 3));
+    return [f.x + Math.cos(a) * r, f.y - 20 + Math.sin(a) * r * 0.5];
+  };
+}
+function awStar(ctx, f, t, sq, g) {
   const run = t - f.prep, end = f.dur, conv = run - end, out = 1 - clamp((conv - f.endAt) / 0.6);
-  floor(ctx, f.x, f.y, f.r * ease(t / f.prep), sq, "rgba(212,226,244,0.75)", "rgba(38,48,94,0.18)", out);
   if (t < f.prep) {
     const u = t / f.prep;
     for (let i = 0; i < nq(10); i++) { const a = rnd(i) * TAU, r = 90 * (1 - ((u + rnd(i, 2)) % 1)); glow(ctx, f.x + Math.cos(a) * r, f.y - 90 + Math.sin(a) * r * 0.6, 4, "#d4e2f4", 0.9); }
     glow(ctx, f.x, f.y - 90, 12 + 30 * u, "#8fb0d8", u);
   }
-  const spin = Math.max(0, run) * 1.6;
   for (let i = 0; i < f.n; i++) {
     const appear = clamp((t - i * f.prep / f.n) / 0.15);
     if (appear <= 0) continue;
-    const a = i / f.n * TAU + spin, k = conv > 0 ? 1 - ease(conv / f.endAt) : 1, R = f.r * 0.86 * k;
-    const px = f.x + Math.cos(a) * R, py = f.y + Math.sin(a) * R * sq - 34;
-    const rot = conv > 0 ? Math.atan2(f.y - 34 - py, f.x - px) + Math.PI / 2 : a + Math.PI;   // 돌 때는 칼끝이 돌아가는 쪽, 돌진 때는 중앙
-    if (conv < f.endAt + 0.05) {
-      glow(ctx, px, py, 26, "#8fb0d8", 0.6 * appear * out);
-      weapon(ctx, "aw_star", px, py, 74, rot, { center: true, aura: 0.6, a: appear * out });
+    const pt = starPts(f, g, i);
+    let px, py, vx, vy;
+    if (run < 0) {                                    // 형상 완성 — 머리 위에서 차례로 나타난다
+      const a = i / f.n * TAU; px = f.x + Math.cos(a) * 70; py = f.y - 110 + Math.sin(a) * 26; vx = 0; vy = 1;
+    } else if (conv < 0) {                            // 날아다니며 벤다 — 한 자리에서 다음 자리로 가로지른다
+      const ph = run / STAR_DASH + i * 0.37, k = Math.floor(ph), u = ease(ph - k);
+      const [x0, y0] = k === Math.floor(i * 0.37) ? [f.x + Math.cos(i / f.n * TAU) * 70, f.y - 110 + Math.sin(i / f.n * TAU) * 26] : pt(k - 1), [x1, y1] = pt(k);
+      px = x0 + (x1 - x0) * u; py = y0 + (y1 - y0) * u; vx = x1 - x0; vy = y1 - y0;
+      if (u < 0.9) streak(ctx, x0 + (x1 - x0) * Math.max(0, u - 0.35), y0 + (y1 - y0) * Math.max(0, u - 0.35), px, py, 5, "#4c5f9c", "#f8fbff", 0.7 * appear);
+      const hit = ph - k;                             // 닿는 순간 은빛 참격
+      if (hit > 0.75) pfx(ctx, "wm_pf_slash", (hit - 0.75) * STAR_DASH * 2, x1, y1, 0.75, { rot: Math.atan2(vy, vx), op: "lighter", fy: i % 2 === 1 });
+    } else {                                          // 중앙으로 동시에 돌진
+      const [x0, y0] = pt(Math.floor(end / STAR_DASH + i * 0.37)), u = ease(conv / f.endAt);
+      px = x0 + (f.x - x0) * u; py = y0 + (f.y - 34 - y0) * u; vx = f.x - x0; vy = f.y - 34 - y0;
     }
-  }
-  if (run > 0 && run < end) {                         // 틱마다 안쪽에 은빛 참격
-    const i = Math.floor(run / 0.25), e = run - i * 0.25;
-    for (let j = 0; j < nq(2); j++) {
-      const a = rnd(i, j) * TAU, r = f.r * 0.6 * Math.sqrt(rnd(j, i));
-      pfx(ctx, "wm_pf_slash", e + 0.05, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * sq - 10, 0.8, { rot: rnd(i + 2, j) * TAU, op: "lighter" });
+    if (conv < f.endAt + 0.05) {
+      glow(ctx, px, py, 22, "#8fb0d8", 0.55 * appear * out);
+      weapon(ctx, "aw_star", px, py, 70, Math.atan2(vy, vx) + Math.PI / 2, { center: true, aura: 0.6, a: appear * out });   // 칼끝이 가는 쪽
     }
   }
   if (conv >= f.endAt) {
@@ -364,6 +383,7 @@ function awStar(ctx, f, t, sq) {
     streak(ctx, f.x - f.r, f.y - 34, f.x + f.r, f.y - 34, 10, "#8fb0d8", "#f8fbff", 1 - b / 0.35);
     streak(ctx, f.x, f.y - 34 - f.r * 0.7, f.x, f.y - 34 + f.r * 0.5, 10, "#8fb0d8", "#f8fbff", 1 - b / 0.35);
   }
+  void sq;
 }
 // 멸계의 연격 — 0 · 1타 낫 원호(검보라), 2타 지면 파열 + 검은 기둥
 function awShadow(ctx, f, t, sq) {

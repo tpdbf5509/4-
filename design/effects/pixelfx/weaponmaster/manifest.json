@@ -109,17 +109,6 @@
   "loop": 0,
   "src": "ice/ice-spikes"
  },
- "wm_aw_spin": {
-  "w": 208,
-  "h": 104,
-  "cols": 8,
-  "n": 22,
-  "cx": 104,
-  "cy": 84,
-  "fps": 30.0,
-  "loop": 0,
-  "src": "melee/spin-slash"
- },
  "wm_aw_pillar": {
   "w": 184,
   "h": 256,
@@ -328,5 +317,27 @@
   "fps": 15.0,
   "loop": 0,
   "src": "holy/smite"
+ },
+ "wm_aw_fslash": {
+  "w": 136,
+  "h": 104,
+  "cols": 8,
+  "n": 16,
+  "cx": 44,
+  "cy": 92,
+  "fps": 30.0,
+  "loop": 0,
+  "src": "melee/sword-slash"
+ },
+ "wm_aw_fcross": {
+  "w": 164,
+  "h": 108,
+  "cols": 8,
+  "n": 25,
+  "cx": 44,
+  "cy": 92,
+  "fps": 30.0,
+  "loop": 0,
+  "src": "melee/double-slash"
  }
 }

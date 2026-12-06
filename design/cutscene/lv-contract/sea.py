@@ -7,7 +7,7 @@
    뒤이어 make.sh 가 빛 번짐 · 어둠 들고 나기를 얹고 mp4 로 묶는다. 타임라인(24fps)은 아래 T 한 곳."""
 import math, sys, random
 import bpy
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Quaternion
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/lvc'
 W = int(sys.argv[2]) if len(sys.argv) > 2 else 960
@@ -182,9 +182,9 @@ DY = 27.0                             # 해룡 뿌리 자리(y)
 bpy.ops.object.empty_add(location=(0, DY, 0)); root = bpy.context.object; root.name = 'drake'; root.scale = (DS, DS, DS)
 # 등뼈(뿌리 기준, YZ 판 위 S 자 — NPC 그림처럼 물에서 솟아 목이 꺾이고 머리가 캐릭터 쪽(−Y)을 내려다본다). 끝 다섯 점이 머리
 CP = [(0.0, 1.0, -8), (0.2, 3.4, -2), (-0.3, -0.4, 3.5), (0.2, 4.0, 8.5), (0.0, 3.6, 12.4), (-0.05, 1.2, 15.2),
-      (0.0, -0.4, 15.4), (0.0, -1.8, 15.0), (0.0, -3.1, 14.4), (0.0, -4.1, 13.9)]
-RAD = [2.0, 1.9, 1.7, 1.45, 1.15, 0.95, 1.2, 1.0, 0.62, 0.2]     # 점마다 굵기 — 목 0.86 → 뒤통수 0.95 → 주둥이 끝 0.16
-FLAT = [1.0, 1.0, 1.0, 1.0, 0.95, 0.9, 0.78, 0.66, 0.55, 0.5]     # 위아래 눌림(머리는 납작하게)
+      (0.0, -0.4, 15.4)]                                    # 목 끝 — 머리는 아래에서 따로 만든다
+RAD = [2.0, 1.9, 1.7, 1.45, 1.15, 0.95, 0.95]     # 점마다 굵기
+FLAT = [1.0, 1.0, 1.0, 1.0, 0.95, 0.9, 0.85]     # 위아래 눌림
 SEG = 20
 def catmull(P, n):
     P = [Vector(p) for p in P]; P = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]; out = []
@@ -240,30 +240,109 @@ for i in range(SEG + 6, HEAD0 + 4, 2):
         base = p + dirv * r * 0.92
         L = big * (0.75 - abs(a) * 0.12)
         cone_between(base, base + (dirv * 0.55 - t * 1.0).normalized() * L, 0.34 * r, SPIKE if abs(a) < 1.2 else SCALE, root)
-# 머리 — 눈 · 눈썹뼈 · 뒤로 젖힌 볏 · 뺨 가시
-def at(i, side, up, fwd=0.0):
-    p, (t, s, nv) = pts[i], frames[i]; return p + s * side + nv * up + t * fwd
-iE = HEAD0 + int(SEG * 1.9)                                   # 눈 자리(머리 앞쪽)
-rE = rads[iE]
+# 머리 — 12월 6일 사용자 「머리가 이상해, leviathan 검색 결과 느낌으로」: 바다뱀 · 용 계열 레비아탄의 공통 특징을 따른다
+#   길고 각진 쐐기 주둥이(끝이 살짝 아래로 굽음) · 벌어지는 아래턱과 이빨 줄 · 성난 눈썹뼈 아래 청록 눈 ·
+#   뒤로 길게 젖힌 뿔 두 쌍 · 뺨 뒤 지느러미 막(막 사이 가시) · 머리 위 볏. 지역 좌표 X=옆 · Y=앞 · Z=위
+TOOTH = mat('tooth', (0.72, 0.78, 0.8), 0, 0.35)
+MAW = mat('maw', (0.08, 0.01, 0.025), 0, 0.55, (0.3, 0.02, 0.07), 0.12)
+FIN = mat('fin', (0.02, 0.12, 0.38), 0.1, 0.35, (0.05, 0.4, 0.9), 0.08)
+HEAD_PITCH = 16                                                 # 목 끝 방향보다 머리를 숙인 각(도) — 캐릭터 쪽을 내려다본다
+pN, (tN, sN, nN) = pts[-1], frames[-1]
+Rh = Matrix.Rotation(math.radians(HEAD_PITCH), 3, sN) @ Matrix((sN, tN, nN)).transposed()
+if (Rh @ Vector((0, 1, 0))).z > tN.z:                           # 숙이는 쪽이 반대면 뒤집는다
+    Rh = Matrix.Rotation(math.radians(-HEAD_PITCH), 3, sN) @ Matrix((sN, tN, nN)).transposed()
+HO = pN - tN * 0.2
+H = lambda v: HO + Rh @ Vector(v)                               # 머리 지역 → 뿌리 기준
+
+def ring(y, w, t, b, dz=0.0):
+    """각진 단면 — 위 능선 · 눈썹 모서리 · 옆 · 입선(아래). 왼쪽 반을 만들어 뒤집는다"""
+    m = (t + b) / 2
+    half = [(0, t), (0.45 * w, t - 0.04), (0.85 * w, m + 0.45 * (t - m)), (w, m + 0.05), (0.92 * w, b + 0.1 * (t - b)), (0.55 * w, b), (0, b - 0.03)]
+    pts2 = half + [(-x, z) for x, z in reversed(half[1:-1])]
+    return [(x, y, z + dz) for x, z in pts2]
+
+def loft(secs, name, xf, m):
+    vs, fs = [], []; K = len(secs[0])
+    for s in secs: vs += [tuple(xf(v)) for v in s]
+    for i in range(len(secs) - 1):
+        for j in range(K):
+            a, b2 = i * K + j, i * K + (j + 1) % K
+            fs.append((a, b2, b2 + K, a + K))
+    fs.append(tuple(range(K))[::-1]); fs.append(tuple(range((len(secs) - 1) * K, len(secs) * K)))
+    me2 = bpy.data.meshes.new(name); me2.from_pydata(vs, [], fs); me2.update()
+    o = bpy.data.objects.new(name, me2); sc.collection.objects.link(o); o.parent = root
+    for p in me2.polygons: p.use_smooth = True
+    o.modifiers.new('sub', 'SUBSURF').levels = 1
+    return setmat(o, m)
+# 위턱 · 머리뼈 (y, 반폭, 위, 입선, 주둥이 굽음)
+UP = [(-0.8, 1.0, 0.95, -0.6, 0), (0.1, 1.12, 1.02, -0.45, 0), (0.9, 1.04, 0.9, -0.36, 0), (1.5, 0.8, 0.6, -0.3, -0.02),
+      (2.3, 0.6, 0.42, -0.26, -0.05), (3.2, 0.46, 0.3, -0.22, -0.1), (4.0, 0.33, 0.2, -0.2, -0.17), (4.5, 0.14, 0.05, -0.18, -0.26)]
+loft([ring(y, w, t, b, d) for y, w, t, b, d in UP], 'skull', H, SCALE)
+def upper(y):                                                   # y 자리의 반폭 · 입선 높이
+    for (y0, w0, t0, b0, d0), (y1, w1, t1, b1, d1) in zip(UP, UP[1:]):
+        if y0 <= y <= y1:
+            k = (y - y0) / (y1 - y0); return w0 + (w1 - w0) * k, b0 + d0 + (b1 + d1 - b0 - d0) * k
+    return UP[-1][1], UP[-1][3]
+# 아래턱 — 경첩(y 0.3, z −0.4) 기준으로 만들어 경첩 빈 물체에 단다(열고 닫는다)
+JAW_HINGE = (0, 0.3, -0.4)
+bpy.ops.object.empty_add(location=H(JAW_HINGE)); jawP = bpy.context.object; jawP.name = 'jawPivot'; jawP.parent = root
+jawP.rotation_mode = 'QUATERNION'; JQ = Rh.to_quaternion(); jawP.rotation_quaternion = JQ
+LOW = [(-0.4, 0.92, 0.06, -0.55), (0.5, 0.84, 0.06, -0.48), (1.5, 0.62, 0.05, -0.36), (2.5, 0.46, 0.04, -0.27), (3.4, 0.3, 0.04, -0.2), (3.95, 0.12, 0.03, -0.12)]
+jaw = loft([ring(y, w, t, b) for y, w, t, b in LOW], 'jaw', lambda v: Vector(v), SCALE); jaw.parent = jawP
+def cone_local(base, tip, r, m, parent, flat=0.35, v=6):
+    o = cone_between(Vector(base), Vector(tip), r, m, parent, v); o.scale = (1, flat, 1); return o
+# 입 안(붉은 잇몸 · 혀) — 턱이 벌어지면 보인다
+bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1); o = bpy.context.object
+o.parent = jawP; o.location = (0, 1.6, 0.0); o.scale = (0.55, 1.8, 0.16); setmat(o, MAW)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1); o = bpy.context.object
+o.location = H((0, 1.7, -0.3)); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Rh.to_quaternion(); o.scale = (0.6, 1.9, 0.14); o.parent = root; setmat(o, MAW)
+# 이빨 — 위는 아래로, 아래는 위로. 앞쪽 송곳니를 길게
+y = 0.9
+while y < 4.2:
+    w, b = upper(y); L = 0.32 + (0.32 if 3.3 < y < 3.8 else 0) + 0.06 * math.sin(y * 9)
+    for sg in (-1, 1): cone_between(H((sg * w * 0.86, y, b + 0.05)), H((sg * w * 0.8, y + 0.06, b - L)), 0.07, TOOTH, root)
+    y += 0.26
+y = 0.7
+while y < 3.8:
+    w = 0.84 + (0.12 - 0.84) * (y + 0.4) / 4.35; L = 0.26 + (0.3 if 2.9 < y < 3.3 else 0)
+    for sg in (-1, 1): cone_local((sg * w * 0.84, y, 0.03), (sg * w * 0.8, y + 0.05, 0.03 + L), 0.06, TOOTH, jawP, 1.0, 5)
+    y += 0.28
+# 눈 · 눈썹뼈
 eyes = []
 for sg in (-1, 1):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1)
-    o = bpy.context.object; o.location = at(iE, sg * rE * 0.98, rE * 0.18); o.scale = (0.1, 0.17, 0.09); o.parent = root; setmat(o, EYE); eyes.append(o)
-    cone_between(at(iE + 6, sg * rE * 0.85, rE * 0.5), at(iE - 14, sg * rE * 1.1, rE * 0.75), 0.16, SCALE, root)   # 눈썹뼈
-for k in range(9):    # 뒤통수에서 뒤로 길게 젖힌 볏(가운데 · 양옆)
-    i = iE - 6 - k * 3; L = 2.9 - abs(k - 3) * 0.28
-    cone_between(at(i, 0, rads[i] * 0.6), at(i, 0, rads[i] * 0.6 + L * 0.55, -L), 0.34, SPIKE, root)
-    for sg in (-1, 1):
-        cone_between(at(i, sg * rads[i] * 0.7, rads[i] * 0.4), at(i, sg * (rads[i] + 0.5 + k * 0.08), rads[i] * 0.4 + L * 0.35, -L * 0.85), 0.26, SPIKE, root)
-for sg in (-1, 1):    # 뺨 · 턱 가시
-    for q in range(3):
-        i = iE - 8 - q * 4
-        cone_between(at(i, sg * rads[i] * 0.9, -rads[i] * 0.35), at(i, sg * (rads[i] + 0.7), -rads[i] * 0.6, -1.3), 0.12, SCALE, root)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1); o = bpy.context.object
+    o.location = H((sg * 0.97, 1.25, 0.42)); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Rh.to_quaternion(); o.scale = (0.05, 0.15, 0.06)
+    o.parent = root; setmat(o, EYE); eyes.append(o)
+    cone_between(H((sg * 0.78, 2.1, 0.62)), H((sg * 1.02, -0.5, 1.12)), 0.2, SCALE, root)          # 성난 눈썹뼈(앞이 낮고 뒤로 솟음)
+    cone_between(H((sg * 0.5, 3.2, 0.32)), H((sg * 0.62, 1.9, 0.62)), 0.1, SCALE, root)            # 콧등 능선
+# 뿔 두 쌍 — 뒤로 길게 젖힘
+for sg in (-1, 1):
+    cone_between(H((sg * 0.55, 0.3, 0.85)), H((sg * 1.25, -3.6, 2.1)), 0.34, SPIKE, root, 8)
+    cone_between(H((sg * 0.9, 0.1, 0.3)), H((sg * 1.8, -2.8, 0.55)), 0.24, SPIKE, root, 8)
+    for q in range(3):                                                                               # 턱 아래 가시
+        cone_local((sg * 0.6, 0.6 - q * 0.6, -0.45), (sg * (0.9 + q * 0.15), -0.4 - q * 0.7, -0.75), 0.1, SCALE, jawP)
+for k in range(6):    # 머리 위 가운데 볏
+    yy = 0.7 - k * 0.45; L = 1.4 + k * 0.25
+    cone_between(H((0, yy, 0.95)), H((0, yy - L, 0.95 + L * 0.5)), 0.26, SPIKE, root)
+# 뺨 뒤 지느러미 막 — 가시 다섯 + 그 사이 막(가장자리가 안으로 파인 부채)
+for sg in (-1, 1):
+    o0 = Vector((sg * 1.0, -0.1, -0.1))
+    tips = [Vector((sg * 0.9, -1.5, 0.8)), Vector((sg * 1.35, -1.75, 0.3)), Vector((sg * 1.5, -1.7, -0.3)), Vector((sg * 1.3, -1.35, -0.8)), Vector((sg * 0.95, -0.9, -1.1))]
+    vs = [o0] + tips + [o0 + (a + b2 - 2 * o0) * 0.36 for a, b2 in zip(tips, tips[1:])]
+    fs = []
+    for i in range(4): fs += [(0, 1 + i, 6 + i), (0, 6 + i, 2 + i)]
+    me2 = bpy.data.meshes.new('fin'); me2.from_pydata([tuple(H(v)) for v in vs], [], fs); me2.update()
+    fo = bpy.data.objects.new('fin', me2); sc.collection.objects.link(fo); fo.parent = root; setmat(fo, FIN)
+    for tp in tips: cone_between(H(o0), H(tp + (tp - o0) * 0.12), 0.07, SPIKE, root, 5)
 eyeL = []
 for sg in (-1, 1):
-    bpy.ops.object.light_add(type='POINT', location=at(iE, sg * rE * 1.25, rE * 0.18)); L = bpy.context.object
+    bpy.ops.object.light_add(type='POINT', location=H((sg * 1.25, 1.3, 0.45))); L = bpy.context.object
     L.data.color = TEAL; L.data.shadow_soft_size = 0.1; L.parent = root; eyeL.append(L)
-eyeW = at(iE, 0, rE * 0.18, 0.4)                               # 두 눈 사이(뿌리 기준) — 계약의 빛이 나가는 곳
+eyeW = H((0, 1.6, 0.55))                                        # 두 눈 사이(뿌리 기준) — 계약의 빛이 나가는 곳
+headC = H((0, 1.6, 0.1))                                        # 머리 가운데 — 눈 장면 카메라가 본다
+# 턱 움직임 — 눈을 뜬 뒤 크게 벌려 울부짖고, 계약 때는 살짝 벌린 채
+def jaw_at(s, deg): jawP.rotation_quaternion = JQ @ Quaternion((1, 0, 0), math.radians(-deg)); jawP.keyframe_insert('rotation_quaternion', frame=f(s))
+for s, deg in ((T['rise'], 4), (T['rise'] + 1.8, 14), (T['eye'] + 0.5, 3), (T['eye'] + 1.3, 38), (T['bond'] - 0.4, 32), (T['bond'] + 0.6, 9), (T['fin'], 7)): jaw_at(s, deg)
 BOND_RX = 14                                                   # 계약 때 머리를 캐릭터 쪽으로 숙인 각(도)
 def world(p, rx=0.0, rz=0.0):                                   # 뿌리 자세(rx · rz 도)일 때 해룡 안 점의 세계 자리
     return Vector((0, DY, 0)) + Matrix.Rotation(math.radians(rz), 3, 'Z') @ Matrix.Rotation(math.radians(rx), 3, 'X') @ (Vector(p) * DS)
@@ -344,7 +423,7 @@ key(root, f(T['rise'] + 2.8), location=(0, DY, 0.8), rotation_euler=(math.radian
 key(root, f(T['eye']), location=(0, DY, 0.3), rotation_euler=(math.radians(-2), 0, math.radians(-3)))
 key(root, f(T['bond']), location=(0, DY, 0.0), rotation_euler=(math.radians(BOND_RX), 0, 0))
 key(root, f(T['fin']), location=(0, DY, -0.3), rotation_euler=(math.radians(BOND_RX + 2), 0, math.radians(1)))
-emit(EYE, f(T['eye']), 6); emit(EYE, f(T['eye'] + 1.2), 9); emit(EYE, f(T['bond']), 12); emit(EYE, f(T['fin']), 8)
+emit(EYE, f(T['eye']), 6); emit(EYE, f(T['eye'] + 1.2), 4); emit(EYE, f(T['bond']), 5); emit(EYE, f(T['fin']), 4)
 for L in eyeL: energy(L, f(T['eye']), 20); energy(L, f(T['eye'] + 1.2), 260); energy(L, f(T['fin']), 120)
 emit(SPIKE, f(T['eye']), 0); emit(SPIKE, f(T['eye'] + 1.6), 0.8); emit(SPIKE, f(T['bond']), 1.4)
 
@@ -367,8 +446,8 @@ c3 = camera('c3', 20); shot(c3, T['rise'])
 look(c3, f(T['rise']), (7, -3, 1.3), (0, DY, 6)); look(c3, f(T['rise'] + 2.6), (6.4, -2, 1.1), (0, DY, 20)); look(c3, f(T['eye']), (6, -1.4, 1.0), (0, DY, 26))
 # 4. 눈 — 머리 옆모습을 가까이, 천천히 돈다
 c4 = camera('c4', 40); shot(c4, T['eye'])
-hd = world(at(iE - 8, 0, 0), -2, -3)
-look(c4, f(T['eye']), hd + Vector((-13, -5, -2.5)), hd + Vector((0, -1.0, 0.3))); look(c4, f(T['bond']), hd + Vector((-10.5, -8.5, -2.0)), hd + Vector((0, -1.5, 0.2)))
+hd = world(headC, -2, -3)
+look(c4, f(T['eye']), hd + Vector((-19, -4, -3.0)), hd + Vector((0, -1.5, 0.3))); look(c4, f(T['bond']), hd + Vector((-20, -7, -2.8)), hd + Vector((0, -2.0, 0.2)))
 # 5. 계약의 빛 — 옆에서 낮게, 캐릭터(오른쪽)와 머리를 숙인 해룡(왼쪽 위)을 함께 올려다보며 빛이 내려온다 → 끝에 살짝 물러난다
 c5 = camera('c5', 18); shot(c5, T['bond'])
 hb = world(eyeW, BOND_RX)

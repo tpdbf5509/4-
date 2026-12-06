@@ -296,6 +296,28 @@
   "loop": 0,
   "src": "explosions/implosion"
  },
+ "wm_aw_sunorb": {
+  "w": 128,
+  "h": 128,
+  "cols": 8,
+  "n": 30,
+  "cx": 64,
+  "cy": 64,
+  "fps": 15.0,
+  "loop": 1,
+  "src": "fire/wm-sun"
+ },
+ "wm_aw_sunfall": {
+  "w": 128,
+  "h": 128,
+  "cols": 8,
+  "n": 30,
+  "cx": 64,
+  "cy": 64,
+  "fps": 15.0,
+  "loop": 1,
+  "src": "fire/wm-sun"
+ },
  "wm_aw_smite": {
   "w": 224,
   "h": 176,

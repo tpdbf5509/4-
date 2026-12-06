@@ -47,6 +47,9 @@ PICK = {
     "wm_aw_bolt": ("lightning/_blue_lightning-strike/lightning-strike", range(12, 80, 2), 8),   # 천뢰의 감옥 — 낙뢰
     "wm_aw_hole": ("shadow/_gal_black-hole/black-hole", range(0, 120, 4), 8),          # 사건의 지평선 — 강착 원반
     "wm_aw_implode": ("explosions/_gal_implosion/implosion", range(0, 50, 2), 8),      # 압축 · 초신성 폭발
+    # 12월 7일 사용자 「도형을 붙여 놓은 것 같아」 — 태양을 한 덩어리 불덩이 시트로(fire/wm-sun 은 fireball 방식으로 만든 전용 효과, wm-sun.js)
+    "wm_aw_sunorb": ("fire/wm-sun/wm-sun", range(0, 30), 8),            # 자라는 동안 — 끓는 불덩이 · 둘레 불꽃 혀
+    "wm_aw_sunfall": ("fire/_fall_wm-sun/wm-sun", range(0, 30), 8),     # 떨어지는 동안 — 불꽃이 위로 끌린다
     "wm_aw_smite": ("holy/_gold_smite/smite", range(0, 70, 2), 8),                     # 천상의 심판대 — 작은 신성 광선
     # 12월 7일 사용자 「홍련의 재앙 이펙트 이상해 · 아래 동그란 원 빼자」 — 원호 고리 대신 진홍 초승달 참격
     "wm_aw_fslash": ("melee/_red_sword-slash/sword-slash", range(0, 16), 8),

@@ -564,57 +564,17 @@ function awWings(ctx, f, t, sq, g) {
 }
 
 /* ── 각성 지팡이 4종 연출(12월 6일) ── */
-// 태양 — 코로나(흔들리는 빛살) · 홍염 고리 · 가장자리가 어두운 원반 · 움직이는 표면 알갱이(12월 7일 「태양 같지 않아」)
-const SUN = { R: 110 };   // 다 자란 태양 반지름(그림만, 판정은 380 폭발)
-function drawSun(ctx, x, y, R, t) {
-  glow(ctx, x, y, R * 3, "rgba(212,80,58,0.55)", 1);
-  glow(ctx, x, y, R * 1.9, "rgba(240,154,106,0.6)", 1);
-  ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = "lighter";
-  const n = nq(18);
-  for (let i = 0; i < n; i++) {                       // 코로나 빛살 — 길이가 일렁인다
-    const a = i / n * TAU + t * 0.25, L = R * (1.35 + 0.35 * Math.sin(t * 5 + i * 2.3) + rnd(i) * 0.3), w = R * 0.12;
-    const gr = ctx.createLinearGradient(Math.cos(a) * R, Math.sin(a) * R, Math.cos(a) * L, Math.sin(a) * L);
-    gr.addColorStop(0, "rgba(255,214,140,0.75)"); gr.addColorStop(1, "rgba(212,80,58,0)");
-    ctx.fillStyle = gr; ctx.beginPath();
-    ctx.moveTo(Math.cos(a - 0.12) * R * 0.95, Math.sin(a - 0.12) * R * 0.95); ctx.lineTo(Math.cos(a) * L, Math.sin(a) * L); ctx.lineTo(Math.cos(a + 0.12) * R * 0.95, Math.sin(a + 0.12) * R * 0.95);
-    ctx.closePath(); ctx.fill(); void w;
-  }
-  ctx.lineCap = "round";
-  for (let i = 0; i < nq(5); i++) {                   // 홍염 — 표면에서 솟았다 돌아가는 불꽃 고리
-    const a = rnd(i, 7) * TAU + t * 0.4, sp = 0.35 + rnd(i, 8) * 0.25, h = R * (0.35 + 0.25 * Math.sin(t * 3 + i));
-    const ax = Math.cos(a - sp) * R, ay = Math.sin(a - sp) * R, bx = Math.cos(a + sp) * R, by = Math.sin(a + sp) * R, cx = Math.cos(a) * (R + h * 2), cy = Math.sin(a) * (R + h * 2);
-    for (const [lw, c] of [[R * 0.14, "rgba(156,34,48,0.6)"], [R * 0.06, "rgba(255,180,110,0.9)"]]) {
-      ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(cx, cy, bx, by); ctx.stroke();
-    }
-  }
-  ctx.globalCompositeOperation = "source-over";
-  const disc = ctx.createRadialGradient(-R * 0.15, -R * 0.15, R * 0.05, 0, 0, R);   // 가운데 희고 가장자리로 갈수록 붉게 어두워진다
-  disc.addColorStop(0, "#fffbe8"); disc.addColorStop(0.35, "#ffe09a"); disc.addColorStop(0.7, "#f39a45"); disc.addColorStop(0.92, "#d4502e"); disc.addColorStop(1, "#9c2230");
-  ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
-  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R * 0.97, 0, TAU); ctx.clip();
-  for (let i = 0; i < nq(26); i++) {                  // 표면 알갱이 · 흑점 — 천천히 돈다
-    const a = rnd(i) * TAU + t * 0.6, r = R * Math.sqrt(rnd(i, 2)) * 0.9, sz = R * (0.05 + rnd(i, 3) * 0.08);
-    ctx.fillStyle = i % 3 === 0 ? "rgba(212,80,46,0.16)" : "rgba(255,246,214,0.22)";
-    ctx.beginPath(); ctx.ellipse(Math.cos(a) * r, Math.sin(a) * r, sz * (1 + 0.3 * Math.sin(t * 4 + i)), sz * 0.7, a, 0, TAU); ctx.fill();
-  }
-  ctx.restore();
-  ctx.globalCompositeOperation = "lighter";
-  glow(ctx, 0, 0, R * 0.7, "rgba(255,250,230,0.55)", 0.8 + 0.2 * Math.sin(t * 7));
-  ctx.restore();
-}
+// 태양 — 끓는 불덩이 시트 하나(12월 7일 사용자 「도형을 붙여 놓은 것 같아」). 시트 속 불덩이 반지름이 24라 k = R / 24
+const SUN = { R: 96, px: 24 };   // 다 자란 태양 반지름(그림만, 판정은 380 폭발)
 // 태양의 추락 — 오브에서 불씨가 오른다 → 하늘에서 태양이 자라 코로나가 일렁인다 → 지점으로 추락 → 대폭발 → 5초 화염 지대
 function awSunFx(ctx, f, t, sq) {
   const hit = t - f.prep, out = 1 - clamp((hit - f.zone) / 0.6);
   floor(ctx, f.x, f.y, f.r, sq, "rgba(240,154,106,0.8)", hit > 0 ? "rgba(156,34,48,0.18)" : null, hit > 0 ? out : clamp(t / 0.3) * 0.7);
   if (hit < 0) {
     const u = t / f.prep, sy0 = f.y - 250, grow = ease(u / 0.65), fall = clamp((u - 0.68) / 0.32);
-    const x = f.x, y = sy0 + (f.y - 40 - sy0) * fall * fall, R = 14 + (SUN.R - 14) * grow;
-    for (let i = 0; i < nq(8); i++) { const e = (u * 2 + rnd(i)) % 1; glow(ctx, f.hx + (rnd(i, 2) - 0.5) * 30, f.hy - 40 - e * 160, 6, "#f09a6a", (1 - e) * (1 - grow)); }   // 오브에서 오르는 불씨
-    if (fall > 0) for (let i = 0; i < nq(14); i++) {  // 떨어지는 동안 뒤로 끌리는 불꽃
-      const e = rnd(i), tx = x + (rnd(i, 3) - 0.5) * R * 1.2, ty = y - R * 0.4 - e * 200 * fall;
-      glow(ctx, tx, ty, R * 0.5 * (1 - e) + 6, e < 0.4 ? "#f09a6a" : "#9c2230", (1 - e) * fall);
-    }
-    drawSun(ctx, x, y, R, t);
+    const x = f.x, y = sy0 + (f.y - 40 - sy0) * fall * fall, R = 10 + (SUN.R - 10) * grow;
+    glow(ctx, x, y, R * 2.4, "rgba(212,80,58,0.5)", 0.6 + 0.4 * grow);   // 은은한 빛 번짐
+    pfx(ctx, fall > 0 ? "wm_aw_sunfall" : "wm_aw_sunorb", t, x, y, R / SUN.px);
     return;
   }
   pfx(ctx, "wm_aw_blast", hit, f.x, f.y + 10, f.r / 150, { op: "lighter", sy: 0.85 });

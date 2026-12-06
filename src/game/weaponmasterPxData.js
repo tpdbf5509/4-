@@ -33,6 +33,8 @@ export const WM_PFX = {
   wm_aw_firework: { w: 240, h: 248, cols: 8, n: 35, cx: 120, cy: 100, fps: 15.0, loop: 0, src: "explosions/firework-burst" },
   wm_aw_sun: { w: 128, h: 128, cols: 8, n: 30, cx: 64, cy: 64, fps: 7.5, loop: 1, src: "holy/sunburst" },
   // 각성 지팡이 4종(12월 6일)
+  wm_aw_sunorb: { w: 128, h: 128, cols: 8, n: 30, cx: 64, cy: 64, fps: 15.0, loop: 1, src: "fire/wm-sun" },     // 태양의 추락 — 자라는 불덩이(12월 7일)
+  wm_aw_sunfall: { w: 128, h: 128, cols: 8, n: 30, cx: 64, cy: 64, fps: 15.0, loop: 1, src: "fire/wm-sun tail" }, // 떨어지는 불덩이
   wm_aw_blast: { w: 360, h: 300, cols: 8, n: 30, cx: 180, cy: 262, fps: 10.0, loop: 0, src: "explosions/big-explosion" },
   wm_aw_bolt: { w: 240, h: 264, cols: 8, n: 34, cx: 120, cy: 228, fps: 15.0, loop: 0, src: "lightning/lightning-strike" },
   wm_aw_hole: { w: 184, h: 132, cols: 8, n: 30, cx: 92, cy: 124, fps: 7.5, loop: 1, src: "shadow/black-hole" },

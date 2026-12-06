@@ -28,6 +28,12 @@ export const WM_PFX = {
   wm_aw_feather: { w: 160, h: 160, cols: 8, n: 38, cx: 80, cy: 60, fps: 15.0, loop: 0, src: "holy/feather-burst" },
   wm_aw_hpillar: { w: 192, h: 232, cols: 8, n: 45, cx: 96, cy: 204, fps: 15.0, loop: 0, src: "holy/holy-pillar" },
   wm_aw_cleave: { w: 208, h: 116, cols: 8, n: 23, cx: 68, cy: 96, fps: 15.0, loop: 0, src: "melee/heavy-cleave" },
+  // 각성 활 4종(12월 6일)
+  wm_aw_boom: { w: 300, h: 240, cols: 8, n: 27, cx: 150, cy: 196, fps: 15.0, loop: 0, src: "explosions/small-explosion" },
+  wm_aw_sigil: { w: 168, h: 128, cols: 8, n: 37, cx: 84, cy: 112, fps: 10.0, loop: 0, src: "shadow/hex-sigil" },
+  wm_aw_starfall: { w: 232, h: 172, cols: 8, n: 31, cx: 124, cy: 150, fps: 15.0, loop: 0, src: "arcane/star-fall" },
+  wm_aw_firework: { w: 240, h: 248, cols: 8, n: 35, cx: 120, cy: 100, fps: 15.0, loop: 0, src: "explosions/firework-burst" },
+  wm_aw_sun: { w: 128, h: 128, cols: 8, n: 30, cx: 64, cy: 64, fps: 7.5, loop: 1, src: "holy/sunburst" },
 };
 
 /* 등 뒤 자리(정한 값, 기획서 6 · 10장) — 슬롯 차례대로 안쪽부터 왼쪽 · 오른쪽을 번갈아 채운다. a 기울기(도, 바깥으로), x 몸 가운데에서 옆 거리(몸 폭 비율), y 무기 바닥 높이(몸 키 비율, 위로), k 크기 */

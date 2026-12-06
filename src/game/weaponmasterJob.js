@@ -54,7 +54,7 @@ export const wmHandKind = (h) => WM_BY_ID[handId(h)]?.kind || "sword";
 /* ── 싸우는 동안의 상태 h.wm ── */
 function st(h) {
   return h.wm || (h.wm = { cd: {}, away: {}, acts: [], clk: 0, fightAt: -99, hp: h.hp, inv: 0, next: -1, sw: 0,
-    emb: 0, buff: null, stance: 0, parry: 0, win: 0, fr: new Map() });   // 각성 — 불똥 · 멸계 지속 · 반격 자세 · 반격 뒤 추가 입력 · 서리의 흔적
+    emb: 0, buff: null, stance: 0, parry: 0, win: 0, fr: new Map(), re: null, pierce: null });   // 각성 — 불똥 · 멸계 지속 · 반격 자세 · 반격 뒤 추가 입력 · 서리의 흔적
 }
 const sq = (E, x, y, o) => Math.hypot(o.x - x, (o.y - y) / E.squash);
 const no = (E, g, h, text, color = C.dim) => void E.say(g, h.map, h.x, h.y - 90, text, color);
@@ -139,7 +139,7 @@ export function weaponmasterBasic(E, g, h, force) {
   const o = line[0]?.o || null;
   const len = o ? line[0].along : wallCut(E, h, ax, ay, B.range);
   const fly = Math.max(0.05, len / B.speed);
-  s.acts.push({ k: "shot", kind, t: 0, at: fly, o, src, x: h.x + ax * len, y: h.y + ay * len * E.squash });
+  s.acts.push({ k: "shot", kind, t: 0, at: fly, o, src, x: h.x + ax * len, y: h.y + ay * len * E.squash, wid });
   E.fx(g, h.map, { kind: kind === "bow" ? "sk_wm_arrow" : "sk_wm_bolt", x: h.x, y: h.y, ax, ay, len, w: wid, pi: h.pi, t: fly + 0.25, life: fly + 0.25, fly, snd: kind === "bow" ? "shot" : "orb" });
   return B.gap;
 }
@@ -149,6 +149,10 @@ function tickShot(E, g, h, q) {
   if (q.o && E.alive(g, h, q.o, q.src.map)) {
     if (q.kind === "staff") for (const o of foes(E, g, h, q.o.x, q.o.y, B.splash, q.src.map)) strike(E, g, h, q.src, o, B.mul);
     else strike(E, g, h, q.src, q.o, B.mul);
+    if (q.wid === "aw_lava_bow" && handId(h) === q.wid) {   // 관통 표식 — 손에서 이어 맞히면 최대 3
+      const s = st(h), P = AW.aw_lava_bow.passive;
+      s.pierce = { n: Math.min(P.max, (s.pierce ? s.pierce.n : 0) + 1), at: s.clk };
+    }
   }
   return false;
 }
@@ -175,6 +179,11 @@ function slotCommand(E, g, h, i) {
   if (!w) return;
   const s = st(h);
   const hand = i === j.hand;
+  if (hand && s.re && s.re.id === w.id) {            // 재입력 단계 — 손에 든 무기의 같은 키(홍련 관통 · 황금천익)
+    if (h.down > 0 || E.locked(h)) return;
+    if (w.id === "aw_lava_bow") lavaBig(E, g, h, s.re); else goldNext(E, g, h, s.re);
+    return;
+  }
   if (hand && w.id === "aw_holy" && s.win > 0) { if (!(h.down > 0 || E.locked(h))) holyFall(E, g, h); return; }   // 반격 뒤 같은 키 — 대검 낙하(손에서만)
   if (s.away[i] > 0) { no(E, g, h, `${w.name} — 돌아오는 중`); return; }
   if (!w.sk && !AW[w.id]) { no(E, g, h, `${w.skName} — 각성 기술은 다음 단계에서 열린다`, C.warn); return; }
@@ -482,8 +491,174 @@ function tickHolyWave(E, g, h, q) {
   }
   return front < q.len;
 }
-const AW_CAST = { aw_frost: awFrost, aw_flame: awFlame, aw_star: awStar, aw_shadow: awShadow, aw_holy: awHoly };
-const AW_TICK = { aw_frost: tickFrost, aw_flame: tickFlame, aw_star: tickStar, aw_shadow: tickShadow, aw_holy: tickHoly, aw_holyfall: tickHolyFall, aw_holywave: tickHolyWave };
+/* ── 각성 활 4종(통합 기획서 4장 · 부록 D, 12월 6일) ──
+   재입력 단계(홍련 관통 강화 화살 · 황금천익 2 · 3단계)는 손에 든 상태에서만 같은 키로 잇는다(s.re). 슬롯 명령은 첫 단계만. */
+// 날아가는 화살 하나 — 길 위에서 처음 닿은 적에게 onHit(o, x, y), 끝까지 못 맞히면 onMiss. 화면 fx 는 맞은 자리에서 멈춘다
+function shoot(E, g, h, o) {
+  const len = wallCut(E, h, o.ax, o.ay, o.range, o.x, o.y), fly = len / o.v;
+  E.fx(g, h.map, { kind: "sk_wm_awshot", x: o.x, y: o.y, ax: o.ax, ay: o.ay, len, fly, look: o.look, big: o.big || 1, pi: h.pi, t: fly + 0.35, life: fly + 0.35, snd: o.snd });
+  st(h).acts.push({ k: "aw_shot", t: 0, len, ...o, fx: g.fx.at(-1) });
+}
+function tickAwShot(E, g, h, q) {
+  const d = Math.min(q.len, q.t * q.v), x = q.x + q.ax * d, y = q.y + q.ay * d * E.squash;
+  const o = nearest(E, g, h, x, y, q.hitR, q.src.map);
+  if (o) {
+    if (q.fx) { q.fx.len = d; q.fx.fly = Math.min(q.fx.fly, q.t); q.fx.life = q.fx.t = q.t + 0.35; }   // 그림은 맞은 자리에서 터진다
+    q.onHit(o, x, y);
+    return false;
+  }
+  if (d >= q.len) { if (q.onMiss) q.onMiss(x, y); return false; }
+  return true;
+}
+const aimFrom = (E, g, h, range) => { const o = nearest(E, g, h, h.x, h.y, range, h.map); if (!o) return aimDir(E, g, h, range); const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; faceAim(h, dx / d, dy / d); return [dx / d, dy / d]; };
+const reOpen = (h, id, stage, t, more) => { st(h).re = { id, stage, t, ...more }; };
+
+/* 마그마 피어서 — 홍련 관통 */
+function awLava(E, g, h, i, w, hand) {
+  const A = AW.aw_lava_bow, [ax, ay] = aimDir(E, g, h, A.range), src = makeSrc(E, h, "aw_lava");
+  if (!hand) sendOut(E, g, h, i, w, [[ax * 46, ay * 46 * E.squash - 30]], A.range / A.v + 0.1, { rel: 1, grow: 1.4 });
+  else st(h).sw = 0.18;
+  shoot(E, g, h, { x: h.x, y: h.y, ax, ay, v: A.v, range: A.range, hitR: A.hitR, src, look: "lava", snd: "shot",
+    onHit: (o) => { strike(E, g, h, src, o, A.mul1); if (hand && handId(h) === w.id) { reOpen(h, w.id, 2, A.gap, { src }); call(E, g, h, "다시 눌러 강화 화살", w.color); } } });
+}
+function lavaBig(E, g, h, re) {
+  const A = AW.aw_lava_bow, s = st(h), [ax, ay] = aimDir(E, g, h, A.len), len = wallCut(E, h, ax, ay, A.len);
+  const P = A.passive, mark = s.pierce && s.pierce.n >= P.max && s.clk - s.pierce.at < P.fade;
+  s.re = null; s.sw = 0.22; if (mark) s.pierce = null;
+  const q = { k: "aw_lava", t: 0, x: h.x, y: h.y, ax, ay, len, src: re.src, hit: new Set(), boom: 0, tick: 0, k1: mark ? P.bonus : 1 };
+  s.acts.push(q);
+  E.fx(g, h.map, { kind: "sk_wm_lava", x: h.x, y: h.y, ax, ay, len, w: A.w, fly: len / 2400, boom: A.boom, boomGap: A.boomGap, boomR: A.boomR, lava: A.lava, mark: mark ? 1 : 0, pi: h.pi,
+    t: len / 2400 + A.lava + 0.6, life: len / 2400 + A.lava + 0.6, snd: "enCharge" });
+}
+function tickLava(E, g, h, q) {
+  const A = AW.aw_lava_bow, fly = q.len / 2400, front = Math.min(q.len, q.t * 2400);
+  for (const { o, along } of band(E, g, h, q.x, q.y, q.ax, q.ay, front, A.w, q.src.map)) {
+    if (q.hit.has(o) || along > front) continue;
+    q.hit.add(o); strike(E, g, h, q.src, o, A.mul2 * q.k1);
+  }
+  while (q.boom < A.boom && q.t >= fly + q.boom * A.boomGap) {   // 경로를 따라 차례로 화염 폭발
+    const d = q.len * (q.boom + 0.5) / A.boom, x = q.x + q.ax * d, y = q.y + q.ay * d * E.squash;
+    for (const o of foes(E, g, h, x, y, A.boomR, q.src.map)) strike(E, g, h, q.src, o, A.boomMul);
+    q.boom++;
+  }
+  while (q.tick < A.lava / A.tick && q.t >= fly + (q.tick + 1) * A.tick) {   // 용암 지대
+    for (const { o } of band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, A.w, q.src.map)) strike(E, g, h, q.src, o, A.lavaMul);
+    q.tick++;
+  }
+  return q.tick < A.lava / A.tick;
+}
+
+/* 흑영궁 — 망령의 추격 */
+function awGhost(E, g, h, i, w, hand) {
+  const A = AW.aw_shadow_bow, [ax, ay] = aimDir(E, g, h, A.range), src = makeSrc(E, h, "aw_ghost");
+  if (!hand) sendOut(E, g, h, i, w, [[ax * 46, ay * 46 * E.squash - 30]], A.range / A.v + 0.1, { rel: 1, grow: 1.4 });
+  else st(h).sw = 0.18;
+  shoot(E, g, h, { x: h.x, y: h.y, ax, ay, v: A.v, range: A.range, hitR: A.hitR, src, look: "ghost", snd: "shot",
+    onHit: (o) => {
+      strike(E, g, h, src, o, A.mul);
+      if (movable(E, o)) E.cc(g, h, o, { stun: A.air });
+      st(h).acts.push({ k: "aw_ghost", t: 0, i: 0, o, x: o.x, y: o.y, src });
+      E.fx(g, src.map, { kind: "sk_wm_ghost", ...(isHero(o) ? { hp: o.pi } : { mob: o.id }), x: o.x, y: o.y, n: A.clones, R: A.cloneR, at0: A.at0, gap: A.gap, boomR: A.boomR, pi: h.pi,
+        t: A.at0 + A.gap * A.clones + 1.1, life: A.at0 + A.gap * A.clones + 1.1, snd: "ilSlash" });
+    } });
+}
+function tickGhost(E, g, h, q) {
+  const A = AW.aw_shadow_bow, live = E.alive(g, h, q.o, q.src.map);
+  if (live) { q.x = q.o.x; q.y = q.o.y; }
+  while (q.i < A.clones && q.t >= A.at0 + q.i * A.gap) { if (live) strike(E, g, h, q.src, q.o, A.cloneMul); q.i++; }
+  if (q.i === A.clones && q.t >= A.at0 + A.clones * A.gap) {   // 마지막 화살 — 암흑 폭발(분신은 다른 표적을 더 만들지 않는다)
+    for (const o of foes(E, g, h, q.x, q.y, A.boomR, q.src.map)) strike(E, g, h, q.src, o, A.boomMul);
+    shake(g, h, 0.2); q.i++;
+  }
+  return q.i <= A.clones;
+}
+
+/* 황도십이궁 — 십이성좌 */
+function awZodiac(E, g, h, i, w, hand) {
+  const A = AW.aw_star_bow, [x, y] = aimSpot(E, g, h, A.reach, 300);
+  st(h).acts.push({ k: "aw_zodiac", t: 0, i: 0, x, y, src: makeSrc(E, h, "aw_zodiac") });
+  if (!hand) sendOut(E, g, h, i, w, [[h.x, h.y - 120]], A.prep, { grow: 1.6 }); else st(h).sw = 0.18;
+  const life = A.prep + A.n * A.gap + A.lastAt + 1.4;
+  E.fx(g, h.map, { kind: "sk_wm_zodiac", x, y, r: A.r, n: A.n, prep: A.prep, gap: A.gap, lastAt: A.lastAt, hx: h.x, hy: h.y, pi: h.pi, t: life, life, snd: "orb" });
+}
+function tickZodiac(E, g, h, q) {
+  const A = AW.aw_star_bow;
+  const pick = (k) => {                              // 흩어 겨눔 — 가운데에서 가까운 차례로 돌아가며, 보스만 있으면 보스에 모인다
+    const list = foes(E, g, h, q.x, q.y, A.r, q.src.map).sort((a, b) => sq(E, q.x, q.y, a) - sq(E, q.x, q.y, b));
+    return list.length ? list[k % list.length] : null;
+  };
+  while (q.i < A.n && q.t >= A.prep + q.i * A.gap) {
+    const o = pick(q.i), a = q.i / A.n * Math.PI * 2 - Math.PI / 2;
+    const sx = q.x + Math.cos(a) * A.r * 0.8, sy = q.y - 190 + Math.sin(a) * A.r * 0.25;
+    const tx = o ? o.x : q.x + Math.cos(a * 3) * A.r * 0.5, ty = o ? o.y : q.y + Math.sin(a * 3) * A.r * 0.5 * E.squash;
+    if (o) strike(E, g, h, q.src, o, A.mul);
+    E.fx(g, q.src.map, { kind: "sk_wm_starshot", x: tx, y: ty, sx, sy, pi: h.pi, t: 0.5, life: 0.5 });
+    q.i++;
+  }
+  if (q.i === A.n && q.t >= A.prep + A.n * A.gap + A.lastAt) {   // 13번째 — 별자리가 합쳐진 큰 화살
+    const list = foes(E, g, h, q.x, q.y, A.r, q.src.map), o = list.find((m) => E.boss(m)) || pick(0);
+    if (o) strike(E, g, h, q.src, o, A.last);
+    E.fx(g, q.src.map, { kind: "sk_wm_starshot", x: o ? o.x : q.x, y: o ? o.y : q.y, sx: q.x, sy: q.y - 240, big: 1, pi: h.pi, t: 1.2, life: 1.2, snd: "enHyper" });
+    shake(g, h, 0.3); q.i++;
+  }
+  return q.i <= A.n;
+}
+
+/* 솔라리스 — 황금천익. 단계마다 사거리 안 가장 가까운 적을 스스로 겨눈다 */
+function goldArrow(E, g, h, src, mul, re, flag, look = "gold") {
+  const A = AW.aw_gold_bow, [ax, ay] = aimFrom(E, g, h, A.range);
+  shoot(E, g, h, { x: h.x, y: h.y, ax, ay, v: A.v, range: A.range, hitR: A.hitR, src, look, snd: "shot",
+    onHit: (o) => { strike(E, g, h, src, o, mul); if (re && flag) re[flag] = 1; } });
+}
+function move(E, g, h, k, dx, dy, dur) { st(h).acts.push({ k: "aw_move", t: 0, dur, fx0: h.x, fy0: h.y, dx: dx * k, dy: dy * k * E.squash }); }
+function tickMove(E, g, h, q) { const u = Math.min(1, q.t / q.dur); h.x = q.fx0 + q.dx * u; h.y = q.fy0 + q.dy * u; E.keep(h, h.map); return u < 1; }
+function awGold(E, g, h, i, w, hand) {
+  const A = AW.aw_gold_bow, src = makeSrc(E, h, "aw_gold"), [ax, ay] = aimFrom(E, g, h, A.range);
+  if (!hand) { sendOut(E, g, h, i, w, [[-ax * 60, -ay * 60 * E.squash - 40]], 0.35, { rel: 1, grow: 1.3 }); goldArrow(E, g, h, src, A.mul1); return; }
+  E.stop(h); move(E, g, h, A.back, -ax, -ay, A.time);   // 손 — 뒤로 도약(비행 외형만으로 무적은 없다)
+  const re = { id: w.id, stage: 2, t: A.gap + A.time, src, hit1: 0, hit2: 0 };
+  st(h).re = re; st(h).sw = 0.18;
+  goldArrow(E, g, h, src, A.mul1, re, "hit1");
+  E.fx(g, h.map, { kind: "sk_wm_wings", x: h.x, y: h.y, pi: h.pi, stage: 1, t: A.time + 0.5, life: A.time + 0.5, snd: "enCharge" });
+}
+function goldNext(E, g, h, re) {
+  const A = AW.aw_gold_bow, s = st(h);
+  if (re.stage === 2) {
+    const [ax, ay] = aimFrom(E, g, h, A.range);
+    E.stop(h); move(E, g, h, A.fwd, ax, ay, A.n2 * A.gap2 + 0.05);
+    s.re = { ...re, stage: 3, t: A.gap + A.n2 * A.gap2 + 0.3 };
+    s.acts.push({ k: "aw_volley", t: 0, i: 0, n: A.n2, gap: A.gap2, mul: A.mul2, src: re.src, re: s.re, flag: "hit2" });
+    E.fx(g, h.map, { kind: "sk_wm_wings", x: h.x, y: h.y, pi: h.pi, stage: 2, t: 0.7, life: 0.7, snd: "shot" });
+    return;
+  }
+  s.re = null;
+  if (!(re.hit1 && re.hit2)) { no(E, g, h, "두 단계를 모두 맞혀야 열린다", C.warn); return; }
+  s.acts.push({ k: "aw_rain", t: 0, i: 0, src: re.src });
+  E.fx(g, h.map, { kind: "sk_wm_wings", x: h.x, y: h.y, pi: h.pi, stage: 3, rise: A.rise, n: A.n3, gap: A.gap3, t: A.rise + A.n3 * A.gap3 + 0.6, life: A.rise + A.n3 * A.gap3 + 0.6, snd: "enHyper" });
+}
+function tickVolley(E, g, h, q) {
+  while (q.i < q.n && q.t >= q.i * q.gap) { goldArrow(E, g, h, q.src, q.mul, q.re, q.flag); q.i++; }
+  return q.i < q.n;
+}
+function tickRain(E, g, h, q) {                      // 3단계 — 날아올라 15발. 가까운 적 둘레에 흩뿌린다
+  const A = AW.aw_gold_bow;
+  while (q.i < A.n3 && q.t >= A.rise + q.i * A.gap3) {
+    const list = foes(E, g, h, h.x, h.y, A.range, h.map).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b));
+    const o = list.length ? list[q.i % Math.min(3, list.length)] : null;
+    const ox = (rnd(q.i) - 0.5) * A.spread, oy = (rnd(q.i, 3) - 0.5) * A.spread * E.squash;
+    const tx = o ? o.x + ox * 0.3 : h.x + E.face(h)[0] * 240 + ox, ty = o ? o.y + oy * 0.3 : h.y + oy;
+    if (o) strike(E, g, h, q.src, o, A.mul3);
+    E.fx(g, h.map, { kind: "sk_wm_starshot", x: tx, y: ty, sx: h.x + (rnd(q.i, 5) - 0.5) * 60, sy: h.y - 150, gold: 1, pi: h.pi, t: 0.4, life: 0.4 });
+    q.i++;
+  }
+  return q.i < A.n3;
+}
+const rnd = (a, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+
+const AW_CAST = { aw_frost: awFrost, aw_flame: awFlame, aw_star: awStar, aw_shadow: awShadow, aw_holy: awHoly,
+  aw_lava_bow: awLava, aw_shadow_bow: awGhost, aw_star_bow: awZodiac, aw_gold_bow: awGold };
+const AW_TICK = { aw_frost: tickFrost, aw_flame: tickFlame, aw_star: tickStar, aw_shadow: tickShadow, aw_holy: tickHoly, aw_holyfall: tickHolyFall, aw_holywave: tickHolyWave,
+  aw_shot: tickAwShot, aw_lava: tickLava, aw_ghost: tickGhost, aw_zodiac: tickZodiac, aw_move: tickMove, aw_volley: tickVolley, aw_rain: tickRain };
 
 /* ── 손에 들기 · 슬롯 편집 · 표시 ── */
 function pickHand(E, g, h, i) {
@@ -531,13 +706,16 @@ export function tickWeaponmaster(E, g, h, dt) {
   if (s.next >= 0 && !(s.away[s.next] > 0)) { const j = job(h); if (s.next < j.slots.length) j.hand = s.next; s.next = -1; }
   s.inv = Math.max(0, s.inv - dt);
   s.sw = Math.max(0, s.sw - dt);
-  s.acts = s.acts.filter((q) => {
+  const cur = s.acts; s.acts = [];                    // 틱 안에서 새로 생긴 기술(화살 · 분신)은 뒤에 붙인다
+  s.acts = cur.filter((q) => {
     if (q.src && q.src.map !== h.map) return false;
     q.t += dt;
     return q.k === "shot" ? tickShot(E, g, h, q) : q.k === "sever" ? tickSever(E, g, h, q) : q.k === "brand" ? tickBrand(E, g, h, q) : q.k === "trinity" ? tickTrinity(E, g, h, q) : AW_TICK[q.k](E, g, h, q);
-  });
+  }).concat(s.acts);
   s.stance = Math.max(0, s.stance - dt);
   s.win = Math.max(0, s.win - dt);
+  if (s.re && ((s.re.t -= dt) <= 0 || handId(h) !== s.re.id)) s.re = null;
+  if (s.pierce && s.clk - s.pierce.at >= AW.aw_lava_bow.passive.fade) s.pierce = null;
   if (s.win > 0 && handId(h) !== "aw_holy") s.win = 0;
   if (s.buff) {                                       // 멸계의 연격 — 시간이 다 되거나 다른 무기를 들면 끝, 대기 10초가 그때부터
     s.buff.t -= dt;
@@ -547,7 +725,7 @@ export function tickWeaponmaster(E, g, h, dt) {
 // 쓰러졌다 — 진행 중인 기술을 걷는다(날아간 무기는 자리로)
 export function weaponmasterDown(E, g, h) {
   if (!h.wm) return;
-  h.wm.acts = []; h.wm.away = {}; h.wm.inv = 0; h.wm.stance = 0; h.wm.win = 0; h.wm.buff = null;
+  h.wm.acts = []; h.wm.away = {}; h.wm.inv = 0; h.wm.stance = 0; h.wm.win = 0; h.wm.buff = null; h.wm.re = null;
 }
 // 일섬·천단 손 돌진 중 무적(0.25초) · 천상의 심판 반격 자세 중 맞으면 그 공격을 막고 반격(다음 틱에 충격파)
 export function weaponmasterGuard(h) {
@@ -566,6 +744,7 @@ export function weaponmasterView(h) {
     cd: Object.fromEntries(j.slots.map((id) => [id, s ? s.cd[id] || 0 : 0])),
     away: j.slots.map((_, i) => !!(s && s.away[i] > 0)), next: s ? s.next : -1, sw: s ? s.sw : 0,
     aim: !!(s && s.acts.some((q) => q.k === "trinity" && q.t < TR.prep)),
+    re: s && s.re ? s.re.stage : 0, pierce: s && s.pierce ? s.pierce.n : 0,
     emb: s ? s.emb : 0, buff: s && s.buff ? s.buff.t : 0, win: s ? s.win : 0, stance: s ? s.stance : 0,
   };
 }

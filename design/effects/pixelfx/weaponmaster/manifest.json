@@ -218,5 +218,60 @@
   "fps": 15.0,
   "loop": 0,
   "src": "melee/heavy-cleave"
+ },
+ "wm_aw_boom": {
+  "w": 300,
+  "h": 240,
+  "cols": 8,
+  "n": 27,
+  "cx": 150,
+  "cy": 196,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "explosions/small-explosion"
+ },
+ "wm_aw_sigil": {
+  "w": 168,
+  "h": 128,
+  "cols": 8,
+  "n": 37,
+  "cx": 84,
+  "cy": 112,
+  "fps": 10.0,
+  "loop": 0,
+  "src": "shadow/hex-sigil"
+ },
+ "wm_aw_starfall": {
+  "w": 232,
+  "h": 172,
+  "cols": 8,
+  "n": 31,
+  "cx": 124,
+  "cy": 150,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "arcane/star-fall"
+ },
+ "wm_aw_firework": {
+  "w": 240,
+  "h": 248,
+  "cols": 8,
+  "n": 35,
+  "cx": 120,
+  "cy": 100,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "explosions/firework-burst"
+ },
+ "wm_aw_sun": {
+  "w": 128,
+  "h": 128,
+  "cols": 8,
+  "n": 30,
+  "cx": 64,
+  "cy": 64,
+  "fps": 7.5,
+  "loop": 1,
+  "src": "holy/sunburst"
  }
 }

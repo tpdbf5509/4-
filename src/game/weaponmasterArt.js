@@ -422,11 +422,109 @@ function awHolyWave(ctx, f, t, sq) {
   for (let i = 0; i < nq(5); i++) glow(ctx, x - f.ax * rnd(i) * 80, y + (rnd(i, 3) - 0.5) * f.w * 0.8, 5, "#f0dcae", a);
 }
 
+/* ── 각성 활 4종 연출(12월 6일) ── */
+const LOOK = { lava: ["#d4503a", "#fbe6da", 7], ghost: ["#6a3e8e", "#e2d0f2", 6], gold: ["#d4b26a", "#fbf3df", 5] };
+// 각성 활 화살 — 날아가 맞은 자리에서 터진다(맞으면 판정 쪽이 len · fly 를 줄인다)
+function awShot(ctx, f, t, sq) {
+  const [outer, inner, w] = LOOK[f.look] || LOOK.gold, u = clamp(t / f.fly), rot = dirRot(f.ax, f.ay, sq);
+  const x0 = f.x, y0 = f.y - 28, x = x0 + f.ax * f.len * u, y = y0 + f.ay * f.len * u * sq;
+  if (t < f.fly) {
+    const b = Math.max(0, u - 0.3);
+    streak(ctx, x0 + f.ax * f.len * b, y0 + f.ay * f.len * b * sq, x, y, w * f.big, outer, inner, 0.8);
+    pfx(ctx, "wm_pf_arrow", t, x, y, 1.4 * f.big, { rot, op: "lighter" });
+    glow(ctx, x, y, 18 * f.big, outer, 0.7);
+  } else {
+    const e = t - f.fly;
+    if (f.look === "lava") pfx(ctx, "wm_aw_boom", e, x, y + 26, 0.35, { op: "lighter" });
+    else pfx(ctx, "wm_pf_hit", e, x, y + 6, 0.35, { op: "lighter" });
+    glow(ctx, x, y, 24 * (1 + e * 3), outer, 1 - e / 0.3);
+  }
+}
+// 홍련 관통 강화 — 용암 응축 → 굵은 관통 궤적 → 경로의 균열이 차례로 분출 → 3초 용암 지대
+function awLavaFx(ctx, f, t, sq) {
+  const rot = dirRot(f.ax, f.ay, sq), x0 = f.x, y0 = f.y, x1 = x0 + f.ax * f.len, y1 = y0 + f.ay * f.len * sq;
+  const zone = clamp((t - f.fly) / 0.2) * (1 - clamp((t - f.fly - f.lava) / 0.5));
+  if (zone > 0) {                                      // 용암 지대 — 바닥 띠(판정 폭)
+    ctx.save(); ctx.translate(x0, y0); ctx.rotate(rot); ctx.globalAlpha *= zone;
+    ctx.fillStyle = "rgba(92,20,32,0.35)"; ctx.fillRect(0, -f.w / 2 * sq, f.len, f.w * sq);
+    ctx.strokeStyle = "rgba(240,154,106,0.7)"; ctx.lineWidth = 1; ctx.strokeRect(0, -f.w / 2 * sq, f.len, f.w * sq);
+    ctx.restore();
+    for (let i = 0; i < nq(10); i++) { const s = rnd(i), tw = 0.5 + 0.5 * Math.sin(t * 5 + i); glow(ctx, x0 + (x1 - x0) * s, y0 + (y1 - y0) * s + (rnd(i, 2) - 0.5) * f.w * sq * 0.6, 10, "#d4503a", zone * tw); }
+  }
+  const u = clamp(t / f.fly), fade = 1 - clamp((t - f.fly) / 0.4);
+  streak(ctx, x0, y0 - 28, x0 + (x1 - x0) * u, y0 - 28 + (y1 - y0) * u, (f.mark ? 30 : 22), "#9c2230", "#fbe6da", fade);
+  if (u < 1) { pfx(ctx, "wm_pf_arrow", t, x0 + (x1 - x0) * u, y0 - 28 + (y1 - y0) * u, 3, { rot, op: "lighter" }); glow(ctx, x0 + (x1 - x0) * u, y0 - 28 + (y1 - y0) * u, 40, "#f09a6a", 0.9); }
+  for (let i = 0; i < f.boom; i++) {
+    const e = t - f.fly - i * f.boomGap, s = (i + 0.5) / f.boom;
+    if (e < 0) break;
+    pfx(ctx, "wm_aw_boom", e, x0 + (x1 - x0) * s, y0 + (y1 - y0) * s + 12, f.boomR / 70, { op: "lighter" });
+  }
+}
+// 망령의 추격 — 표적 둘레 네 곳에 검은 균열 → 실루엣 분신이 차례로 쏜다 → 마지막 암흑 폭발(표적을 따라간다)
+function awGhostFx(ctx, f, t, sq, g) {
+  const o = f.mob != null ? g?.mobs?.find((m) => m.id === f.mob && !m.dead) : f.hp != null ? g?.heroes?.[f.hp] : null;
+  const x = o ? o.x : f.x, y = o ? o.y : f.y, end = f.at0 + f.n * f.gap;
+  for (let i = 0; i < f.n; i++) {
+    const a = i / f.n * TAU + Math.PI / 4, cx = x + Math.cos(a) * f.R, cy = y + Math.sin(a) * f.R * sq, fade = 1 - clamp((t - end) / 0.4);
+    pfx(ctx, "wm_aw_sigil", t * 2.2, cx, cy + 4, 0.55, { op: "lighter", sy: 0.6, a: fade });
+    const app = clamp((t - 0.1) / 0.15) * fade;
+    if (app > 0) { glow(ctx, cx, cy - 30, 22, "rgba(58,32,82,0.9)", app); weapon(ctx, "aw_shadow_bow", cx, cy - 2, 48, Math.atan2(y - cy, x - cx) * 0.2, { a: app * 0.85 }); }
+    const e = t - (f.at0 + i * f.gap);
+    if (e >= 0 && e < 0.25) { const u = clamp(e / 0.1); streak(ctx, cx, cy - 30, cx + (x - cx) * u, cy - 30 + (y - 20 - (cy - 30)) * u, 5, "#6a3e8e", "#e2d0f2", 1 - clamp((e - 0.1) / 0.15)); }
+  }
+  if (t >= end) pfx(ctx, "wm_aw_dark", (t - end) * 1.4, x, y + 20, f.boomR / 120, { sy: 0.8 });
+}
+// 십이성좌 — 하늘에 12개 별자리가 점등 → 각 별자리에서 화살 → 합쳐져 큰 화살
+function awZodiacFx(ctx, f, t, sq) {
+  const top = f.y - 190, end = f.prep + f.n * f.gap + f.lastAt, out = 1 - clamp((t - end - 0.2) / 0.6);
+  floor(ctx, f.x, f.y, f.r * ease(t / 0.4), sq, "rgba(212,226,244,0.6)", "rgba(38,48,94,0.12)", out);
+  if (t < 0.4) { const u = t / 0.4; streak(ctx, f.hx, f.hy - 30, f.hx + (f.x - f.hx) * 0.3, f.hy - 30 - 240 * u, 4, "#8fb0d8", "#f8fbff", 1 - u); }   // 하늘로 쏘아 올린 첫 화살
+  for (let i = 0; i < f.n; i++) {
+    const a = i / f.n * TAU - Math.PI / 2, cx = f.x + Math.cos(a) * f.r * 0.8, cy = top + Math.sin(a) * f.r * 0.25;
+    const on = clamp((t - 0.3 - i * 0.04) / 0.2) * out, conv = clamp((t - f.prep - f.n * f.gap) / f.lastAt);
+    if (on <= 0) continue;
+    const px = cx + (f.x - cx) * conv, py = cy + (top - 50 - cy) * conv;
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= on; ctx.strokeStyle = "rgba(143,176,216,0.7)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let j = 0; j < 4; j++) { const sx = px + (rnd(i, j) - 0.5) * 50, sy = py + (rnd(j, i) - 0.5) * 30; if (j) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); }
+    ctx.stroke(); ctx.restore();
+    for (let j = 0; j < 4; j++) glow(ctx, px + (rnd(i, j) - 0.5) * 50, py + (rnd(j, i) - 0.5) * 30, 5, "#d4e2f4", on);
+  }
+  if (t > f.prep && t < end) pfx(ctx, "wm_aw_starfall", t - f.prep, f.x + 40, f.y + 4, 1.4, { op: "lighter", a: 0.8 });
+  if (t >= end) pfx(ctx, "wm_aw_firework", t - end, f.x, top - 20, 1.4, { op: "lighter" });
+}
+// 별 화살 · 금빛 화살 한 발(하늘 → 표적)
+function awStarShot(ctx, f, t) {
+  const fly = f.big ? 0.25 : 0.12, u = clamp(t / fly), x = f.sx + (f.x - f.sx) * u, y = f.sy + (f.y - 20 - f.sy) * u;
+  const [o, i] = f.gold ? ["#d4b26a", "#fbf3df"] : ["#8fb0d8", "#f8fbff"];
+  const b = Math.max(0, u - 0.4), fade = 1 - clamp((t - fly) / 0.25);
+  streak(ctx, f.sx + (f.x - f.sx) * b, f.sy + (f.y - 20 - f.sy) * b, x, y, f.big ? 16 : 4, o, i, fade);
+  if (u >= 1) { pfx(ctx, f.big ? "wm_aw_burst" : "wm_pf_hit", t - fly, f.x, f.y + 4, f.big ? 1.4 : 0.3, { op: "lighter" }); glow(ctx, f.x, f.y - 16, f.big ? 90 : 18, o, fade); }
+}
+// 황금천익 — 등 뒤 황금 날개 · 깃털 잔상, 3단계는 날개를 크게 펼친다
+function awWings(ctx, f, t, sq, g) {
+  const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y, k = f.stage === 3 ? 1.7 : 1, fade = 1 - clamp((t - f.life + 0.35) / 0.35);
+  const lift = f.stage === 3 ? -24 * ease(t / f.rise) : 0;
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.translate(x, y - 48 + lift); ctx.scale(side, 1); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= fade * 0.85;
+    for (let j = 0; j < 5; j++) {
+      const a = -0.5 - j * 0.28 + Math.sin(t * 9) * 0.06, L = (60 - j * 6) * k * ease(t / 0.15);
+      ctx.strokeStyle = j ? "#d4b26a" : "#fbf3df"; ctx.lineWidth = 7 - j;
+      ctx.beginPath(); ctx.moveTo(6, 0); ctx.quadraticCurveTo(L * 0.6 * Math.cos(a + 0.4), L * 0.6 * Math.sin(a + 0.4), L * Math.cos(a), L * Math.sin(a)); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (f.stage === 3) pfx(ctx, "wm_aw_sun", t, x, y - 48 + lift, 1.3, { op: "lighter", a: fade * 0.7 });
+  pfx(ctx, "wm_aw_feather", t * 1.4, x, y - 100 + lift, 0.7 * k, { op: "lighter", a: fade, sy: 0.8 });
+  void sq;
+}
+
 const KINDS = { sk_wm_cut: cut, sk_wm_arrow: (c, f, t, s) => shot(c, f, t, s, true), sk_wm_bolt: (c, f, t, s) => shot(c, f, t, s, false),
   sk_wm_fly: fly, sk_wm_sever: sever, sk_wm_brand: brand, sk_wm_mark: mark, sk_wm_trinity: trinity,
   sk_wm_frost: awFrost, sk_wm_flame: awFlame, sk_wm_whirl: awWhirl, sk_wm_star: awStar, sk_wm_shadow: awShadow, sk_wm_shbuff: awShBuff,
-  sk_wm_holy: awHoly, sk_wm_holyhit: awHolyHit, sk_wm_holyfall: awHolyFall, sk_wm_holywave: awHolyWave };
-export const WEAPONMASTER_CAP = Object.fromEntries(Object.keys(KINDS).map((k) => [k, k === "sk_wm_mark" ? 10 : k === "sk_wm_arrow" || k === "sk_wm_bolt" || k === "sk_wm_cut" ? 8 : 4]));
+  sk_wm_holy: awHoly, sk_wm_holyhit: awHolyHit, sk_wm_holyfall: awHolyFall, sk_wm_holywave: awHolyWave,
+  sk_wm_awshot: awShot, sk_wm_lava: awLavaFx, sk_wm_ghost: awGhostFx, sk_wm_zodiac: awZodiacFx, sk_wm_starshot: awStarShot, sk_wm_wings: awWings };
+export const WEAPONMASTER_CAP = Object.fromEntries(Object.keys(KINDS).map((k) => [k, k === "sk_wm_mark" ? 10 : k === "sk_wm_starshot" || k === "sk_wm_awshot" ? 16 : k === "sk_wm_arrow" || k === "sk_wm_bolt" || k === "sk_wm_cut" ? 8 : 4]));
 export const WEAPONMASTER_GROUND = new Set();
 
 export function drawWeaponmasterFx(ctx, f, p, sq, g, _time, quality = 1) {

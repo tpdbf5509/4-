@@ -198,3 +198,57 @@ test('천상의 심판 — 손: 막으면 충격파 · 같은 키로 대검 낙�
   const cd = weaponmasterView(h).cd.aw_holy;
   assert.ok(cd <= A.cd / 2 && cd > A.cd / 2 - 1.5);
 });
+
+/* ── 각성 활 4종(3단계-2) ── */
+test('홍련 관통 — 첫 화살 → 손에서 다시 누르면 강화 화살 · 경로 폭발 · 용암 지대 / 슬롯은 첫 화살만', () => {
+  let g = world(), h = g.heroes[0];
+  const A = WM_AW.aw_lava_bow;
+  slots(g, ['aw_lava_bow']);
+  ahead(g, 300);
+  hid(g, { op: 'use', s: 0 }, [h.x + 500, h.y]);
+  run(g, 0.4);
+  assert.equal(trainView(g, h).hits, 1); assert.equal(weaponmasterView(h).re, 2);
+  hid(g, { op: 'use', s: 0 }, [h.x + 500, h.y]);
+  run(g, 4);
+  // 강화 1 + 폭발(300 은 둘째 칸 가운데 186 ~ 310 사이 — 반경 70 안이 하나) + 지대 6
+  assert.equal(trainView(g, h).hits, 1 + 1 + 1 + A.lava / A.tick);
+  g = world(); h = g.heroes[0];
+  slots(g, ['wm_sword', 'aw_lava_bow']);
+  ahead(g, 300);
+  hid(g, { op: 'use', s: 1 }, [h.x + 500, h.y]);
+  run(g, 0.4);
+  assert.equal(weaponmasterView(h).re, 0);            // 슬롯은 첫 단계만
+});
+
+test('망령의 추격 — 맞으면 분신 4발 + 암흑 폭발', () => {
+  const g = world(), h = g.heroes[0], A = WM_AW.aw_shadow_bow;
+  slots(g, ['wm_sword', 'aw_shadow_bow']);
+  ahead(g, 300);
+  hid(g, { op: 'use', s: 1 }, [h.x + 500, h.y]);
+  run(g, 1.5);
+  assert.equal(trainView(g, h).hits, 1 + A.clones + 1);
+});
+
+test('십이성좌 — 12발 + 13번째, 여럿이면 흩어 겨눈다', () => {
+  const g = world(), h = g.heroes[0], A = WM_AW.aw_star_bow;
+  slots(g, ['wm_sword', 'aw_star_bow']);
+  ahead(g, 250, 350);
+  hid(g, { op: 'use', s: 1 }, [h.x + 300, h.y]);
+  run(g, A.prep + A.n * A.gap + A.lastAt + 0.3);
+  assert.equal(trainView(g, h).hits, A.n + 1);
+});
+
+test('황금천익 — 손: 도약 화살 → 비행 3발 → 둘 다 맞으면 15발', () => {
+  const g = world(), h = g.heroes[0], A = WM_AW.aw_gold_bow;
+  slots(g, ['aw_gold_bow']);
+  ahead(g, 250);
+  const x0 = h.x;
+  hid(g, { op: 'use', s: 0 }, [h.x + 300, h.y]);
+  run(g, 0.5);
+  assert.ok(h.x < x0 - A.back + 5);                   // 뒤로 도약
+  assert.equal(trainView(g, h).hits, 1);
+  hid(g, { op: 'use', s: 0 }, [h.x + 300, h.y]); run(g, 0.7);
+  assert.equal(trainView(g, h).hits, 1 + A.n2);
+  hid(g, { op: 'use', s: 0 }, [h.x + 300, h.y]); run(g, 1.3);
+  assert.equal(trainView(g, h).hits, 1 + A.n2 + A.n3);
+});

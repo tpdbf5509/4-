@@ -42,15 +42,18 @@ function solvePipe(w) {
   }
 }
 
-test('실제 게임에는 열리지 않는다 — 레비아탄 007 이 연습장 전용인 동안', () => {
-  assert.equal(LQ_ROUTE.live, false);
-  assert.equal(LEVIATHAN.live, false);
+test('되돌리면(LQ_ROUTE.live false) 실제 게임에 열리지 않는다', () => {
+  assert.equal(LQ_ROUTE.live, true);                              // 12월 6일 사용자 「이제 실제 게임에 적용하자」
+  assert.equal(LEVIATHAN.live, true);
+  LQ_ROUTE.live = false;
+  try {
   const w = world(false);
   assert.equal(act(w, 'lb-chart', 3), -1);
   assert.equal(lqHas(w.h, 'm_sign'), false);
   w.h.map = 'luen'; w.h.x = lqSpotById('vl-rowen').at[0]; w.h.y = lqSpotById('vl-rowen').at[1];
   assert.equal(lqSpotNear(w.h), null);
   assert.equal(packLq(w.h), 0);                                   // 영웅 줄 68 도 비어 있다
+  } finally { LQ_ROUTE.live = true; }
 });
 
 test('맵 7곳은 MAP_IDS 끝에 붙고 안전 지역이다 · 출구가 이어진다', () => {
@@ -208,6 +211,7 @@ test('테스트 서버 — 도서관부터 해금 · 후일담까지', () => {
   assert.equal(lqHas(h, 'a_unlock'), false);
   assert.equal(act(w, 'bw-leviathan', 'yes'), 1);
   assert.equal(lqHas(h, 'a_unlock'), true);
+  assert.equal(h.bag.hj.active, 'leviathan');                      // 승낙하면 직업이 켜진다(12월 6일 실제 게임)
   const v0 = h.bag.v;
   assert.equal(act(w, 'bw-leviathan', 'yes'), 6);                  // 해금 기록은 한 번만
   assert.equal(h.bag.v, v0);
@@ -268,4 +272,22 @@ test('내 문구 · 낙석은 나에게만(only) · 다시 접속하면 루트 �
   assert.ok(out.length && out.every((f) => f.only === 0));
   const { MAPS: M } = await import('../src/game/rpg.js');
   assert.ok(LQ_MAPS.every((m) => M[m.id].lq));
+});
+
+// 12월 6일 실제 게임 — 승낙은 유일 규칙(hiddenUnique.js)을 거친다
+test('승낙 — 전용 서버는 장부 답을 기다리고, 이미 다른 사람이 가졌으면 막는다', () => {
+  for (const [rep, code, on] of [[{ id: 'leviathan', ok: true }, 1, true], [{ id: 'leviathan', ok: false, err: 'taken' }, 4, false], [{ id: 'leviathan', ok: false, err: 'account' }, 5, false]]) {
+    const w = world(false), h = w.h;
+    w.g.server = 1; h.admin = 0;
+    lqStage(h, LQ_STAGES.length - 1);
+    const i = LQ_FLAGS.indexOf('a_unlock'); h.bag.lu.f[Math.floor(i / 24)] &= ~(1 << (i % 24));   // 승낙 바로 앞
+    const s = lqSpotById('bw-leviathan'); h.map = s.map; h.x = s.at[0]; h.y = s.at[1];
+    lqInput(w.E, w.g, 0, { op: 'act', id: 'bw-leviathan', v: 'yes' });
+    assert.deepEqual(w.g.hjq, [{ pi: 0, id: 'leviathan' }]);          // 방이 장부에 묻는다
+    assert.equal(lqHas(h, 'a_unlock'), false);
+    h.hjr = rep; tickLq(w.E, w.g, h, 0.05);
+    assert.equal(lqView(h).R[1], code);
+    assert.equal(lqHas(h, 'a_unlock'), on);
+    assert.equal(h.bag.hj?.active === 'leviathan', on);
+  }
 });

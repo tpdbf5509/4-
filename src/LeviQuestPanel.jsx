@@ -5,8 +5,11 @@ import sfx from './game/sfx.js';
 import TalkFace, {talkFace, TALK_BOX} from './TalkFace.jsx';
 import VideoCut from './VideoCut.jsx';
 import {VIDEO_CUTS} from './game/cutsceneData.js';
+import { hiddenTakenMsg } from './game/hiddenUnique.js';
 
 const LV_CUT = 'lv-contract';   // 승낙하면 화면이 어두워지고 계승 컷신 → 끝나면 승낙 대사(12월 6일 사용자)
+// 승낙이 막혔다 — 판정 결과 번호(leviQuest.js contract): 4 이미 다른 사람 · 5 서버 계정 없음 · 7 장부 오류(12월 6일 실제 게임)
+const LV_FAIL = { 4: [`|${hiddenTakenMsg('leviathan')}`], 5: ['|서버 계정이 없는 캐릭터는 Leviathan 007 을 계승할 수 없다.'], 7: ['|파도가 잠시 멎었다. 잠시 뒤 다시 대답해 보자.'] };
 
 /* Leviathan 007 획득 루트 「가라앉은 항구」 조사 창 — 다른 획득 루트와 같은 마을 대화 틀(.shop.village-panel.eq-panel).
    대사를 보여 주고 자리마다 입력(고르기 · 퍼즐 조작 · 들어가기)을 서버에 보낸다(onAct → 입력 kind "lq").
@@ -200,7 +203,7 @@ export default function LeviQuestPanel({ spotId, getHero, tick, onAct, onClose }
         <p>{LV.q}</p>
         <p className="eq-note">{LV.note}</p>
         <div className="eq-row">
-          <button type="button" className="shop-btn main" onClick={() => send('yes', (c) => (c === 1 && VIDEO_CUTS[LV_CUT]?.live ? setCut(true) : read(c === 1 ? LV.accept : LV.done)))}>{LV.yes}</button>
+          <button type="button" className="shop-btn main" onClick={() => send('yes', (c) => (c === 1 && VIDEO_CUTS[LV_CUT]?.live ? setCut(true) : read(c === 1 ? LV.accept : LV_FAIL[c] || LV.done)))}>{LV.yes}</button>
           <button type="button" className="shop-btn" onClick={() => send('no', () => read(LV.later))}>{LV.no}</button>
         </div>
       </div>}

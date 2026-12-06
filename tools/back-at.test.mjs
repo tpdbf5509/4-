@@ -48,12 +48,12 @@ test('화면 저장 · 계정 만들기로는 at 을 바꿀 수 없다',async()=
 test('레비아탄 루트 맵 — 그 문을 지난 사람만, 루트가 닫혀 있으면 광장',async()=>{
  const {LQ_ROUTE,LQ_FLAGS}=await import('../src/game/leviQuestData.js');
  const bit=(n)=>{const i=LQ_FLAGS.indexOf(n);const f=[0,0];f[Math.floor(i/24)]=1<<(i%24);return f;};
- assert.equal(join({at:at('levi_port',600,800),bag:{...base.bag,lu:{f:bit('s_done'),c:0}}}).heroes[0].map,'plaza');   // 실제 게임은 닫혀 있다
- LQ_ROUTE.live=true;
+ assert.equal(join({at:at('levi_port',600,800),bag:{...base.bag,lu:{f:bit('s_done'),c:0}}}).heroes[0].map,'levi_port');   // 12월 6일 실제 게임에 열림
+ assert.equal(join({at:at('levi_port',600,800)}).heroes[0].map,'plaza');
+ LQ_ROUTE.live=false;
  try{
-  assert.equal(join({at:at('levi_port',600,800),bag:{...base.bag,lu:{f:bit('s_done'),c:0}}}).heroes[0].map,'levi_port');
-  assert.equal(join({at:at('levi_port',600,800)}).heroes[0].map,'plaza');
- }finally{LQ_ROUTE.live=false;}
+  assert.equal(join({at:at('levi_port',600,800),bag:{...base.bag,lu:{f:bit('s_done'),c:0}}}).heroes[0].map,'plaza');   // 닫으면 광장
+ }finally{LQ_ROUTE.live=true;}
 });
 
 // 12월 5일 사용자 — 홈 버튼으로 직접 나간 사람은 다시 들어오면 광장. 끊김 · 창 닫기(그냥 bye · 연결 끊김)는 제자리 그대로

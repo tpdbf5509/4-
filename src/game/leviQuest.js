@@ -3,11 +3,14 @@
    와이번 「잠든 날개의 서약」(wyvernQuest.js)과 같은 틀이다.
    진행은 가방 bag.lu = { f: [깃발 비트 24개씩], c: 탈출 체크포인트 0~3 } — 저장된다. 서버 전용 기록이라 화면 저장으로는 바꿀 수 없다(protectLu).
    퍼즐 · 탈출 중간 값은 h.lqRun(저장하지 않는다 — 새로 고치면 미완료 퍼즐은 처음 상태) = { R, w, tr, sc, pz }.
-   공개: LQ_ROUTE.live 가 false 면 테스트 서버(g.test)에서만 — 판정이 h.lvt 를 세우고 영웅 줄 68 로 화면에 알린다.
+   공개: 12월 6일 실제 게임(LQ_ROUTE.live). false 로 되돌리면 테스트 서버(g.test)에서만 — 판정이 h.lvt 를 세우고 영웅 줄 68 로 화면에 알린다.
    입력 kind "lq": { op: 'act', id, v } · { op: 'skill', s: 'R', x, y } · { op: 'skip' }(장면 건너뛰기 — 결과 상태는 이미 저장됐다).
    E(엔진, rpg.js eqEngine): fx · say · sys · goMap · place */
 import { LQ_ROUTE, LQ_FLAGS, LQ_SPOTS, LQ_STAGES, LQ_MAPS, LQ_TRACES, LQ_PORT_NEED, LQ_SLUICE as SL, LQ_MATCH, LQ_CARDS, LQ_PIPE, LQ_PRESS, LQ_LOCK,
   LQ_SCENE, LQ_ESCAPE as ES, LQ_WALK_GATES, LQ_PASSAGE, LQ_MAP_NEED, lqMap, lqSpotMap } from './leviQuestData.js';
+import { unlockLeviathan } from './leviathanJob.js';
+import { LEVIATHAN_ID } from './leviathanData.js';
+import { hiddenEnforced, hiddenTaken, hiddenAsk, hiddenReply } from './hiddenUnique.js';
 
 const SQ = 0.78, CH = 24;
 const GOLD = '#a8dbe6', WARN = '#f0c98a', RED = '#ff8a8a';
@@ -393,14 +396,29 @@ function escapeSkill(E, g, h, req) {
   E.fx(g, h.map, { kind: 'call', x: aim[0], y: aim[1] - 60, text: tr.hit ? '' : '빗나갔다', color: WARN, t: 0.8, life: 0.8, snd: 'eqBeep', who: h.pi, only: h.pi });
 }
 
-/* ── 승낙 — 방파제 바다의 레비아탄(12월 5일 사용자, 네크로맨서 계승 틀). v 'yes' 면 한 번만 저장한다(a_unlock) ── */
+/* ── 승낙 — 방파제 바다의 레비아탄(12월 5일 사용자, 네크로맨서 계승 틀). v 'yes' 면 유일 규칙(hiddenUnique.js)을 거쳐 직업을 켜고 한 번만 저장한다(a_unlock)
+   결과 1 = 계승(화면이 컷신을 튼다) · 4 = 이미 다른 사람이 가짐 · 5 = 서버 계정 없음 · 7 = 장부 오류(12월 6일 사용자 「실제 게임에 적용하자」) ── */
 function contract(E, g, h, s, v) {
   if (!lqHas(h, 'e_gate')) return void res(h, s, 3);
   if (lqHas(h, 'a_unlock')) return void res(h, s, 6);
   if (v === 'no') return void res(h, s, 1, 'no');
   if (v !== 'yes') return void res(h, s, 1);                         // 대답 고르기 — 기록 없음
-  // shortcut: 레비아탄 007 이 연습장 전용(LEVIATHAN.live false)이라 기록만 남긴다 — 실제 게임에 열 때 여기서 hiddenAsk/hiddenReply(유일 규칙) · unlock · 저장 · 스냅샷을 붙인다
+  if (run(h).ask) return;
+  if (!hiddenEnforced(g, h)) return void inherit(h, s);
+  if (hiddenTaken(g, h, LEVIATHAN_ID)) return void res(h, s, 4);
+  run(h).ask = { t: 0, s: s.id };
+  hiddenAsk(g, h, LEVIATHAN_ID);
+}
+function tickAsk(h, dt) {
+  const r = h.lqRun, a = r && r.ask;
+  if (!a) return;
+  const s = LQ_SPOTS[SPOT_I[a.s]], rep = hiddenReply(h, LEVIATHAN_ID);
+  if (rep) { r.ask = null; return void (rep.ok ? inherit(h, s) : res(h, s, rep.err === 'taken' ? 4 : rep.err === 'account' ? 5 : 7)); }
+  if ((a.t += dt) > 10) { r.ask = null; res(h, s, 7); }
+}
+function inherit(h, s) {
   setAll(h, 'a_unlock');
+  unlockLeviathan(h);
   // 「LEVIATHAN 007」 알림 · 소리는 화면의 계승 컷신(cutsceneData lv-contract)이 보여 준다
   res(h, s, 1, 'yes');
 }
@@ -428,6 +446,7 @@ export function tickLq(E, g, h, dt) {
   const r = h.lqRun;
   if (h.map === 'levi_escape' && lqHas(h, 'r_release') && !lqHas(h, 'e_gate') && !r.tr) startEscape(E, g, h);
   if (r.tr) tickEscape(E, g, h, dt);
+  tickAsk(h, dt);
   if (r.lift != null) r.lift += dt;
   tickLock(E, g, h, dt);
   tickWalkGates(E, g, h);

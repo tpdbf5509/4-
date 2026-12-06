@@ -1,0 +1,90 @@
+{
+ "wm_pf_slash": {
+  "w": 136,
+  "h": 104,
+  "cols": 8,
+  "n": 16,
+  "cx": 44,
+  "cy": 92,
+  "fps": 30.0,
+  "loop": 0,
+  "src": "melee/sword-slash"
+ },
+ "wm_pf_cross": {
+  "w": 164,
+  "h": 108,
+  "cols": 8,
+  "n": 25,
+  "cx": 44,
+  "cy": 92,
+  "fps": 30.0,
+  "loop": 0,
+  "src": "melee/double-slash"
+ },
+ "wm_pf_hit": {
+  "w": 216,
+  "h": 136,
+  "cols": 8,
+  "n": 28,
+  "cx": 84,
+  "cy": 106,
+  "fps": 30.0,
+  "loop": 0,
+  "src": "impacts/crit-hit"
+ },
+ "wm_pf_arrow": {
+  "w": 112,
+  "h": 32,
+  "cols": 6,
+  "n": 18,
+  "cx": 92,
+  "cy": 16,
+  "fps": 30.0,
+  "loop": 1,
+  "src": "projectiles/arrow"
+ },
+ "wm_pf_rune": {
+  "w": 136,
+  "h": 100,
+  "cols": 8,
+  "n": 40,
+  "cx": 68,
+  "cy": 80,
+  "fps": 10.0,
+  "loop": 1,
+  "src": "arcane/rune-circle"
+ },
+ "wm_pf_fall": {
+  "w": 232,
+  "h": 172,
+  "cols": 8,
+  "n": 38,
+  "cx": 124,
+  "cy": 150,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "arcane/star-fall"
+ },
+ "wm_pf_beam": {
+  "w": 264,
+  "h": 100,
+  "cols": 6,
+  "n": 18,
+  "cx": 26,
+  "cy": 84,
+  "fps": 15.0,
+  "loop": 1,
+  "src": "arcane/arcane-beam"
+ },
+ "wm_pf_bolt": {
+  "w": 208,
+  "h": 112,
+  "cols": 8,
+  "n": 29,
+  "cx": 24,
+  "cy": 104,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "projectiles/magic-missile"
+ }
+}

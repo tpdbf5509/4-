@@ -1,0 +1,28 @@
+/* ── 히든 직업 Weapon Master 008 그림 규격(12월 6일) ─────────────
+   무기 그림: 각성 13종은 사용자가 올린 그림을 자른 것(tools/cut-weaponmaster-weapons.py), 계승 셋은 코드로 그린 임시 그림(tools/draw-weaponmaster-inherit.py).
+     모두 세운 모습(끝이 위 · 손잡이가 아래) · 긴 변 200. 기준점은 그림 바닥 가운데.
+   연출: pixelfx(MIT) 시트를 스킬표 색으로 뽑아 묶었다(design/effects/pixelfx/weaponmaster/pack.py → manifest.json).
+   그리기는 weaponmasterArt.js. */
+export const WM_SRC = "/assets/game/rpg/effects/hidden-jobs/weaponmaster/";
+
+/* pixelfx 시트(manifest.json 과 같다) — w · h 한 칸, cols 열, n 칸 수, cx · cy 기준점, fps 고른 칸 기준 */
+export const WM_PFX = {
+  wm_pf_slash: { w: 136, h: 104, cols: 8, n: 16, cx: 44, cy: 92, fps: 30.0, loop: 0, src: "melee/sword-slash" },
+  wm_pf_cross: { w: 164, h: 108, cols: 8, n: 25, cx: 44, cy: 92, fps: 30.0, loop: 0, src: "melee/double-slash" },
+  wm_pf_hit: { w: 216, h: 136, cols: 8, n: 28, cx: 84, cy: 106, fps: 30.0, loop: 0, src: "impacts/crit-hit" },
+  wm_pf_arrow: { w: 112, h: 32, cols: 6, n: 18, cx: 92, cy: 16, fps: 30.0, loop: 1, src: "projectiles/arrow" },
+  wm_pf_rune: { w: 136, h: 100, cols: 8, n: 40, cx: 68, cy: 80, fps: 10.0, loop: 1, src: "arcane/rune-circle" },
+  wm_pf_fall: { w: 232, h: 172, cols: 8, n: 38, cx: 124, cy: 150, fps: 15.0, loop: 0, src: "arcane/star-fall" },
+  wm_pf_beam: { w: 264, h: 100, cols: 6, n: 18, cx: 26, cy: 84, fps: 15.0, loop: 1, src: "arcane/arcane-beam" },
+  wm_pf_bolt: { w: 208, h: 112, cols: 8, n: 29, cx: 24, cy: 104, fps: 15.0, loop: 0, src: "projectiles/magic-missile" },
+};
+
+/* 등 뒤 자리(정한 값, 기획서 6 · 10장) — 슬롯 차례대로 안쪽부터 왼쪽 · 오른쪽을 번갈아 채운다. a 기울기(도, 바깥으로), x 몸 가운데에서 옆 거리(몸 폭 비율), y 무기 바닥 높이(몸 키 비율, 위로), k 크기 */
+export const WM_BACK = [
+  { a: -10, x: -0.16, y: 0.7, k: 1 }, { a: 10, x: 0.16, y: 0.7, k: 1 },
+  { a: -26, x: -0.36, y: 0.64, k: 0.94 }, { a: 26, x: 0.36, y: 0.64, k: 0.94 },
+  { a: -42, x: -0.54, y: 0.56, k: 0.88 }, { a: 42, x: 0.54, y: 0.56, k: 0.88 },
+  { a: -58, x: -0.7, y: 0.46, k: 0.82 }, { a: 58, x: 0.7, y: 0.46, k: 0.82 },
+];
+// 무기 하나의 높이(몸 키 비율) · 폭 상한(높이 비율 — 오브 · 마도서 · 석궁처럼 넓은 무기는 같은 높이의 줄인 실루엣으로, 부록 D 10)
+export const WM_LOOK = { backH: 0.62, maxW: 0.72, handH: 0.66, glow: 7 };

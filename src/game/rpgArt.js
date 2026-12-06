@@ -45,6 +45,8 @@ import { ILLUSION_CAP } from './illusionArt.js';
 import { LEVIATHAN_CAP } from './leviathanArt.js';   // 히든 직업 Leviathan 007(연습장)
 import { LV_HUNT } from './leviathanData.js';
 import { leviathanLook, leviathanDodge } from './leviathanJob.js';
+import { weaponmasterLook } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(연습장)
+import { drawWeaponmasterHero, WEAPONMASTER_CAP } from './weaponmasterArt.js';
 import { NECRO_CAP, necroShadowsOf, drawNecroShadowOf, drawNecroTraces, drawNecroScythe, setNecroMobPainter } from './necroArt.js';   // 그림자 병사 · 추출 가능 흔적
 import { ADV_BY_ID } from "./advData.js";
 import { warmAdvArt, drawAdvGiant, drawAdvHero, drawAdvHeldItem, drawAdvShield, drawAdvMob, drawAdvNpc, drawExecMark, drawExecTick } from "./advArt.js";
@@ -2483,7 +2485,7 @@ function drawHero(ctx, g, h, time) {
   const hide = h.hideGear || 0;                     // 장비 외형 숨기기(rpg.js HIDE_GEAR) — 겉모습만, 능력치는 그대로
   const sk = skinOf(h);                              // 입은 스킨(skinData.js) — 옷까지 그린 그림
   const adminGun = !(hide & HIDE_GEAR.weapon) && adminLook(h) && !sk && heldSpecial(h) === "blood_gun" ? bloodGunHeld(h, view) : null;   // 관리자 스킨도 레퀴엠은 손에 쥔다
-  const held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
+  const held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) || weaponmasterLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
   let im = held ? held.body : advIm || heroImg(h, view) || heroImg(h, "front");
   // 히든 직업 BLOOD-001 여성 · Gambler 002 · Engineer 003 남녀 · Necromancer 004 남녀 — 걸을 때는 걷는 그림 4장(walk-<보기>-<0~3>.webp, tools/cut-blood-f.py · cut-gambler-char.py)을 걸음에 맞춰 바꾼다. 서 있을 때는 기본 그림. 아래로 갈 때(turn)는 앞 그림. 못 불러오면 기본 그림 그대로
   if (!down && advIm && h.anim && h.anim.walk >= 0.05 && /\/(admin-skin|skins\/[a-z-]+|blood-f|gambler-[mf]|engineer-[mf]|necro-[mf]|wyvern-[mf]|illusion-[mf]|leviathan-[mf])\//.test(advIm.src)) {
@@ -2565,6 +2567,8 @@ function drawHero(ctx, g, h, time) {
     const wyh = !down && wyvernLook(h);             // Wyvern Knight 006 — 역린 해방 날개(몸 뒤) · 용린 · 반룡 기운(몸 앞)
     if (wyh) drawWyvernHero(ctx, h, ww, hh, top, true, time, view, flip);
     if (oxw) drawOxBack(ctx, h, oxw, view, hh, top, time);
+    const wmh = !down && weaponmasterLook(h);      // Weapon Master 008 — 등 뒤 무기(몸 뒤) · 손에 든 무기(몸 앞)
+    if (wmh) drawWeaponmasterHero(ctx, h, ww, hh, top, true, time, view);
     ctx.drawImage(im, -ww / 2, top, ww, hh);
     if (!down && engineerLook(h)) drawEngineerVisor(ctx, h, view, ww, hh, top, im, time);   // Engineer 003 패러독스 쌍포 — 얼굴 홀로그램
     if (!down && !(hide & HIDE_GEAR.armor) && !adminLook(h) && !sk) drawWear(ctx, wearOf(h) || h.wear, view, im, ww, hh, top);   // 입은 전설 방어구(wearData.js) — 내 가방 · 방장 판정이면 직접, 남의 화면이면 스냅샷 값. 관리자 스킨은 옷까지 그린 그림이라 겹쳐 그리지 않는다
@@ -2578,6 +2582,7 @@ function drawHero(ctx, g, h, time) {
     if (bjv && bjv.sw) drawBloodBlade(ctx, h, bjv, view, flip, ww, hh, top, false, time);
     if (ncs) drawNecroScythe(ctx, h, view, ww, hh, top, false, time);
     if (wyh) drawWyvernHero(ctx, h, ww, hh, top, false, time, view, flip);
+    if (wmh) drawWeaponmasterHero(ctx, h, ww, hh, top, false, time, view);
     if (al & LOOK_BIT.weapon && (!held || held.none || held.adv || !held.wpn)) drawAbyssHandGlow(ctx, time, hh, top);   // 무기 그림이 몸에 붙은 전직 · 맨손 — 손 자리 불씨
     if (al) drawAbyssFront(ctx, h, al, time, view, hh, top);   // 후광 · 뒤를 볼 때 날개
     if (h.flash > 0) {
@@ -2799,7 +2804,7 @@ function follow(g, M) {
    ① 프레임 간격(평균)이 slow ms 를 넘으면 알갱이 · 마디를 low 몫만 그리고, fast 아래로 내려오면 되돌린다(skillArt.js setFxQuality)
    ② 같은 종류 스킬 연출은 최근 cap 개만 그린다(덜어낼 때는 그 절반) ③ 화면 밖 연출은 그리지 않는다 */
 const FX_LOD = { slow: 24, fast: 18, low: 0.5, ease: 0.1,
-  cap: {sk_blood_charge:4,sk_blood_shot:4,sk_blood_hit:14,sk_blood_seek:4,sk_blood_res:8,sk_blood_boom:6,sk_blood_hold:4,sk_blood_set:6,sk_blood_pool:8,sk_void_set:6,sk_void_slash:6,sk_void_rain:6,sk_void_hole:4,sk_void_slash_pas:6,sk_void_arrow_pas:8,sk_void_grav_pas:8,sk_storm_staff:6,sk_storm_bow:10,sk_storm_dash:8,sk_storm_finish:8,sk_guild_hit:12, sk_raid_hit:16,sk_raid_break:4, sk_wb_dragon_flight: 10, sk_wb_dragon_hit: 12, sk_wb_dual_spin: 10, sk_wb_dual_dash: 10, sk_wb_cross: 10, sk_wb_impact: 12, sk_wb_lightning: 12, sk_wb_volley: 14, sk_wb_meteor: 12, sk_fireslash: 6, sk_blaze: 4, sk_fury: 4, sk_fury_hit: 10, sk_missile: 14, sk_icespike: 2, sk_halo: 3, sk_flamer: 3, sk_meteor: 10, sk_tornado: 3, ...SKILL_PX_CAP, ...BLOOD_JOB_CAP, ...GAMBLER_CAP, ...ENGINEER_CAP, ...NECRO_CAP, ...ILLUSION_CAP , ...WYVERN_CAP, ...LEVIATHAN_CAP } };
+  cap: {sk_blood_charge:4,sk_blood_shot:4,sk_blood_hit:14,sk_blood_seek:4,sk_blood_res:8,sk_blood_boom:6,sk_blood_hold:4,sk_blood_set:6,sk_blood_pool:8,sk_void_set:6,sk_void_slash:6,sk_void_rain:6,sk_void_hole:4,sk_void_slash_pas:6,sk_void_arrow_pas:8,sk_void_grav_pas:8,sk_storm_staff:6,sk_storm_bow:10,sk_storm_dash:8,sk_storm_finish:8,sk_guild_hit:12, sk_raid_hit:16,sk_raid_break:4, sk_wb_dragon_flight: 10, sk_wb_dragon_hit: 12, sk_wb_dual_spin: 10, sk_wb_dual_dash: 10, sk_wb_cross: 10, sk_wb_impact: 12, sk_wb_lightning: 12, sk_wb_volley: 14, sk_wb_meteor: 12, sk_fireslash: 6, sk_blaze: 4, sk_fury: 4, sk_fury_hit: 10, sk_missile: 14, sk_icespike: 2, sk_halo: 3, sk_flamer: 3, sk_meteor: 10, sk_tornado: 3, ...SKILL_PX_CAP, ...BLOOD_JOB_CAP, ...GAMBLER_CAP, ...ENGINEER_CAP, ...NECRO_CAP, ...ILLUSION_CAP , ...WYVERN_CAP, ...LEVIATHAN_CAP, ...WEAPONMASTER_CAP } };
 const lod = { at: 0, ms: 16, q: 1 };
 /* 사람이 많은 화면 — 월드보스처럼 한 맵에 모이면 손님 기기마다 남의 연출을 모두 그려 휴대폰에서 초당 화면이 반으로 떨어졌다.
    (실측: 월드보스 무기 연출 하나가 휴대폰 속도에서 3~5ms. 남의 것이 스무 개 넘게 겹친다)

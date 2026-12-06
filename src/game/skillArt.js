@@ -13,6 +13,7 @@ import { drawEngineerFx, ENGINEER_GROUND } from './engineerArt.js';   // 히든 
 import { drawNecroFx, NECRO_GROUND } from './necroArt.js';   // 히든 직업 Necromancer 004(연습장)
 import { drawWyvernFx, WYVERN_GROUND } from './wyvernArt.js';   // 히든 직업 Wyvern Knight 006(연습장)
 import { drawIllusionFx, ILLUSION_GROUND } from './illusionArt.js';
+import { drawWeaponmasterFx } from './weaponmasterArt.js';   // 히든 직업 Weapon Master 008(연습장)
 import { drawLeviathanFx, LEVIATHAN_GROUND } from './leviathanArt.js';   // 히든 직업 Leviathan 007(연습장)   // 히든 직업 Illusionist 005(연습장)
 import { drawFuryFx } from "./furyArt.js";
 import { drawSkillPx } from "./skillPxArt.js";
@@ -75,6 +76,7 @@ export function drawSkillFx(ctx, f, time, g) {
   if (drawEngineerFx(ctx, f, p, SQ(), g, time, Q)) return;     // 군중·연출 줄이기 품질도 전달한다
   if (drawNecroFx(ctx, f, p, SQ(), g, time, Q)) return;     // 히든 직업 Necromancer 004(necroArt.js) — Q 연출 품질(알갱이 수)
   if (drawWyvernFx(ctx, f, p, SQ(), g, time, Q)) return;    // 히든 직업 Wyvern Knight 006(wyvernArt.js)
+  if (drawWeaponmasterFx(ctx, f, p, SQ(), g, time, Q)) return;   // 히든 직업 Weapon Master 008(weaponmasterArt.js)
   if (drawLeviathanFx(ctx, f, p, SQ(), g, time, Q)) return;  // 히든 직업 Leviathan 007(leviathanArt.js)
   if (drawIllusionFx(ctx, f, p, SQ(), g, time, Q)) return;  // 히든 직업 Illusionist 005(illusionArt.js) — Q 연출 품질(입자 수)
   if (drawFuryFx(ctx, f, p, Q)) return;           // 적룡 지팡이(furyArt.js)

@@ -59,3 +59,25 @@ export const WM_BACK = [
 ];
 // 무기 하나의 높이(몸 키 비율) · 폭 상한(높이 비율 — 오브 · 마도서 · 석궁처럼 넓은 무기는 같은 높이의 줄인 실루엣으로, 부록 D 10)
 export const WM_LOOK = { backH: 0.62, maxW: 0.72, handH: 0.66, glow: 7 };
+
+/* 기술 빛(12월 7일 사용자 「스킬에 lighting 추가하자」) — 기술이 둘레 땅 · 사람을 제 색으로 비춘다. 그림만, 판정과 상관없다.
+   c 빛 색 · r 반지름 · a 세기 · dim 큰 기술일 때 둘레를 어둡게 눌러 빛이 살아 보이게 하는 몫(0~1). 숫자는 이 표 한 곳 */
+export const WM_LIGHT_ALL = { dimMax: 0.3, ground: 0.6, body: 0.35, rise: 0.12, fade: 0.25 };
+const SIL = "200,220,245", GOLD = "246,224,170", RED = "240,140,110", VIO = "176,140,224";
+export const WM_LIGHT = {
+  sk_wm_cut: { c: SIL, r: 110, a: 0.22 }, sk_wm_sever: { c: SIL, r: 170, a: 0.45 }, sk_wm_fly: { c: SIL, r: 120, a: 0.3 },
+  sk_wm_arrow: { c: GOLD, r: 90, a: 0.3 }, sk_wm_brand: { c: GOLD, r: 160, a: 0.4 }, sk_wm_mark: { c: GOLD, r: 70, a: 0.25 },
+  sk_wm_bolt: { c: RED, r: 100, a: 0.35 }, sk_wm_trinity: { c: RED, r: 260, a: 0.55, dim: 0.4 },
+  sk_wm_frost: { c: "170,205,240", r: 340, a: 0.5, dim: 0.5 },
+  sk_wm_flame: { c: "244,150,104", r: 320, a: 0.6, dim: 0.5 }, sk_wm_whirl: { c: "244,150,104", r: 200, a: 0.45 },
+  sk_wm_star: { c: "206,218,246", r: 360, a: 0.5, dim: 0.6 },
+  sk_wm_shadow: { c: VIO, r: 280, a: 0.4, dim: 0.7 }, sk_wm_shbuff: { c: VIO, r: 120, a: 0.3 },
+  sk_wm_holy: { c: GOLD, r: 220, a: 0.5, dim: 0.3 }, sk_wm_holyhit: { c: GOLD, r: 300, a: 0.6, dim: 0.5 },
+  sk_wm_holyfall: { c: GOLD, r: 360, a: 0.65, dim: 0.6 }, sk_wm_holywave: { c: GOLD, r: 200, a: 0.45 },
+  sk_wm_awshot: { c: "244,190,140", r: 120, a: 0.4 }, sk_wm_lava: { c: "240,130,90", r: 260, a: 0.5, dim: 0.4 },
+  sk_wm_ghost: { c: VIO, r: 180, a: 0.35, dim: 0.3 }, sk_wm_zodiac: { c: "220,216,250", r: 380, a: 0.5, dim: 0.6 },
+  sk_wm_starshot: { c: "220,226,250", r: 90, a: 0.35 }, sk_wm_wings: { c: GOLD, r: 260, a: 0.5, dim: 0.3 },
+  sk_wm_sun: { c: "250,172,112", r: 440, a: 0.7, dim: 0.7 }, sk_wm_prison: { c: "150,190,245", r: 380, a: 0.55, dim: 0.6 },
+  sk_wm_hole: { c: "150,132,230", r: 340, a: 0.4, dim: 0.85 }, sk_wm_judge: { c: "250,232,184", r: 400, a: 0.6, dim: 0.5 },
+  sk_wm_ray: { c: GOLD, r: 140, a: 0.45 },
+};

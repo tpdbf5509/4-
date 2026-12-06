@@ -46,7 +46,7 @@ import { LEVIATHAN_CAP } from './leviathanArt.js';   // 히든 직업 Leviathan 
 import { LV_HUNT } from './leviathanData.js';
 import { leviathanLook, leviathanDodge } from './leviathanJob.js';
 import { weaponmasterLook } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(연습장)
-import { drawWeaponmasterHero, WEAPONMASTER_CAP } from './weaponmasterArt.js';
+import { drawWeaponmasterHero, drawWeaponmasterLights, WEAPONMASTER_CAP } from './weaponmasterArt.js';
 import { NECRO_CAP, necroShadowsOf, drawNecroShadowOf, drawNecroTraces, drawNecroScythe, setNecroMobPainter } from './necroArt.js';   // 그림자 병사 · 추출 가능 흔적
 import { ADV_BY_ID } from "./advData.js";
 import { warmAdvArt, drawAdvGiant, drawAdvHero, drawAdvHeldItem, drawAdvShield, drawAdvMob, drawAdvNpc, drawExecMark, drawExecTick } from "./advArt.js";
@@ -3124,6 +3124,7 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id) drawBloodJobMarks(ctx, g, M, bloodView(me), time, inView, angelTintOf(me) || undefined);   // BLOOD-001 — 내가 남긴 혈흔만(새벽별의 천사 옷이면 금빛)
   drawStoryMarks(ctx, me, M, time);                     // 메인 이야기 — 지금 말 걸 대상 머리 위 느낌표(storyArt.js)
   if (M.dungeon) drawDungeonDark(ctx, me, cam);
+  drawWeaponmasterLights(ctx, cam.x - W, cam.y - H, W * 3, H * 3, RPG.squash);   // Weapon Master 008 기술 빛 — 연출 밑, 땅 · 사람 위
   g.fx.forEach((f) => {
     if (!here(f) || GROUND_FX.has(f.kind)) return;
     if (f.kind.startsWith("sk_eq_")) drawEqFx(ctx, f);   // Engineer 003 획득 루트 — 예고 · 물기 · 레이저 · 충격파

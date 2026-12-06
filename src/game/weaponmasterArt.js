@@ -4,7 +4,7 @@
    - 연출은 pixelfx(MIT) 시트(참격 · 화살 · 낙인 마법진 · 광선 · 타격 섬광)에 코드로 그린 빛(lighter)을 섞는다.
    판정은 weaponmasterJob.js. 그림을 못 불러와도 코드 빛만으로 보인다. */
 import { WM_BY_ID, WM_COLORS as C, WM_SEVER as SV } from "./weaponmasterData.js";
-import { WM_SRC, WM_PFX as PFX, WM_BACK, WM_LOOK } from "./weaponmasterPxData.js";
+import { WM_SRC, WM_PFX as PFX, WM_BACK, WM_LOOK, WM_LIGHT, WM_LIGHT_ALL as LA } from "./weaponmasterPxData.js";
 import { weaponmasterView } from "./weaponmasterJob.js";
 
 const TAU = Math.PI * 2;
@@ -123,6 +123,7 @@ function cut(ctx, f, t, sq) {
 function shot(ctx, f, t, sq, bow) {
   const u = clamp(t / f.fly), x0 = f.x, y0 = f.y - 26, x = x0 + f.ax * f.len * u, y = y0 + f.ay * f.len * u * sq;
   const rot = dirRot(f.ax, f.ay, sq), w = WM_BY_ID[f.w], col = w ? w.color : C.gold;
+  lit(x, y + 26);
   if (t < f.fly) {
     const tx = x0 + f.ax * f.len * Math.max(0, u - 0.25), ty = y0 + f.ay * f.len * Math.max(0, u - 0.25) * sq;
     streak(ctx, tx, ty, x, y, bow ? 5 : 12, col, "#fff6e6", 0.7);
@@ -472,6 +473,7 @@ const LOOK = { lava: ["#d4503a", "#fbe6da", 7], ghost: ["#6a3e8e", "#e2d0f2", 6]
 function awShot(ctx, f, t, sq) {
   const [outer, inner, w] = LOOK[f.look] || LOOK.gold, u = clamp(t / f.fly), rot = dirRot(f.ax, f.ay, sq);
   const x0 = f.x, y0 = f.y - 28, x = x0 + f.ax * f.len * u, y = y0 + f.ay * f.len * u * sq;
+  lit(x, y + 28);
   if (t < f.fly) {
     const b = Math.max(0, u - 0.3);
     streak(ctx, x0 + f.ax * f.len * b, y0 + f.ay * f.len * b * sq, x, y, w * f.big, outer, inner, 0.8);
@@ -540,6 +542,7 @@ function awZodiacFx(ctx, f, t, sq) {
 // 별 화살 · 금빛 화살 한 발(하늘 → 표적)
 function awStarShot(ctx, f, t) {
   const fly = f.big ? 0.25 : 0.12, u = clamp(t / fly), x = f.sx + (f.x - f.sx) * u, y = f.sy + (f.y - 20 - f.sy) * u;
+  lit(x, Math.max(y + 20, f.y - 60), u);
   const [o, i] = f.gold ? ["#d4b26a", "#fbf3df"] : ["#8fb0d8", "#f8fbff"];
   const b = Math.max(0, u - 0.4), fade = 1 - clamp((t - fly) / 0.25);
   streak(ctx, f.sx + (f.x - f.sx) * b, f.sy + (f.y - 20 - f.sy) * b, x, y, f.big ? 16 : 4, o, i, fade);
@@ -573,6 +576,7 @@ function awSunFx(ctx, f, t, sq) {
   if (hit < 0) {
     const u = t / f.prep, sy0 = f.y - 250, grow = ease(u / 0.65), fall = clamp((u - 0.68) / 0.32);
     const x = f.x, y = sy0 + (f.y - 40 - sy0) * fall * fall, R = 10 + (SUN.R - 10) * grow;
+    lit(x, f.y, 0.35 + 0.65 * grow * (0.5 + 0.5 * fall));   // 하늘의 태양이 땅을 비춘다 — 떨어질수록 세게
     glow(ctx, x, y, R * 2.4, "rgba(212,80,58,0.5)", 0.6 + 0.4 * grow);   // 은은한 빛 번짐
     pfx(ctx, fall > 0 ? "wm_aw_sunfall" : "wm_aw_sunorb", t, x, y, R / SUN.px);
     return;
@@ -676,9 +680,44 @@ export function drawWeaponmasterFx(ctx, f, p, sq, g, _time, quality = 1) {
   const fn = KINDS[f.kind]; if (!fn) return false;
   DETAIL = clamp(quality, 0.15, 1);
   warmWeaponmaster();
+  const h = HERO_LIT.has(f.kind) && heroOf(g, f);
+  SPOT = h ? { x: h.x, y: h.y, k: 1 } : { x: f.x, y: f.y, k: 1 };
   ctx.save();
   try { fn(ctx, f, clamp(p) * f.life, sq, g); } finally { ctx.restore(); }
+  const L = WM_LIGHT[f.kind], t = clamp(p) * f.life;
+  if (L && Number.isFinite(SPOT.x) && Number.isFinite(SPOT.y)) {
+    const env = clamp(t / LA.rise) * (1 - clamp((p - (1 - LA.fade)) / LA.fade)) * SPOT.k;
+    if (env > 0.01) LIGHTS.push({ x: SPOT.x, y: SPOT.y, r: L.r, c: L.c, a: L.a * env, dim: (L.dim || 0) * env });
+  }
   return true;
+}
+
+/* 기술 빛 — 연출을 그리며 모은 빛을 다음 그림 차례에 연출 밑(땅 · 사람 위)에 깐다. 한 프레임 늦어도 눈에 띄지 않는다.
+   큰 기술은 둘레를 살짝 어둡게 눌러(multiply) 빛이 사는 것처럼 보이게 하고, 빛 자리는 땅 웅덩이 + 몸 높이 번짐(lighter) */
+const HERO_LIT = new Set(["sk_wm_wings", "sk_wm_trinity", "sk_wm_shbuff", "sk_wm_holy"]);
+let LIGHTS = [], SPOT = { x: 0, y: 0, k: 1 };
+const lit = (x, y, k = 1) => { SPOT = { x, y, k }; };   // 움직이는 연출이 지금 자리를 알린다(y 는 땅 높이)
+export function drawWeaponmasterLights(ctx, x0, y0, w, h, sq) {
+  const list = LIGHTS; LIGHTS = [];
+  if (!list.length) return;
+  const dim = Math.min(LA.dimMax, list.reduce((m, l) => Math.max(m, l.dim), 0));
+  ctx.save();
+  if (dim > 0.01) {                                   // 둘레를 남색 기운으로 살짝 누른다
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = `rgb(${Math.round(255 * (1 - dim))},${Math.round(255 * (1 - dim * 0.92))},${Math.round(255 * (1 - dim * 0.7))})`;
+    ctx.fillRect(x0, y0, w, h);
+  }
+  ctx.globalCompositeOperation = "lighter";
+  for (const l of list) {
+    const pool = (y, r, a, s) => {
+      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+      gr.addColorStop(0, `rgba(${l.c},${a})`); gr.addColorStop(0.45, `rgba(${l.c},${a * 0.45})`); gr.addColorStop(1, `rgba(${l.c},0)`);
+      ctx.save(); ctx.translate(l.x, y); ctx.scale(1, s); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.restore();
+    };
+    pool(l.y, l.r, Math.min(1, l.a * LA.ground), sq);             // 땅을 비추는 빛 웅덩이
+    pool(l.y - 40, l.r * 0.7, Math.min(1, l.a * LA.body), 0.8);    // 몸 높이 — 사람 · 몹을 비춘다
+  }
+  ctx.restore();
 }
 
 /* 슬롯 아이콘 — 무기 그림을 칸에 맞춰 보인다(모양 · 번호로 구분, 부록 D 10) */

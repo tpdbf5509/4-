@@ -519,12 +519,116 @@ function awWings(ctx, f, t, sq, g) {
   void sq;
 }
 
+/* ── 각성 지팡이 4종 연출(12월 6일) ── */
+// 태양의 추락 — 오브에서 불씨가 오른다 → 하늘에서 태양이 자라 코로나가 일렁인다 → 지점으로 추락 → 대폭발 · 용암 균열 → 5초 화염 지대
+function awSunFx(ctx, f, t, sq) {
+  const hit = t - f.prep, out = 1 - clamp((hit - f.zone) / 0.6);
+  floor(ctx, f.x, f.y, f.r, sq, "rgba(240,154,106,0.8)", hit > 0 ? "rgba(156,34,48,0.18)" : null, hit > 0 ? out : clamp(t / 0.3) * 0.7);
+  if (hit < 0) {
+    const u = t / f.prep, sx = f.x, sy0 = f.y - 360, grow = ease(u / 0.7), fall = clamp((u - 0.7) / 0.3);
+    const x = sx, y = sy0 + (f.y - 20 - sy0) * fall * fall, R = 18 + 52 * grow;
+    for (let i = 0; i < nq(6); i++) { const e = (u * 2 + rnd(i)) % 1; glow(ctx, f.hx + (rnd(i, 2) - 0.5) * 30, f.hy - 40 - e * 140, 5, "#f09a6a", (1 - e) * (1 - fall)); }   // 오브에서 오르는 불씨
+    glow(ctx, x, y, R * 2.4, "#d4503a", 0.5);
+    for (let i = 0; i < nq(10); i++) { const a = i / 10 * TAU + t * 2, L = R * (1.15 + 0.25 * Math.sin(t * 9 + i * 1.7)); streak(ctx, x + Math.cos(a) * R * 0.8, y + Math.sin(a) * R * 0.8, x + Math.cos(a) * L, y + Math.sin(a) * L, 6, "#9c2230", "#f09a6a", 0.8); }   // 불규칙한 코로나
+    glow(ctx, x, y, R, "#f09a6a", 1); glow(ctx, x, y, R * 0.55, "#fbe6da", 1);
+    if (fall > 0) streak(ctx, x, sy0, x, y, R * 0.8, "#9c2230", "#f09a6a", fall * 0.6);
+    return;
+  }
+  pfx(ctx, "wm_aw_blast", hit, f.x, f.y + 10, f.r / 150, { op: "lighter", sy: 0.85 });
+  glow(ctx, f.x, f.y - 20, f.r * (0.6 + hit * 1.6), "#fbe6da", 1 - hit / 0.35);
+  if (hit < f.zone) for (let i = 0; i < nq(12); i++) {                // 화염 지대 — 바닥 불꽃
+    const a = rnd(i) * TAU, r = f.r * Math.sqrt(rnd(i, 4)), e = (hit * 1.3 + rnd(i, 6)) % 1;
+    glow(ctx, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * sq - e * 26, 10 * (1 - e) + 3, e < 0.4 ? "#f09a6a" : "#9c2230", out * (1 - e));
+  }
+  for (let i = 0; i < nq(7); i++) { const a = rnd(i, 9) * TAU, len = f.r * (0.4 + rnd(i) * 0.5) * ease(hit / 0.25); streak(ctx, f.x, f.y, f.x + Math.cos(a) * len, f.y + Math.sin(a) * len * sq, 5, "#5c1420", "#f09a6a", out * 0.8); }
+}
+// 천뢰의 감옥 — 여섯 꼭짓점에 벼락 → 기둥 사이 전류 → 안쪽 불규칙 낙뢰 → 전류가 가운데로 → 집중 낙뢰
+function zig(ctx, x0, y0, x1, y1, seed, w, a) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= clamp(a); ctx.lineJoin = "round";
+  for (const [lw, c] of [[w * 3, "rgba(47,98,184,0.5)"], [w, "#c4dcf8"]]) {
+    ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0);
+    for (let i = 1; i < 6; i++) { const u = i / 6, j = (rnd(seed, i) - 0.5) * 22; ctx.lineTo(x0 + (x1 - x0) * u + j, y0 + (y1 - y0) * u + j * 0.5); }
+    ctx.lineTo(x1, y1); ctx.stroke();
+  }
+  ctx.restore();
+}
+function awPrisonFx(ctx, f, t, sq) {
+  const end = f.at0 + f.dur, out = 1 - clamp((t - end - f.endAt - 0.3) / 0.4), P = [];
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + Math.PI / 6; P.push([f.x + Math.cos(a) * f.r, f.y + Math.sin(a) * f.r * sq]); }
+  ctx.save(); ctx.globalAlpha *= out * clamp(t / f.at0); ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+  ctx.fillStyle = "rgba(28,52,112,0.18)"; ctx.fill(); ctx.strokeStyle = "rgba(196,220,248,0.8)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+  P.forEach(([x, y], i) => {
+    pfx(ctx, "wm_aw_bolt", t - i * 0.04, x, y + 6, 0.55, { op: "lighter", a: out });                     // 꼭짓점 벼락
+    glow(ctx, x, y - 40, 16, "#6fa0e8", out * clamp((t - f.at0) / 0.1));
+    if (t > f.at0 && t < end) { const [nx, ny] = P[(i + 1) % 6]; zig(ctx, x, y - 40, nx, ny - 40, i * 7 + Math.floor(t * 20), 2, 0.8); }   // 기둥 사이 전류
+  });
+  if (t > f.at0 && t < end) {                         // 안쪽 불규칙 낙뢰 — 틱마다
+    const k = Math.floor((t - f.at0) / f.gap), e = (t - f.at0) - k * f.gap, a = rnd(k) * TAU, r = f.r * 0.7 * Math.sqrt(rnd(k, 2));
+    const bx = f.x + Math.cos(a) * r, by = f.y + Math.sin(a) * r * sq;
+    zig(ctx, bx + 20, by - 220, bx, by, k, 3, 1 - e / f.gap);
+    glow(ctx, bx, by, 30, "#6fa0e8", 1 - e / f.gap);
+  }
+  const conv = clamp((t - end) / f.endAt);
+  if (t > end) {
+    P.forEach(([x, y], i) => { if (conv < 1) zig(ctx, x, y - 40, x + (f.x - x) * conv, y - 40 + (f.y - 40 - (y - 40)) * conv, i + 50, 2.5, 1); });
+    if (conv >= 1) { const b = t - end - f.endAt; pfx(ctx, "wm_aw_bolt", b + 0.4, f.x, f.y + 8, 1.4, { op: "lighter" }); glow(ctx, f.x, f.y - 30, f.endR * (1 + b * 2), "#c4dcf8", 1 - b / 0.4); }
+  }
+}
+// 사건의 지평선 — 검은 구체 → 굴절과 비대칭 강착 원반 · 빨려드는 입자 → 압축과 짧은 정적 → 초신성
+function awHoleFx(ctx, f, t, sq) {
+  const grow = ease(t / 0.4), end = f.dur, squeeze = clamp((t - end + 0.4) / 0.4), out = t < end ? 1 : 0;
+  floor(ctx, f.x, f.y, f.r * grow, sq, "rgba(180,154,232,0.6)", "rgba(6,4,12,0.2)", out);
+  if (t < end) {
+    for (let i = 0; i < nq(16); i++) {                // 빨려드는 입자
+      const a = rnd(i) * TAU + t * 1.5, e = (t * 0.7 + rnd(i, 3)) % 1, r = f.r * (1 - e);
+      glow(ctx, f.x + Math.cos(a + e * 2) * r, f.y - 30 + Math.sin(a + e * 2) * r * sq, 4, i % 3 ? "#6a4cb0" : "#f2ecff", e);
+    }
+    const k = (1.9 - squeeze * 1.3) * grow;
+    pfx(ctx, "wm_aw_hole", t, f.x, f.y - 30, k, { op: "lighter", cy: 48 });   // 원반 가운데(칸 위에서 48)에 맞춘다
+    ctx.save(); ctx.fillStyle = "#06040c"; ctx.beginPath(); ctx.arc(f.x, f.y - 30, 14 * k, 0, TAU); ctx.fill(); ctx.restore();   // 사건의 지평선 — 빛이 없는 가운데
+  } else {
+    const b = t - end;
+    pfx(ctx, "wm_aw_implode", b + 0.95, f.x, f.y - 10, 3, { op: "lighter" });
+    glow(ctx, f.x, f.y - 30, f.r * (0.3 + b * 1.8), "#b49ae8", 1 - b / 0.6);
+    glow(ctx, f.x, f.y - 30, f.coreR * (1 + b), "#f2ecff", 1 - b / 0.3);
+  }
+}
+// 천상의 심판대 — 하늘에 황금 마법진 3겹 · 빛의 날개 → 작은 기둥 8개 → 중앙 정렬 → 대형 광선 · 균열 · 깃털
+function awJudgeFx(ctx, f, t, sq) {
+  const endAt = f.at0 + f.n * f.gap + f.endAt, out = 1 - clamp((t - endAt - 0.6) / 0.5), top = f.y - 230, align = clamp((t - f.at0 - f.n * f.gap) / f.endAt);
+  floor(ctx, f.x, f.y, f.r * ease(t / 0.3), sq, "rgba(240,220,174,0.8)", "rgba(212,178,106,0.1)", out);
+  for (let i = 0; i < 3; i++) {                       // 하늘의 마법진 — 펼쳐졌다가 가운데로 모인다
+    const ap = clamp((t - i * 0.12) / 0.25) * out, R = (150 - i * 40) * (1 - align * 0.35), ox = [-90, 90, 0][i] * (1 - align), oy = [0, 0, -30][i] * (1 - align);
+    if (ap <= 0) continue;
+    ctx.save(); ctx.translate(f.x + ox, top + oy); ctx.scale(1, 0.32); ctx.rotate(t * (i % 2 ? -1 : 1)); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= ap;
+    ctx.strokeStyle = "#d4b26a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = "#fbf3df"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, R * 0.8, 0, TAU); ctx.stroke();
+    for (let j = 0; j < 6; j++) { const q = j / 6 * TAU; ctx.fillStyle = "#f0dcae"; ctx.fillRect(Math.cos(q) * R * 0.9 - 3, Math.sin(q) * R * 0.9 - 3, 6, 6); }
+    ctx.restore();
+  }
+  if (t < endAt) pfx(ctx, "wm_aw_feather", t * 0.6, f.x, top + 40, 1.4, { op: "lighter", a: out * 0.6, sy: 0.6 });   // 빛의 날개 · 깃털
+  if (t >= endAt) {
+    const b = t - endAt;
+    pfx(ctx, "wm_aw_hpillar", b + 0.7, f.x, f.y + 4, f.r / 120, { op: "lighter" });
+    streak(ctx, f.x, top, f.x, f.y, 90 * (1 - clamp(b / 0.5)), "#d4b26a", "#fbf3df", 1 - b / 0.6);
+    glow(ctx, f.x, f.y - 20, f.r * (0.5 + b * 1.2), "#f0dcae", 1 - b / 0.5);
+    for (let i = 0; i < nq(6); i++) { const a = rnd(i, 4) * TAU, len = f.r * (0.4 + rnd(i) * 0.5) * ease(b / 0.2); streak(ctx, f.x, f.y, f.x + Math.cos(a) * len, f.y + Math.sin(a) * len * sq, 4, "#9c7a3a", "#fbf3df", 1 - b / 0.9); }
+  }
+}
+// 작은 신성 광선 하나 — 바닥 원 표시 → 기둥
+function awRay(ctx, f, t, sq) {
+  floor(ctx, f.x, f.y, f.r, sq, "rgba(240,220,174,0.8)", null, 1 - t / f.life);
+  pfx(ctx, "wm_aw_smite", t + 0.55, f.x, f.y + 4, f.r / 70, { op: "lighter" });
+}
+
 const KINDS = { sk_wm_cut: cut, sk_wm_arrow: (c, f, t, s) => shot(c, f, t, s, true), sk_wm_bolt: (c, f, t, s) => shot(c, f, t, s, false),
   sk_wm_fly: fly, sk_wm_sever: sever, sk_wm_brand: brand, sk_wm_mark: mark, sk_wm_trinity: trinity,
   sk_wm_frost: awFrost, sk_wm_flame: awFlame, sk_wm_whirl: awWhirl, sk_wm_star: awStar, sk_wm_shadow: awShadow, sk_wm_shbuff: awShBuff,
   sk_wm_holy: awHoly, sk_wm_holyhit: awHolyHit, sk_wm_holyfall: awHolyFall, sk_wm_holywave: awHolyWave,
-  sk_wm_awshot: awShot, sk_wm_lava: awLavaFx, sk_wm_ghost: awGhostFx, sk_wm_zodiac: awZodiacFx, sk_wm_starshot: awStarShot, sk_wm_wings: awWings };
-export const WEAPONMASTER_CAP = Object.fromEntries(Object.keys(KINDS).map((k) => [k, k === "sk_wm_mark" ? 10 : k === "sk_wm_starshot" || k === "sk_wm_awshot" ? 16 : k === "sk_wm_arrow" || k === "sk_wm_bolt" || k === "sk_wm_cut" ? 8 : 4]));
+  sk_wm_awshot: awShot, sk_wm_lava: awLavaFx, sk_wm_ghost: awGhostFx, sk_wm_zodiac: awZodiacFx, sk_wm_starshot: awStarShot, sk_wm_wings: awWings,
+  sk_wm_sun: awSunFx, sk_wm_prison: awPrisonFx, sk_wm_hole: awHoleFx, sk_wm_judge: awJudgeFx, sk_wm_ray: awRay };
+export const WEAPONMASTER_CAP = Object.fromEntries(Object.keys(KINDS).map((k) => [k, k === "sk_wm_mark" ? 10 : k === "sk_wm_starshot" || k === "sk_wm_awshot" || k === "sk_wm_ray" ? 16 : k === "sk_wm_arrow" || k === "sk_wm_bolt" || k === "sk_wm_cut" ? 8 : 4]));
 export const WEAPONMASTER_GROUND = new Set();
 
 export function drawWeaponmasterFx(ctx, f, p, sq, g, _time, quality = 1) {

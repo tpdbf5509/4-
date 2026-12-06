@@ -252,3 +252,33 @@ test('황금천익 — 손: 도약 화살 → 비행 3발 → 둘 다 맞으면 
   hid(g, { op: 'use', s: 0 }, [h.x + 300, h.y]); run(g, 1.3);
   assert.equal(trainView(g, h).hits, 1 + A.n2 + A.n3);
 });
+
+/* ── 각성 지팡이 4종(3단계-3) ── */
+const staffRun = (id, sec, ...cols) => {
+  const g = world(), h = g.heroes[0];
+  slots(g, ['wm_sword', id]);
+  ahead(g, ...cols);
+  hid(g, { op: 'use', s: 1 }, [h.x + 300, h.y]);
+  run(g, sec);
+  return [g, h];
+};
+test('태양의 추락 — 1.5초 뒤 폭발 1 + 5초 지대 10', () => {
+  const A = WM_AW.aw_flame_staff, [g, h] = staffRun('aw_flame_staff', A.prep - 0.1, 300);
+  assert.equal(trainView(g, h).hits, 0);
+  run(g, A.zone + 0.3);
+  assert.equal(trainView(g, h).hits, 1 + A.zone / A.tick);
+});
+test('천뢰의 감옥 — 12회 + 중앙 낙뢰(가운데만)', () => {
+  const A = WM_AW.aw_thunder_staff, [g, h] = staffRun('aw_thunder_staff', A.at0 + A.dur + A.endAt + 0.2, 300, 520);
+  assert.equal(trainView(g, h).hits, A.n * 2 + 1);    // 520 은 가운데에서 220 — 결계 안, 낙뢰 반경 밖
+});
+test('사건의 지평선 — 14회 + 폭발, 허수아비는 끌려가지 않는다', () => {
+  const A = WM_AW.aw_galaxy_staff, [g, h] = staffRun('aw_galaxy_staff', A.dur + 0.3, 300);
+  const d = g.mobs.find((m) => m.type === 'dummy' && m.map === h.map);
+  assert.equal(trainView(g, h).hits, A.dur / A.tick + 1);
+  assert.equal(Math.round(d.x - h.x), 300);
+});
+test('천상의 심판대 — 작은 광선 8 + 거대한 광선 1', () => {
+  const A = WM_AW.aw_holy_staff, [g, h] = staffRun('aw_holy_staff', A.at0 + A.n * A.gap + A.endAt + 0.2, 300);
+  assert.equal(trainView(g, h).hits, A.n + 1);
+});

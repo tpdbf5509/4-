@@ -44,6 +44,12 @@ PICK = {
     "wm_aw_starfall": ("arcane/_star_star-fall/star-fall", range(0, 62, 2), 8),        # 십이성좌 — 쏟아지는 별 화살
     "wm_aw_firework": ("explosions/_star_firework-burst/firework-burst", range(10, 80, 2), 8),   # 십이성좌 마무리
     "wm_aw_sun": ("holy/_gold_sunburst/sunburst", range(0, 120, 4), 8),               # 황금천익 3단계 — 등 뒤 금빛
+    # 각성 지팡이 4종(12월 6일)
+    "wm_aw_blast": ("explosions/_red_big-explosion/big-explosion", range(0, 90, 3), 8),   # 태양의 추락 — 대폭발
+    "wm_aw_bolt": ("lightning/_blue_lightning-strike/lightning-strike", range(12, 80, 2), 8),   # 천뢰의 감옥 — 낙뢰
+    "wm_aw_hole": ("shadow/_gal_black-hole/black-hole", range(0, 120, 4), 8),          # 사건의 지평선 — 강착 원반
+    "wm_aw_implode": ("explosions/_gal_implosion/implosion", range(0, 50, 2), 8),      # 압축 · 초신성 폭발
+    "wm_aw_smite": ("holy/_gold_smite/smite", range(0, 70, 2), 8),                     # 천상의 심판대 — 작은 신성 광선
 }
 man = {}
 for name, (fid, frames, cols) in PICK.items():

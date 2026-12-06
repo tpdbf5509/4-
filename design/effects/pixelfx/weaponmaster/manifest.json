@@ -273,5 +273,60 @@
   "fps": 7.5,
   "loop": 1,
   "src": "holy/sunburst"
+ },
+ "wm_aw_blast": {
+  "w": 360,
+  "h": 300,
+  "cols": 8,
+  "n": 30,
+  "cx": 180,
+  "cy": 262,
+  "fps": 10.0,
+  "loop": 0,
+  "src": "explosions/big-explosion"
+ },
+ "wm_aw_bolt": {
+  "w": 240,
+  "h": 264,
+  "cols": 8,
+  "n": 34,
+  "cx": 120,
+  "cy": 228,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "lightning/lightning-strike"
+ },
+ "wm_aw_hole": {
+  "w": 184,
+  "h": 132,
+  "cols": 8,
+  "n": 30,
+  "cx": 92,
+  "cy": 124,
+  "fps": 7.5,
+  "loop": 1,
+  "src": "shadow/black-hole"
+ },
+ "wm_aw_implode": {
+  "w": 208,
+  "h": 184,
+  "cols": 8,
+  "n": 25,
+  "cx": 104,
+  "cy": 92,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "explosions/implosion"
+ },
+ "wm_aw_smite": {
+  "w": 224,
+  "h": 176,
+  "cols": 8,
+  "n": 35,
+  "cx": 112,
+  "cy": 148,
+  "fps": 15.0,
+  "loop": 0,
+  "src": "holy/smite"
  }
 }

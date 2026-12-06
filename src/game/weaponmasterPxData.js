@@ -34,6 +34,12 @@ export const WM_PFX = {
   wm_aw_starfall: { w: 232, h: 172, cols: 8, n: 31, cx: 124, cy: 150, fps: 15.0, loop: 0, src: "arcane/star-fall" },
   wm_aw_firework: { w: 240, h: 248, cols: 8, n: 35, cx: 120, cy: 100, fps: 15.0, loop: 0, src: "explosions/firework-burst" },
   wm_aw_sun: { w: 128, h: 128, cols: 8, n: 30, cx: 64, cy: 64, fps: 7.5, loop: 1, src: "holy/sunburst" },
+  // 각성 지팡이 4종(12월 6일)
+  wm_aw_blast: { w: 360, h: 300, cols: 8, n: 30, cx: 180, cy: 262, fps: 10.0, loop: 0, src: "explosions/big-explosion" },
+  wm_aw_bolt: { w: 240, h: 264, cols: 8, n: 34, cx: 120, cy: 228, fps: 15.0, loop: 0, src: "lightning/lightning-strike" },
+  wm_aw_hole: { w: 184, h: 132, cols: 8, n: 30, cx: 92, cy: 124, fps: 7.5, loop: 1, src: "shadow/black-hole" },
+  wm_aw_implode: { w: 208, h: 184, cols: 8, n: 25, cx: 104, cy: 92, fps: 15.0, loop: 0, src: "explosions/implosion" },
+  wm_aw_smite: { w: 224, h: 176, cols: 8, n: 35, cx: 112, cy: 148, fps: 15.0, loop: 0, src: "holy/smite" },
 };
 
 /* 등 뒤 자리(정한 값, 기획서 6 · 10장) — 슬롯 차례대로 안쪽부터 왼쪽 · 오른쪽을 번갈아 채운다. a 기울기(도, 바깥으로), x 몸 가운데에서 옆 거리(몸 폭 비율), y 무기 바닥 높이(몸 키 비율, 위로), k 크기 */

@@ -655,10 +655,109 @@ function tickRain(E, g, h, q) {                      // 3단계 — 날아올라
 }
 const rnd = (a, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 
+/* ── 각성 지팡이 4종(통합 기획서 5장, 12월 6일) — 모두 지점 지정 장판. 슬롯이면 지팡이가 지점 위로 날아가 시전하고 돌아오고 장판은 남는다 ── */
+function staffCast(E, g, h, i, w, hand, A, k, busy, fx) {
+  const [x, y] = aimSpot(E, g, h, A.reach, 280);
+  st(h).acts.push({ k, t: 0, i: 0, x, y, src: makeSrc(E, h, k) });
+  if (!hand) sendOut(E, g, h, i, w, [[x, y - 120]], busy, { grow: 1.5 }); else st(h).sw = 0.2;
+  E.fx(g, h.map, { x, y, pi: h.pi, hx: h.x, hy: h.y, ...fx });
+}
+/* 헬리오스 — 태양의 추락 */
+function awSun(E, g, h, i, w, hand) {
+  const A = AW.aw_flame_staff, life = A.prep + A.zone + 0.8;
+  staffCast(E, g, h, i, w, hand, A, "aw_sun", A.prep, { kind: "sk_wm_sun", r: A.r, prep: A.prep, zone: A.zone, t: life, life, snd: "enCharge" });
+}
+function tickSun(E, g, h, q) {
+  const A = AW.aw_flame_staff;
+  if (q.i === 0 && q.t >= A.prep) {                   // 충돌 — 대폭발 · 넉백
+    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) {
+      strike(E, g, h, q.src, o, A.mul);
+      if (!movable(E, o)) continue;
+      const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, d = Math.hypot(dx, dy) || 1;
+      E.cc(g, h, o, { kb: [dx / d, dy / d, wallCut(E, h, dx / d, dy / d, A.kb, o.x, o.y)] });
+    }
+    shake(g, h, 0.5); q.i = 1;
+  }
+  while (q.i >= 1 && q.i <= A.zone / A.tick && q.t >= A.prep + q.i * A.tick) {   // 화염 지대
+    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.zoneMul); slowFoe(E, g, h, o, A.slow, A.slowT); }
+    q.i++;
+  }
+  return q.i <= A.zone / A.tick;
+}
+/* 뇌신의 홀 — 천뢰의 감옥 */
+function awPrison(E, g, h, i, w, hand) {
+  const A = AW.aw_thunder_staff, life = A.at0 + A.dur + A.endAt + 0.8;
+  staffCast(E, g, h, i, w, hand, A, "aw_prison", A.at0, { kind: "sk_wm_prison", r: A.r, at0: A.at0, dur: A.dur, gap: A.gap, endAt: A.endAt, endR: A.endR, t: life, life, snd: "enCharge" });
+}
+function tickPrison(E, g, h, q) {
+  const A = AW.aw_thunder_staff;
+  while (q.i < A.n && q.t >= A.at0 + (q.i + 1) * A.gap) {
+    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); if (movable(E, o)) E.cc(g, h, o, { stun: A.stun }); }
+    q.i++;
+  }
+  if (q.i === A.n && q.t >= A.at0 + A.dur + A.endAt) {   // 기둥의 전력이 중앙으로 — 집중 낙뢰
+    for (const o of foes(E, g, h, q.x, q.y, A.endR, q.src.map)) strike(E, g, h, q.src, o, A.end);
+    shake(g, h, 0.45); q.i++;
+  }
+  return q.i <= A.n;
+}
+/* 이벤트 호라이즌 — 사건의 지평선 */
+function awHole(E, g, h, i, w, hand) {
+  const A = AW.aw_galaxy_staff, life = A.dur + 1.2;
+  staffCast(E, g, h, i, w, hand, A, "aw_hole", 0.35, { kind: "sk_wm_hole", r: A.r, dur: A.dur, coreR: A.coreR, t: life, life, snd: "orb" });
+}
+function tickHole(E, g, h, q, dt) {
+  const A = AW.aw_galaxy_staff, n = Math.round(A.dur / A.tick);
+  if (q.t < A.dur) for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) {   // 가까울수록 세게 끌어당긴다(보스 · 허수아비 · 사람은 그대로)
+    const k = 1 - Math.min(1, sq(E, q.x, q.y, o) / A.r);
+    E.pull(g, o, q.x, q.y, (A.pull[0] + (A.pull[1] - A.pull[0]) * k) * dt);
+  }
+  while (q.i < n && q.t >= (q.i + 1) * A.tick) {
+    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); slowFoe(E, g, h, o, A.slow, A.slowT); }
+    q.i++;
+  }
+  if (q.i === n) {                                     // 압축 뒤 폭발 — 중심 +40% · 바깥으로 넉백
+    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) {
+      const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, d = Math.hypot(dx, dy) || 1;
+      strike(E, g, h, q.src, o, A.end * (d <= A.coreR ? A.core : 1));
+      if (movable(E, o)) E.cc(g, h, o, { kb: [dx / d, dy / d, wallCut(E, h, dx / d, dy / d, A.kb, o.x, o.y)] });
+    }
+    shake(g, h, 0.5); q.i++;
+  }
+  return q.i <= n;
+}
+/* 세라핌의 홀 — 천상의 심판대 */
+function awJudge(E, g, h, i, w, hand) {
+  const A = AW.aw_holy_staff, life = A.at0 + A.n * A.gap + A.endAt + 1.1;
+  staffCast(E, g, h, i, w, hand, A, "aw_judge", A.at0, { kind: "sk_wm_judge", r: A.r, at0: A.at0, gap: A.gap, n: A.n, endAt: A.endAt, beamR: A.beamR, t: life, life, snd: "enCharge" });
+}
+function tickJudge(E, g, h, q) {
+  const A = AW.aw_holy_staff;
+  while (q.i < A.n && q.t >= A.at0 + q.i * A.gap) {    // 작은 광선 — 범위 안 적을 돌아가며, 없으면 빈자리
+    const list = foes(E, g, h, q.x, q.y, A.r, q.src.map).sort((a, b) => sq(E, q.x, q.y, a) - sq(E, q.x, q.y, b));
+    const o = list.length ? list[q.i % list.length] : null, a = rnd(q.i, 7) * Math.PI * 2, rr = A.r * 0.7 * Math.sqrt(rnd(q.i, 9));
+    const bx = o ? o.x : q.x + Math.cos(a) * rr, by = o ? o.y : q.y + Math.sin(a) * rr * E.squash;
+    for (const m of foes(E, g, h, bx, by, A.beamR, q.src.map)) strike(E, g, h, q.src, m, A.mul);
+    E.fx(g, q.src.map, { kind: "sk_wm_ray", x: bx, y: by, r: A.beamR, pi: h.pi, t: 0.6, life: 0.6 });
+    q.i++;
+  }
+  if (q.i === A.n && q.t >= A.at0 + A.n * A.gap + A.endAt) {   // 거대한 광선 — 일반 몹 기절 · 충격파 넉백
+    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) {
+      strike(E, g, h, q.src, o, A.end);
+      if (!movable(E, o)) continue;
+      const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, d = Math.hypot(dx, dy) || 1;
+      E.cc(g, h, o, { stun: A.stun }); E.cc(g, h, o, { kb: [dx / d, dy / d, wallCut(E, h, dx / d, dy / d, A.kb, o.x, o.y)] });
+    }
+    shake(g, h, 0.5); q.i++;
+  }
+  return q.i <= A.n;
+}
 const AW_CAST = { aw_frost: awFrost, aw_flame: awFlame, aw_star: awStar, aw_shadow: awShadow, aw_holy: awHoly,
-  aw_lava_bow: awLava, aw_shadow_bow: awGhost, aw_star_bow: awZodiac, aw_gold_bow: awGold };
+  aw_lava_bow: awLava, aw_shadow_bow: awGhost, aw_star_bow: awZodiac, aw_gold_bow: awGold,
+  aw_flame_staff: awSun, aw_thunder_staff: awPrison, aw_galaxy_staff: awHole, aw_holy_staff: awJudge };
 const AW_TICK = { aw_frost: tickFrost, aw_flame: tickFlame, aw_star: tickStar, aw_shadow: tickShadow, aw_holy: tickHoly, aw_holyfall: tickHolyFall, aw_holywave: tickHolyWave,
-  aw_shot: tickAwShot, aw_lava: tickLava, aw_ghost: tickGhost, aw_zodiac: tickZodiac, aw_move: tickMove, aw_volley: tickVolley, aw_rain: tickRain };
+  aw_shot: tickAwShot, aw_lava: tickLava, aw_ghost: tickGhost, aw_zodiac: tickZodiac, aw_move: tickMove, aw_volley: tickVolley, aw_rain: tickRain,
+  aw_sun: tickSun, aw_prison: tickPrison, aw_hole: tickHole, aw_judge: tickJudge };
 
 /* ── 손에 들기 · 슬롯 편집 · 표시 ── */
 function pickHand(E, g, h, i) {
@@ -710,7 +809,7 @@ export function tickWeaponmaster(E, g, h, dt) {
   s.acts = cur.filter((q) => {
     if (q.src && q.src.map !== h.map) return false;
     q.t += dt;
-    return q.k === "shot" ? tickShot(E, g, h, q) : q.k === "sever" ? tickSever(E, g, h, q) : q.k === "brand" ? tickBrand(E, g, h, q) : q.k === "trinity" ? tickTrinity(E, g, h, q) : AW_TICK[q.k](E, g, h, q);
+    return q.k === "shot" ? tickShot(E, g, h, q) : q.k === "sever" ? tickSever(E, g, h, q) : q.k === "brand" ? tickBrand(E, g, h, q) : q.k === "trinity" ? tickTrinity(E, g, h, q) : AW_TICK[q.k](E, g, h, q, dt);
   }).concat(s.acts);
   s.stance = Math.max(0, s.stance - dt);
   s.win = Math.max(0, s.win - dt);

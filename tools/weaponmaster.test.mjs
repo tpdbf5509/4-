@@ -115,3 +115,86 @@ test('평타는 손에 든 무기를 따른다 — 활은 멀리, 검은 가까�
   assert.ok(trainView(g, h).hits >= 1);
   void sandboxMobs; void RPG;
 });
+
+/* ── 각성 검 5종(3단계) ── */
+import { WM_AW } from '../src/game/weaponmasterData.js';
+import { rpgSandboxHit } from '../src/game/rpg.js';
+const slots = (g, list, hand = 0) => { hid(g, { op: 'slots', list }); hid(g, { op: 'hand', s: hand }); };
+
+test('영겁의 빙하 — 슬롯: 앞 150 빙판 12회(마지막에 폭발), 무기는 먼저 돌아오고 장판은 남는다', () => {
+  const g = world(), h = g.heroes[0], A = WM_AW.aw_frost;
+  slots(g, ['wm_sword', 'aw_frost']);
+  ahead(g, 150, 600);
+  hid(g, { op: 'use', s: 1 }, [h.x + 300, h.y]);
+  run(g, 1.2);
+  assert.ok(!weaponmasterView(h).away[1]);            // 무기는 돌아왔다
+  assert.ok(h.wm.acts.some((q) => q.k === 'aw_frost'));   // 빙판은 남았다
+  run(g, A.dur);
+  assert.equal(trainView(g, h).hits, A.n);            // 600 은 반경 밖
+});
+
+test('겁화난무 — 손: 둘레 20회 + 폭발, 불똥 15 · 3개마다 평타에 회오리', () => {
+  const g = world(), h = g.heroes[0], A = WM_AW.aw_flame;
+  slots(g, ['aw_flame']);
+  ahead(g, 100);
+  hid(g, { op: 'use', s: 0 }, [h.x + 300, h.y]);
+  run(g, 2);
+  assert.equal(trainView(g, h).hits, A.n + 1);
+  assert.equal(weaponmasterView(h).emb, A.embers);
+  rpgInput(g, { cls: 0, kind: 'fire', dir: true }); run(g, 0.05); rpgInput(g, { cls: 0, kind: 'fire', dir: false });
+  assert.equal(weaponmasterView(h).emb, A.embers - A.passive.need);
+  assert.equal(trainView(g, h).hits, A.n + 1 + 2);    // 평타 + 회오리
+});
+
+test('성해검진 — 슬롯: 4초 16회 + 중앙 돌진 1회', () => {
+  const g = world(), h = g.heroes[0], A = WM_AW.aw_star;
+  slots(g, ['wm_sword', 'aw_star']);
+  ahead(g, 250);
+  hid(g, { op: 'use', s: 1 }, [h.x + 250, h.y]);
+  run(g, A.prep + A.dur + A.endAt + 0.2);
+  assert.equal(trainView(g, h).hits, A.dur / A.tick + 1);
+});
+
+test('멸계의 연격 — 슬롯은 3단 한 세트, 손은 10초 동안 평타마다 연격 · 대기는 끝난 뒤부터', () => {
+  let g = world(), h = g.heroes[0];
+  const A = WM_AW.aw_shadow;
+  slots(g, ['wm_sword', 'aw_shadow']);
+  ahead(g, 200);
+  hid(g, { op: 'use', s: 1 }, [h.x + 200, h.y]);
+  run(g, 1.2);
+  assert.equal(trainView(g, h).hits, 3);
+  g = world(); h = g.heroes[0];
+  slots(g, ['aw_shadow']);
+  ahead(g, 100);
+  hid(g, { op: 'use', s: 0 }, [h.x + 200, h.y]);
+  run(g, 0.05);
+  assert.ok(weaponmasterView(h).buff > 9); assert.ok(weaponmasterView(h).cd.aw_shadow > A.dur);
+  rpgInput(g, { cls: 0, kind: 'fire', dir: true }); run(g, 0.05); rpgInput(g, { cls: 0, kind: 'fire', dir: false });
+  assert.equal(trainView(g, h).hits, 2);              // 평타 + 연격 1타
+  hid(g, { op: 'slots', list: ['aw_shadow', 'wm_sword'] }); hid(g, { op: 'hand', s: 1 });   // 다른 무기를 들면 끝 — 대기 10초부터
+  run(g, 0.05);
+  assert.equal(weaponmasterView(h).buff, 0); assert.ok(weaponmasterView(h).cd.aw_shadow <= A.cd);
+});
+
+test('천상의 심판 — 손: 막으면 충격파 · 같은 키로 대검 낙하 / 슬롯: 못 받으면 대기 절반', () => {
+  let g = world(), h = g.heroes[0];
+  const A = WM_AW.aw_holy;
+  slots(g, ['aw_holy']);
+  ahead(g, 100);
+  hid(g, { op: 'use', s: 0 }, [h.x + 150, h.y]);
+  run(g, 0.2);
+  const hp = h.hp;
+  rpgSandboxHit(g, 0, 0.1); run(g, 0.05);
+  assert.equal(h.hp, hp);                             // 막았다
+  assert.equal(trainView(g, h).hits, 1);
+  assert.ok(weaponmasterView(h).win > 0);
+  hid(g, { op: 'use', s: 0 }, [h.x + 100, h.y]);
+  run(g, A.fall.at + 0.1);
+  assert.equal(trainView(g, h).hits, 2);
+  g = world(); h = g.heroes[0];
+  slots(g, ['wm_sword', 'aw_holy']);
+  hid(g, { op: 'use', s: 1 }, [h.x + 150, h.y]);
+  run(g, A.stance + 0.1);
+  const cd = weaponmasterView(h).cd.aw_holy;
+  assert.ok(cd <= A.cd / 2 && cd > A.cd / 2 - 1.5);
+});

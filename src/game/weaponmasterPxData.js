@@ -15,6 +15,19 @@ export const WM_PFX = {
   wm_pf_fall: { w: 232, h: 172, cols: 8, n: 38, cx: 124, cy: 150, fps: 15.0, loop: 0, src: "arcane/star-fall" },
   wm_pf_beam: { w: 264, h: 100, cols: 6, n: 18, cx: 26, cy: 84, fps: 15.0, loop: 1, src: "arcane/arcane-beam" },
   wm_pf_bolt: { w: 208, h: 112, cols: 8, n: 29, cx: 24, cy: 104, fps: 15.0, loop: 0, src: "projectiles/magic-missile" },
+  // 각성 검 5종(12월 6일) — 통합 기획서 색으로 뽑았다
+  wm_aw_nova: { w: 288, h: 192, cols: 8, n: 33, cx: 144, cy: 150, fps: 15.0, loop: 0, src: "ice/frost-nova" },
+  wm_aw_spikes: { w: 264, h: 112, cols: 8, n: 31, cx: 24, cy: 96, fps: 15.0, loop: 0, src: "ice/ice-spikes" },
+  wm_aw_spin: { w: 208, h: 104, cols: 8, n: 22, cx: 104, cy: 84, fps: 30.0, loop: 0, src: "melee/spin-slash" },
+  wm_aw_pillar: { w: 184, h: 256, cols: 8, n: 36, cx: 92, cy: 232, fps: 15.0, loop: 0, src: "fire/flame-pillar" },
+  wm_aw_burst: { w: 208, h: 150, cols: 8, n: 24, cx: 104, cy: 124, fps: 15.0, loop: 0, src: "arcane/mana-burst" },
+  wm_aw_reap: { w: 184, h: 116, cols: 8, n: 26, cx: 84, cy: 98, fps: 15.0, loop: 0, src: "melee/scythe-reap" },
+  wm_aw_dark: { w: 280, h: 248, cols: 8, n: 35, cx: 140, cy: 206, fps: 15.0, loop: 0, src: "shadow/dark-explosion" },
+  wm_aw_dflame: { w: 104, h: 112, cols: 8, n: 24, cx: 52, cy: 102, fps: 10.0, loop: 1, src: "shadow/shadow-flames" },
+  wm_aw_shield: { w: 88, h: 84, cols: 8, n: 24, cx: 44, cy: 68, fps: 10.0, loop: 1, src: "holy/divine-shield" },
+  wm_aw_feather: { w: 160, h: 160, cols: 8, n: 38, cx: 80, cy: 60, fps: 15.0, loop: 0, src: "holy/feather-burst" },
+  wm_aw_hpillar: { w: 192, h: 232, cols: 8, n: 45, cx: 96, cy: 204, fps: 15.0, loop: 0, src: "holy/holy-pillar" },
+  wm_aw_cleave: { w: 208, h: 116, cols: 8, n: 23, cx: 68, cy: 96, fps: 15.0, loop: 0, src: "melee/heavy-cleave" },
 };
 
 /* 등 뒤 자리(정한 값, 기획서 6 · 10장) — 슬롯 차례대로 안쪽부터 왼쪽 · 오른쪽을 번갈아 채운다. a 기울기(도, 바깥으로), x 몸 가운데에서 옆 거리(몸 폭 비율), y 무기 바닥 높이(몸 키 비율, 위로), k 크기 */

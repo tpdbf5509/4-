@@ -64,10 +64,36 @@ export const WM_WEAPONS = [
   { id: "aw_holy_staff", base: "holy_staff", kind: "staff", name: "세라핌의 홀", skName: "천상의 심판대", cd: 25, color: "#f0e0a8" },
 ];
 export const WM_BY_ID = Object.fromEntries(WM_WEAPONS.map((w) => [w.id, w]));
+
+/* ── 각성 검 5종(통합 기획서 3장 + 부록 D, 12월 6일 3단계) ─────────────
+   피해 mul 은 기존 전설 무기 스킬과 같은 자리(기준 피해 × 스탯 배율 × mul). 통합 기획서 「기존 스킬 총 피해 × 목표 배율」로 맞췄다.
+     빙판길 0.45 × 8 = 3.6 → ×2.5 = 9 · 화염베기 5.04 → ×2.8 ≈ 14.1 · 유성 낙하(별빛 100 안팎 ≈ 4) → ×2.5 ≈ 10
+     종말의 연격 한 세트 0.5 + 0.55 + 1.05 = 2.1 → ×2.5 ≈ 5.25 · 심판의 반격 1.6 + 내려치기 3(또는 밀어내기 1.8) → ×3
+   부록 D: 슬롯 키로만 · 재입력 단계는 손에서만 · 장판은 무기가 돌아와도 남는다 · 패시브는 손에 든 동안만.
+   기획서에 없는 시간 · 폭 · 거리는 정한 값(주석 「정한 값」). */
+export const WM_AW = {
+  // 빙결의 서약 — 영겁의 빙하: 앞 150 자리에 반경 280 빙판 6초, 0.5초마다 12회 · 슬로우 60%, 끝에 얼음 결정 폭발
+  aw_frost: { cd: 12, ahead: 150, r: 280, slamAt: 0.25, dur: 6, tick: 0.5, n: 12, mul: 0.5, slow: 0.6, slowT: 0.7,
+    end: 3, rise: 0.6,                                // 마지막 폭발 mul · 결정이 솟는 시간(정한 값)
+    passive: { per: 0.5, max: 2, amt: 0.3 } },        // 서리의 흔적 — 손에서 검 평타가 맞으면 0.5초씩 쌓여 최대 2초(느려지는 양 30% 는 정한 값)
+  // 홍련의 재앙 — 겁화난무: 둘레 20회 참격 → 내려찍어 광역 폭발. 불똥 15(손에서만)
+  aw_flame: { cd: 14, r: 170, n: 20, gap: 0.067, mul: 0.5, endAt: 1.55, endR: 240, end: 4.1, embers: 15, reach: 420,   // 참격 반경 170 · 폭발 반경 240 · 슬롯 날아가는 거리 420 은 정한 값
+    passive: { need: 3, max: 30, r: 150, mul: 2.2 } },    // 잔불 수확 — 불똥 3개면 다음 평타에 불꽃 회오리(기존 수치)
+  // 아스트라 — 성해검진: 지점 반경 300 · 4초 · 별빛 검 12자루 회전 참격(슬로우 30%) → 중앙 돌진 십자 섬광
+  aw_star: { cd: 18, reach: 450, r: 300, prep: 0.5, dur: 4, tick: 0.25, mul: 0.4, slow: 0.3, slowT: 0.4, swords: 12, end: 3.6, endAt: 0.35 },   // 준비 0.5 · 마지막 돌진 0.35 · 지정 거리 450 은 정한 값
+  // 흑멸 — 멸계의 연격: 손에서 10초 동안 평타마다 3단 연격(공속 +75% · 평타 사거리 ×1.5). 슬롯은 3단 한 세트(부록 D 4)
+  aw_shadow: { cd: 10, dur: 10, aspd: 0.75, rangeMul: 1.5, r: 260, arc: 1.25, mul1: 1.25, stun1: 0.5, mul2: 1.4, push: 130, mul3: 2.6, slamR: 225, slamAt: 70,
+    reach: 400, setGap: 0.28 },                       // 슬롯 — 날아가는 거리 400 · 세 타 간격 0.28초는 정한 값
+  // 여명의 단죄 — 천상의 심판: 반격 자세 1초, 막으면 신성 충격파 → (손에서만) 1.5초 안에 같은 키 = 대검 낙하, 평타 = 신성 검기
+  aw_holy: { cd: 10, stance: 1, r: 180, mul: 4.8, stun: 0.4, inv: 0.3, gap: 1.5, refund: 0.5,
+    fall: { reach: 300, ahead: 130, r: 200, at: 0.45, mul: 9, stun: 0.6 },
+    wave: { len: 420, w: 110, mul: 5.4, kb: 200, speed: 1400 } },   // 낙하 0.45초 · 검기 폭 110 · 넉백 200 은 정한 값
+};
 export const WM_SKILLS = { sever: WM_SEVER, brand: WM_BRAND, trinity: WM_TRINITY };
-// 무기의 기술 이름 · 대기 — 각성 기술은 아직 없다(3단계)
+// 무기의 기술 이름 · 대기
 export const wmSkillName = (w) => (w.sk ? WM_SKILLS[w.sk].name : w.skName);
 export const wmSkillCd = (w) => (w.sk ? WM_SKILLS[w.sk].cd : w.cd);
+export const wmAwReady = (w) => !!WM_AW[w.id];   // 기술이 만들어진 각성 무기(3단계 차례로)
 // 연습장 처음 슬롯 — 계승 세 자루(정한 값)
 export const WM_START = ["wm_sword", "wm_bow", "wm_staff"];
 

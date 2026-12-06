@@ -36,7 +36,8 @@ export function WeaponmasterBar({ v, keyOf: key, onUse, onHand, onMenu, onFire }
           );
         })}
       </div>
-      <p className="gm-notes">손에 든 무기 {handW?.name} · 평타 {basic.name}{v.next >= 0 ? ` · ${WM_BY_ID[v.slots[v.next]]?.name} 돌아오면 든다` : ""}{v.fight ? " · 전투 중" : ""}</p>
+      <p className="gm-notes">손에 든 무기 {handW?.name} · 평타 {basic.name}{v.next >= 0 ? ` · ${WM_BY_ID[v.slots[v.next]]?.name} 돌아오면 든다` : ""}{v.fight ? " · 전투 중" : ""}
+        {handW?.id === "aw_flame" ? ` · 불똥 ${v.emb}` : ""}{v.buff > 0 ? ` · 멸계의 연격 ${Math.ceil(v.buff)}초` : ""}{v.win > 0 ? " · 반격! 같은 키 대검 낙하 · 평타 검기" : ""}</p>
     </div>
   );
 }

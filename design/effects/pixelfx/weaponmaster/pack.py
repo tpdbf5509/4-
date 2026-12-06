@@ -25,6 +25,19 @@ PICK = {
     "wm_pf_fall": ("arcane/star-fall/star-fall", range(0, 76, 2), 8),        # 쏟아지는 화살 빛
     "wm_pf_beam": ("arcane/arcane-beam/arcane-beam", range(0, 36, 2), 6),    # 진홍 광선 — 트리니티 캐논
     "wm_pf_bolt": ("projectiles/magic-missile/magic-missile", range(0, 58, 2), 8),   # 진홍 마탄 — 지팡이 평타
+    # 각성 검 5종(12월 6일) — 색은 통합 기획서 색(얼음 남청 · 진홍 · 은남색 · 검보라 · 황금)
+    "wm_aw_nova": ("ice/_ice_frost-nova/frost-nova", range(6, 72, 2), 8),          # 빙하 — 철퇴 내려찍기 뒤 서리 확산
+    "wm_aw_spikes": ("ice/_ice_ice-spikes/ice-spikes", range(0, 62, 2), 8),         # 빙하 붕괴 — 얼음 결정 융기 · 파편
+    "wm_aw_spin": ("melee/_red_spin-slash/spin-slash", range(0, 22), 8),            # 겁화난무 — 둘레 원호 참격
+    "wm_aw_pillar": ("fire/_red_flame-pillar/flame-pillar", range(12, 84, 2), 8),   # 겁화 분출 — 마지막 내려찍기
+    "wm_aw_burst": ("arcane/_star_mana-burst/mana-burst", range(0, 48, 2), 8),      # 성해검진 마지막 — 십자 섬광 · 충격파
+    "wm_aw_reap": ("melee/_dark_scythe-reap/scythe-reap", range(0, 52, 2), 8),      # 멸계의 연격 — 낫 원호
+    "wm_aw_dark": ("shadow/_dark_dark-explosion/dark-explosion", range(0, 70, 2), 8),   # 3타 지면 파열
+    "wm_aw_dflame": ("shadow/_dark_shadow-flames/shadow-flames", range(0, 72, 3), 8),   # 3타 검은 기둥(가로세로 늘려 그린다)
+    "wm_aw_shield": ("holy/_gold_divine-shield/divine-shield", range(0, 72, 3), 8),     # 천상의 심판 반격 자세
+    "wm_aw_feather": ("holy/_gold_feather-burst/feather-burst", range(0, 76, 2), 8),    # 반격 성공 — 신성 충격파 · 깃털
+    "wm_aw_hpillar": ("holy/_gold_holy-pillar/holy-pillar", range(0, 90, 2), 8),        # 하늘 마법진 · 대검 낙하 빛
+    "wm_aw_cleave": ("melee/_gold_heavy-cleave/heavy-cleave", range(0, 46, 2), 8),      # 대검 착지 충격
 }
 man = {}
 for name, (fid, frames, cols) in PICK.items():
@@ -38,7 +51,8 @@ for name, (fid, frames, cols) in PICK.items():
     for j, i in enumerate(fr):
         sx, sy = (i % scol) * fw, (i // scol) * fh
         sheet.paste(im.crop((sx, sy, sx + fw, sy + fh)), ((j % cols) * fw, (j // cols) * fh))
-    sheet.save(os.path.join(OUT, name + ".webp"), lossless=True)
+    if name.startswith("wm_aw_"): sheet.save(os.path.join(OUT, name + ".webp"), quality=86, method=6)   # 각성 시트는 크다 — 손실 압축(알파 유지)
+    else: sheet.save(os.path.join(OUT, name + ".webp"), lossless=True)
     step = fr[1] - fr[0]
     man[name] = {"w": fw, "h": fh, "cols": cols, "n": len(fr), "cx": pf["pivot"][0], "cy": pf["pivot"][1], "fps": round(pf["fps"] / step, 2), "loop": 1 if pf["loop"] else 0, "src": fid.split("/")[0] + "/" + base}
 json.dump(man, open(os.path.join(HERE, "manifest.json"), "w"), indent=1)

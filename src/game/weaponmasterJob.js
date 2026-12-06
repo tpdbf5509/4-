@@ -13,7 +13,7 @@
    E(엔진, rpg.js weaponmasterEngine = leviathanEngine): keep · stop · pull · kbTime 등 */
 import { faceAim } from './faceDir.js';
 import { WEAPONMASTER as WM, WEAPONMASTER_ID, WM_BASIC, WM_WEAPONS, WM_BY_ID, WM_SKILLS, WM_SEVER as SV, WM_BRAND as BR, WM_TRINITY as TR,
-  WM_START, WM_COLORS as C, wmSkillCd, wmSkillName } from "./weaponmasterData.js";
+  WM_START, WM_COLORS as C, WM_AW as AW, wmSkillCd, wmSkillName } from "./weaponmasterData.js";
 
 const ALL = WM_WEAPONS.map((w) => w.id);
 
@@ -53,7 +53,8 @@ export const wmHandKind = (h) => WM_BY_ID[handId(h)]?.kind || "sword";
 
 /* ── 싸우는 동안의 상태 h.wm ── */
 function st(h) {
-  return h.wm || (h.wm = { cd: {}, away: {}, acts: [], clk: 0, fightAt: -99, hp: h.hp, inv: 0, next: -1, sw: 0 });
+  return h.wm || (h.wm = { cd: {}, away: {}, acts: [], clk: 0, fightAt: -99, hp: h.hp, inv: 0, next: -1, sw: 0,
+    emb: 0, buff: null, stance: 0, parry: 0, win: 0, fr: new Map() });   // 각성 — 불똥 · 멸계 지속 · 반격 자세 · 반격 뒤 추가 입력 · 서리의 흔적
 }
 const sq = (E, x, y, o) => Math.hypot(o.x - x, (o.y - y) / E.squash);
 const no = (E, g, h, text, color = C.dim) => void E.say(g, h.map, h.x, h.y - 90, text, color);
@@ -113,21 +114,24 @@ const makeSrc = (E, h, sid) => ({ cast: E.cast(h, sid || "wm"), base: E.base(h),
 /* ── 평타 — 손에 든 무기 종류로 ── */
 export function weaponmasterBasic(E, g, h, force) {
   if (!weaponmasterOn(h) || h.down > 0 || E.locked(h)) return 0;
-  const kind = wmHandKind(h), B = WM_BASIC[kind], s = st(h);
-  const reach = kind === "sword" ? B.r : B.range;
+  const kind = wmHandKind(h), B = WM_BASIC[kind], s = st(h), wid = handId(h);
+  if (wid === "aw_holy" && s.win > 0 && force) return holyWave(E, g, h);   // 천상의 심판 — 반격 뒤 누른 평타는 신성 검기(자동 평타는 고르지 않는다 — 정한 값)
+  const buff = s.buff && s.buff.id === wid ? AW.aw_shadow : null;   // 멸계의 연격 지속 — 평타 사거리 ×1.5 · 공격 속도 +75%
+  const reach = kind === "sword" ? B.r * (buff ? buff.rangeMul : 1) : B.range;
   const target = nearest(E, g, h, h.x, h.y, reach, h.map);
   if (!force && !target) return 0;
   const [ax, ay] = aimDir(E, g, h, reach);
   const src = makeSrc(E, h, "basic"); src.basic = true;
-  const wid = handId(h);
   s.sw = B.swing;
   if (kind === "sword") {
-    const cosHalf = Math.cos((B.arc / 2) * Math.PI / 180);
-    for (const o of foes(E, g, h, h.x, h.y, B.r, h.map)) {
+    const cosHalf = Math.cos((B.arc / 2) * Math.PI / 180), hits = [];
+    for (const o of foes(E, g, h, h.x, h.y, reach, h.map)) {
       const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1;
-      if ((dx * ax + dy * ay) / d >= cosHalf || d < 30) strike(E, g, h, src, o, B.mul);
+      if ((dx * ax + dy * ay) / d >= cosHalf || d < 30) { strike(E, g, h, src, o, B.mul); hits.push(o); }
     }
-    E.fx(g, h.map, { kind: "sk_wm_cut", x: h.x, y: h.y, ax, ay, r: B.r, w: wid, pi: h.pi, t: 0.4, life: 0.4, snd: "slash" });
+    E.fx(g, h.map, { kind: "sk_wm_cut", x: h.x, y: h.y, ax, ay, r: reach, w: wid, pi: h.pi, t: 0.4, life: 0.4, snd: "slash" });
+    awPassive(E, g, h, wid, hits);
+    if (buff) { shadowHit(E, g, h, s.buff.src, s.buff.n % 3, h.x, h.y, ax, ay, true); s.buff.n++; return B.gap / (1 + buff.aspd); }
     return B.gap;
   }
   // 활 · 지팡이 — 조준 쪽 띠에서 가장 가까운 적(없으면 허공으로)
@@ -170,15 +174,17 @@ function slotCommand(E, g, h, i) {
   const j = job(h), id = j.slots[i], w = WM_BY_ID[id];
   if (!w) return;
   const s = st(h);
-  if (s.away[i] > 0) { no(E, g, h, `${w.name} — 돌아오는 중`); return; }
-  if (blocked(E, g, h, w)) return;
   const hand = i === j.hand;
-  if (!w.sk) { no(E, g, h, `${w.skName} — 각성 기술은 다음 단계에서 열린다`, C.warn); return; }
+  if (hand && w.id === "aw_holy" && s.win > 0) { if (!(h.down > 0 || E.locked(h))) holyFall(E, g, h); return; }   // 반격 뒤 같은 키 — 대검 낙하(손에서만)
+  if (s.away[i] > 0) { no(E, g, h, `${w.name} — 돌아오는 중`); return; }
+  if (!w.sk && !AW[w.id]) { no(E, g, h, `${w.skName} — 각성 기술은 다음 단계에서 열린다`, C.warn); return; }
+  if (blocked(E, g, h, w)) return;
   s.cd[w.id] = wmSkillCd(w);
   call(E, g, h, wmSkillName(w), w.color);
   if (w.sk === "sever") sever(E, g, h, i, w, hand);
   else if (w.sk === "brand") brand(E, g, h, i, w, hand);
   else if (w.sk === "trinity") trinity(E, g, h, i, w, hand);
+  else AW_CAST[w.id](E, g, h, i, w, hand);
 }
 
 /* 검 일섬·천단 — 손: 캐릭터가 돌진(무적 0.25초) · 슬롯: 검만 날아가 같은 길을 벤다(캐릭터는 그대로, 부록 C 5) */
@@ -285,6 +291,200 @@ function tickTrinity(E, g, h, q) {
   return q.i < TR.n;
 }
 
+/* ── 각성 검 5종(통합 기획서 3장 · 부록 D, 12월 6일) ──
+   슬롯 명령이면 그 무기만 날아가 첫 단계를 쓰고 돌아온다. 장판(빙하 · 검진)은 무기가 돌아와도 남는다.
+   패시브(서리의 흔적 · 잔불 수확)와 재입력 단계(반격 뒤 낙하 · 검기, 멸계 10초 지속)는 손에 든 동안만. */
+const shake = (g, h, v) => { if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, v); };
+// 지정 자리 — 포인터(reach 안으로 줄임) · 없으면 가까운 적 · 없으면 앞 ahead
+function aimSpot(E, g, h, reach, ahead) {
+  let dx, dy;
+  if (h.inputPt) { dx = h.inputPt[0] - h.x; dy = (h.inputPt[1] - h.y) / E.squash; }
+  else { const o = nearest(E, g, h, h.x, h.y, reach, h.map); if (o) { dx = o.x - h.x; dy = (o.y - h.y) / E.squash; } else { const [fx, fy] = E.face(h); dx = fx * ahead; dy = fy * ahead; } }
+  let d = Math.hypot(dx, dy);
+  if (d < 1) { [dx, dy] = E.face(h); d = 1; }
+  const ax = dx / d, ay = dy / d;
+  faceAim(h, ax, ay);
+  const len = wallCut(E, h, ax, ay, Math.min(d, reach));
+  return [h.x + ax * len, h.y + ay * len * E.squash, ax, ay];
+}
+// 손에 든 각성 검의 패시브 — 평타가 맞힌 대상 hits
+function awPassive(E, g, h, wid, hits) {
+  const s = st(h);
+  if (wid === "aw_frost") {                           // 서리의 흔적 — 맞힐 때마다 0.5초씩 쌓여 최대 2초
+    const P = AW.aw_frost.passive;
+    for (const o of hits) {
+      const m = s.fr.get(o), n = m && s.clk - m.at < P.max ? m.n + 1 : 1;
+      s.fr.set(o, { n, at: s.clk });
+      slowFoe(E, g, h, o, P.amt, Math.min(P.max, n * P.per));
+    }
+    if (s.fr.size > 40) for (const [o, m] of s.fr) if (s.clk - m.at > P.max) s.fr.delete(o);
+  } else if (wid === "aw_flame" && s.emb >= AW.aw_flame.passive.need) {   // 잔불 수확 — 불똥 3개로 불꽃 회오리
+    const P = AW.aw_flame.passive, src = makeSrc(E, h, "wm_ember");
+    s.emb -= P.need;
+    for (const o of foes(E, g, h, h.x, h.y, P.r, h.map)) strike(E, g, h, src, o, P.mul);
+    E.fx(g, h.map, { kind: "sk_wm_whirl", x: h.x, y: h.y, pi: h.pi, r: P.r, t: 0.6, life: 0.6, snd: "slash" });
+  }
+}
+
+/* 빙결의 서약 — 영겁의 빙하: 철퇴를 앞 150 자리에 내려찍는다 → 빙판 6초(0.5초마다 12회 · 슬로우 60%) → 얼음 결정 폭발 */
+function awFrost(E, g, h, i, w, hand) {
+  const A = AW.aw_frost, [ax, ay] = aimDir(E, g, h, A.ahead + A.r);
+  const len = wallCut(E, h, ax, ay, A.ahead), x = h.x + ax * len, y = h.y + ay * len * E.squash;
+  st(h).acts.push({ k: "aw_frost", t: 0, i: 0, x, y, src: makeSrc(E, h, "aw_frost") });
+  if (hand) st(h).sw = 0.22; else sendOut(E, g, h, i, w, [[x, y - 30]], A.slamAt + 0.2);
+  const life = A.slamAt + A.dur + 1.2;
+  E.fx(g, h.map, { kind: "sk_wm_frost", x, y, pi: h.pi, r: A.r, slamAt: A.slamAt, dur: A.dur, rise: A.rise, t: life, life, snd: "ice" });
+}
+function tickFrost(E, g, h, q) {
+  const A = AW.aw_frost;
+  if (q.i === 0 && q.t >= A.slamAt) { shake(g, h, 0.2); q.i = 1; }
+  while (q.i >= 1 && q.i <= A.n && q.t >= A.slamAt + q.i * A.tick) {
+    const last = q.i === A.n;
+    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) {
+      strike(E, g, h, q.src, o, A.mul + (last ? A.end : 0));   // 마지막 틱에 결정 폭발을 함께
+      if (!last) slowFoe(E, g, h, o, A.slow, A.slowT);
+    }
+    if (last) shake(g, h, 0.35);
+    q.i++;
+  }
+  return q.i <= A.n;
+}
+
+/* 홍련의 재앙 — 겁화난무: 둘레 20회 참격(0.067초마다) → 검을 내려찍어 광역 폭발. 손에서 쓰면 불똥 15 */
+function awFlame(E, g, h, i, w, hand) {
+  const A = AW.aw_flame, s = st(h);
+  let x = h.x, y = h.y;
+  if (!hand) { [x, y] = aimSpot(E, g, h, A.reach, 200); sendOut(E, g, h, i, w, [[x, y - 30]], A.endAt + 0.1); }
+  else { s.sw = 0.22; s.emb = Math.min(AW.aw_flame.passive.max, s.emb + A.embers); }
+  s.acts.push({ k: "aw_flame", t: 0, i: 0, x, y, hand, src: makeSrc(E, h, "aw_flame") });
+  const life = A.endAt + 1.4;
+  E.fx(g, h.map, { kind: "sk_wm_flame", x, y, pi: h.pi, follow: hand ? 1 : 0, r: A.r, n: A.n, gap: A.gap, endAt: A.endAt, endR: A.endR, t: life, life, snd: "slash" });
+}
+function tickFlame(E, g, h, q) {
+  const A = AW.aw_flame, x = q.hand ? h.x : q.x, y = q.hand ? h.y : q.y;
+  while (q.i < A.n && q.t >= 0.05 + q.i * A.gap) { for (const o of foes(E, g, h, x, y, A.r, q.src.map)) strike(E, g, h, q.src, o, A.mul); q.i++; }
+  if (q.i === A.n && q.t >= A.endAt) { for (const o of foes(E, g, h, x, y, A.endR, q.src.map)) strike(E, g, h, q.src, o, A.end); shake(g, h, 0.35); q.i++; }
+  return q.i <= A.n;
+}
+
+/* 아스트라 — 성해검진: 지점에 별빛 검 12자루(반경 300) → 4초 회전 참격(0.25초마다 · 슬로우 30%) → 중앙으로 동시에 돌진 */
+function awStar(E, g, h, i, w, hand) {
+  const A = AW.aw_star, [x, y] = aimSpot(E, g, h, A.reach, 250);
+  st(h).acts.push({ k: "aw_star", t: 0, i: 0, x, y, src: makeSrc(E, h, "aw_star") });
+  if (hand) st(h).sw = 0.22; else sendOut(E, g, h, i, w, [[x, y - 90]], A.prep);
+  const life = A.prep + A.dur + A.endAt + 0.9;
+  E.fx(g, h.map, { kind: "sk_wm_star", x, y, pi: h.pi, r: A.r, n: A.swords, prep: A.prep, dur: A.dur, endAt: A.endAt, t: life, life, snd: "orb" });
+}
+function tickStar(E, g, h, q) {
+  const A = AW.aw_star, n = Math.round(A.dur / A.tick);
+  while (q.i < n && q.t >= A.prep + (q.i + 1) * A.tick) {
+    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); slowFoe(E, g, h, o, A.slow, A.slowT); }
+    q.i++;
+  }
+  if (q.i === n && q.t >= A.prep + A.dur + A.endAt) { for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) strike(E, g, h, q.src, o, A.end); shake(g, h, 0.3); q.i++; }
+  return q.i <= n;
+}
+
+/* 흑멸 — 멸계의 연격. 한 타: 0 경직 · 1 밀어내기 · 2 내려치기(검은 기둥). arc 면 앞 부채꼴만(손), 아니면 둘레(날아간 낫) */
+function shadowHit(E, g, h, src, n, x, y, ax, ay, arc) {
+  const A = AW.aw_shadow;
+  if (n === 2) {
+    const cx = x + (arc ? ax * A.slamAt : 0), cy = y + (arc ? ay * A.slamAt * E.squash : 0);
+    for (const o of foes(E, g, h, cx, cy, A.slamR, src.map)) strike(E, g, h, src, o, A.mul3);
+    E.fx(g, src.map, { kind: "sk_wm_shadow", x: cx, y: cy, n, ax, ay, r: A.slamR, pi: h.pi, t: 1.2, life: 1.2, snd: "ilSlash" });
+    shake(g, h, 0.25);
+    return;
+  }
+  const cosHalf = Math.cos(A.arc);
+  for (const o of foes(E, g, h, x, y, A.r, src.map)) {
+    const dx = o.x - x, dy = (o.y - y) / E.squash, d = Math.hypot(dx, dy) || 1;
+    if (arc && (dx * ax + dy * ay) / d < cosHalf && d > 30) continue;
+    strike(E, g, h, src, o, n ? A.mul2 : A.mul1);
+    if (!movable(E, o)) continue;
+    if (n === 0) E.cc(g, h, o, { stun: A.stun1 });
+    else { const px = d > 1 ? dx / d : ax, py = d > 1 ? dy / d : ay; E.cc(g, h, o, { kb: [px, py, wallCut(E, h, px, py, A.push, o.x, o.y)] }); }
+  }
+  E.fx(g, src.map, { kind: "sk_wm_shadow", x, y, n, ax, ay, r: A.r, arc: arc ? 1 : 0, pi: h.pi, t: 0.8, life: 0.8, snd: "slash" });
+}
+function awShadow(E, g, h, i, w, hand) {
+  const A = AW.aw_shadow, s = st(h);
+  if (hand) {                                         // 손 — 10초 지속, 대기는 지속이 끝난 뒤부터(기존 규칙)
+    s.buff = { id: w.id, t: A.dur, n: 0, src: makeSrc(E, h, "aw_shadow") };   // 결투 한 번 시전 한도는 10초 전체가 함께 쓴다
+    s.cd[w.id] = A.dur + A.cd;
+    E.fx(g, h.map, { kind: "sk_wm_shbuff", x: h.x, y: h.y, pi: h.pi, t: 0.9, life: 0.9, snd: "enCharge" });
+    return;
+  }
+  const [x, y, ax, ay] = aimSpot(E, g, h, A.reach, 180);
+  s.acts.push({ k: "aw_shadow", t: 0, i: 0, x, y, ax, ay, src: makeSrc(E, h, "aw_shadow") });
+  sendOut(E, g, h, i, w, [[x, y - 30]], A.setGap * 2 + 0.25);
+}
+function tickShadow(E, g, h, q) {
+  const A = AW.aw_shadow;
+  while (q.i < 3 && q.t >= 0.04 + q.i * A.setGap) { shadowHit(E, g, h, q.src, q.i, q.x, q.y, q.ax, q.ay, false); q.i++; }
+  return q.i < 3;
+}
+
+/* 여명의 단죄 — 천상의 심판: 반격 자세 1초. 그 안에 맞으면 막고 신성 충격파 → 손이면 1.5초 동안 추가 입력.
+   슬롯이면 대검이 앞에서 자세를 잡고 첫 단계만 · 못 받으면 대기를 절반 돌려준다(부록 D 5) */
+function awHoly(E, g, h, i, w, hand) {
+  const A = AW.aw_holy, s = st(h), [ax, ay] = aimDir(E, g, h, A.r);
+  s.stance = A.stance; s.parry = 0; s.win = 0;
+  s.acts.push({ k: "aw_holy", t: 0, hand, id: w.id, src: makeSrc(E, h, "aw_holy") });
+  if (!hand) sendOut(E, g, h, i, w, [[ax * 40, ay * 40 * E.squash - 6]], A.stance, { rel: 1, grow: 1.5 });
+  else s.sw = 0.22;
+  E.fx(g, h.map, { kind: "sk_wm_holy", x: h.x, y: h.y, pi: h.pi, stance: A.stance, t: A.stance + 0.3, life: A.stance + 0.3, snd: "enCharge" });
+  s.stanceFx = g.fx.at(-1);
+}
+function tickHoly(E, g, h, q) {
+  const A = AW.aw_holy, s = st(h);
+  if (s.parry) {                                      // 막았다 — 둘레 신성 충격파
+    s.parry = 0; s.stance = 0; s.inv = Math.max(s.inv, A.inv);
+    for (const o of foes(E, g, h, h.x, h.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); if (movable(E, o)) E.cc(g, h, o, { stun: A.stun }); }
+    if (s.stanceFx) s.stanceFx.life = s.stanceFx.t = 0;
+    E.fx(g, h.map, { kind: "sk_wm_holyhit", x: h.x, y: h.y, pi: h.pi, r: A.r, t: 1.1, life: 1.1, snd: "enHyper" });
+    shake(g, h, 0.3);
+    if (q.hand) { s.win = A.gap; s.winSrc = q.src; call(E, g, h, "반격! 같은 키 · 평타", C.gold); }
+    return false;
+  }
+  if (q.t < A.stance) return true;
+  s.stance = 0;                                       // 아무도 치지 않았다 — 슬롯이면 대기 절반을 돌려준다
+  if (!q.hand) s.cd[q.id] = Math.min(s.cd[q.id] || 0, AW.aw_holy.cd * (1 - A.refund));
+  return false;
+}
+function holyFall(E, g, h) {
+  const A = AW.aw_holy.fall, s = st(h), [x, y] = aimSpot(E, g, h, A.reach, A.ahead);
+  s.win = 0; s.sw = 0.22;
+  s.acts.push({ k: "aw_holyfall", t: 0, x, y, src: s.winSrc || makeSrc(E, h, "aw_holy") });
+  E.fx(g, h.map, { kind: "sk_wm_holyfall", x, y, pi: h.pi, r: A.r, at: A.at, t: A.at + 1.4, life: A.at + 1.4, snd: "enHyper" });
+}
+function tickHolyFall(E, g, h, q) {
+  const A = AW.aw_holy.fall;
+  if (q.t < A.at) return true;
+  for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); if (movable(E, o)) E.cc(g, h, o, { stun: A.stun }); }
+  shake(g, h, 0.45);
+  return false;
+}
+function holyWave(E, g, h) {
+  const A = AW.aw_holy.wave, s = st(h), [ax, ay] = aimDir(E, g, h, A.len);
+  s.win = 0; s.sw = 0.22;
+  const len = wallCut(E, h, ax, ay, A.len);
+  s.acts.push({ k: "aw_holywave", t: 0, x: h.x, y: h.y, ax, ay, len, hit: new Set(), src: s.winSrc || makeSrc(E, h, "aw_holy") });
+  E.fx(g, h.map, { kind: "sk_wm_holywave", x: h.x, y: h.y, ax, ay, len, w: A.w, pi: h.pi, fly: len / A.speed, t: len / A.speed + 0.5, life: len / A.speed + 0.5, snd: "slash" });
+  return WM_BASIC.sword.gap;
+}
+function tickHolyWave(E, g, h, q) {
+  const A = AW.aw_holy.wave, front = q.t * A.speed;
+  for (const { o, along } of band(E, g, h, q.x, q.y, q.ax, q.ay, Math.min(q.len, front), A.w, q.src.map)) {
+    if (q.hit.has(o) || along > front) continue;
+    q.hit.add(o);
+    strike(E, g, h, q.src, o, A.mul);
+    if (movable(E, o)) E.cc(g, h, o, { kb: [q.ax, q.ay, wallCut(E, h, q.ax, q.ay, A.kb, o.x, o.y)] });
+  }
+  return front < q.len;
+}
+const AW_CAST = { aw_frost: awFrost, aw_flame: awFlame, aw_star: awStar, aw_shadow: awShadow, aw_holy: awHoly };
+const AW_TICK = { aw_frost: tickFrost, aw_flame: tickFlame, aw_star: tickStar, aw_shadow: tickShadow, aw_holy: tickHoly, aw_holyfall: tickHolyFall, aw_holywave: tickHolyWave };
+
 /* ── 손에 들기 · 슬롯 편집 · 표시 ── */
 function pickHand(E, g, h, i) {
   const j = job(h), s = st(h);
@@ -334,16 +534,28 @@ export function tickWeaponmaster(E, g, h, dt) {
   s.acts = s.acts.filter((q) => {
     if (q.src && q.src.map !== h.map) return false;
     q.t += dt;
-    return q.k === "shot" ? tickShot(E, g, h, q) : q.k === "sever" ? tickSever(E, g, h, q) : q.k === "brand" ? tickBrand(E, g, h, q) : tickTrinity(E, g, h, q);
+    return q.k === "shot" ? tickShot(E, g, h, q) : q.k === "sever" ? tickSever(E, g, h, q) : q.k === "brand" ? tickBrand(E, g, h, q) : q.k === "trinity" ? tickTrinity(E, g, h, q) : AW_TICK[q.k](E, g, h, q);
   });
+  s.stance = Math.max(0, s.stance - dt);
+  s.win = Math.max(0, s.win - dt);
+  if (s.win > 0 && handId(h) !== "aw_holy") s.win = 0;
+  if (s.buff) {                                       // 멸계의 연격 — 시간이 다 되거나 다른 무기를 들면 끝, 대기 10초가 그때부터
+    s.buff.t -= dt;
+    if (s.buff.t <= 0 || handId(h) !== s.buff.id) { s.cd[s.buff.id] = Math.min(s.cd[s.buff.id] || 0, AW.aw_shadow.cd); s.buff = null; }
+  }
 }
 // 쓰러졌다 — 진행 중인 기술을 걷는다(날아간 무기는 자리로)
 export function weaponmasterDown(E, g, h) {
   if (!h.wm) return;
-  h.wm.acts = []; h.wm.away = {}; h.wm.inv = 0;
+  h.wm.acts = []; h.wm.away = {}; h.wm.inv = 0; h.wm.stance = 0; h.wm.win = 0; h.wm.buff = null;
 }
-// 일섬·천단 손 돌진 중 무적(0.25초)
-export const weaponmasterGuard = (h) => !!(h?.wm?.inv > 0);
+// 일섬·천단 손 돌진 중 무적(0.25초) · 천상의 심판 반격 자세 중 맞으면 그 공격을 막고 반격(다음 틱에 충격파)
+export function weaponmasterGuard(h) {
+  const s = h?.wm;
+  if (!s) return false;
+  if (s.stance > 0) { s.stance = 0; s.parry = 1; s.inv = Math.max(s.inv, AW.aw_holy.inv); return true; }
+  return s.inv > 0;
+}
 
 /* ── 화면 값 ── */
 export function weaponmasterView(h) {
@@ -354,6 +566,7 @@ export function weaponmasterView(h) {
     cd: Object.fromEntries(j.slots.map((id) => [id, s ? s.cd[id] || 0 : 0])),
     away: j.slots.map((_, i) => !!(s && s.away[i] > 0)), next: s ? s.next : -1, sw: s ? s.sw : 0,
     aim: !!(s && s.acts.some((q) => q.k === "trinity" && q.t < TR.prep)),
+    emb: s ? s.emb : 0, buff: s && s.buff ? s.buff.t : 0, win: s ? s.win : 0, stance: s ? s.stance : 0,
   };
 }
 export { WM_SKILLS };

@@ -93,6 +93,8 @@ export function drawWeaponmasterHero(ctx, h, ww, hh, top, back, time, view) {
   const id = v.slots[v.hand], w = WM_BY_ID[id];
   if (!w) return;
   const side = view === "side", hx = side ? -ww * 0.22 : ww * 0.3, hy = -hh * 0.34, H = hh * WM_LOOK.handH;
+  if (v.buff > 0) glow(ctx, hx, hy - H * 0.4, H * 0.7, "rgba(106,62,142,0.8)", 0.7 + Math.sin(time * 9) * 0.2);   // 멸계의 연격 지속 — 낫에 검은 기운
+  if (v.win > 0) glow(ctx, hx, hy - H * 0.4, H * 0.6, "#f0dcae", 0.8);                                             // 반격 뒤 추가 입력 시간
   if (w.kind === "sword") {
     const u = v.sw > 0 ? 1 - v.sw / 0.22 : 1;
     const rot = (side ? -1 : 1) * (v.sw > 0 ? (-1.9 + u * 3.1) : 0.5);
@@ -261,8 +263,169 @@ function trinity(ctx, f, t, sq, g) {
   }
 }
 
+
+/* ── 각성 검 5종 연출(12월 6일) — pixelfx 시트(통합 기획서 색)에 코드 빛을 섞는다. 바닥 원은 판정 반경과 같다 ── */
+const centerOf = (g, f) => { const h = f.follow ? heroOf(g, f) : null; return h ? [h.x, h.y] : [f.x, f.y]; };
+// 바닥 원(판정 반경) — 1px 얇은 선 + 옅은 면
+function floor(ctx, x, y, r, sq, line, fill, a) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha *= clamp(a);
+  ctx.beginPath(); ctx.ellipse(x, y, r, r * sq, 0, 0, TAU);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+}
+// 영겁의 빙하 — 철퇴 내려찍기 → 서리 확산 → 빙판(남청 면 · 얼음 반짝임) → 결정 융기 → 붕괴
+function awFrost(ctx, f, t, sq) {
+  const e = t - f.slamAt, end = f.dur, fade = 1 - clamp((e - end) / 0.8);
+  if (e < 0) { glow(ctx, f.x, f.y - 20, 30 * (t / f.slamAt), "#9fd4f0", 0.8); return; }
+  const grow = ease(e / 0.3);
+  floor(ctx, f.x, f.y, f.r * grow, sq, "rgba(196,228,244,0.7)", "rgba(63,111,158,0.16)", fade);
+  pfx(ctx, "wm_aw_nova", e, f.x, f.y + 8, f.r / 118, { op: "lighter", sy: sq * 1.6 });
+  if (e < end) {                                      // 빙판 반짝임 · 틱마다 옅은 맥동
+    const pulse = 1 - ((e % 0.5) / 0.5);
+    glow(ctx, f.x, f.y, f.r * 0.9, "rgba(127,178,216,0.18)", pulse * 0.8);
+    for (let i = 0; i < nq(14); i++) {
+      const a = rnd(i) * TAU, r = f.r * Math.sqrt(rnd(i, 3)), tw = 0.5 + 0.5 * Math.sin(e * 6 + i * 2.1);
+      glow(ctx, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * sq, 4, "#f2fbff", tw * 0.9);
+    }
+  }
+  const cs = e - (end - 1.4);                         // 결정 — 붕괴(시트 1.4초)가 마지막 틱과 맞게 미리 솟는다
+  if (cs >= 0) {
+    const n = nq(6);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + 0.4, rr = f.r * (i % 2 ? 0.55 : 0.2);
+      pfx(ctx, "wm_aw_spikes", cs - i * 0.05, f.x + Math.cos(a) * rr - 70, f.y + Math.sin(a) * rr * sq + 4, 1.1, { op: "lighter" });
+    }
+  }
+  if (e >= end) { const b = e - end; glow(ctx, f.x, f.y - 20, f.r * (0.6 + b * 1.5), "#c4e4f4", 1 - b / 0.6); pfx(ctx, "wm_aw_nova", b + 0.3, f.x, f.y + 8, f.r / 140, { op: "lighter", sy: sq * 1.6 }); }
+}
+// 겁화난무 — 둘레 원호 참격 20번(진홍 · 주황) → 검날 집중 → 지면 균열과 겁화 분출
+function awFlame(ctx, f, t, sq, g) {
+  const [x, y] = centerOf(g, f);
+  for (let i = 0; i < f.n; i++) {
+    const e = t - (0.05 + i * f.gap);
+    if (e < 0) break;
+    if (e > 0.45) continue;
+    const k = f.r / 62 * (0.85 + rnd(i) * 0.3);
+    pfx(ctx, "wm_aw_spin", e, x, y - 14 + (rnd(i, 2) - 0.5) * 20, k, { op: "lighter", rot: (rnd(i, 5) - 0.5) * 0.5, sy: 0.9, fy: i % 2 === 1 });
+  }
+  const charge = clamp((t - f.n * f.gap) / (f.endAt - f.n * f.gap));
+  if (t < f.endAt) glow(ctx, x, y - 30, 20 + 40 * charge, "#f09a6a", 0.5 + charge * 0.5);
+  else {
+    const b = t - f.endAt;
+    floor(ctx, x, y, f.endR * ease(b / 0.15), sq, "rgba(240,154,106,0.8)", "rgba(156,34,48,0.2)", 1 - b / 1.2);
+    pfx(ctx, "wm_aw_pillar", b, x, y + 6, 1.25, { op: "lighter" });
+    glow(ctx, x, y - 10, f.endR * (0.5 + b), "#d4503a", 1 - b / 0.5);
+    for (let i = 0; i < nq(6); i++) {                 // 지면 균열
+      const a = rnd(i, 9) * TAU, len = f.endR * (0.5 + rnd(i) * 0.5) * ease(b / 0.2);
+      streak(ctx, x, y, x + Math.cos(a) * len, y + Math.sin(a) * len * sq, 6, "#9c2230", "#f09a6a", 1 - b / 1.2);
+    }
+  }
+}
+// 잔불 수확 — 불꽃 회오리
+function awWhirl(ctx, f, t, sq, g) {
+  const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y;
+  pfx(ctx, "wm_aw_spin", t, x, y - 12, f.r / 62, { op: "lighter", sy: 0.9 });
+  glow(ctx, x, y - 16, f.r * 0.7, "#e0603a", 0.6 * (1 - t / f.life));
+  void sq;
+}
+// 성해검진 — 하늘로 든 검에 별빛 응집 → 12자루가 원을 이루고 돈다 → 중앙으로 동시에 돌진 · 십자 섬광
+function awStar(ctx, f, t, sq) {
+  const run = t - f.prep, end = f.dur, conv = run - end, out = 1 - clamp((conv - f.endAt) / 0.6);
+  floor(ctx, f.x, f.y, f.r * ease(t / f.prep), sq, "rgba(212,226,244,0.75)", "rgba(38,48,94,0.18)", out);
+  if (t < f.prep) {
+    const u = t / f.prep;
+    for (let i = 0; i < nq(10); i++) { const a = rnd(i) * TAU, r = 90 * (1 - ((u + rnd(i, 2)) % 1)); glow(ctx, f.x + Math.cos(a) * r, f.y - 90 + Math.sin(a) * r * 0.6, 4, "#d4e2f4", 0.9); }
+    glow(ctx, f.x, f.y - 90, 12 + 30 * u, "#8fb0d8", u);
+  }
+  const spin = Math.max(0, run) * 1.6;
+  for (let i = 0; i < f.n; i++) {
+    const appear = clamp((t - i * f.prep / f.n) / 0.15);
+    if (appear <= 0) continue;
+    const a = i / f.n * TAU + spin, k = conv > 0 ? 1 - ease(conv / f.endAt) : 1, R = f.r * 0.86 * k;
+    const px = f.x + Math.cos(a) * R, py = f.y + Math.sin(a) * R * sq - 34;
+    const rot = conv > 0 ? Math.atan2(f.y - 34 - py, f.x - px) + Math.PI / 2 : a + Math.PI;   // 돌 때는 칼끝이 돌아가는 쪽, 돌진 때는 중앙
+    if (conv < f.endAt + 0.05) {
+      glow(ctx, px, py, 26, "#8fb0d8", 0.6 * appear * out);
+      weapon(ctx, "aw_star", px, py, 74, rot, { center: true, aura: 0.6, a: appear * out });
+    }
+  }
+  if (run > 0 && run < end) {                         // 틱마다 안쪽에 은빛 참격
+    const i = Math.floor(run / 0.25), e = run - i * 0.25;
+    for (let j = 0; j < nq(2); j++) {
+      const a = rnd(i, j) * TAU, r = f.r * 0.6 * Math.sqrt(rnd(j, i));
+      pfx(ctx, "wm_pf_slash", e + 0.05, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * sq - 10, 0.8, { rot: rnd(i + 2, j) * TAU, op: "lighter" });
+    }
+  }
+  if (conv >= f.endAt) {
+    const b = conv - f.endAt;
+    pfx(ctx, "wm_aw_burst", b + 0.1, f.x, f.y + 10, 2.1, { op: "lighter" });
+    streak(ctx, f.x - f.r, f.y - 34, f.x + f.r, f.y - 34, 10, "#8fb0d8", "#f8fbff", 1 - b / 0.35);
+    streak(ctx, f.x, f.y - 34 - f.r * 0.7, f.x, f.y - 34 + f.r * 0.5, 10, "#8fb0d8", "#f8fbff", 1 - b / 0.35);
+  }
+}
+// 멸계의 연격 — 0 · 1타 낫 원호(검보라), 2타 지면 파열 + 검은 기둥
+function awShadow(ctx, f, t, sq) {
+  if (f.n === 2) {
+    pfx(ctx, "wm_aw_dark", t * 1.4, f.x, f.y + 20, f.r / 120, { sy: 0.8 });
+    pfx(ctx, "wm_aw_dflame", t, f.x, f.y + 4, 1.6, { sy: 2.2, a: 1 - clamp((t - 0.7) / 0.5) });
+    floor(ctx, f.x, f.y, f.r * ease(t / 0.15), sq, "rgba(167,124,200,0.7)", "rgba(10,6,16,0.25)", 1 - t / f.life);
+    return;
+  }
+  const rot = f.arc ? dirRot(f.ax, f.ay, sq) : 0, k = f.r / 92;
+  pfx(ctx, "wm_aw_reap", t * 1.5, f.x, f.y - 10, k, { rot, fy: f.n === 1 ? f.ax >= 0 : f.ax < 0, sy: 0.8 });
+  if (!f.arc) pfx(ctx, "wm_aw_reap", t * 1.5, f.x, f.y - 10, k, { rot: Math.PI, fy: f.n !== 1, sy: 0.8 });
+  glow(ctx, f.x, f.y - 16, f.r * 0.5, "rgba(106,62,142,0.6)", 1 - t / f.life);
+}
+function awShBuff(ctx, f, t, sq, g) {
+  const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y;
+  pfx(ctx, "wm_aw_dflame", t, x, y + 4, 1.3, { a: 1 - t / f.life });
+  void sq;
+}
+// 천상의 심판 — 반격 자세의 금빛 수호막(캐릭터를 따라간다)
+function awHoly(ctx, f, t, sq, g) {
+  const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y, a = clamp(t / 0.1) * (1 - clamp((t - f.stance) / 0.3));
+  pfx(ctx, "wm_aw_shield", t, x, y + 6, 1.25, { a: a * 0.9, op: "lighter" });
+  void sq;
+}
+function awHolyHit(ctx, f, t, sq, g) {
+  const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y;
+  pfx(ctx, "wm_aw_feather", t * 1.3, x, y - 70, f.r / 60, { op: "lighter", sy: 0.8 });
+  floor(ctx, x, y, f.r * ease(t / 0.25), sq, "rgba(240,220,174,0.9)", "rgba(212,178,106,0.15)", 1 - t / f.life);
+  glow(ctx, x, y - 30, f.r * 0.8 * (1 + t), "#f0dcae", 1 - t / 0.4);
+}
+// 대검 낙하 — 하늘 마법진 · 빛줄기 → 거대한 신성검이 떨어져 꽂힌다 → 황금 균열 · 깃털
+function awHolyFall(ctx, f, t, sq) {
+  const out = 1 - clamp((t - f.life + 0.4) / 0.4);
+  floor(ctx, f.x, f.y, f.r, sq, "rgba(240,220,174,0.9)", "rgba(212,178,106,0.12)", out);
+  pfx(ctx, "wm_aw_hpillar", t + 0.25, f.x, f.y + 4, 1.4, { op: "lighter", a: out });
+  const u = clamp(t / f.at), top = f.y - 330, L = 150;
+  const tip = top + (f.y + 12 - top) * u * u;                       // 칼끝 — 땅에 닿아 박힌다
+  weapon(ctx, "aw_holy", f.x, tip - L, L, Math.PI, { aura: 1, a: out });   // 뒤집어 그린다 — 손잡이 끝을 위에 두면 칼날이 아래로
+  if (t >= f.at) {
+    const b = t - f.at;
+    pfx(ctx, "wm_aw_cleave", b, f.x + 40, f.y + 10, 2, { op: "lighter" });
+    glow(ctx, f.x, f.y - 20, f.r * (0.6 + b * 1.4), "#f0dcae", 1 - b / 0.5);
+    for (let i = 0; i < nq(6); i++) { const a = rnd(i, 4) * TAU, len = f.r * (0.5 + rnd(i) * 0.5) * ease(b / 0.2); streak(ctx, f.x, f.y, f.x + Math.cos(a) * len, f.y + Math.sin(a) * len * sq, 5, "#9c7a3a", "#fbf3df", 1 - b / 1); }
+  }
+}
+// 신성 검기 — 앞으로 날아가는 거대한 금빛 초승달
+function awHolyWave(ctx, f, t, sq) {
+  const u = clamp(t / f.fly), x = f.x + f.ax * f.len * u, y = f.y - 24 + f.ay * f.len * u * sq, rot = dirRot(f.ax, f.ay, sq), a = 1 - clamp((t - f.fly) / 0.4);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= a;
+  for (const [w, c] of [[16, "rgba(212,178,106,0.5)"], [7, "#f0dcae"], [2, "#fbf3df"]]) {
+    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(0, 0, 26, f.w * 0.55, 0, -1.25, 1.25); ctx.stroke();
+  }
+  ctx.restore();
+  streak(ctx, f.x + f.ax * 20, f.y - 24 + f.ay * 20 * sq, x, y, 8, "#d4b26a", "#fbf3df", a * 0.6);
+  for (let i = 0; i < nq(5); i++) glow(ctx, x - f.ax * rnd(i) * 80, y + (rnd(i, 3) - 0.5) * f.w * 0.8, 5, "#f0dcae", a);
+}
+
 const KINDS = { sk_wm_cut: cut, sk_wm_arrow: (c, f, t, s) => shot(c, f, t, s, true), sk_wm_bolt: (c, f, t, s) => shot(c, f, t, s, false),
-  sk_wm_fly: fly, sk_wm_sever: sever, sk_wm_brand: brand, sk_wm_mark: mark, sk_wm_trinity: trinity };
+  sk_wm_fly: fly, sk_wm_sever: sever, sk_wm_brand: brand, sk_wm_mark: mark, sk_wm_trinity: trinity,
+  sk_wm_frost: awFrost, sk_wm_flame: awFlame, sk_wm_whirl: awWhirl, sk_wm_star: awStar, sk_wm_shadow: awShadow, sk_wm_shbuff: awShBuff,
+  sk_wm_holy: awHoly, sk_wm_holyhit: awHolyHit, sk_wm_holyfall: awHolyFall, sk_wm_holywave: awHolyWave };
 export const WEAPONMASTER_CAP = Object.fromEntries(Object.keys(KINDS).map((k) => [k, k === "sk_wm_mark" ? 10 : k === "sk_wm_arrow" || k === "sk_wm_bolt" || k === "sk_wm_cut" ? 8 : 4]));
 export const WEAPONMASTER_GROUND = new Set();
 

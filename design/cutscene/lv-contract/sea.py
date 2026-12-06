@@ -110,7 +110,23 @@ def scale_mat():
     return m
 SCALE = scale_mat()
 SPIKE = mat('spike', (0.04, 0.32, 0.85), 0.2, 0.25, (0.1, 0.5, 1.0), 0.0)
-EYE = mat('eye', (0, 0, 0), 0, 0.5, TEAL, 6.0)
+def eye_mat():
+    """세로 동공 눈 — 물체 좌표 Y(앞뒤) 가 0 가까이면 동공(검정), 바깥으로 갈수록 홍채가 금빛 청록 → 짙은 청록. 세기는 Emission Strength 키"""
+    m = bpy.data.materials.new('eye'); m.use_nodes = True
+    n, l = m.node_tree.nodes, m.node_tree.links; b = n['Principled BSDF']
+    tc = n.new('ShaderNodeTexCoord'); sp = n.new('ShaderNodeSeparateXYZ'); l.new(tc.outputs['Object'], sp.inputs[0])
+    ab = n.new('ShaderNodeMath'); ab.operation = 'ABSOLUTE'; l.new(sp.outputs['Y'], ab.inputs[0])
+    r = n.new('ShaderNodeValToRGB'); l.new(ab.outputs[0], r.inputs[0]); cr = r.color_ramp
+    cr.interpolation = 'EASE'
+    cr.elements[0].position = 0.13; cr.elements[0].color = (0, 0, 0, 1)                 # 동공
+    cr.elements[1].position = 0.17; cr.elements[1].color = (0.75, 0.7, 0.15, 1)          # 동공 둘레 금빛
+    e = cr.elements.new(0.3); e.color = (0.0, 0.75, 0.65, 1)                          # 청록 홍채
+    e = cr.elements.new(0.8); e.color = (0.0, 0.18, 0.25, 1)                          # 가장자리
+    l.new(r.outputs['Color'], b.inputs['Emission Color']); b.inputs['Base Color'].default_value = (0.0, 0.01, 0.015, 1)   # 빛은 스스로 내는 색만 — 둘레 눈빛에 하얗게 바래지 않게
+    b.inputs['Emission Strength'].default_value = 1; b.inputs['Roughness'].default_value = 0.15
+    return m
+EYE = eye_mat()
+SOCKET = mat('socket', (0.004, 0.01, 0.025), 0, 0.6)
 FOAM = mat('foam', (0.85, 0.92, 0.95), 0, 0.4, (0.6, 0.9, 1.0), 0.25)
 MIST = mat('mist', (0.8, 0.9, 0.95), 0, 0.5, (0.5, 0.85, 1.0), 0.3); MIST.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = 0.45   # 물막 — 반투명
 STONE = mat('stone', (0.05, 0.055, 0.06), 0, 0.85)
@@ -248,9 +264,10 @@ MAW = mat('maw', (0.08, 0.01, 0.025), 0, 0.55, (0.3, 0.02, 0.07), 0.12)
 FIN = mat('fin', (0.02, 0.12, 0.38), 0.1, 0.35, (0.05, 0.4, 0.9), 0.08)
 HEAD_PITCH = 16                                                 # 목 끝 방향보다 머리를 숙인 각(도) — 캐릭터 쪽을 내려다본다
 pN, (tN, sN, nN) = pts[-1], frames[-1]
-Rh = Matrix.Rotation(math.radians(HEAD_PITCH), 3, sN) @ Matrix((sN, tN, nN)).transposed()
+# 옆 축은 −sN — (sN, tN, nN) 은 왼손 좌표라 회전(턱 경첩 · 눈 기울기)이 뒤집혔다(12월 6일 사용자 「턱이 이상해」)
+Rh = Matrix.Rotation(math.radians(HEAD_PITCH), 3, sN) @ Matrix((-sN, tN, nN)).transposed()
 if (Rh @ Vector((0, 1, 0))).z > tN.z:                           # 숙이는 쪽이 반대면 뒤집는다
-    Rh = Matrix.Rotation(math.radians(-HEAD_PITCH), 3, sN) @ Matrix((sN, tN, nN)).transposed()
+    Rh = Matrix.Rotation(math.radians(-HEAD_PITCH), 3, sN) @ Matrix((-sN, tN, nN)).transposed()
 HO = pN - tN * 0.2
 H = lambda v: HO + Rh @ Vector(v)                               # 머리 지역 → 뿌리 기준
 
@@ -295,7 +312,7 @@ def cone_local(base, tip, r, m, parent, flat=0.35, v=6):
 bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1); o = bpy.context.object
 o.parent = jawP; o.location = (0, 1.6, 0.0); o.scale = (0.55, 1.8, 0.16); setmat(o, MAW)
 bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1); o = bpy.context.object
-o.location = H((0, 1.7, -0.3)); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Rh.to_quaternion(); o.scale = (0.6, 1.9, 0.14); o.parent = root; setmat(o, MAW)
+o.location = H((0, 1.7, -0.22)); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Rh.to_quaternion(); o.scale = (0.5, 1.7, 0.1); o.parent = root; setmat(o, MAW)
 # 이빨 — 위는 아래로, 아래는 위로. 앞쪽 송곳니를 길게
 y = 0.9
 while y < 4.2:
@@ -311,8 +328,13 @@ while y < 3.8:
 eyes = []
 for sg in (-1, 1):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1); o = bpy.context.object
-    o.location = H((sg * 0.97, 1.25, 0.42)); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Rh.to_quaternion(); o.scale = (0.05, 0.15, 0.06)
+    # 파충류 눈 — 앞이 낮고 뒤가 올라간 아몬드꼴, 금빛이 도는 청록 홍채 · 세로 동공. 둘레는 어두운 눈구멍 · 아래 눈꺼풀
+    q = Rh.to_quaternion() @ Quaternion((1, 0, 0), math.radians(-14))
+    o.location = H((sg * 0.95, 1.25, 0.42)); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = q; o.scale = (0.06, 0.22, 0.085)
     o.parent = root; setmat(o, EYE); eyes.append(o)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1); k = bpy.context.object
+    k.location = H((sg * 0.9, 1.25, 0.42)); k.rotation_mode = 'QUATERNION'; k.rotation_quaternion = q; k.scale = (0.07, 0.3, 0.13); k.parent = root; setmat(k, SOCKET)
+    cone_between(H((sg * 0.96, 1.62, 0.3)), H((sg * 0.98, 0.75, 0.4)), 0.06, SCALE, root, 5)        # 아래 눈꺼풀
     cone_between(H((sg * 0.78, 2.1, 0.62)), H((sg * 1.02, -0.5, 1.12)), 0.2, SCALE, root)          # 성난 눈썹뼈(앞이 낮고 뒤로 솟음)
     cone_between(H((sg * 0.5, 3.2, 0.32)), H((sg * 0.62, 1.9, 0.62)), 0.1, SCALE, root)            # 콧등 능선
 # 뿔 두 쌍 — 뒤로 길게 젖힘
@@ -423,7 +445,7 @@ key(root, f(T['rise'] + 2.8), location=(0, DY, 0.8), rotation_euler=(math.radian
 key(root, f(T['eye']), location=(0, DY, 0.3), rotation_euler=(math.radians(-2), 0, math.radians(-3)))
 key(root, f(T['bond']), location=(0, DY, 0.0), rotation_euler=(math.radians(BOND_RX), 0, 0))
 key(root, f(T['fin']), location=(0, DY, -0.3), rotation_euler=(math.radians(BOND_RX + 2), 0, math.radians(1)))
-emit(EYE, f(T['eye']), 6); emit(EYE, f(T['eye'] + 1.2), 4); emit(EYE, f(T['bond']), 5); emit(EYE, f(T['fin']), 4)
+emit(EYE, f(T['eye']), 0.4); emit(EYE, f(T['eye'] + 1.2), 1.3); emit(EYE, f(T['bond']), 1.7); emit(EYE, f(T['fin']), 1.3)   # 눈을 뜨며 밝아진다(세면 하얗게 날아간다)
 for L in eyeL: energy(L, f(T['eye']), 20); energy(L, f(T['eye'] + 1.2), 260); energy(L, f(T['fin']), 120)
 emit(SPIKE, f(T['eye']), 0); emit(SPIKE, f(T['eye'] + 1.6), 0.8); emit(SPIKE, f(T['bond']), 1.4)
 

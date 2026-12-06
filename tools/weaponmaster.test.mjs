@@ -282,3 +282,12 @@ test('천상의 심판대 — 작은 광선 8 + 거대한 광선 1', () => {
   const A = WM_AW.aw_holy_staff, [g, h] = staffRun('aw_holy_staff', A.at0 + A.n * A.gap + A.endAt + 0.2, 300);
   assert.equal(trainView(g, h).hits, A.n + 1);
 });
+
+test('연습장은 16칸 — 무기 16종을 모두 슬롯에 넣는다(12월 7일), 실제 게임 자리는 8칸', () => {
+  const g = world(), h = g.heroes[0];
+  hid(g, { op: 'slots', list: WM_ALL });
+  assert.equal(weaponmasterView(h).slots.length, 16); assert.equal(weaponmasterView(h).max, 16);
+  hid(g, { op: 'use', s: 15 }, [h.x + 300, h.y]); run(g, 0.05);
+  assert.ok(weaponmasterView(h).cd.aw_holy_staff > 0);
+  assert.equal(cleanWmJob({ own: WM_ALL, slots: WM_ALL }).slots.length, 8);
+});

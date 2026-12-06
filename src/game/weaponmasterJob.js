@@ -22,9 +22,10 @@ export const weaponmasterOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.activ
 export const weaponmasterLook = (h) => weaponmasterOn(h);
 
 /* 저장 칸 정리 — 모르는 무기 · 겹친 무기 · 8개 넘는 슬롯은 버린다. 슬롯이 비면 가진 무기 첫 자루 */
-export function cleanWmJob(d) {
+export const wmSlotMax = (h) => (h && h.map === "sandbox" ? WM.sandboxSlotMax : WM.slotMax);
+export function cleanWmJob(d, max = WM.slotMax) {
   const own = [...new Set((Array.isArray(d?.own) ? d.own : []).filter((id) => WM_BY_ID[id]))];
-  let slots = [...new Set((Array.isArray(d?.slots) ? d.slots : []).filter((id) => own.includes(id)))].slice(0, WM.slotMax);
+  let slots = [...new Set((Array.isArray(d?.slots) ? d.slots : []).filter((id) => own.includes(id)))].slice(0, max);
   if (!slots.length && own.length) slots = [own[0]];
   const hand = Math.max(0, Math.min(slots.length - 1, Math.floor(Number(d?.hand)) || 0));
   return { own, slots, hand, show: d?.show === 0 ? 0 : 1 };
@@ -35,7 +36,7 @@ export function cleanWmJob(d) {
 export function unlockWeaponmaster(h, opt = {}) {
   const old = h.bag.hj && h.bag.hj.jobs ? h.bag.hj.jobs : {};
   const prev = old[WEAPONMASTER_ID] || {};
-  const job = cleanWmJob({ own: opt.own || prev.own || WM_START, slots: opt.slots || prev.slots || WM_START, hand: prev.hand, show: prev.show });
+  const job = cleanWmJob({ own: opt.own || prev.own || WM_START, slots: opt.slots || prev.slots || WM_START, hand: prev.hand, show: prev.show }, opt.max || wmSlotMax(h));
   h.bag.hj = { active: WEAPONMASTER_ID, jobs: { ...old, [WEAPONMASTER_ID]: job }, version: 1 };
   h.env = null; h.gm = null; h.gmv = null; h.en = null; h.nc = null; h.ncv = null; h.il = null; h.ilv = null; h.wy = null; h.wyv = null; h.lev = null; h.levv = null;
   if (h.bag.bd && h.bag.bd.on) h.bag.bd = { ...h.bag.bd, on: 0 };
@@ -772,7 +773,7 @@ function setSlots(E, g, h, list) {
   if (fighting(h)) { no(E, g, h, "전투 중에는 슬롯을 바꿀 수 없다", C.warn); return; }
   if (Object.values(s.away).some((v) => v > 0)) { no(E, g, h, "무기가 돌아온 뒤에 바꿀 수 있다", C.warn); return; }
   const was = j.slots[j.hand];
-  const next = cleanWmJob({ ...j, slots: list, hand: 0 });
+  const next = cleanWmJob({ ...j, slots: list, hand: 0 }, wmSlotMax(h));
   if (!next.slots.length) return;
   next.hand = Math.max(0, next.slots.indexOf(was));
   h.bag.hj.jobs[WEAPONMASTER_ID] = next;
@@ -786,7 +787,7 @@ export function weaponmasterInput(E, g, pi, req) {
   const i = Math.floor(Number(req.s));
   if (req.op === "use") slotCommand(E, g, h, i);
   else if (req.op === "hand") pickHand(E, g, h, i);
-  else if (req.op === "slots" && Array.isArray(req.list)) setSlots(E, g, h, req.list.slice(0, WM.slotMax).map(String));
+  else if (req.op === "slots" && Array.isArray(req.list)) setSlots(E, g, h, req.list.slice(0, wmSlotMax(h)).map(String));
   else if (req.op === "show") { job(h).show = req.v ? 1 : 0; h.bag.v = (h.bag.v || 0) + 1; }
   else if (req.op === "aim") { /* 트리니티 캐논 준비 — 포인터 자리는 rpgInput 이 h.inputPt 에 넣었다 */ }
   return false;
@@ -839,7 +840,7 @@ export function weaponmasterView(h) {
   if (!h || !weaponmasterOn(h)) return null;
   const j = job(h), s = h.wm;
   return {
-    own: j.own, slots: j.slots, hand: j.hand, show: j.show, fight: s ? s.clk - s.fightAt < WM.fight : false,
+    own: j.own, slots: j.slots, hand: j.hand, show: j.show, max: wmSlotMax(h), fight: s ? s.clk - s.fightAt < WM.fight : false,
     cd: Object.fromEntries(j.slots.map((id) => [id, s ? s.cd[id] || 0 : 0])),
     away: j.slots.map((_, i) => !!(s && s.away[i] > 0)), next: s ? s.next : -1, sw: s ? s.sw : 0,
     aim: !!(s && s.acts.some((q) => q.k === "trinity" && q.t < TR.prep)),

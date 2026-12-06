@@ -46,7 +46,7 @@ import { LEVIATHAN_NAME, LV_SLOTS, LV_SKILLS, LV_SLASH, LV_PRESSURE, lvPressureM
 import { unlockLeviathan, leviathanView } from "./game/leviathanJob.js";
 import { leviathanIconStyle } from "./game/leviathanArt.js";
 import { LeviathanBar } from "./LeviathanHud.jsx";
-import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT, WM_START, WM_BASIC } from "./game/weaponmasterData.js";   // 히든 직업 Weapon Master 008(12월 6일 — 연습장에만)
+import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT, WM_BASIC } from "./game/weaponmasterData.js";   // 히든 직업 Weapon Master 008(12월 6일 — 연습장에만)
 import { unlockWeaponmaster, weaponmasterView, WM_ALL } from "./game/weaponmasterJob.js";
 import { WeaponmasterBar, WeaponmasterMenu } from "./WeaponmasterHud.jsx";
 import SkillInfoPanel from "./SkillInfoPanel.jsx";
@@ -192,7 +192,7 @@ function sandboxWorld(c) {
     refreshHp(h, true);
   }
   if (c.adv === "weaponmaster") {                 // Weapon Master 008 — 획득 퀘스트 없이 계승 셋 · 각성 13종을 모두 가진다(연습장에서만 켠다 — WEAPONMASTER.live)
-    unlockWeaponmaster(h, { own: WM_ALL, slots: WM_START });
+    unlockWeaponmaster(h, { own: WM_ALL, slots: WM_ALL });   // 연습장 — 16종을 모두 슬롯에(12월 7일 사용자)
     refreshHp(h, true);
   }
   if (c.adv === "leviathan") {                    // Leviathan 007 — 직업 레벨 · 연마 없음(기획서), 연습장에서만 켠다(LEVIATHAN.live)

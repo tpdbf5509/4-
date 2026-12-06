@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { WEAPONMASTER, WEAPONMASTER_NAME, WEAPONMASTER_TITLE, WM_BY_ID, WM_BASIC, WM_KEYS, WM_MENU_ACT, wmSkillName, wmSkillCd } from "./game/weaponmasterData.js";
+import { WEAPONMASTER_NAME, WEAPONMASTER_TITLE, WM_BY_ID, WM_BASIC, WM_KEYS, WM_MENU_ACT, wmSkillName, wmSkillCd } from "./game/weaponmasterData.js";
 import { wmIconStyle } from "./game/weaponmasterArt.js";
 
 /* Weapon Master 008 칸(12월 6일 — 격자 연습장에만). 틀은 다른 히든 직업 칸(.gm-bar)과 같다.
@@ -53,7 +53,7 @@ export function WeaponmasterMenu({ v, keyOf: key, onHand, onSlots, onShow, onClo
     const cur = [...list];
     if (cur.includes(id)) { setSel(cur.indexOf(id)); return; }
     if (sel >= 0 && sel < cur.length) cur[sel] = id;
-    else if (cur.length < WEAPONMASTER.slotMax) cur.push(id);
+    else if (cur.length < v.max) cur.push(id);
     else return;
     setDraft(cur);
   };
@@ -67,7 +67,7 @@ export function WeaponmasterMenu({ v, keyOf: key, onHand, onSlots, onShow, onClo
   return (
     <div className="shop wm-menu" role="dialog" aria-label="무기 메뉴">
       <div className="shop-top">
-        <div className="shop-title"><b>무기 메뉴</b><span>슬롯 {v.slots.length}/{WEAPONMASTER.slotMax} · 손에 든 무기 {WM_BY_ID[v.slots[v.hand]]?.name}</span></div>
+        <div className="shop-title"><b>무기 메뉴</b><span>슬롯 {v.slots.length}/{v.max} · 손에 든 무기 {WM_BY_ID[v.slots[v.hand]]?.name}</span></div>
         <label className="wm-show"><input type="checkbox" checked={!!v.show} onChange={(e) => onShow(e.target.checked)} /> 등 뒤 무기 표시</label>
         <button type="button" className="shop-x" onClick={onClose} aria-label="닫기">×</button>
       </div>
@@ -111,7 +111,7 @@ export function WeaponmasterMenu({ v, keyOf: key, onHand, onSlots, onShow, onClo
               <div>
                 <h3 className="shop-h">슬롯 <small>손에 든 무기도 한 칸</small></h3>
                 <ol className="wm-slots">
-                  {Array.from({ length: WEAPONMASTER.slotMax }, (_, i) => {
+                  {Array.from({ length: v.max }, (_, i) => {
                     const id = list[i], w = WM_BY_ID[id];
                     return (
                       <li key={i}>

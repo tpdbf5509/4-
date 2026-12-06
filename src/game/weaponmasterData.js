@@ -10,6 +10,7 @@ export const WEAPONMASTER_ID = "weaponmaster";
 export const WEAPONMASTER = {
   live: false,       // false 면 격자 연습장에서만 켜진다
   slotMax: 8,        // 기획서 5장 — 손에 든 한 자루까지 8개
+  sandboxSlotMax: 16, // 격자 연습장은 무기 16종을 모두 넣어 본다(12월 7일 사용자 「연습장에서는 무기 전부 다 넣어줘」) — 9번부터는 키 없이 칸을 눌러 쓴다
   fight: 5,          // 전투 상태 — 마지막으로 치거나 맞은 뒤 이 초 동안은 슬롯 편집을 막는다(정한 값)
   out: 0.18,         // 슬롯 명령 — 등 뒤 자리에서 시전 자리까지 날아가는 시간(정한 값)
   back: 0.32,        // 기술을 마치고 자기 자리로 돌아오는 시간(정한 값)

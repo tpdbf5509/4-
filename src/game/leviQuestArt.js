@@ -10,6 +10,7 @@ import { LEVIATHAN_ART } from './leviathanPxData.js';
 import { WILD_FADE } from './wildsData.js';
 
 const SQ = 0.78;
+const CHART_W = 380;   // 낡은 항만 도면 너비 — 옆 마을 지도 받침대(그림 안 약 380)와 비슷하게
 const C = { line: 'rgba(168,219,230,.6)', ink: 'rgba(14,26,32,.86)', text: '#e4f1f2', warn: '#f0c98a', red: '#ff8a8a', water: '#3f8a98' };
 const SHEET = { harbor: 'levi-quest/harbor', sluice: 'levi-quest/sluice', lab: 'levi-quest/lab', misc: 'levi-quest/misc' };
 const imgs = new Map();
@@ -77,7 +78,7 @@ export function drawLqSpot(ctx, me, s, time, near) {
   const [x, y] = s.at, L = s.look;
   let top = 70;
   if (SEEN[s.id] && !lqHas(me, SEEN[s.id])) fresh(ctx, x, y, time);
-  if (L === 'chart') { if (!cell(ctx, 'misc', 0, x, y, 230)) block(ctx, x, y, 90, 110, '#b9a27a'); top = 150; }
+  if (L === 'chart') { if (!cell(ctx, 'misc', 0, x, y, CHART_W)) block(ctx, x, y, 140, 170, '#b9a27a'); top = CHART_W * 0.9; }   // 12월 7일 사용자 「안 보여」 — 230 은 옆 마을 지도(받침대)보다 너무 작아 묻혔다. 크게 그리고 처음에는 이름도 늘 보인다
   else if (L === 'rowen') { drawRowen(ctx, x, y, time); top = 96; }
   else if (L === 'leviathan') { drawLeviathanNpc(ctx, x, y, time); top = LQ_LEVIATHAN.size * 0.92; }
   else if (L === 'photo') { if (!cell(ctx, 'misc', 5, x - 10, y - 46, 90)) block(ctx, x, y - 46, 50, 30, '#d8c9a8'); top = 110; }
@@ -92,7 +93,7 @@ export function drawLqSpot(ctx, me, s, time, near) {
   else if (L === 'bulk') { if (!cell(ctx, 'lab', 0, x, y + 10, 230)) block(ctx, x, y, 160, 180, '#56636a'); top = 210; }
   else if (L === 'rubble') { if (!cell(ctx, 'misc', 1, x, y + 10, 270)) block(ctx, x, y, 200, 90, '#5d5850'); top = 200; }
   else if (s.act.k === 'talk' || s.act.k === 'steps' || s.act.k === 'cards' || s.act.k === 'sluice' || s.act.k === 'lock' || s.act.k === 'window') disc(ctx, x, y - 30, 5 + Math.sin(time * 3 + x) * 1.5, '#e6fbff', 0.55);
-  if (near) label(ctx, s.name, x, y - top - 8);
+  if (near || (s.id === 'lb-chart' && !lqHas(me, 'm_sign'))) label(ctx, s.name, x, y - top - 8);
 }
 function lamp(ctx, x, y, c, time) { const a = 0.6 + Math.sin(time * 4) * 0.3; disc(ctx, x, y, 7, c, a); glow(ctx, x, y + 6, 26, '126,224,194', 0.25 * a); }
 // 방파제 바다의 레비아탄(Codex 그림, 발밑 = 물에 닿는 자리). 천천히 숨 쉬듯 오르내린다

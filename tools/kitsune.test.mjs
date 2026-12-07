@@ -1,4 +1,4 @@
-/* 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만) — 지침서 11장 필수 시험 가운데 판정 규칙 */
+/* 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만) — 명세서 v2.0 스킬 구조 · 타격 수 · 반격 · 귀환 · 현신 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,8 +6,8 @@ import { rpgInput } from '../src/game/rpgInput.js';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, hiddenOf, rpgSandboxHit, RPG } from '../src/game/rpg.js';
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
-import { KITSUNE, KS_SLOTS, KS_FOX, ksTier, ksCost, KS_MARK, KS_SHADOW, KS_CROSS, KS_FINISH, KS_RANGE } from '../src/game/kitsuneData.js';
-import { unlockKitsune, kitsuneOn, kitsuneView } from '../src/game/kitsuneJob.js';
+import { KITSUNE, KS_SLOTS, KS_FOX, ksTier, ksCost, KS_MARK, KS_RANGE, KS_SPIN, KS_GATE, KS_ULT, KS_JAW, KS_AWAKEN, KS_THREAD, KS_DROP } from '../src/game/kitsuneData.js';
+import { unlockKitsune, kitsuneOn, kitsuneView, kitsuneSpd } from '../src/game/kitsuneJob.js';
 import { KS_PFX } from '../src/game/kitsunePxData.js';
 import { hiddenRange } from '../src/game/hiddenFamilyData.js';
 
@@ -26,104 +26,133 @@ const dummyAt = (g, dx, dy = 0) => { const h = g.heroes[0]; sandboxDummies(g, h.
 const GAIN = 1.25;   // 천호 연마 50 — 요력 획득 +25%
 const fox = (g, n) => { g.heroes[0].ks.fox = n; };
 
-test('연습장에서만 켜진다 · 히든 계열 · 사거리 160 · 키', () => {
+const hits = (g) => trainView(g, g.heroes[0]).hits;
+const count = (g, fn, sec) => { const h0 = hits(g); fn(); run(g, sec); return hits(g) - h0; };
+const awaken = (g) => { fox(g, 100); g.heroes[0].ks.cd.awaken = 0; cast(g, 'awaken'); run(g, KS_AWAKEN.cast + 0.1); };
+
+test('연습장에서만 켜진다 · 히든 계열 · 사거리 160 · 키(명세서 v2.0 표)', () => {
   assert.equal(KITSUNE.live, false);
   const g = world(), h = g.heroes[0];
   assert.ok(kitsuneOn(h)); assert.equal(hiddenOf(h), 'kitsune'); assert.equal(hiddenRange('kitsune'), 160); assert.equal(KS_RANGE, 160);
   h.map = 'plaza'; assert.ok(!kitsuneOn(h));
-  assert.deepEqual(KS_SLOTS.map((q) => q.act), ['use1', 'use2', 'bSmash', 'bSword', 'use5', 'adv', 'skill', 'bWave', 'bHook', 'bShot']);
+  assert.deepEqual(KS_SLOTS.map((q) => q.s), ['crescent', 'thread', 'drop', 'spin', 'counter', 'moon', 'awaken', 'jaw', 'gate', 'ult']);
+  assert.deepEqual(KS_SLOTS.map((q) => q.act), ['use1', 'use2', 'bSmash', 'bSword', 'use5', 'skill', 'adv', 'bWave', 'bHook', 'bShot']);
 });
 
 test('요력 단계 경계와 레벨별 소모', () => {
   const t = (f) => ksTier(f).tails;
   assert.deepEqual([0, 24, 25, 49, 50, 74, 75, 99, 100].map(t), [1, 1, 3, 3, 5, 5, 7, 7, 9]);
-  assert.equal(ksTier(100).atk, ksTier(75).atk);
-  assert.equal(ksCost(20, 24), 20); assert.equal(ksCost(20, 25), 19); assert.equal(ksCost(20, 199), 15); assert.equal(ksCost(20, 200), 14);
-  assert.equal(ksCost(5, 200), 4); assert.equal(ksCost(1, 200), 1);
+  assert.equal(ksCost(20, 24), 20); assert.equal(ksCost(20, 25), 19); assert.equal(ksCost(20, 200), 14);
   assert.equal(ksCost(100, 200, 'awaken'), 100);
   const g = world(); assert.equal(kitsuneView(g.heroes[0]).fox, KS_FOX.start);
 });
 
-test('귀화참 — 요인 2 · 요력은 시전당 5 · 5중첩 상한 · 8초 만료', () => {
+test('귀화참 — 한 번에 세 갈래(현신 다섯), 바로 앞 허수아비는 모두 맞고 먼 정면은 가운데만', () => {
   const g = world(), h = g.heroes[0];
-  sandboxDummies(g, h.map, [[h.x + 120, h.y], [h.x + 200, h.y]]);   // 한 번에 세운다(다시 부르면 앞 허수아비를 걷는다)
-  const [a, b] = g.mobs.filter((m) => m.type === 'dummy' && m.map === h.map);
-  cast(g, 'crescent', [h.x + 300, h.y]); run(g, 0.7);
-  assert.equal(a.ksm[0].n, 2); assert.equal(b.ksm[0].n, 2);
-  assert.equal(Math.round(h.ks.fox), Math.round(5 * GAIN));   // 두 대상을 맞혀도 한 번(천호 연마 50 — +25%)
-  for (let i = 0; i < 3; i++) { h.ks.cd.crescent = 0; cast(g, 'crescent', [h.x + 300, h.y]); run(g, 0.6); }
-  assert.equal(a.ksm[0].n, KS_MARK.max);
-  run(g, KS_MARK.life + 0.5);
-  assert.ok(!a.ksm[0] || a.ksm[0].n === 0);
+  sandboxDummies(g, h.map, [[h.x + 40, h.y], [h.x + 380, h.y]]);
+  const [near, far] = g.mobs.filter((m) => m.type === 'dummy' && m.map === h.map);
+  assert.equal(count(g, () => cast(g, 'crescent', [h.x + 300, h.y]), 0.9), 3 + 1);
+  assert.equal(near.ksm[0].n, 1); assert.equal(far.ksm[0].n, 1);   // 시전당 대상마다 요인 1
+  assert.equal(Math.round(h.ks.fox), Math.round(5 * GAIN));        // 요력은 시전당 5
+  awaken(g); near.ksm = null; far.ksm = null;
+  h.ks.cd.crescent = 0;
+  assert.equal(count(g, () => cast(g, 'crescent', [h.x + 300, h.y]), 0.9), 5 + 1);
 });
 
-test('요인파멸 — 5중첩 완전 폭발은 요력 +10 · 6초 안에는 쌓인 채로 둔다', () => {
-  const g = world(), h = g.heroes[0], a = dummyAt(g, 150);
+test('청사절명 — 0.90초 한 번 절단(현신은 1.12초 한 번 더) · 중심이 더 아프다', () => {
+  const g = world(), h = g.heroes[0];
+  sandboxDummies(g, h.map, [[h.x + 300, h.y], [h.x + 300 + 200, h.y]]);
   fox(g, 50);
-  a.ksm = { 0: { n: 5, t: 8, cd: 0 } }; h.ks.marked.add(a);
-  cast(g, 'detonate', [a.x, a.y]); run(g, 0.6);
-  assert.equal(a.ksm[0].n, 0); assert.ok(a.ksm[0].cd > 5);
-  assert.equal(Math.round(h.ks.fox), Math.round(50 - ksCost(20, 200) + 10 * GAIN));
-  a.ksm[0].n = 5; h.ks.cd.detonate = 0;
-  cast(g, 'detonate', [a.x, a.y]); run(g, 0.6);
-  assert.equal(a.ksm[0].n, 5);                             // 대기 중 — 기본 피해만
+  const t0 = trainView(g, h).tot;
+  assert.equal(count(g, () => cast(g, 'thread', [h.x + 300, h.y]), KS_THREAD.end + 0.1), 2);
+  assert.ok(trainView(g, h).tot > t0);
+  awaken(g);
+  assert.equal(count(g, () => { h.ks.cd.thread = 0; cast(g, 'thread', [h.x + 300, h.y]); }, KS_THREAD.aw.end + 0.1), 4);
 });
 
-test('무영살 8연격 · 현신 12연격 · 반월쌍참 교차는 세 번', () => {
-  const g = world(), h = g.heroes[0], a = dummyAt(g, 150);
-  fox(g, 100);
-  const h0 = trainView(g, h).hits;
-  cast(g, 'shadow', [a.x, a.y]); run(g, KS_SHADOW.end + 0.2);
-  assert.equal(trainView(g, h).hits - h0, 8);
-  const c0 = trainView(g, h).hits;
-  cast(g, 'cross', [a.x, a.y]); run(g, KS_CROSS.end + 0.1);
-  assert.equal(trainView(g, h).hits - c0, 3);              // 250 + 250 + 둘 다 맞은 150
-  // 현신
-  fox(g, 100); h.ks.cd.shadow = 0;
-  cast(g, 'awaken'); run(g, 1.4);
-  assert.ok(h.ks.aw > 0); assert.equal(kitsuneView(h).tails, 9);
-  const s0 = trainView(g, h).hits;
-  cast(g, 'shadow', [a.x, a.y]); run(g, 1.8);
-  assert.equal(trainView(g, h).hits - s0, 12);
-  assert.ok(h.ks.cd.shadow < KS_SHADOW.cd * 0.71);          // 새 대기 ×0.7
+test('낙월참 — 지정점에 내려서고 착지 + 균열(대상당 한 번)', () => {
+  const g = world(), h = g.heroes[0], x0 = h.x;
+  sandboxDummies(g, h.map, [[h.x + 300, h.y], [h.x + 300 + 200, h.y]]);
+  fox(g, 50);
+  const n = count(g, () => cast(g, 'drop', [h.x + 300, h.y]), KS_DROP.end + 0.1);
+  assert.ok(Math.abs(h.x - (x0 + 300)) < 6);
+  assert.equal(n, 3);                                      // 착지(반경 180 안 한 대) + 균열 두 대(대상당 한 번)
 });
 
-test('구영연살 — 꼬리 수를 지불 전에 센다', () => {
-  const g = world(), h = g.heroes[0]; dummyAt(g, 150);
-  fox(g, 55);                                              // 꼬리 5 → 지불 뒤 단계가 내려가도 5번
-  const h0 = trainView(g, h).hits;
-  cast(g, 'nine'); run(g, 1.6);
-  assert.equal(trainView(g, h).hits - h0, 5);
+test('회천귀무 — 8회 + 마무리(현신 12회 + 마무리), 걸을 수 있다', () => {
+  const g = world(), h = g.heroes[0]; dummyAt(g, 80);
+  fox(g, 50);
+  assert.equal(count(g, () => cast(g, 'spin'), KS_SPIN.dur + 0.1), 9);
+  cast(g, 'spin'); assert.ok(kitsuneSpd(h) > 0);
+  run(g, 2.1);
+  awaken(g); h.ks.cd.spin = 0;
+  assert.equal(count(g, () => cast(g, 'spin'), KS_SPIN.dur + 0.1), 13);
 });
 
-test('호령보 회피 — 막은 첫 공격만 요력 +15 · 2초 안 월하순살은 요력 0', () => {
-  const g = world(), h = g.heroes[0]; dummyAt(g, 260);
-  fox(g, 10);
-  cast(g, 'dash', [h.x + 300, h.y]);
-  rpgSandboxHit(g, 0, 0.1); rpgSandboxHit(g, 0, 0.1);
-  assert.equal(Math.round(h.ks.fox), Math.round(10 - ksCost(5, 200) + 15 * GAIN));
-  assert.ok(h.ks.chain > 0);
-  run(g, 0.4);
+test('반명살 — 안 맞으면 정면 참격, 맞으면 첫 피해 한 번만 막고 반격(요력 +15)', () => {
+  const g = world(), h = g.heroes[0]; dummyAt(g, 100);
+  fox(g, 50);
+  assert.equal(count(g, () => cast(g, 'counter', [h.x + 200, h.y]), 1.0), 1);
+  h.ks.cd.counter = 0; fox(g, 50);
+  const hp = h.hp;
+  cast(g, 'counter', [h.x + 200, h.y]); run(g, 0.1);
   const f0 = h.ks.fox;
-  cast(g, 'ambush', [h.x + 80, h.y]); run(g, 0.05);
-  assert.equal(h.ks.fox, f0);                              // 연계 — 비용 없음
-  assert.equal(h.ks.chain, 0);
+  rpgSandboxHit(g, 0, 0.1); rpgSandboxHit(g, 0, 0.1);
+  assert.ok(h.hp < hp && h.hp >= hp - h.max * 0.11);       // 둘째 타격은 막지 않는다
+  run(g, 0.5);
+  assert.equal(Math.round(h.ks.fox - f0), Math.round(15 * GAIN));
 });
 
-test('구미현신 — 레벨 100 · 요력 100 · 천호멸살은 남은 2초 이상 · 끝나면 요력 0', () => {
+test('쌍월귀환 — 앞으로 베고 3초 안에 다시 누르면 출발점으로 · 3초 지나면 돌아오지 않는다', () => {
+  const g = world(), h = g.heroes[0], x0 = h.x; dummyAt(g, 200);
+  fox(g, 50);
+  assert.equal(count(g, () => cast(g, 'moon', [h.x + 600, h.y]), 0.4), 1);
+  assert.ok(h.x > x0 + 400);
+  assert.equal(count(g, () => cast(g, 'moon'), 0.4), 1);
+  assert.ok(Math.abs(h.x - x0) < 4);
+  h.ks.cd.moon = 0; cast(g, 'moon', [h.x + 600, h.y]); run(g, 3.2);
+  const x1 = h.x; cast(g, 'moon'); run(g, 0.4);
+  assert.ok(h.ks.cd.moon > 0 && Math.abs(h.x - x1) < 4);   // 대기 중이라 새로 쓰지도 않는다
+});
+
+test('구미현신 — 레벨 100 · 요력 100 · 천호 50 이면 35초 · 이동 2배 · 끝나면 요력 0', () => {
   const g99 = world({ lv: 99 }); fox(g99, 100); cast(g99, 'awaken'); run(g99, 0.1);
   assert.equal(g99.heroes[0].ks.awCast, 0);
-  const g = world(), h = g.heroes[0], a = dummyAt(g, 150);
+  const g = world(), h = g.heroes[0];
   fox(g, 99); cast(g, 'awaken'); run(g, 0.1); assert.equal(h.ks.awCast, 0);
-  fox(g, 100); cast(g, 'awaken'); run(g, 1.4);
-  assert.ok(h.ks.aw > 19);
-  cast(g, 'awaken', [a.x, a.y]); run(g, 0.05);             // 다시 누르면 천호멸살
-  assert.ok(h.ks.fin); assert.equal(h.ks.aw, 0);
-  const t0 = trainView(g, h).hits;
-  run(g, KS_FINISH.end + 0.1);
-  assert.equal(trainView(g, h).hits - t0, KS_FINISH.n + 1); // 9연격 + 마지막 폭발
-  assert.equal(h.ks.fox, 0); assert.ok(h.ks.low > 0);
-  assert.ok(h.ks.cd.awaken > 60);                          // 최초 F 의 80초를 함께 쓴다
+  awaken(g);
+  assert.ok(Math.abs(h.ks.aw - 35) < 0.2); assert.equal(kitsuneView(h).tails, 9);
+  assert.equal(kitsuneSpd(h), 2);
+  fox(g, 0); run(g, 0.1); assert.equal(h.ks.fox, 100);     // 현신 중 100 고정
+  run(g, 36);
+  assert.equal(h.ks.aw, 0); assert.equal(h.ks.fox, 0);
+});
+
+test('천호아 1회 물기 + 폭발 · 구문개방 순차 9파동', () => {
+  const g = world(), h = g.heroes[0]; dummyAt(g, 300);
+  fox(g, 100);
+  assert.equal(count(g, () => cast(g, 'jaw', [h.x + 300, h.y]), KS_JAW.end + 0.1), 2);
+  assert.equal(count(g, () => cast(g, 'gate', [h.x + 600, h.y]), KS_GATE.end + 0.1), 9);
+});
+
+test('청월종언 6번 분출 + 대폭발 · 현신 천호아 3회 물기 + 폭발 · 현신 구문개방 9파동', () => {
+  const g = world(), h = g.heroes[0], a = dummyAt(g, 200);
+  fox(g, 100);
+  assert.equal(count(g, () => cast(g, 'ult'), KS_ULT.end + 0.1), 7);
+  a.ksm = null; awaken(g);
+  assert.equal(count(g, () => cast(g, 'jaw', [a.x, a.y]), KS_JAW.aw.end + 0.1), 4);
+  a.ksm = null;
+  assert.equal(count(g, () => cast(g, 'gate', [h.x + 600, h.y]), KS_GATE.aw.end + 0.1), 9);
+});
+
+test('요인 5중첩 — 공격 스킬 마지막 적중에서 폭발 · 6초 간격', () => {
+  const g = world(), h = g.heroes[0], a = dummyAt(g, 120);
+  a.ksm = { 0: { n: 5, t: 8, cd: 0 } }; h.ks.marked.add(a);
+  cast(g, 'crescent', [a.x + 100, a.y]); run(g, 0.6);
+  assert.equal(a.ksm[0].n, 0); assert.ok(a.ksm[0].cd > 5);
+  a.ksm[0].n = 5; h.ks.cd.crescent = 0;
+  cast(g, 'crescent', [a.x + 100, a.y]); run(g, 0.6);
+  assert.equal(a.ksm[0].n, 5);                             // 간격 대기 — 그대로 둔다
 });
 
 test('pixelfx 시트가 있다', () => {

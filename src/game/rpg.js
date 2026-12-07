@@ -2430,14 +2430,14 @@ function hurtHero(g, h, raw, source, kind) {
     return;
   }
   let dmg;
-  if (kitsuneGuard(h)) return;                    // Kitsune 009 호령보 — 0.35초 회피(막은 첫 공격에 요력 · 연계)
+  if (kitsuneGuard(h, source)) return;            // Kitsune 009 반명살 — 반격 자세 안의 첫 피해 한 번(공격 주체가 있는 것만)
   if (leviathanGuard(h)) return;
   if (weaponmasterGuard(h)) return;               // Weapon Master 008 일섬·천단 — 손에서 돌진하는 0.25초 무적
   if (source?.doom) dmg = h.hp;                   // 월드보스 즉사 기술 — 방어 · 감소 · 보호막을 건너뛰고 남은 체력만큼(대쉬 회피 위 · 전설 갑옷 부활 아래는 그대로)
   else {
     const defended=advTakeCut(h,0)>0||armorTakeMul(h)<1||h.guard>0||h.jb?.iron>0||h.as?.gT>0||h.as?.pT>0||h.as?.blT>0;
     if(source?.boss)raw*=COMBAT_RULES.bossDamage*(defended?COMBAT_RULES.defendedBossDamage:1);
-    dmg = raw * (h.guard > 0 ? 0.5 : 1) * armorTakeMul(h) * advTakeMul(h) * kitsuneTake(h);   // Kitsune 009 — 무영살 · 현신 발동 중 −50%   // 갑옷 — 받는 피해 감소(위기 때 더) · 엘프는 더 받는다
+    dmg = raw * (h.guard > 0 ? 0.5 : 1) * armorTakeMul(h) * advTakeMul(h) * kitsuneTake(h);   // Kitsune 009 — 현신 발동 중 −50%   // 갑옷 — 받는 피해 감소(위기 때 더) · 엘프는 더 받는다
     dmg = worldArmorAbsorb(h, dmg);
     dmg = skillTake(g, h, dmg, source);             // 철벽 · 성광 반격 · 마나 보호막 · 수호자의 맹세 · 직업 기본 감소
     if (h.ac) dmg = acTake(g, h, dmg, source, kind);   // 심연의 탑 강화 카드 — 회피 · 방어 · 카드 보호막

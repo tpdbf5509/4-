@@ -48,6 +48,7 @@ import { leviathanLook, leviathanDodge } from './leviathanJob.js';
 import { weaponmasterLook } from './weaponmasterJob.js';
 import { kitsuneLook } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(연습장)
 import { drawKitsuneHero, drawKitsuneMarks, KITSUNE_CAP } from './kitsuneArt.js';   // 히든 직업 Weapon Master 008(연습장)
+import { kitsuneAir } from './kitsuneJob.js';   // Kitsune 009 — 도약 · 떠오름 높이
 import { drawWeaponmasterHero, drawWeaponmasterLights, WEAPONMASTER_CAP } from './weaponmasterArt.js';
 import { NECRO_CAP, necroShadowsOf, drawNecroShadowOf, drawNecroTraces, drawNecroScythe, setNecroMobPainter } from './necroArt.js';   // 그림자 병사 · 추출 가능 흔적
 import { ADV_BY_ID } from "./advData.js";
@@ -2532,7 +2533,7 @@ function drawHero(ctx, g, h, time) {
   }
 
   ctx.save();
-  const air = down ? 0 : wyvernAir(h);               // Wyvern Knight 006 — 천공 낙하 · 천룡 강림 중 공중 높이(그림만 띄운다, 판정은 땅)
+  const air = down ? 0 : Math.max(wyvernAir(h), kitsuneAir(h));   // Kitsune 009 낙월참 도약 · 청월종언 떠오름도 그림만 띄운다. Wyvern Knight 006 — 천공 낙하 · 천룡 강림 중 공중 높이(그림만 띄운다, 판정은 땅)
   const lift = Math.max(mo ? mo.lift : 0, Math.min(3, air / 40));   // 떠오르면 그림자가 작고 옅어진다
   shadow(ctx, h.x, h.y + 3, 15 * (1 - lift * 0.18), 5 * (1 - lift * 0.18), 0.3 * (1 - lift * 0.3));
   ctx.translate(h.x, h.y + (mo ? mo.hop : 0) - air);

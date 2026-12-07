@@ -131,6 +131,28 @@
   "loop": 1,
   "src": "shadow/shadow-flames"
  },
+ "ks_eclipse": {
+  "w": 160,
+  "h": 144,
+  "cols": 6,
+  "n": 30,
+  "cx": 80,
+  "cy": 72,
+  "fps": 7.5,
+  "loop": 1,
+  "src": "shadow/eclipse"
+ },
+ "ks_spin": {
+  "w": 208,
+  "h": 104,
+  "cols": 6,
+  "n": 18,
+  "cx": 104,
+  "cy": 84,
+  "fps": 30.0,
+  "loop": 0,
+  "src": "melee/spin-slash"
+ },
  "ks_line": {
   "w": 380,
   "h": 120,
@@ -152,5 +174,71 @@
   "fps": 4.0,
   "loop": 1,
   "src": "\ub3c4\ud2b8 \uc9c1\uc811(\uc5ec\uc6b0 \uac00\uba74)"
+ },
+ "ks_awhead": {
+  "w": 44,
+  "h": 40,
+  "cols": 2,
+  "n": 6,
+  "cx": 22,
+  "cy": 22,
+  "fps": 4.0,
+  "loop": 1,
+  "src": "\ub3c4\ud2b8 \uc9c1\uc811"
+ },
+ "ks_paw": {
+  "w": 40,
+  "h": 22,
+  "cols": 2,
+  "n": 2,
+  "cx": 3,
+  "cy": 11,
+  "fps": 4.0,
+  "loop": 1,
+  "src": "\ub3c4\ud2b8 \uc9c1\uc811"
+ },
+ "ks_eye": {
+  "w": 48,
+  "h": 16,
+  "cols": 2,
+  "n": 2,
+  "cx": 24,
+  "cy": 8,
+  "fps": 4.0,
+  "loop": 1,
+  "src": "\ub3c4\ud2b8 \uc9c1\uc811"
+ },
+ "ks_jaw": {
+  "w": 40,
+  "h": 72,
+  "cols": 1,
+  "n": 1,
+  "cx": 4,
+  "cy": 36,
+  "fps": 4.0,
+  "loop": 1,
+  "src": "\ub3c4\ud2b8 \uc9c1\uc811"
+ },
+ "ks_gate": {
+  "w": 72,
+  "h": 88,
+  "cols": 6,
+  "n": 6,
+  "cx": 36,
+  "cy": 86,
+  "fps": 12,
+  "loop": 0,
+  "src": "\ub3c4\ud2b8 \uc9c1\uc811"
+ },
+ "ks_fox": {
+  "w": 190,
+  "h": 96,
+  "cols": 2,
+  "n": 2,
+  "cx": 115,
+  "cy": 94,
+  "fps": 4.0,
+  "loop": 1,
+  "src": "\ub3c4\ud2b8 \uc9c1\uc811"
  }
 }

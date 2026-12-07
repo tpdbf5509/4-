@@ -414,7 +414,7 @@ export default function Sandbox() {
         if (a === "fire") A("fire", true); else if (a === "dash") A("dash"); else if (i >= 0) A("hidden", { op: "use", s: i }); else if (a === WM_MENU_ACT) wmMenuRef.current();
         return;
       }
-      if (isKs()) {                                // Kitsune 009 — 평타 · 대쉬와 전용 스킬만(SHIFT 호령보)
+      if (isKs()) {                                // Kitsune 009 — 평타 · 대쉬와 전용 스킬만(SHIFT 쌍월귀환)
         if (a === "fire") A("fire", true); else if (a === "dash") A("dash"); else if (KS_BY_ACT[a]) A("hidden", { op: "use", s: KS_BY_ACT[a] });
         return;
       }
@@ -756,7 +756,7 @@ export default function Sandbox() {
                     <input type="number" min="0" max={KS_JOB.train.max} value={(cfg.ksTr || [])[i] ?? 0} onChange={(e) => { const t = (cfg.ksTr || [0, 0, 0]).slice(); t[i] = Number(e.target.value); set({ ksTr: t }); }} />
                   </label>
                 ))}
-                <p className="mk-note">요력은 0에서 시작합니다. 평타와 귀화참으로 모으고 스택 가득을 켜면 바로 100이 됩니다. 스킬은 직업 레벨로 열리고 연마는 직업 레벨 1 · 5 · 10에 열립니다. 허수아비도 바라보는 쪽이 있어 뒤에서 치면 배후 피해가 들어갑니다.</p>
+                <p className="mk-note">요력은 0에서 시작합니다. 평타와 귀화참으로 모으고 스택 가득을 켜면 바로 100이 됩니다. 스킬은 직업 레벨로 열리고 연마는 직업 레벨 1 · 5 · 10에 열립니다. 허수아비도 바라보는 쪽이 있어 뒤에서 치면 배후 피해가 들어갑니다. 반명살은 「시험 타격 받기」로 반격을 볼 수 있습니다.</p>
               </>}
               {leviathan && <>
                 <label className="sb-row">직업 레벨
@@ -903,7 +903,7 @@ export default function Sandbox() {
                     {gambler && (engineer ? EN_SLOTS : GM_SLOTS).map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {(engineer ? EN_SKILLS : GM_SKILLS)[q.s].name}</li>)}
                     {illusion && IL_SLOTS.map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {IL_SKILLS[q.s].name}</li>)}
                     {necro && NC_SLOTS.map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {NC_SKILLS[q.s].name}</li>)}
-                    {kitsune && KS_SLOTS.map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {KS_SKILLS[q.s].name}{q.s === "awaken" ? " · 다시 누르면 천호멸살" : ""}</li>)}
+                    {kitsune && KS_SLOTS.map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {KS_SKILLS[q.s].name}{q.s === "moon" ? " · 3초 안에 다시 누르면 귀환" : ""}</li>)}
                     {leviathan && LV_SLOTS.map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {LV_SKILLS[q.s].name}</li>)}
                     {wyvern && WY_SLOTS.map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {WY_SKILLS[q.s].name}</li>)}
                   </>

@@ -1,10 +1,12 @@
-/* ── 히든 직업 Kitsune 009(키츠네) 그리기(12월 7일 — 격자 연습장) ─────────────
-   - 몸: 바탕 직업 사람 그림 그대로(구미호로 변하지 않는다). 등 뒤에 요력 단계만큼 푸른 불꽃 꼬리(1 · 3 · 5 · 7 · 9).
-   - 연출: 모두 pixelfx(MIT) 시트(kitsunePxData.js). 코드는 자리 · 크기 · 회전과 은은한 빛(lighter)만 맡는다 — 원 · 선 · 고리를 따로 긋지 않는다.
-   - 대상 요인: 머리 위 푸른 여우불 1~5(시전자마다 한 줄).
+/* ── 히든 직업 Kitsune 009(키츠네) 그리기(12월 7일 — 격자 연습장, 명세서 v2.0) ─────────────
+   - 몸: 바탕 직업 사람 그림 그대로. 등 뒤에 요력 단계만큼 푸른 불꽃 꼬리(1 · 3 · 5 · 7 · 9).
+     구미현신이면 사람 몸 위에 구미호 얼굴 덮개 · 양팔 앞발 발톱 · 아홉 꼬리가 실제로 덮인다(전체 여우로 변하지 않는다).
+   - 연출: pixelfx(MIT) 시트와 같은 팔레트로 찍은 도트 시트(kitsunePxData.js). 코드는 자리 · 크기 · 회전과 은은한 빛(lighter)만 맡는다.
+     청사절명의 실처럼 정밀한 선만 얇게 긋는다(명세서 15장 허용).
+   - 대상 요인: 머리 위 여우 가면 문양 하나(꼬리 불꽃 수 = 단계).
    판정은 kitsuneJob.js. 그림을 못 불러오면 은은한 빛만 남는다. */
-import { KS_SRC, KS_PFX as PFX, KS_TAIL as TL } from "./kitsunePxData.js";
-import { KS_FINISH as FN, KS_MARK as MK } from "./kitsuneData.js";
+import { KS_SRC, KS_PFX as PFX, KS_TAIL as TL, KS_AWB as AB } from "./kitsunePxData.js";
+import { KS_MARK as MK, KS_AWAKEN as AW } from "./kitsuneData.js";
 import { kitsuneView } from "./kitsuneJob.js";
 
 const TAU = Math.PI * 2;
@@ -57,41 +59,64 @@ const wisp = (ctx, t, x, y, k, o = {}) => pfx(ctx, "ks_wisp", t, x, y, k, o);
 const dirRot = (ax, ay, sq) => Math.atan2(ay * sq, ax);
 const FLAME = 74;   // 여우불 시트에서 불꽃 밑동 ~ 끝 높이(칸 픽셀)
 
-/* ── 캐릭터 — 꼬리(몸 뒤) · 둘레 여우불 · 현신 · 잔상 빛 ── drawHero 가 몸 좌표(발밑 0, 뒤집기 적용)에서 부른다 */
+/* ── 캐릭터 — 꼬리(몸 뒤) · 현신 덮개(얼굴 · 앞발) · 잔상 빛 ── drawHero 가 몸 좌표(발밑 0, 뒤집기 적용 — 옆모습은 +x 가 앞)에서 부른다
+   현신 발동 1.1초: 0.12 팔에 불꽃 → 0.30 앞발 완성 → 0.45 얼굴 덮개 → 0.65 눈 점화 → 0.70~1.10 아홉 꼬리 펼침. 끝나면 0.55초 동안 꼬리부터 흩어진다 */
 export function drawKitsuneHero(ctx, h, ww, hh, top, back, time, view) {
   const v = kitsuneView(h);
   if (!v) return;
   warmKitsune();
-  const behind = view !== "back";                    // 뒤를 볼 때는 꼬리가 몸 앞에 보인다
-  if (back === behind) tails(ctx, v, hh, time, view);
-  orbit(ctx, v, hh, time, back);
+  const u = v.awCast > 0 ? AW.cast - v.awCast : v.aw > 0 ? 9 : -1;          // 발동 지난 시간(현신 중이면 큰 값)
+  const end = v.awEnd > 0 ? v.awEnd / AW.end : 0;                             // 사라지는 중 1 → 0
+  const arm = u >= 0 ? clamp((u - 0.12) / 0.18) : end > 0 ? clamp(end * 1.6 - 0.3) : 0;
+  const face = u >= 0 ? clamp((u - 0.45) / 0.15) : end > 0 ? clamp(end * 1.4 - 0.2) : 0;
+  const eyes = u >= 0.65 || (end > 0.3 && u < 0);
+  const behind = view !== "back";                                             // 뒤를 볼 때는 꼬리가 몸 앞에 보인다
+  if (back === behind) tails(ctx, v, hh, time, view, u, end);
+  if (arm > 0) paws(ctx, v, ww, hh, time, view, back, arm);
   if (back) return;
-  if (v.shade) glow(ctx, 0, -hh * 0.5, hh * 0.6, DEEP, 0.55 + Math.sin(time * 30) * 0.15);       // 무영살 — 푸른 잔상
-  if (v.aw > 0 || v.fin) glow(ctx, 0, -hh * 0.82, hh * 0.14, CORE, 0.5 + Math.sin(time * 6) * 0.15);   // 현신 — 눈가의 불씨
-  if (v.awCast > 0) glow(ctx, 0, -hh * 0.5, hh * 0.7, BLUE, 0.35);
+  if (face > 0) {
+    const fr = (view === "side" ? 2 : view === "back" ? 4 : 0) + (Math.floor(time * 4) & 1);
+    const k = (ww * AB.headW) / PFX.ks_awhead.w;
+    glow(ctx, 0, -hh * AB.headY, hh * 0.32, DEEP, 0.35 * face);
+    pfx(ctx, "ks_awhead", 0, view === "side" ? ww * 0.06 : 0, -hh * AB.headY, k * (0.8 + 0.2 * face), { op: null, a: 0.92 * face, fr, mid: false });
+    if (eyes && view !== "back") glow(ctx, view === "side" ? ww * 0.2 : 0, -hh * AB.headY - 2, hh * 0.12, CORE, 0.45 + Math.sin(time * 6) * 0.12);
+  }
+  if (v.awCast > 0) glow(ctx, 0, -hh * 0.5, hh * 0.8, BLUE, 0.3 + 0.2 * clamp(u / 1.1));
+  if (v.ctr && !v.ctr.ok) glow(ctx, 0, -hh * 0.55, hh * 0.5, DEEP, 0.3 + Math.sin(time * 20) * 0.1);   // 반명살 자세 — 몸을 낮춘 푸른 기운
 }
-function tails(ctx, v, hh, time, view) {
+// 꼬리 — 요력 단계 수(현신 9). 현신 발동 0.70~1.10초에 가운데서 바깥으로 펼쳐지고 사라질 때는 먼저 흩어진다
+function tails(ctx, v, hh, time, view, u, end) {
   let n = v.tails, grow = 1;
-  if (v.awCast > 0) { const u = 1.3 - v.awCast; grow = u < 0.8 ? 0.4 : 0.4 + ease((u - 0.8) / 0.5) * 0.6; n = 9; }   // 0.8초에 아홉 꼬리가 펴진다
-  const side = view === "side", aw = v.aw > 0 || v.fin;
+  const aw = v.aw > 0 || v.awCast > 0;
+  if (v.awCast > 0) { n = 9; grow = u < 0.7 ? 0.35 : 0.35 + ease((u - 0.7) / 0.4) * 0.65; }
+  if (end > 0) grow = clamp(end * 2 - 1);
+  if (grow <= 0) return;
+  const side = view === "side", spread = TL.spread * (aw ? 1.15 : 1) * (v.awCast > 0 ? clamp((u - 0.7) / 0.4, 0.15, 1) : 1);
   const k = (hh * (aw ? TL.awK : TL.k) / FLAME) * grow, y0 = -hh * TL.y;
   for (let i = 0; i < n; i++) {
-    const u = n === 1 ? 0 : i / (n - 1) - 0.5;      // -0.5 ~ 0.5
-    const deg = side ? 62 + u * TL.spread * 1.3 : u * TL.spread * 2 + (u >= 0 ? TL.lean : -TL.lean) * Math.min(1, n / 3);
-    const sway = Math.sin(time * 2.2 + i * 1.7) * TL.sway;
-    const rot = (deg + sway) * Math.PI / 180;
-    const x = side ? hh * 0.08 : u * hh * 0.18;
-    wisp(ctx, time + i * 0.37, x, y0, k * (1 - Math.abs(u) * 0.25), { rot, a: TL.alpha });
+    const w = n === 1 ? 0 : i / (n - 1) - 0.5;      // -0.5 ~ 0.5
+    const deg = side ? 62 + w * spread * 1.3 : w * spread * 2 + (w >= 0 ? TL.lean : -TL.lean) * Math.min(1, n / 3);
+    const sway = Math.sin(time * 2.2 + i * 1.7) * TL.sway * (aw ? 1.6 : 1);
+    wisp(ctx, time + i * 0.37, side ? hh * 0.08 : w * hh * 0.18, y0, k * (1 - Math.abs(w) * 0.25), { rot: (deg + sway) * Math.PI / 180, a: TL.alpha });
   }
-  glow(ctx, side ? hh * 0.1 : 0, y0 - hh * 0.1, hh * (aw ? 0.5 : 0.28), DEEP, aw ? 0.45 : 0.2);
+  glow(ctx, side ? hh * 0.1 : 0, y0 - hh * 0.1, hh * (aw ? 0.55 : 0.28), DEEP, aw ? 0.45 : 0.2);
 }
-// 청령귀화 — 남은 여우불이 둘레를 돈다(앞쪽 반은 몸 앞, 뒤쪽 반은 몸 뒤)
-function orbit(ctx, v, hh, time, back) {
-  if (!v.wisps) return;
-  for (let i = 0; i < v.wisps; i++) {
-    const a = i / v.wisps * TAU + v.wispT * 2.4, front = Math.sin(a) > 0;
-    if (front === back) continue;
-    wisp(ctx, time + i * 0.3, Math.cos(a) * hh * 0.6, -hh * 0.3 + Math.sin(a) * hh * 0.16, hh * 0.32 / FLAME);
+// 양팔 앞발 — 팔꿈치에 붙어 손보다 앞으로 발톱이 튀어나온다. 평타 · 기술 때 실제로 휘두른다(v.sw: 0 왼손 · 1 오른손 · 2 양손)
+function paws(ctx, v, ww, hh, time, view, back, a) {
+  const k = (hh * AB.pawK) / PFX.ks_paw.w, y = -hh * AB.armY, fr = Math.floor(time * 5) & 1;
+  const sw = v.sw, swing = (side) => { if (!sw || !(sw.side === side || sw.side === 2)) return 0; const p = clamp(sw.t / Math.max(0.08, sw.dur)); return Math.sin(p * Math.PI); };
+  const spin = v.spin ? time * 14 : 0;
+  // [팔 쪽 0 왼 · 1 오른, x, 기본 각도, 몸 뒤인가]
+  const arms = view === "side" ? [[0, -ww * 0.08, 0.5, true], [1, ww * 0.12, 0.35, false]]
+    : view === "back" ? [[0, -ww * AB.armX, 1.9, false], [1, ww * AB.armX, 1.25, false]]
+    : [[0, -ww * AB.armX, 1.95, false], [1, ww * AB.armX, 1.2, false]];
+  for (const [side, x, rot0, far] of arms) {
+    if ((view === "back" || far) !== back) continue;                         // 뒤를 볼 때는 두 앞발 모두 몸 뒤
+    const s = swing(side), lr = view === "side" ? 1 : side === 0 ? -1 : 1;
+    const rot = view === "side" ? rot0 - s * 1.4 : rot0 - lr * s * 1.1 + (spin ? Math.sin(spin + side * Math.PI) * 0.6 : 0);
+    const reach = s * hh * 0.18;
+    pfx(ctx, "ks_paw", 0, x + Math.cos(rot) * reach, y + Math.sin(rot) * reach, k * (1 + s * 0.25), { op: null, a: 0.9 * a, rot, fr });
+    if (s > 0.4) glow(ctx, x + Math.cos(rot) * hh * 0.45, y + Math.sin(rot) * hh * 0.45, hh * 0.18, CORE, 0.5 * s);
   }
 }
 
@@ -119,175 +144,264 @@ export function drawKitsuneMarks(ctx, g, M, time) {
   (g.heroes || []).forEach(each);
 }
 
-/* ── 연출 ── f 는 fx, t 는 지난 시간(초), sq 는 세로 눌림 */
+/* ── 연출 ── f 는 fx, t 는 지난 시간(초), sq 는 세로 눌림. 판정과 같은 자리 · 방향 · 범위 값을 fx 로 받는다 */
 const heroOf = (g, f) => g?.heroes?.[f.pi];
-const foeOf = (g, f) => (f.mob != null ? g?.mobs?.find((m) => m.id === f.mob && !m.dead) : f.hp != null ? g?.heroes?.[f.hp] : null);
+const along = (f, d, ax, ay, sq) => [f.x + ax * d, f.y + ay * d * sq];
 
-// SPACE 청염조 — 1타 세 줄 발톱 · 2타 반대로 긋는 발톱 · 3타 두 손 교차 + 불꽃 터짐.
-// 12월 7일 사용자 「평타 이펙트 · 모션 어색」: 발톱 줄은 세운 채 조준 쪽으로만 기울이고(옆으로 눕거나 거꾸로 서지 않게), 타격 순간에 가장 밝게 맞춘다
+// SPACE 청염조 — 1타 왼팔 세 줄 · 2타 오른팔 반대로 더 넓게 · 3타 양손 교차 X 여섯 줄(원형 폭발 없음). 현신은 앞발 발톱으로 크게
 function claw(ctx, f, t, sq) {
   const R = f.r, x = f.x + f.ax * R * 0.5, y = f.y - 34 + f.ay * R * 0.5 * sq, o = aimOpt(f.ax, f.ay, sq, 0.55), lead = 0.04;
-  const fade = 1 - clamp((t - 0.25) / (f.life - 0.25));
+  const K = f.aw ? 125 / R * 1.15 : 1;                                   // 현신은 거리가 길어도 발톱 크기는 일반의 1.15배까지(칸이 너무 굵어지지 않게)
+  const fade = 1 - clamp((t - 0.24) / Math.max(0.05, f.life - 0.24));
   if (f.i === 2) {
-    pfx(ctx, "ks_cross", t + lead, x, y, R / 44, { ...aimOpt(f.ax, f.ay, sq), mid: true });
-    pfx(ctx, "ks_claw", t + lead, x - f.ax * 14, y, R / 40, { ...o, mid: true });
-    pfx(ctx, "ks_claw", t + lead - 0.03, x + f.ax * 14, y, R / 40, { ...o, mid: true, fy: true });
-    pfx(ctx, "ks_burst", t - 0.12, x, y + 26, R / 260, { a: 0.9 });
-    if (f.aw) pfx(ctx, "ks_slash", t - 0.04, x, y, R / 46, { ...aimOpt(f.ax, f.ay, sq), mid: true, fy: true });
-  } else pfx(ctx, "ks_claw", t + lead, x, y, R / 42, { ...o, mid: true, fy: f.i === 1 });
-  glow(ctx, x, y, R * (f.i === 2 ? 0.7 : 0.5), BLUE, 0.55 * fade * clamp(t * 12));
+    pfx(ctx, "ks_claw", t + lead, x - f.ax * 12, y, (R / 38) * K, { ...o, mid: true });
+    pfx(ctx, "ks_claw", t + lead, x + f.ax * 12, y, (R / 38) * K, { ...o, mid: true, fy: true });
+    if (f.aw) pfx(ctx, "ks_cross", t, x, y, R / 40, { ...aimOpt(f.ax, f.ay, sq), mid: true });
+    if (t > 0.15 && t < 0.3) glow(ctx, x + f.ax * 20, y, 26, CORE, 1 - (t - 0.15) / 0.15);   // 적중점 짧은 스파크
+  } else pfx(ctx, "ks_claw", t + lead, x, y, (R / (f.i ? 36 : 42)) * K, { ...o, mid: true, fy: f.i === 1 });
+  glow(ctx, x, y, R * 0.5, BLUE, 0.5 * fade * clamp(t * 12));
 }
-// 1 귀화참 — 손에서 응축 → 초승달 여우불이 날아간다
+// 1 귀화참 — 한 번 휘둘러 갈래마다 초승달 칼날이 벌어지며 날아간다(앞이 날카롭고 뒤는 희미한 꼬리)
 function crescent(ctx, f, t, sq) {
-  const o = aimOpt(f.ax, f.ay, sq), x0 = f.x + f.ax * 24, y0 = f.y - 40 + f.ay * 24 * sq;
-  if (t < f.pre) { glow(ctx, x0, y0, 20 + t * 260, BLUE, 0.9); pfx(ctx, "ks_wisp", t, x0, y0 + 20, 0.8); return; }
-  const fly = f.len / f.speed, u = clamp((t - f.pre) / fly), x = x0 + f.ax * f.len * u, y = y0 + f.ay * f.len * u * sq;
-  const fade = t - f.pre > fly ? 1 - (t - f.pre - fly) / 0.25 : 1;
-  pfx(ctx, "ks_bolt", t, x - f.ax * 40, y - f.ay * 40 * sq, 1.3, { rot: dirRot(f.ax, f.ay, sq), a: 0.8 * fade });
-  pfx(ctx, "ks_slash", 0.1 + ((t * 9) % 1) * 0.08, x, y, 2.0, { ...o, mid: true, a: fade });
-  glow(ctx, x, y, 80, BLUE, 0.55 * fade);
+  const x0 = f.x, y0 = f.y - 40;
+  if (t < f.pre) { glow(ctx, x0, y0, 20 + t * 300, BLUE, 0.9); pfx(ctx, "ks_wisp", t, x0, y0 + 24, 0.9); return; }
+  for (const [ax, ay, len] of f.blades) {
+    const fly = len / f.speed, u = clamp((t - f.pre) / fly), d = len * u, [x, y] = along({ x: x0, y: y0 }, d, ax, ay, sq);
+    const fade = t - f.pre > fly ? 1 - (t - f.pre - fly) / 0.15 : 1;
+    if (fade <= 0) continue;
+    const k = (f.w / 110) * (f.aw ? 1.15 : 1);
+    pfx(ctx, "ks_bolt", t, x - ax * 46 * k, y - ay * 46 * k * sq, 1.3 * k, { rot: dirRot(ax, ay, sq), a: 0.75 * fade });   // 희미한 꼬리
+    pfx(ctx, "ks_slash", 0.1 + ((t * 9) % 1) * 0.08, x, y, 1.9 * k, { ...aimOpt(ax, ay, sq), mid: true, a: fade });
+    glow(ctx, x, y, 70 * k, f.aw ? CORE : BLUE, 0.5 * fade);
+    if (fade < 1) pfx(ctx, "ks_out", t - f.pre - fly + 0.1, x, y + 30, 0.9);   // 끝에서 불씨로 흩어진다
+  }
 }
-const trace = (ctx, f, t) => pfx(ctx, "ks_claw", t + 0.08, f.x, f.y - 30, 1.4, { mid: true, a: 1 - t / f.life });
+// 2 청사절명 — 둘레 고정점 · 실이 이어지고 · 오그라들고 · 끊긴다. 현신은 반대 기울기로 다시 엮여 한 번 더(실만 얇은 선으로)
+function thread(ctx, f, t, sq) {
+  const n = f.n, cuts = f.cuts, last = cuts[cuts.length - 1];
+  glow(ctx, f.x, f.y, 40 + 30 * clamp(t / 0.9), BLUE, 0.4, sq);
+  for (let ci = 0; ci < cuts.length; ci++) {
+    const c0 = ci ? cuts[ci - 1] + 0.02 : 0, at = cuts[ci], dir = ci % 2 ? -1 : 1;
+    if (t < c0 || t > at + 0.25) continue;
+    const link = ci ? clamp((t - c0) / 0.08) : clamp((t - f.anchor) / (f.link - f.anchor));
+    const shrink = ci ? ease((t - c0) / (at - c0)) * 0.55 : t < f.link ? 0 : ease((t - f.link) / (0.8 - f.link)) * 0.35 + (t > 0.8 ? ease((t - 0.8) / (at - 0.8)) * 0.5 : 0);
+    const R = f.r * (1 - Math.min(0.85, shrink)), cut = t >= at;
+    const pts = [...Array(n)].map((_, i) => { const a = i / n * TAU + dir * 0.3 + (ci ? 0.2 : 0); return [f.x + Math.cos(a) * R, f.y + Math.sin(a) * R * sq]; });
+    if (!cut) {
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+      for (let i = 0; i < n; i++) {
+        const [x1, y1] = pts[i], [x2, y2] = pts[(i + Math.round(n * 0.42) * dir + n) % n], e = link;
+        ctx.strokeStyle = `rgba(99,217,255,${0.55 + 0.35 * shrink})`; ctx.lineWidth = 1.5 + shrink * 1.5;
+        ctx.beginPath(); ctx.moveTo(x1, y1 - 6); ctx.lineTo(x1 + (x2 - x1) * e, y1 - 6 + (y2 - y1) * e); ctx.stroke();
+      }
+      ctx.restore();
+      if (t >= f.anchor) for (let i = 0; i < n; i++) wisp(ctx, t + i * 0.2, pts[i][0], pts[i][1], 0.38);   // 실 고정점
+    } else {
+      const u = (t - at) / 0.25;
+      for (let i = 0; i < nq(n); i++) {                                     // 끊긴 실 끝이 가는 불꽃으로 흩어진다
+        const [x1, y1] = pts[i], q = rnd(i, ci) * TAU;
+        pfx(ctx, "ks_out", t - at + 0.2, x1 + (f.x - x1) * 0.4 + Math.cos(q) * u * 30, y1 + (f.y - y1) * 0.4, 0.55, { a: 1 - u });
+      }
+      glow(ctx, f.x, f.y - 20, (ci === cuts.length - 1 ? 110 : 70) * (0.6 + u), CORE, 0.9 * (1 - u));
+      if (at === last) pfx(ctx, "ks_cross", t - at, f.x, f.y - 26, f.r / 90, { mid: true, rot: 0.2 });
+    }
+  }
+}
+// 3 낙월참 — 발밑 압축 → 뜬 몸(그림은 rpgArt) → 지정점 예고 → 내리꽂기 · 불꽃 먼지 → 갈래마다 앞으로 번지는 불꽃 균열. 현신은 거대 앞발이 함께 내리친다
+function drop(ctx, f, t, sq) {
+  if (t < f.peak) { glow(ctx, f.hx, f.hy, 40 + t * 60, BLUE, 0.6, sq); pfx(ctx, "ks_flames", t, f.hx, f.hy + 6, 0.6, { a: 0.8 }); }
+  if (t >= f.peak && t < f.land) {
+    glow(ctx, f.x, f.y, f.r * (0.4 + 0.6 * (t - f.peak) / (f.land - f.peak)), "rgba(99,217,255,0.5)", 0.6, sq);   // 작은 원형 예고
+    if (f.aw) {                                                         // 구미호 앞발 — 위에서 내려와 0.70초에 땅에 닿는다
+      const u = ease((t - f.peak) / (f.land - f.peak));
+      pfx(ctx, "ks_paw", 0, f.x - 40, f.y - 260 * (1 - u) - 30, 5.2, { op: null, rot: Math.PI / 2, fr: 1, a: 0.85 });
+    }
+  }
+  if (t < f.land) return;
+  const u = t - f.land, base = Math.atan2(f.ay, f.ax);
+  if (u < 0.3) glow(ctx, f.x, f.y - 30, f.r * (0.6 + u * 2), CORE, 1 - u / 0.3);
+  pfx(ctx, "ks_burst", u, f.x, f.y + 16, f.r / 95);                    // 충격파 · 먼지
+  pfx(ctx, "ks_flames", u, f.x, f.y + 6, f.r / 80, { a: 1 - clamp((u - 0.4) / 0.3) });
+  if (f.aw && u < 0.35) pfx(ctx, "ks_paw", 0, f.x - 40, f.y - 30, 5.2, { op: null, rot: Math.PI / 2, fr: 1, a: 0.85 * (1 - u / 0.35) });
+  const t0 = f.from, t1 = f.to;
+  if (t < t0) return;
+  const front = f.clen * clamp((t - t0) / (t1 - t0)), gone = clamp((t - t1) / 0.3), step = 46;
+  for (const deg of f.cracks) {
+    const a = base + deg * Math.PI / 180, cx = Math.cos(a), cy = Math.sin(a);
+    for (let d = 30; d <= front; d += step) {                           // 균열은 줄 대신 앞으로 번지는 불꽃 무리
+      const age = (front - d) / f.clen;
+      pfx(ctx, "ks_flames", t + d * 0.01, f.x + cx * d, f.y + cy * d * sq + 6, (f.cw / 90) * (1 - age * 0.3), { a: (1 - gone) * (0.9 - age * 0.3) });
+    }
+    if (front < f.clen) glow(ctx, f.x + cx * front, f.y + cy * front * sq - 10, 40, CORE, 0.6);
+  }
+}
+// 4 회천귀무 — 몸 둘레를 따라 반원 발톱 궤적이 번갈아(현신은 꼬리도 함께 쓸어낸다), 마지막 큰 원형 참격
+function spin(ctx, f, t, sq, g) {
+  const h = heroOf(g, f), x = h ? h.x : f.x, y = (h ? h.y : f.y) - 30, k = f.r / 92;
+  for (let i = 0; i < f.n; i++) {
+    const at = f.first + i * f.gap, u = t - at + 0.06;
+    if (u < 0 || u > 0.3) continue;
+    pfx(ctx, "ks_spin", u + 0.05, x, y + 22, k, { fy: i % 2 === 1, a: 0.95 });
+  }
+  if (f.aw) for (let i = 0; i < 9; i++) { const a = t * 9 + i / 9 * TAU; wisp(ctx, t + i * 0.3, x + Math.cos(a) * f.r * 0.8, y + 30 + Math.sin(a) * f.r * 0.8 * sq, 0.75, { rot: a + Math.PI / 2, a: 0.8 * clamp((f.fin - t) * 4) }); }
+  if (t >= f.fin) { const u = t - f.fin; pfx(ctx, "ks_spin", u + 0.12, x, y + 22, k * 1.25); pfx(ctx, "ks_cross", u, x, y, f.r / 70, { mid: true }); glow(ctx, x, y, f.r * 0.6, BLUE, 0.6 * (1 - clamp(u / 0.2))); }
+  else glow(ctx, x, y + 20, f.r * 0.5, DEEP, 0.25, sq);
+}
+// R 반명살 — 앞쪽 구미호 눈 · 손끝 불씨(자세 동안) / 안 맞으면 반월 참격 / 반격 순간 크게 할퀸다
+function eye(ctx, f, t, sq, g) {
+  const h = heroOf(g, f); if (!h || !h.ks || !h.ks.ctr) return;
+  const C = h.ks.ctr, ok = !!C.ok, x = h.x + f.ax * 46, y = h.y - 46 + f.ay * 20 * sq;
+  pfx(ctx, "ks_eye", 0, x, y, 1.6, { op: null, fr: ok ? 1 : 0, a: ok ? 1 : 0.6 + Math.sin(t * 18) * 0.2, fx: f.ax < 0 });
+  if (ok) glow(ctx, x, y, 60, CORE, 0.8 * (1 - clamp((C.t - C.ok.T) / 0.2)));
+  else { glow(ctx, x, y, 28, BLUE, 0.45); wisp(ctx, t, h.x + f.ax * 22, h.y - 20 - (t * 40) % 20, 0.45, { a: 0.8 }); }
+}
+const cslash = (ctx, f, t, sq) => { const x = f.x + f.ax * f.r * 0.45, y = f.y - 30 + f.ay * f.r * 0.45 * sq; pfx(ctx, "ks_slash", t + 0.05, x, y, f.r / 50, { ...aimOpt(f.ax, f.ay, sq), mid: true }); glow(ctx, x, y, f.r * 0.5, BLUE, 0.6 * (1 - t / f.life)); };
+function ccut(ctx, f, t, sq) {
+  if (f.wave) { const d = 60 + t * 900; pfx(ctx, "ks_slash", 0.12, f.hx + f.ax * d, f.hy - 30 + f.ay * d * sq, 2.4, { ...aimOpt(f.ax, f.ay, sq), mid: true, a: 1 - t / f.life }); return; }   // 먼 공격자 — 제자리에서 반격 파동
+  pfx(ctx, "ks_claw", t + 0.04, f.x, f.y - 36, 3.2, { mid: true, rot: f.ax < 0 ? -0.5 : 0.5 });
+  pfx(ctx, "ks_cross", t, f.x, f.y - 36, 1.7, { mid: true });
+  glow(ctx, f.x, f.y - 36, 80, CORE, 1 - clamp(t / 0.18));
+}
+const paw = (ctx, f, t) => {
+  const u = ease(t / 0.16);
+  pfx(ctx, "ks_paw", 0, f.x - 30, f.y - 200 * (1 - u) - 30, 4.4, { op: null, rot: Math.PI / 2, fr: 1, a: 0.9 * (1 - clamp((t - 0.3) / 0.3)) });
+  if (t > 0.16) { glow(ctx, f.x, f.y - 30, 120, CORE, 1 - clamp((t - 0.16) / 0.2)); pfx(ctx, "ks_claw", t - 0.12, f.x, f.y - 30, 3.6, { mid: true, rot: Math.PI / 2 }); }
+};
 const blinkOut = (ctx, f, t) => pfx(ctx, "ks_out", t + 0.08, f.x, f.y, 2.0);
 const blinkIn = (ctx, f, t) => pfx(ctx, "ks_in", t + 0.1, f.x, f.y, 2.0);
-// 이동 잔상 — 지나간 자리에 여우불 흔적이 남았다 사라진다(무영살은 가늘게)
-function trail(ctx, f, t, sq) {
-  const n = nq(f.thin ? 4 : 10), d = Math.hypot(f.x1 - f.x, (f.y1 - f.y) / sq), m = Math.max(1, Math.round(n * Math.min(1, d / 200)));
-  for (let i = 0; i < m; i++) {
-    const u = (i + 0.5) / m, born = u * 0.22, a = clamp((t - born) * 8) * (1 - clamp((t - born) / (f.life - born)));
-    wisp(ctx, t + i * 0.4, f.x + (f.x1 - f.x) * u, f.y + (f.y1 - f.y) * u - 6, f.thin ? 0.5 : 0.75, { a, rot: (f.x1 > f.x ? -1 : 1) * 0.9 });
+// SHIFT 쌍월귀환 — 1차 가는 참격선 · 귀환 굵은 참격선. 현신은 순간이동이라 길에 공간 균열(짙은 선 + 양 끝 불씨). 출발점에 작은 귀환 문양
+function moon(ctx, f, t, sq, g) {
+  const [ax, ay, d] = [f.x1 - f.x, (f.y1 - f.y) / sq, 0], len = Math.hypot(ax, ay) || 1, ux = ax / len, uy = ay / len;
+  const mx = (f.x + f.x1) / 2, my = (f.y + f.y1) / 2 - 26, rot = dirRot(ux, uy, sq), u = clamp(t / f.move), k = len / 365;
+  void d;
+  if (f.aw) {
+    pfx(ctx, "ks_out", t + 0.05, f.x, f.y, 1.8); pfx(ctx, "ks_in", t, f.x1, f.y1, 1.8);
+    pfx(ctx, "ks_line", t, mx, my, k, { rot, sy: f.back ? 5 : 3, mid: true, op: null, a: 0.6 });   // 공간 균열(짙게)
+    pfx(ctx, "ks_line", t, mx, my, k, { rot, sy: f.back ? 3.5 : 2, mid: true });
+  } else {
+    const hx = f.x + (f.x1 - f.x) * u, hy = f.y + (f.y1 - f.y) * u;
+    pfx(ctx, "ks_line", t * 0.8, mx, my, k, { rot, sy: f.back ? 4.2 : 1.3, mid: true });
+    if (u < 1) glow(ctx, hx, hy - 30, 40, CORE, 0.7);
+    if (f.back) pfx(ctx, "ks_slash", t, f.x1 - ux * 40, f.y1 - 30 - uy * 40 * sq, 2.2, { ...aimOpt(ux, uy, sq), mid: true });
+  }
+  if (!f.back) {                                                         // 출발점 귀환 문양 — 3초(판정 쪽 토큰이 사라지면 같이 사라진다)
+    const h = heroOf(g, f), on = h && h.ks && h.ks.moon;
+    if (on) pfx(ctx, "ks_mark", 0, f.x, f.y - 6, 0.9, { op: null, fr: 0, a: 0.45 + Math.sin(t * 6) * 0.1 });
   }
 }
-// 대상 위 참격 — 반월(마지막 타격은 교차 + 불꽃 폭발)
-function cut(ctx, f, t, sq) {
-  const o = aimOpt(f.ax, f.ay, sq);
-  pfx(ctx, "ks_slash", t + 0.04, f.x, f.y - 36, f.r / 52, { ...o, mid: true });
-  glow(ctx, f.x, f.y - 36, f.r * 0.45, BLUE, 0.5 * (1 - t / f.life));
-  if (f.big) {
-    pfx(ctx, "ks_cross", t, f.x, f.y - 30, f.r / 48, { ...aimOpt(-f.ay || 1, f.ax, sq), mid: true });
-    pfx(ctx, "ks_burst", t, f.x, f.y + 10, f.r / 140);
-  }
-}
-const backHit = (ctx, f, t) => { pfx(ctx, "ks_flurry", t + 0.3, f.x, f.y - 34, 1.3, { mid: true }); glow(ctx, f.x, f.y - 34, 50, CORE, 0.6 * (1 - t / f.life)); };
-// 손에서 불씨가 떨어져 나온다(청령귀화 · 구영연살 준비)
-function spark(ctx, f, t, g) {
-  const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y;
-  for (let i = 0; i < 3; i++) wisp(ctx, t + i * 0.3, x + (i - 1) * 22, y - 30 - t * 40 - (i === 1 ? 14 : 0), 0.85, { a: 1 - t / f.life });
-  glow(ctx, x, y - 54, 50, BLUE, 0.6);
-}
-// 날아가는 여우불 — 대상을 따라간다(그림만, 맞는 때는 판정이 정한다)
-function bolt(ctx, f, t, sq, g) {
-  const o = foeOf(g, f), tx = o ? o.x : f.tx ?? f.x, ty = o ? o.y - 30 : (f.ty ?? f.y) - 30;
-  const u = ease(t / (f.life * 0.55)), x = f.x + (tx - f.x) * u, y = f.y + (ty - f.y) * u - Math.sin(u * Math.PI) * 60;
-  if (u >= 1) return;
-  pfx(ctx, "ks_bolt", t, x, y, 1.0, { rot: Math.atan2(ty - f.y, tx - f.x) });
-  glow(ctx, x, y, 34, BLUE, 0.5);
-}
-const pop = (ctx, f, t) => { pfx(ctx, "ks_burst", t, f.x, f.y + 6, f.big ? 1.3 : 0.6); glow(ctx, f.x, f.y - 30, f.big ? 110 : 50, CORE, 1 - clamp(t / 0.2)); };
-// 4 응축 — 대상 머리 위 여우불이 안쪽으로 모인다
-function gather(ctx, f, t, sq, g) {
-  const o = foeOf(g, f), x = o ? o.x : f.x, y = (o ? o.y : f.y) - 70, n = Math.max(3, f.n || 0), u = ease(t / f.life);
-  for (let i = 0; i < n; i++) { const a = i / n * TAU + t * 5, R = 100 * (1 - u); wisp(ctx, t + i, x + Math.cos(a) * R, y + 30 + Math.sin(a) * R * 0.5, 0.65); }
-  glow(ctx, x, y, 40 + u * 50, BLUE, 0.7);
-}
-// 요인 폭발 — 큰 불꽃 구름 + 가득이면 푸른 불기둥
+// 몸 뒤 배후 타격 빛 — 짧은 잔 참격
+const backHit = (ctx, f, t) => { pfx(ctx, "ks_flurry", t + 0.3, f.x, f.y - 34, 1.2, { mid: true }); glow(ctx, f.x, f.y - 34, 46, CORE, 0.6 * (1 - t / f.life)); };
+// 요인 폭발 — 큰 불꽃 구름 + 불기둥
 const burst = (ctx, f, t) => {
-  pfx(ctx, "ks_burst", t, f.x, f.y + 14, f.full ? f.r / 60 : 0.75);
-  if (f.full) pfx(ctx, "ks_pillar", t, f.x, f.y + 8, f.r / 120, { a: 0.9 });
-  glow(ctx, f.x, f.y - 40, (f.full ? f.r * 0.8 : 70) * (0.6 + t * 2), CORE, 1 - clamp(t / 0.25));   // 터지는 순간의 청백 섬광
-  if (f.full) glow(ctx, f.x, f.y, f.r * 1.15, DEEP, 0.55 * (1 - t / f.life), 0.6);
+  pfx(ctx, "ks_burst", t, f.x, f.y + 14, f.r / 70);
+  pfx(ctx, "ks_pillar", t, f.x, f.y + 8, f.r / 140, { a: 0.9 });
+  glow(ctx, f.x, f.y - 40, f.r * 0.7 * (0.6 + t * 2), CORE, 1 - clamp(t / 0.25));
 };
-// Z 청화결계 — 땅을 덮는 푸른 불(시트 여러 장을 고르게 흩뿌림) + 가장자리 여우불. 끝날 때 바깥부터 사라진다
-function domain(ctx, f, t, sq) {
-  const on = ease(t / f.set), end = f.life - t, out = clamp(end / 0.6);
-  glow(ctx, f.x, f.y, f.r * 1.05, "rgba(38,133,255,0.45)", 0.6 * on * out, sq);
-  const m = nq(22);
-  for (let i = 0; i < m; i++) {                        // 해바라기 꼴로 고르게
-    const r = Math.sqrt((i + 0.5) / m) * f.r * 0.86, q = i * 2.39996;
-    pfx(ctx, "ks_flames", t + i * 0.17, f.x + Math.cos(q) * r, f.y + Math.sin(q) * r * sq + 8, 0.95 - (r / f.r) * 0.25, { a: on * out * (0.75 + rnd(i, 5) * 0.25) });
-  }
-  const n = nq(16);
-  for (let i = 0; i < n; i++) {
-    const a = i / n * TAU + 0.2, gone = clamp((0.6 - end) / 0.6 * 1.4 - (i % 2) * 0.2);
-    wisp(ctx, t + i * 0.43, f.x + Math.cos(a) * f.r * 0.95, f.y + Math.sin(a) * f.r * 0.95 * sq, 1.05, { a: on * (1 - gone) });
-  }
-}
-// 결계 틱 — 안쪽 불꽃이 짧게 솟는다
-function flare(ctx, f, t, sq) {
-  const n = nq(9), a = 1 - t / f.life;
-  for (let i = 0; i < n; i++) {
-    const r = Math.sqrt(rnd(i, f.x)) * f.r * 0.85, q = rnd(i, 11) * TAU;
-    wisp(ctx, t + i * 0.2, f.x + Math.cos(q) * r, f.y + Math.sin(q) * r * sq, 1.0, { a, sy: 1 + (1 - a) * 0.9 });
-  }
-}
-// H 반월쌍참 — 교차 중심에서 조준 방향 ±36°(현신 ±72° 더) 곧은 참격. 예고 · 참격 · 판정이 같은 줄(kitsuneJob.js inRect)
-// 12월 7일 사용자 「방향이 이상해」 — 휘어진 반월 시트를 비스듬히 얹어 줄과 어긋났다. 가로로 눕힌 곧은 참격(ks_line)을 줄 방향으로 돌린다
-const LINE_LEN = 365;   // ks_line 의 참격 길이(칸 픽셀)
-function cross(ctx, f, t, sq) {
-  for (const [ax, ay, at] of f.cuts) {
-    const rot = dirRot(ax, ay, sq), k = f.len / LINE_LEN;
-    if (t < at) {                                      // 예고 — 판정 사각형과 같은 줄 · 길이 · 폭의 옅은 빛 띠
-      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(rot); ctx.scale(1, f.w / f.len);
-      glow(ctx, 0, 0, f.len / 2, "rgba(99,217,255,0.55)", 0.25 + 0.45 * (t / at)); ctx.restore();
-      continue;
-    }
-    const u = t - at;
-    pfx(ctx, "ks_line", u, f.x, f.y - 18, k, { rot, sy: 3.2, mid: true });
-    pfx(ctx, "ks_line", u + 0.03, f.x, f.y - 18, k * 0.96, { rot, sy: 1.6, mid: true, a: 0.7 });
-    for (const s of [-0.32, 0, 0.32]) pfx(ctx, "ks_burst", u - 0.02, f.x + ax * f.len * s, f.y + ay * f.len * s * sq, 0.55, { a: 0.8 });
-    glow(ctx, f.x, f.y - 18, f.len * 0.35, BLUE, 0.6 * (1 - clamp(u / 0.3)));
-  }
-}
-// J 구영연살 — 등 뒤에서 창날처럼 뻗는 꼬리 불꽃이 대상에 꽂힌다
-function tailSpear(ctx, f, t, sq, g) {
-  const h = heroOf(g, f), o = foeOf(g, f), x0 = h ? h.x : f.x, y0 = (h ? h.y : f.y) - 50, tx = o ? o.x : f.tx, ty = (o ? o.y : f.ty) - 30;
-  const u = ease(t / 0.12), x = x0 + (tx - x0) * u, y = y0 + (ty - y0) * u, last = f.i === f.n - 1;
-  if (t < 0.14) pfx(ctx, "ks_bolt", t, x, y, 1.4, { rot: Math.atan2(ty - y0, tx - x0) });
-  else {
-    pfx(ctx, "ks_claw", t - 0.06, tx, ty, last ? 2.6 : 1.7, { mid: true, rot: (f.i % 3 - 1) * 0.5 });
-    glow(ctx, tx, ty, last ? 90 : 50, CORE, 0.7 * (1 - clamp((t - 0.14) / 0.15)));
-    if (last) pfx(ctx, "ks_burst", t - 0.14, tx, ty + 40, 0.9);
-  }
-}
-// F 구미현신 — 감아 오르는 푸른 불 → 불기둥 → 파동(꼬리 · 눈은 캐릭터 그림이 맡는다)
+// Z 구미현신 — 발밑 불씨가 모이고(머리 · 앞발 · 꼬리는 캐릭터 그림이 차례로 덮는다) 1.1초 작은 파동
 function awaken(ctx, f, t, sq, g) {
-  const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y, a = 1 - clamp((t - 1.3) / 0.6);
-  glow(ctx, x, y, 130 + t * 80, DEEP, 0.6 * a, sq);
-  pfx(ctx, "ks_storm", t, x, y + 6, 1.5 + ease(t / 1.3) * 0.8, { a: a * clamp(t * 3) });
-  if (t > 0.9) pfx(ctx, "ks_pillar", t - 0.9, x, y + 6, 1.2);
+  const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y, a = 1 - clamp((t - 1.1) / 0.6);
+  for (let i = 0; i < nq(8); i++) { const q = i / 8 * TAU + t * 3, R = 70 * (1 - clamp(t / 0.6)) + 18; wisp(ctx, t + i * 0.3, x + Math.cos(q) * R, y + Math.sin(q) * R * sq, 0.5, { a: a * 0.9 }); }
+  pfx(ctx, "ks_storm", t, x, y + 6, 1.2 + ease(t / 1.1) * 0.6, { a: a * 0.75 * clamp(t * 3) });
+  glow(ctx, x, y - 40, 90 + t * 40, DEEP, 0.5 * a);
 }
-const wave = (ctx, f, t, sq, g) => {
-  const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y;
-  pfx(ctx, "ks_burst", t, x, y + 10, 1.9);
-  glow(ctx, x, y - 40, 200 * (0.5 + t), CORE, 0.8 * (1 - clamp(t / 0.3)));
-};
-const fade = (ctx, f, t, sq, g) => { const h = heroOf(g, f); pfx(ctx, "ks_out", t + 0.3, h ? h.x : f.x, h ? h.y : f.y, 2.2); };
-// F 재입력 천호멸살 — 지면 기운 → 아홉 방향 여우불 → (연격은 cut) → 아홉 꼬리 응축 → 큰 폭발 + 불기둥
-function finish(ctx, f, t, sq, g) {
-  const o = foeOf(g, f), x = o ? o.x : f.x, y = o ? o.y : f.y, B = FN.boom;
-  glow(ctx, x, y, f.r, "rgba(38,133,255,0.5)", 0.65 * clamp(t * 3) * (1 - clamp((t - B.at) / 0.6)), sq);
-  if (t >= 0.3 && t < B.at) {
-    const conv = t >= 2.1 ? ease((t - 2.1) / 0.3) : 0, n = 9;
-    for (let i = 0; i < n; i++) {
-      const a = i / n * TAU + t * (conv ? 6 : 1.2), R = 160 * (1 - conv * 0.85);
-      wisp(ctx, t + i * 0.3, x + Math.cos(a) * R, y + Math.sin(a) * R * sq - 10, 0.95 + conv * 0.3, { a: clamp((t - 0.3) * 4) });
+const wave = (ctx, f, t, sq, g) => { const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y; pfx(ctx, "ks_burst", t, x, y + 10, 1.2, { a: 0.8 }); glow(ctx, x, y - 40, 140 * (0.5 + t), CORE, 0.6 * (1 - clamp(t / 0.3))); };
+const fade = (ctx, f, t, sq, g) => { const h = heroOf(g, f); pfx(ctx, "ks_out", t + 0.2, h ? h.x : f.x, h ? h.y : f.y, 2.0); };
+// H 천호아 — 지정점 좌우에서 턱 반쪽이 불꽃으로 생기고 가운데로 닫혀 문다(현신 세 번 — 물 때마다 다시 벌어진다). 마지막에 안에서 폭발
+function jaw(ctx, f, t, sq) {
+  const R = f.r, k = (R * 1.3) / 72, born = clamp((t - 0.18) / 0.3), y = f.y - 40;
+  if (t < 0.18) { for (const s of [-1, 1]) glow(ctx, f.x + s * R * 0.9, y, 30 + t * 120, BLUE, 0.7, 0.7); return; }
+  let open = 1;                                                          // 1 벌림 · 0 닫힘
+  for (let i = 0; i < f.bites.length; i++) {
+    const at = f.bites[i], from = i ? f.bites[i - 1] : at - 0.27;
+    if (t >= from && t < at) open = i ? Math.sin(Math.PI * (t - from) / (at - from)) : 1 - ease((t - from) / (at - from));
+    else if (t >= at && i === f.bites.length - 1) open = 0;
+  }
+  if (t < f.bites[0] - 0.27) open = 1;
+  const gone = clamp((t - f.boom - 0.15) / 0.25);
+  if (gone >= 1) return;
+  for (const s of [-1, 1]) {
+    const x = f.x + s * (R * 0.18 + R * 0.75 * open);
+    pfx(ctx, "ks_jaw", 0, x, y, k * (0.6 + 0.4 * born), { op: null, fr: 0, fx: s > 0, a: (0.6 + 0.4 * born) * (1 - gone) });
+    glow(ctx, x, y, R * 0.35, DEEP, 0.45 * (1 - gone));
+  }
+  for (const at of f.bites) if (t >= at && t < at + 0.15) glow(ctx, f.x, y, R * 0.5, CORE, 1 - (t - at) / 0.15);   // 이빨이 맞물리는 순간
+  if (t > f.bites.at(-1) && t < f.boom) glow(ctx, f.x, y, 30 + (t - f.bites.at(-1)) * 300, BLUE, 0.8);   // 턱 안 응축
+  if (t >= f.boom) { const u = t - f.boom; pfx(ctx, "ks_storm", u, f.x, f.y + 10, R / 90, { a: 1 - clamp(u / 0.35) }); pfx(ctx, "ks_burst", u, f.x, f.y + 14, R / 110); glow(ctx, f.x, y, R * (0.6 + u * 2), CORE, 1 - clamp(u / 0.2)); }
+}
+// J 구문개방 — 아홉 문이 차례로 솟고(현신은 함께) 열리며 문마다 앞쪽 띠를 훑는 불꽃 파동. 제9문은 1.35배 · 여우 문양 · 구미호 파동
+function gate(ctx, f, t, sq) {
+  const ux = f.ax, uy = f.ay, side = Math.abs(uy) + 0.35 * Math.abs(ux), fw = Math.min(1, side);   // 진행 방향에 수직으로 선다(옆으로 가면 좁게 보인다)
+  const kx = (f.w / 72) * 0.55;
+  if (t < 0.6) { ctx.save(); ctx.translate(f.x + ux * f.len / 2, f.y + uy * f.len / 2 * sq); ctx.rotate(dirRot(ux, uy, sq)); ctx.scale(1, (f.w * sq) / f.len); glow(ctx, 0, 0, f.len / 2, "rgba(99,217,255,0.4)", 0.35 * (1 - t / 0.6)); ctx.restore(); }
+  const end = f.life - 0.6;
+  for (let i = 0; i < 9; i++) {
+    const rise = f.rise + i * f.riseGap, op = f.opens[i], big = i === 8 ? 1.35 : 1;
+    if (t < rise) continue;
+    const up = ease((t - rise) / 0.18), d = f.at[i], gx = f.x + ux * d, gy = f.y + uy * d * sq;
+    const u = clamp((t - op) / 0.2), fr = t < op ? 0 : u < 1 ? 1 + Math.floor(u * 3.99) : t - op < 0.3 ? 5 : 4;
+    const fall = clamp((t - end) / 0.5);
+    if (i === 8 && !f.aw && t > op - 0.25 && t < op) glow(ctx, gx, gy - 70, 60, CORE, (t - op + 0.25) / 0.25);   // 봉인이 밝아진다
+    pfx(ctx, "ks_gate", 0, gx, gy, kx * big, { op: null, fr, a: (1 - fall) * clamp(up * 1.2), sx: fw, sy: up });
+    if (i === 8) pfx(ctx, "ks_mark", 0, gx, gy - 88 * kx * big * up, 1.2 * big, { op: null, fr: 9, a: (1 - fall) * up });
+    if (t >= op && t < op + 0.5) glow(ctx, gx, gy - 40 * kx, 50 * big * kx, CORE, 0.8 * (1 - (t - op) / 0.5));
+    if (fall > 0) pfx(ctx, "ks_out", t - end, gx, gy, 1.4 * big, { a: 1 - fall });
+  }
+  for (let i = 0; i < f.waves.length; i++) {                             // 파동 — 앞머리가 판정과 같은 시각에 같은 자리
+    const [at, scan] = f.waves[i], u = (t - at) / scan;
+    if (u < 0 || u > 1.15) continue;
+    const d = f.len * Math.min(1, u), [px, py] = along(f, d, ux, uy, sq), last = i === f.waves.length - 1, a = 1 - clamp((u - 1) / 0.15);
+    if (last) {
+      if (f.aw) pfx(ctx, "ks_fox", 0, px, py, 2.4, { fr: Math.floor(t * 6) & 1, a: 0.85 * a, fx: ux < 0 });   // 구미호 형상 파동
+      else pfx(ctx, "ks_mark", 0, px, py - 40, 3.2, { op: null, fr: 9, a: 0.85 * a });
+      glow(ctx, px, py - 50, f.w * 0.7, CORE, 0.6 * a);
+    }
+    const m = nq(last ? 7 : 5);
+    for (let j = 0; j < m; j++) {                                         // 띠 — 폭 전체에 불꽃 공
+      const s = (j / (m - 1) - 0.5) * f.w * 0.9;
+      pfx(ctx, "ks_bolt", t + j * 0.1, px - uy * s, py + ux * s * sq - 30, last ? 1.3 : 0.95, { rot: dirRot(ux, uy, sq), a: a * 0.9 });
     }
   }
-  if (t >= 1.8 && t < 2.4) { const h = heroOf(g, f); if (h) glow(ctx, h.x, h.y - 60 - (t - 1.8) * 80, 70, CORE, 0.7); }   // 사람 모습이 뛰어오르는 빛
-  if (t < B.at) return;
-  const u = t - B.at;
-  glow(ctx, x, y - 50, B.r * (0.6 + u * 2.4), CORE, 1 - clamp(u / 0.3));
-  pfx(ctx, "ks_burst", u, x, y + 24, B.r / 50);
-  pfx(ctx, "ks_pillar", u, x, y + 10, 1.5);
-  for (const s of [-1, 1]) pfx(ctx, "ks_pillar", u - 0.08, x + s * B.r * 0.5, y + 14, 1.05, { a: 0.85 });
-  pfx(ctx, "ks_storm", u, x, y + 10, 2.4, { a: 1 - clamp(u / 0.5) });
+}
+// F 청월종언 — 주변이 어두워지고 하늘에 월식 · 떠오름 · 여섯 번 분출 · 바깥에서 안으로 역류 · 대폭발. 현신이면 뒤에 거대 구미호 정령
+function ult(ctx, f, t, sq, g) {
+  const h = heroOf(g, f), B = f.boom, end = f.life - 0.2, back = clamp((end - t) / 0.6);
+  const dark = Math.min(clamp(t / 0.5), back);
+  ctx.save(); ctx.globalAlpha = 0.45 * dark;                             // 어둡게(시전자 둘레 넓게 — 다른 사람 화면 UI 는 가리지 않는다)
+  const gr = ctx.createRadialGradient(f.x, f.y, f.r * 0.6, f.x, f.y, f.r * 3); gr.addColorStop(0, "rgba(10,23,63,0.6)"); gr.addColorStop(1, "rgba(10,23,63,1)");
+  ctx.fillStyle = gr; ctx.fillRect(f.x - f.r * 3, f.y - f.r * 3, f.r * 6, f.r * 6); ctx.restore();
+  pfx(ctx, "ks_eclipse", t, f.x, f.y - 300, 2.0, { op: null, a: dark * 0.95 });   // 하늘 쪽 월식(캐릭터 위 화면 윗부분)
+  glow(ctx, f.x, f.y, f.r, "rgba(38,133,255,0.35)", 0.5 * dark, sq);      // 땅의 실제 범위
+  if (f.aw && t >= f.foxAt && t < B + 0.4) pfx(ctx, "ks_fox", 0, f.x - 20, f.y - 10, 4.2, { fr: Math.floor(t * 5) & 1, a: 0.55 * clamp((t - f.foxAt) / 0.4) * (1 - clamp((t - B) / 0.4)), fx: h && h.dir < 0 });
+  for (let i = 0; i < f.bursts.length; i++) {
+    const at = f.bursts[i], u = t - at;
+    if (u < 0 || u > 0.9) continue;
+    for (let j = 0; j < nq(10); j++) {
+      const r = Math.sqrt(rnd(j, i)) * f.r * 0.92, q = rnd(j, i + 9) * TAU;
+      pfx(ctx, "ks_flames", u + j * 0.1, f.x + Math.cos(q) * r, f.y + Math.sin(q) * r * sq + 6, 0.95, { a: 1 - clamp((u - 0.5) / 0.4) });
+    }
+    if (h && u < 0.3) for (let j = 0; j < 3; j++) pfx(ctx, "ks_bolt", u, h.x - h.dir * 20, h.y - 120, 1.1, { rot: Math.PI / 2 + (j - 1) * 0.7, a: 1 - u / 0.3 });   // 꼬리에서 분출
+  }
+  const last = f.bursts.at(-1);
+  if (t > last && t < B) {                                               // 역류 응축 — 바깥에서 안으로
+    const u = ease((t - last) / (B - last)), n = nq(14);
+    for (let i = 0; i < n; i++) { const q = i / n * TAU + t * 2, R = f.r * (1 - u) + 10; wisp(ctx, t + i * 0.2, f.x + Math.cos(q) * R, f.y + Math.sin(q) * R * sq, 0.8, { rot: q + Math.PI / 2 }); }
+    glow(ctx, f.x, f.y - 30, 20 + u * 40, CORE, 0.9);
+  }
+  if (t >= B) {
+    const u = t - B;
+    if (u < 0.12) glow(ctx, f.x, f.y - 40, f.r * 0.8, CORE, 1);
+    glow(ctx, f.x, f.y - 40, f.r * (0.6 + u * 2), BLUE, 0.8 * (1 - clamp(u / 0.4)));
+    pfx(ctx, "ks_burst", u, f.x, f.y + 24, f.r / 70);
+    pfx(ctx, "ks_pillar", u, f.x, f.y + 10, f.r / 170);
+    for (let i = 0; i < 6; i++) { const q = i / 6 * TAU; pfx(ctx, "ks_pillar", u - 0.05, f.x + Math.cos(q) * f.r * 0.55, f.y + Math.sin(q) * f.r * 0.55 * sq + 10, 0.9, { a: 0.85 }); }
+  }
 }
 
-const KINDS = { sk_ks_claw: claw, sk_ks_crescent: crescent, sk_ks_trace: trace, sk_ks_out: blinkOut, sk_ks_in: blinkIn, sk_ks_dash: trail,
-  sk_ks_cut: cut, sk_ks_back: backHit, sk_ks_spark: spark, sk_ks_bolt: bolt, sk_ks_pop: pop, sk_ks_gather: gather, sk_ks_burst: burst,
-  sk_ks_domain: domain, sk_ks_flare: flare, sk_ks_cross: cross, sk_ks_tail: tailSpear, sk_ks_awaken: awaken, sk_ks_wave: wave, sk_ks_fade: fade, sk_ks_finish: finish };
-export const KITSUNE_CAP = Object.fromEntries(Object.keys(KINDS).map((k) => [k, k === "sk_ks_bolt" || k === "sk_ks_tail" || k === "sk_ks_cut" ? 12 : k === "sk_ks_claw" || k === "sk_ks_dash" || k === "sk_ks_pop" ? 8 : 4]));
-export const KITSUNE_GROUND = new Set(["sk_ks_domain"]);
+const KINDS = { sk_ks_claw: claw, sk_ks_crescent: crescent, sk_ks_thread: thread, sk_ks_drop: drop, sk_ks_spin: spin, sk_ks_eye: eye, sk_ks_cslash: cslash,
+  sk_ks_ccut: ccut, sk_ks_paw: paw, sk_ks_out: blinkOut, sk_ks_in: blinkIn, sk_ks_moon: moon, sk_ks_back: backHit, sk_ks_burst: burst,
+  sk_ks_awaken: awaken, sk_ks_wave: wave, sk_ks_fade: fade, sk_ks_jaw: jaw, sk_ks_gate: gate, sk_ks_ult: ult };
+export const KITSUNE_CAP = Object.fromEntries(Object.keys(KINDS).map((k) => [k, k === "sk_ks_back" || k === "sk_ks_burst" ? 8 : k === "sk_ks_claw" || k === "sk_ks_crescent" ? 6 : 3]));
+export const KITSUNE_GROUND = new Set(["sk_ks_thread"]);
 
 export function drawKitsuneFx(ctx, f, p, sq, g, _time, quality = 1) {
   const fn = KINDS[f.kind]; if (!fn) return false;
@@ -299,8 +413,8 @@ export function drawKitsuneFx(ctx, f, p, sq, g, _time, quality = 1) {
 }
 
 /* 스킬 아이콘 — 연출 시트의 한 칸을 칸 크기에 맞춰 보인다(따로 그린 아이콘 없음) */
-const ICON = { fire: ["ks_claw", 4], crescent: ["ks_slash", 3], ambush: ["ks_out", 9], wisps: ["ks_wisp", 0], detonate: ["ks_burst", 4],
-  shadow: ["ks_flurry", 14], domain: ["ks_flames", 6], dash: ["ks_in", 9], cross: ["ks_cross", 6], nine: ["ks_bolt", 4], awaken: ["ks_pillar", 6], finish: ["ks_burst", 8] };
+const ICON = { fire: ["ks_claw", 4], crescent: ["ks_slash", 3], thread: ["ks_eye", 1], drop: ["ks_paw", 0], spin: ["ks_spin", 6], counter: ["ks_eye", 0],
+  moon: ["ks_line", 4], awaken: ["ks_awhead", 0], jaw: ["ks_jaw", 0], gate: ["ks_gate", 5], ult: ["ks_eclipse", 0] };
 export function kitsuneIconStyle(s, size = 48) {
   const [name, i] = ICON[s] || ICON.fire, T = PFX[name], k = size / Math.max(T.w, T.h);
   const rows = Math.ceil(T.n / T.cols);

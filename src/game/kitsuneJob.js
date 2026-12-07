@@ -1,14 +1,14 @@
-/* ── 히든 직업 Kitsune 009(키츠네) 판정 — 청염조 3타 · 스킬 9종 · 구미현신 · 천호멸살(12월 7일 — 격자 연습장에만) ─────────────
+/* ── 히든 직업 Kitsune 009(키츠네) 판정 — 청염조 3타 · 스킬 10종(12월 7일 명세서 v2.0 — 격자 연습장에만) ─────────────
    수치는 kitsuneData.js. 판정 쪽(방장 · 전용 서버 꼴)만 셈한다. 화면은 연출(fx) · kitsuneView · 대상의 o.ksm(요인)만 그린다.
    피해는 기존 strike · 평타 판정을 거쳐 결투 시전별 상한 · 사냥터 PvP 상한이 그대로 걸린다. 한 시전의 모든 타격(다단 · 지연 · 장판 · 폭발)은 그 시전 객체를 함께 쓴다.
    켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "kitsune", jobs: { kitsune: { lv, xp, tr } }, version: 1 }.
-   싸우는 동안의 상태 h.ks — 요력 · 대기 · 연타 · 진행 중인 기술 · 여우불 · 결계 · 회피 · 현신. 저장하지 않는다(연습장 전용이라 스냅샷도 아직 없다).
+   싸우는 동안의 상태 h.ks — 요력 · 대기 · 연타 · 진행 중인 기술 · 반격 자세 · 귀환 표식 · 현신. 저장하지 않는다(연습장 전용이라 스냅샷도 아직 없다).
    요인은 대상 몸에 o.ksm = { [시전자 자리]: { n 중첩, t 남은 시간, cd 완전 폭발 간격 } } — 시전자별로 따로 센다.
    E(엔진, rpg.js leviathanEngine) — 레비아탄과 같은 엔진(keep · open · stop · pull · cc · blocks …) */
 import { faceAim } from './faceDir.js';
 import { KITSUNE as KS, KITSUNE_ID, KITSUNE_NAME, KS_FOX as FX, ksTier, ksCost, KS_MARK as MK, KS_BACK as BK, KS_CLAW as CL,
-  KS_CRESCENT as CR, KS_AMBUSH as AM, KS_WISPS as WP, KS_DETONATE as DT, KS_SHADOW as SH, KS_DOMAIN as DM, KS_DASH as DS,
-  KS_CROSS as XC, KS_NINE as NN, KS_AWAKEN as AW, KS_FINISH as FN, KS_SKILLS, KS_JOB as JB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX as TF, ksLock } from "./kitsuneData.js";
+  KS_CRESCENT as CR, KS_THREAD as TH, KS_DROP as DR, KS_SPIN as SP, KS_COUNTER as CT, KS_MOON as MN, KS_AWAKEN as AW, KS_JAW as JW,
+  KS_GATE as GT, KS_ULT as UL, KS_SKILLS, KS_JOB as JB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX as TF, ksLock } from "./kitsuneData.js";
 
 const TEXT = "#DDF2FF", DIM = "#c9d6d0", WARN = "#f0dcb4", BLUE = "#9fdcff";
 
@@ -49,8 +49,8 @@ export function unlockKitsune(h, opt = {}) {
 /* ── 싸우는 동안의 상태 h.ks ── */
 const NO_CD = Object.fromEntries(Object.keys(KS_SKILLS).map((k) => [k, 0]));
 function st(h) {
-  return h.ks || (h.ks = { fox: FX.start, combo: 0, calm: CL.reset, cd: { ...NO_CD }, acts: [], wisps: null, dom: null, dodge: 0, dodged: 0, chain: 0,
-    aw: 0, awCast: 0, awDur: 0, low: 0, busy: 0, dch: 0, dchT: [], clk: 0, xm: [0, 0], marked: new Set(), seq: 0 });
+  return h.ks || (h.ks = { fox: FX.start, combo: 0, calm: CL.reset, cd: { ...NO_CD }, acts: [], ctr: null, moon: null,
+    aw: 0, awCast: 0, awDur: 0, awEnd: 0, low: 0, busy: 0, lock: 0, air: 0, sw: null, clk: 0, xm: [0, 0], marked: new Set(), seq: 0 });
 }
 
 /* ── 직업 경험치 · 연마 ── */
@@ -83,11 +83,11 @@ function trainXp(E, g, h, i) {
 /* ── 요력 ── 현신 중에는 100 으로 고정(획득 무시). 천호 연마 +0.5% · 현신 뒤 5초 ×0.5 */
 function gain(h, n) {
   const s = st(h);
-  if (s.aw > 0 || s.awCast > 0 || s.fin || !(n > 0)) return;
+  if (s.aw > 0 || s.awCast > 0 || !(n > 0)) return;
   n *= (1 + TF.fox * trL(h, 2)) * (s.low > 0 ? FX.after.mul : 1);
   s.fox = Math.min(FX.max, s.fox + n);
 }
-const awake = (s) => s.aw > 0 || !!s.fin;
+const awake = (s) => s.aw > 0;
 // 공격 보너스 — 현신이면 현신 보너스, 아니면 요력 단계(둘을 더하지 않는다)
 const atkMul = (s) => 1 + (awake(s) ? AW.atk : ksTier(s.fox).atk);
 
@@ -133,21 +133,6 @@ function pointAt(E, g, h, reach) {
   faceAim(h, ux, uy);
   return [Math.round(h.x + ux * d), Math.round(h.y + uy * d * E.squash), ux, uy];
 }
-// 대상 지정 — 포인터 주변(160) 유효 적 · 없으면 가까운 적. 벽 너머는 고르지 않는다
-function pickTarget(E, g, h, reach) {
-  const list = foes(E, g, h, h.x, h.y, reach, h.map).filter((o) => { const [ax, ay, d] = unit(E, h.x, h.y, o.x, o.y); return wallCut(E, h, ax, ay, d) >= d - (o.rad || 16) - 8; });
-  if (!list.length) return null;
-  if (h.inputPt) {
-    const [px, py] = h.inputPt, byPt = list.slice().sort((a, b) => sq(E, px, py, a) - sq(E, px, py, b))[0];
-    if (sq(E, px, py, byPt) <= 160 + (byPt.rad || 16)) return byPt;
-  }
-  return list.sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b))[0];
-}
-const idOf = (o) => (isHero(o) ? -1 - (o.pi || 0) : o.id || 0);
-// 요인이 많은 대상 먼저 · 같으면 가까운 · 같으면 id 차례
-const markOf = (h, o) => (o.ksm && o.ksm[h.pi] ? o.ksm[h.pi].n : 0);
-const byMarks = (E, h, x, y) => (a, b) => markOf(h, b) - markOf(h, a) || sq(E, x, y, a) - sq(E, x, y, b) || idOf(a) - idOf(b);
-
 /* ── 배후(2.3) — 대상이 바라보는 쪽(몹 ax · 사람 dir)의 뒤 ±60°. 이동 못 하는 몹 · 방향 없는 대상은 일반 피해 ── */
 function behind(E, h, o, face, ax0 = h.x, ay0 = h.y) {
   if (o.type === "dummy" ? !BK.dummy : E.boss(o) && o.stay) return false;
@@ -157,25 +142,28 @@ function behind(E, h, o, face, ax0 = h.x, ay0 = h.y) {
   return vx * Math.sign(f) <= -BK.cos;
 }
 
-/* 한 대 — src = { cast, base, basic, map, k, atk(시전 때 공격 보너스), tx(연마 줬나), fx(요력 줬나) }.
-   opt.back: 배후 판정 근접 참격이면 바라보는 쪽(없으면 그 순간) · opt.chain: 월하순살 연계 +15%p */
+/* 한 대 — src = { cast, base, basic, map, k, atk(시전 때 공격 보너스), aw(현신으로 시전), tx(연마 줬나), seen(요인 준 대상) }.
+   opt.back: 배후 판정 근접 참격 · opt.mark: 이 시전에서 처음 맞힌 대상에 요인 · opt.fin: 마지막 판정 — 5중첩이면 요인 폭발 */
 function strike(E, g, h, src, o, mul, opt = {}) {
   const k = KS_TRAIN_OF[src.k];
   let m = mul * src.atk;
-  if (k === 0) m *= 1 + TF.fire * trL(h, 0);               // 요화 — 일반 피해
-  if (k === 1) m *= 1 + TF.kill * trL(h, 1);               // 살기 — 직접 피해(평타 포함)
+  if (k === 0) m *= 1 + TF.fire * trL(h, 0);               // 요화
+  if (k === 1) m *= 1 + TF.kill * trL(h, 1);               // 살기
+  if (src.k === "jaw" || src.k === "ult") m *= 1 + TF.sky * trL(h, 2);   // 천호 — 천호아 · 청월종언
   if (opt.back !== undefined && behind(E, h, o, opt.back)) {
-    m *= 1 + BK.bonus + TF.back * trL(h, 1) + (opt.chain ? BK.chain : 0);
+    m *= 1 + BK.bonus + TF.back * trL(h, 1);
     E.fx(g, src.map, { kind: "sk_ks_back", x: o.x, y: o.y, pi: h.pi, t: 0.45, life: 0.45 });
   }
   hit(E, g, h, src, o, src.base * m);
+  if (opt.mark && !(src.seen ||= new Set()).has(o)) { src.seen.add(o); addMark(h, o, opt.mark); }
+  if (opt.fin) burstMarks(E, g, h, src, o);
 }
 const hit = (E, g, h, src, o, dmg) => {
   const prev = h.cast; h.cast = src.cast;
   try { (src.basic ? E.basic : E.strike)(g, h, o, dmg); } finally { h.cast = prev; }
   if (!src.tx && o.type !== "dummy" && kitsuneOn(h)) { src.tx = 1; trainXp(E, g, h, KS_TRAIN_OF[src.k]); }   // 허수아비는 연마를 주지 않는다
 };
-const makeSrc = (E, h, k, sid) => ({ cast: E.cast(h, sid || "ks"), base: E.base(h), map: h.map, k, atk: atkMul(st(h)) });
+const makeSrc = (E, h, k, sid) => ({ cast: E.cast(h, sid || "ks"), base: E.base(h), map: h.map, k, atk: atkMul(st(h)), aw: st(h).aw > 0 });
 
 /* ── 요인 ── */
 function addMark(h, o, n) {
@@ -184,22 +172,17 @@ function addMark(h, o, n) {
   m.n = Math.min(MK.max, m.n + n); m.t = MK.life;
   s.marked.add(o);
 }
-/* 요인 터뜨리기 — 중첩당 80% 추가(요화 폭발 +1%/레벨). 5중첩 완전 폭발: 6초 간격 · 요력 +10 · splash 반경 안 주변에 추가분의 50%.
-   간격 대기 중 5중첩이면 터뜨리지 않고 그대로 둔다(기본 피해만). onlyFull: 무영살 마지막 — 5중첩일 때만 400%, 주변 없음 */
-function burstMarks(E, g, h, src, o, { splash = 0, onlyFull = false } = {}) {
+/* 요인 폭발 — 5중첩일 때 마지막 유효 적중에서 중첩당 80%(=400%, 요화 폭발 +1%/레벨). 같은 대상 6초 간격 · 요력 +10 · 주변 160 에 추가분의 50%.
+   간격 대기 중이면 터뜨리지 않고 그대로 둔다 */
+function burstMarks(E, g, h, src, o) {
   const m = o.ksm && o.ksm[h.pi];
-  if (!m || !m.n) return 0;
-  const full = m.n >= MK.max;
-  if (full && m.cd > 0) return 0;
-  if (onlyFull && !full) return 0;
+  if (!m || m.n < MK.max || m.cd > 0 || !E.alive(g, h, o, src.map)) return 0;
   const extra = m.n * MK.per * src.atk * (1 + TF.burst * trL(h, 0));
-  m.n = 0;
+  m.n = 0; m.cd = MK.gap;
   hit(E, g, h, src, o, src.base * extra);
-  E.fx(g, src.map, { kind: "sk_ks_burst", x: o.x, y: o.y, r: full ? (splash || 110) : 70, full: +full, pi: h.pi, t: 1.2, life: 1.2, snd: "lvCallBurst" });
-  if (!full) return extra;
-  m.cd = MK.gap;
+  E.fx(g, src.map, { kind: "sk_ks_burst", x: o.x, y: o.y, r: MK.splashR, full: 1, pi: h.pi, t: 1.1, life: 1.1, snd: "lvCallBurst" });
   gain(h, FX.gain.burst);
-  if (splash) for (const q of foes(E, g, h, o.x, o.y, splash, src.map)) if (q !== o) hit(E, g, h, src, q, src.base * extra * MK.splash);
+  for (const q of foes(E, g, h, o.x, o.y, MK.splashR, src.map)) if (q !== o) hit(E, g, h, src, q, src.base * extra * MK.splash);
   return extra;
 }
 
@@ -210,12 +193,11 @@ function blocked(E, g, h, sk) {
   if (h.down > 0 || E.locked(h)) return true;
   const w = E.fight(h);
   if (w) { if (w !== "-") no(E, g, h, w); return true; }
-  if (s.busy > 0 || s.awCast > 0 || s.fin) return true;            // 무영살 · 현신 발동 · 천호멸살 동안 다른 기술 없음
+  if (s.busy > 0 || s.lock > 0 || s.awCast > 0 || s.ctr) return true;   // 강습 · 회전 · 반격 자세 · 현신 발동 · 청월종언 동안 다른 기술 없음
   const lock = ksLock(jobOf(h).lv, sk);
   if (lock) { no(E, g, h, lock); return true; }
-  if (sk === "dash" && s.aw > 0) { if (s.dch <= 0) { no(E, g, h, `${D.name} 충전 중`, WARN); return true; } }
-  else if (s.cd[sk] > 0) { no(E, g, h, `${D.name} ${Math.ceil(s.cd[sk])}초`, WARN); return true; }
-  const c = sk === "ambush" && s.chain > 0 ? 0 : costOf(h, sk);
+  if (s.cd[sk] > 0) { no(E, g, h, `${D.name} ${Math.ceil(s.cd[sk])}초`, WARN); return true; }
+  const c = costOf(h, sk);
   if (s.fox < c) { no(E, g, h, `요력 부족 ${Math.floor(s.fox)}/${c}`, WARN); return true; }
   return false;
 }
@@ -223,25 +205,26 @@ function blocked(E, g, h, sk) {
 function commit(E, g, h, sk, free = false) {
   const s = st(h), D = KS_SKILLS[sk];
   if (!free) s.fox = Math.max(0, s.fox - costOf(h, sk));
-  if (sk === "dash" && s.aw > 0) { s.dch -= 1; s.dchT.push(DS.awake.cd); }
-  else s.cd[sk] = D.cd * (s.aw > 0 && sk !== "awaken" ? AW.cdMul : 1);
+  s.cd[sk] = D.cd * (s.aw > 0 && sk !== "awaken" ? AW.cdMul : 1);
   s.seq += 1;
   call(E, g, h, D.name);
 }
 
-/* ── SPACE 청염조 ── */
+/* ── SPACE 청염조 — 3타(현신 5타) ── */
+const clawHits = (s) => (s.aw > 0 ? CL.awake : CL.hits);
 export function kitsuneBasic(E, g, h, force) {
   if (!kitsuneOn(h) || h.down > 0 || E.locked(h)) return 0;
   const s = st(h);
-  if (s.busy > 0 || s.awCast > 0 || s.fin) return 0;
+  if (s.busy > 0 || s.lock > 0 || s.awCast > 0 || s.ctr) return 0;
   if (!force && !foes(E, g, h, h.x, h.y, CL.range, h.map).length) return 0;
   const [ax, ay] = aimDir(E, g, h, CL.range);
-  const i = s.calm >= CL.reset ? 0 : s.combo, C = CL.hits[i];
-  s.combo = (i + 1) % CL.hits.length; s.calm = 0;
+  const H = clawHits(s), i = s.calm >= CL.reset ? 0 : s.combo % H.length, C = H[i], last = i === H.length - 1;
+  s.combo = (i + 1) % H.length; s.calm = 0;
   const src = { ...makeSrc(E, h, "claw", "basic"), basic: true };
-  s.acts.push({ k: "claw", t: 0, i, x: h.x, y: h.y, ax, ay, src, aw: s.aw > 0 });
+  s.acts.push({ k: "claw", t: 0, i, C, last, x: h.x, y: h.y, ax, ay, src, aw: s.aw > 0 });
   h.swing = C.at;
-  E.fx(g, h.map, { kind: "sk_ks_claw", x: h.x, y: h.y, ax, ay, r: C.r, i, aw: +(s.aw > 0), pi: h.pi, t: C.dur + 0.3, life: C.dur + 0.3, snd: "slash" });
+  s.sw = { t: 0, side: last ? 2 : i % 2, dur: C.dur };            // 팔 휘두르기(그림) — 0 왼손 · 1 오른손 · 2 양손
+  E.fx(g, h.map, { kind: "sk_ks_claw", x: h.x, y: h.y, ax, ay, r: C.r, i: last ? 2 : i % 2, aw: +(s.aw > 0), pi: h.pi, t: C.dur + 0.3, life: C.dur + 0.3, snd: "slash" });
   return C.dur;
 }
 function inArc(E, q, o, r, arc) {
@@ -250,447 +233,408 @@ function inArc(E, q, o, r, arc) {
   return d < 20 || vx * q.ax + vy * q.ay >= Math.cos((arc / 2) * Math.PI / 180);
 }
 function tickClaw(E, g, h, q) {
-  const C = CL.hits[q.i];
+  const C = q.C;
   if (q.t >= C.at && !q.done) {
     q.done = 1;
     const list = E.near(g, h, q.x, q.y, C.r + 60).filter((o) => E.alive(g, h, o, q.src.map) && inArc(E, q, o, C.r, C.arc));
     for (const o of list) {
       strike(E, g, h, q.src, o, C.mul, { back: null });
-      addMark(h, o, C.mark);
-      if (q.i === 2 && movable(E, o) && !isHero(o)) { const [vx, vy] = unit(E, q.x, q.y, o.x, o.y); E.cc(g, h, o, { kb: [vx, vy, wallCut(E, h, vx, vy, CL.kb, o.x, o.y)] }); }
+      addMark(h, o, C.mark);                                       // 평타는 타격마다 요인(1/1/2)
+      if (q.last && movable(E, o) && !isHero(o)) { const [vx, vy] = unit(E, q.x, q.y, o.x, o.y); E.cc(g, h, o, { kb: [vx, vy, wallCut(E, h, vx, vy, CL.kb, o.x, o.y)] }); }
     }
-    if (list.length) gain(h, FX.gain.claw[q.i]);
-  }
-  if (q.i === 2 && q.aw && q.t >= C.at + 0.08 && !q.extra) {     // 현신 — 3타 추가 참격 +50%(표식 없음)
-    q.extra = 1;
-    for (const o of E.near(g, h, q.x, q.y, C.r + 60).filter((o) => E.alive(g, h, o, q.src.map) && inArc(E, q, o, C.r, C.arc))) strike(E, g, h, q.src, o, CL.awake, { back: null });
+    if (list.length && C.fox) gain(h, C.fox);
   }
   return q.t < C.at + 0.1;
 }
 
-/* ── 1 귀화참 — 관통 초승달(현신이면 ±18° 두 발 더, 대상당 최대 2발) ── */
+/* ── 1 귀화참 — 한 번 휘둘러 세 갈래(현신 다섯 갈래) 초승달. 갈래마다 같은 적 한 번 ── */
 function crescentUse(E, g, h) {
   if (blocked(E, g, h, "crescent")) return;
-  const s = st(h), [ax, ay] = aimDir(E, g, h, CR.len);
+  const s = st(h), [ax, ay] = aimDir(E, g, h, CR.len), D = s.aw > 0 ? { ...CR, ...CR.aw } : CR;
   commit(E, g, h, "crescent");
-  const src = makeSrc(E, h, "crescent"), struck = new Map(), aw = s.aw > 0;
-  const dirs = aw ? [[0, CR.mul], [CR.awake.side, CR.awake.sideMul], [-CR.awake.side, CR.awake.sideMul]] : [[0, CR.mul]];
-  for (const [deg, mul] of dirs) {
-    const a = Math.atan2(ay, ax) + deg * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), len = wallCut(E, h, dx, dy, CR.len);
-    s.acts.push({ k: "crescent", t: 0, x: h.x, y: h.y, ax: dx, ay: dy, len, d: 0, n: 0, mul, src, struck, cap: aw ? CR.awake.perTarget : 1 });
-    E.fx(g, h.map, { kind: "sk_ks_crescent", x: h.x, y: h.y, ax: dx, ay: dy, len, pre: CR.pre, speed: CR.speed, pi: h.pi, t: CR.pre + len / CR.speed + 0.25, life: CR.pre + len / CR.speed + 0.25, snd: deg ? undefined : "slash" });
+  const src = makeSrc(E, h, "crescent"), base = Math.atan2(ay, ax), blades = [];
+  for (const deg of D.n) {
+    const a = base + deg * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
+    const len = wallCut(E, h, dx, dy, D.len);                       // 벽에 닿으면 그 갈래만 사라진다
+    blades.push([dx, dy, len]);
+    s.acts.push({ k: "crescent", t: 0, x: h.x, y: h.y, ax: dx, ay: dy, len, d: 0, D, src, hit: new Set() });
   }
   h.swing = CR.pre;
+  s.sw = { t: 0, side: 2, dur: CR.pre + 0.15 };
+  E.fx(g, h.map, { kind: "sk_ks_crescent", x: h.x, y: h.y, blades, w: D.w, pre: CR.pre, speed: D.speed, aw: +(s.aw > 0), pi: h.pi,
+    t: CR.pre + D.len / D.speed + CR.fade + 0.1, life: CR.pre + D.len / D.speed + CR.fade + 0.1, snd: "slash" });
 }
 function tickCrescent(E, g, h, q) {
   if (q.t < CR.pre) return true;
-  const d0 = q.d, d1 = Math.min(q.len, (q.t - CR.pre) * CR.speed);
+  const D = q.D, d0 = q.d, d1 = Math.min(q.len, (q.t - CR.pre) * D.speed);
   q.d = d1;
-  for (const o of E.near(g, h, q.x + q.ax * d1, q.y + q.ay * d1 * E.squash, CR.w + 120)) {
-    if (q.n >= CR.pierce || !E.alive(g, h, o, q.src.map)) continue;
+  for (const o of E.near(g, h, q.x + q.ax * d1, q.y + q.ay * d1 * E.squash, D.w + 120)) {
+    if (q.hit.has(o) || !E.alive(g, h, o, q.src.map)) continue;
     const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, along = dx * q.ax + dy * q.ay, side = Math.abs(dx * q.ay - dy * q.ax);
-    if (along < d0 - (o.rad || 16) || along > d1 + (o.rad || 16) * 0.5 || side > CR.w / 2 + (o.rad || 16) * 0.5) continue;
-    const got = q.struck.get(o) || 0;
-    if (got >= q.cap || q.hit?.has(o)) continue;
-    (q.hit ||= new Set()).add(o);
-    q.struck.set(o, got + 1); q.n += 1;
-    strike(E, g, h, q.src, o, q.mul);
-    addMark(h, o, CR.mark);
+    if (along < d0 - (o.rad || 16) || along > d1 + (o.rad || 16) * 0.5 || side > D.w / 2 + (o.rad || 16) * 0.5) continue;
+    q.hit.add(o);
+    strike(E, g, h, q.src, o, D.mul, { mark: CR.mark, fin: true });
     if (!q.src.fx) { q.src.fx = 1; gain(h, FX.gain.crescent); }    // 시전당 한 번
-    E.fx(g, q.src.map, { kind: "sk_ks_trace", x: o.x, y: o.y, ax: q.ax, ay: q.ay, pi: h.pi, t: 0.3, life: 0.3 });
   }
   return d1 < q.len;
 }
 
-/* ── 2 월하순살 — 대상 뒤로 순간 이동해 벤다 ── */
+/* ── 2 청사절명 — 지정점 둘레 실 12(현신 16)가 오그라들다 0.90초에 끊긴다(현신은 1.12초 반대로 한 번 더) ── */
+function threadUse(E, g, h) {
+  if (blocked(E, g, h, "thread")) return;
+  const s = st(h), D = s.aw > 0 ? { ...TH, ...TH.aw } : TH, [x, y] = pointAt(E, g, h, TH.reach);
+  commit(E, g, h, "thread");
+  s.acts.push({ k: "thread", t: 0, x, y, D, i: 0, src: makeSrc(E, h, "thread") });
+  h.swing = 0.3; s.busy = 0.5;                                     // 손을 펴고 움켜쥐는 동안 멈춘다(정한 값)
+  s.sw = { t: 0, side: 2, dur: 0.9 };
+  E.fx(g, h.map, { kind: "sk_ks_thread", x, y, r: D.r, core: D.core, n: D.n, cuts: D.cuts.map((c) => c.at), anchor: TH.anchor, link: TH.link, pi: h.pi, t: D.end, life: D.end, snd: "lvCall" });
+}
+function tickThread(E, g, h, q) {
+  const D = q.D;
+  while (q.i < D.cuts.length && q.t >= D.cuts[q.i].at) {
+    const C = D.cuts[q.i], last = q.i === D.cuts.length - 1;
+    for (const o of foes(E, g, h, q.x, q.y, D.r, q.src.map)) {
+      const d = Math.max(0, sq(E, q.x, q.y, o) - D.core), u = Math.min(1, d / (D.r - D.core));
+      strike(E, g, h, q.src, o, C.max + (C.min - C.max) * u, { mark: TH.mark, fin: last });   // 중심 70 안 최대 · 둘레로 갈수록 줄어든다
+    }
+    E.fx(g, q.src.map, { kind: "sound", t: 0.2, life: 0.2, snd: "lvCallBurst" });
+    q.i += 1;
+  }
+  return q.t < D.end;
+}
+
+/* ── 3 낙월참 — 뛰어올라 지정점에 내리꽂고 세 갈래(현신 다섯) 불꽃 균열이 앞으로 나아간다 ── */
+function dropUse(E, g, h) {
+  if (blocked(E, g, h, "drop")) return;
+  const s = st(h), [x, y, ux, uy] = pointAt(E, g, h, DR.reach);    // 벽 앞까지만(벽 너머 강습 없음)
+  const p = { x, y };
+  E.keep(p, h.map);
+  if (!E.open(p.x, p.y, h.map)) return no(E, g, h, "내려설 곳이 없습니다");
+  const D = s.aw > 0 ? { ...DR, ...DR.aw } : DR;
+  commit(E, g, h, "drop");
+  E.stop(h);
+  s.acts.push({ k: "drop", t: 0, from: [h.x, h.y], p, ax: ux, ay: uy, D, cr: new Set(), src: makeSrc(E, h, "drop") });
+  s.busy = DR.end;
+  E.fx(g, h.map, { kind: "sk_ks_drop", x: p.x, y: p.y, hx: h.x, hy: h.y, ax: ux, ay: uy, r: D.r, cracks: D.crack.n, clen: D.crack.len, cw: D.crack.w, aw: +(s.aw > 0),
+    peak: DR.peak, land: DR.land, from: D.crack.from, to: D.crack.to, pi: h.pi, t: DR.end + 0.3, life: DR.end + 0.3, snd: "dash" });
+}
+function tickDrop(E, g, h, q) {
+  const D = q.D, s = st(h);
+  s.air = q.t < DR.crouch || q.t > DR.land ? 0 : Math.sin(Math.PI * (q.t - DR.crouch) / (DR.land - DR.crouch)) * 110;   // 그림만 뜬다
+  if (q.t >= DR.peak && q.t < DR.land) {                           // 꼭대기 뒤 지정점으로 내려온다
+    const u = (q.t - DR.peak) / (DR.land - DR.peak);
+    h.x = Math.round(q.from[0] + (q.p.x - q.from[0]) * u); h.y = Math.round(q.from[1] + (q.p.y - q.from[1]) * u);
+  }
+  if (!q.landed && q.t >= DR.land) {
+    q.landed = 1; h.x = q.p.x; h.y = q.p.y; s.air = 0;
+    for (const o of foes(E, g, h, h.x, h.y, D.r, q.src.map)) strike(E, g, h, q.src, o, D.mul, { mark: DR.mark });
+    if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.25);
+  }
+  if (q.landed && q.t >= D.crack.from) {                           // 균열 앞머리가 지나간 대상 — 대상당 한 번
+    const C = D.crack, front = C.len * Math.min(1, (q.t - C.from) / (C.to - C.from)), base = Math.atan2(q.ay, q.ax);
+    for (const deg of C.n) {
+      const a = base + deg * Math.PI / 180, cx = Math.cos(a), cy = Math.sin(a), len = Math.min(front, wallCut(E, h, cx, cy, C.len, q.p.x, q.p.y));
+      for (const o of foes(E, g, h, q.p.x, q.p.y, len + 40, q.src.map)) {
+        if (q.cr.has(o)) continue;
+        const dx = o.x - q.p.x, dy = (o.y - q.p.y) / E.squash, along = dx * cx + dy * cy, side = Math.abs(dx * cy - dy * cx);
+        if (along < 0 || along > len + (o.rad || 16) * 0.5 || side > C.w / 2 + (o.rad || 16) * 0.5) continue;
+        q.cr.add(o);
+        strike(E, g, h, q.src, o, C.mul, { mark: DR.mark, fin: true });
+      }
+    }
+  }
+  return q.t < DR.end;
+}
+
+/* ── 4 회천귀무 — 2초 동안 움직이며 몸 둘레를 연속으로 벤다(판정 중심 = 그 순간 내 자리) ── */
+function spinUse(E, g, h) {
+  if (blocked(E, g, h, "spin")) return;
+  const s = st(h), D = s.aw > 0 ? { ...SP, ...SP.aw } : SP;
+  commit(E, g, h, "spin");
+  s.acts.push({ k: "spin", t: 0, i: 0, D, src: makeSrc(E, h, "spin") });
+  s.lock = SP.dur;                                                 // 이동은 되고 다른 기술은 안 된다
+  E.fx(g, h.map, { kind: "sk_ks_spin", x: h.x, y: h.y, r: D.r, n: D.n, first: D.first, gap: D.gap, fin: D.fin.at, aw: +(s.aw > 0), pi: h.pi, t: SP.dur + 0.1, life: SP.dur + 0.1, snd: "slash" });
+}
+function tickSpin(E, g, h, q) {
+  const D = q.D;
+  while (q.i < D.n && q.t >= D.first + q.i * D.gap) {
+    for (const o of foes(E, g, h, h.x, h.y, D.r, q.src.map)) strike(E, g, h, q.src, o, D.mul, { back: null, mark: SP.mark });
+    E.fx(g, q.src.map, { kind: "sound", t: 0.1, life: 0.1, snd: "slash" });
+    q.i += 1;
+  }
+  if (!q.fin && q.t >= D.fin.at) {
+    q.fin = 1;
+    for (const o of foes(E, g, h, h.x, h.y, D.r, q.src.map)) strike(E, g, h, q.src, o, D.fin.mul, { back: null, mark: SP.mark, fin: true });
+  }
+  return q.t < SP.dur;
+}
+
+/* ── R 반명살 — 0.7초(현신 1.2초) 반격 자세. 실제 첫 피해 한 번만 막고 공격자 뒤로 가 벤다. 안 맞으면 앞쪽 반월 참격 ── */
+function counterUse(E, g, h) {
+  if (blocked(E, g, h, "counter")) return;
+  const s = st(h), [ax, ay] = aimDir(E, g, h, CT.slash.r), aw = s.aw > 0;
+  commit(E, g, h, "counter");
+  E.stop(h);
+  s.ctr = { t: 0, ax, ay, aw, win: aw ? CT.aw.win : CT.win, ok: null, src: makeSrc(E, h, "counter") };
+  E.fx(g, h.map, { kind: "sk_ks_eye", x: h.x, y: h.y, ax, ay, win: s.ctr.win, pi: h.pi, t: s.ctr.win + 0.1, life: s.ctr.win + 0.1, snd: "lvCall" });
+}
+// 피격 — 반격 자세 안이면 그 한 번을 막는다. 공격 주체가 없는 피해(장판 · 환경)는 막지 않는다
+export function kitsuneGuard(h, source) {
+  const C = h?.ks?.ctr;
+  if (!C || C.ok || C.t >= C.win || !kitsuneOn(h)) return false;
+  const att = source?.hero || (source && source.type ? source : null) || (source && source.sbHit ? { x: source.x, y: source.y, pt: 1 } : null);
+  if (!att || !Number.isFinite(att.x)) return false;
+  C.ok = { T: C.t, att, x: att.x, y: att.y };
+  return true;
+}
 function landBehind(E, g, h, o) {
   const f = Math.sign(isHero(o) ? o.dir : o.ax) || (h.x < o.x ? 1 : -1), off = (o.rad || 16) * 0.6 + 40;
-  const tries = [[-f * off, 0], [-f * off * 0.7, off * 0.6], [-f * off * 0.7, -off * 0.6], [0, off], [0, -off], [f * off, 0]];
+  const tries = [[-f * off, 0], [-f * off * 0.7, off * 0.6], [-f * off * 0.7, -off * 0.6], [0, off], [0, -off]];
   for (const [dx, dy] of tries) {
     const p = { x: Math.round(o.x + dx), y: Math.round(o.y + dy * E.squash) };
     E.keep(p, h.map);
     if (!E.open(p.x, p.y, h.map)) continue;
     const [ux, uy, d] = unit(E, h.x, h.y, p.x, p.y);
-    if (wallCut(E, h, ux, uy, d) < d - 4) continue;              // 벽을 지나지 않는다
+    if (wallCut(E, h, ux, uy, d) < d - 4) continue;                // 벽을 지나지 않는다
     return p;
   }
   return null;
 }
-function ambushUse(E, g, h) {
-  if (blocked(E, g, h, "ambush")) return;
-  const s = st(h), o = pickTarget(E, g, h, AM.reach);
-  if (!o) return no(E, g, h, "대상이 없습니다");
-  const p = landBehind(E, g, h, o);
-  if (!p) return no(E, g, h, "착지할 곳이 없습니다");
-  const chain = s.chain > 0;
-  commit(E, g, h, "ambush", chain);
-  if (chain) s.chain = 0;                                          // 연계는 한 번 쓴다
-  E.stop(h);
-  const face = isHero(o) ? o.dir : o.ax;
-  s.acts.push({ k: "ambush", t: 0, o, p, face, chain, src: makeSrc(E, h, "ambush"), from: [h.x, h.y], aw: s.aw > 0 });
-  s.busy = Math.max(s.busy, AM.end);
-  E.fx(g, h.map, { kind: "sk_ks_out", x: h.x, y: h.y, pi: h.pi, t: 0.6, life: 0.6, snd: "dash" });
-}
-function tickAmbush(E, g, h, q) {
-  if (!q.moved && q.t >= AM.move) {
-    q.moved = 1;
-    if (!E.alive(g, h, q.o, q.src.map)) return false;             // 시전 뒤 대상이 사라졌다 — 더 움직이지 않는다
-    E.fx(g, h.map, { kind: "sk_ks_dash", x: q.from[0], y: q.from[1], x1: q.p.x, y1: q.p.y, pi: h.pi, t: 0.35, life: 0.35 });
-    h.x = q.p.x; h.y = q.p.y; E.keep(h, h.map);
-    faceAim(h, ...unit(E, h.x, h.y, q.o.x, q.o.y).slice(0, 2));
-    E.fx(g, h.map, { kind: "sk_ks_in", x: h.x, y: h.y, pi: h.pi, t: 0.5, life: 0.5 });
-  }
-  if (!q.hit1 && q.t >= AM.hit) {
-    q.hit1 = 1;
-    if (!E.alive(g, h, q.o, q.src.map)) return false;
-    strike(E, g, h, q.src, q.o, AM.mul, { back: q.face, chain: q.chain });
-    addMark(h, q.o, AM.mark);
-    const [ax, ay] = unit(E, h.x, h.y, q.o.x, q.o.y);
-    E.fx(g, h.map, { kind: "sk_ks_cut", x: q.o.x, y: q.o.y, ax, ay, r: 120, pi: h.pi, t: 0.5, life: 0.5, snd: "slash" });
-  }
-  if (q.aw && !q.hit2 && q.t >= AM.hit + AM.awake.at) {             // 현신 — 후속 배후 참격 140%
-    q.hit2 = 1;
-    if (E.alive(g, h, q.o, q.src.map)) {
-      strike(E, g, h, q.src, q.o, AM.awake.mul, { back: q.face });
-      E.fx(g, h.map, { kind: "sk_ks_cut", x: q.o.x, y: q.o.y, ax: -1, ay: 0.3, r: 120, pi: h.pi, t: 0.5, life: 0.5 });
+function tickCounter(E, g, h, dt) {
+  const s = st(h), C = s.ctr;
+  if (!C) return;
+  C.t += dt;
+  if (C.src.map !== h.map) { s.ctr = null; return; }
+  const O = C.ok;
+  if (!O) {
+    if (C.t < C.win) return;
+    if (!C.slashed) {                                              // 안 맞음 — 정면 180° 반월 참격
+      C.slashed = 1;
+      const S = C.aw ? CT.aw.slash : CT.slash, q = { x: h.x, y: h.y, ax: C.ax, ay: C.ay };
+      for (const o of foes(E, g, h, h.x, h.y, S.r, C.src.map)) if (inArc(E, q, o, S.r, S.arc)) strike(E, g, h, C.src, o, S.mul, { back: null, mark: CT.mark, fin: true });
+      E.fx(g, h.map, { kind: "sk_ks_cslash", x: h.x, y: h.y, ax: C.ax, ay: C.ay, r: S.r, pi: h.pi, t: 0.45, life: 0.45, snd: "slash" });
     }
+    if (C.t >= C.win + (CT.end - CT.win)) s.ctr = null;
+    return;
   }
-  return q.t < AM.hit + (q.aw ? AM.awake.at + 0.02 : 0.1);
+  const u = C.t - O.T, real = O.att.pt ? null : O.att, alive = real && E.alive(g, h, real, C.src.map);
+  if (!O.go && u >= 0.04) {                                        // 막은 순간 — 요력 · 연마
+    O.go = 1; gain(h, CT.ok.fox); trainXp(E, g, h, 1);
+    const tx = alive ? real.x : O.x, ty = alive ? real.y : O.y, [vx, vy, d] = unit(E, h.x, h.y, tx, ty);
+    O.vx = vx; O.vy = vy;
+    O.p = alive && d <= CT.ok.reach && d <= CT.ok.far + (real.rad || 16) ? landBehind(E, g, h, real) : null;   // 멀거나 갈 곳이 없으면 제자리에서 파동
+    E.fx(g, h.map, { kind: "sk_ks_out", x: h.x, y: h.y, pi: h.pi, t: 0.5, life: 0.5, snd: "dash" });
+    if (O.p) { const p = O.p; E.fx(g, h.map, { kind: "sk_ks_in", x: p.x, y: p.y, pi: h.pi, t: 0.5, life: 0.5 }); }
+  }
+  if (O.go && !O.moved && u >= CT.ok.move) { O.moved = 1; if (O.p) { h.x = O.p.x; h.y = O.p.y; faceAim(h, Math.sign(O.vx) || 1, 0); } }
+  if (O.moved && !O.cut && u >= CT.ok.at) {
+    O.cut = 1;
+    const tg = alive ? real : null;
+    if (tg) strike(E, g, h, C.src, tg, CT.ok.mul, { back: null, mark: CT.mark, fin: !C.aw });
+    E.fx(g, h.map, { kind: "sk_ks_ccut", x: tg ? tg.x : h.x + O.vx * 120, y: tg ? tg.y : h.y + O.vy * 120 * E.squash, hx: h.x, hy: h.y, ax: O.vx, ay: O.vy, wave: +!O.p, pi: h.pi, t: 0.5, life: 0.5, snd: "lvCallBurst" });
+    s.sw = { t: 0, side: 2, dur: 0.3 };
+  }
+  if (C.aw && O.cut && !O.paw && u >= CT.aw.paw.at) {             // 현신 — 거대 앞발 한 번 더
+    O.paw = 1;
+    const tg = alive ? real : null;
+    if (tg) strike(E, g, h, C.src, tg, CT.aw.paw.mul, { mark: CT.mark, fin: true });
+    E.fx(g, h.map, { kind: "sk_ks_paw", x: tg ? tg.x : h.x + O.vx * 120, y: tg ? tg.y : h.y, ax: O.vx, pi: h.pi, t: 0.6, life: 0.6, snd: "lvCallBurst" });
+  }
+  if (u >= CT.ok.end + (C.aw ? 0.2 : 0)) s.ctr = null;
 }
 
-/* ── 3 청령귀화 — 둘레를 도는 여우불(현신 9개)이 0.15초마다 표식 많은 적에게 날아간다 ── */
-function wispsUse(E, g, h) {
-  if (blocked(E, g, h, "wisps")) return;
+/* ── SHIFT 쌍월귀환 — 앞으로 베고 지나간 뒤 3초 안에 다시 누르면 출발점으로 돌아오며 반대로 벤다(현신은 0.08초 순간이동) ── */
+function moonUse(E, g, h) {
   const s = st(h);
-  commit(E, g, h, "wisps");
-  const n = s.aw > 0 ? WP.awake.n : WP.n;
-  s.wisps = { t: 0, n, left: n, gap: 0, src: makeSrc(E, h, "wisps"), fly: [] };   // 다시 쓰면 앞 불꽃은 사라진다
-  h.swing = WP.pre;
-  E.fx(g, h.map, { kind: "sk_ks_spark", x: h.x, y: h.y, pi: h.pi, t: WP.pre + 0.2, life: WP.pre + 0.2, snd: "lvCall" });
-}
-function tickWisps(E, g, h, dt) {
-  const s = st(h), W = s.wisps;
-  if (!W) return;
-  W.t += dt; W.gap -= dt;
-  if (W.t >= WP.pre && W.t < WP.life && W.left > 0 && W.gap <= 0) {
-    const o = foes(E, g, h, h.x, h.y, WP.r, h.map).sort(byMarks(E, h, h.x, h.y))[0];
-    if (o) {
-      W.left -= 1; W.gap = WP.gap;
-      const a = (W.n - W.left) / W.n * Math.PI * 2 + W.t * 2.4, x = h.x + Math.cos(a) * WP.orbit, y = h.y - 46 + Math.sin(a) * WP.orbit * E.squash;
-      W.fly.push({ x, y, o, re: 0, id: s.seq * 16 + W.left });
-      E.fx(g, h.map, { kind: "sk_ks_bolt", x, y, ...(isHero(o) ? { hp: o.pi } : { mob: o.id }), pi: h.pi, t: 0.9, life: 0.9, key: s.seq * 16 + W.left });
-    }
-  }
-  for (const b of W.fly) {
-    if (b.done) continue;
-    if (!E.alive(g, h, b.o, W.src.map)) {                           // 대상이 사라졌다 — 범위 안에서 한 번만 다시 찾는다
-      const o = !b.re && foes(E, g, h, b.x, b.y, WP.r, h.map).sort(byMarks(E, h, b.x, b.y))[0];
-      if (!o) { b.done = 1; continue; }
-      b.o = o; b.re = 1;
-    }
-    const tx = b.o.x, ty = b.o.y - 30, dx = tx - b.x, dy = (ty - b.y) / E.squash, d = Math.hypot(dx, dy), step = WP.speed * dt;
-    if (d <= step + 10) {
-      b.done = 1;
-      strike(E, g, h, W.src, b.o, WP.mul);
-      addMark(h, b.o, WP.mark);
-      E.fx(g, h.map, { kind: "sk_ks_pop", x: b.o.x, y: b.o.y, pi: h.pi, t: 0.4, life: 0.4 });
-    } else { b.x += dx / d * step; b.y += dy / d * step * E.squash; }
-  }
-  W.fly = W.fly.filter((b) => !b.done);
-  if (W.t >= WP.life && !W.fly.length) s.wisps = null;
-}
-
-/* ── 4 요인파멸 — 0.45초 응축 뒤 550% + 요인 폭발 ── */
-function detonateUse(E, g, h) {
-  if (blocked(E, g, h, "detonate")) return;
-  const s = st(h), o = pickTarget(E, g, h, DT.reach);
-  if (!o) return no(E, g, h, "대상이 없습니다");
-  commit(E, g, h, "detonate");
-  faceAim(h, ...unit(E, h.x, h.y, o.x, o.y).slice(0, 2));
-  s.acts.push({ k: "detonate", t: 0, o, src: makeSrc(E, h, "detonate"), r: s.aw > 0 ? DT.awake.r : MK.splashR });
-  h.swing = 0.3;
-  E.fx(g, h.map, { kind: "sk_ks_gather", ...(isHero(o) ? { hp: o.pi } : { mob: o.id }), x: o.x, y: o.y, n: markOf(h, o), pi: h.pi, t: DT.charge, life: DT.charge, snd: "lvCall" });
-}
-function tickDetonate(E, g, h, q) {
-  if (q.t < DT.charge) return true;
-  if (!E.alive(g, h, q.o, q.src.map)) return false;                // 대상 다시 확인
-  strike(E, g, h, q.src, q.o, DT.mul);
-  const ex = burstMarks(E, g, h, q.src, q.o, { splash: q.r });
-  if (!ex) E.fx(g, q.src.map, { kind: "sk_ks_burst", x: q.o.x, y: q.o.y, r: 70, full: 0, pi: h.pi, t: 1, life: 1, snd: "lvCallBurst" });
-  return false;
-}
-
-/* ── R 무영살 — 8연격(현신 12) · 마지막에 5중첩이면 400% 폭발. 시전 중 받는 피해 −50% ── */
-function shadowUse(E, g, h) {
-  if (blocked(E, g, h, "shadow")) return;
-  const s = st(h), o = pickTarget(E, g, h, SH.reach);
-  if (!o) return no(E, g, h, "대상이 없습니다");
-  commit(E, g, h, "shadow");
+  if (s.moon && s.moon.map === h.map && s.moon.t > 0) return moonBack(E, g, h);
+  if (blocked(E, g, h, "moon")) return;
+  const D = s.aw > 0 ? { ...MN, ...MN.aw } : MN, [ax, ay] = aimDir(E, g, h, D.go.len);
+  const len = wallCut(E, h, ax, ay, D.go.len), p = { x: Math.round(h.x + ax * len), y: Math.round(h.y + ay * len * E.squash) };
+  E.keep(p, h.map);
+  commit(E, g, h, "moon");
   E.stop(h);
-  const aw = s.aw > 0, A = SH.awake;
-  const hits = aw ? Array.from({ length: A.n }, (_, i) => ({ at: A.first + i * A.gap, mul: i === A.n - 1 ? SH.hits.at(-1).mul : SH.hits[0].mul, last: i === A.n - 1 ? 1 : 0 })) : SH.hits;
-  const end = hits.at(-1).at + 0.05;
-  s.acts.push({ k: "shadow", t: 0, i: 0, o, hits, end, safe: [h.x, h.y], src: makeSrc(E, h, "shadow") });
-  s.busy = end; s.shade = end;
-  E.fx(g, h.map, { kind: "sk_ks_out", x: h.x, y: h.y, pi: h.pi, t: 0.6, life: 0.6, snd: "dash" });
+  const src = makeSrc(E, h, "moon");
+  s.acts.push({ k: "moon", t: 0, from: [h.x, h.y], p, ax, ay, M: D.go, src, back: 0 });
+  s.busy = D.go.start + D.go.move;
+  s.moon = { x: h.x, y: h.y, map: h.map, t: MN.keep, D, src };
+  s.sw = { t: 0, side: 1, dur: 0.3 };
+  E.fx(g, h.map, { kind: "sk_ks_moon", x: h.x, y: h.y, x1: p.x, y1: p.y, w: D.go.w, aw: +(s.aw > 0), back: 0, move: D.go.start + D.go.move, pi: h.pi, t: D.go.start + D.go.move + 0.4, life: D.go.start + D.go.move + 0.4, snd: "dash" });
 }
-function tickShadow(E, g, h, q) {
-  const s = st(h);
-  if (!E.alive(g, h, q.o, q.src.map)) {                             // 대상 사망 · 이탈 — 마지막 안전한 자리로
-    h.x = q.safe[0]; h.y = q.safe[1]; s.busy = 0; s.shade = 0;
-    return false;
-  }
-  while (q.i < q.hits.length && q.t >= q.hits[q.i].at) {
-    const H = q.hits[q.i], o = q.o, a = q.i * 2.36 + 0.4;          // 8방향을 엇갈려 지나간다(그림 · 자리)
-    const p = { x: Math.round(o.x + Math.cos(a) * ((o.rad || 16) * 0.6 + 46)), y: Math.round(o.y + Math.sin(a) * ((o.rad || 16) * 0.6 + 46) * E.squash) };
-    E.keep(p, h.map);
-    if (E.open(p.x, p.y, h.map)) { E.fx(g, h.map, { kind: "sk_ks_dash", x: h.x, y: h.y, x1: p.x, y1: p.y, thin: 1, pi: h.pi, t: 0.25, life: 0.25 }); h.x = p.x; h.y = p.y; q.safe = [p.x, p.y]; }
-    strike(E, g, h, q.src, o, H.mul, { back: null });
-    const [ax, ay] = unit(E, h.x, h.y, o.x, o.y);
-    E.fx(g, h.map, { kind: "sk_ks_cut", x: o.x, y: o.y, ax, ay, r: H.last ? 170 : 110, big: H.last || 0, pi: h.pi, t: H.last ? 0.7 : 0.35, life: H.last ? 0.7 : 0.35, snd: "slash" });
-    if (H.last) {
-      burstMarks(E, g, h, q.src, o, { onlyFull: true });
-      const b = landBehind(E, g, h, o);                              // 끝 — 뒤에 내릴 수 있으면 뒤로
-      if (b) { h.x = b.x; h.y = b.y; }
-      faceAim(h, ...unit(E, h.x, h.y, o.x, o.y).slice(0, 2));
-    }
-    q.i += 1;
-  }
-  if (q.t >= q.end) { s.busy = 0; s.shade = 0; return false; }
-  return true;
-}
-
-/* ── Z 청화결계 — 지정 자리 · 6초 · 1초마다 60% · 일반 몹 −25% · 나는 안에서 +15% · 내 요인 시간 멈춤 ── */
-function domainUse(E, g, h) {
-  const s = st(h);
-  if (s.dom) return void no(E, g, h, "결계가 이미 있습니다", WARN);
-  if (blocked(E, g, h, "domain")) return;
-  const [x, y] = pointAt(E, g, h, DM.reach);
-  commit(E, g, h, "domain");
-  const r = s.aw > 0 ? DM.awake.r : DM.r;
-  s.dom = { x, y, r, t: 0, next: DM.set + DM.tick, src: makeSrc(E, h, "domain"), map: h.map };
-  h.swing = DM.set;
-  E.fx(g, h.map, { kind: "sk_ks_domain", x, y, r, set: DM.set, pi: h.pi, t: DM.set + DM.life, life: DM.set + DM.life, snd: "lvCall" });
-}
-const inDomain = (E, h, o) => { const D = h.ks && h.ks.dom; return !!(D && D.t >= DM.set && o.map === D.map && sq(E, D.x, D.y, o) <= D.r); };
-function tickDomain(E, g, h, dt) {
-  const s = st(h), D = s.dom;
-  if (!D) return;
-  D.t += dt;
-  if (D.map !== h.map || D.t >= DM.set + DM.life) { s.dom = null; return; }
-  if (D.t < DM.set) return;
-  for (const o of foes(E, g, h, D.x, D.y, D.r, D.map)) if (movable(E, o) && !isHero(o)) E.cc(g, h, o, { ps: [0.2, DM.slow] });   // 안에 있을 때만 둔화
-  while (D.t >= D.next && D.next <= DM.set + DM.life + 1e-6) {
-    for (const o of foes(E, g, h, D.x, D.y, D.r, D.map)) strike(E, g, h, D.src, o, DM.mul);
-    E.fx(g, D.map, { kind: "sk_ks_flare", x: D.x, y: D.y, r: D.r, pi: h.pi, t: 0.6, life: 0.6 });
-    D.next += DM.tick;
-  }
-}
-
-/* ── SHIFT 호령보 — 280 돌진 · 0.35초 회피 · 경로의 적에게 150%(적마다 한 번) ── */
-function dashUse(E, g, h) {
-  if (blocked(E, g, h, "dash")) return;
-  const s = st(h), [ax, ay] = aimDir(E, g, h, DS.len);
-  let len = Math.min(DS.len, wallCut(E, h, ax, ay, DS.len));
-  // 도착 자리가 막혀 있으면 앞으로 당긴다
-  while (len > 20 && !E.open(Math.round(h.x + ax * len), Math.round(h.y + ay * len * E.squash), h.map)) len -= 20;
-  if (len <= 20) return no(E, g, h, "이동할 수 없습니다");
-  commit(E, g, h, "dash");
+function moonBack(E, g, h) {
+  const s = st(h), T = s.moon;
+  if (h.down > 0 || E.locked(h) || s.busy > 0 || s.lock > 0 || s.awCast > 0 || s.ctr) return;
+  const [ax, ay, d] = unit(E, h.x, h.y, T.x, T.y), len = wallCut(E, h, ax, ay, d);   // 막히면 갈 수 있는 데까지
+  const p = { x: Math.round(h.x + ax * len), y: Math.round(h.y + ay * len * E.squash) };
+  E.keep(p, h.map);
+  s.moon = null;
   E.stop(h);
-  s.dodge = DS.dodge; s.dodged = 0;
-  const q = { k: "dash", t: 0, x: h.x, y: h.y, ax, ay, len, src: makeSrc(E, h, "dash"), hit: new Set() };
-  s.acts.push(q);
-  E.fx(g, h.map, { kind: "sk_ks_out", x: h.x, y: h.y, pi: h.pi, t: 0.5, life: 0.5, snd: "dash" });
-  E.fx(g, h.map, { kind: "sk_ks_dash", x: h.x, y: h.y, x1: Math.round(h.x + ax * len), y1: Math.round(h.y + ay * len * E.squash), pi: h.pi, t: DS.move + 0.35, life: DS.move + 0.35 });
+  call(E, g, h, "귀환");
+  s.acts.push({ k: "moon", t: 0, from: [h.x, h.y], p, ax, ay, M: { start: 0, ...T.D.back }, src: T.src, back: 1 });
+  s.busy = T.D.back.move;
+  s.sw = { t: 0, side: 0, dur: 0.3 };
+  E.fx(g, h.map, { kind: "sk_ks_moon", x: h.x, y: h.y, x1: p.x, y1: p.y, w: T.D.back.w, aw: +!!T.src.aw, back: 1, move: T.D.back.move, pi: h.pi, t: T.D.back.move + 0.5, life: T.D.back.move + 0.5, snd: "lvCallBurst" });
 }
-function tickDash(E, g, h, q) {
-  const u = Math.min(1, q.t / DS.move), d = q.len * u;
-  h.x = q.x + q.ax * d; h.y = q.y + q.ay * d * E.squash; E.keep(h, h.map);
-  for (const o of E.near(g, h, h.x, h.y, DS.w + 80)) {
-    if (q.hit.has(o) || !E.alive(g, h, o, q.src.map)) continue;
-    const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, along = dx * q.ax + dy * q.ay, side = Math.abs(dx * q.ay - dy * q.ax);
-    if (along < -10 || along > d + (o.rad || 16) * 0.5 || side > DS.w / 2 + (o.rad || 16) * 0.5) continue;
-    q.hit.add(o);
-    strike(E, g, h, q.src, o, DS.mul);
-  }
-  if (u >= 1 && !q.end) { q.end = 1; E.fx(g, h.map, { kind: "sk_ks_in", x: h.x, y: h.y, pi: h.pi, t: 0.45, life: 0.45 }); }
-  return u < 1;
-}
-// 회피 — 0.35초 안에 실제로 막은 첫 공격만 요력 +15 · 월하순살 연계 2초(rpg.js hurtHero 가 부른다)
-export function kitsuneGuard(h) {
-  if (!kitsuneOn(h) || !h.ks || !(h.ks.dodge > 0)) return false;
-  const s = h.ks;
-  if (!s.dodged) { s.dodged = 1; gain(h, FX.gain.dodge); s.chain = AM.chain; s.dodgeFx = 1; s.trainDodge = 1; }   // 천호 연마는 엔진이 있는 tick 에서 준다
-  return true;
-}
-
-/* ── H 반월쌍참 — 교차 중심 고정 · 두 참격(현신 넷) · 둘 다 맞은 대상 150% ── */
-function inRect(E, cx, cy, ax, ay, len, w, o) {
-  const dx = o.x - cx, dy = (o.y - cy) / E.squash, along = dx * ax + dy * ay, side = Math.abs(dx * ay - dy * ax);
-  return Math.abs(along) <= len / 2 + (o.rad || 16) * 0.5 && side <= w / 2 + (o.rad || 16) * 0.5;
-}
-function crossUse(E, g, h) {
-  if (blocked(E, g, h, "cross")) return;
-  const s = st(h), [x, y, ux, uy] = pointAt(E, g, h, XC.reach), base = Math.atan2(uy, ux);
-  commit(E, g, h, "cross");
-  const aw = s.aw > 0, R = (d) => [Math.cos(base + d * Math.PI / 180), Math.sin(base + d * Math.PI / 180)];
-  const cuts = [{ d: XC.ang, at: XC.hits[0].at, mul: XC.hits[0].mul, main: 1 }, { d: -XC.ang, at: XC.hits[1].at, mul: XC.hits[1].mul, main: 1 }];
-  if (aw) cuts.push({ d: XC.awake.ang, at: XC.hits[0].at + 0.05, mul: XC.awake.mul }, { d: -XC.awake.ang, at: XC.hits[1].at + 0.05, mul: XC.awake.mul });
-  cuts.forEach((c) => { [c.ax, c.ay] = R(c.d); });
-  s.acts.push({ k: "cross", t: 0, x, y, cuts, i: 0, both: new Map(), src: makeSrc(E, h, "cross") });
-  h.swing = 0.4;
-  E.fx(g, h.map, { kind: "sk_ks_cross", x, y, len: XC.len, w: XC.w, cuts: cuts.map((c) => [c.ax, c.ay, c.at]), pi: h.pi, t: XC.end + 0.4, life: XC.end + 0.4, snd: "lvCall" });
-}
-function tickCross(E, g, h, q) {
-  for (const c of q.cuts) {
-    if (c.done || q.t < c.at) continue;
-    c.done = 1;
-    for (const o of foes(E, g, h, q.x, q.y, XC.len, q.src.map)) {
-      if (!inRect(E, q.x, q.y, c.ax, c.ay, XC.len, XC.w, o)) continue;
-      strike(E, g, h, q.src, o, c.mul);
-      addMark(h, o, 1);
-      if (c.main) q.both.set(o, (q.both.get(o) || 0) + 1);
-    }
-    E.fx(g, q.src.map, { kind: "sound", t: 0.16, life: 0.16, snd: "slash" });
-  }
-  if (!q.fin && q.t >= XC.both.at + (q.cuts.length > 2 ? 0.05 : 0)) {
-    q.fin = 1;
-    for (const [o, n] of q.both) if (n >= 2 && E.alive(g, h, o, q.src.map)) strike(E, g, h, q.src, o, XC.both.mul);   // 추가 피해는 표식 없음
-    E.fx(g, q.src.map, { kind: "sk_ks_pop", x: q.x, y: q.y, big: 1, pi: h.pi, t: 0.6, life: 0.6, snd: "lvCallBurst" });
-  }
-  return q.t < XC.end;
-}
-
-/* ── J 구영연살 — 요력 지불 직전 꼬리 수만큼(현신 9) 꼬리 창날 ── */
-function nineUse(E, g, h) {
-  if (blocked(E, g, h, "nine")) return;
-  const s = st(h), n = s.aw > 0 ? 9 : ksTier(s.fox).tails;            // 꼬리 수 스냅샷 — 지불 전에
-  if (!foes(E, g, h, h.x, h.y, NN.r, h.map).length) return no(E, g, h, "대상이 없습니다");
-  commit(E, g, h, "nine");
-  s.acts.push({ k: "nine", t: 0, i: 0, n, aw: s.aw > 0, last: null, src: makeSrc(E, h, "nine") });
-  h.swing = NN.first;
-  E.fx(g, h.map, { kind: "sk_ks_spark", x: h.x, y: h.y, pi: h.pi, t: NN.first, life: NN.first, snd: "lvCall" });
-}
-function tickNine(E, g, h, q) {
-  while (q.i < q.n && q.t >= NN.first + q.i * NN.gap) {
-    const o = foes(E, g, h, h.x, h.y, NN.r, q.src.map).sort(byMarks(E, h, h.x, h.y))[0];
-    if (o) {
-      strike(E, g, h, q.src, o, NN.mul);
-      q.last = { x: o.x, y: o.y };
-      E.fx(g, h.map, { kind: "sk_ks_tail", x: h.x, y: h.y, ...(isHero(o) ? { hp: o.pi } : { mob: o.id }), tx: o.x, ty: o.y, i: q.i, n: q.n, pi: h.pi, t: 0.35, life: 0.35, snd: q.i === q.n - 1 ? "lvCallBurst" : "slash" });
-    }
-    q.i += 1;
-  }
-  if (q.i >= q.n && q.aw && !q.boom) {                               // 현신 — 9타 뒤 200% 폭발(반경 120)
-    if (q.t < NN.first + q.n * NN.gap) return true;
-    q.boom = 1;
-    if (q.last) {
-      for (const o of foes(E, g, h, q.last.x, q.last.y, NN.awake.r, q.src.map)) strike(E, g, h, q.src, o, NN.awake.mul);
-      E.fx(g, h.map, { kind: "sk_ks_burst", x: q.last.x, y: q.last.y, r: NN.awake.r, full: 1, pi: h.pi, t: 1.1, life: 1.1, snd: "lvCallBurst" });
+function tickMoon(E, g, h, q) {
+  const M = q.M, u = Math.max(0, Math.min(1, (q.t - M.start) / M.move));
+  if (!q.done) { h.x = Math.round(q.from[0] + (q.p.x - q.from[0]) * u); h.y = Math.round(q.from[1] + (q.p.y - q.from[1]) * u); }
+  if (!q.done && u >= 1) {
+    q.done = 1; h.x = q.p.x; h.y = q.p.y;
+    const [ax, ay, len] = unit(E, q.from[0], q.from[1], q.p.x, q.p.y);
+    for (const o of foes(E, g, h, (q.from[0] + q.p.x) / 2, (q.from[1] + q.p.y) / 2, len / 2 + M.w, q.src.map)) {   // 지나간 길 — 대상당 한 번
+      const dx = o.x - q.from[0], dy = (o.y - q.from[1]) / E.squash, along = dx * ax + dy * ay, side = Math.abs(dx * ay - dy * ax);
+      if (along < -(o.rad || 16) || along > len + (o.rad || 16) || side > M.w / 2 + (o.rad || 16) * 0.5) continue;
+      strike(E, g, h, q.src, o, M.mul, { back: null, mark: MN.mark, fin: q.back === 1 });
     }
   }
-  return q.i < q.n || (q.aw && !q.boom);
+  return !q.done;
 }
 
-/* ── F 구미현신 · 다시 누르면 천호멸살 ── */
+/* ── Z 구미현신 — 요력 100 · 직업 레벨 100. 1.1초 발동 뒤 25초(천호 +0.2초/레벨). 이동 +100% · 공격 +40% · 새 대기 −30% · 요력 면제 ── */
 function awakenUse(E, g, h) {
   const s = st(h);
-  if (s.aw > 0) return finishUse(E, g, h);
-  if (s.awCast > 0 || s.fin) return;                                 // 발동 중 · 마무리 중 — 다시 현신하지 않는다
+  if (s.aw > 0 || s.awCast > 0) return void no(E, g, h, "이미 현신 중입니다", WARN);
   if (blocked(E, g, h, "awaken")) return;
   commit(E, g, h, "awaken");
   s.awCast = AW.cast;
   s.awDur = AW.dur + TF.awake * trL(h, 2);                           // 천호 연마 — 지속 시간은 발동 때 스냅샷
-  s.awSrc = makeSrc(E, h, "awaken", "ult");
   s.fox = FX.max;
   E.stop(h);
   E.fx(g, h.map, { kind: "sk_ks_awaken", x: h.x, y: h.y, pi: h.pi, t: AW.cast + 0.6, life: AW.cast + 0.6, snd: "lvDepth" });
 }
-function finishUse(E, g, h) {
-  const s = st(h);
-  if (s.fin || s.busy > 0) return;
-  if (s.aw < FN.need) return void no(E, g, h, "현신 시간이 모자랍니다", WARN);
-  if (h.down > 0 || E.locked(h)) return;
-  const o = pickTarget(E, g, h, FN.reach);
-  if (!o) return void no(E, g, h, "대상이 없습니다");
-  const src = { ...makeSrc(E, h, "finish", "ult"), atk: 1 + AW.atk };   // 현신 공격 보너스는 처음 시전 기준
-  s.aw = 0;                                                          // 남은 현신 시간을 바로 쓴다
-  s.fin = { t: 0, i: 0, o, x: o.x, y: o.y, src };
-  E.stop(h);
-  call(E, g, h, FN.name);
-  E.fx(g, h.map, { kind: "sk_ks_finish", x: o.x, y: o.y, hx: h.x, hy: h.y, ...(isHero(o) ? { hp: o.pi } : { mob: o.id }), r: FN.boom.r, pi: h.pi, t: FN.end + 0.5, life: FN.end + 0.5, snd: "lvDepth" });
-}
-function tickFinish(E, g, h, dt) {
-  const s = st(h), F = s.fin;
-  if (!F) return;
-  F.t += dt;
-  if (F.o && E.alive(g, h, F.o, F.src.map)) { F.x = F.o.x; F.y = F.o.y; } else F.o = null;   // 먼저 쓰러지면 마지막 자리에서 터진다
-  while (F.i < FN.n && F.t >= FN.first + F.i * FN.gap) {
-    if (F.o) { strike(E, g, h, F.src, F.o, FN.mul); E.fx(g, h.map, { kind: "sk_ks_cut", x: F.x, y: F.y, ax: Math.cos(F.i * 0.7), ay: Math.sin(F.i * 0.7), r: 120, pi: h.pi, t: 0.3, life: 0.3, snd: "slash" }); }
-    F.i += 1;
-  }
-  if (!F.boom && F.t >= FN.boom.at) {
-    F.boom = 1;
-    for (const o of foes(E, g, h, F.x, F.y, FN.boom.r, F.src.map)) strike(E, g, h, F.src, o, FN.boom.mul);
-    if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.5);
-  }
-  if (F.t >= FN.end) { s.fin = null; s.fox = 0; s.low = FX.after.dur; endAwaken(s); }
-}
-function endAwaken(s) {
-  s.aw = 0;
-  if (s.dch >= 1) s.cd.dash = 0; else if (s.dchT.length) s.cd.dash = Math.min(...s.dchT);   // 충전은 1개로 정리
-  s.dch = 0; s.dchT = [];
+function endAwaken(E, g, h, s) {
+  s.aw = 0; s.fox = 0; s.low = FX.after.dur; s.awEnd = AW.end;
+  E.fx(g, h.map, { kind: "sk_ks_fade", x: h.x, y: h.y, pi: h.pi, t: 0.9, life: 0.9 });
 }
 
+/* ── H 천호아 — 지정점 좌우에서 거대한 턱이 닫혀 물고(현신 세 번) 안에서 여우불이 터진다 ── */
+function jawUse(E, g, h) {
+  if (blocked(E, g, h, "jaw")) return;
+  const s = st(h), D = s.aw > 0 ? { ...JW, ...JW.aw } : JW, [x, y] = pointAt(E, g, h, JW.reach);
+  commit(E, g, h, "jaw");
+  s.acts.push({ k: "jaw", t: 0, x, y, D, i: 0, src: makeSrc(E, h, "jaw") });
+  h.swing = 0.3;
+  s.sw = { t: 0, side: 2, dur: 0.5 };
+  E.fx(g, h.map, { kind: "sk_ks_jaw", x, y, r: D.r, bites: D.bites.map((b) => b.at), boom: D.boom.at, pi: h.pi, t: D.end + 0.2, life: D.end + 0.2, snd: "lvCall" });
+}
+function tickJaw(E, g, h, q) {
+  const D = q.D;
+  while (q.i < D.bites.length && q.t >= D.bites[q.i].at) {
+    for (const o of foes(E, g, h, q.x, q.y, D.r, q.src.map)) strike(E, g, h, q.src, o, D.bites[q.i].mul, { mark: JW.mark });
+    E.fx(g, q.src.map, { kind: "sound", t: 0.2, life: 0.2, snd: "slash" });
+    q.i += 1;
+  }
+  if (!q.boom && q.t >= D.boom.at) { q.boom = 1; for (const o of foes(E, g, h, q.x, q.y, D.r, q.src.map)) strike(E, g, h, q.src, o, D.boom.mul, { mark: JW.mark, fin: true }); }
+  return q.t < D.end;
+}
+
+/* ── J 구문개방 — 앞으로 아홉 영계 문이 솟아 차례로 열리고(현신은 한꺼번에) 문마다 파동이 앞쪽 띠를 훑는다 ── */
+function gateUse(E, g, h) {
+  if (blocked(E, g, h, "gate")) return;
+  const s = st(h), aw = s.aw > 0, D = aw ? { ...GT, ...GT.aw } : GT, [ax, ay] = aimDir(E, g, h, D.len);
+  const len = wallCut(E, h, ax, ay, D.len);
+  if (len < GT.min) return no(E, g, h, "문을 세울 자리가 좁습니다");
+  commit(E, g, h, "gate");
+  const k = len / D.len, at = GT.at.map((d) => d * (D.len / GT.len) * k);   // 벽에 막히면 간격을 줄인다(겹치지 않게 비례)
+  const waves = aw ? [...Array(8)].map(() => ({ at: D.open, mul: D.mul, scan: D.scan })) : GT.open.map((t) => ({ at: t, mul: GT.mul, scan: GT.scan }));
+  waves.push({ at: D.last.at, mul: D.last.mul, scan: D.last.scan, last: 1 });
+  s.acts.push({ k: "gate", t: 0, x: h.x, y: h.y, ax, ay, len, w: D.w, waves: waves.map((w) => ({ ...w, hit: new Set() })), end: D.end, src: makeSrc(E, h, "gate") });
+  h.swing = 0.3; s.busy = 0.3;
+  s.sw = { t: 0, side: 1, dur: 0.6 };
+  E.fx(g, h.map, { kind: "sk_ks_gate", x: h.x, y: h.y, ax, ay, len, w: D.w, at, aw: +aw, rise: aw ? GT.aw.rise : GT.rise, riseGap: aw ? (GT.aw.riseTo - GT.aw.rise) / 8 : GT.riseGap,
+    opens: aw ? Array(8).fill(D.open).concat([D.open]) : GT.open.concat([D.last.at]), waves: waves.map((w) => [w.at, w.scan]), pi: h.pi, t: D.end, life: D.end, snd: "lvCall" });
+}
+function tickGate(E, g, h, q) {
+  for (const W of q.waves) {
+    if (q.t < W.at || W.done) continue;
+    const front = q.len * Math.min(1, (q.t - W.at) / W.scan);
+    for (const o of foes(E, g, h, q.x + q.ax * front / 2, q.y + q.ay * front / 2 * E.squash, front / 2 + q.w, q.src.map)) {
+      if (W.hit.has(o)) continue;
+      const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, along = dx * q.ax + dy * q.ay, side = Math.abs(dx * q.ay - dy * q.ax);
+      if (along < -(o.rad || 16) || along > front + (o.rad || 16) * 0.5 || side > q.w / 2 + (o.rad || 16) * 0.5) continue;
+      W.hit.add(o);
+      strike(E, g, h, q.src, o, W.mul, { mark: GT.mark, fin: !!W.last });
+    }
+    if (front >= q.len) W.done = 1;
+  }
+  return q.t < q.end;
+}
+
+/* ── F 청월종언 — 월식 · 떠오름 · 여우불 여섯 번 · 역류 응축 · 대폭발(현신은 뒤에 거대 정령). 시전자 자리 고정 ── */
+function ultUse(E, g, h) {
+  if (blocked(E, g, h, "ult")) return;
+  const s = st(h), aw = s.aw > 0, D = aw ? { ...UL, ...UL.aw } : UL;
+  commit(E, g, h, "ult");
+  E.stop(h);
+  s.acts.push({ k: "ult", t: 0, x: h.x, y: h.y, D, i: 0, src: makeSrc(E, h, "ult", "ult") });
+  s.busy = UL.end;
+  E.fx(g, h.map, { kind: "sk_ks_ult", x: h.x, y: h.y, r: D.r, bursts: UL.bursts, boom: D.boom.at, aw: +aw, foxAt: UL.aw.fox, pi: h.pi, t: UL.end + 0.2, life: UL.end + 0.2, snd: "lvDepth" });
+  if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.1);
+}
+function tickUlt(E, g, h, q) {
+  const D = q.D, s = st(h);
+  s.air = q.t < UL.dark ? 0 : q.t < UL.rise ? (q.t - UL.dark) / (UL.rise - UL.dark) * 70 : q.t < D.boom.at ? 70 + Math.sin(q.t * 3) * 6 : Math.max(0, 70 * (1 - (q.t - D.boom.at) / (UL.end - D.boom.at)));
+  while (q.i < UL.bursts.length && q.t >= UL.bursts[q.i]) {
+    for (const o of foes(E, g, h, q.x, q.y, D.r, q.src.map)) {
+      strike(E, g, h, q.src, o, D.mul, { mark: UL.mark });
+      if (!isHero(o)) E.cc(g, h, o, { ps: [D.boom.at - q.t + 0.1, UL.slow] });   // 폭발까지 둔화(보스는 받지 않는다)
+    }
+    q.i += 1;
+  }
+  if (!q.boom && q.t >= D.boom.at) {
+    q.boom = 1;
+    for (const o of foes(E, g, h, q.x, q.y, D.r, q.src.map)) strike(E, g, h, q.src, o, D.boom.mul, { mark: UL.mark, fin: true });
+    if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.5);
+  }
+  if (q.t >= UL.end) s.air = 0;
+  return q.t < UL.end;
+}
+
+const USE = { crescent: crescentUse, thread: threadUse, drop: dropUse, spin: spinUse, counter: counterUse, moon: moonUse, awaken: awakenUse, jaw: jawUse, gate: gateUse, ult: ultUse };
 export function kitsuneInput(E, g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req || typeof req !== "object" || !kitsuneOn(h)) return false;
-  if (req.op !== "use" || !Object.hasOwn(KS_SKILLS, req.s)) return false;
-  ({ crescent: crescentUse, ambush: ambushUse, wisps: wispsUse, detonate: detonateUse, shadow: shadowUse, domain: domainUse,
-    dash: dashUse, cross: crossUse, nine: nineUse, awaken: awakenUse })[req.s](E, g, h);
+  if (req.op !== "use" || !Object.hasOwn(USE, req.s)) return false;
+  USE[req.s](E, g, h);
   return false;
 }
 
 /* ── 시간 ── */
-const TICK = { claw: tickClaw, crescent: tickCrescent, ambush: tickAmbush, detonate: tickDetonate, shadow: tickShadow, dash: tickDash, cross: tickCross, nine: tickNine };
+const TICK = { claw: tickClaw, crescent: tickCrescent, thread: tickThread, drop: tickDrop, spin: tickSpin, moon: tickMoon, jaw: tickJaw, gate: tickGate, ult: tickUlt };
 export function tickKitsune(E, g, h, dt) {
   if (!kitsuneOn(h)) { if (h.ks) dropState(h); return; }
   const s = st(h);
   s.sq = E.squash;
   for (const k in s.cd) s.cd[k] = Math.max(0, s.cd[k] - dt);
-  if (E.cdOff(g, h)) { for (const k in s.cd) s.cd[k] = 0; if (s.aw > 0) { s.dch = DS.awake.charges; s.dchT = []; } }
+  if (E.cdOff(g, h)) for (const k in s.cd) s.cd[k] = 0;
   s.calm += dt; s.clk += dt;
-  s.dodge = Math.max(0, s.dodge - dt);
-  s.chain = Math.max(0, s.chain - dt);
   s.busy = Math.max(0, s.busy - dt);
+  s.lock = Math.max(0, s.lock - dt);
   s.low = Math.max(0, s.low - dt);
-  if (s.trainDodge) { s.trainDodge = 0; trainXp(E, g, h, 2); }
-  if (s.dodgeFx) { s.dodgeFx = 0; E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 96, text: "회피", color: BLUE, who: h.pi, t: 0.6, life: 0.6 }); }
-  // 현신 — 발동(1.3초) → 지속. 호령보 충전은 하나씩 따로 돈다
+  s.awEnd = Math.max(0, s.awEnd - dt);
+  if (s.sw) { s.sw.t += dt; if (s.sw.t > s.sw.dur) s.sw = null; }
+  if (s.moon) { s.moon.t -= dt; if (s.moon.t <= 0 || s.moon.map !== h.map) s.moon = null; }   // 3초 — 자동으로 돌아오지 않는다
+  // 현신 — 발동(1.1초) → 지속
   if (s.awCast > 0) {
     s.awCast -= dt;
-    if (s.awCast <= 0) { s.awCast = 0; s.aw = s.awDur; s.dch = DS.awake.charges; s.dchT = []; E.fx(g, h.map, { kind: "sk_ks_wave", x: h.x, y: h.y, pi: h.pi, t: 0.8, life: 0.8, snd: "lvCallBurst" }); }
+    if (s.awCast <= 0) { s.awCast = 0; s.aw = s.awDur; E.fx(g, h.map, { kind: "sk_ks_wave", x: h.x, y: h.y, pi: h.pi, t: 0.8, life: 0.8, snd: "lvCallBurst" }); }
   } else if (s.aw > 0) {
     s.fox = FX.max;
-    s.dchT = s.dchT.map((t) => t - dt).filter((t) => (t > 0 ? true : (s.dch = Math.min(DS.awake.charges, s.dch + 1), false)));
     s.aw -= dt;
-    if (s.aw <= 0) { s.fox = 0; s.low = FX.after.dur; endAwaken(s); E.fx(g, h.map, { kind: "sk_ks_fade", x: h.x, y: h.y, pi: h.pi, t: 0.9, life: 0.9 }); }
+    if (s.aw <= 0) endAwaken(E, g, h, s);
   }
-  tickFinish(E, g, h, dt);
-  // 요인 — 8초(내 결계 안이면 멈춤) · 완전 폭발 간격. 쓰러짐 · 맵 이탈이면 정리
+  tickCounter(E, g, h, dt);
+  // 요인 — 8초 · 폭발 간격. 쓰러짐 · 맵 이탈이면 정리
   for (const o of s.marked) {
     const m = o.ksm && o.ksm[h.pi];
     if (!m || o.dead || o.map !== h.map || !E.alive(g, h, o, h.map)) { if (o.ksm) delete o.ksm[h.pi]; s.marked.delete(o); continue; }
     m.cd = Math.max(0, m.cd - dt);
-    if (m.n > 0 && !inDomain(E, h, o)) { m.t -= dt; if (m.t <= 0) m.n = 0; }
+    if (m.n > 0) { m.t -= dt; if (m.t <= 0) m.n = 0; }
     if (!m.n && m.cd <= 0) { delete o.ksm[h.pi]; s.marked.delete(o); }
   }
-  tickWisps(E, g, h, dt);
-  tickDomain(E, g, h, dt);
   s.acts = s.acts.filter((q) => { if (q.src && q.src.map !== h.map) return false; q.t += dt; return TICK[q.k](E, g, h, q); });
-  if (!s.acts.some((q) => q.k === "shadow")) s.shade = 0;
+  if (!s.acts.some((q) => q.k === "drop" || q.k === "ult")) s.air = 0;
 }
-// 정리 — 직업을 끄거나 맵을 옮기면 표식 · 불꽃 · 결계를 걷는다
+// 정리 — 직업을 끄거나 맵을 옮기면 표식을 걷는다
 function dropState(h) {
   const s = h.ks;
   if (s && s.marked) for (const o of s.marked) if (o.ksm) delete o.ksm[h.pi];
@@ -699,8 +643,8 @@ function dropState(h) {
 export function kitsuneDown(E, g, h) {
   const s = h.ks;
   if (!s) return;
-  s.acts = []; s.combo = 0; s.dodge = 0; s.busy = 0; s.shade = 0; s.wisps = null; s.dom = null; s.fin = null; s.awCast = 0;
-  if (s.aw > 0) { s.fox = 0; endAwaken(s); }
+  s.acts = []; s.combo = 0; s.busy = 0; s.lock = 0; s.ctr = null; s.moon = null; s.awCast = 0; s.air = 0; s.sw = null;
+  if (s.aw > 0) { s.aw = 0; s.fox = 0; s.awEnd = 0; }
 }
 // 처치 — 직업 경험치 · 요력 +5(허수아비 제외)
 export function kitsuneKill(E, g, m, got) {
@@ -709,25 +653,26 @@ export function kitsuneKill(E, g, m, got) {
   for (const h of got) if (kitsuneOn(h)) { jobXp(E, g, h, n); gain(h, FX.gain.kill); }
 }
 // 훈련장 「스택 가득」 — 요력 가득
-export function kitsuneFill(h) { if (!kitsuneOn(h)) return; const s = st(h); if (s.aw <= 0 && !s.fin) s.fox = FX.max; }
-// 이동 속도 — 현신 +25%(단계 보너스 대신) · 요력 단계 · 내 결계 안 +15%
+export function kitsuneFill(h) { if (!kitsuneOn(h)) return; const s = st(h); if (s.aw <= 0) s.fox = FX.max; }
+// 이동 속도 — 현신 +100%(단계 보너스 대신) · 요력 단계. 강습 · 반격 자세 · 귀환 이동 · 현신 발동 · 청월종언은 멈춘다(회천귀무는 걷는다)
 export function kitsuneSpd(h) {
   if (!h || !h.ks || !kitsuneOn(h)) return 1;
-  const s = h.ks, D = s.dom;
-  const inDom = D && D.t >= DM.set && D.map === h.map && Math.hypot(h.x - D.x, (h.y - D.y) / (s.sq || 1)) <= D.r;   // s.sq — tick 이 적어 둔 땅 비율(엔진 squash)
-  return (1 + (awake(s) ? AW.spd : ksTier(s.fox).spd)) * (inDom ? 1 + DM.self : 1) * (s.busy > 0 || s.awCast > 0 || s.fin ? 0 : 1);
+  const s = h.ks;
+  return (1 + (awake(s) ? AW.spd : ksTier(s.fox).spd)) * (s.busy > 0 || s.awCast > 0 || s.ctr ? 0 : 1);
 }
-// 받는 피해 배율 — 무영살 · 현신 발동 중 −50%
-export const kitsuneTake = (h) => (h && h.ks && kitsuneOn(h) && (h.ks.shade > 0 || h.ks.awCast > 0) ? 0.5 : 1);
+// 받는 피해 배율 — 현신 발동 중 −50%
+export const kitsuneTake = (h) => (h && h.ks && kitsuneOn(h) && h.ks.awCast > 0 ? 0.5 : 1);
+// 그림만 띄우는 높이(낙월참 도약 · 청월종언 떠오름) — rpgArt 가 몸을 위로 올린다
+export const kitsuneAir = (h) => (h && h.ks && kitsuneOn(h) ? h.ks.air || 0 : 0);
 
 /* ── 화면 값 ── */
 export function kitsuneView(h) {
   if (!h || !kitsuneOn(h)) return null;
-  const s = h.ks, J = cleanKsJob(jobOf(h)), fox = s ? s.fox : FX.start, aw = !!(s && (s.aw > 0 || s.fin)), tier = ksTier(fox);
+  const s = h.ks, J = cleanKsJob(jobOf(h)), fox = s ? s.fox : FX.start, aw = !!(s && s.aw > 0), tier = ksTier(fox);
   return { lv: J.lv, xp: J.xp, tr: J.tr, fox, tails: aw || (s && s.awCast > 0) ? 9 : tier.tails, tier, aw: s ? s.aw : 0, awMax: s ? s.awDur : 0, awCast: s ? s.awCast : 0,
-    fin: !!(s && s.fin), combo: s && s.calm < CL.reset ? s.combo : 0, cd: s ? { ...s.cd } : { ...NO_CD }, dodge: !!(s && s.dodge > 0), chain: s ? s.chain : 0,
-    dch: s ? s.dch : 0, shade: !!(s && s.shade > 0), low: s ? s.low : 0,
-    wisps: s && s.wisps && s.wisps.t >= WP.pre ? s.wisps.left : 0, wispT: s && s.wisps ? s.wisps.t : 0,
+    awEnd: s ? s.awEnd : 0, combo: s && s.calm < CL.reset ? s.combo : 0, cd: s ? { ...s.cd } : { ...NO_CD }, low: s ? s.low : 0,
+    moon: s && s.moon ? s.moon.t : 0, ctr: s && s.ctr ? { t: s.ctr.t, win: s.ctr.win, ok: !!s.ctr.ok } : null,
+    sw: s && s.sw ? { ...s.sw } : null, spin: !!(s && s.lock > 0), air: s ? s.air : 0,
     cost: Object.fromEntries(Object.keys(KS_SKILLS).map((k) => [k, s ? costOf(h, k) : ksCost(KS_SKILLS[k].cost, J.lv, k)])),
     cdMax: Object.fromEntries(Object.keys(KS_SKILLS).map((k) => [k, KS_SKILLS[k].cd])) };
 }

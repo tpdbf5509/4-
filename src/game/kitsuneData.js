@@ -22,7 +22,7 @@ const P = (pct) => (pct / 100) * KS_BASE_MUL;
 /* ── 요력(2.1) — 0~100 · 자연 회복 없음 · 처음 0. 획득은 시전당(광역 적중 수만큼 겹쳐 주지 않는다) ── */
 export const KS_FOX = {
   max: 100, start: 0,
-  gain: { claw: [3, 3, 9], kill: 5, crescent: 5, burst: 10, dodge: 15 },
+  gain: { kill: 5, crescent: 5, burst: 10 },   // 평타는 KS_CLAW.hits[].fox, 반명살 성공은 KS_COUNTER.ok.fox
   // 직업 레벨 25마다 소모 3.75% 감소(200레벨 30%). 줄인 값은 반올림, 양수는 최소 1. 궁극기의 100 조건은 줄지 않는다
   cut: { step: 25, per: 0.0375, max: 0.3 },
   // 단계 — 이 값 이상이면 그 꼬리 수 · 이동 · 공격 보너스(현신 때는 더하지 않고 현신 보너스로 바꾼다)
@@ -38,57 +38,70 @@ export function ksCost(base, lv, sk) {
   return Math.max(1, Math.round(base * (1 - cut)));
 }
 
-/* ── 요인(2.2) — 시전자별 · 대상별 최대 5중첩, 8초. 완전 폭발(5중첩)은 같은 시전자 · 대상 6초 간격 ── */
+/* ── 요인(2.2 · 명세서 v2.0 16장) — 시전자별 · 대상별 최대 5중첩, 8초. 5중첩이면 공격 스킬의 마지막 유효 적중에서 400% 폭발(같은 대상 6초 간격) ── */
 export const KS_MARK = { max: 5, life: 8, per: P(80), splash: 0.5, splashR: 160, gap: 6 };
 
 /* ── 배후 타격(2.3) — 대상이 바라보는 쪽의 뒤 ±60°면 +25%. 평타와 살기 계열 근접 참격에만.
    dummy: 연습장 허수아비도 바라보는 쪽(ax)으로 판정한다(지침서는 「방향 없는 몬스터는 일반 피해」 — 연습장에서 시험하려고 정한 값) */
 export const KS_BACK = { cos: Math.cos(Math.PI / 3), bonus: 0.25, chain: 0.15, dummy: true };
 
-/* ── 평타 SPACE 청염조 — 3타. at 동작 시작 뒤 판정 시각, dur 동작 시간(다음 평타까지) ── */
+/* ── 평타 SPACE 청염조 — 3타(현신 5타). at 동작 시작 뒤 판정 시각, dur 동작 시간(다음 평타까지) ── */
 export const KS_CLAW = { name: "청염조", reset: 1.2, kb: 35, range: 160,
-  hits: [{ mul: P(80), r: 125, arc: 90, dur: 0.24, at: 0.10, mark: 1 },
-    { mul: P(100), r: 135, arc: 110, dur: 0.26, at: 0.11, mark: 1 },
-    { mul: P(150), r: 160, arc: 140, dur: 0.38, at: 0.17, mark: 2 }],
-  awake: P(50) };   // 현신 — 3타 추가 참격 +50%, 추가 표식 없음
+  hits: [{ mul: P(80), r: 125, arc: 90, dur: 0.24, at: 0.10, mark: 1, fox: 3 },
+    { mul: P(100), r: 135, arc: 110, dur: 0.26, at: 0.11, mark: 1, fox: 3 },
+    { mul: P(150), r: 160, arc: 140, dur: 0.38, at: 0.17, mark: 2, fox: 9 }],
+  // 현신 5연격 — 왼 · 오른 · 왼 · 오른 · 양손(명세서 v2.0). at 은 정한 값(간격의 절반 남짓)
+  awake: [{ mul: P(100), r: 170, arc: 110, dur: 0.15, at: 0.07, mark: 1 }, { mul: P(120), r: 180, arc: 120, dur: 0.15, at: 0.07, mark: 1 },
+    { mul: P(140), r: 190, arc: 120, dur: 0.16, at: 0.08, mark: 1 }, { mul: P(160), r: 200, arc: 130, dur: 0.16, at: 0.08, mark: 1 },
+    { mul: P(230), r: 230, arc: 150, dur: 0.25, at: 0.12, mark: 2 }] };
 
-/* ── 스킬(3 · 4장). lv 해금 직업 레벨 · cd 대기 · cost 요력 ── */
-export const KS_CRESCENT = { name: "귀화참", lv: 1, cd: 5, cost: 0, pre: 0.15, len: 320, w: 115, speed: 850, pierce: 5, mul: P(280), mark: 2,
-  awake: { side: 18, sideMul: P(140), perTarget: 2 } };
-export const KS_AMBUSH = { name: "월하순살", lv: 5, cd: 9, cost: 10, reach: 400, move: 0.12, hit: 0.18, end: 0.28, mul: P(420), mark: 2,
-  chain: 2, awake: { at: 0.12, mul: P(140) } };
-export const KS_WISPS = { name: "청령귀화", lv: 10, cd: 12, cost: 15, pre: 0.35, n: 5, life: 8, r: 500, gap: 0.15, speed: 700, mul: P(90), mark: 1, orbit: 46,
-  awake: { n: 9 } };
-export const KS_DETONATE = { name: "요인파멸", lv: 15, cd: 15, cost: 20, reach: 420, charge: 0.45, mul: P(550), awake: { r: 240 } };
-export const KS_SHADOW = { name: "무영살", lv: 25, cd: 25, cost: 25, reach: 450, take: 0.5,
-  hits: [0.15, 0.35, 0.55, 0.75, 0.95, 1.15, 1.35].map((at) => ({ at, mul: P(75) })).concat([{ at: 1.55, mul: P(275), last: 1 }]), end: 1.6,
-  awake: { n: 12, gap: 0.13, first: 0.15 } };
-export const KS_DOMAIN = { name: "청화결계", lv: 35, cd: 18, cost: 20, reach: 350, r: 240, set: 0.3, life: 6, tick: 1, mul: P(60), slow: 0.25, self: 0.15,
-  awake: { r: 320 } };
-export const KS_DASH = { name: "호령보", lv: 1, cd: 7, cost: 5, len: 280, move: 0.22, dodge: 0.35, w: 90, mul: P(150),
-  awake: { charges: 2, cd: 4.9 } };
-export const KS_CROSS = { name: "반월쌍참", lv: 50, cd: 20, cost: 20, reach: 420, len: 360, w: 85, ang: 36,
-  hits: [{ at: 0.5, mul: P(250) }, { at: 0.65, mul: P(250) }], both: { at: 0.66, mul: P(150) }, end: 0.9,
-  awake: { ang: 72, mul: P(125) } };
-export const KS_NINE = { name: "구영연살", lv: 75, cd: 30, cost: 30, r: 450, first: 0.5, gap: 0.16, mul: P(100), awake: { mul: P(200), r: 120 } };
-export const KS_AWAKEN = { name: "구미현신", lv: 100, cd: 80, cost: 100, cast: 1.3, take: 0.5, dur: 20, atk: 0.35, spd: 0.25, cdMul: 0.7 };
-export const KS_FINISH = { name: "천호멸살", reach: 500, need: 2, gap: 0.15, first: 0.5, n: 9, mul: P(100), boom: { at: 2.4, r: 220, mul: P(900) }, end: 2.7 };
+/* ── 스킬(12월 7일 명세서 v2.0 — 기존 목록을 대체). lv 해금 직업 레벨(정한 값) · cd 대기 · cost 요력 · mark 첫 적중 때 대상당 요인 ──
+   aw 는 구미현신 상태로 시전했을 때의 값(시전 순간 확정) */
+export const KS_CRESCENT = { name: "귀화참", lv: 1, cd: 10, cost: 0, pre: 0.16, fade: 0.15, mark: 1,
+  n: [0, 30, -30], len: 420, w: 110, speed: 900, mul: P(400),
+  aw: { n: [0, 18, -18, 36, -36], len: 560, w: 145, speed: 1150, mul: P(400) } };
+export const KS_THREAD = { name: "청사절명", lv: 5, cd: 26, cost: 20, reach: 500, mark: 1, anchor: 0.15, link: 0.48, end: 1.15,
+  r: 250, core: 70, n: 12, cuts: [{ at: 0.9, max: P(1800), min: P(900) }],
+  aw: { r: 320, core: 90, n: 16, end: 1.4, cuts: [{ at: 0.9, max: P(1800), min: P(900) }, { at: 1.12, max: P(900), min: P(450) }] } };
+export const KS_DROP = { name: "낙월참", lv: 10, cd: 24, cost: 15, reach: 500, mark: 1, crouch: 0.18, peak: 0.42, land: 0.7, end: 1.4,
+  r: 180, mul: P(900), crack: { from: 0.8, to: 1.1, n: [0, 40, -40], len: 300, w: 85, mul: P(750) },
+  aw: { r: 240, mul: P(1400), crack: { from: 0.8, to: 1.1, n: [0, 25, -25, 50, -50], len: 380, w: 100, mul: P(1100) } } };
+export const KS_SPIN = { name: "회천귀무", lv: 15, cd: 22, cost: 15, mark: 1, dur: 2,
+  r: 190, first: 0.2, gap: 0.2, n: 8, mul: P(150), fin: { at: 1.9, mul: P(400) },
+  aw: { r: 260, first: 0.12, gap: 0.14, n: 12, mul: P(150), fin: { at: 1.9, mul: P(600) } } };
+export const KS_COUNTER = { name: "반명살", lv: 25, cd: 18, cost: 10, mark: 2, win: 0.7, end: 0.95,
+  slash: { r: 220, arc: 180, mul: P(950) }, ok: { reach: 500, far: 260, move: 0.1, at: 0.18, mul: P(1900), end: 0.4, fox: 15 },
+  aw: { win: 1.2, slash: { r: 220, arc: 180, mul: P(1300) }, paw: { at: 0.34, mul: P(900), r: 160 } } };
+export const KS_MOON = { name: "쌍월귀환", lv: 1, cd: 21, cost: 5, mark: 1, keep: 3,
+  go: { start: 0.04, move: 0.22, len: 450, w: 130, mul: P(600) }, back: { move: 0.22, w: 130, mul: P(900) },
+  aw: { go: { start: 0, move: 0.08, len: 550, w: 170, mul: P(900) }, back: { move: 0.08, w: 170, mul: P(1400) } } };
+export const KS_AWAKEN = { name: "구미현신", lv: 100, cd: 75, cost: 100, cast: 1.1, take: 0.5, dur: 25, atk: 0.4, spd: 1.0, cdMul: 0.7, end: 0.55 };
+export const KS_JAW = { name: "천호아", lv: 50, cd: 28, cost: 25, reach: 500, mark: 1,
+  r: 220, bites: [{ at: 0.75, mul: P(1200) }], boom: { at: 0.92, mul: P(750) }, end: 1.25,
+  aw: { r: 260, bites: [{ at: 0.55, mul: P(750) }, { at: 0.86, mul: P(750) }, { at: 1.17, mul: P(750) }], boom: { at: 1.36, mul: P(750) }, end: 1.6 } };
+export const KS_GATE = { name: "구문개방", lv: 75, cd: 38, cost: 35, mark: 1, min: 240,
+  len: 800, w: 260, at: [80, 160, 240, 320, 400, 480, 560, 640, 720], rise: 0.12, riseGap: 0.06,
+  open: [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], mul: P(200), scan: 0.35, last: { at: 2.75, mul: P(1000), scan: 0.45 }, end: 3.4,
+  aw: { len: 1000, w: 340, rise: 0.15, riseTo: 0.55, open: 0.85, mul: P(300), scan: 0.35, last: { at: 1.15, mul: P(1600), scan: 0.45 }, end: 2.0 } };
+export const KS_ULT = { name: "청월종언", lv: 90, cd: 100, cost: 40, mark: 1, dark: 0.5, rise: 1.2,
+  r: 450, bursts: [1.2, 1.44, 1.68, 1.92, 2.16, 2.4], mul: P(300), boom: { at: 3.2, mul: P(2700) }, slow: 0.25, end: 3.8,
+  aw: { r: 550, mul: P(400), boom: { at: 3.2, mul: P(3600) }, fox: 0.8 } };
 
-export const KS_SKILLS = { crescent: KS_CRESCENT, ambush: KS_AMBUSH, wisps: KS_WISPS, detonate: KS_DETONATE, shadow: KS_SHADOW, domain: KS_DOMAIN,
-  dash: KS_DASH, cross: KS_CROSS, nine: KS_NINE, awaken: KS_AWAKEN };
+export const KS_SKILLS = { crescent: KS_CRESCENT, thread: KS_THREAD, drop: KS_DROP, spin: KS_SPIN, counter: KS_COUNTER, moon: KS_MOON,
+  awaken: KS_AWAKEN, jaw: KS_JAW, gate: KS_GATE, ult: KS_ULT };
 
-/* 조작 — 새 키 칸 없이 기존 행동 키를 빌린다. 1 · 2 · 3 · 4 · R · Z · SHIFT · H · J · F(현신 중 다시 누르면 천호멸살) */
+/* 조작 — 새 키 칸 없이 기존 행동 키를 빌린다(명세서 v2.0 표). 1 · 2 · 3 · 4 · R · SHIFT · Z · H · J · F */
 export const KS_SLOTS = [
   { s: "crescent", act: "use1" },   // 1
-  { s: "ambush", act: "use2" },     // 2
-  { s: "wisps", act: "bSmash" },    // 3
-  { s: "detonate", act: "bSword" }, // 4
-  { s: "shadow", act: "use5" },     // R
-  { s: "domain", act: "adv" },      // Z
-  { s: "dash", act: "skill" },      // SHIFT
-  { s: "cross", act: "bWave" },     // H
-  { s: "nine", act: "bHook" },      // J
-  { s: "awaken", act: "bShot" },    // F
+  { s: "thread", act: "use2" },     // 2
+  { s: "drop", act: "bSmash" },     // 3
+  { s: "spin", act: "bSword" },     // 4
+  { s: "counter", act: "use5" },    // R
+  { s: "moon", act: "skill" },      // SHIFT — 3초 안에 다시 누르면 귀환
+  { s: "awaken", act: "adv" },      // Z
+  { s: "jaw", act: "bWave" },       // H
+  { s: "gate", act: "bHook" },      // J
+  { s: "ult", act: "bShot" },       // F
 ];
 
 /* ── 직업 레벨 · 연마(6장) — 경험치 · 오름 폭은 레비아탄과 같은 공통 값 ── */
@@ -99,10 +112,10 @@ export const KS_JOB = {
   trainLv: [1, 5, 10],   // 요화 · 살기 · 천호 연마가 열리는 직업 레벨(지침서 제안)
 };
 export const KS_TRAIN_NAMES = ["요화 연마", "살기 연마", "천호 연마"];
-// 연마 갈래 — 0 요화(귀화참 · 청령귀화 · 요인파멸 · 청화결계) · 1 살기(평타 · 월하순살 · 무영살 · 반월쌍참) · 2 천호(호령보 · 구영연살 · 현신 · 천호멸살)
-export const KS_TRAIN_OF = { claw: 1, crescent: 0, wisps: 0, detonate: 0, domain: 0, ambush: 1, shadow: 1, cross: 1, dash: 2, nine: 2, awaken: 2, finish: 2 };
-// 레벨당 효과 — 요화: 일반 피해 +0.6% · 요인 폭발 추가분 +1%, 살기: 직접 피해 +0.6% · 배후 보너스 +0.5%p, 천호: 요력 획득 +0.5% · 현신 +0.2초
-export const KS_TRAIN_FX = { fire: 0.006, burst: 0.01, kill: 0.006, back: 0.005, fox: 0.005, awake: 0.2 };
+// 연마 갈래(명세서 v2.0 16장) — 0 요화(귀화참 · 청사절명 · 구문개방) · 1 살기(평타 · 낙월참 · 회천귀무 · 반명살 · 쌍월귀환) · 2 천호(현신 · 천호아 · 청월종언)
+export const KS_TRAIN_OF = { claw: 1, crescent: 0, thread: 0, gate: 0, drop: 1, spin: 1, counter: 1, moon: 1, awaken: 2, jaw: 2, ult: 2 };
+// 레벨당 효과 — 요화: 피해 +0.6% · 요인 폭발 추가분 +1%, 살기: 피해 +0.6% · 배후 보너스 +0.5%p, 천호: 천호아 · 청월종언 피해 +0.6% · 요력 획득 +0.5% · 현신 +0.2초
+export const KS_TRAIN_FX = { fire: 0.006, burst: 0.01, kill: 0.006, back: 0.005, sky: 0.006, fox: 0.005, awake: 0.2 };
 
 // 열렸나 — 잠겼으면 까닭, 열렸으면 ""
 export function ksLock(lv, sk) {

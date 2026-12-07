@@ -57,6 +57,11 @@ for name, (fid, frames, cols, *opt) in PICK.items():
             f = f.rotate(opt["rot"], resample=Image.NEAREST, expand=True)
             W, H = f.size
             f = f.crop(((W - fw) // 2, (H - fh) // 2, (W - fw) // 2 + fw, (H - fh) // 2 + fh))
+        px = f.load()                                      # 팔레트를 안 따르는 주황 불똥은 청백으로 바꾼다
+        for y in range(f.size[1]):
+            for x in range(f.size[0]):
+                r, g, b, a = px[x, y]
+                if a and r > b + 30: px[x, y] = (99, 217, 255, a) if r + g > 300 else (38, 133, 255, a)
         sheet.paste(f, ((j % cols) * fw, (j // cols) * fh))
     sheet.save(os.path.join(OUT, name + ".webp"), quality=88, method=6)
     step = fr[1] - fr[0]

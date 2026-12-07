@@ -25,7 +25,7 @@ export const KS_PFX = {
   ks_awhead: { w: 44, h: 40, cols: 2, n: 6, cx: 22, cy: 22, fps: 4.0, loop: 1, src: "도트 직접" },
   ks_paw: { w: 40, h: 22, cols: 2, n: 2, cx: 3, cy: 11, fps: 4.0, loop: 1, src: "도트 직접" },
   ks_eye: { w: 48, h: 16, cols: 2, n: 2, cx: 24, cy: 8, fps: 4.0, loop: 1, src: "도트 직접" },
-  ks_jaw: { w: 132, h: 104, cols: 5, n: 5, cx: 92, cy: 56, fps: 4.0, loop: 1, src: "도트 직접" },
+  ks_jaw: { w: 186, h: 112, cols: 10, n: 10, cx: 152, cy: 62, fps: 4.0, loop: 1, src: "도트 직접" },
   ks_gate: { w: 72, h: 88, cols: 6, n: 6, cx: 36, cy: 86, fps: 12.0, loop: 0, src: "도트 직접" },
   ks_fox: { w: 190, h: 96, cols: 2, n: 2, cx: 115, cy: 94, fps: 4.0, loop: 1, src: "도트 직접" },
   ks_mark: { w: 72, h: 58, cols: 2, n: 10, cx: 36, cy: 56, fps: 4.0, loop: 1, src: "도트 직접(여우 가면)" },   // 요인 문양 — 줄 = 단계 1~5, 칸 둘 = 흔들림
@@ -35,3 +35,17 @@ export const KS_PFX = {
 export const KS_TAIL = { y: 0.38, spread: 70, lean: 18, k: 1.1, awK: 1.45, sway: 6, alpha: 0.85 };
 /* 현신 몸 덮개 기준점(몸 키 비율, 발밑 0) — 머리 가운데 높이 · 머리 덮개 폭 · 팔 높이 · 팔 옆 거리 · 앞발 크기 */
 export const KS_AWB = { headY: 0.74, headW: 0.9, armY: 0.42, armX: 0.3, pawK: 0.62 };
+
+/* 기술 빛(12월 7일 사용자 「스킬에 lighting 을 넣자」) — 푸른 여우불이 둘레 땅 · 사람을 비춘다. 그림만, 판정과 상관없다.
+   c 빛 색 · r 반지름 · a 세기 · dim 큰 기술일 때 둘레를 살짝 어둡게 누르는 몫 · hero 빛 자리가 시전자. 숫자는 이 표 한 곳 */
+export const KS_LIGHT_ALL = { rise: 0.08, fade: 0.3 };
+const KB = "99,190,255", KC = "160,226,255", KD = "70,120,240";
+export const KS_LIGHT = {
+  sk_ks_claw: { c: KB, r: 110, a: 0.3, hero: 1 }, sk_ks_crescent: { c: KB, r: 150, a: 0.4, hero: 1 },
+  sk_ks_thread: { c: KC, r: 260, a: 0.45, dim: 0.3 }, sk_ks_drop: { c: KB, r: 240, a: 0.55, dim: 0.3 },
+  sk_ks_spin: { c: KB, r: 230, a: 0.5, dim: 0.25, hero: 1 }, sk_ks_cslash: { c: KC, r: 200, a: 0.5, hero: 1 },
+  sk_ks_moon: { c: KC, r: 180, a: 0.45 }, sk_ks_back: { c: KC, r: 180, a: 0.45 },
+  sk_ks_burst: { c: KC, r: 160, a: 0.5 }, sk_ks_awaken: { c: KB, r: 300, a: 0.6, dim: 0.45, hero: 1 },
+  sk_ks_jaw: { c: KB, r: 320, a: 0.7, dim: 0.5 }, sk_ks_gate: { c: KC, r: 320, a: 0.55, dim: 0.45 },
+  sk_ks_ult: { c: KD, r: 480, a: 0.7, dim: 0.7 },
+};

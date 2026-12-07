@@ -3131,7 +3131,7 @@ export function drawRpg(ctx, g, bgs) {
   drawKitsuneMarks(ctx, g, M, time);                    // Kitsune 009 — 대상 머리 위 요인(푸른 여우불 1~5)
   drawStoryMarks(ctx, me, M, time);                     // 메인 이야기 — 지금 말 걸 대상 머리 위 느낌표(storyArt.js)
   if (M.dungeon) drawDungeonDark(ctx, me, cam);
-  drawWeaponmasterLights(ctx, cam.x - W, cam.y - H, W * 3, H * 3, RPG.squash);   // Weapon Master 008 기술 빛 — 연출 밑, 땅 · 사람 위
+  drawWeaponmasterLights(ctx, cam.x - W, cam.y - H, W * 3, H * 3, RPG.squash);   // Weapon Master 008 · Kitsune 009 기술 빛 — 연출 밑, 땅 · 사람 위
   g.fx.forEach((f) => {
     if (!here(f) || GROUND_FX.has(f.kind)) return;
     if (f.kind.startsWith("sk_eq_")) drawEqFx(ctx, f);   // Engineer 003 획득 루트 — 예고 · 물기 · 레이저 · 충격파

@@ -696,7 +696,8 @@ export function drawWeaponmasterFx(ctx, f, p, sq, g, _time, quality = 1) {
    큰 기술은 둘레를 살짝 어둡게 눌러(multiply) 빛이 사는 것처럼 보이게 하고, 빛 자리는 땅 웅덩이 + 몸 높이 번짐(lighter) */
 const HERO_LIT = new Set(["sk_wm_wings", "sk_wm_trinity", "sk_wm_shbuff", "sk_wm_holy"]);
 let LIGHTS = [], SPOT = { x: 0, y: 0, k: 1 };
-const lit = (x, y, k = 1) => { SPOT = { x, y, k }; };   // 움직이는 연출이 지금 자리를 알린다(y 는 땅 높이)
+const lit = (x, y, k = 1) => { SPOT = { x, y, k }; };
+export const addSkillLight = (l) => { if (LIGHTS.length < 24) LIGHTS.push(l); };   // 다른 직업(Kitsune 009) 기술 빛도 같은 층에 깐다   // 움직이는 연출이 지금 자리를 알린다(y 는 땅 높이)
 export function drawWeaponmasterLights(ctx, x0, y0, w, h, sq) {
   const list = LIGHTS; LIGHTS = [];
   if (!list.length) return;

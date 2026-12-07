@@ -174,41 +174,56 @@ def eye(on):
     return outline(f)
 save_dot("ks_eye", [eye(0), eye(1)], 2, 24, 8)
 
-# 천호아 여우 머리 — 옆모습(오른쪽을 본다). 위턱 · 아래턱을 경첩에서 벌린다. 칸 0 크게 벌림 → 4 꽉 묾. 기준점 = 입 가운데
-def jaw(u):
+# 천호아 여우 머리 — 옆모습(오른쪽을 본다) 푸른 불꽃 머리. 위턱 · 아래턱을 경첩에서 벌리고 뒷머리 · 귀 · 턱밑은 불꽃 혀로 타오른다.
+# 칸 = 벌림 5단계(0 크게 벌림 → 4 꽉 묾) × 일렁임 2(k). 기준점 = 입 가운데
+def jaw(u, k):
     import math as M
-    W, H, hx, hy = 132, 104, 46, 56; ang = 52 * (1 - u)                          # 벌림 각(도)
+    W, H, hx, hy, O = 186, 112, 62, 62, 36; ang = 52 * (1 - u)   # O = 뒤로 흐르는 갈기 자리
     def rot(pts, deg):
         r = M.radians(deg); c, s_ = M.cos(r), M.sin(r)
-        return [(hx + (x - hx) * c - (y - hy) * s_, hy + (x - hx) * s_ + (y - hy) * c) for x, y in pts]
-    f, d = canvas(W, H); A = 235
-    def ell(x0, y0, x1, y1, n=20):
+        return [(O + hx + (x - hx) * c - (y - hy) * s_, hy + (x - hx) * s_ + (y - hy) * c) for x, y in pts]
+    def ell(x0, y0, x1, y1, n=22):
         cx, cy, rx, ry = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
         return [(cx + rx * M.cos(i / n * 6.283), cy + ry * M.sin(i / n * 6.283)) for i in range(n)]
-    if ang > 1:                                                                    # 입 안 — 어두운 쐐기
-        d.polygon([(hx, hy)] + rot([(112, 60)], ang * 0.45) + rot([(116, 56)], -ang * 0.55), fill=rgba(C0, 240))
-    # 아래턱 — 경첩 아래로 벌어진다. 위를 향한 이빨
-    lo = [(38, 58), (108, 60), (104, 66), (80, 72), (50, 76), (36, 68)]
-    d.polygon(rot(lo, ang * 0.45), fill=rgba(C2, A))
-    for x in (60, 72, 84, 96): d.polygon(rot([(x - 3, 60), (x, 51), (x + 3, 60)], ang * 0.45), fill=rgba(C4))
-    d.polygon(rot([(92, 60), (96, 47), (100, 60)], ang * 0.45), fill=rgba(C4))       # 아래 송곳니
-    # 위턱 · 머리 — 경첩 위로 들린다
-    up = lambda pts: rot(pts, -ang * 0.55)
-    d.polygon(up([(8, 40), (2, 22), (14, 30), (12, 14), (24, 26)]), fill=rgba(C3, 200))   # 뒷머리 불꽃 털
-    d.polygon(up(ell(14, 20, 66, 62)), fill=rgba(C2, A))
-    d.polygon(up([(24, 26), (24, 0), (42, 22)]), fill=rgba(C2, A)); d.polygon(up([(28, 22), (28, 8), (37, 21)]), fill=rgba(C3, A))   # 귀
-    d.polygon(up([(42, 24), (50, 2), (60, 26)]), fill=rgba(C2, A)); d.polygon(up([(46, 22), (50, 10), (55, 23)]), fill=rgba(C3, A))
-    sn = [(52, 28), (100, 38), (124, 46), (126, 52), (118, 56), (52, 58)]
-    d.polygon(up(sn), fill=rgba(C2, A))
-    d.polygon(up([(58, 34), (100, 42), (122, 48), (100, 46), (60, 44)]), fill=rgba(C3, A))       # 콧등 빛
-    d.polygon(up([(120, 44), (127, 48), (125, 53), (119, 51)]), fill=rgba(C0))                # 코
-    for x in (62, 74, 86, 98, 108): d.polygon(up([(x - 3, 56), (x, 65), (x + 3, 56)]), fill=rgba(C4))
-    d.polygon(up([(88, 56), (92, 71), (96, 56)]), fill=rgba(C4))                              # 위 송곳니
-    d.polygon(up([(40, 34), (58, 32), (54, 40), (42, 40)]), fill=rgba(C4))                    # 눈
-    d.polygon(up([(48, 34), (54, 34), (52, 38), (48, 38)]), fill=rgba(C0))
-    d.polygon(up([(14, 44), (4, 52), (16, 54), (8, 62), (22, 60)]), fill=rgba(C3, 190))      # 볼 털
+    def tongue(bx, by, deg, L, w, wob):                                            # 불꽃 혀 — 밑이 넓고 끝이 휘며 가늘어진다
+        r = M.radians(deg); ux, uy = M.cos(r), M.sin(r); px_, py_ = -uy, ux
+        P = lambda t, o: (bx + ux * L * t + px_ * o, by + uy * L * t + py_ * o)
+        return [P(0, -w), P(0.35, -w * 0.8 + wob), P(0.7, -w * 0.35 + wob * 1.6), P(1, wob * 2.2), P(0.7, w * 0.35 + wob * 1.6), P(0.35, w * 0.8 + wob), P(0, w)]
+    f, d = canvas(W, H); A = 225; up = lambda pts: rot(pts, -ang * 0.55); lo = lambda pts: rot(pts, ang * 0.45)
+    wv = (1 if k else -1)
+    # 뒷머리 갈기 — 바깥(C2) · 안(C3) · 심(C4) 세 겹 불꽃 혀
+    mane = [(50, 30, 236, 40, 10), (40, 38, 218, 50, 12), (34, 50, 202, 52, 12), (36, 62, 190, 44, 11), (46, 72, 182, 32, 8)]   # 모두 뒤 · 위로 흐른다
+    for i, (bx, by, deg, L, w) in enumerate(mane):
+        wob = wv * (2 if i % 2 else -2) - 3                                     # 끝이 위로 말린다
+        d.polygon(up(tongue(bx, by, deg, L, w, wob)), fill=rgba(C2, 200))
+        d.polygon(up(tongue(bx, by, deg, L * 0.7, w * 0.6, wob * 0.7)), fill=rgba(C3, 220))
+        d.polygon(up(tongue(bx, by, deg, L * 0.38, w * 0.3, wob * 0.4)), fill=rgba(C4, 230))
+    if ang > 1:                                                                    # 입 안 — 깊은 남색 쐐기와 속불
+        d.polygon([(O + hx, hy)] + lo([(132, 66)]) + up([(136, 60)]), fill=rgba(C0, 245))
+        d.polygon([(O + hx + 6, hy)] + lo([(96, 64)]) + up([(96, 60)]), fill=rgba(C1, 200))
+    # 아래턱 · 턱밑 불꽃
+    d.polygon(lo(tongue(70, 78, 120 + wv * 6, 26, 7, wv * 2)), fill=rgba(C3, 210))
+    d.polygon(lo([(52, 62), (126, 64), (122, 71), (96, 78), (64, 82), (50, 74)]), fill=rgba(C2, A))
+    d.polygon(lo([(60, 72), (110, 70), (96, 75), (66, 78)]), fill=rgba(C3, A))
+    for x in (78, 90, 102, 114): d.polygon(lo([(x - 3, 64), (x, 55), (x + 3, 64)]), fill=rgba(C4))
+    d.polygon(lo([(108, 64), (112, 50), (116, 64)]), fill=rgba(C4))
+    # 위턱 · 머리
+    d.polygon(up(ell(30, 26, 82, 68)), fill=rgba(C2, A))
+    for x0 in (40, 58):                                                            # 귀 — 뒤로 누운 큰 귀, 끝은 불꽃
+        d.polygon(up([(x0, 34), (x0 - 4 + wv, 2), (x0 + 16, 30)]), fill=rgba(C2, A))
+        d.polygon(up([(x0 + 3, 30), (x0 + wv, 10), (x0 + 11, 28)]), fill=rgba(C3, A))
+        d.polygon(up([(x0 - 2 + wv, 6), (x0 - 6 + wv * 2, -4 + 4), (x0 + 2 + wv, 8)]), fill=rgba(C4, A))
+    d.polygon(up([(68, 32), (116, 42), (140, 50), (142, 56), (134, 60), (68, 62)]), fill=rgba(C2, A))
+    d.polygon(up([(72, 38), (116, 46), (138, 52), (116, 50), (76, 48)]), fill=rgba(C3, A))   # 콧등 빛
+    d.polygon(up([(78, 42), (112, 48), (96, 48)]), fill=rgba(C4, A))
+    d.polygon(up([(136, 48), (143, 52), (141, 57), (135, 55)]), fill=rgba(C0))
+    for x in (78, 90, 102, 114, 124): d.polygon(up([(x - 3, 60), (x, 69), (x + 3, 60)]), fill=rgba(C4))
+    d.polygon(up([(104, 60), (108, 75), (112, 60)]), fill=rgba(C4))
+    d.polygon(up([(54, 38), (74, 35), (70, 44), (56, 44)]), fill=rgba(C4))         # 눈 — 흰 불
+    d.polygon(up([(64, 37), (70, 37), (68, 42), (64, 42)]), fill=rgba(C1))
+    d.polygon(up(tongue(36, 58, 160 + wv * 5, 22, 6, wv * 2)), fill=rgba(C3, 200))  # 볼 불꽃
     return outline(f)
-save_dot("ks_jaw", [jaw(i / 4) for i in range(5)], 5, 92, 56)
+save_dot("ks_jaw", [jaw(i / 4, k) for i in range(5) for k in (0, 1)], 10, 152, 62)
 
 # 영계 문 — 두 기둥 · 휜 윗보 · 봉인 문양이 있는 두 문짝. 칸 0 닫힘 → 1~4 열림 → 5 열린 뒤 빛
 def gate(u, lit):

@@ -5,9 +5,10 @@
      청사절명의 실처럼 정밀한 선만 얇게 긋는다(명세서 15장 허용).
    - 대상 요인: 머리 위 여우 가면 문양 하나(꼬리 불꽃 수 = 단계).
    판정은 kitsuneJob.js. 그림을 못 불러오면 은은한 빛만 남는다. */
-import { KS_SRC, KS_PFX as PFX, KS_TAIL as TL, KS_AWB as AB } from "./kitsunePxData.js";
+import { KS_SRC, KS_PFX as PFX, KS_TAIL as TL, KS_AWB as AB, KS_LIGHT, KS_LIGHT_ALL as LA } from "./kitsunePxData.js";
 import { KS_MARK as MK, KS_AWAKEN as AW } from "./kitsuneData.js";
 import { kitsuneView } from "./kitsuneJob.js";
+import { addSkillLight } from "./weaponmasterArt.js";   // 기술 빛 — 웨폰마스터와 같은 빛 층(땅 웅덩이 + 몸 높이 번짐)
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -235,17 +236,29 @@ function drop(ctx, f, t, sq) {
     if (front < f.clen) glow(ctx, f.x + cx * front, f.y + cy * front * sq - 10, 40, CORE, 0.6);
   }
 }
-// 4 회천귀무 — 몸 둘레를 따라 반원 발톱 궤적이 번갈아(현신은 꼬리도 함께 쓸어낸다), 마지막 큰 원형 참격
+// 4 회천귀무 — 원 궤적 없이 발톱 할퀴기가 몸 둘레 여러 방향으로 번갈아 나간다(12월 7일 사용자). 마지막은 사방 동시 할퀴기
+const SPIN_DIR = [0, 4, 2, 6, 1, 5, 3, 7];                               // 8방향을 건너뛰며 돈다(오른 · 왼 · 아래 · 위 …)
+function spinClaw(ctx, x, y, a, R, u, sq, flip, k = 1) {
+  const ax = Math.cos(a), ay = Math.sin(a), px = x + ax * R * 0.55, py = y + ay * R * 0.55 * sq;
+  pfx(ctx, "ks_claw", u + 0.04, px, py, (R / 40) * k, { ...aimOpt(ax, ay, sq, 0.8), mid: true, fy: flip });
+  glow(ctx, px, py, R * 0.35 * k, BLUE, 0.55 * (1 - clamp(u / 0.25)));
+}
 function spin(ctx, f, t, sq, g) {
-  const h = heroOf(g, f), x = h ? h.x : f.x, y = (h ? h.y : f.y) - 30, k = f.r / 92;
+  const h = heroOf(g, f), x = h ? h.x : f.x, y = (h ? h.y : f.y) - 30, R = f.r;
   for (let i = 0; i < f.n; i++) {
-    const at = f.first + i * f.gap, u = t - at + 0.06;
-    if (u < 0 || u > 0.3) continue;
-    pfx(ctx, "ks_spin", u + 0.05, x, y + 22, k, { fy: i % 2 === 1, a: 0.95 });
+    const at = f.first + i * f.gap, u = t - at + 0.04;
+    if (u < 0 || u > 0.34) continue;
+    const a = SPIN_DIR[i % 8] / 8 * TAU + (i >= 8 ? TAU / 16 : 0);
+    spinClaw(ctx, x, y, a, R, u, sq, i % 2 === 1);
+    if (f.aw) spinClaw(ctx, x, y, a + Math.PI, R * 0.9, u, sq, i % 2 === 0, 0.9);   // 현신 — 반대쪽도 함께
   }
-  if (f.aw) for (let i = 0; i < 9; i++) { const a = t * 9 + i / 9 * TAU; wisp(ctx, t + i * 0.3, x + Math.cos(a) * f.r * 0.8, y + 30 + Math.sin(a) * f.r * 0.8 * sq, 0.75, { rot: a + Math.PI / 2, a: 0.8 * clamp((f.fin - t) * 4) }); }
-  if (t >= f.fin) { const u = t - f.fin; pfx(ctx, "ks_spin", u + 0.12, x, y + 22, k * 1.25); pfx(ctx, "ks_cross", u, x, y, f.r / 70, { mid: true }); glow(ctx, x, y, f.r * 0.6, BLUE, 0.6 * (1 - clamp(u / 0.2))); }
-  else glow(ctx, x, y + 20, f.r * 0.5, DEEP, 0.25, sq);
+  if (f.aw) for (let i = 0; i < nq(6); i++) { const a = t * 6 + i / 6 * TAU; wisp(ctx, t + i * 0.3, x + Math.cos(a) * R * 0.5, y + 30 + Math.sin(a) * R * 0.5 * sq, 0.6, { a: 0.6 * clamp((f.fin - t) * 4) }); }
+  if (t >= f.fin) {
+    const u = t - f.fin;
+    for (let i = 0; i < 8; i++) spinClaw(ctx, x, y, i / 8 * TAU + TAU / 16, R * 1.15, u, sq, i % 2 === 1, 1.2);
+    pfx(ctx, "ks_burst", u, x, y + 34, R / 110, { a: 0.8 });
+    glow(ctx, x, y, R * 0.7, CORE, 0.7 * (1 - clamp(u / 0.2)));
+  }
 }
 // R 반명살 — 앞쪽 구미호 눈 · 손끝 불씨(자세 동안) / 안 맞으면 반월 참격 / 반격 순간 크게 할퀸다
 function eye(ctx, f, t, sq, g) {
@@ -306,11 +319,11 @@ function awaken(ctx, f, t, sq, g) {
 }
 const wave = (ctx, f, t, sq, g) => { const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y; pfx(ctx, "ks_burst", t, x, y + 10, 1.2, { a: 0.8 }); glow(ctx, x, y - 40, 140 * (0.5 + t), CORE, 0.6 * (1 - clamp(t / 0.3))); };
 const fade = (ctx, f, t, sq, g) => { const h = heroOf(g, f); pfx(ctx, "ks_out", t + 0.2, h ? h.x : f.x, h ? h.y : f.y, 2.0); };
-// H 천호아 — 지정점 옆에 푸른 여우 머리가 불꽃으로 생겨 입을 크게 벌렸다가 대상을 덥석 문다(현신 세 번). 마지막에 입 안에서 폭발
+// H 천호아 — 지정점 옆에서 푸른 불꽃 여우 머리가 타오르며 입을 크게 벌렸다가 대상을 덥석 문다(현신 세 번). 마지막에 입 안에서 폭발
 function jaw(ctx, f, t, sq, g) {
-  const R = f.r, k = (R * 1.9) / 132, born = clamp((t - 0.1) / 0.3), y = f.y - 30;
-  const h = heroOf(g, f), left = h ? h.x > f.x : false;                 // 시전자 쪽에서 대상을 향해 문다
-  if (t < 0.1) { glow(ctx, f.x, y, 30 + t * 400, BLUE, 0.7); return; }
+  const R = f.r, k = (R * 2.1) / 150, born = clamp((t - 0.08) / 0.25), y = f.y - 34;
+  const h = heroOf(g, f), left = h ? h.x > f.x : false, dir = left ? 1 : -1;   // 시전자 쪽에서 대상을 향해 문다
+  if (t < 0.08) { glow(ctx, f.x + dir * R * 0.4, y, 30 + t * 500, BLUE, 0.8); return; }
   let open = 1;                                                          // 1 벌림 · 0 닫힘
   for (let i = 0; i < f.bites.length; i++) {
     const at = f.bites[i], from = i ? f.bites[i - 1] : at - 0.2;
@@ -318,14 +331,24 @@ function jaw(ctx, f, t, sq, g) {
   }
   if (t < f.bites[0] - 0.2) open = 1;
   if (t >= f.bites.at(-1)) open = 0;
-  const gone = clamp((t - f.boom - 0.12) / 0.25);
+  const gone = clamp((t - f.boom - 0.1) / 0.25), A = born * (1 - gone);
   if (gone >= 1) return;
-  const back = R * 0.28 * open, x = f.x + (left ? back : -back);         // 벌릴 때 물러났다가 물 때 앞으로 튄다
-  glow(ctx, x, y, R * 0.8, DEEP, 0.5 * born * (1 - gone));
-  pfx(ctx, "ks_jaw", 0, x, y, k * (0.7 + 0.3 * born), { op: null, fr: Math.round((1 - open) * 4), fx: left, a: born * (1 - gone) });
-  for (let i = 0; i < nq(6); i++) wisp(ctx, t + i * 0.4, x + (left ? 1 : -1) * R * (0.6 + i * 0.12), y - R * 0.3 + i * 8, 0.6, { a: 0.7 * born * (1 - gone) });   // 뒷머리 불꽃
-  for (const at of f.bites) if (t >= at && t < at + 0.15) { glow(ctx, f.x, y, R * 0.6, CORE, 1 - (t - at) / 0.15); pfx(ctx, "ks_claw", t - at, f.x, y, R / 80, { a: 0.9 }); }   // 이빨이 박히는 순간
-  if (t >= f.boom) { const u = t - f.boom; pfx(ctx, "ks_storm", u, f.x, f.y + 10, R / 90, { a: 1 - clamp(u / 0.35) }); pfx(ctx, "ks_burst", u, f.x, f.y + 14, R / 110); glow(ctx, f.x, y, R * (0.6 + u * 2), CORE, 1 - clamp(u / 0.2)); }
+  const x = f.x + dir * R * 0.3 * open, flick = Math.floor(t * 10) % 2;   // 벌릴 때 물러났다가 물 때 앞으로 튄다
+  const back = (q) => ({ x: x + dir * R * (0.55 + q * 0.5), y: y - R * (0.15 + q * 0.2) });   // 뒷머리 쪽(시전자 쪽) 자리
+  for (let i = 0; i < nq(4); i++) { const p = back(i / 4); pfx(ctx, "ks_flames", t + i * 0.13, p.x, p.y + R * 0.35, R / 120, { a: 0.75 * A }); }   // 갈기 뒤로 타오르는 불
+  pfx(ctx, "ks_jaw", 0, x, y, k * (0.75 + 0.25 * born), { op: null, fr: Math.round((1 - open) * 4) * 2 + flick, fx: left, a: 0.92 * A });
+  pfx(ctx, "ks_jaw", 0, x, y, k * (0.78 + 0.25 * born), { fr: Math.round((1 - open) * 4) * 2 + flick, fx: left, a: 0.35 * A });   // 같은 머리를 빛으로 한 겹 더 — 불꽃 번짐
+  for (let i = 0; i < nq(8); i++) { const q = (t * 1.6 + i / 8) % 1; wisp(ctx, t + i * 0.2, x + dir * R * (0.3 + q * 0.9), y - R * 0.3 - q * R * 0.6 + Math.sin(i * 7 + t * 8) * 10, 0.7 * (1 - q), { a: A * (1 - q) }); }   // 뒤로 흩날리는 불티
+  glow(ctx, x, y, R * 0.9, DEEP, 0.55 * A);
+  for (const at of f.bites) if (t >= at && t < at + 0.18) {             // 이빨이 박히는 순간 — 섬광 · 할퀸 자국 · 불꽃 튐
+    const u = t - at;
+    glow(ctx, f.x, y, R * (0.5 + u * 3), CORE, 1 - u / 0.18);
+    pfx(ctx, "ks_claw", u, f.x, y, R / 70, { mid: true, rot: 1.2 });
+    pfx(ctx, "ks_flames", u, f.x, f.y + 6, R / 70, { a: 1 - u / 0.18 });
+  }
+  if (t > f.bites.at(-1) && t < f.boom) glow(ctx, f.x, y, 30 + (t - f.bites.at(-1)) * 400, BLUE, 0.9);   // 다문 입 안 응축
+  if (t >= f.boom) { const u = t - f.boom; pfx(ctx, "ks_pillar", u, f.x, f.y + 10, R / 80, { a: 1 - clamp(u / 0.4) }); pfx(ctx, "ks_storm", u, f.x, f.y + 10, R / 85, { a: 1 - clamp(u / 0.35) }); pfx(ctx, "ks_burst", u, f.x, f.y + 14, R / 100); glow(ctx, f.x, y, R * (0.7 + u * 2.5), CORE, 1 - clamp(u / 0.22)); }
+  lit(f.x, f.y, 0.6 + 0.4 * (1 - open) + (t >= f.boom ? 0.6 : 0));      // 빛 세기 — 물 때 · 터질 때 밝아진다
 }
 // J 구문개방 — 아홉 문이 차례로 솟고(현신은 함께) 열리며 문마다 앞쪽 띠를 훑는 불꽃 파동. 제9문은 1.35배 · 여우 문양 · 구미호 파동
 function gate(ctx, f, t, sq) {
@@ -406,10 +429,19 @@ export function drawKitsuneFx(ctx, f, p, sq, g, _time, quality = 1) {
   const fn = KINDS[f.kind]; if (!fn) return false;
   DETAIL = clamp(quality, 0.15, 1);
   warmKitsune();
+  const h = heroOf(g, f), t = clamp(p) * f.life;
+  SPOT = KS_LIGHT[f.kind]?.hero && h ? { x: h.x, y: h.y, k: 1 } : { x: f.x, y: f.y, k: 1 };
   ctx.save();
-  try { fn(ctx, f, clamp(p) * f.life, sq, g); } finally { ctx.restore(); }
+  try { fn(ctx, f, t, sq, g); } finally { ctx.restore(); }
+  const L = KS_LIGHT[f.kind];                                           // 기술 빛 — 그림만, 판정과 상관없다
+  if (L && Number.isFinite(SPOT.x) && Number.isFinite(SPOT.y)) {
+    const env = clamp(t / LA.rise) * (1 - clamp((p - (1 - LA.fade)) / LA.fade)) * SPOT.k;
+    if (env > 0.01) addSkillLight({ x: SPOT.x, y: SPOT.y, r: L.r, c: L.c, a: L.a * env, dim: (L.dim || 0) * env });
+  }
   return true;
 }
+let SPOT = { x: 0, y: 0, k: 1 };
+const lit = (x, y, k = 1) => { SPOT = { x, y, k }; };   // 움직이는 연출이 지금 빛 자리와 세기를 알린다(y 는 땅 높이)
 
 /* 스킬 아이콘 — 연출 시트의 한 칸을 칸 크기에 맞춰 보인다(따로 그린 아이콘 없음) */
 const ICON = { fire: ["ks_claw", 4], crescent: ["ks_slash", 3], thread: ["ks_eye", 1], drop: ["ks_paw", 0], spin: ["ks_spin", 6], counter: ["ks_eye", 0],

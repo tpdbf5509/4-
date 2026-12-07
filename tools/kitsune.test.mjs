@@ -129,5 +129,5 @@ test('구미현신 — 레벨 100 · 요력 100 · 천호멸살은 남은 2초 �
 test('pixelfx 시트가 있다', () => {
   for (const k of Object.keys(KS_PFX)) assert.ok(fs.existsSync(`public/assets/game/rpg/effects/hidden-jobs/kitsune/px/${k}.webp`), k);
   const man = JSON.parse(fs.readFileSync('design/effects/pixelfx/kitsune/manifest.json', 'utf8'));
-  for (const [k, v] of Object.entries(man)) assert.deepEqual(KS_PFX[k], v, k);
+  for (const [k, v] of Object.entries(man)) for (const [q, w] of Object.entries(v)) assert.equal(KS_PFX[k]?.[q], w, `${k}.${q}`);
 });

@@ -1,3 +1,4 @@
+import { emojiParts } from "./emojiData.js";
 import {drawRqGround,drawRqMob} from './requiemArt.js';
 import { MOB_TOPS } from "./skillAim.js";
 import {paintStory, drawStoryBackdrop, drawStoryObject, drawStoryNpc, storyObjectsOf, drawStoryMarks, drawStoryGateLock, drawWildShadows} from './storyArt.js';
@@ -2731,7 +2732,15 @@ function drawMarketBoard(ctx, n, time) {
 }
 
 /* 채팅 말풍선 — 14글자씩 끊어 세 줄까지. 아랫변 가운데에 꼬리 */
-function drawBubble(ctx, x, y, text, alpha) {
+const emoCache = {};   // 채팅 이모티콘 그림(emojiData.js) — 처음 보일 때 불러온다
+function emoImg(e) {
+  let im = emoCache[e.id];
+  if (!im) { im = emoCache[e.id] = new Image(); im.src = e.src; }
+  return im.complete && im.naturalWidth ? im : null;
+}
+function drawBubble(ctx, x, y, raw, alpha) {
+  const parts = emojiParts(raw), emos = parts.filter((p) => typeof p !== "string");
+  const text = parts.filter((p) => typeof p === "string").join("").replace(/\s+/g, " ").trim();
   const lines = [];
   for (let i = 0; i < text.length && lines.length < 3; i += 14) lines.push(text.slice(i, i + 14));
   if (text.length > 42) lines[2] = `${lines[2].slice(0, 13)}…`;
@@ -2740,15 +2749,17 @@ function drawBubble(ctx, x, y, text, alpha) {
   ctx.globalAlpha = alpha;
   ctx.font = "12px 'Jua', sans-serif";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16, lh = 15, hh = lines.length * lh + 8;
+  const ES = 32, eh = emos.length ? ES + 2 : 0;   // 이모티콘은 글자 위 한 줄
+  const w = Math.max(emos.length * ES, ...lines.map((l) => ctx.measureText(l).width)) + 16, lh = 15, hh = eh + lines.length * lh + 8;
   const top = y - hh;
   ctx.fillStyle = "rgba(250,244,230,0.94)";
   roundRect(ctx, x - w / 2, top, w, hh, 8); ctx.fill();
   ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 6); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = "rgba(120,96,64,0.6)"; ctx.lineWidth = 1;
   roundRect(ctx, x - w / 2, top, w, hh, 8); ctx.stroke();
+  emos.forEach((e, i) => { const im = emoImg(e); if (im) ctx.drawImage(im, x - (emos.length * ES) / 2 + i * ES, top + 4, ES, ES); });
   ctx.fillStyle = "#3a2c1c";
-  lines.forEach((l, i) => ctx.fillText(l, x, top + 4 + lh / 2 + i * lh));
+  lines.forEach((l, i) => ctx.fillText(l, x, top + 4 + eh + lh / 2 + i * lh));
   ctx.restore();
 }
 

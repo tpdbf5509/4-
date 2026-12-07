@@ -1739,6 +1739,19 @@ kbd {
 .rpg-chat-open { pointer-events: auto; margin-top: 4px; height: 26px; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; }
 .rpg-chat-open kbd { margin: 0; }
 .rpg-chat-err { margin: 3px 0 0; font-size: 11px; color: #e9b98a; }
+/* 채팅 이모티콘(12월 7일) — 입력 줄 위에 여는 목록. 상점과 같은 갈색 바탕 · 금빛 선 */
+.rpg-chat-form:has(.rpg-chat-emo) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.rpg-chat-emo { width: 30px; height: 30px; padding: 2px; cursor: pointer; border-radius: 7px; background: rgba(20, 14, 8, 0.75); border: 1px solid rgba(160, 130, 90, 0.6); }
+.rpg-chat-emo.on { border-color: #e3c48a; }
+.rpg-chat-emo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.rpg-emoji { width: 28px; height: 28px; vertical-align: middle; margin: 0 1px; object-fit: contain; }
+.rpg-emoji-pick {
+  pointer-events: auto; margin-top: 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 3px;
+  max-height: 188px; overflow-y: auto; padding: 6px; border-radius: 8px; background: rgba(28, 20, 12, 0.94); border: 1px solid #8a6a3f;
+}
+.rpg-emoji-pick button { aspect-ratio: 1; padding: 3px; cursor: pointer; border-radius: 6px; background: transparent; border: 1px solid transparent; }
+.rpg-emoji-pick button:hover, .rpg-emoji-pick button:focus-visible { border-color: #e3c48a; background: rgba(227, 196, 138, 0.1); }
+.rpg-emoji-pick img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
 /* 함께 있는 사람들 */
 .rpg-party { margin-top: 10px; display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
@@ -2216,6 +2229,9 @@ button.forge-stage:disabled { cursor: default; }
   .rpg-chat-line.sys { font-size: 9.5px; }
   .rpg-chat-open { height: 22px; padding: 0 8px; font-size: 10.5px; }
   .rpg-chat-form input, .rpg-chat-scope, .rpg-chat-send { height: 28px; font-size: 12px; }
+  .rpg-chat-emo { width: 28px; height: 28px; }
+  .rpg-emoji { width: 22px; height: 22px; }
+  .rpg-emoji-pick { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); max-height: 132px; }
   .rpg-win-row { padding: 5px 6px; margin: 0 -6px; }
   .rpg-win-btn { min-width: 44px; padding: 3px 8px; font-size: 11px; }
   .rpg-invite { top: 6px; max-width: calc(100% - 12px); white-space: normal; font-size: 11.5px; padding: 6px 8px; gap: 6px; }

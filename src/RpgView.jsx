@@ -161,6 +161,7 @@ function advHud(me) {
   return { id: c.id, name: c.active.name, cd: a.cd || 0, max: c.active.cd, stack, heal: c.id === "healer" ? !!me.healMode : undefined, ult };
 }
 import { TITLES, NEED_NAME, PARTY, CHAT, TITLE_UP, titleUp, titleUpText, titleUpSum } from "./game/socialData.js";
+import { EMOJI, EMOJI_TOKEN, emojiParts } from "./game/emojiData.js";
 import { ONYX, oxOf } from "./game/onyxData.js";            // 황금 진열장 상점 재화(11월 27일)
 import { REQ_BY_NPC, REQ_NPCS, REQUESTS, REQ_SHOW, QUEST_AREAS, QUEST_MASTER } from "./game/requestData.js";
 import { MAT_BY_ID, DROPS, DROP_ROLL, GIFT } from "./game/itemData.js";
@@ -901,6 +902,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [chatText, setChatText] = useState("");
   const [chatScope, setChatScope] = useState("all");
   const [chatErr, setChatErr] = useState("");
+  const [emoOpen, setEmoOpen] = useState(false);     // 채팅 이모티콘 목록(emojiData.js)
   const chatAt = useRef(0);                          // 마지막으로 보낸 때 — CHAT.gap 초에 한 번
   const chatInput = useRef(null);
   const chatSeq = useRef(0);
@@ -1372,6 +1374,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   // 채팅 칸을 연다 — 걷던 것은 멈춘다
   const openChat = useCallback(() => {
     clearDirs();
+    setEmoOpen(false);
     act("fire", false);
     act("wcharge", "cancel");
     act("blood", { op: "cancel", s: "shot" });
@@ -1646,6 +1649,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     setChatText("");
     setChatErr("");
     setChatOpen(false);
+    setEmoOpen(false);
   };
   // 오래된 줄이 흐려지게 1초마다 시각을 새로 한다
   useEffect(() => {
@@ -3646,10 +3650,23 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                 {chatLog.slice(-CHAT.show).map((l) => (
                   <p key={l.id} className={`rpg-chat-line ${l.kind === "party" ? "is-party" : l.kind} ${!chatOpen && nowMs - l.at > CHAT.fade * 1000 ? "old" : ""}`}>
                     {l.kind !== "sys" && <b>{l.kind === "party" ? "파티 · " : ""}{l.name}</b>}
-                    <span>{l.text}</span>
+                    <span>{emojiParts(l.text).map((x, i) => (typeof x === "string" ? x : <img key={i} className="rpg-emoji" src={x.src} alt={x.name} title={x.name} />))}</span>
                   </p>
                 ))}
               </div>
+              {chatOpen && emoOpen && (
+                <div className="rpg-emoji-pick" role="listbox" aria-label="이모티콘">
+                  {EMOJI.map((e) => (
+                    <button key={e.id} type="button" title={e.name} aria-label={e.name}
+                      onMouseDown={(ev) => ev.preventDefault()}
+                      onClick={() => {
+                        const tk = EMOJI_TOKEN(e.id);
+                        if (chatText.length + tk.length > CHAT.max) return setChatErr("글자 수가 넘쳐 더 넣을 수 없습니다.");
+                        setChatText((v) => v + tk); setChatErr(""); setEmoOpen(false); if (!touch) chatInput.current?.focus();
+                      }}><img src={e.src} alt="" /></button>
+                  ))}
+                </div>
+              )}
               {chatOpen ? (
                 <form className="rpg-chat-form" onSubmit={(e) => { e.preventDefault(); sendChat(); }}>
                   <button type="button" className={`rpg-chat-scope ${chatScope === "party" ? "is-party" : ""}`}
@@ -3658,7 +3675,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   </button>
                   <input ref={chatInput} value={chatText} maxLength={CHAT.max} placeholder="할 말을 적고 Enter" aria-label="채팅"
                     onChange={(e) => { setChatText(e.target.value); setChatErr(""); }}
-                    onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setChatOpen(false); setChatErr(""); } }} />
+                    onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); if (emoOpen) setEmoOpen(false); else { setChatOpen(false); setChatErr(""); } } }} />
+                  <button type="button" className={`rpg-chat-emo ${emoOpen ? "on" : ""}`} aria-label="이모티콘" title="이모티콘"
+                    onMouseDown={(ev) => ev.preventDefault()} onClick={() => setEmoOpen((v) => !v)}><img src={EMOJI[0].src} alt="" /></button>
                   <button type="submit" className="rpg-chat-send">보내기</button>
                 </form>
               ) : (

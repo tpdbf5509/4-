@@ -5,7 +5,7 @@
      청사절명의 실처럼 정밀한 선만 얇게 긋는다(명세서 15장 허용).
    - 대상 요인: 머리 위 여우 가면 문양 하나(꼬리 불꽃 수 = 단계).
    판정은 kitsuneJob.js. 그림을 못 불러오면 은은한 빛만 남는다. */
-import { KS_SRC, KS_PFX as PFX, KS_TAIL as TL, KS_AWB as AB, KS_LIGHT, KS_LIGHT_ALL as LA } from "./kitsunePxData.js";
+import { KS_SRC, KS_PFX as PFX, KS_TAIL as TL, KS_AWB as AB, KS_LIGHT, KS_LIGHT_ALL as LA, KS_CLAW_SY as CSY } from "./kitsunePxData.js";
 import { KS_MARK as MK, KS_AWAKEN as AW } from "./kitsuneData.js";
 import { kitsuneView } from "./kitsuneJob.js";
 import { addSkillLight } from "./weaponmasterArt.js";   // 기술 빛 — 웨폰마스터와 같은 빛 층(땅 웅덩이 + 몸 높이 번짐)
@@ -155,11 +155,11 @@ function claw(ctx, f, t, sq) {
   const K = f.aw ? 125 / R * 1.15 : 1;                                   // 현신은 거리가 길어도 발톱 크기는 일반의 1.15배까지(칸이 너무 굵어지지 않게)
   const fade = 1 - clamp((t - 0.24) / Math.max(0.05, f.life - 0.24));
   if (f.i === 2) {
-    pfx(ctx, "ks_claw", t + lead, x - f.ax * 12, y, (R / 38) * K, { ...o, mid: true });
-    pfx(ctx, "ks_claw", t + lead, x + f.ax * 12, y, (R / 38) * K, { ...o, mid: true, fy: true });
+    pfx(ctx, "ks_claw", t + lead, x - f.ax * 12, y, (R / 38) * K, { ...o, mid: true, sy: CSY });
+    pfx(ctx, "ks_claw", t + lead, x + f.ax * 12, y, (R / 38) * K, { ...o, mid: true, fy: true, sy: CSY });
     if (f.aw) pfx(ctx, "ks_cross", t, x, y, R / 40, { ...aimOpt(f.ax, f.ay, sq), mid: true });
     if (t > 0.15 && t < 0.3) glow(ctx, x + f.ax * 20, y, 26, CORE, 1 - (t - 0.15) / 0.15);   // 적중점 짧은 스파크
-  } else pfx(ctx, "ks_claw", t + lead, x, y, (R / (f.i ? 36 : 42)) * K, { ...o, mid: true, fy: f.i === 1 });
+  } else pfx(ctx, "ks_claw", t + lead, x, y, (R / (f.i ? 36 : 42)) * K, { ...o, mid: true, fy: f.i === 1, sy: CSY });
   glow(ctx, x, y, R * 0.5, BLUE, 0.5 * fade * clamp(t * 12));
 }
 // 1 귀화참 — 한 번 휘둘러 갈래마다 초승달 칼날이 벌어지며 날아간다(앞이 날카롭고 뒤는 희미한 꼬리)
@@ -240,7 +240,7 @@ function drop(ctx, f, t, sq) {
 const SPIN_DIR = [0, 4, 2, 6, 1, 5, 3, 7];                               // 8방향을 건너뛰며 돈다(오른 · 왼 · 아래 · 위 …)
 function spinClaw(ctx, x, y, a, R, u, sq, flip, k = 1) {
   const ax = Math.cos(a), ay = Math.sin(a), px = x + ax * R * 0.55, py = y + ay * R * 0.55 * sq;
-  pfx(ctx, "ks_claw", u + 0.04, px, py, (R / 40) * k, { ...aimOpt(ax, ay, sq, 0.8), mid: true, fy: flip });
+  pfx(ctx, "ks_claw", u + 0.04, px, py, (R / 40) * k, { ...aimOpt(ax, ay, sq, 0.8), mid: true, fy: flip, sy: CSY });
   glow(ctx, px, py, R * 0.35 * k, BLUE, 0.55 * (1 - clamp(u / 0.25)));
 }
 function spin(ctx, f, t, sq, g) {

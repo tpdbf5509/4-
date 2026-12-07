@@ -49,3 +49,6 @@ export const KS_LIGHT = {
   sk_ks_jaw: { c: KB, r: 320, a: 0.7, dim: 0.5 }, sk_ks_gate: { c: KC, r: 320, a: 0.55, dim: 0.45 },
   sk_ks_ult: { c: KD, r: 480, a: 0.7, dim: 0.7 },
 };
+
+/* 평타 · 회천귀무 할퀴기 자국을 위아래로 늘리는 배율(12월 7일 사용자 「위아래로 더 길게」). 1 = 원래 그림 */
+export const KS_CLAW_SY = 1.6;

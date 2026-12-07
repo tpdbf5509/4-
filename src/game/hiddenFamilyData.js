@@ -1,5 +1,6 @@
 import { LV_RANGE } from "./leviathanData.js";
 import { WM_RANGE } from "./weaponmasterData.js";
+import { KS_RANGE } from "./kitsuneData.js";
 
 /* 히든 직업 계열(11월 20일 사용자 "히든 직업은 히든직업이고, 전용 사거리를 만들어줘")
    히든 직업은 검사 · 마법사 · 궁수 묶음(JOB_FAMILY)에 들지 않는 따로 된 계열이다.
@@ -22,6 +23,7 @@ export const HIDDEN_RANGE = {
   illusionist: 550,     // 절단 카드(IL_CARD.range)
   wyvern: 160,          // 용조격 근접 부채꼴(WY_CLAW.reach)
   leviathan: LV_RANGE,  // 심해의 파쇄격 사거리
+  kitsune: KS_RANGE,    // 청염조 3타 가장 긴 거리(지침서 제안 160)
   weaponmaster: WM_RANGE,   // 손에 든 무기 평타 중 가장 먼 화살(검 · 지팡이는 무기마다 WM_BASIC)
 };
 export const hiddenRange = (id) => HIDDEN_RANGE[id] ?? HIDDEN_RANGE.base;

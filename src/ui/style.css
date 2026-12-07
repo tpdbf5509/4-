@@ -3868,6 +3868,15 @@ button.forge-stage:disabled { cursor: default; }
 .lv-press.flood i > span s { display: block; }
 .lv-press.flood i > span { background: #2a5368; }
 .lv-press.flood b { color: #d9c4a4; }
+/* Kitsune 009 요력 줄(12월 7일 — 연습장) — 25 · 50 · 75 눈금은 1px 선, 현신이면 청백 */
+.ks-fox { display: inline-flex; align-items: center; gap: 8px; }
+.ks-fox i { position: relative; display: block; width: 180px; height: 12px; overflow: hidden; border: 1px solid rgba(120, 168, 204, 0.42); background: rgba(10, 18, 32, 0.88); }
+.ks-fox i > span { position: absolute; inset: 0 auto 0 0; background: #2f5f9e; transition: width 0.15s linear; }
+.ks-fox i > u { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(200, 226, 246, 0.22); }
+.ks-fox b { min-width: 72px; font-weight: 400; font-size: 12px; color: #bcd4e6; font-variant-numeric: tabular-nums; }
+.ks-fox b small { font-size: 10.5px; color: #7f93a8; }
+.ks-fox.aw i > span { background: #8fc4ea; }
+.ks-fox.aw b { color: #e0f2ff; }
 @keyframes lv-wave { to { transform: translateX(-12px); } }
 @keyframes lv-swirl { to { transform: rotate(360deg); } }
 @keyframes lv-blink { 50% { border-color: rgba(214, 186, 140, 0.85); } }

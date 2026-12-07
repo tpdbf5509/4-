@@ -45,6 +45,7 @@ import { wyvernInput, wyvernBasic, tickWyvernJob, wyvernDown, wyvernFill, wyvern
 import { WY_CLAW } from './wyvernData.js';
 import { leviathanInput, leviathanBasic, tickLeviathan, leviathanDown, leviathanOn, leviathanLook, leviathanDodge, leviathanGuard, leviathanKill, leviathanRaidKill, leviathanFill, leviathanSpd, packLeviathan, applyLeviathan } from './leviathanJob.js';   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)
 import { LV_SLASH } from './leviathanData.js';
+import { kitsuneInput, kitsuneBasic, tickKitsune, kitsuneDown, kitsuneOn, kitsuneLook, kitsuneGuard, kitsuneTake, kitsuneKill, kitsuneFill, kitsuneSpd } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만)
 import { weaponmasterInput, weaponmasterBasic, tickWeaponmaster, weaponmasterDown, weaponmasterOn, weaponmasterLook, weaponmasterGuard } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(12월 6일 — 격자 연습장에만)
 import { illusionInput, illusionBasic, tickIllusion, illusionDown, illusionFill, illusionKill, illusionRaidKill, illusionOn, illusionLook, packIllusion, applyIllusion } from './illusionJob.js';   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
 import { IL_CARD } from './illusionData.js';
@@ -893,7 +894,7 @@ export const jobOf = (h) => JOB_BY_ID[h && h.job] || JOBS[0];
 /* 히든 계열(11월 20일 사용자 "히든 직업은 히든직업이고") — 켜진 히든 직업 id, 아니면 "".
    손님 화면은 스냅샷 값(h.bdv · h.gmv · h.env · h.ncv)으로 본다. 사거리 · 다른 무기 판정이 이것을 먼저 본다(hiddenFamilyData.js) */
 export const hiddenOf = (h) => !h ? "" : (h.bdv || bloodOn(h)) ? "blood" : gamblerLook(h) ? "gambler" : engineerLook(h) ? "engineer"
-  : necroLook(h) ? "necromancer" : illusionLook(h) ? "illusionist" : wyvernLook(h) ? "wyvern" : leviathanLook(h) ? "leviathan" : weaponmasterLook(h) ? "weaponmaster" : "";
+  : necroLook(h) ? "necromancer" : illusionLook(h) ? "illusionist" : wyvernLook(h) ? "wyvern" : leviathanLook(h) ? "leviathan" : weaponmasterLook(h) ? "weaponmaster" : kitsuneLook(h) ? "kitsune" : "";
 // 평타 모양을 정하는 직업 — 히든 직업은 바탕 직업(검사 회전 베기 · 마법사 구슬)을 따르지 않는다. BLOOD-001 은 레퀴엠으로 한 대상을 쏜다(피해 · 간격은 바탕 그대로)
 const basicJob = (h) => (hiddenOf(h) ? { ...jobOf(h), id: HIDDEN_FAMILY.id, splash: 0 } : jobOf(h));
 export const elemOf = (h) => (hasElem(jobOf(h).id) ? REAL_ELEM[h.elem] || ELEMS[0] : NO_ELEM);
@@ -1635,7 +1636,7 @@ export function rpgWalk(h, dt) {
     h.look = [dx / len, dy / len]; h.lookF = h.face;
   }   // 마지막으로 걸은 쪽 — 키를 떼도 이쪽을 바라본다(aimDir)
   // 이속 물약 · 신발 — 방장과 손님이 같은 값(스냅샷의 물약 효과 · h.arm)으로 걷는다
-  const v = RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx / len, dy / len)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h);   // 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
+  const v = RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx / len, dy / len)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h);   // 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
   stepWalk(h, MAPS[h.map], (dx / len) * v * dt, (dy / len) * v * RPG.squash * dt);
 }
 
@@ -1657,7 +1658,7 @@ function walkTo(h, dt) {
   else if ((h.destP = (h.destP || 0) + dt) >= MOVE.progT) return void stopMove(h);   // 한참 나아가지 못했다 — 좁은 틈에서 왔다 갔다 한다
   const ux = dx / (d || 1), uy = dy / (d || 1);
   const [sx, sy] = MOVE.steer ? steerAround(h, M, D, ux, uy, d, dt) : [ux, uy];
-  const v = RPG.spd * mapSpeed(M) * (speedMul(h) + armorSpeed(h, sx, sy)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h);
+  const v = RPG.spd * mapSpeed(M) * (speedMul(h) + armorSpeed(h, sx, sy)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h);
   const step = v * dt;
   if (d <= Math.max(MOVE.arrive, step)) {          // 닿았다
     h.x = D.x; h.y = D.y;
@@ -1765,7 +1766,7 @@ export function rpgFire(g, pi, on) {
   if (!on || h.down > 0) return;
   if (MAPS[h.map].race) return void rpgRace(g, pi, { op: "item" });   // 몹 레이스 — 공격 키 · 버튼으로 아이템을 쓴다
   if (bloodSwordPress(bloodJobEngine, g, h, fresh)) { h.fireQ = 0; return; }   // BLOOD-001 혈검을 들고 있다 — 새 누름마다 한 번 벤다(원래 무기 평타는 나가지 않는다)
-  h.fireQ = leviathanOn(h) || weaponmasterOn(h) ? Math.max(0.35, h.cd + 0.05) : 0.35;  // 레비아탄은 빠르게 눌러도 다음 평타 틱까지 입력을 남긴다.
+  h.fireQ = leviathanOn(h) || weaponmasterOn(h) || kitsuneOn(h) ? Math.max(0.35, h.cd + 0.05) : 0.35;  // 레비아탄은 빠르게 눌러도 다음 평타 틱까지 입력을 남긴다.
   if (MAPS[h.map].safe) return say(g, h.map, h.x, h.y - 90, MAPS[h.map].story ? "이곳에서는 싸울 수 없다" : MAPS[h.map].village ? "마을에서는 싸울 수 없다" : "광장에서는 싸울 수 없다", "#d9c9a6");
   if (isPvp(h.map) && h.dph === 1) say(g, h.map, h.x, h.y - 90, "곧 시작합니다", "#d9c9a6");
   // 사거리 안에 아무도 없어도 친다 — 겨눈 쪽으로 허공을 벤다 · 쏜다(heroAttack)
@@ -2235,6 +2236,7 @@ function killMob(g, m, pi) {
   illusionKill(illusionEngine, g, m, got);        // Illusionist 005 직업 레벨 경험치
   wyvernKill(wyvernEngine, g, m, got);            // Wyvern Knight 006 직업 레벨 경험치
   leviathanKill(leviathanEngine, g, m, got);      // Leviathan 007 — 직업 레벨 경험치 · 일반 몬스터 처치 수압 +2
+  kitsuneKill(leviathanEngine, g, m, got);        // Kitsune 009 — 직업 레벨 경험치 · 처치 요력 +5
   if (m.dg) acOnKill(g, m, pi, got);              // 심연의 탑 강화 카드 — 처치 효과
   // 치지 않은 파티원 — 같은 맵이면 경험치를 나눠 받는다(코인은 없다)
   const part = m.xp * PARTY.share;
@@ -2428,13 +2430,14 @@ function hurtHero(g, h, raw, source, kind) {
     return;
   }
   let dmg;
+  if (kitsuneGuard(h)) return;                    // Kitsune 009 호령보 — 0.35초 회피(막은 첫 공격에 요력 · 연계)
   if (leviathanGuard(h)) return;
   if (weaponmasterGuard(h)) return;               // Weapon Master 008 일섬·천단 — 손에서 돌진하는 0.25초 무적
   if (source?.doom) dmg = h.hp;                   // 월드보스 즉사 기술 — 방어 · 감소 · 보호막을 건너뛰고 남은 체력만큼(대쉬 회피 위 · 전설 갑옷 부활 아래는 그대로)
   else {
     const defended=advTakeCut(h,0)>0||armorTakeMul(h)<1||h.guard>0||h.jb?.iron>0||h.as?.gT>0||h.as?.pT>0||h.as?.blT>0;
     if(source?.boss)raw*=COMBAT_RULES.bossDamage*(defended?COMBAT_RULES.defendedBossDamage:1);
-    dmg = raw * (h.guard > 0 ? 0.5 : 1) * armorTakeMul(h) * advTakeMul(h);   // 갑옷 — 받는 피해 감소(위기 때 더) · 엘프는 더 받는다
+    dmg = raw * (h.guard > 0 ? 0.5 : 1) * armorTakeMul(h) * advTakeMul(h) * kitsuneTake(h);   // Kitsune 009 — 무영살 · 현신 발동 중 −50%   // 갑옷 — 받는 피해 감소(위기 때 더) · 엘프는 더 받는다
     dmg = worldArmorAbsorb(h, dmg);
     dmg = skillTake(g, h, dmg, source);             // 철벽 · 성광 반격 · 마나 보호막 · 수호자의 맹세 · 직업 기본 감소
     if (h.ac) dmg = acTake(g, h, dmg, source, kind);   // 심연의 탑 강화 카드 — 회피 · 방어 · 카드 보호막
@@ -2478,6 +2481,7 @@ function hurtHero(g, h, raw, source, kind) {
     wyvernDown(wyvernEngine, g, h);               // Wyvern Knight 006 — 용혈 0 · 와이번 · 변신 해제
     leviathanDown(leviathanEngine, g, h);         // Leviathan 007 — 진행 중인 스킬 해제
     weaponmasterDown(leviathanEngine, g, h);      // Weapon Master 008 — 진행 중인 기술 · 날아간 무기
+    kitsuneDown(leviathanEngine, g, h);           // Kitsune 009 — 진행 중인 기술 · 여우불 · 결계 · 현신
     illusionDown(illusionEngine, g, h);           // Illusionist 005 — 진행 중인 스킬 · 잔상 · 거울 집 · 트릭 해제
     fx(g, h.map, { kind: "burst", x: h.x, y: h.y - 30, r: 40, color: "#ff9a8a", n: 10, t: 0.5, life: 0.5 });
     say(g, h.map, h.x, h.y - 90, isPvp(h.map) ? "쓰러짐" : "쓰러짐 — 광장에서 일어납니다", "#ffbdb2");
@@ -3495,7 +3499,7 @@ function trainTick(g, h) {
   if (t.stack) wyvernFill(h);                       // Wyvern Knight 006 — 용혈 100
   if (t.stack) necroFill(h);                        // Necromancer 004 — 영혼 100
   if (t.stack) illusionFill(h);                     // Illusionist 005 — 트릭 5
-  if (t.stack) leviathanFill(h);                    // Leviathan 007 — 수압 가득
+  if (t.stack) { leviathanFill(h); kitsuneFill(h); }                    // Leviathan 007 — 수압 가득
   if (t.god && h.down <= 0) h.hp = h.max;
 }
 // 교관 창 — req = { op: "nocd" | "stack" | "god" } 켜고 끄기 · { op: "reset" } 기록 지우기 · { op: "heal" } 체력 · 대기 시간 처음으로
@@ -3711,7 +3715,7 @@ const illusionEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold =
 // 입력 kind "hidden" — 켜진 히든 직업으로 보낸다(Gambler · Necromancer 입력은 제 직업이 아니면 받지 않는다)
 /* 히든 직업 Leviathan 007(leviathanJob.js, 11월 30일 — 격자 연습장에만). Engineer 003 엔진에 stop · pull(일반 몹만 끌어당긴다 — 공허의 지팡이와 같은 함수) */
 const leviathanEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold = []; }, pull: pullMob, kbTime: KB_TIME };
-export const rpgHidden = (g, pi, req) => { if (weaponmasterOn(g.heroes[pi])) return weaponmasterInput(leviathanEngine, g, pi, req); if (leviathanOn(g.heroes[pi])) return leviathanInput(leviathanEngine, g, pi, req); if (wyvernOn(g.heroes[pi])) return wyvernInput(wyvernEngine, g, pi, req); if (engineerOn(g.heroes[pi])) return engineerInput(engineerEngine, g, pi, req); if (illusionOn(g.heroes[pi])) return illusionInput(illusionEngine, g, pi, req); gamblerInput(gamblerEngine, g, pi, req); necroInput(necroEngine, g, pi, req); };
+export const rpgHidden = (g, pi, req) => { if (kitsuneOn(g.heroes[pi])) return kitsuneInput(leviathanEngine, g, pi, req); if (weaponmasterOn(g.heroes[pi])) return weaponmasterInput(leviathanEngine, g, pi, req); if (leviathanOn(g.heroes[pi])) return leviathanInput(leviathanEngine, g, pi, req); if (wyvernOn(g.heroes[pi])) return wyvernInput(wyvernEngine, g, pi, req); if (engineerOn(g.heroes[pi])) return engineerInput(engineerEngine, g, pi, req); if (illusionOn(g.heroes[pi])) return illusionInput(illusionEngine, g, pi, req); gamblerInput(gamblerEngine, g, pi, req); necroInput(necroEngine, g, pi, req); };
 // 격자 연습장 시험 타격 — 허수아비는 때리지 않아 보호막(칩 장막)을 써 볼 수 없다. 연습장 맵에서만 최대 체력의 pct 만큼 한 대
 export function rpgSandboxHit(g, pi, pct) {
   const h = g.heroes[pi];
@@ -4185,6 +4189,7 @@ function stepHeroes(g, dt) {
     tickNecro(necroEngine, g, h, cdt);             // Necromancer 004 — 영혼 · 그림자 · 예약 타격 · 영역
     tickWyvernJob(wyvernEngine, g, h, cdt);        // Wyvern Knight 006 — 용혈 · 와이번 · 예약 타격 · 변신
     tickLeviathan(leviathanEngine, g, h, cdt);     // Leviathan 007 — 대기 · 연타 · 스킬 진행 · 회피
+    tickKitsune(leviathanEngine, g, h, cdt);       // Kitsune 009 — 요력 · 요인 · 기술 진행 · 현신
     tickWeaponmaster(leviathanEngine, g, h, cdt);  // Weapon Master 008 — 무기별 대기 · 날아간 무기 · 기술 진행(엔진은 레비아탄과 같다)
     tickIllusion(illusionEngine, g, h, cdt);       // Illusionist 005 — 트릭 · 카드 · 스킬 진행 · 잔상 · 거울 집
     if (h.admin && h.coins < ADMIN.coins) h.coins = ADMIN.coins;   // 관리자는 쓴 만큼 바로 다시 찬다
@@ -4290,6 +4295,11 @@ function stepHeroes(g, dt) {
       if (leviathanBasic(leviathanEngine, g, h, force)) { h.cd = LV_SLASH.gap; h.fireQ = 0; }
       return;
     }
+    if (kitsuneOn(h)) {                           // Kitsune 009 — 평타는 청염조 3타(간격은 타격마다 동작 시간)
+      const gap = kitsuneBasic(leviathanEngine, g, h, force);
+      if (gap) { h.cd = gap; h.fireQ = 0; }
+      return;
+    }
     if (weaponmasterOn(h)) {                      // Weapon Master 008 — 평타는 손에 든 무기 종류(검 베기 · 화살 · 마탄)
       const gap = weaponmasterBasic(leviathanEngine, g, h, force);
       if (gap) { h.cd = gap; h.swing = 0.2; h.fireQ = 0; }
@@ -4306,7 +4316,7 @@ function stepHeroes(g, dt) {
 
 /* 걷는 속도(px/초) — 명사수 약점 포착(나보다 느린 적)이 견준다. 사람은 걷는 식 그대로(신발은 앞쪽 몫),
    몹은 종류마다 쫓는 속도 · 둔화 · 기절이면 0 */
-const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
+const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
 const MOB_WALK = { rabbit: 160, wolf: 175, boar: BOAR.walk };   // 그 밖은 BRUTE 값 · 보스 AI 값, 모르면 180
 function moveSpeedOf(o) {
   if (isHeroT(o)) return heroSpeed(o);

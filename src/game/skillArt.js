@@ -14,6 +14,7 @@ import { drawNecroFx, NECRO_GROUND } from './necroArt.js';   // 히든 직업 Ne
 import { drawWyvernFx, WYVERN_GROUND } from './wyvernArt.js';   // 히든 직업 Wyvern Knight 006(연습장)
 import { drawIllusionFx, ILLUSION_GROUND } from './illusionArt.js';
 import { drawWeaponmasterFx } from './weaponmasterArt.js';   // 히든 직업 Weapon Master 008(연습장)
+import { drawKitsuneFx, KITSUNE_GROUND } from './kitsuneArt.js';   // 히든 직업 Kitsune 009(연습장)
 import { drawLeviathanFx, LEVIATHAN_GROUND } from './leviathanArt.js';   // 히든 직업 Leviathan 007(연습장)   // 히든 직업 Illusionist 005(연습장)
 import { drawFuryFx } from "./furyArt.js";
 import { drawSkillPx } from "./skillPxArt.js";
@@ -76,6 +77,7 @@ export function drawSkillFx(ctx, f, time, g) {
   if (drawEngineerFx(ctx, f, p, SQ(), g, time, Q)) return;     // 군중·연출 줄이기 품질도 전달한다
   if (drawNecroFx(ctx, f, p, SQ(), g, time, Q)) return;     // 히든 직업 Necromancer 004(necroArt.js) — Q 연출 품질(알갱이 수)
   if (drawWyvernFx(ctx, f, p, SQ(), g, time, Q)) return;    // 히든 직업 Wyvern Knight 006(wyvernArt.js)
+  if (drawKitsuneFx(ctx, f, p, SQ(), g, time, Q)) return;   // 히든 직업 Kitsune 009(kitsuneArt.js)
   if (drawWeaponmasterFx(ctx, f, p, SQ(), g, time, Q)) return;   // 히든 직업 Weapon Master 008(weaponmasterArt.js)
   if (drawLeviathanFx(ctx, f, p, SQ(), g, time, Q)) return;  // 히든 직업 Leviathan 007(leviathanArt.js)
   if (drawIllusionFx(ctx, f, p, SQ(), g, time, Q)) return;  // 히든 직업 Illusionist 005(illusionArt.js) — Q 연출 품질(입자 수)
@@ -107,7 +109,7 @@ export function drawSkillFx(ctx, f, time, g) {
   else if (MOB_FX[f.kind]) MOB_FX[f.kind](ctx, f, p, time);   // 200~400레벨 몹 기술
 }
 // 땅에 깔리는 것 — 몸보다 먼저 그린다(rpgArt.js)
-export const GROUND_FX = new Set(["sk_wb_warn", "sk_wb_pool", "sk_wb_grid", "sk_ice", "sk_ember", "sk_rift", "sk_mwarn", "sk_mweb", "sk_mcurse", "sk_mquake", ...ADV_GROUND, ...ABYSS_GROUND_FX, ...HIGH_GROUND_FX, ...BLOOD_JOB_GROUND, ...GAMBLER_GROUND, ...ENGINEER_GROUND, ...NECRO_GROUND, ...ILLUSION_GROUND, ...WYVERN_GROUND, ...LEVIATHAN_GROUND]);
+export const GROUND_FX = new Set(["sk_wb_warn", "sk_wb_pool", "sk_wb_grid", "sk_ice", "sk_ember", "sk_rift", "sk_mwarn", "sk_mweb", "sk_mcurse", "sk_mquake", ...ADV_GROUND, ...ABYSS_GROUND_FX, ...HIGH_GROUND_FX, ...BLOOD_JOB_GROUND, ...GAMBLER_GROUND, ...ENGINEER_GROUND, ...NECRO_GROUND, ...KITSUNE_GROUND, ...ILLUSION_GROUND, ...WYVERN_GROUND, ...LEVIATHAN_GROUND]);
 
 /* 화염베기 — 커다란 불꽃 초승달. 앞 35% 동안 휘어 나가며 그어지고(머리가 가장 굵다), 뒤로 가늘어지며 사라진다.
    겉은 붉은 불, 가운데는 주황, 안쪽 심지는 노란 흰빛. 바깥 가장자리에 불길이 일렁인다 */

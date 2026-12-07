@@ -137,7 +137,7 @@ function bloodInfo(h) {
   const card = (s, act, name, need, desc, stats, extra = {}) => ({ s, act, name, lvText: lk(need), lock: lv < need, desc, stats, ...extra });
   const nl = (D) => { const w = bd ? newLock(bd, D) : "잠김"; return { lock: !!w, lvText: w ? w.replace("열립니다", "열림") : `직업 레벨 ${D.lv}` }; };
   const T = BLOOD_SHOT.tiers, F = BLOOD_FORM;
-  const bc = (n) => bloodCost(false, n, lv);   // 레벨 감소가 든 혈량 소모(11월 28일)
+  const bc = (n) => { const c = bloodCost(false, n, lv); return c < n ? `${n} → ${c} (−${Math.round((1 - c / n) * 100)}%)` : c; };   // 레벨 감소가 든 혈량 소모(11월 28일)
   const awk = bd ? awakeLock(bd) : "잠김";
   return {
     id: "blood", name: BLOOD_NAME, title: BLOOD_TITLE, lvLabel: `직업 레벨 ${lv}`,

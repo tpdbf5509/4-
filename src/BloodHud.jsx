@@ -9,19 +9,21 @@ import { stableCap, bloodCaps, overWarn, shotTier, shotTimeTier, smashTier, smas
 // 차징 단계 · 비용 — 시간만 본 단계가 혈량 때문에 낮아지면 short 에 실제 단계
 function chargeInfo(ch, b, tierOf, timeOf, tiers, aw, lv) {
   const t = ch ? ch.t : 0, tier = Math.max(0, tierOf(t, b, aw, lv)), timeTier = ch ? timeOf(t) : 0;
-  return { tier, timeTier, cost: bloodCost(aw, tiers[tier].cost, lv), short: ch && timeTier > tier ? tier : -1 };
+  return { tier, timeTier, cost: costLabel(aw, tiers[tier].cost, lv), num: bloodCost(aw, tiers[tier].cost, lv), short: ch && timeTier > tier ? tier : -1 };
 }
+// 줄어든 소모는 「9 (−1)」로 원래 값과 차이를 함께 보인다(12월 7일 사용자 — 감소를 눈으로 확인)
+const costLabel = (aw, n, lv) => { const c = bloodCost(aw, n, lv); return c < n ? `${c} (−${n - c})` : c; };
 // 신규 스킬 칸(11월 16일) — 잠김 글 · 대기 · 혈량
 function newSkill(v, D, cd, aw, b) {
   const lock = newLock(v, D), cost = bloodCost(aw, D.cost, v.lv);
-  return { cd: cd || 0, max: D.cd, low: b < cost, locked: !!lock, lockText: lock.replace(/에 열립니다$/, ""), cost };
+  return { cd: cd || 0, max: D.cd, low: b < cost, locked: !!lock, lockText: lock.replace(/에 열립니다$/, ""), cost: costLabel(aw, D.cost, v.lv) };
 }
 // 레벨 카드 HUD 값 — RpgView setHud 가 부른다
 export function bloodHud(v) {
   if (!v) return null;
   const [cap, amp, top] = bloodCaps(v.lv), b = Math.round(v.b), ch = v.ch;
   const sc = ch && ch.s !== "smash" ? ch : null, mc = ch && ch.s === "smash" ? ch : null;
-  const aw = !!v.aw, c = (n) => bloodCost(aw, n, v.lv);   // 원초적 지배 · 레벨 감소가 든 실제 소모(11월 28일)
+  const aw = !!v.aw, c = (n) => bloodCost(aw, n, v.lv), cl = (n) => costLabel(aw, n, v.lv);   // 원초적 지배 · 레벨 감소가 든 실제 소모(11월 28일)
   const shot = chargeInfo(sc, b, shotTier, shotTimeTier, BLOOD_SHOT.tiers, aw, v.lv);
   const smash = chargeInfo(mc, b, smashTier, smashTimeTier, BLOOD_SMASH.tiers, aw, v.lv);
   const locked = v.lv < BLOOD.unlock.shape, U = BLOOD.unlock;
@@ -33,14 +35,14 @@ export function bloodHud(v) {
     // 적혈탄 대기 막대의 최대 — 쏜 단계의 대기(0.1 · 0.5 · 0.7초). 옛 줄이면 지금 남은 값과 가장 긴 대기 중 맞는 것
     shot: { ...shot, cd: v.cd.shot || 0, max: v.shotMax || BLOOD_SHOT.tiers.map((q) => q.cd).find((c) => c >= (v.cd.shot || 0)) || BLOOD_SHOT.tiers[BLOOD_SHOT.tiers.length - 1].cd, charging: !!sc, u: sc ? Math.min(1, sc.t / BLOOD_SHOT.full) : 0, low: b < BLOOD_SHOT.need },
     smash: { ...smash, cd: v.cd.smash || 0, max: BLOOD_SMASH.cd, charging: !!mc, low: b < c(BLOOD_SMASH.tiers[0].cost), locked: v.lv < U.smash, at: U.smash },
-    wave: { cd: v.cd.wave || 0, max: BLOOD_WAVE.cd, cost: c(BLOOD_WAVE.cost), low: b < c(BLOOD_WAVE.cost), locked: v.lv < U.wave, at: U.wave },   // 혈류 파동(11월 15일)
-    hook: { cd: v.cd.hook || 0, max: BLOOD_HOOK.cd, cost: c(BLOOD_HOOK.cost), low: b < c(BLOOD_HOOK.cost), locked: v.lv < U.hook, at: U.hook, on: !!v.hk },   // 혈쇄 갈고리(11월 15일)
-    form: { cd: v.cd.form || 0, max: BLOOD_FORM.cd, locked, veil: v.vl ? Math.max(0, v.vl.max - v.vl.t) : 0, veilCost: c(BLOOD_FORM.veil.cost), veilLow: b < c(BLOOD_FORM.veil.cost) },   // 혈막 — 대기 15초
+    wave: { cd: v.cd.wave || 0, max: BLOOD_WAVE.cd, cost: cl(BLOOD_WAVE.cost), low: b < c(BLOOD_WAVE.cost), locked: v.lv < U.wave, at: U.wave },   // 혈류 파동(11월 15일)
+    hook: { cd: v.cd.hook || 0, max: BLOOD_HOOK.cd, cost: cl(BLOOD_HOOK.cost), low: b < c(BLOOD_HOOK.cost), locked: v.lv < U.hook, at: U.hook, on: !!v.hk },   // 혈쇄 갈고리(11월 15일)
+    form: { cd: v.cd.form || 0, max: BLOOD_FORM.cd, locked, veil: v.vl ? Math.max(0, v.vl.max - v.vl.t) : 0, veilCost: cl(BLOOD_FORM.veil.cost), veilLow: b < c(BLOOD_FORM.veil.cost) },   // 혈막 — 대기 15초
     // 혈검(11월 15일) — 자체 대기 6초 · 만드는 중 · 남은 베기 · 남은 유지 시간
-    sword: { cd: v.cd.sword || 0, max: BLOOD_FORM.sword.cd, locked, cost: c(BLOOD_FORM.sword.cost), low: b < c(BLOOD_FORM.sword.cost), making: !!(v.sw && v.sw.ph === 1),
+    sword: { cd: v.cd.sword || 0, max: BLOOD_FORM.sword.cd, locked, cost: cl(BLOOD_FORM.sword.cost), low: b < c(BLOOD_FORM.sword.cost), making: !!(v.sw && v.sw.ph === 1),
       held: !!(v.sw && v.sw.ph === 2), hold: v.sw && v.sw.ph === 2 ? Math.max(0, BLOOD_FORM.sword.hold - v.sw.t) : 0 },
     conv: { cd: v.cd.conv || 0, max: BLOOD.convert.cd, full: b >= cap },   // 안정 한계까지만(11월 15일 개편)
-    use: sc ? shot.cost : mc ? smash.cost : 0,
+    use: sc ? shot.num : mc ? smash.num : 0,
     // 11월 16일 최종 강화 — 신규 스킬 4종 · 원초적 지배
     pierce: newSkill(v, BLOOD_PIERCE, v.cd.pierce, aw, b),
     sea: { ...newSkill(v, BLOOD_SEA, v.cd.sea, aw, b), on: !!v.sea, left: v.sea ? Math.max(0, BLOOD_SEA.dur - v.sea.t) : 0 },

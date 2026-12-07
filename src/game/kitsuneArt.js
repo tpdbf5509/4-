@@ -236,7 +236,7 @@ function drop(ctx, f, t, sq) {
     if (front < f.clen) glow(ctx, f.x + cx * front, f.y + cy * front * sq - 10, 40, CORE, 0.6);
   }
 }
-// 4 회천귀무 — 원 궤적 없이 발톱 할퀴기가 몸 둘레 여러 방향으로 번갈아 나간다(12월 7일 사용자). 마지막은 사방 동시 할퀴기
+// 4 회천귀무 — 원 궤적 없이 발톱 할퀴기가 몸 둘레 8방향으로 번갈아 촘촘히 나간다(12월 7일 사용자, 한꺼번에 8방향 할퀴기는 뺌)
 const SPIN_DIR = [0, 4, 2, 6, 1, 5, 3, 7];                               // 8방향을 건너뛰며 돈다(오른 · 왼 · 아래 · 위 …)
 function spinClaw(ctx, x, y, a, R, u, sq, flip, k = 1) {
   const ax = Math.cos(a), ay = Math.sin(a), px = x + ax * R * 0.55, py = y + ay * R * 0.55 * sq;
@@ -245,20 +245,17 @@ function spinClaw(ctx, x, y, a, R, u, sq, flip, k = 1) {
 }
 function spin(ctx, f, t, sq, g) {
   const h = heroOf(g, f), x = h ? h.x : f.x, y = (h ? h.y : f.y) - 30, R = f.r;
-  for (let i = 0; i < f.n; i++) {
-    const at = f.first + i * f.gap, u = t - at + 0.04;
-    if (u < 0 || u > 0.34) continue;
-    const a = SPIN_DIR[i % 8] / 8 * TAU + (i >= 8 ? TAU / 16 : 0);
-    spinClaw(ctx, x, y, a, R, u, sq, i % 2 === 1);
-    if (f.aw) spinClaw(ctx, x, y, a + Math.PI, R * 0.9, u, sq, i % 2 === 0, 0.9);   // 현신 — 반대쪽도 함께
+  const step = f.gap / 3, end = f.fin + 0.1;                            // 판정 한 번 사이에 할퀴기 셋 — 그림만 촘촘하다(판정 · 피해는 표 그대로)
+  for (let i = 0; i * step + f.first <= end; i++) {
+    const at = f.first + i * step - 0.04, u = t - at;
+    if (u < 0 || u > 0.3) continue;
+    const a = SPIN_DIR[i % 8] / 8 * TAU + Math.floor(i / 8) * (TAU / 16), near = 0.8 + 0.4 * ((i * 5) % 3) / 2;
+    spinClaw(ctx, x, y, a, R * near, u, sq, i % 2 === 1, i % 3 ? 0.85 : 1.05);
+    if (f.aw) spinClaw(ctx, x, y, a + Math.PI, R * 0.9, u, sq, i % 2 === 0, 0.85);   // 현신 — 반대쪽도 함께
   }
   if (f.aw) for (let i = 0; i < nq(6); i++) { const a = t * 6 + i / 6 * TAU; wisp(ctx, t + i * 0.3, x + Math.cos(a) * R * 0.5, y + 30 + Math.sin(a) * R * 0.5 * sq, 0.6, { a: 0.6 * clamp((f.fin - t) * 4) }); }
-  if (t >= f.fin) {
-    const u = t - f.fin;
-    for (let i = 0; i < 8; i++) spinClaw(ctx, x, y, i / 8 * TAU + TAU / 16, R * 1.15, u, sq, i % 2 === 1, 1.2);
-    pfx(ctx, "ks_burst", u, x, y + 34, R / 110, { a: 0.8 });
-    glow(ctx, x, y, R * 0.7, CORE, 0.7 * (1 - clamp(u / 0.2)));
-  }
+  glow(ctx, x, y + 10, R * 0.6, BLUE, 0.35 * (t < f.fin ? 1 : 1 - clamp((t - f.fin) / 0.3)));
+  if (t >= f.fin) { const u = t - f.fin; pfx(ctx, "ks_burst", u, x, y + 34, R / 110, { a: 0.8 }); glow(ctx, x, y, R * 0.7, CORE, 0.7 * (1 - clamp(u / 0.2))); }
 }
 // R 반명살 — 앞쪽 구미호 눈 · 손끝 불씨(자세 동안) / 안 맞으면 반월 참격 / 반격 순간 크게 할퀸다
 function eye(ctx, f, t, sq, g) {

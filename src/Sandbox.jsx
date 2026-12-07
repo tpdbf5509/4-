@@ -42,7 +42,7 @@ import { unlockIllusion, illusionView, ilLock } from "./game/illusionJob.js";
 import { illusionIconStyle } from "./game/illusionArt.js";
 import { IllusionBar } from "./IllusionHud.jsx";
 import { ILLUSION_ICON } from "./game/illusionPxData.js";
-import { LEVIATHAN_NAME, LV_SLOTS, LV_SKILLS, LV_SLASH, LV_PRESSURE, lvPressureMax } from "./game/leviathanData.js";   // 히든 직업 Leviathan 007(11월 30일 — 연습장에만)
+import { LEVIATHAN_NAME, LV_SLOTS, LV_SKILLS, LV_SLASH, LV_JOB, LV_TRAIN_NAMES, lvPressureMax } from "./game/leviathanData.js";   // 히든 직업 Leviathan 007(11월 30일 — 연습장에만)
 import { unlockLeviathan, leviathanView } from "./game/leviathanJob.js";
 import { leviathanIconStyle } from "./game/leviathanArt.js";
 import { LeviathanBar } from "./LeviathanHud.jsx";
@@ -50,7 +50,7 @@ import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT, WM_BASIC } from "./game/weapon
 import { unlockWeaponmaster, weaponmasterView, WM_ALL } from "./game/weaponmasterJob.js";
 import { WeaponmasterBar, WeaponmasterMenu } from "./WeaponmasterHud.jsx";
 import SkillInfoPanel from "./SkillInfoPanel.jsx";
-import { hiddenSkillInfo } from "./game/hiddenSkillInfo.js";
+import { hiddenSkillInfo, withLvLocks } from "./game/hiddenSkillInfo.js";
 import sfx from "./game/sfx.js";
 import { pointerSkillAim, pointerSkillPt, aimedSkillInput, engineerAimPt } from "./game/skillAim.js";
 import { KEY_ACTIONS, BLOOD_ACTS, SANDBOX_KEYS, loadKeys, saveKeys, keyMap, keyOf, mouseCode } from "./game/keys.js";
@@ -139,7 +139,7 @@ const DEFAULT = {
   enLv: ENGINEER.maxLv, enTr: [ENGINEER.train.max, ENGINEER.train.max, ENGINEER.train.max],   // Engineer 003 — 직업 레벨 · 연마 셋(포탑 · 드론 · 동기화)
   ilLv: ILLUSION.maxLv, ilTr: [ILLUSION.train.max, ILLUSION.train.max, ILLUSION.train.max],   // Illusionist 005 — 직업 레벨 · 연마 셋(카드 · 공간 · 트릭)
   ncLv: NECRO.maxLv, ncTr: [NECRO.train.max, NECRO.train.max, NECRO.train.max], ncGrade: 3,   // Necromancer 004 — 직업 레벨 · 연마 셋(추출 · 지휘 · 군주) · 처음 명부 등급(0 이면 빈 명부)
-  lvLv: LV_PRESSURE.maxLv,   // Leviathan 007 — 직업 레벨(수압 최대치만 정한다, 12월 5일)
+  lvLv: LV_JOB.maxLv, lvTr: [LV_JOB.train.max, LV_JOB.train.max, LV_JOB.train.max],   // Leviathan 007 — 직업 레벨(수압 최대치 · 스킬 해금) · 연마 셋(12월 7일)
   wyLv: WYVERN.maxLv, wyTr: [WYVERN.train.max, WYVERN.train.max, WYVERN.train.max],   // Wyvern Knight 006 — 직업 레벨 · 연마 셋(조련 · 용혈 · 천공)
 };
 
@@ -195,8 +195,9 @@ function sandboxWorld(c) {
     unlockWeaponmaster(h, { own: WM_ALL, slots: WM_ALL });   // 연습장 — 16종을 모두 슬롯에(12월 7일 사용자)
     refreshHp(h, true);
   }
-  if (c.adv === "leviathan") {                    // Leviathan 007 — 직업 레벨 · 연마 없음(기획서), 연습장에서만 켠다(LEVIATHAN.live)
-    unlockLeviathan(h, { lv: c.lvLv });
+  if (c.adv === "leviathan") {                    // Leviathan 007 — 직업 레벨 · 연마 셋(12월 7일 — 스킬 해금)
+    const n = (v, a, b) => Math.max(a, Math.min(b, Math.floor(v) || 0));
+    unlockLeviathan(h, { lv: n(c.lvLv, 1, LV_JOB.maxLv), tr: [0, 1, 2].map((i) => [n((c.lvTr || [])[i], 0, LV_JOB.train.max), 0]) });
     refreshHp(h, true);
   }
   if (c.adv === "illusion") {                     // Illusionist 005 — 직업 레벨 · 연마 셋(연습장에서만 켠다 — ILLUSION.live)
@@ -655,8 +656,8 @@ export default function Sandbox() {
             {blood && hud && hud.bl && <BloodSkillBar v={hud.bl} keyOf={key} down={(a) => bloodKey(a, true)} up={(a) => bloodKey(a, false)} />}
             {engineer && hud && hud.en && <EngineerBar v={hud.en} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {gambler && !engineer && hud && hud.gm && <GamblerBar v={hud.gm} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
-            {skJob && skOpen && skInfo && <SkillInfoPanel info={skInfo} onClose={closeSk} keyOf={key}
-              lv={(hud && (wyvern ? hud.wy : engineer ? hud.en : necro ? hud.nc : illusion ? hud.il : hud.gm) || {}).lv || 1}
+            {skJob && skOpen && skInfo && <SkillInfoPanel info={leviathan && hud && hud.lv ? withLvLocks(skInfo, hud.lv) : skInfo} onClose={closeSk} keyOf={key}
+              lv={(hud && (leviathan ? hud.lv : wyvern ? hud.wy : engineer ? hud.en : necro ? hud.nc : illusion ? hud.il : hud.gm) || {}).lv || 1}
               icon={(s) => leviathan ? leviathanIconStyle(s, 40) : wyvern ? wyvernIconStyle(WYVERN_ICON[s], 40) : engineer ? engineerSkillIcon(s, 40) : illusion ? illusionIconStyle(ILLUSION_ICON[s], 40) : necro ? necroIconStyle(NECRO_ICON[s], 40) : gamblerIconStyle(GAMBLER_ICON[s], 40)} />}
             {keysOpen && <SandboxKeys binds={binds} setBinds={setBinds} who={keyWho} onClose={closeKeys} onReset={() => setBinds(loadKeys())} />}
             {necro && ncOpen && hud && hud.nc && <NecroRosterPanel v={hud.nc} onClose={closeNc}
@@ -729,9 +730,14 @@ export default function Sandbox() {
                 슬롯 키는 그 무기에 명령하고, 손에 든 무기의 키는 손에서 씁니다. 평타는 손에 든 무기를 따릅니다(검 {WM_BASIC.sword.r} · 활 {WM_BASIC.bow.range} · 지팡이 {WM_BASIC.staff.range}). 각성 기술은 다음 단계에서 열립니다.</p>}
               {leviathan && <>
                 <label className="sb-row">직업 레벨
-                  <input type="number" min="1" max={LV_PRESSURE.maxLv} value={cfg.lvLv} onChange={(e) => set({ lvLv: Number(e.target.value) })} />
+                  <input type="number" min="1" max={LV_JOB.maxLv} value={cfg.lvLv} onChange={(e) => set({ lvLv: Number(e.target.value) })} />
                 </label>
-                <p className="mk-note">직업 레벨은 수압 최대치만 정합니다(지금 {lvPressureMax(cfg.lvLv)}). 모든 스킬을 씁니다. 보스와 결투 상대에게는 밀치기 · 끌어당기기 · 띄우기가 걸리지 않습니다.</p>
+                {LV_TRAIN_NAMES.map((n, i) => (
+                  <label key={n} className="sb-row">{n}
+                    <input type="number" min="0" max={LV_JOB.train.max} value={(cfg.lvTr || [])[i] ?? 0} onChange={(e) => { const t = (cfg.lvTr || [0, 0, 0]).slice(); t[i] = Number(e.target.value); set({ lvTr: t }); }} />
+                  </label>
+                ))}
+                <p className="mk-note">직업 레벨이 수압 최대치를 정합니다(지금 {lvPressureMax(cfg.lvLv)}). 스킬은 직업 레벨과 연마로 열립니다. 보스와 결투 상대에게는 밀치기 · 끌어당기기 · 띄우기가 걸리지 않습니다.</p>
               </>}
               {wyvern && <>
                 <label className="sb-row">직업 레벨

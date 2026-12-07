@@ -5,7 +5,7 @@ import { GAMBLER, GAMBLER_NAME, GAMBLER_TITLE, GM_SLOTS, GM_TRAIN_NAMES, GM_CHIP
 import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT, EN_TWIN, EN_MARK, EN_BLAST, EN_SWARM, EN_HYPER, EN_HYPER_FOLD_HITS } from "./engineerData.js";
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
-import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW } from "./leviathanData.js";
+import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW, LV_JOB, LV_TRAIN_NAMES, LV_UNLOCK, lvLock, lvUnlockText } from "./leviathanData.js";
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -233,7 +233,7 @@ function leviathan() {
   const radius = D => "반지름 " + D.r;
   const pc = (v) => Math.round(v * 100) + "%";
   return {
-    id: "leviathan", name: LEVIATHAN_NAME, title: LEVIATHAN_TITLE, res: "수압", trainNames: [],
+    id: "leviathan", name: LEVIATHAN_NAME, title: LEVIATHAN_TITLE, res: "수압", trainNames: LV_TRAIN_NAMES,
     rules: [
       `수압은 평타가 맞으면 ${LV_PRESSURE.hit}, 초당 ${LV_PRESSURE.regen}, 일반 몬스터를 잡으면 ${LV_PRESSURE.kill} 찹니다. 최대치는 직업 레벨에 따라 ${LV_PRESSURE.base}에서 ${LV_PRESSURE.base + LV_PRESSURE.per * Math.floor(LV_PRESSURE.maxLv / LV_PRESSURE.step)}까지 늘어납니다.`,
       `쓰기 직전 수압이 최대치의 ${pressTiers()}입니다. 수압이 0이면 스킬을 쓸 수 없습니다.`,
@@ -241,11 +241,14 @@ function leviathan() {
       `슬로우는 피해가 들어간 몬스터와 결투 상대의 이동 속도를 ${LV_SLOW.dur}초 동안 줄입니다. 보스에게는 슬로우와 군중 제어가 걸리지 않습니다.`,
       "지점 스킬은 쓸 때 자리가 정해집니다. 타격 순간 범위 안에 있는 적이 맞습니다.",
       "무기를 들 수 없습니다.",
+      `직업 레벨은 몬스터를 잡으면 오릅니다(최대 ${LV_JOB.maxLv}). 연마는 그 갈래 스킬이 맞으면 시전마다 오릅니다(각 최대 ${LV_JOB.train.max}). 허수아비는 연마를 주지 않습니다.`,
+      `${LV_TRAIN_NAMES[0]} — 평타 · ${LV_CHASE.name} · ${LV_TAIL.name} · ${LV_DIVE.name}. ${LV_TRAIN_NAMES[1]} — ${LV_CALL.name} · ${LV_GEYSER.name} · ${LV_TIDE.name} · ${LV_JUDGE.name}. ${LV_TRAIN_NAMES[2]} — ${LV_BREACH.name} · ${LV_AVATAR.name} · ${LV_HUNT.name} · ${LV_DESCENT.name}.`,
+      "스킬은 직업 레벨과 연마로 열립니다. 큰 기술은 그 갈래 연마도 필요합니다.",
     ],
     basic: { s: "fire", act: "fire", name: LV_SLASH.name, lv: 1,
       desc: ["세 타격 모두 자신을 중심으로 원형 범위에 피해를 줍니다.", `${LV_SLASH.reset}초 넘게 끊기면 1타로 돌아갑니다.`],
       stats: [["피해", LV_SLASH.hits.map(p => P(p.mul)).join(" → ")], ["공격 간격", `${LV_SLASH.gap.toFixed(2)}초`], ["반지름", LV_SLASH.r]] },
-    skills: LV_SLOTS.map((q) => ({ ...q, lv: 1, ...{
+    skills: LV_SLOTS.map((q) => ({ ...q, lv: LV_UNLOCK[q.s].lv, ...{
       chase: detail(LV_CHASE, "꼬리를 내려쳐 맞은 적을 밀어냅니다.", line(LV_CHASE),
         [["밀기", LV_CHASE.kb]]),
       tail: detail(LV_TAIL, "발밑이 갈라지며 적을 끌어당긴 후 폭발합니다.", radius(LV_TAIL)),
@@ -265,6 +268,12 @@ function leviathan() {
     }[q.s] })).map((k) => ({ ...k, stats: [["수압", String(LV_PRESSURE.cost[k.s] || 0)], ...k.stats, ...(LV_SLOW[k.s] ? [["슬로우", k.s === "drake" ? `${pc(LV_SLOW.drake)} · 가운데 ${pc(LV_SLOW.drakeCore)}` : pc(LV_SLOW[k.s])]] : [])] })),
   };
 }
+
+/* 레비아탄 잠금(12월 7일) — 직업 레벨에 연마 조건이 붙어 카드마다 lock · lvText 를 직접 싣는다. J = { lv, tr } */
+export const withLvLocks = (info, J) => ({ ...info, skills: info.skills.map((q) => {
+  const lock = lvLock(J, q.s);
+  return { ...q, lock: !!lock, lvText: lock ? `${lvUnlockText(q.s)}에 열림` : lvUnlockText(q.s) };
+}) });
 
 const MAKERS = { gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan };
 export const HIDDEN_SKILL_JOBS = Object.keys(MAKERS);

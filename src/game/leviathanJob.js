@@ -3,13 +3,14 @@
    피해는 기존 strike · 평타 판정을 거쳐 결투 시전별 상한 · 사냥터 PvP 상한이 그대로 걸린다. 한 스킬의 모든 타격은 그 스킬의 시전 객체를 함께 쓴다.
    기획서 판정 규칙:
    - 지점형은 시전 때 자리를 고정하고, 각 타격 순간 범위 안의 적이 맞는다. 밀치기 · 끌어당기기 · 돌진은 막힌 곳에서 멈춘다.
-   켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "leviathan", jobs: { leviathan: { lv } }, version: 1 }. 직업 레벨 · 연마는 기획서에 없어 두지 않았다.
+   켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "leviathan", jobs: { leviathan: { lv, xp, tr } }, version: 1 }.
+   12월 7일 사용자 — 직업 레벨(몹 처치) · 연마 셋(스킬 적중)이 오르고, 스킬은 그 둘로 열린다(leviathanData.js LV_UNLOCK).
    싸우는 동안의 상태 h.lev — 대기 · 연타 차례 · 진행 중인 스킬 · 회피 시간. 저장하지 않는다. 화면 값은 영웅 줄 69(packLeviathan → h.levv, 12월 6일 실제 게임).
    E(엔진, rpg.js leviathanEngine): engineerEngine 것(keep · open) + stop · pull(일반 몹 끌어당기기) */
 import { faceAim } from './faceDir.js';
 import { LEVIATHAN as LV, LEVIATHAN_ID, LV_SLASH as SL, LV_CHASE as CH, LV_BREACH as BR,
   LV_DIVE as DV, LV_JUDGE as JG, LV_DESCENT as DR, LV_SKILLS, leviathanWaveWidth, LV_CALL as CL, LV_AVATAR as AV, LV_HUNT as HU, LV_SLOW,
-  LV_PRESSURE as PR, lvPressureMax, lvPressureTier } from "./leviathanData.js";
+  LV_PRESSURE as PR, lvPressureMax, lvPressureTier, LV_JOB as JB, LV_TRAIN_OF, LV_TRAIN_NAMES, LEVIATHAN_NAME, lvLock } from "./leviathanData.js";
 
 const TEXT = "#DDF2F0", DIM = "#c9d6d0", WARN = "#f0dcb4", AQUA = "#8FE3E0";
 
@@ -17,18 +18,30 @@ const TEXT = "#DDF2F0", DIM = "#c9d6d0", WARN = "#f0dcb4", AQUA = "#8FE3E0";
 export const leviathanOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.active === LEVIATHAN_ID && h.bag.hj.jobs && h.bag.hj.jobs[LEVIATHAN_ID] && (LV.live || h.map === "sandbox"));
 export const leviathanLook = (h) => !!(h && (h.levv || leviathanOn(h)));   // 손님 화면은 스냅샷 값(h.levv)으로 본다(12월 6일 실제 게임)
 
-// 저장 칸 — { lv } 하나(직업 레벨은 수압 최대치에만 쓴다, 12월 5일). 옛 값 · 이상한 값은 1
+// 저장 칸 — { lv, xp, tr }(12월 7일 경험치 · 연마를 더했다). 옛 값({ lv } 하나) · 이상한 값은 범위 안으로
+const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.floor(Number(v) || 0)));
+export const lvJobNeed = (lv) => JB.xp.base + JB.xp.per * lv;
+export const lvTrainNeed = (l) => JB.train.base + JB.train.per * l;
 export function cleanLvJob(d) {
-  const lv = Math.floor(Number(d && d.lv));
-  return { lv: Number.isFinite(lv) ? Math.max(1, Math.min(PR.maxLv, lv)) : 1 };
+  d = d && typeof d === "object" ? d : {};
+  const lv = clampN(d.lv, 1, JB.maxLv) || 1;
+  const tr = [0, 1, 2].map((i) => {
+    const q = Array.isArray(d.tr) && Array.isArray(d.tr[i]) ? d.tr[i] : [0, 0];
+    const l = clampN(q[0], 0, JB.train.max);
+    return [l, l >= JB.train.max ? 0 : clampN(q[1], 0, lvTrainNeed(l) - 1)];
+  });
+  return { lv, xp: lv >= JB.maxLv ? 0 : clampN(d.xp, 0, lvJobNeed(lv) - 1), tr };
 }
+// 옛 기록({ lv } 하나)도 그 자리에서 { lv, xp, tr } 로 고쳐 쓴다
+const jobOf = (h) => { const J = h.bag.hj.jobs[LEVIATHAN_ID]; if (!Array.isArray(J.tr) || !Number.isFinite(J.xp)) Object.assign(J, cleanLvJob(J)); return J; };
 
 /* 켜기 — 1차 전직 · BLOOD-001 · 다른 히든 직업과 함께 쓰지 못한다(한 번에 하나). 든 무기는 내려놓는다.
-   opt.lv 가 있으면 그 직업 레벨(연습장 · 명령어), 없으면 예전 기록에서 잇는다 */
+   opt.lv · opt.tr 가 있으면 그 직업 레벨 · 연마(연습장 · 명령어), 없는 쪽은 예전 기록에서 잇는다 */
 export function unlockLeviathan(h, opt = {}) {
   const old = h.bag.hj && h.bag.hj.jobs ? h.bag.hj.jobs : {};
-  const lv = cleanLvJob(opt.lv ? { lv: opt.lv } : old[LEVIATHAN_ID]).lv;
-  h.bag.hj = { active: LEVIATHAN_ID, jobs: { ...old, [LEVIATHAN_ID]: { lv } }, version: 1 };
+  const prev = cleanLvJob(old[LEVIATHAN_ID]);
+  const J = cleanLvJob({ ...prev, ...(opt.lv ? { lv: opt.lv, xp: 0 } : {}), ...(opt.tr ? { tr: opt.tr } : {}) });
+  h.bag.hj = { active: LEVIATHAN_ID, jobs: { ...old, [LEVIATHAN_ID]: J }, version: 1 };
   h.env = null; h.gm = null; h.gmv = null; h.en = null; h.nc = null; h.ncv = null; h.il = null; h.ilv = null; h.wy = null; h.wyv = null;
   if (h.bag.bd && h.bag.bd.on) h.bag.bd = { ...h.bag.bd, on: 0 };
   h.advClass = ""; h.advQ = null; h.advM = 0; h.as = null; h.healMode = false;
@@ -47,7 +60,35 @@ export function dropLeviathan(h) {
 /* ── 싸우는 동안의 상태 h.lev ───────────────────────── */
 const NO_CD = Object.fromEntries(Object.keys(LV_SKILLS).map((k) => [k, 0]));
 function st(h) {
-  return h.lev || (h.lev = { cd: { ...NO_CD }, combo: 0, calm: SL.reset, acts: [], dodge: 0, inv: 0, p: pMax(h), clk: 0, log: [], fl: 0 });
+  return h.lev || (h.lev = { cd: { ...NO_CD }, combo: 0, calm: SL.reset, acts: [], dodge: 0, inv: 0, p: pMax(h), clk: 0, log: [], fl: 0, xm: [0, 0] });
+}
+
+/* ── 직업 경험치 · 연마(12월 7일) — 와이번 나이트와 같은 꼴 ── */
+function jobXp(E, g, h, n) {
+  const J = jobOf(h), s = st(h);
+  if (J.lv >= JB.maxLv || !(n > 0)) return;
+  if ((g.t || 0) - s.xm[0] >= 60) s.xm = [g.t || 0, 0];
+  n = Math.min(n, JB.xp.perMin - s.xm[1]);
+  if (n <= 0) return;
+  s.xm[1] += n; J.xp += n;
+  let up = 0;
+  while (J.lv < JB.maxLv && J.xp >= lvJobNeed(J.lv)) { J.xp -= lvJobNeed(J.lv); J.lv += 1; up = 1; }
+  if (J.lv >= JB.maxLv) J.xp = 0;
+  if (!up) return;
+  h.bag.v = (h.bag.v || 0) + 1;
+  E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 140, text: `${LEVIATHAN_NAME} 직업 레벨 ${J.lv}`, color: TEXT, t: 1.4, life: 1.4, snd: "lvup", who: h.pi });
+}
+// 연마 경험치 — 시전당 한 번(strike 가 그 시전 첫 유효 적중에 부른다). i: 0 파쇄 · 1 조류 · 2 거신
+function trainXp(E, g, h, i) {
+  const q = jobOf(h).tr[i];
+  if (!q || q[0] >= JB.train.max) return;
+  q[1] += JB.train.cast;
+  let up = 0;
+  while (q[0] < JB.train.max && q[1] >= lvTrainNeed(q[0])) { q[1] -= lvTrainNeed(q[0]); q[0] += 1; up = 1; }
+  if (q[0] >= JB.train.max) q[1] = 0;
+  if (!up) return;
+  h.bag.v = (h.bag.v || 0) + 1;
+  E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 160, text: `${LV_TRAIN_NAMES[i]} ${q[0]}`, color: TEXT, t: 1.2, life: 1.2, who: h.pi });
 }
 /* ── 수압(12월 5일) — p 지금 수압 · log 최근 소모 [시각, 양] · fl 심해 역류 남은 시간 ── */
 const pMax = (h) => lvPressureMax(h.bag?.hj?.jobs?.[LEVIATHAN_ID]?.lv);
@@ -139,18 +180,21 @@ function aimDir(E, g, h, range) {
   return [ax, ay];
 }
 
-/* 한 대 — src = { cast, base, basic, map } */
+/* 한 대 — src = { cast, base, basic, map, k(스킬 — 연마 갈래) } */
 function strike(E, g, h, src, o, mul) {
   const prev = h.cast; h.cast = src.cast;
   try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul * (src.pk || 1)); } finally { h.cast = prev; }
+  if (!src.tx && src.k && o.type !== "dummy" && leviathanOn(h)) { src.tx = 1; trainXp(E, g, h, LV_TRAIN_OF[src.k]); }   // 허수아비는 연마를 주지 않는다
 }
-const makeSrc = (E, h, sid) => ({ cast: E.cast(h, sid || "lv"), base: E.base(h), map: h.map });
+const makeSrc = (E, h, sid, k) => ({ cast: E.cast(h, sid || "lv"), base: E.base(h), map: h.map, k });
 
 function blocked(E, g, h, sk) {
   const s = st(h), D = LV_SKILLS[sk];
   if (h.down > 0 || E.locked(h)) return true;
   const w = E.fight(h);
   if (w) { if (w !== "-") no(E, g, h, w); return true; }
+  const lock = lvLock(jobOf(h), sk);             // 직업 레벨 · 연마로 연다(12월 7일)
+  if (lock) { no(E, g, h, lock); return true; }
   if (s.cd[sk] > 0) { no(E, g, h, `${D.name} ${Math.ceil(s.cd[sk])}초`, WARN); return true; }
   const cost = PR.cost[sk] || 0;                  // 수압 0 이면 모든 스킬, 모자라면 그 스킬을 못 쓴다
   if (s.p <= 0 || s.p < cost) { no(E, g, h, s.p <= 0 ? PR.empty : `수압 부족 ${Math.floor(s.p)}/${cost}`, WARN); return true; }
@@ -161,7 +205,7 @@ const start = (s, sk, D) => { s.cd[sk] = D.cd; };
 // 시전 때 좌표와 공격 방향을 고정한다. 피해와 군중 제어는 각 타격 순간에만 판정한다.
 function beginAttack(E, g, h, k, area, hits, combo = 0, visual = area) {
   const basic = k === "slash", D = basic ? SL : LV_SKILLS[k];
-  const src = makeSrc(E, h, basic ? "basic" : k === "hunt" ? "ult" : "lv");
+  const src = makeSrc(E, h, basic ? "basic" : k === "hunt" ? "ult" : "lv", k);
   src.basic = basic;
   const q = { k, ...area, visual, hits, src, i: 0, t: 0 };
   if (area.profile) q.struck = new Set();
@@ -306,7 +350,7 @@ function breachUse(E, g, h) {
   if (blocked(E, g, h, "breach")) return;
   const s = st(h), [x, y] = pointAt(E, g, h, BR.reach);
   start(s, "breach", BR);
-  s.acts.push({ k: "breach", t: 0, x, y, src: { ...makeSrc(E, h), pk: pay(E, g, h, "breach") } });
+  s.acts.push({ k: "breach", t: 0, x, y, src: { ...makeSrc(E, h, "lv", "breach"), pk: pay(E, g, h, "breach") } });
   h.swing = 0.5;
   E.fx(g, h.map, { kind: "sk_lv_pool", x, y, r: BR.r, deep: 1, pi: h.pi, t: BR.end, life: BR.end });   // 땅에 깔리는 원 안의 수면(사람 · 몹 아래)
   E.fx(g, h.map, { kind: "sk_lv_breach", x, y, r: BR.r, hit: BR.hit, dir: x < h.x ? -1 : 1, pi: h.pi, t: BR.end, life: BR.end, snd: "lvBreach" });
@@ -340,7 +384,7 @@ function judgeUse(E, g, h) {
   if (!cols.length) return;
   const s = st(h);
   start(s, "judge", JG);
-  s.acts.push({ k: "judge", t: 0, i: 0, cols, struck: new Set(), src: { ...makeSrc(E, h), pk: pay(E, g, h, "judge") } });
+  s.acts.push({ k: "judge", t: 0, i: 0, cols, struck: new Set(), src: { ...makeSrc(E, h, "lv", "judge"), pk: pay(E, g, h, "judge") } });
   h.swing = JG.rise;
   E.fx(g, h.map, { kind: "sk_lv_judge", x: h.x, y: h.y, ax, ay, cols, r: JG.r, rise: JG.rise, gap: JG.gap, pi: h.pi, life: JG.end + JG.tail, t: JG.end + JG.tail, snd: "lvCall" });
   call(E, g, h, JG.name, AQUA);
@@ -368,7 +412,7 @@ function drakeUse(E, g, h) {
   // 스킬이 마우스를 따라가기 켬(포인터 자리가 왔다) → 포인터 자리, 끔 → 캐릭터가 서 있는 자리(12월 5일 사용자)
   const s = st(h), [x, y] = h.inputPt ? pointAt(E, g, h, DR.reach) : [Math.round(h.x), Math.round(h.y)];
   start(s, "drake", DR);
-  s.acts.push({ k: "drake", t: 0, x, y, src: { ...makeSrc(E, h, "ult"), pk: pay(E, g, h, "drake") } });
+  s.acts.push({ k: "drake", t: 0, x, y, src: { ...makeSrc(E, h, "ult", "drake"), pk: pay(E, g, h, "drake") } });
   h.swing = 0.4;
   const life = DR.end;
   E.fx(g, h.map, { kind: "sk_lv_drake_back", x: h.x, y: h.y, tx: x, ty: y, r: DR.r, hit: DR.hit, pi: h.pi, life, t: life });   // 땅 층 — 발밑 수면 · 그림자 · 캐릭터 뒤로 감기는 몸
@@ -389,11 +433,13 @@ function tickDrake(E, g, h, q) {
   return false;
 }
 
-// 일반 몬스터 처치 — 친 사람 가운데 레비아탄에게 수압(보스 · 허수아비 제외)
+// 처치 — 친 사람 가운데 레비아탄에게 직업 경험치(일반 몹 · 보스 · 토벌), 일반 몬스터면 수압도(보스 · 허수아비 제외)
 export function leviathanKill(E, g, m, got) {
-  if (!m || E.boss(m) || m.type === "dummy") return;
-  for (const h of got) if (leviathanOn(h)) gain(h, PR.kill);
+  if (!m || m.type === "dummy") return;
+  const n = m.boss ? (m.dg || m.raid ? JB.xp.raid : JB.xp.boss) : JB.xp.mob;
+  for (const h of got) if (leviathanOn(h)) { jobXp(E, g, h, n); if (!E.boss(m)) gain(h, PR.kill); }
 }
+export const leviathanRaidKill = (E, g, h) => { if (leviathanOn(h)) jobXp(E, g, h, JB.xp.raid); };
 // 훈련장 「스택 가득」 — 수압 가득 · 역류 풀림
 export function leviathanFill(h) { if (!leviathanOn(h)) return; const s = st(h); s.p = pMax(h); s.fl = 0; s.log = []; }
 // 심해 역류 중 이동 속도 −20%
@@ -437,11 +483,14 @@ export function leviathanDown(E, g, h) {
 
 /* ── 화면 값 ── */
 export function leviathanView(h) {
-  if (h && !h.lev && h.levv) return h.levv;          // 전용 서버 · 손님 화면 — 스냅샷 값(영웅 줄 69)
+  if (h && !h.lev && h.levv) {                       // 전용 서버 · 손님 화면 — 스냅샷 값(영웅 줄 69). 내 가방이 있으면 직업 레벨 · 연마를 붙인다
+    const J = leviathanOn(h) ? cleanLvJob(jobOf(h)) : null;
+    return { ...h.levv, lv: J ? J.lv : 1, xp: J ? J.xp : 0, tr: J ? J.tr : [[0, 0], [0, 0], [0, 0]], mine: !!J };
+  }
   if (!h || !leviathanOn(h)) return null;
-  const s = h.lev;
+  const s = h.lev, J = cleanLvJob(jobOf(h));
   const max = pMax(h), p = s ? s.p : max, tier = lvPressureTier(p, max);
-  return { cd: s ? { ...s.cd } : { ...NO_CD }, combo: s && s.calm < SL.reset ? s.combo : 0, dodge: !!(s && s.dodge),
+  return { lv: J.lv, xp: J.xp, tr: J.tr, mine: true, cd: s ? { ...s.cd } : { ...NO_CD }, combo: s && s.calm < SL.reset ? s.combo : 0, dodge: !!(s && s.dodge),
     p, max, tier: tier ? tier.name : PR.empty, pk: tier ? tier.mul : 0, fl: s ? s.fl : 0, cost: PR.cost,
     cdMax: Object.fromEntries(Object.keys(NO_CD).map((k) => [k, LV_SKILLS[k].cd])) };
 }

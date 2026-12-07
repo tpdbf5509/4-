@@ -2591,6 +2591,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   <HiddenStat id="necromancer" v={necroView(G.current.heroes[mySeat])} />
                   <HiddenStat id="illusionist" v={illusionView(G.current.heroes[mySeat])} />
                   <HiddenStat id="wyvern" v={wyvernView(G.current.heroes[mySeat])} />
+                  <HiddenStat id="leviathan" v={leviathanView(G.current.heroes[mySeat])} />
                   <div className="rpg-stat-foot">
                     <button type="button" className="btn-main" disabled={planned <= 0} onClick={applyStats}>
                       적용하기{planned > 0 ? ` (${planned})` : ""}

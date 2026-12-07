@@ -8,19 +8,21 @@ import { cleanBag } from '../src/game/shop.js';
 const rpgTrainHit = (g) => rpgSandboxHit(g, 0, 0.1);
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
-import { LV_SLOW, LV_HUNT, LV_CALL, LV_DIVE } from '../src/game/leviathanData.js';
+import { LV_SLOW, LV_HUNT, LV_CALL, LV_DIVE, LV_UNLOCK } from '../src/game/leviathanData.js';
+// 직업 레벨 1(수압 최대 100)에서 모든 스킬을 쓰는 시험 — 해금 조건을 잠깐 모두 1레벨로(12월 7일 해금 뒤)
+const lv1Open = (fn) => () => { const keep = { ...LV_UNLOCK }; for (const k in LV_UNLOCK) LV_UNLOCK[k] = { lv: 1 }; try { return fn(); } finally { Object.assign(LV_UNLOCK, keep); } };
 import { LEVIATHAN, LV_UNIT, LV_BASE_MUL, LV_SLASH, LV_SKILLS, LV_AVATAR, LV_BREACH, LV_SLOTS, LV_JUDGE, LV_DESCENT } from '../src/game/leviathanData.js';
 import { unlockLeviathan, leviathanOn, leviathanView } from '../src/game/leviathanJob.js';
 import { LEVIATHAN_PFX, LEVIATHAN_FILL, LEVIATHAN_ART } from '../src/game/leviathanPxData.js';
 import { LV_FIT } from '../src/game/leviathanArt.js';
 import { hiddenRange } from '../src/game/hiddenFamilyData.js';
 
-const world = () => {
+const world = (opt = { lv: 200, tr: [[50, 0], [50, 0], [50, 0]] }) => {
   const g = makeWorld(); g.mySeat = 0; g.out = null; g.test = 1; g.high = true;
   rpgSyncSeats(g, [{ id: 'sb', name: '연습', hero: { name: '연습', job: 'warrior', gender: 'm' } }]);
   rpgJoin(g, 0, { name: '연습', ts: 1, lv: 300, rs: RESET.id, gift: GIFT.id, stats: { str: 300 }, bag: { oc: 1, w: [], n: 1 } }, 'sb');
   const h = g.heroes[0]; h.map = SANDBOX.id; [h.x, h.y] = SANDBOX.spawn; h.dir = 1;
-  unlockLeviathan(h); rpgTrain(g, 0, { op: 'god' }); rpgInput(g, { cls: 0, kind: 'auto', dir: false });   // 자동 평타를 꺼 스킬 타격만 센다
+  unlockLeviathan(h, opt); rpgTrain(g, 0, { op: 'god' }); rpgInput(g, { cls: 0, kind: 'auto', dir: false });   // 자동 평타를 꺼 스킬 타격만 센다 · 모든 스킬이 열린 상태(12월 7일 해금)
   return g;
 };
 const run = (g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) rpgStep(g, 1 / 60); };
@@ -252,7 +254,7 @@ test('Y 심해룡의 강림 — 포인터 지점(사거리 800) 고정 · 2.10�
 
 /* 수압(12월 5일 사용자 기획) */
 import { LV_PRESSURE, lvPressureMax, lvPressureTier } from '../src/game/leviathanData.js';
-test('수압 — 최대치 · 구간 · 소모 · 고갈 · 심해 역류 · 회복', () => {
+test('수압 — 최대치 · 구간 · 소모 · 고갈 · 심해 역류 · 회복', lv1Open(() => {
   assert.equal(lvPressureMax(1), 100); assert.equal(lvPressureMax(9), 100); assert.equal(lvPressureMax(10), 115); assert.equal(lvPressureMax(200), 400);
   assert.equal(lvPressureTier(100, 100).mul, 1.15); assert.equal(lvPressureTier(76, 100).mul, 1.15); assert.equal(lvPressureTier(75, 100).mul, 1.05);
   assert.equal(lvPressureTier(51, 100).mul, 1.05); assert.equal(lvPressureTier(50, 100).mul, 1); assert.equal(lvPressureTier(26, 100).mul, 1);
@@ -260,7 +262,7 @@ test('수압 — 최대치 · 구간 · 소모 · 고갈 · 심해 역류 · 회
   assert.equal(lvPressureTier(301, 400).mul, 1.15);
   assert.deepEqual(Object.keys(LV_PRESSURE.cost).sort(), Object.keys(LV_SKILLS).sort());   // 모든 스킬에 소모량
 
-  const g = world(), h = g.heroes[0];
+  const g = world({ lv: 1 }), h = g.heroes[0];
   rpgTrain(g, 0, { op: 'nocd' });
   assert.equal(leviathanView(h).p, 100);
   cast(g, 'drake'); run(g, 0.05);
@@ -279,11 +281,11 @@ test('수압 — 최대치 · 구간 · 소모 · 고갈 · 심해 역류 · 회
   assert.ok(Math.abs(leviathanView(h).p - p1 - 3) < 0.1, '자연 회복 초당 1.5');
   h.lev.p = 0; h.lev.fl = 1; cast(g, 'dive'); run(g, 0.05);
   assert.ok(!h.lev.acts.some((q) => q.k === 'dive'), '수압 0 이면 스킬 불가');
-});
+}));
 
-test('수압 — 쓰기 직전 구간으로 피해 배율', () => {
+test('수압 — 쓰기 직전 구간으로 피해 배율', lv1Open(() => {
   const dmg = (p) => {
-    const g = world(), h = g.heroes[0], rnd = Math.random;
+    const g = world({ lv: 1 }), h = g.heroes[0], rnd = Math.random;
     Math.random = () => 0.99;                     // 치명타 없이
     try {
       sandboxDummies(g, h.map, [[h.x + 100, h.y]]);
@@ -298,7 +300,7 @@ test('수압 — 쓰기 직전 구간으로 피해 배율', () => {
   assert.ok(Math.abs(k(hi, nor) - 1.15) < 0.02, `초고압 ${k(hi, nor)}`);
   assert.ok(Math.abs(k(mid, nor) - 1.05) < 0.02, `고압 ${k(mid, nor)}`);
   assert.ok(Math.abs(k(low, nor) - 0.85) < 0.02, `저압 ${k(low, nor)}`);
-});
+}));
 
 test('수압 — 평타 적중 +4(역류 중에도) · 일반 몬스터 처치 +2', () => {
   const g = world(), h = g.heroes[0];

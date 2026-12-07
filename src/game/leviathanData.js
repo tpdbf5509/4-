@@ -133,3 +133,42 @@ export const LV_PRESSURE = {
 };
 export const lvPressureMax = (lv) => LV_PRESSURE.base + LV_PRESSURE.per * Math.floor(Math.max(1, Math.min(LV_PRESSURE.maxLv, lv || 1)) / LV_PRESSURE.step);
 export const lvPressureTier = (p, max) => (p <= 0 ? null : LV_PRESSURE.tiers.find((q) => p / max > q.over) || LV_PRESSURE.tiers.at(-1));
+
+/* ── 직업 레벨 · 연마 · 스킬 해금(12월 7일 사용자 「직업 레벨과 연마 레벨에 따라 스킬 해금」) ─────────────
+   경험치 · 연마 오름 폭은 다른 히든 직업(와이번 나이트 · 마술사)과 같은 공통 값. 해금 레벨 · 연마 조건은 정한 값(notes/레비아탄007-스킬-해금-정한-값.md).
+   연마 셋 — 0 파쇄(평타 · 1 · 2 · Shift) · 1 조류(3 · H · J · K) · 2 거신(R · Z · F · Y). 그 갈래 스킬이 몹 · 사람에게 맞으면 시전당 +10(허수아비 제외).
+   연마는 스킬을 여는 조건으로만 쓴다(연마 효과는 아직 없다). */
+export const LV_JOB = {
+  maxLv: 200,
+  // 직업 레벨 경험치 — 다음 레벨까지 10 + 지금 레벨. 일반 몹 1 · 사냥터 보스 10 · 토벌 · 월드보스 20 · 1분 120 까지
+  xp: { base: 10, per: 1, mob: 1, boss: 10, raid: 20, perMin: 120 },
+  // 연마 — 각 0~50 · 다음 레벨까지 100 + 20 × L · 유효한 시전 한 번에 +10
+  train: { max: 50, base: 100, per: 20, cast: 10 },
+};
+export const LV_TRAIN_NAMES = ["파쇄 연마", "조류 연마", "거신 연마"];
+// 스킬 → 연마 갈래(slash 는 평타)
+export const LV_TRAIN_OF = { slash: 0, chase: 0, tail: 0, dive: 0, call: 1, geyser: 1, tide: 1, judge: 1, breach: 2, avatar: 2, hunt: 2, drake: 2 };
+/* 해금 — lv 직업 레벨, tr [갈래, 연마 레벨](그 갈래 연마가 이만큼), all 연마 셋 모두 이만큼. 정한 값(12월 7일) —
+   기본기는 직업 레벨만, 큰 기술(H · J · K · F)은 그 갈래 연마도, 최상위 Y 는 200레벨 + 연마 셋 모두 30 */
+export const LV_UNLOCK = {
+  chase: { lv: 1 }, tail: { lv: 5 }, dive: { lv: 15 }, call: { lv: 30 }, breach: { lv: 50 }, avatar: { lv: 70 },
+  geyser: { lv: 90, tr: [1, 5] }, tide: { lv: 110, tr: [1, 15] }, judge: { lv: 130, tr: [1, 25] },
+  hunt: { lv: 160, tr: [2, 25] }, drake: { lv: 200, all: 30 },
+};
+// 열렸나 — 잠겼으면 까닭 문구, 열렸으면 "". J = { lv, tr: [[연마 레벨, 경험치] × 3] }
+export function lvLock(J, sk) {
+  const U = LV_UNLOCK[sk];
+  if (!U) return "";
+  if (!J) return "잠김";
+  const tr = Array.isArray(J.tr) ? J.tr : [];
+  if ((J.lv || 1) < U.lv) return `직업 레벨 ${U.lv}에 열립니다`;
+  if (U.tr && ((tr[U.tr[0]] || [0])[0] || 0) < U.tr[1]) return `${LV_TRAIN_NAMES[U.tr[0]]} ${U.tr[1]}에 열립니다`;
+  if (U.all && [0, 1, 2].some((i) => ((tr[i] || [0])[0] || 0) < U.all)) return `연마 셋 모두 ${U.all}에 열립니다`;
+  return "";
+}
+// 조건 한 줄 — 스킬 칸 · 설명 창(예: "직업 레벨 90 · 조류 연마 5")
+export const lvUnlockText = (sk) => {
+  const U = LV_UNLOCK[sk];
+  if (!U) return "직업 레벨 1";
+  return [`직업 레벨 ${U.lv}`, U.tr && `${LV_TRAIN_NAMES[U.tr[0]]} ${U.tr[1]}`, U.all && `연마 셋 모두 ${U.all}`].filter(Boolean).join(" · ");
+};

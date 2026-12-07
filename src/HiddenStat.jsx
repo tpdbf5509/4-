@@ -9,6 +9,8 @@ import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, ILLUSION_COLORS, IL_TRAIN_NAME
 import { ilJobNeed, ilTrainNeed } from "./game/illusionJob.js";
 import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WYVERN_COLORS, WY_TRAIN_NAMES } from "./game/wyvernData.js";
 import { wyJobNeed, wyTrainNeed } from "./game/wyvernJob.js";
+import { LV_JOB, LEVIATHAN_NAME, LEVIATHAN_TITLE, LEVIATHAN_COLORS, LV_TRAIN_NAMES } from "./game/leviathanData.js";
+import { lvJobNeed, lvTrainNeed } from "./game/leviathanJob.js";
 
 // 직업마다: 수치 묶음 · 이름 · 연마 이름 · 필요 경험치 · 합계 색 셋(기본 · 75 · 130 — 이름과 점 색) · 150 효과 이름 · 머리 글자색 · 막대 색
 const JOBS = {
@@ -24,6 +26,9 @@ const JOBS = {
   wyvern: { D: WYVERN, name: WYVERN_NAME, title: WYVERN_TITLE, trains: WY_TRAIN_NAMES, jobNeed: wyJobNeed, trainNeed: wyTrainNeed,
     key: ["line", "wing"], tint: [["기본 비늘", WYVERN_COLORS.base], ["붉은 선 비늘", WYVERN_COLORS.bright], ["보라 날개 잔상", WYVERN_COLORS.violet]],
     top: ["붉은 선 비늘", "보라 날개 잔상", "진룡 동조"], head: WYVERN_COLORS.bright, bar: WYVERN_COLORS.base, at: WYVERN.sync },
+  // Leviathan 007(12월 7일) — 연마 합계 효과가 없어 합계 색 줄은 그리지 않는다(tint 없음). 연마는 스킬 해금 조건
+  leviathan: { D: LV_JOB, name: LEVIATHAN_NAME, title: LEVIATHAN_TITLE, trains: LV_TRAIN_NAMES, jobNeed: lvJobNeed, trainNeed: lvTrainNeed,
+    head: LEVIATHAN_COLORS.eye, bar: LEVIATHAN_COLORS.wave },
 };
 
 const fmt = (n) => Math.round(n).toLocaleString("ko-KR");
@@ -33,7 +38,7 @@ export function HiddenStat({ id, v }) {
   if (!v || !C || !Array.isArray(v.tr)) return null;
   const { D } = C, pct = (a, b) => `${Math.min(100, (a / Math.max(1, b)) * 100)}%`;
   const top = v.lv >= D.maxLv, need = C.jobNeed(v.lv), sum = v.tr.reduce((n, q) => n + q[0], 0);
-  const step = sum >= D.tint[C.key[1]] ? 2 : sum >= D.tint[C.key[0]] ? 1 : 0;   // 합계 색 단계 — 직업 view 의 tint 와 같은 문턱
+  const step = !C.tint ? 0 : sum >= D.tint[C.key[1]] ? 2 : sum >= D.tint[C.key[0]] ? 1 : 0;   // 합계 색 단계 — 직업 view 의 tint 와 같은 문턱
   const bar = { background: C.bar };
   return (
     <div className="rpg-blood-stat">
@@ -56,11 +61,11 @@ export function HiddenStat({ id, v }) {
           );
         })}
       </div>
-      <p className="rpg-blood-stat-tint">
+      {C.tint && <p className="rpg-blood-stat-tint">
         <i style={{ background: C.tint[step][1] }} />
         연마 합계 <em>{sum}</em> · {C.tint[step][0]}
         <small>{D.tint[C.key[0]]} 이상 {C.top[0]} · {D.tint[C.key[1]]} 이상 {C.top[1]} · {C.at} {C.top[2]}</small>
-      </p>
+      </p>}
     </div>
   );
 }

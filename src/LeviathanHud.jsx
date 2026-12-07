@@ -18,16 +18,11 @@ export function LeviathanPressure({ v }) {
   );
 }
 
-export function LeviathanBar({ v, keyOf: key, onUse, onFire }) {
+export function LeviathanBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"(수압 · 메모) · "skills"(스킬 칸만) · 없으면 둘 다(연습장)
   const notes = [v.fl > 0 ? `심해 역류 ${v.fl.toFixed(1)}초` : v.tier + (v.pk && v.pk !== 1 ? ` 스킬 피해 ${v.pk > 1 ? "+" : "−"}${Math.round(Math.abs(v.pk - 1) * 100)}%` : ""),
     `${LV_SLASH.name} ${v.combo + 1}타`, v.dodge && "회피"].filter(Boolean);
-  return (
-    <div className="gm-bar lv-bar">
-      <div className="gm-top">
-        <span className="gm-name">{LEVIATHAN_NAME} <em>{LEVIATHAN_TITLE}</em></span>
-        <LeviathanPressure v={v} />
-      </div>
-      <div className="gm-skills">
+  const skills = (
+    <div className="gm-skills">
         <button type="button" className="gm-skill" onPointerDown={(e) => { e.preventDefault(); onFire(); }} title={`${LV_SLASH.name} — 기본 공격 3연타 · 맞히면 수압 회복`}>
           <span className="gm-ico" style={leviathanIconStyle("fire", 48)} />
           <span className="gm-label">{LV_SLASH.name}</span>
@@ -44,6 +39,15 @@ export function LeviathanBar({ v, keyOf: key, onUse, onFire }) {
           );
         })}
       </div>
+  );
+  if (part === "skills") return <div className="gm-bar side">{skills}</div>;
+  return (
+    <div className="gm-bar lv-bar">
+      <div className="gm-top">
+        <span className="gm-name">{LEVIATHAN_NAME} <em>{LEVIATHAN_TITLE}</em></span>
+        <LeviathanPressure v={v} />
+      </div>
+      {part !== "stat" && skills}
       <p className="gm-notes">{notes.join(" · ")}</p>
     </div>
   );

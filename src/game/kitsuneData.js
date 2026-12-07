@@ -63,9 +63,9 @@ export const KS_CRESCENT = { name: "귀화참", lv: 1, cd: 10, cost: 0, pre: 0.1
 export const KS_THREAD = { name: "청사절명", lv: 5, cd: 26, cost: 20, reach: 500, mark: 1, anchor: 0.15, link: 0.48, end: 1.15,
   r: 250, core: 70, n: 12, cuts: [{ at: 0.9, max: P(1800), min: P(900) }],
   aw: { r: 320, core: 90, n: 16, end: 1.4, cuts: [{ at: 0.9, max: P(1800), min: P(900) }, { at: 1.12, max: P(900), min: P(450) }] } };
-export const KS_DROP = { name: "낙월참", lv: 10, cd: 24, cost: 15, reach: 500, mark: 1, crouch: 0.18, peak: 0.42, land: 0.7, end: 1.4,
-  r: 180, mul: P(900), crack: { from: 0.8, to: 1.1, n: [0, 40, -40], len: 300, w: 85, mul: P(750) },
-  aw: { r: 240, mul: P(1400), crack: { from: 0.8, to: 1.1, n: [0, 25, -25, 50, -50], len: 380, w: 100, mul: P(1100) } } };
+export const KS_DROP = { name: "낙월참", lv: 10, cd: 24, cost: 15, reach: 500, mark: 1, crouch: 0.06, peak: 0.06, land: 0.3, end: 1.0, hop: 40,   // 12월 7일 사용자: 덜 뜨고 빨리 날아간다(예전 뜸 110 · 0.42~0.70초 이동)
+  r: 180, mul: P(900), crack: { from: 0.4, to: 0.7, n: [0, 40, -40], len: 300, w: 85, mul: P(750) },
+  aw: { r: 240, mul: P(1400), crack: { from: 0.4, to: 0.7, n: [0, 25, -25, 50, -50], len: 380, w: 100, mul: P(1100) } } };
 export const KS_SPIN = { name: "회천귀무", lv: 15, cd: 22, cost: 15, mark: 1, dur: 2,
   r: 190, first: 0.2, gap: 0.2, n: 8, mul: P(150), fin: { at: 1.9, mul: P(400) },
   aw: { r: 260, first: 0.12, gap: 0.14, n: 12, mul: P(150), fin: { at: 1.9, mul: P(600) } } };

@@ -306,26 +306,25 @@ function awaken(ctx, f, t, sq, g) {
 }
 const wave = (ctx, f, t, sq, g) => { const h = heroOf(g, f), x = h ? h.x : f.x, y = h ? h.y : f.y; pfx(ctx, "ks_burst", t, x, y + 10, 1.2, { a: 0.8 }); glow(ctx, x, y - 40, 140 * (0.5 + t), CORE, 0.6 * (1 - clamp(t / 0.3))); };
 const fade = (ctx, f, t, sq, g) => { const h = heroOf(g, f); pfx(ctx, "ks_out", t + 0.2, h ? h.x : f.x, h ? h.y : f.y, 2.0); };
-// H 천호아 — 지정점 좌우에서 턱 반쪽이 불꽃으로 생기고 가운데로 닫혀 문다(현신 세 번 — 물 때마다 다시 벌어진다). 마지막에 안에서 폭발
-function jaw(ctx, f, t, sq) {
-  const R = f.r, k = (R * 1.3) / 72, born = clamp((t - 0.18) / 0.3), y = f.y - 40;
-  if (t < 0.18) { for (const s of [-1, 1]) glow(ctx, f.x + s * R * 0.9, y, 30 + t * 120, BLUE, 0.7, 0.7); return; }
+// H 천호아 — 지정점 옆에 푸른 여우 머리가 불꽃으로 생겨 입을 크게 벌렸다가 대상을 덥석 문다(현신 세 번). 마지막에 입 안에서 폭발
+function jaw(ctx, f, t, sq, g) {
+  const R = f.r, k = (R * 1.9) / 132, born = clamp((t - 0.1) / 0.3), y = f.y - 30;
+  const h = heroOf(g, f), left = h ? h.x > f.x : false;                 // 시전자 쪽에서 대상을 향해 문다
+  if (t < 0.1) { glow(ctx, f.x, y, 30 + t * 400, BLUE, 0.7); return; }
   let open = 1;                                                          // 1 벌림 · 0 닫힘
   for (let i = 0; i < f.bites.length; i++) {
-    const at = f.bites[i], from = i ? f.bites[i - 1] : at - 0.27;
-    if (t >= from && t < at) open = i ? Math.sin(Math.PI * (t - from) / (at - from)) : 1 - ease((t - from) / (at - from));
-    else if (t >= at && i === f.bites.length - 1) open = 0;
+    const at = f.bites[i], from = i ? f.bites[i - 1] : at - 0.2;
+    if (t >= from && t < at) open = i ? Math.sin(Math.PI * clamp((t - from) / (at - from))) : 1 - ease((t - from) / (at - from));
   }
-  if (t < f.bites[0] - 0.27) open = 1;
-  const gone = clamp((t - f.boom - 0.15) / 0.25);
+  if (t < f.bites[0] - 0.2) open = 1;
+  if (t >= f.bites.at(-1)) open = 0;
+  const gone = clamp((t - f.boom - 0.12) / 0.25);
   if (gone >= 1) return;
-  for (const s of [-1, 1]) {
-    const x = f.x + s * (R * 0.18 + R * 0.75 * open);
-    pfx(ctx, "ks_jaw", 0, x, y, k * (0.6 + 0.4 * born), { op: null, fr: 0, fx: s > 0, a: (0.6 + 0.4 * born) * (1 - gone) });
-    glow(ctx, x, y, R * 0.35, DEEP, 0.45 * (1 - gone));
-  }
-  for (const at of f.bites) if (t >= at && t < at + 0.15) glow(ctx, f.x, y, R * 0.5, CORE, 1 - (t - at) / 0.15);   // 이빨이 맞물리는 순간
-  if (t > f.bites.at(-1) && t < f.boom) glow(ctx, f.x, y, 30 + (t - f.bites.at(-1)) * 300, BLUE, 0.8);   // 턱 안 응축
+  const back = R * 0.28 * open, x = f.x + (left ? back : -back);         // 벌릴 때 물러났다가 물 때 앞으로 튄다
+  glow(ctx, x, y, R * 0.8, DEEP, 0.5 * born * (1 - gone));
+  pfx(ctx, "ks_jaw", 0, x, y, k * (0.7 + 0.3 * born), { op: null, fr: Math.round((1 - open) * 4), fx: left, a: born * (1 - gone) });
+  for (let i = 0; i < nq(6); i++) wisp(ctx, t + i * 0.4, x + (left ? 1 : -1) * R * (0.6 + i * 0.12), y - R * 0.3 + i * 8, 0.6, { a: 0.7 * born * (1 - gone) });   // 뒷머리 불꽃
+  for (const at of f.bites) if (t >= at && t < at + 0.15) { glow(ctx, f.x, y, R * 0.6, CORE, 1 - (t - at) / 0.15); pfx(ctx, "ks_claw", t - at, f.x, y, R / 80, { a: 0.9 }); }   // 이빨이 박히는 순간
   if (t >= f.boom) { const u = t - f.boom; pfx(ctx, "ks_storm", u, f.x, f.y + 10, R / 90, { a: 1 - clamp(u / 0.35) }); pfx(ctx, "ks_burst", u, f.x, f.y + 14, R / 110); glow(ctx, f.x, y, R * (0.6 + u * 2), CORE, 1 - clamp(u / 0.2)); }
 }
 // J 구문개방 — 아홉 문이 차례로 솟고(현신은 함께) 열리며 문마다 앞쪽 띠를 훑는 불꽃 파동. 제9문은 1.35배 · 여우 문양 · 구미호 파동

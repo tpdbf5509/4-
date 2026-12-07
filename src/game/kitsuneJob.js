@@ -320,7 +320,7 @@ function dropUse(E, g, h) {
 }
 function tickDrop(E, g, h, q) {
   const D = q.D, s = st(h);
-  s.air = q.t < DR.crouch || q.t > DR.land ? 0 : Math.sin(Math.PI * (q.t - DR.crouch) / (DR.land - DR.crouch)) * 110;   // 그림만 뜬다
+  s.air = q.t < DR.crouch || q.t > DR.land ? 0 : Math.sin(Math.PI * (q.t - DR.crouch) / (DR.land - DR.crouch)) * DR.hop;   // 그림만 뜬다
   if (q.t >= DR.peak && q.t < DR.land) {                           // 꼭대기 뒤 지정점으로 내려온다
     const u = (q.t - DR.peak) / (DR.land - DR.peak);
     h.x = Math.round(q.from[0] + (q.p.x - q.from[0]) * u); h.y = Math.round(q.from[1] + (q.p.y - q.from[1]) * u);

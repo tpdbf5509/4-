@@ -25,7 +25,7 @@ export const KS_PFX = {
   ks_awhead: { w: 44, h: 40, cols: 2, n: 6, cx: 22, cy: 22, fps: 4.0, loop: 1, src: "도트 직접" },
   ks_paw: { w: 40, h: 22, cols: 2, n: 2, cx: 3, cy: 11, fps: 4.0, loop: 1, src: "도트 직접" },
   ks_eye: { w: 48, h: 16, cols: 2, n: 2, cx: 24, cy: 8, fps: 4.0, loop: 1, src: "도트 직접" },
-  ks_jaw: { w: 40, h: 72, cols: 1, n: 1, cx: 4, cy: 36, fps: 4.0, loop: 1, src: "도트 직접" },
+  ks_jaw: { w: 132, h: 104, cols: 5, n: 5, cx: 92, cy: 56, fps: 4.0, loop: 1, src: "도트 직접" },
   ks_gate: { w: 72, h: 88, cols: 6, n: 6, cx: 36, cy: 86, fps: 12.0, loop: 0, src: "도트 직접" },
   ks_fox: { w: 190, h: 96, cols: 2, n: 2, cx: 115, cy: 94, fps: 4.0, loop: 1, src: "도트 직접" },
   ks_mark: { w: 72, h: 58, cols: 2, n: 10, cx: 36, cy: 56, fps: 4.0, loop: 1, src: "도트 직접(여우 가면)" },   // 요인 문양 — 줄 = 단계 1~5, 칸 둘 = 흔들림

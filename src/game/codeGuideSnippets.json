@@ -190,7 +190,7 @@
  "스킬 기본 피해": [
   {
    "file": "src/game/shopData.js",
-   "from": 146,
+   "from": 147,
    "code": [
     "export const SKILL_USE = {",
     "  base: 40,              // 공격 스킬의 기본 피해 — 스탯 10 일 때 mul 1 이면 이만큼",

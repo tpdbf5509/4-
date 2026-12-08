@@ -28,8 +28,8 @@ function begin(f, kind) { f.a.seq = WORLD_BOSS_BY_ID.void.attacks.indexOf(kind);
 const lost = (h, before) => (before - h.hp) / h.max;
 const near = (x, y, e = .03) => assert(Math.abs(x - y) < e, `${x} ≈ ${y}`);
 
-test('다섯 번째 보스 — 체력 15,000,000 · 권장 800 · 뒤에 추가 · 기존 네 보스는 그대로', () => {
-  assert.equal(WORLD_BOSSES.length, 5); assert.equal(WORLD_BOSSES.at(-1).id, 'void');
+test('다섯 번째 보스 — 체력 640,000,000 · 권장 800 · 기존 네 보스는 그대로', () => {
+  assert.equal(WORLD_BOSSES[4].id, 'void');
   const B = WORLD_BOSS_BY_ID.void;
   assert.equal(B.name, '공허의 관측자'); assert.equal(B.hp, 640000000); assert.equal(B.recLv, 800); assert.equal(B.type, 'world_void');
   assert.deepEqual(B.attacks, ['gravity_collapse', 'space_cut', 'void_cross', 'event_horizon']);

@@ -218,7 +218,7 @@ test('기절 차단에 실패하면 큰 기술이 여러 단계로 터지고 공
 });
 test('다섯 보스는 이전 체력에서 남은 체력과 기여 비율을 보존해 새 체력으로 바뀐다',()=>{
  const old=[11500000,12000000,12500000,13000000,15000000],updated=[300000000,360000000,400000000,450000000,640000000];
- WORLD_BOSSES.forEach((B,i)=>{
+ WORLD_BOSSES.slice(0,old.length).forEach((B,i)=>{
   const g=setup();rpgWorldBoss(g,0,{op:'summon',id:B.id});const a=g.wb.active,m=g.mobs.find(m=>m.id===a.mob);
   assert.equal(m.max,updated[i]);
   a.balance=4;m.max=a.max=old[i];m.hp=a.hp=old[i]/2;a.contrib=[{name:'토벌0',damage:old[i]/2}];advance(g,.02);
@@ -227,7 +227,7 @@ test('다섯 보스는 이전 체력에서 남은 체력과 기여 비율을 보
 });
 test('버전 표식이 같아도 이전 체력이 남은 보스 다섯 종을 고치고 화면 스냅샷에도 반영한다',()=>{
  const old=[11500000,12000000,12500000,13000000,15000000];
- WORLD_BOSSES.forEach((B,i)=>{
+ WORLD_BOSSES.slice(0,old.length).forEach((B,i)=>{
   const g=setup();rpgWorldBoss(g,0,{op:'summon',id:B.id});const a=g.wb.active,m=g.mobs.find(m=>m.id===a.mob);
   m.max=a.max=old[i];m.hp=a.hp=old[i]/2;a.contrib=[{name:'토벌0',damage:old[i]/2}];advance(g,.02);
   assert.equal(m.max,B.hp);assert.equal(m.hp,B.hp/2);assert.equal(a.hp,B.hp/2);assert.equal(a.max,B.hp);assert.equal(a.contrib[0].damage,B.hp/2);

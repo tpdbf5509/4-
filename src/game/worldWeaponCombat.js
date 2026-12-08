@@ -38,13 +38,42 @@ export function castWorldWeapon(E, g, h, id) {
   effect(E, g, h, 'call', { x: h.x, y: h.y - 104, text: W.name, color: '#ffd873', who: h.pi }, 0.9);
   if (id === 'dragon_dual') effect(E,g,h,'sk_wb_dual_charge',{r:S.r*.75,pi:h.pi},S.delay);
   if (id === 'dragon_staff') effect(E,g,h,'sk_wb_meteor',{x,y,r:S.r,color:'#f6a35f'},S.delay);
-  if (S.delay && id !== 'dragon_dual') effect(E, g, h, 'sk_wb_warn', { x: id === 'machine_bow' ? h.x : x, y: id === 'machine_bow' ? h.y : y, r: S.r || 90, color: id.startsWith('machine') ? '#8edbfa' : '#f3aa78' }, S.delay);
+  if(id==='turtle_great')effect(E,g,h,'sk_wb_turtle_anchor',{a:Math.atan2(ay,ax),len:S.len,w:S.width},S.delay);
+  if(id==='turtle_staff')effect(E,g,h,'sk_wb_turtle_pressure',{x,y,r:S.r,charge:1},S.delay);
+  if (S.delay && id !== 'dragon_dual' && !id.startsWith('turtle_')) effect(E, g, h, 'sk_wb_warn', { x: id === 'machine_bow' ? h.x : x, y: id === 'machine_bow' ? h.y : y, r: S.r || 90, color: id.startsWith('machine') ? '#8edbfa' : '#f3aa78' }, S.delay);
   return true;
 }
 function stepCast(E, g, h, c) {
   const S = WORLD_WEAPON_SKILLS[c.id].skill, i = c.index, last = i === (S.hits || 1) - 1;
   const base = E.base(h), hit = (o, mul, dot = false) => damage(E, g, h, o, base * mul, c, dot);
-  if (c.id === 'dragon_dual') {
+  if(c.id==='turtle_great'){
+    if(i===0){
+      E.lineFrom(g,h,c.ox,c.oy,c.ax,c.ay,S.len,S.width).forEach(o=>hit(o,S.mul));
+      effect(E,g,h,'sk_wb_turtle_anchor',{x:c.ox,y:c.oy,a:Math.atan2(c.ay,c.ax),len:S.len,w:S.width,impact:1,snd:'turtleChain',kick:.22},.38);
+    }else{
+      const d=S.len*i/(S.hits-1),x=c.ox+c.ax*d,y=c.oy+c.ay*d*E.squash;
+      E.near(g,h,x,y,S.r).forEach(o=>hit(o,S.burst));
+      effect(E,g,h,'sk_wb_turtle_column',{x,y,r:S.r,snd:'turtleWave'},.5);
+    }
+  }else if(c.id==='turtle_staff'){
+    const r=last?S.finalRadius:S.r;
+    E.near(g,h,c.x,c.y,r).forEach(o=>hit(o,last?S.finish:S.mul));
+    effect(E,g,h,'sk_wb_turtle_pressure',{x:c.x,y:c.y,r,final:last,snd:last?'turtleWave':undefined,kick:last?.22:0},last?.55:S.gap);
+  }else if(c.id==='turtle_bow'){
+    const a=Math.atan2(c.ay,c.ax);
+    if(i===0){
+      E.lineFrom(g,h,c.ox,c.oy,c.ax,c.ay,S.len,S.width).forEach(o=>hit(o,S.mul));
+      effect(E,g,h,'sk_wb_turtle_arrow',{x:c.ox,y:c.oy,a,len:S.len,w:S.width,snd:'shot'},.37);
+    }else{
+      const targets=new Set(),x=c.ox+c.ax*S.len*.24,y=c.oy+c.ay*S.len*.24*E.squash;
+      for(const dir of [-1,1]){
+        const angle=a+dir*S.spread;
+        E.lineFrom(g,h,x,y,Math.cos(angle),Math.sin(angle),S.branchLen,S.branchWidth).forEach(o=>targets.add(o));
+      }
+      targets.forEach(o=>hit(o,S.branch));
+      effect(E,g,h,'sk_wb_turtle_split',{x,y,a,spread:S.spread,len:S.branchLen,w:S.branchWidth,snd:'turtleWave'},.48);
+    }
+  }else if (c.id === 'dragon_dual') {
     if(i===0)effect(E,g,h,'sk_wb_dual_spin',{r:S.r*.75,pi:h.pi,snd:'slash',kick:.12},S.gap*S.surgeAt);
     if(i===S.surgeAt){
       const [x1,y1]=E.end(h,c.ax,c.ay,S.distance);

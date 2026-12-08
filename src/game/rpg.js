@@ -51,7 +51,7 @@ import { illusionInput, illusionBasic, tickIllusion, illusionDown, illusionFill,
 import { IL_CARD } from './illusionData.js';
 import { castBloodWeapon, tickBloodWeapon, bloodOnHit, bloodLifeOnHit, bloodShown, releaseBloodWeapon, aimBloodWeapon, cancelBloodCharge, bloodSlow, bloodAimLock } from './bloodGunCombat.js';   // 크림슨 레퀴엠 혈계 추격(11월 13일)
 import { castWorldWeapon, tickWorldWeapon, worldWeaponBasicHit, worldSetHit } from "./worldWeaponCombat.js";
-import { worldCritBonus, worldDotMul, worldCooldownMul, worldArmorAbsorb, worldVoidCd } from "./armor.js";
+import { worldCritBonus, worldDotMul, worldCooldownMul, worldArmorAbsorb, worldVoidCd, worldTurtleTake, worldTurtleGuard } from "./armor.js";
 import { WORLD_SET_BY_ID } from "./worldEquipmentData.js";
 import { trading } from "./tradeData.js";
 import { RACE } from "./raceData.js";
@@ -774,9 +774,9 @@ HIGH_MAPS.forEach((d) => {
 Object.entries(HIGH_SUMMON).forEach(([id, S]) => { MOB[id] = { name: S.name, rad: S.rad, hp: () => 1, dmg: () => 1, xp: () => 0, coin: () => 0, size: () => S.size }; });
 WORLD_BOSSES.forEach(b=>{MOB[b.type]={name:b.name,rad:88,hp:()=>b.hp,dmg:()=>1,xp:()=>0,coin:()=>0,size:()=>1,boss:{name:b.name,lv:200,hp:b.hp,dmg:1,xp:0,coin:0,size:1}};});
 const MOB_TYPES = ["rabbit", "wolf", "boar", "gorilla", "goblin", "orc", "ogre", "gramor", "argas", "morgas", "barkanon", "serka", "skeleton", "dummy",
-  "skeletal", "zombie", "necro", "golem", "chimera", "spider", ...WORLD_BOSSES.filter(b=>!['thunderbird','void'].includes(b.id)).map(b=>b.type),...GUILD_BOSSES.map(b=>b.type),
+  "skeletal", "zombie", "necro", "golem", "chimera", "spider", ...WORLD_BOSSES.filter(b=>!['thunderbird','void','turtle'].includes(b.id)).map(b=>b.type),...GUILD_BOSSES.map(b=>b.type),
   ...DEEP_MAPS.map((d) => d.id), 'world_thunderbird', ...GUARD_IDS, 'world_void',
-  ...HIGH_IDS, ...HIGH_ELITE_IDS, ...HIGH_SUMMON_IDS];   // 스냅샷 차례 — 새 몹은 맨 뒤에 붙여 기존 몹 번호를 보존한다(800~1200 일반 · 정예 · 소환물).
+  ...HIGH_IDS, ...HIGH_ELITE_IDS, ...HIGH_SUMMON_IDS, 'world_turtle'];   // 스냅샷 차례 — 새 몹은 맨 뒤에 붙여 기존 몹 번호를 보존한다(800~1200 일반 · 정예 · 소환물).
 // 스냅샷 차례 목록 — 시험(tools/high.test.mjs)이 예전 차례가 그대로인지 견준다
 export const SNAP_ORDER = { maps: MAP_IDS, mobs: MOB_TYPES };
 export const mobName = (m) => (m.boss ? MOB[m.type].boss.name : MOB[m.type].name);
@@ -2430,6 +2430,7 @@ function hurtHero(g, h, raw, source, kind) {
     return;
   }
   let dmg;
+  const monster=!!(source&&!source.hero&&!source.doom&&(source.type||source.boss));
   if (kitsuneGuard(h, source)) return;            // Kitsune 009 반명살 — 반격 자세 안의 첫 피해 한 번(공격 주체가 있는 것만)
   if (leviathanGuard(h)) return;
   if (weaponmasterGuard(h)) return;               // Weapon Master 008 일섬·천단 — 손에서 돌진하는 0.25초 무적
@@ -2438,7 +2439,8 @@ function hurtHero(g, h, raw, source, kind) {
     const defended=advTakeCut(h,0)>0||armorTakeMul(h)<1||h.guard>0||h.jb?.iron>0||h.as?.gT>0||h.as?.pT>0||h.as?.blT>0;
     if(source?.boss)raw*=COMBAT_RULES.bossDamage*(defended?COMBAT_RULES.defendedBossDamage:1);
     dmg = raw * (h.guard > 0 ? 0.5 : 1) * armorTakeMul(h) * advTakeMul(h) * kitsuneTake(h);   // Kitsune 009 — 현신 발동 중 −50%   // 갑옷 — 받는 피해 감소(위기 때 더) · 엘프는 더 받는다
-    dmg = worldArmorAbsorb(h, dmg);
+    if(monster)dmg*=worldTurtleTake(h);
+    dmg = worldArmorAbsorb(h, dmg, monster);
     dmg = skillTake(g, h, dmg, source);             // 철벽 · 성광 반격 · 마나 보호막 · 수호자의 맹세 · 직업 기본 감소
     if (h.ac) dmg = acTake(g, h, dmg, source, kind);   // 심연의 탑 강화 카드 — 회피 · 방어 · 카드 보호막
     if (h.bd) dmg = bloodJobTake(bloodJobEngine, g, h, dmg, source);   // BLOOD-001 혈막 — 받는 피해 감소
@@ -2451,6 +2453,10 @@ function hurtHero(g, h, raw, source, kind) {
     if (source?.exec) dmg = Math.min(dmg, h.hp);    // 암살자 처형 — 남은 체력만큼만(피해 숫자 · 되받아치기가 부풀지 않게)
   }
   h.hp -= dmg;
+  if(monster&&worldTurtleGuard(h,dmg)){
+    fx(g,h.map,{kind:'sk_wb_turtle_guard',x:h.x,y:h.y-22,pi:h.pi,r:62,t:.72,life:.72,snd:'turtleWave',who:h.pi});
+    say(g,h.map,h.x,h.y-96,"해갑","#a2f7ef");
+  }
   if (h.ac) acAfterHurt(g, h, dmg, source);       // 마지막 버팀목 · 비상 장벽 · 되받아치기
   advHurt(advEngine, g, h);                       // 기사 — 철벽 방어 반격 · 생존 시험
   h.flash = 0.18;
@@ -3643,7 +3649,7 @@ export function rpgAdv(g, pi, req) { return advInput(advEngine, g, pi, req); }
 export { advOf, advSkillOf };
 
 // 월드보스 무기도 기존 피해·대상·이동 판정을 공유한다.
-const worldEngine = { fx, near: foesNear, line: lineFoes, arc: arcFoes, strike: strikeAny, noProc,
+const worldEngine = { fx, near: foesNear, line: lineFoes, lineFrom, arc: arcFoes, strike: strikeAny, noProc,
   alive: aliveFoe, base: skillBase, aim: aimTo, end: lineEnd, move: (h, o, time) => {
     h.dvx = (o.x - h.x) / time; h.dvy = (o.y - h.y) / (RPG.squash * time); h.dash = time;
   }, squash: RPG.squash, held: heldSpecial };

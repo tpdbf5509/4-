@@ -186,7 +186,25 @@ export function shot(kind) {
 
 /* 월드보스 등장 연출 소리(worldBossIntroData.js WB_INTRO_SCENE.cues 가 때맞춰 부른다).
    한 소리 안의 지연은 0.4초 안으로 짧게 둔다 — 강조음은 연출이 그 순간에 따로 부른다 */
+// 쇠사슬은 짧은 금속 울림, 물결은 낮게 밀려오는 소리로 구분한다.
+function turtleChainSound() {
+  [0,.07,.14,.20].forEach((delay,i) => {
+    noise({ t: .12, gain: .07, f: 1350+i*180, q: 3.8, delay });
+    tone({ type:"triangle", f0: 420+i*68, f1: 220, t:.11, gain:.035, delay });
+  });
+}
+function turtleWaveSound() {
+  noise({ t:.74, gain:.18, f:500, f1:2400, q:.7, swell:true });
+  tone({ type:"sine", f0:72, f1:35, t:.58, gain:.17 });
+}
 const INTRO_SND = {
+  wbTurtleWater: turtleWaveSound,
+  wbTurtleRattle: turtleChainSound,
+  wbTurtleRoar: () => {
+    turtleWaveSound();
+    tone({type:"sawtooth",f0:88,f1:39,t:1.13,gain:.10});
+    noise({t:.85,gain:.13,f:390,f1:180,q:1.3});
+  },
   // 뱀 — 가장 강한 순간 낮게 울리는 진동음
   wbRumble: () => {
     tone({ type: "sine", f0: 46, f1: 38, t: 1.2, gain: 0.3 });
@@ -328,6 +346,9 @@ export function play(name) {
     if (ctx() && duck) duck.gain.setTargetAtTime(DUCK, ac.currentTime, 0.15);
   } else if (name === "wbUnduck") {          // 등장 연출 끝 — 다른 소리를 천천히 되돌린다
     if (duck) duck.gain.setTargetAtTime(1, ac.currentTime, 0.25);
+  } else if (name === "turtleWave" || name === "turtleChain") {
+    if (!gate(name, 150)) return;
+    if(name === "turtleChain") turtleChainSound();else turtleWaveSound();
   } else if (name.startsWith("wb") && INTRO_SND[name]) {   // 월드보스 등장 연출 — 보스마다 다른 첫 소리
     if (!gate(name, 120)) return;
     track = true;

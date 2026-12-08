@@ -7,8 +7,9 @@ import {VOID_TONE,drawVoidGround,drawVoidImpact,drawVoidSigil} from './voidBossA
 import {wbIntroScene} from './worldBossIntro.js';
 import {WB_INTRO as I} from './worldBossIntroData.js';
 import {warmWorldBossPx,drawWbWarnPx,drawWbPoolPx,drawWbStunPx,drawWbHitPx,drawWbBreakPx,drawWbFallPx,drawWbDoomSigilPx} from './worldBossPxArt.js';
+import {TURTLE_TONE,drawTurtleWater,drawTurtleCorridors,drawTurtleFallback,drawTurtleRise,drawTurtleDoomMark,drawTurtleImpact} from './turtleBossArt.js';
 const TAU=Math.PI*2;
-const TONES={dragon:['#96351d','#ff873b','#fff1bf'],serpent:['#48315e','#a9e66e','#f2ffd4'],machine:['#235476','#68dafa','#f0fcff'],thunderbird:['#403879','#a7a2ff','#e6fbff'],void:VOID_TONE};
+const TONES={dragon:['#96351d','#ff873b','#fff1bf'],serpent:['#48315e','#a9e66e','#f2ffd4'],machine:['#235476','#68dafa','#f0fcff'],thunderbird:['#403879','#a7a2ff','#e6fbff'],void:VOID_TONE,turtle:TURTLE_TONE};
 let atlas;
 const bossImages={};
 function bossImage(src){
@@ -27,9 +28,13 @@ function path(ctx,s){
   if(s.shape==='ring'){ctx.arc(0,0,s.r,0,Math.PI*2);ctx.arc(0,0,s.inner,0,Math.PI*2,true);}
   else if(s.shape==='outside'){ctx.rect(-s.x,-s.y/C.squash,C.w,C.h/C.squash);ctx.moveTo(s.r,0);ctx.arc(0,0,s.r,0,TAU,true);}
   else if(s.shape==='shelter'){ctx.rect(-s.x,-s.y/C.squash,C.w,C.h/C.squash);s.safes.forEach(z=>{const x=z.x-s.x,y=(z.y-s.y)/C.squash;ctx.moveTo(x+z.r,y);ctx.arc(x,y,z.r,0,TAU,true);});}
+  else if(s.shape==='corridors'){
+    ctx.rect(-s.x,-s.y/C.squash,C.w,C.h/C.squash);
+    for(const [left,right] of s.safes)ctx.rect(left-s.x,-s.y/C.squash,right-left,C.h/C.squash);
+  }
   else if(s.shape==='circle')ctx.arc(0,0,s.r,0,Math.PI*2);
   else if(s.shape==='cone'){ctx.moveTo(0,0);ctx.arc(0,0,s.len,s.a-s.arc,s.a+s.arc);ctx.closePath();}
-  else{ctx.rotate(s.a);ctx.rect(-40,-s.width,s.len+40,s.width*2);}
+  else{ctx.rotate(s.a);const back=s.back??40;ctx.rect(-back,-s.width,s.len+back,s.width*2);}
 }
 function paintArea(ctx,s,color,alpha,dashed=false){
   ctx.save();ctx.translate(s.x,s.y);ctx.scale(1,C.squash);path(ctx,s);
@@ -70,6 +75,7 @@ function drawDoomSafe(ctx,s,a,p){
 export function drawWorldBossGround(ctx,g,map,quality=1){
   if(map!==C.map||!g.wb?.active)return;
   const a=g.wb.active,t=g.t,tone=TONES[a.id];
+  if(a.id==='turtle'&&a.phase==='fight')drawTurtleWater(ctx,a,t,quality);
   introGround(ctx,a,tone,quality);   // 등장 연출 — 보스마다 다른 바닥 효과(본 연출 중에만, 공격 예고가 오면 곧바로 꺼진다)
   a.pools.forEach((p,j)=>{paintArea(ctx,p,'#9563b2',.3);if(drawWbPoolPx(ctx,p,t))return;const n=Math.max(3,Math.round(8*quality));ctx.save();ctx.strokeStyle=tone[1];ctx.lineWidth=2;ctx.globalAlpha=.55;
     for(let i=0;i<n;i++){const angle=i*2.39996+j,d=p.r*(.2+.65*((i*17%29)/29));ctx.beginPath();ctx.arc(p.x+Math.cos(angle)*d,p.y+Math.sin(angle)*d*C.squash-Math.sin(t*3+i)*7,3+(i%3),0,TAU);ctx.stroke();}ctx.restore();});
@@ -77,6 +83,10 @@ export function drawWorldBossGround(ctx,g,map,quality=1){
   if(a.attack){
     const attack=a.attack,p=Math.max(0,Math.min(1,1-attack.t/attack.life)),open=worldBossCoopOpen(a),doom=WORLD_BOSS_PATTERNS[attack.kind]?.doom;
     attack.areas.forEach((s,i)=>{
+      if(s.shape==='corridors'){
+        paintArea(ctx,s,'#aa3b56',.28+p*.18,true);
+        drawTurtleCorridors(ctx,s,p,doom);return;
+      }
       paintArea(ctx,s,open?'#ffe49c':doom?DOOM_COLOR:a.id==='void'?tone[1]:attack.major?'#ee956e':'#f7b267',doom?.16+p*.26:.12+p*.2,true);
       if(doom){drawDoomSafe(ctx,s,a,p);return;}
       if(s.shape==='outside'){
@@ -114,19 +124,28 @@ export function drawWorldBossGround(ctx,g,map,quality=1){
 }
 export function drawWorldBossSprite(ctx,m,time,state,quality=1){
   const B=WORLD_BOSS_BY_TYPE[m.type];if(!B)return false;
-  const shared=warmWorldBossArt(),row=m.pose?1:0;
+  const sc=wbIntroScene(B.id),body=sc&&sc.e<I.life?sc:null;
+  const roar=B.id==='turtle'&&body&&body.e>=body.sc.peak;
+  const shared=warmWorldBossArt(),row=m.pose||roar?1:0;
   const im=B.art?bossImage(B.art.src):shared,col=B.art?row:WORLD_BOSSES.indexOf(B);
   const size=B.art?.size||C.artSize,bob=m.pose?0:Math.sin(time*2)*3;
   const feet=B.art?B.art.feet[row]:C.artFeet[row][col];
   const draw=c=>{
     if(im){const cw=im.naturalWidth/(B.art?.cols||C.artCols),ch=im.naturalHeight/(B.art?.rows||C.artRows);
-      c.imageSmoothingEnabled=false;c.drawImage(im,col*cw,(B.art?0:row)*ch,cw,ch,-size*.5,-size*feet,size,size);}
+      c.imageSmoothingEnabled=false;
+      const attack=state?.attack;
+      const direction=attack?.areas[0]?.a??attack?.angle;
+      const flip=B.id==='turtle'&&attack&&Math.cos(direction)>0;
+      if(flip){c.save();c.scale(-1,1);}
+      c.drawImage(im,col*cw,(B.art?0:row)*ch,cw,ch,-size*.5,-size*feet,size,size);
+      if(flip)c.restore();
+    }
     else if(B.id==='thunderbird')drawThunderbirdFallback(c,m.pose);
+    else if(B.id==='turtle')drawTurtleFallback(c,row);
     else{c.fillStyle=B.color;c.strokeStyle='#362315';c.lineWidth=5;c.beginPath();c.ellipse(0,-110,105,110,0,0,Math.PI*2);c.fill();c.stroke();
       c.fillStyle='#fff2bb';c.fillRect(-50,-155,20,10);c.fillRect(30,-155,20,10);c.beginPath();c.moveTo(-80,-185);c.lineTo(-100,-260);c.lineTo(-30,-205);c.moveTo(80,-185);c.lineTo(100,-260);c.lineTo(30,-205);c.fill();}
   };
   // 등장 연출 — 보스마다 다른 모습으로 나타난다(worldBossIntro.js). 판정 위치는 그대로, 그림만 옮기고 가린다
-  const sc=wbIntroScene(B.id),body=sc&&sc.e<I.life?sc:null;
   ctx.save();ctx.translate(m.x,m.y+bob);
   ctx.fillStyle='rgba(15,10,10,.3)';ctx.beginPath();
   const sh=body?introShadow(body):1;ctx.ellipse(0,0,105*sh,28*sh,0,0,Math.PI*2);ctx.fill();
@@ -141,7 +160,7 @@ export function drawWorldBossSprite(ctx,m,time,state,quality=1){
   if(sc)introOver(ctx,m,sc,TONES[B.id]||TONES.dragon,size,quality);
   // 즉사 기술 예고 — 보스 머리 위 저주 문양(그림 위에 보이게 몸 다음에 그린다)
   const doomAt=state?.attack&&WORLD_BOSS_PATTERNS[state.attack.kind]?.doom;
-  if(doomAt&&!worldBossCoopOpen(state)){const dp=Math.max(0,Math.min(1,1-state.attack.t/state.attack.life));if(B.id==='void')drawVoidSigil(ctx,m.x,m.y,dp,time);else drawWbDoomSigilPx(ctx,m.x,m.y,dp);}
+  if(doomAt&&!worldBossCoopOpen(state)){const dp=Math.max(0,Math.min(1,1-state.attack.t/state.attack.life));if(B.id==='void')drawVoidSigil(ctx,m.x,m.y,dp,time);else if(B.id==='turtle')drawTurtleDoomMark(ctx,m.x,m.y,dp,time);else drawWbDoomSigilPx(ctx,m.x,m.y,dp);}
   if(state?.stun>0){
     if(drawWbStunPx(ctx,m.x,m.y,time))return true;
     ctx.save();ctx.strokeStyle='#ffe6a3';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(m.x,m.y-290,70,20,0,0,TAU);ctx.stroke();
@@ -224,7 +243,14 @@ function thunderbirdImpact(ctx,f,p,q,tone){
   }else electricImpact(ctx,f,p,q,tone);
 }
 export function drawWorldBossFx(ctx,f,p,quality){
-  if(f.kind==='sk_raid_end')return drawWbFallPx(ctx,f,p);
+  if(f.kind==='sk_raid_end'){
+    if(f.tone!=='turtle')return drawWbFallPx(ctx,f,p);
+    ctx.save();ctx.globalAlpha*=1-p;
+    drawWorldBossSprite(ctx,{type:'world_turtle',x:f.x,y:f.y+p*138,pose:0},0,null,quality);
+    ctx.restore();
+    drawTurtleRise(ctx,f.x,f.y,p,quality);
+    return true;
+  }
   if(f.kind==='sk_raid_break'){
     if(drawWbBreakPx(ctx,f,p))return true;
     const tone=['#9d6f2c','#ffe09a','#fff9de'];
@@ -233,6 +259,7 @@ export function drawWorldBossFx(ctx,f,p,quality){
   }
   if(f.kind!=='sk_raid_hit')return false;
   const tone=TONES[f.tone]||TONES.dragon;
+  if(f.tone==='turtle'){drawTurtleImpact(ctx,f,p,quality);return true;}
   ctx.save();if(f.area&&f.area.shape!=='outside')paintArea(ctx,f.area,tone[1],(1-p)*.23);
   if(f.tone==='void'){drawVoidImpact(ctx,f,p,quality);ctx.restore();return true;}
   if(drawWbHitPx(ctx,f,p,quality)){ctx.restore();return true;}
@@ -327,6 +354,12 @@ function introBody(ctx,s,draw,size){
     const p=cl((e-b0)/(b1-b0));
     if(e<b0){ctx.restore();return;}
     ctx.globalAlpha=cl(p*4);ctx.translate(0,-sc.drop*(1-p)**2);draw(ctx);
+  }else if(s.id==='turtle'){
+    const lift=eo(cl(e/sc.peak));
+    ctx.globalAlpha=cl(e/.26);ctx.translate(0,sc.rise*(1-lift));
+    shadeBody(ctx,draw,c=>{
+      c.fillStyle=`rgba(12,49,68,${.88*(1-lift)})`;c.fillRect(-OX,-OY,OFF_W,OFF_H);
+    });
   }else if(s.id==='void'){
     // 틈이 가로로 벌어지며 검은 실루엣 → 눈이 켜지는 순간 본래 빛깔
     if(e<b0){ctx.restore();return;}
@@ -384,6 +417,8 @@ function introGround(ctx,a,tone,q){
       ctx.globalAlpha=mist*.2;ctx.fillStyle=i%2?'#cfdcc0':'#a9bf98';
       ctx.beginPath();ctx.ellipse(mx,my,120+r*60,18+(i%3)*6,0,0,TAU);ctx.fill();
     }
+  }else if(s.id==='turtle'){
+    if(e>=b0)drawTurtleRise(ctx,x,y,cl((e-b0)/(I.life+I.trail-b0)),q);
   }else if(s.id==='machine'){
     // 발밑 청백 빛 — 몸체 가까이에만
     const p=cl((e-b0)/(b1-b0))*(1-cl((e-L)/I.trail));

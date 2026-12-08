@@ -119,6 +119,11 @@ function line(ctx, text, x, y, font, color, spacing = "0px") {
 
 /* 화면 좌표 — 전체 연출(가장자리 어둠 · 얇은 띠 · 보스 화면 효과 · 붉은 문구 · 이름), 왼쪽 아래 이름표, 다른 맵에서는 출현 예고 테두리 */
 export function drawWbIntroHud(ctx, g, t = nowS()) {
+  const a = g.wb?.active;
+  if(g.heroes[g.mySeat]?.map===C.map&&a?.attack?.kind==='turtle_doom'){
+    const pr=clamp(1-a.attack.t/a.attack.life);
+    edge(ctx,"#479eba",.12+pr*.26,.08+pr*.10);
+  }
   const p = S.pulse;
   if (p) {
     const e = t - p.at, B = WORLD_BOSS_BY_ID[p.id];
@@ -298,6 +303,19 @@ const SCREEN = {
     }
   },
   // 공허 — 보라색 공간 균열 · 거대한 눈동자가 잠시 열린다(조용하고 불길하게 — 섬광 · 흔들림 없음)
+  water(ctx, s, sc) {
+    const k=env(s,sc,.55);
+    const water=ctx.createLinearGradient(0,H,0,H*.48);
+    water.addColorStop(0,"rgba(29,117,153,.55)");
+    water.addColorStop(1,"rgba(10,54,78,0)");
+    ctx.globalAlpha=k;ctx.fillStyle=water;ctx.fillRect(0,H*.48,W,H*.52);
+    ctx.strokeStyle="#b9fff2";ctx.lineWidth=2;
+    for(let i=0,n=nq(7);i<n;i++){
+      const p=hash(i+26),x=W*hash(i+9),y=H*(.98-.28*p)-18*s;
+      ctx.globalAlpha=k*(.15+p*.35);ctx.beginPath();ctx.moveTo(x-25,y);
+      ctx.quadraticCurveTo(x,y-14,x+25,y);ctx.stroke();
+    }
+  },
   eye(ctx, s, sc) {
     const k = env(s, sc, 0.6);
     const grow = ease(clamp((s - 0.1) / 0.9)), cx = W / 2, cy = H * 0.52;

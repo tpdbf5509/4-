@@ -10,6 +10,7 @@ import {rollWbOnyx,giveWbOnyx} from './onyxSource.js'; // 오닉스 0.5% 1~3개 
 import {WB_PX_LOOK} from './worldBossPxData.js';
 import {thunderbirdAreas,startThunderbirdDive,tickThunderbirdDive} from './thunderbirdCombat.js';
 import {voidAreas,voidBegin,voidWarp,voidPull} from './voidBossCombat.js';
+import {turtleBossAreas,turtleBossBegin} from './turtleBossCombat.js';
 const distance=(x,y,a,b)=>Math.hypot(x-a,(y-b)/C.squash);
 const activeHeroes=g=>g.heroes.filter(h=>h?.loaded&&h.map===C.map&&h.down<=0);
 const randomInt=(lo,hi,rng)=>lo+Math.floor(rng()*(hi-lo+1));
@@ -83,7 +84,7 @@ function mergeMail(items){
 function spawn(E,g,id,key,expires){
   const B=WORLD_BOSS_BY_ID[id],[x,y]=C.center;
   g.mobs=g.mobs.filter(m=>!isWorldBoss(m));
-  const m=E.body(g.nextId++,-1,B.type,1,200,C.map,x,y,{hp:B.hp,dmg:1,xp:0,coin:0});
+  const m=E.body(g.nextId++,-1,B.type,1,B.id==='turtle'?B.recLv:200,C.map,x,y,{hp:B.hp,dmg:1,xp:0,coin:0});
   g.mobs.push(m);
   g.wb.active={id,key,mob:m.id,expires,hp:m.hp,max:m.max,x,y,balance:C.revision,phase:'fight',end:0,contrib:[],seq:0,cd:3,attack:null,pools:[],elapsed:0,stun:0};
   notify(E,g,null,`${B.name} 출현`,'광장 월드보스 포탈에서 입장하세요','warn');
@@ -131,7 +132,13 @@ export function worldBossHit(g,m,h,amount,{direct=true}={}){
 export function worldBossKilled(E,g,m){
   const a=g.wb.active;if(!a||a.mob!==m.id||a.phase!=='fight')return;
   a.phase='clear';a.hp=0;a.end=C.endWait;a.attack=null;a.pools=[];a.stun=0;a.breakPending=false;
-  E.fx?.(g,C.map,{kind:'sk_raid_end',x:m.x,y:m.y,t:WB_PX_LOOK.fall.life,life:WB_PX_LOOK.fall.life,kick:.3,snd:'clear'}); // 토벌 빛기둥(worldBossPxArt.js)
+  E.fx?.(g,C.map,{kind:'sk_raid_end',...(a.id==='turtle'?{tone:'turtle'}:{}),x:m.x,y:m.y,t:WB_PX_LOOK.fall.life,life:WB_PX_LOOK.fall.life,kick:.3,snd:'clear'}); // 토벌 빛기둥(worldBossPxArt.js)
+  if(a.id==='turtle'){
+    for(const h of g.heroes){
+      if(h?.loaded&&h.map===C.map&&h.rec&&a.contrib.some(c=>c.name===worldBossIdentity(g,h)&&c.damage>0))
+        h.rec.world_turtle=(h.rec.world_turtle||0)+1;
+    }
+  }
   const total=a.contrib.reduce((s,c)=>s+c.damage,0);
   const rewards=a.contrib.filter(c=>c.damage>total*C.contribution).map(c=>({name:c.name,...rollWorldBossReward(a.id),applied:false}));
   g.wb.results.push({key:a.key,boss:a.id,rewards});
@@ -142,18 +149,19 @@ export function worldBossRestore(E,g){
   const a=g.wb?.active;if(!a||a.phase!=='fight')return;
   g.mobs=g.mobs.filter(m=>!isWorldBoss(m));
   const B=WORLD_BOSS_BY_ID[a.id];
-  const m=E.body(a.mob,-1,B.type,1,200,C.map,a.x,a.y,{hp:a.max,dmg:1,xp:0,coin:0});m.hp=a.hp;m.pose=a.attack?1:0;g.mobs.push(m);
+  const m=E.body(a.mob,-1,B.type,1,B.id==='turtle'?B.recLv:200,C.map,a.x,a.y,{hp:a.max,dmg:1,xp:0,coin:0});m.hp=a.hp;m.pose=a.attack?1:0;g.mobs.push(m);
   g.nextId=Math.max(g.nextId,a.mob+1);
 }
 function area(shape,x,y,extra={}){return {shape,x,y,...extra};}
 export function worldBossAreaContains(s,h){
+  if(s.shape==='corridors')return !s.safes.some(([left,right])=>h.x>=left&&h.x<=right);
   const dx=h.x-s.x,dy=(h.y-s.y)/C.squash,d=Math.hypot(dx,dy);
   if(s.shape==='circle')return d<=s.r;
   if(s.shape==='shelter')return !s.safes.some(z=>Math.hypot(h.x-z.x,(h.y-z.y)/C.squash)<=z.r); // 피난 원 밖 전부
   if(s.shape==='outside')return d>s.r;
   if(s.shape==='ring')return d<=s.r&&d>=s.inner;
   const c=Math.cos(s.a),t=Math.sin(s.a),along=dx*c+dy*t,across=-dx*t+dy*c;
-  if(s.shape==='line')return along>=-40&&along<=s.len&&Math.abs(across)<=s.width;
+  if(s.shape==='line')return along>=-(s.back??40)&&along<=s.len&&Math.abs(across)<=s.width;
   return d<=s.len&&Math.abs(Math.atan2(Math.sin(Math.atan2(dy,dx)-s.a),Math.cos(Math.atan2(dy,dx)-s.a)))<=s.arc;
 }
 export function worldBossCoopOpen(a){
@@ -171,6 +179,7 @@ function doomAreas(kind,m,angle){
   return null;
 }
 function patternAreas(kind,step,m,heroes,angle,attack){
+  const turtle=turtleBossAreas(kind,step,m,heroes,angle,attack);if(turtle)return turtle;
   const bird=thunderbirdAreas(kind,step,m,heroes,angle);if(bird)return bird;
   const dim=voidAreas(kind,step,m,heroes,angle,attack);if(dim)return dim;   // 공허의 관측자
   const doom=doomAreas(kind,m,angle);if(doom)return doom;
@@ -205,7 +214,7 @@ function beginAttack(E,g,m,a,heroes){
   const target=(m.taunt>0&&heroes.find(h=>h.pi===m.tgt))||heroes[a.seq%heroes.length],angle=Math.atan2((target.y-m.y)/C.squash,target.x-m.x);
   const wind=P.wind||C.wind;
   const targets=kind==='thunder_dive'?[target,...heroes.filter(h=>h!==target)]:heroes;
-  const extra=voidBegin(kind,angle);
+  const extra=a.id==='turtle'?turtleBossBegin(kind,target,heroes):voidBegin(kind,angle);
   a.attack={kind,name:P.name,major:!!P.major,step:0,stages:P.hits,angle,...extra,areas:patternAreas(kind,0,m,targets,angle,extra),t:wind,life:wind,coop:[]};m.pose=1;
   if(P.doom)heroes.forEach(h=>notify(E,g,h,`즉사 예고 — ${P.name}`,P.hint,'bad'));
 }
@@ -217,13 +226,16 @@ function impact(E,g,m,a,heroes){
   if(!attack.diving)heroes.forEach(h=>{if(a.phase==='fight'&&attack.areas.some(s=>worldBossAreaContains(s,h))){if(P.doom&&E.kill)E.kill(g,h);else E.hurt(g,h,h.max*(P.doom?99:damage));}});
   if(a.phase!=='fight'){a.attack=null;return;}
   if(P.pool&&(!P.major||last))a.pools.push(...attack.areas.filter(s=>s.shape==='circle').map(s=>({...s,t:C.poolTime,next:C.poolTick})));
-  const nextSafe=attack.kind==='thunder_eye'&&!last?patternAreas(attack.kind,attack.step+1,m,heroes,attack.angle)[0]:null;
-  attack.areas.forEach((s,i)=>E.fx(g,C.map,{...(nextSafe?{nextSafe}:{}),kind:'sk_raid_hit',x:s.x,y:s.y,area:s,t:P.doom?1.6:P.major?.85:.65,life:P.doom?1.6:P.major?.85:.65,tone:a.id,pattern:attack.kind,major:P.major,final:last,...(P.doom?{doom:1}:{}),seed:i+attack.step*7,snd:['machine','thunderbird'].includes(a.id)?'zap':'boom',kick:i===0?(P.major?.45:.2):0}));
+  const nextSafe=!last&&(attack.kind==='thunder_eye'||attack.kind==='turtle_current')?patternAreas(attack.kind,attack.step+1,m,heroes,attack.angle,attack)[0]:null;
+  attack.areas.forEach((s,i)=>E.fx(g,C.map,{...(nextSafe?{nextSafe}:{}),kind:'sk_raid_hit',x:s.x,y:s.y,area:s,t:P.doom?1.6:P.major?.85:.65,life:P.doom?1.6:P.major?.85:.65,tone:a.id,pattern:attack.kind,major:P.major,final:last,...(P.doom?{doom:1}:{}),seed:i+attack.step*7,snd:a.id==='turtle'?(attack.kind==='turtle_chain'?'turtleChain':'turtleWave'):['machine','thunderbird'].includes(a.id)?'zap':'boom',kick:i===0?(P.major?.45:.2):0}));
   voidWarp(m,attack);   // 공허의 교차 — 충격파가 떨어진 포탈로 보스가 건너뛴다
   if(!last){
     if(attack.diving)attack.diving=false;
     attack.step++;attack.t=attack.life=P.gap;attack.coop=[];
-    attack.areas=heroes.length?patternAreas(attack.kind,attack.step,m,heroes,attack.angle,attack):[];
+    if(a.id==='turtle'){
+      // 첫 쇠사슬에 쓰러진 사람도 조준 후보에서 바로 뺀다. 준비가 시작된 뒤에는 더 이상 따라가지 않는다.
+      attack.areas=nextSafe?[nextSafe]:patternAreas(attack.kind,attack.step,m,activeHeroes(g),attack.angle,attack);
+    }else attack.areas=heroes.length?patternAreas(attack.kind,attack.step,m,heroes,attack.angle,attack):[];
   }else{a.attack=null;m.pose=0;a.cd=m.hp/m.max<C.rageAt?C.rageGap:C.gap;}
 }
 function tickPools(E,g,a,heroes,dt){
@@ -268,7 +280,7 @@ export function tickWorldBoss(E,g,dt){
   }
   tickPools(E,g,a,heroes,dt);
   if(a.phase!=='fight')return;
-  if(a.stun>0){a.stun=Math.max(0,a.stun-dt);m.pose=0;a.cd=C.gap;return;}
+  if(a.stun>0){a.stun=Math.max(0,a.stun-dt);m.pose=0;a.cd=a.id==='turtle'&&m.hp/m.max<C.rageAt?C.rageGap:C.gap;return;}
   if(a.attack){
     tickThunderbirdDive(E,g,m,a,heroes,dt);
     if(a.phase!=='fight'||!a.attack)return;

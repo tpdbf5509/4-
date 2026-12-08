@@ -64,7 +64,7 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
     if (gone) return;
     ws = new WebSocket(`${base}/rpg/${encodeURIComponent(code)}?id=${encodeURIComponent(id)}`);
     ws.onopen = () => {
-      ws.send(JSON.stringify({ k: "auth", d: { s: secret } }));   // 첫 말 — 다른 말보다 먼저
+      ws.send(JSON.stringify({ k: "auth", d: { s: secret, seaTurtle: true } }));   // 첫 말 — 다른 말보다 먼저
       tries = 0;
       wasOpen = true;
       onPeers?.([]);

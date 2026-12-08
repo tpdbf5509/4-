@@ -83,7 +83,7 @@ test('4. 제작으로 50레벨에 닿으면 칭호 「마스터 연금술사」�
   assert.ok(h.titles.includes('alch50'));
   assert.equal(h.titles.filter((t) => t === 'alch50').length, 1);
   assert.ok(TITLE_BY_ID.alch50 && TITLE_BY_ID.alch50.name === '마스터 연금술사');
-  assert.equal(REC_IDS.at(-1), 'alch');
+  assert.equal(REC_IDS[67], 'alch'); // 뒤에 새 처치 기록이 추가돼도 연금술의 저장 번호는 그대로
 });
 
 test('5 · 6 · 7. Lv 49 는 일반 물약을 못 사고(서버도) Lv 50 은 산다 · 특별 물약은 늘 산다', () => {

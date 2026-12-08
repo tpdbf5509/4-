@@ -48,6 +48,8 @@ export const WB_INTRO_SCENE = {
   // 공허 — 다른 보스보다 조용하고 불길하게(흔들림 · 섬광 없음). 가는 보라 틈 · 먼지가 끌려감 → 틈이 가로로 벌어지며 검은 실루엣 · 주변이 어두워짐 → 눈이 켜짐 · 낮은 충격음(중력 붕괴)
   void: { peak: 1.0, shake: 0, dim: 0.7, edge: 0.88, cry: "그것이 당신을 관측하기 시작했습니다.", screen: "eye", focus: [0, -315], bits: 24, slit: 300,
     cues: [[0, "wbVoidTear"], [1.0, "wbVoidOpen"]] },
+  turtle: { peak: 1.0, shake: 0.46, dim: 0.42, cry: "바다가 삼킨 것은 배만이 아니었다.", screen: "water", focus: [-190, -185], bits: 18, rise: 158,
+    cues: [[0, "wbTurtleWater"], [.45, "wbTurtleRattle"], [1.0, "wbTurtleRoar"]] },
 };
 
 // 이름표 둘째 줄 — 보스마다 한 줄 소개(새 보스는 여기와 WB_INTRO_SCENE 에 더한다. 없으면 공격 목록 sub 를 쓴다)
@@ -57,4 +59,5 @@ export const WB_INTRO_LINE = {
   machine: "멈추지 않는 고대 번개 병기",
   thunderbird: "폭풍을 몰고 오는 하늘의 사냥꾼",
   void: "모든 것을 지켜보는 공허의 눈",
+  turtle: "침몰한 배를 등에 업은 심해의 괴수",
 };

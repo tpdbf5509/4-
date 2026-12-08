@@ -7,6 +7,7 @@
 import { HIDDEN_RANGE } from "./hiddenFamilyData.js";   // 히든 계열 전용 사거리(11월 20일)
 import { BOSS_AI } from "./dungeonData.js";
 import { GUARDIANS } from "./abyssData.js";
+import { WORLD_BOSS_PATTERNS } from "./worldBossData.js";
 
 export const NECRO_NAME = "Necromancer 004";
 export const NECRO_TITLE = "그림자 군주";
@@ -77,7 +78,7 @@ export const NC_KIND_OF = {
   scrapyard_elite: "giant", synthetic_forest_elite: "assassin", silent_city_elite: "knight", clock_tower_elite: "archer", rift_boundary_elite: "assassin",
   forbidden_lab_elite: "caster", observer_hall_elite: "caster", origin_command_elite: "giant",
   hi_plant: "caster", hi_device: "archer", hi_drone: "archer", hi_echo: "assassin", hi_sclone: "assassin",
-  world_dragon: "giant", world_serpent: "giant", world_machine: "giant", world_thunderbird: "archer", world_void: "caster",
+  world_dragon: "giant", world_serpent: "giant", world_machine: "giant", world_thunderbird: "archer", world_void: "caster", world_turtle: "giant",
 };
 
 /* 기본 공격 — 그림자 낫(11월 17일 사용자: "네크로맨서 평타 없애고 근거리 무기 낫으로 바꾸자" — 흑영탄을 뺐다).
@@ -164,6 +165,7 @@ function wb(name, dmg, n, gap, steps, last) {
 const C = (r, on = "foes", k = 5) => ({ s: "circle", on, r, k }), R = (inner, r) => ({ s: "ring", inner, r });
 const L = (len, w, a = 0, rot = 0) => ({ s: "line", len, w, a, rot }), F = (len, arc, a = 0) => ({ s: "cone", len, arc, a });
 const spokes = (n, len, w, rot) => Array.from({ length: n }, (_, i) => L(len, w, (i * Math.PI * 2) / n, rot));
+const turtleBite=WORLD_BOSS_PATTERNS.turtle_bite,turtleChain=WORLD_BOSS_PATTERNS.turtle_chain,turtleCurrent=WORLD_BOSS_PATTERNS.turtle_current;
 export const NC_BOSS_SKILL = {
   ...Object.fromEntries(Object.entries(BOSS_AI).map(([t, ai]) => [t, fromAi(ai)])),
   ...Object.fromEntries(GUARDIANS.map((q) => [q.type, fromAi(q.ai)])),
@@ -191,6 +193,12 @@ export const NC_BOSS_SKILL = {
     wb("전격 깃털", 0.42, 2, 1.3, [[-0.72, -0.36, 0, 0.36, 0.72].map((a) => L(900, 12, a, 0.18))]),
     wb("뇌광 급강하", 0.5, 2, 1.35, [[{ s: "dash", len: 650, w: 35 }], [R(140, 330)]]),
     wb("폭풍의 눈", 0.7, 3, 1.8, [[R(260, 1050)], [R(190, 1050)], [R(210, 1050)]], 0.85),   // 원래는 푸른 원 밖 전부 — 그림자 둘레 원 밖을 친다(정한 해석)
+  ],
+  world_turtle: [
+    wb(turtleBite.name,turtleBite.damage,turtleBite.hits,turtleBite.gap,turtleBite.lengths.map((len,i)=>[F(len,turtleBite.arcs[i])]),turtleBite.final),
+    wb(turtleChain.name,turtleChain.damage,turtleChain.hits,turtleChain.gap,[[L(turtleChain.len,Math.round(turtleChain.width*NC_BOSS_SK.scale))]]),
+    // 성역 전체를 덮는 해류는 소환 그림자가 겨눈 좁은 부채꼴로 줄인다.
+    wb(turtleCurrent.name,turtleCurrent.damage,turtleCurrent.hits,turtleCurrent.gap,[[F(700,.64,-.34)],[F(700,.64)],[F(700,.64,.34)]],turtleCurrent.final),
   ],
   world_void: [
     wb("중력 붕괴", 0.45, 1, 0, [[C(185)]]),

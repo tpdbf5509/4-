@@ -1,9 +1,9 @@
 /* 월드보스 첫 시험 수치. 출현·판정·드롭 확률은 여기서 조절한다. */
 import { pz, pzA } from "./plazaLayout.js";   // 광장 새 배치(11월 28일) — 테스트 서버 먼저
-import { WORLD_WEAPONS, VOID_WEAPONS } from './worldEquipmentData.js';
+import { WORLD_WEAPONS, VOID_WEAPONS, TURTLE_WEAPONS } from './worldEquipmentData.js';
 import { STORM_WEAPONS } from './stormWeaponData.js';
 // 보상 수령함 검증과 지급도 같은 목록을 쓴다. 원래 무기 ID와 능력치는 유지한다.
-export const WORLD_BOSS_WEAPONS = [...WORLD_WEAPONS, ...STORM_WEAPONS, ...VOID_WEAPONS];
+export const WORLD_BOSS_WEAPONS = [...WORLD_WEAPONS, ...STORM_WEAPONS, ...VOID_WEAPONS, ...TURTLE_WEAPONS];
 export const worldBossWeapons = id => WORLD_BOSS_WEAPONS.filter(w => (w.rewardBoss || w.set) === id);
 export const WORLD_BOSS = {
   revision:6, // 진행 중인 보스도 체력 비율과 기여도를 보존하며 새 수치로 옮긴다.
@@ -35,6 +35,10 @@ export const WORLD_BOSSES = [
   { id:'void',type:'world_void',name:'공허의 관측자',hp:640000000,color:'#a077f0',recLv:800,sub:'중력 붕괴 · 공간 절단 · 공허의 교차(체력 50% 이하) · 사건의 지평선(즉사)',
     attacks:['gravity_collapse','space_cut','void_cross','event_horizon'],
     art:{src:'/assets/game/rpg/boss/void-observer.webp',cols:2,rows:1,size:700,feet:[.84,.84]} },
+  { id:'turtle',type:'world_turtle',name:'바다거북 괴수',hp:720000000,color:'#64d9d2',recLv:1000,
+    sub:'심해의 악문 · 침몰선의 쇠사슬 · 삼중 해류 · 침몰의 해일(즉사)',
+    attacks:['turtle_bite','turtle_chain','turtle_current','turtle_doom'],
+    art:{src:'/assets/game/rpg/boss/sea-turtle.webp',cols:2,rows:1,size:750,feet:[.78,.78]} },
 ];
 // damage는 최대 체력에 대한 방어 적용 전 비율이다. 큰 기술의 첫 타격만 합동 공격으로 끊을 수 있다.
 export const WORLD_BOSS_PATTERNS = {
@@ -73,6 +77,11 @@ export const WORLD_BOSS_PATTERNS = {
   space_cut:{name:'공간 절단',hint:'붉은 선 밖으로 피하세요',hits:3,wind:.8,gap:.8,damage:.3,len:1400,width:58},
   void_cross:{name:'공허의 교차',hint:'포탈에 내려앉는 충격파를 피하세요',hits:3,wind:1.6,gap:1.3,damage:.4,belowHp:.5,portalD:300,r:240,ringInner:120,ringR:430},
   event_horizon:{name:'사건의 지평선',hint:'빛나는 안전 구역으로 들어가세요',doom:true,major:true,wind:4.6,hits:1,damage:1,safes:3,safeR:150,safeD:420,safeGap:2.4,margin:60},
+  // 해류 통로 간격 390px: 통로 끝끼리도 기본 걸음 250px/초로 1.8초 안에 이동할 수 있다.
+  turtle_bite:{name:'심해의 악문',hint:'정면에서 벗어나세요.',wind:1.5,hits:2,gap:1.2,damage:.45,final:.5,lengths:[520,680],arcs:[.60,.70]},
+  turtle_chain:{name:'침몰선의 쇠사슬',hint:'쇠사슬 경로 옆으로 피하세요.',wind:1.8,hits:2,gap:1.3,damage:.5,len:900,width:60},
+  turtle_current:{name:'삼중 해류',hint:'빛나는 안전 통로를 따라 이동하세요.',major:true,wind:3.2,hits:3,gap:1.8,damage:.70,final:.85,laneStep:390,lanes:5,safeWidth:285},
+  turtle_doom:{name:'침몰의 해일',hint:'빛나는 안전 통로로 이동하세요.',doom:true,major:true,wind:4.6,hits:1,damage:1,centers:[.17,.5,.83],safeWidth:240},
   thunder_doom:{name:'천뢰 심판',hint:'뇌조에게서 멀리 벗어나세요',doom:true,major:true,wind:4.6,hits:1,damage:1,r:560},           // 보스 둘레 560 안이 즉사
 };
 export const WORLD_BOSS_BY_TYPE=Object.fromEntries(WORLD_BOSSES.map(b=>[b.type,b]));

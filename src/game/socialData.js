@@ -131,14 +131,14 @@ export const REC_IDS = ["rabbit", "wolf", "boar", "boss", "quest", "party", "gor
   "story",   // story — 메인 이야기 30장을 마쳤으면 1
   ...HIGH_IDS, ...HIGH_ELITE_IDS,   // 800~1200레벨 일반 · 정예 잡은 수(highData.js). 소환물은 보상 · 기록이 없다
   "abeyond", "aconq",
-  "alch"];   // 11월 9일 — 물약 제작 레벨 50을 이뤘으면 1(칭호 「마스터 연금술사」)   // 11월 9일 — 칭호 「탑을 넘어선 자」 교환 · 「심연의 정복자」 60층 최초 돌파(1)
+  "alch", "world_turtle"];   // 11월 9일 — 물약 제작 레벨 50을 이뤘으면 1(칭호 「마스터 연금술사」)   // 11월 9일 — 칭호 「탑을 넘어선 자」 교환 · 「심연의 정복자」 60층 최초 돌파(1)
 // 조건 이름 — 칭호 창에 "토끼 37/100" 처럼 보인다
 export const NEED_NAME = {
   lv: "레벨", coins: "코인", rabbit: "토끼", wolf: "늑대", boar: "멧돼지", boss: "보스", quest: "퀘스트", party: "파티 사냥", gorilla: "고릴라", pvp: "결투 승리",
   goblin: "고블린", orc: "오크", ogre: "오우거", req: "광장 의뢰", gramor: "그라모르", dg: "던전 완료", argas: "아르가스", morgas: "모르가스", barkanon: "바르카논", serka: "세르카", skeleton: "해골", dummy: "허수아비",
   skeletal: "스켈레톤", zombie: "좀비", necro: "언데드 마법사", golem: "골렘", chimera: "키메라", spider: "포식거미",
   fspirit: "불정령", lavagolem: "용암골렘", firedrake: "화염룡", ifrit: "이프리트", wraith: "망령기사", abyss: "심해괴수", voidmage: "공허술사", fallen: "타락천사",
-  guild_slime: "강화된 슬라임", guild_siren: "바다세이렌", guild_phoenix: "불사조",
+  guild_slime: "강화된 슬라임", guild_siren: "바다세이렌", guild_phoenix: "불사조", world_turtle: "바다거북 괴수",
   atop: "심연의 탑 최고 층", story: "메인 이야기 완결", awk: "주간 순위 상위 10", awin: "주간 순위 1위", atb: "파편 교환", aking: "인장 교환", abeyond: "파편 · 인장 교환", aconq: "심연의 탑 60층 최초 돌파 보상", alch: "물약 제작 레벨 50",
   ...Object.fromEntries(GUARDIANS.map((q) => [q.type, q.name])),
   ...Object.fromEntries(HIGH_MAPS.flatMap((d) => [[d.id, d.mob.name], [eliteId(d.id), d.elite.name]])),

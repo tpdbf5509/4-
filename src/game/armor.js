@@ -186,6 +186,9 @@ export function worldArmorTick(h, dt) {
   if (worldSetCount(h, 'serpent') < 4) s.dotHits = 0;
   if (h.down > 0 || worldSetCount(h, 'machine') < 4) s.charge = 0;
   if (h.down > 0 || worldSetCount(h, 'thunderbird') < 4) s.storm = 0;
+  if(s.turtleCd>0)s.turtleCd=Math.max(0,s.turtleCd-dt);
+  if(s.turtleT>0)s.turtleT=Math.max(0,s.turtleT-dt);
+  if(s.turtleShield&&(h.down>0||!s.turtleT||worldSetCount(h,'turtle')<4))s.turtleShield=0;
 }
 // 실제 적중한 피해만 센다. 추가 낙뢰는 새 효과를 다시 발동시키지 않는다.
 export function worldArmorOnHit(h, { dot = false, basic = false, weapon = false, skill = false }) {
@@ -210,8 +213,22 @@ export function worldVoidRift(h, { dot = false, basic = false, skill = false }) 
   s.dimCd = WORLD_SET_BY_ID.void.cooldown;
   return true;
 }
-export function worldArmorAbsorb(h, dmg) {
+export const worldTurtleTake = h => worldSetCount(h,'turtle')>=2 ? 1-WORLD_SET_BY_ID.turtle.take : 1;
+// 실제로 잃은 체력만 센다. 발동한 타격의 피해는 되돌리지 않는다.
+export function worldTurtleGuard(h, lostHp) {
+  const T=WORLD_SET_BY_ID.turtle;
+  if(h.hp<=0||lostHp<h.max*T.trigger||worldSetCount(h,'turtle')<4)return false;
+  const s=setState(h);
+  if(s.turtleCd>0)return false;
+  s.turtleShield=h.max*T.shield;
+  s.turtleT=T.duration;s.turtleCd=T.cooldown;
+  return true;
+}
+export function worldArmorAbsorb(h, dmg, monster = false) {
   const s = h.arm?.sets;
+  if(monster&&s?.turtleShield>0&&s.turtleT>0&&worldSetCount(h,'turtle')>=4){
+    const used=Math.min(dmg,s.turtleShield);s.turtleShield-=used;dmg-=used;
+  }
   if (!s || s.shieldT <= 0 || worldSetCount(h, 'serpent') < 4) return dmg;
   const used = Math.min(dmg, s.shield); s.shield -= used;
   return dmg - used;

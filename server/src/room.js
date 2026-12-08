@@ -144,6 +144,7 @@ export class RpgRoom {
     const old = this.conns.get(c.id);
     if (old && old.ws !== c.ws) { try { old.ws.close(CLOSE.replaced, "replaced"); } catch { /* 이미 닫혔다 */ } }
     c.ok = true;
+    c.seaTurtle = m.d.seaTurtle === true;
     this.conns.set(c.id, c);
     this.start();
     for (const r of c.queue.splice(0)) this.onMessage(c, r);
@@ -543,12 +544,17 @@ export class RpgRoom {
       const pi = this.seatOf(c.id);
       const h = pi >= 0 ? g.heroes[pi] : null;
       const map = h ? h.map : "plaza";
-      let msg = byMap.get(map);
+      // 새로 고침을 미룬 화면은 바다거북 id와 공격 범위를 모른다.
+      const hideTurtle = base.wb?.active?.id === "turtle" && !c.seaTurtle;
+      const mapKey = hideTurtle ? `${map}:pre-turtle` : map;
+      let msg = byMap.get(mapKey);
       if (!msg) {
         const mi = mapIdx(map);
         const o = out.filter((it) => it.k !== "fx" || !it.map || it.map === map);
-        msg = JSON.stringify({ k: "rsnap", d: { ...base, m: base.m.filter((r) => r[1] === mi), ...(o.length ? { o } : {}) }, from: SRV_ID });
-        byMap.set(map, msg);
+        const mobs = base.m.filter((r) => r[1] === mi && (!hideTurtle || r[0] !== base.wb.active.mob));
+        const wb = hideTurtle ? { ...base.wb, active: null } : base.wb;
+        msg = JSON.stringify({ k: "rsnap", d: { ...base, wb, m: mobs, ...(o.length ? { o } : {}) }, from: SRV_ID });
+        byMap.set(mapKey, msg);
       }
       // 내 자리 주인 id 는 접속 id 그대로 — 화면이 제 영웅인지 견준다(ownHero)
       const mine = h ? msg.split(JSON.stringify(this.pubOf(c.id))).join(JSON.stringify(c.id)) : msg;

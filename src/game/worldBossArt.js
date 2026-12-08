@@ -7,7 +7,7 @@ import {VOID_TONE,drawVoidGround,drawVoidImpact,drawVoidSigil} from './voidBossA
 import {wbIntroScene} from './worldBossIntro.js';
 import {WB_INTRO as I} from './worldBossIntroData.js';
 import {warmWorldBossPx,drawWbWarnPx,drawWbPoolPx,drawWbStunPx,drawWbHitPx,drawWbBreakPx,drawWbFallPx,drawWbDoomSigilPx} from './worldBossPxArt.js';
-import {TURTLE_TONE,drawTurtleWater,drawTurtleCorridors,drawTurtleFallback,drawTurtleRise,drawTurtleDoomMark,drawTurtleImpact} from './turtleBossArt.js';
+import {TURTLE_TONE,drawTurtleWater,drawTurtleCorridors,drawTurtleCharge,drawTurtleFallback,drawTurtleRise,drawTurtleDoomMark,drawTurtleImpact} from './turtleBossArt.js';
 const TAU=Math.PI*2;
 const TONES={dragon:['#96351d','#ff873b','#fff1bf'],serpent:['#48315e','#a9e66e','#f2ffd4'],machine:['#235476','#68dafa','#f0fcff'],thunderbird:['#403879','#a7a2ff','#e6fbff'],void:VOID_TONE,turtle:TURTLE_TONE};
 let atlas;
@@ -85,9 +85,10 @@ export function drawWorldBossGround(ctx,g,map,quality=1){
     attack.areas.forEach((s,i)=>{
       if(s.shape==='corridors'){
         paintArea(ctx,s,'#aa3b56',.28+p*.18,true);
-        drawTurtleCorridors(ctx,s,p,doom);return;
+        drawTurtleCorridors(ctx,s,p,doom,quality);return;
       }
       paintArea(ctx,s,open?'#ffe49c':doom?DOOM_COLOR:a.id==='void'?tone[1]:attack.major?'#ee956e':'#f7b267',doom?.16+p*.26:.12+p*.2,true);
+      if(a.id==='turtle')drawTurtleCharge(ctx,s,p,t,quality);
       if(doom){drawDoomSafe(ctx,s,a,p);return;}
       if(s.shape==='outside'){
         ring(ctx,s.x,s.y,s.r,C.squash,'#96f7ec',.95,4);

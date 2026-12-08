@@ -227,7 +227,7 @@ function impact(E,g,m,a,heroes){
   if(a.phase!=='fight'){a.attack=null;return;}
   if(P.pool&&(!P.major||last))a.pools.push(...attack.areas.filter(s=>s.shape==='circle').map(s=>({...s,t:C.poolTime,next:C.poolTick})));
   const nextSafe=!last&&(attack.kind==='thunder_eye'||attack.kind==='turtle_current')?patternAreas(attack.kind,attack.step+1,m,heroes,attack.angle,attack)[0]:null;
-  attack.areas.forEach((s,i)=>E.fx(g,C.map,{...(nextSafe?{nextSafe}:{}),kind:'sk_raid_hit',x:s.x,y:s.y,area:s,t:P.doom?1.6:P.major?.85:.65,life:P.doom?1.6:P.major?.85:.65,tone:a.id,pattern:attack.kind,major:P.major,final:last,...(P.doom?{doom:1}:{}),seed:i+attack.step*7,snd:a.id==='turtle'?(attack.kind==='turtle_chain'?'turtleChain':'turtleWave'):['machine','thunderbird'].includes(a.id)?'zap':'boom',kick:i===0?(P.major?.45:.2):0}));
+  attack.areas.forEach((s,i)=>E.fx(g,C.map,{...(nextSafe?{nextSafe}:{}),kind:'sk_raid_hit',x:s.x,y:s.y,area:s,t:P.doom?1.6:P.major?.85:.65,life:P.doom?1.6:P.major?.85:.65,tone:a.id,pattern:attack.kind,major:P.major,final:last,...(P.doom?{doom:1}:{}),seed:i+attack.step*7,snd:a.id==='turtle'?(attack.kind==='turtle_chain'?'turtleChain':P.doom?'turtleTsunami':'turtleWave'):['machine','thunderbird'].includes(a.id)?'zap':'boom',kick:i===0?(a.id==='turtle'&&P.doom?.59:P.major?.45:.2):0}));
   voidWarp(m,attack);   // 공허의 교차 — 충격파가 떨어진 포탈로 보스가 건너뛴다
   if(!last){
     if(attack.diving)attack.diving=false;

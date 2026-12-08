@@ -1,3 +1,4 @@
+import {shieldAbsorption} from './combatRules.js';
 import {duelShield, healCut} from './duelBalance.js';
 import { WORLD_SET_BY_ID } from "./worldEquipmentData.js";
 import { WEAR_SETS, WEAR_SLOTS } from "./wearData.js";
@@ -214,22 +215,23 @@ export function worldVoidRift(h, { dot = false, basic = false, skill = false }) 
   return true;
 }
 export const worldTurtleTake = h => worldSetCount(h,'turtle')>=2 ? 1-WORLD_SET_BY_ID.turtle.take : 1;
+export const worldTurtlePierce = h => h&&worldSetCount(h,'turtle')>=4 ? {share:WORLD_SET_BY_ID.turtle.pierce} : null;
 // 실제로 잃은 체력만 센다. 발동한 타격의 피해는 되돌리지 않는다.
 export function worldTurtleGuard(h, lostHp) {
   const T=WORLD_SET_BY_ID.turtle;
   if(h.hp<=0||lostHp<h.max*T.trigger||worldSetCount(h,'turtle')<4)return false;
   const s=setState(h);
   if(s.turtleCd>0)return false;
-  s.turtleShield=h.max*T.shield;
+  s.turtleShield=duelShield(h,h.max*T.shield);
   s.turtleT=T.duration;s.turtleCd=T.cooldown;
   return true;
 }
-export function worldArmorAbsorb(h, dmg, monster = false) {
+export function worldArmorAbsorb(h, dmg, pierce) {
   const s = h.arm?.sets;
-  if(monster&&s?.turtleShield>0&&s.turtleT>0&&worldSetCount(h,'turtle')>=4){
-    const used=Math.min(dmg,s.turtleShield);s.turtleShield-=used;dmg-=used;
+  if(s?.turtleShield>0&&s.turtleT>0&&worldSetCount(h,'turtle')>=4){
+    const used=shieldAbsorption(s.turtleShield,dmg,pierce);s.turtleShield-=used;dmg-=used;
   }
   if (!s || s.shieldT <= 0 || worldSetCount(h, 'serpent') < 4) return dmg;
-  const used = Math.min(dmg, s.shield); s.shield -= used;
+  const used = shieldAbsorption(s.shield,dmg,pierce); s.shield -= used;
   return dmg - used;
 }

@@ -346,6 +346,11 @@ export function play(name) {
     if (ctx() && duck) duck.gain.setTargetAtTime(DUCK, ac.currentTime, 0.15);
   } else if (name === "wbUnduck") {          // 등장 연출 끝 — 다른 소리를 천천히 되돌린다
     if (duck) duck.gain.setTargetAtTime(1, ac.currentTime, 0.25);
+  } else if (name === "turtleTsunami") {
+    if (!gate(name, 300)) return;
+    turtleWaveSound();
+    noise({t:1.18,gain:.19,f:650,f1:1550,q:.62,swell:true});
+    tone({type:"sine",f0:54,f1:25,t:1.10,gain:.26});
   } else if (name === "turtleWave" || name === "turtleChain") {
     if (!gate(name, 150)) return;
     if(name === "turtleChain") turtleChainSound();else turtleWaveSound();

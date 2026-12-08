@@ -6,6 +6,7 @@
             ph 탑 단계(go · next · fail), big 정예 · 보스가 있는가, t 판정용 시계 · 셈(손님에게 가지 않는다) }
    스냅샷은 rpg.js rpgPack 의 ac 줄(acPack · acUnpack). 방장만 판정하고 손님은 고른 카드 · 선택지 · 보호막만 받는다.
    rpg.js 의 함수(피해 · 몹 찾기 · 연출)는 acBind 로 받는다 — 서로 불러오면 고리가 생긴다 */
+import { shieldAbsorption } from "./combatRules.js";
 import { healCut } from "./duelBalance.js";
 import { GRACE, CARDS, CARD_BY_N, CURSE_FROM, isCurse, ELITE } from "./abyssCardData.js";
 
@@ -444,7 +445,7 @@ export function acUseCharge(h) {
 
 /* ── 받는 피해 — hurtHero 가 부른다. 0 이면 피했거나 막았다 ────────────
    kind: "sk" 예고 기술 · "el" 원소 기술(브레스 · 독액 · 저주) */
-export function acTake(g, h, dmg, src, kind) {
+export function acTake(g, h, dmg, src, kind, pierce) {
   if (!h || !h.ac || !(dmg > 0)) return dmg;
   const t = tOf(h);
   const dodge = (V(h, 58) + (t.dashT < 2 ? V(h, 85) : 0)) / 100;
@@ -481,7 +482,8 @@ export function acTake(g, h, dmg, src, kind) {
   dmg *= dm * Math.max(0.1, 1 + p / 100);
   if (V(h, 59)) dmg = Math.min(dmg, h.max * P(h, 59));
   if (h.ac.sh > 0) {                              // 카드 보호막이 먼저 받는다
-    const take = Math.min(h.ac.sh, dmg);
+    const take = shieldAbsorption(h.ac.sh,dmg,pierce);
+    if(!take)return dmg;
     h.ac.sh -= take; dmg -= take;
     if (h.ac.sh <= 0.5) {
       h.ac.sh = 0; h.ac.shT = 0;

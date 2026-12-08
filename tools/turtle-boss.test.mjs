@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RpgRoom} from '../server/src/room.js';
-import {makeWorld,rpgSyncSeats,rpgJoin,rpgStep,rpgWorldBoss,rpgWeaponSkill,rpgPack,rpgApply,rpgPromote,RPG,SNAP_ORDER} from '../src/game/rpg.js';
+import {makeWorld,rpgSyncSeats,rpgJoin,rpgStep,rpgWorldBoss,rpgWeaponSkill,rpgDuel,rpgFire,rpgPack,rpgApply,rpgPromote,RPG,SNAP_ORDER} from '../src/game/rpg.js';
 import {WORLD_BOSS as C,WORLD_BOSSES,WORLD_BOSS_PATTERNS as P} from '../src/game/worldBossData.js';
 import {worldBossAreaContains,worldBossHit,worldBossKilled,rollWorldBossReward,collectWorldBossMail} from '../src/game/worldBoss.js';
 import {turtleBossAreas,turtleBossBegin} from '../src/game/turtleBossCombat.js';
@@ -9,8 +9,11 @@ import {NC_BOSS_SKILL} from '../src/game/necroData.js';
 import {REC_IDS} from '../src/game/socialData.js';
 import {TURTLE_WEAPONS,worldArt,worldArtFrame,WORLD_WEAPON_SKILLS} from '../src/game/worldEquipmentData.js';
 import {cleanBag,specialsFor,specialTier} from '../src/game/shop.js';
-import {worldTurtleTake,worldTurtleGuard,worldArmorAbsorb,worldArmorTick,packArmor,applyArmor} from '../src/game/armor.js';
+import {worldTurtleTake,worldTurtleGuard,worldTurtlePierce,worldArmorAbsorb,worldArmorTick,packArmor,applyArmor} from '../src/game/armor.js';
 import {RESET,GIFT} from '../src/game/itemData.js';
+import {DUEL} from '../src/game/duelBalance.js';
+import {highTake} from '../src/game/highCombat.js';
+import {classCut} from '../src/game/jobTuneData.js';
 
 const advance=(g,seconds)=>{for(let i=0;i<Math.ceil(seconds/.02);i++)rpgStep(g,.02);};
 const slots=['head','body','legs','feet'];
@@ -165,20 +168,85 @@ test('새 장비 각 2%/3%, 수령함 및 전설 장비 저장, 그림자 즉사
   assert.deepEqual(NC_BOSS_SKILL.world_turtle.map(s=>s.name),Object.values(P).filter(s=>['심해의 악문','침몰선의 쇠사슬','삼중 해류'].includes(s.name)).map(s=>s.name));
 });
 
-test('심해의 파수꾼은 실제 체력 피해 20%부터 PvE 보호막 발동, 승계와 만료',()=>{
+function wear(h,set='turtle',parts=slots){
+  h.bag.a=parts.map((s,i)=>({u:20+i,s,g:3,set}));
+  h.bag.ae=Object.fromEntries(h.bag.a.map(a=>[a.s,a.u]));
+}
+const near=(actual,wanted)=>assert(Math.abs(actual-wanted)<1e-7,`${actual} ≈ ${wanted}`);
+
+test('해갑은 최대 체력 피해 20%부터 발동하고 결투의 보호막 보정과 승계·만료를 적용한다',()=>{
+  for(const duel of [false,true]){
+    const {heroes:[h]}=setup(1);
+    wear(h);h.max=1000;h.hp=800;
+    if(duel){h.map='arena';h.dvs=0;}
+    assert.equal(worldTurtleTake(h),.95);
+    assert.equal(worldTurtleGuard(h,199),false);assert(worldTurtleGuard(h,200));
+    const capacity=duel?108:180;
+    near(h.arm.sets.turtleShield,capacity);
+    near(worldArmorAbsorb(h,100),0);
+    const restored={...h,arm:null};applyArmor(restored,JSON.parse(JSON.stringify(packArmor(h))));
+    near(worldArmorAbsorb(restored,100),200-capacity);
+    assert.equal(worldTurtleGuard(restored,200),false);
+    worldArmorTick(restored,18);assert(worldTurtleGuard(restored,200));
+    worldArmorTick(restored,5);assert.equal(worldArmorAbsorb(restored,100),100);
+    restored.hp=0;worldArmorTick(restored,18);assert.equal(worldTurtleGuard(restored,1000),false);
+  }
+});
+
+test('2세트는 바다거북 피격과 PvP 평타 피해를 각각 5% 줄인다',()=>{
+  const raidLoss=set=>{
+    const {g,a,m,heroes:[h]}=raid(1,0);
+    wear(h,set,['head','legs']);
+    const s=a.attack.areas[0];
+    h.x=m.x+Math.cos(s.a)*190;h.y=m.y+Math.sin(s.a)*190*C.squash;
+    const hp=h.hp;advance(g,a.attack.t+.02);return hp-h.hp;
+  };
+  const damage=raidLoss('void');assert(damage>0);
+  near(raidLoss('turtle'),damage*.95);
+  for(const map of ['arena','wolf']){
+    const early=pvpHit(map,'void','void',false);
+    near(pvpHit(map,'void','turtle',false).loss,early.loss*.95);
+  }
+});
+
+function pvpHit(map,attackerSet,defenderSet,shield){
+  const {g,heroes:[h,o]}=setup(2);
+  g.mobs=[];
+  if(map==='arena'){
+    assert(rpgDuel(g,0,{op:'ask',to:1}));assert(rpgDuel(g,1,{op:'accept'}));
+    advance(g,DUEL.ready+.04);
+  }
+  wear(h,attackerSet);wear(o,defenderSet);
+  [h,o].forEach((q,i)=>Object.assign(q,{map,x:1000+35*i,y:900,inv:0,pvpOn:1}));
+  h.buff=100;h.buffAmt=100000;h.cd=0;
+  if(shield){
+    assert(worldTurtleGuard(o,o.max*.20));
+    o.arm.sets.turtleShield=8;    // 먼저 해갑을 소모한 뒤 마나 보호막이 남은 피해를 받는다
+    o.jb={iron:0,sh:o.max,shT:10};
+  }
+  const hp=o.hp;rpgFire(g,0,true);advance(g,.02);rpgFire(g,0,false);
+  return {loss:hp-o.hp,shieldUsed:shield?o.max-o.jb.sh:0,earlyShieldShare:8*(1-classCut(o,undefined,'phys'))};
+}
+
+test('4세트 관통은 결투·사냥터 PvP에서 두 겹 보호막을 통과해도 타격당 10%다',()=>{
+  for(const map of ['arena','wolf']){
+    const {loss}=pvpHit(map,'turtle','turtle',false);
+    assert(loss>8);
+    const hit=pvpHit(map,'turtle','turtle',true);
+    near(hit.loss,loss*.10);near(hit.shieldUsed,loss*.90-hit.earlyShieldShare);
+    assert.equal(pvpHit(map,'void','turtle',true).loss,0);
+  }
+});
+
+test('PvE 관통은 몬스터의 흡수 보호막에 적용되고 방패 피해 감소를 건드리지 않는다',()=>{
   const {heroes:[h]}=setup(1);
-  h.bag.a=slots.map((s,i)=>({u:20+i,s,g:3,set:'turtle'}));
-  h.bag.ae=Object.fromEntries(h.bag.a.map(a=>[a.s,a.u]));h.max=1000;h.hp=800;
-  assert.equal(worldTurtleTake(h),.92);
-  assert.equal(worldTurtleGuard(h,199),false);assert(worldTurtleGuard(h,200));
-  assert.equal(worldArmorAbsorb(h,100,false),100);
-  assert.equal(worldArmorAbsorb(h,100,true),0);
-  const restored={...h,arm:null};applyArmor(restored,JSON.parse(JSON.stringify(packArmor(h))));
-  assert.equal(worldArmorAbsorb(restored,100,true),20);
-  assert.equal(worldTurtleGuard(restored,200),false);
-  worldArmorTick(restored,18);assert(worldTurtleGuard(restored,200));
-  worldArmorTick(restored,5);assert.equal(worldArmorAbsorb(restored,100,true),100);
-  restored.hp=0;worldArmorTick(restored,18);assert.equal(worldTurtleGuard(restored,1000),false);
+  const mob={hshT:4,hshCut:.40,hbar:500,hbarT:4};
+  wear(h);
+  near(highTake(mob,100,0,worldTurtlePierce(h)),6);
+  near(mob.hbar,446);
+  wear(h,'turtle',['head','feet']);
+  assert.equal(highTake(mob,100,0,worldTurtlePierce(h)),0);
+  near(mob.hbar,386);
 });
 
 for(const w of TURTLE_WEAPONS)test(`${w.name} — 기존 X 시전과 자기 전용 연출·판정`,()=>{

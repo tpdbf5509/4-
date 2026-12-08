@@ -16,3 +16,13 @@ export function refreshPowerCircles(g,dt=0){
 }
 export const empowerAttack=h=>1+(h.empower?COMBAT_RULES.circle.attack:0);
 export const empowerHealing=h=>1+(h?.empower?COMBAT_RULES.circle.healing:0);
+
+// 뚫고 들어갈 몫은 타격당 한 번 정한다. 보호막을 여러 겹 지나도 같은 몫만 통과한다.
+export function shieldAbsorption(shield,dmg,pierce){
+  if(!pierce||!(dmg>0))return Math.min(shield,dmg);
+  const passed=dmg*pierce.share;
+  const blockable=Math.max(0,dmg-passed);
+  const used=Math.min(shield,blockable);
+  pierce.share=used===blockable?1:passed/(dmg-used);
+  return used;
+}

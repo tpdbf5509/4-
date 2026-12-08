@@ -18,6 +18,7 @@
      summon · clone  부하를 부른다(cap 까지 · life 초). 보상이 없고 부른 몹이 쓰러지면 사라진다
      combo  list 를 차례로 잇는다(알파 4단계)
    정예 쓰러짐(eliteDeath): blast 그 자리 폭발(예고 뒤) · empower 둘레 몹 공격력 강화(겹치지 않는다) */
+import { shieldAbsorption } from "./combatRules.js";
 import { HIGH_MOVES, HIGH_BRUTE, HIGH_SUMMON, HIGH_CAP, HIGH_IDS, HIGH_ELITE_IDS, HIGH_SUMMON_IDS, HIGH_CALLS } from "./highData.js";
 
 const TAU = Math.PI * 2;
@@ -58,9 +59,9 @@ export const highFlags = (m) => (m.hshT > 0 ? 1 : 0) | (m.hbar > 0 ? 2 : 0) | (m
 
 /* ── 받는 피해 — 강철 방패 · 방어막(rpg.js hitMob 이 반올림한 뒤 부른다) ─── */
 // pen — 방어 무시 몫(BLOOD-001 흑혈 관통 0.3: 강철 방패 감소율의 30% 를 무시한다, 11월 16일)
-export function highTake(m, dmg, pen = 0) {
+export function highTake(m, dmg, pen = 0, pierce) {
   if (m.hshT > 0) dmg = Math.max(1, Math.round(dmg * (1 - (m.hshCut || 0) * (1 - pen))));
-  if (m.hbar > 0) { const a = Math.min(m.hbar, dmg); m.hbar -= a; dmg -= a; if (m.hbar <= 0) { m.hbar = 0; m.hbarT = 0; } }
+  if (m.hbar > 0) { const a = shieldAbsorption(m.hbar,dmg,pierce); m.hbar -= a; dmg -= a; if (m.hbar <= 0) { m.hbar = 0; m.hbarT = 0; } }
   return dmg;
 }
 

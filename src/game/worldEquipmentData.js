@@ -34,8 +34,8 @@ export const WORLD_SETS = [
     two: '모든 스킬 재사용 대기시간 8% 감소', four: '스킬 적중 시 반경 180 공간 폭발 · 기본 스킬 피해 1.2배 · 10초마다 · 맞은 적 2초 동안 이동 속도 20% 감소',
     cd: 0.08, radius: 180, mul: 1.2, cooldown: 10, slow: 2, slowAmt: 0.2 },
   { id: 'turtle', name: '심해의 파수꾼', boss: '바다거북 괴수', color: '#64d9d2',
-    two: '몬스터에게 받는 피해 8% 감소', four: '최대 체력의 20% 이상을 한 번에 잃으면 5초 동안 최대 체력의 18% 보호막 · 18초마다',
-    take: .08, trigger: .20, shield: .18, duration: 5, cooldown: 18 },
+    two: '받는 피해 5% 감소 · PvP와 PvE', four: '피해의 10%가 보호막을 통과 · 최대 체력 20% 이상을 한 번에 잃으면 보호막 18% · 5초 유지 · 18초마다 · 결투 보호막 보정 적용',
+    take: .05, pierce: .10, trigger: .20, shield: .18, duration: 5, cooldown: 18 },
 ];
 export const WORLD_SET_BY_ID = Object.fromEntries(WORLD_SETS.map(s => [s.id, s]));
 export const WORLD_WEAPONS = [

@@ -8,6 +8,7 @@
    싸우는 동안의 상태 h.gm — 칩 · 대기 · 보호막 · 불운 보정 · 직전 공격 · 날아가는 것들. 칩은 저장하지 않는다(스냅샷으로만 이어받는다).
    E(엔진, rpg.js gamblerEngine): fx · say · sys · near · strike · basic · alive · base · face · locked · fight · squash · blocks ·
    cast(h, sid) · dummy · cdOff · rand(g) · allies · shield · shieldAmt · boss */
+import { shieldAbsorption } from './combatRules.js';
 import { faceAim } from './faceDir.js';
 import { cleanEnJob } from './engineerJob.js';   // Engineer 003(11월 19일 실제 게임) — 같은 bag.hj 칸에 함께 저장한다
 import { ENGINEER_ID } from './engineerData.js';
@@ -292,10 +293,11 @@ function endVeil(E, g, h, why) {
 }
 /* 받는 피해(hurtHero) — 내 칩 장막이 먼저 받는다. 실제로 막았으면 칩 +1(0.8초에 한 번 — 지속 피해 틱마다 세지 않는다).
    회피 · 무적이 아니다. 다 쓰면 깨진다 */
-export function gamblerTake(E, g, h, dmg, src) {
+export function gamblerTake(E, g, h, dmg, src, pierce) {
   const s = h && h.gm, v = s && s.sh;
   if (!v || !(dmg > 0) || !(v.v > 0)) return dmg;
-  const a = Math.min(v.v, dmg);
+  const a = shieldAbsorption(v.v,dmg,pierce);
+  if(!a)return dmg;
   v.v -= a; v.did = 1;
   if (src && src.gmTrial) mark(h, "blk");
   if (s.shT <= 0) {

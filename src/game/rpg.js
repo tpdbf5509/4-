@@ -9,7 +9,7 @@ import {DUEL, inDuel, duelHealing, duelShield, healCut, withCast, makeCast, rest
 export {DUEL} from './duelBalance.js';
 import {duelInput,tickDuelMatches,duelOpponents,duelMembers,duelZoneK} from './duel.js';
 import { blocks, blockInput } from './block.js';
-import {COMBAT_RULES, refreshPowerCircles, empowerAttack, empowerHealing, duelAllies, circleAlly} from './combatRules.js';
+import {COMBAT_RULES, refreshPowerCircles, empowerAttack, empowerHealing, duelAllies, circleAlly, shieldAbsorption} from './combatRules.js';
 import {GUILD,GUILD_BOSSES,guildMap,guildBuff,guildAspd,GUILD_HALL,guildHallMap} from './guildData.js';
 import {isGuildBoss,guildInput,guildHit,guildKilled,guildRestore,tickGuild} from './guild.js';
 import { WORLD_BOSS, WORLD_BOSSES } from "./worldBossData.js";
@@ -51,7 +51,7 @@ import { illusionInput, illusionBasic, tickIllusion, illusionDown, illusionFill,
 import { IL_CARD } from './illusionData.js';
 import { castBloodWeapon, tickBloodWeapon, bloodOnHit, bloodLifeOnHit, bloodShown, releaseBloodWeapon, aimBloodWeapon, cancelBloodCharge, bloodSlow, bloodAimLock } from './bloodGunCombat.js';   // 크림슨 레퀴엠 혈계 추격(11월 13일)
 import { castWorldWeapon, tickWorldWeapon, worldWeaponBasicHit, worldSetHit } from "./worldWeaponCombat.js";
-import { worldCritBonus, worldDotMul, worldCooldownMul, worldArmorAbsorb, worldVoidCd, worldTurtleTake, worldTurtleGuard } from "./armor.js";
+import { worldCritBonus, worldDotMul, worldCooldownMul, worldArmorAbsorb, worldVoidCd, worldTurtleTake, worldTurtleGuard, worldTurtlePierce } from "./armor.js";
 import { WORLD_SET_BY_ID } from "./worldEquipmentData.js";
 import { trading } from "./tradeData.js";
 import { RACE } from "./raceData.js";
@@ -2140,7 +2140,7 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   const crit = h && !off && !flat ? sureCrit || Math.random() < critChance(h) + (h.ac ? acCritAdd(h, m, skill) : 0) : false;
   if (crit) dmg *= critMul(h) + (h.ac ? acCdmgAdd(h, skill) : 0);
   dmg = Math.max(1, Math.round(flat ? raw : dmg));
-  if (m.hshT > 0 || m.hbar > 0) dmg = highTake(m, dmg, flat ? 0 : h?.cast?.pen || 0);   // pen — BLOOD-001 흑혈 관통 보스 방어 30% 무시   // 800~1200 보스 — 강철 방패 · 방어막(highCombat.js)
+  if (m.hshT > 0 || m.hbar > 0) dmg = highTake(m, dmg, flat ? 0 : h?.cast?.pen || 0, m.hbar > 0 ? worldTurtlePierce(h) : null);   // pen — BLOOD-001 흑혈 관통 보스 방어 30% 무시   // 800~1200 보스 — 강철 방패 · 방어막(highCombat.js)
   if(isWorldBoss(m))worldBossHit(g,m,h,dmg,{direct:!!skill&&!dot&&!side&&procOff===0});
   if(isGuildBoss(m))guildHit(g,m,h,dmg);
   dmg = rqDamage(g, h, m, dmg);
@@ -2430,7 +2430,6 @@ function hurtHero(g, h, raw, source, kind) {
     return;
   }
   let dmg;
-  const monster=!!(source&&!source.hero&&!source.doom&&(source.type||source.boss));
   if (kitsuneGuard(h, source)) return;            // Kitsune 009 반명살 — 반격 자세 안의 첫 피해 한 번(공격 주체가 있는 것만)
   if (leviathanGuard(h)) return;
   if (weaponmasterGuard(h)) return;               // Weapon Master 008 일섬·천단 — 손에서 돌진하는 0.25초 무적
@@ -2439,21 +2438,25 @@ function hurtHero(g, h, raw, source, kind) {
     const defended=advTakeCut(h,0)>0||armorTakeMul(h)<1||h.guard>0||h.jb?.iron>0||h.as?.gT>0||h.as?.pT>0||h.as?.blT>0;
     if(source?.boss)raw*=COMBAT_RULES.bossDamage*(defended?COMBAT_RULES.defendedBossDamage:1);
     dmg = raw * (h.guard > 0 ? 0.5 : 1) * armorTakeMul(h) * advTakeMul(h) * kitsuneTake(h);   // Kitsune 009 — 현신 발동 중 −50%   // 갑옷 — 받는 피해 감소(위기 때 더) · 엘프는 더 받는다
-    if(monster)dmg*=worldTurtleTake(h);
-    dmg = worldArmorAbsorb(h, dmg, monster);
-    dmg = skillTake(g, h, dmg, source);             // 철벽 · 성광 반격 · 마나 보호막 · 수호자의 맹세 · 직업 기본 감소
-    if (h.ac) dmg = acTake(g, h, dmg, source, kind);   // 심연의 탑 강화 카드 — 회피 · 방어 · 카드 보호막
+    dmg*=worldTurtleTake(h);
+    const pierce=source?.exec?null:worldTurtlePierce(source?.hero);
+    dmg = worldArmorAbsorb(h, dmg, pierce);
+    dmg = skillTake(g, h, dmg, source, pierce);             // 철벽 · 성광 반격 · 마나 보호막 · 수호자의 맹세 · 직업 기본 감소
+    if (h.ac) dmg = acTake(g, h, dmg, source, kind, pierce);   // 심연의 탑 강화 카드 — 회피 · 방어 · 카드 보호막
     if (h.bd) dmg = bloodJobTake(bloodJobEngine, g, h, dmg, source);   // BLOOD-001 혈막 — 받는 피해 감소
-    if (h.gm) dmg = gamblerTake(gamblerEngine, g, h, dmg, source);   // Gambler 002 칩 장막 — 보호막이 먼저 받는다
+    if (h.gm) dmg = gamblerTake(gamblerEngine, g, h, dmg, source, pierce);   // Gambler 002 칩 장막 — 보호막이 먼저 받는다
     if (h.wy) dmg = wyvernTake(wyvernEngine, g, h, dmg, source);    // Wyvern Knight 006 용린 수호 — PvE 피해 35% 감소 · 반격
     if (dmg <= 0) return;
-    if (advNullShield(advEngine, g, h)) return;     // 기사 무효화 방어막 — 한 대를 통째로 막는다
+    if (pierce?.share!==1&&advNullShield(advEngine, g, h)) {
+      if(!pierce)return;
+      dmg*=pierce.share;                           // 무효화 방어막도 보호막을 통과하는 피해만 남긴다
+    }
     dmg = advGiantTake(advEngine, g, h, dmg);       // 소환술사 거대 정령이 몫을 대신 맞는다
     if (dmg <= 0) return;
     if (source?.exec) dmg = Math.min(dmg, h.hp);    // 암살자 처형 — 남은 체력만큼만(피해 숫자 · 되받아치기가 부풀지 않게)
   }
   h.hp -= dmg;
-  if(monster&&worldTurtleGuard(h,dmg)){
+  if(!source?.doom&&worldTurtleGuard(h,dmg)){
     fx(g,h.map,{kind:'sk_wb_turtle_guard',x:h.x,y:h.y-22,pi:h.pi,r:62,t:.72,life:.72,snd:'turtleWave',who:h.pi});
     say(g,h.map,h.x,h.y-96,"해갑","#a2f7ef");
   }
@@ -3271,12 +3274,12 @@ function applySkillState(h, a) {
   }
 }
 /* 받는 피해 — 철벽이 줄이고, 마나 보호막 · 성역 보호막이 막는다. 신성검 반격 자세면 막고 벤다 */
-function skillTake(g, h, dmg, source) {
+function skillTake(g, h, dmg, source, pierce) {
   const jb = h.jb, w = h.ws, base = classCut(h, advOf(h)?.id, damageKind(source));   // 검사 기본 방어력 · 기사 기본 감소 · 저항력
   dmg *= 1 - advTakeCut(h, jb && jb.iron > 0 ? jb.ironCut : 0, base);   // 직업 철벽 + 기사 철벽 방어 · 불굴의 의지 · 파티 보호(전직 감소가 있으면 합쳐 70% 까지)
   if (w && w.cmb && w.cmb.sp === "holy" && w.cmb.st === 1 && heldSpecial(h) === "holy") { holyCounter(g, h); return 0; }
   if (jb && jb.sh > 0) {
-    const a = Math.min(jb.sh, dmg);
+    const a = shieldAbsorption(jb.sh,dmg,pierce);
     jb.sh -= a; dmg -= a;
     if (jb.sh <= 0) { jb.sh = 0; jb.shT = 0; }
   }

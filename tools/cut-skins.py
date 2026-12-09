@@ -104,9 +104,11 @@ HIDDEN = [
     ("wy-frost-f", "wy-frost-f", "wyvern-f"),
     ("ad-bunny-f", "ad-bunny", "admin-skin"),
     ("bl-angel-f", "bl-angel", "blood-f"),      # 새벽별의 천사(12월 1일) — 걷기 원본은 파란 바탕이라 design/skins/key-blue.py 로 먼저 투명하게
+    ("ks-school-f", "ks-school", "kitsune-f", 2),   # Kitsune 009 교복(12월 9일) — 이 시트는 셋째 줄이 왼쪽으로 걷는다
+    ("ks-white-f", "ks-white", "kitsune-f", 2),     # Kitsune 009 흰머리(12월 9일) — 같은 시트 배치
 ]
 
-def cut_hidden(out, src, job_dir):
+def cut_hidden(out, src, job_dir, side_row=3):
     d = os.path.join(OUT, out)
     st = load(src + "-stand")
     front, back, side, _ = [trim(b) for _, b in blobs(st, 4)]
@@ -120,7 +122,7 @@ def cut_hidden(out, src, job_dir):
     wk[..., 3] = np.where(wk[..., 3] < HALO, 0, wk[..., 3])
     H, W = wk.shape[:2]
     ch, cw = H // 4, W // 4
-    for r, v in ((0, "front"), (1, "back"), (3, "side")):   # 이 시트들은 셋째 줄이 오른쪽, 넷째 줄이 왼쪽으로 걷는다(얼굴 자리로 확인)
+    for r, v in ((0, "front"), (1, "back"), (side_row, "side")):   # 옛 시트들은 셋째 줄이 오른쪽, 넷째 줄이 왼쪽으로 걷는다(얼굴 자리로 확인)
         row = wk[r * ch:(r + 1) * ch]
         frames = blobs(row, 4)
         rel = [(sl[0].start, sl[0].stop, sl[1].start - c * cw, sl[1].stop - c * cw) for c, (sl, _) in enumerate(frames)]

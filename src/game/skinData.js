@@ -29,6 +29,9 @@ export const SKINS = [
   // 12월 1일 사용자 그림 3장 한 벌(사용자 기획 — 600 오닉스 · 여성). 입으면 혈검이 날개 달린 장검이 되고 모든 혈 기술 · 레퀴엠 평타 연출이 금빛(bloodJobArt.js angelOn).
   // 연마 단계 색도 금빛 계열(금빛 → 장밋빛 금 → 백금, 사용자 결정)
   { id: "bl_angel", name: "새벽별의 천사", job: "blood", ox: 600, dir: "bl-angel", g: "f", set: true, note: "BLOOD-001 전용 한 벌. 금빛 후광과 날개의 천사 차림에 혈검이 날개 달린 장검으로 바뀝니다. 모든 기술 연출이 금빛으로 빛납니다." },
+  // 12월 9일 사용자 그림(Kitsune 009 교복 · 흰머리, 여성만) — 키츠네 전용 옷 두 벌(사용자 결정). 가격 · 이름 · 설명은 정한 값
+  { id: "ks_school", name: "여우 교복", job: "kitsune", ox: 360, dir: "ks-school", g: "f", note: "키츠네 전용. 남색 교복 니트에 흰 루즈삭스 차림입니다." },
+  { id: "ks_white", name: "백은의 여우", job: "kitsune", ox: 360, dir: "ks-white", g: "f", note: "키츠네 전용. 은빛 긴 머리에 푸른 예복 차림입니다." },
 ];
 export const SKIN_BY_ID = Object.fromEntries(SKINS.map((s, i) => [s.id, { ...s, i }]));
 export const SKIN_BIT = Object.fromEntries(SKINS.map((s, i) => [s.id, 2 ** i]));

@@ -73,8 +73,11 @@ export function drawKitsuneHero(ctx, h, ww, hh, top, back, time, view) {
   const eyes = u >= 0.65 || (end > 0.3 && u < 0);
   const behind = view !== "back";                                             // 뒤를 볼 때는 꼬리가 몸 앞에 보인다
   if (back === behind) tails(ctx, v, hh, time, view, u, end);
+  // 옆모습 캐릭터 그림은 왼쪽을 본다(오른쪽을 볼 때는 rpgArt.js 가 판 전체를 뒤집는다). 앞발 · 여우 얼굴 그림은 오른쪽을 보게 그렸으니 옆모습에서는 뒤집어 몸과 같은 쪽을 보게 한다(12월 9일 사용자)
+  const mir = view === "side";
+  if (mir) { ctx.save(); ctx.scale(-1, 1); }
   if (arm > 0) paws(ctx, v, ww, hh, time, view, back, arm);
-  if (back) return;
+  if (back) { if (mir) ctx.restore(); return; }
   if (face > 0) {
     const fr = (view === "side" ? 2 : view === "back" ? 4 : 0) + (Math.floor(time * 4) & 1);
     const k = (ww * AB.headW) / PFX.ks_awhead.w;
@@ -82,6 +85,7 @@ export function drawKitsuneHero(ctx, h, ww, hh, top, back, time, view) {
     pfx(ctx, "ks_awhead", 0, view === "side" ? ww * 0.06 : 0, -hh * AB.headY, k * (0.8 + 0.2 * face), { op: null, a: 0.92 * face, fr, mid: false });
     if (eyes && view !== "back") glow(ctx, view === "side" ? ww * 0.2 : 0, -hh * AB.headY - 2, hh * 0.12, CORE, 0.45 + Math.sin(time * 6) * 0.12);
   }
+  if (mir) ctx.restore();
   if (v.awCast > 0) glow(ctx, 0, -hh * 0.5, hh * 0.8, BLUE, 0.3 + 0.2 * clamp(u / 1.1));
   if (v.ctr && !v.ctr.ok) glow(ctx, 0, -hh * 0.55, hh * 0.5, DEEP, 0.3 + Math.sin(time * 20) * 0.1);   // 반명살 자세 — 몸을 낮춘 푸른 기운
 }

@@ -249,14 +249,22 @@ test('PvE 관통은 몬스터의 흡수 보호막에 적용되고 방패 피해 
   near(mob.hbar,386);
 });
 
+const weaponFxBeats={
+  turtle_great:['anchor','anchor:turtleAnchorSlam',...Array(3).fill('column:turtleColumnRise')],
+  turtle_staff:['pressure:turtlePressureGather',...Array(3).fill('pressure:turtlePressureBeat'),'pressure:turtlePressureBurst'],
+  turtle_bow:['arrow','arrow:turtleArrowRelease','split:turtleArrowBreakers'],
+};
 for(const w of TURTLE_WEAPONS)test(`${w.name} — 기존 X 시전과 자기 전용 연출·판정`,()=>{
   const {g,heroes:[h]}=setup(1,w);
   Object.assign(h,{map:'train',x:900,y:700,look:[1,0],dir:1});
   advance(g,.02);g.out=[];
   rpgWeaponSkill(g,0);assert.equal(h.ws.wcd,WORLD_WEAPON_SKILLS[w.id].skill.cd);
+  const effects=()=>g.out.filter(f=>f.kind.startsWith('sk_wb_turtle_'));
+  assert.equal(effects().length,1);
+  assert.equal(h.trn?.tot||0,0);
   advance(g,2);
   assert(h.trn?.tot>0);assert.equal(h.ws.world.cast,null);
-  assert(g.out.some(f=>f.kind.startsWith('sk_wb_turtle_')));
+  assert.deepEqual(effects().map(f=>f.kind.slice('sk_wb_turtle_'.length)+(f.snd?`:${f.snd}`:'')),weaponFxBeats[w.id]);
   const frame=worldArtFrame(worldArt(w.id));
   assert(frame.atlas.endsWith('turtle-equipment.webp'));assert(frame.cell>=0&&frame.cell<3);
 });

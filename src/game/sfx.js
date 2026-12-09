@@ -197,6 +197,39 @@ function turtleWaveSound() {
   noise({ t:.74, gain:.18, f:500, f1:2400, q:.7, swell:true });
   tone({ type:"sine", f0:72, f1:35, t:.58, gain:.17 });
 }
+// 심해 무기 — 닻의 금속 충격, 압축될 때의 유리 울림, 활의 짧은 파열음을 구분한다.
+const TURTLE_WEAPON_SND = {
+  turtleAnchorSlam: () => {
+    turtleChainSound();
+    tone({type:"sine",f0:86,f1:37,t:.39,gain:.23});
+    noise({t:.29,gain:.16,f:390,f1:180,q:.85});
+  },
+  turtleColumnRise: () => {
+    noise({t:.23,gain:.11,f:850,f1:2550,q:1.25,swell:true});
+    tone({type:"triangle",f0:220,f1:520,t:.18,gain:.048});
+  },
+  turtlePressureGather: () => {
+    tone({type:"sine",f0:320,f1:770,t:.36,gain:.047});
+    noise({t:.36,gain:.067,f:1100,f1:3300,q:2.0,swell:true});
+  },
+  turtlePressureBeat: () => {
+    tone({type:"sine",f0:530,f1:196,t:.19,gain:.09});
+    tone({type:"triangle",f0:1050,f1:1480,t:.13,gain:.04});
+  },
+  turtlePressureBurst: () => {
+    noise({t:.44,gain:.19,f:1170,f1:350,q:1.1});
+    tone({type:"sine",f0:118,f1:42,t:.48,gain:.19});
+    tone({type:"triangle",f0:1290,f1:430,t:.26,gain:.05,delay:.045});
+  },
+  turtleArrowRelease: () => {
+    noise({t:.17,gain:.15,f:4650,f1:1050,q:2.1});
+    tone({type:"triangle",f0:710,f1:135,t:.125,gain:.08});
+  },
+  turtleArrowBreakers: () => {
+    noise({t:.30,gain:.13,f:2280,f1:450,q:.85});
+    noise({t:.23,gain:.085,f:3130,f1:720,q:1.2,delay:.075});
+  },
+};
 const INTRO_SND = {
   wbTurtleWater: turtleWaveSound,
   wbTurtleRattle: turtleChainSound,
@@ -346,6 +379,8 @@ export function play(name) {
     if (ctx() && duck) duck.gain.setTargetAtTime(DUCK, ac.currentTime, 0.15);
   } else if (name === "wbUnduck") {          // 등장 연출 끝 — 다른 소리를 천천히 되돌린다
     if (duck) duck.gain.setTargetAtTime(1, ac.currentTime, 0.25);
+  } else if (Object.hasOwn(TURTLE_WEAPON_SND,name)) {
+    if (gate(name, 125)) TURTLE_WEAPON_SND[name]();
   } else if (name === "turtleTsunami") {
     if (!gate(name, 300)) return;
     turtleWaveSound();

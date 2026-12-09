@@ -920,6 +920,8 @@ export const advArtPath = (h, view = "front") => {
   if (necroLook(h)) return `/assets/characters/rpg/necro-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Necromancer 004 외형(사용자 그림 남 · 여, tools/cut-necro-char.py · 11월 17일)
   if (wyvernLook(h)) return `/assets/characters/rpg/wyvern-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Wyvern Knight 006 외형(사용자 그림 남 · 여, tools/cut-wyvern-char.py · 11월 18일)
   if (leviathanLook(h)) return `/assets/characters/rpg/leviathan-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Leviathan 007 외형(사용자 그림 남 · 여, tools/cut-leviathan-char.py · 12월 5일, 연습장만)
+  if (weaponmasterLook(h)) return `/assets/characters/rpg/weaponmaster-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Weapon Master 008 외형(사용자 그림 남 · 여, tools/cut-wm-kitsune-char.py · 12월 9일, 연습장만)
+  if (kitsuneLook(h)) return `/assets/characters/rpg/kitsune-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Kitsune 009 외형(사용자 그림 남 · 여, tools/cut-wm-kitsune-char.py · 12월 9일, 연습장만)
   if (illusionLook(h)) return `/assets/characters/rpg/illusion-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Illusionist 005 외형(사용자 그림 남 · 여, tools/cut-illusion-char.py · 11월 23일)
   if (engineerLook(h)) return `/assets/characters/rpg/engineer-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Engineer 003 외형(사용자 그림 한 벌 — 남녀 같은 그림, tools/cut-engineer-char.py) — 손님은 스냅샷 h.env
   if (h && (h.bdv || bloodOn(h))) return `/assets/characters/rpg/blood-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 BLOOD-001 외형(사용자 그림, tools/cut-blood-char.py) — 전직 그림 자리를 쓴다

@@ -67,6 +67,9 @@ export default {
     const m = url.pathname.match(/^\/rpg\/([A-Z0-9]+)$/);
     if (!m || !known(m[1])) return new Response("not found", { status: 404 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("websocket only", { status: 426 });
-    return roomOf(env, m[1]).fetch(req);
+    // 실제 WebSocket 입구를 전달한다. 외부에서 넣은 같은 이름의 헤더는 덮어쓴다.
+    const headers = new Headers(req.headers);
+    headers.set("X-Rpg-Edge", req.cf?.colo || "?");
+    return roomOf(env, m[1]).fetch(new Request(req, { headers }));
   },
 };

@@ -970,10 +970,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     room.hostInbox(isHost ? guestIds.split(",").filter(Boolean) : []);
   }, [room, isHost, guestIds]);
   // 연결 진단 칸 — 왕복 시간 · 스냅샷 간격 · 위치 고친 횟수 · 초당 프레임(NET_DIAG.every 초마다 새로)
-  const netRef = useRef({ rtt: [], snaps: [], frames: 0, fix0: 0, miss0: 0, total: 0 });
+  const netRef = useRef({ rtt: [], snaps: [], sizes: [], apply: [], server: null, frames: 0, fix0: 0, miss0: 0, total: 0 });
   const [net, setNet] = useState(null);
   useEffect(() => {
     if (!diagOn()) return;
+    const n = netRef.current;
+    n.rtt = []; n.snaps = []; n.sizes = []; n.apply = []; n.server = null; n.frames = 0;
+    let reportAt = performance.now();
     const t = setInterval(() => {
       const n = netRef.current, g = G.current, now = performance.now();
       n.snaps = n.snaps.filter((x) => now - x < NET_DIAG.window * 1000);
@@ -989,9 +992,12 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         rttMax: n.rtt.length ? Math.round(Math.max(...n.rtt)) : null,
         hz: Math.round((n.snaps.length / NET_DIAG.window) * 10) / 10,
         gapMax: gaps.length ? Math.round(Math.max(...gaps)) : null,
-        fix, miss, fps: Math.round(n.frames / NET_DIAG.every),
+        server: n.server && now - n.server.at < NET_DIAG.window * 1000 ? n.server : null,
+        applyMax: n.apply.length ? Math.round(Math.max(...n.apply) * 10) / 10 : null,
+        size: n.sizes.length ? Math.round(n.sizes.reduce((a,b) => a+b,0) / n.sizes.length) : null,
+        fix, miss, fps: Math.round(n.frames * 1000 / Math.max(1, now - reportAt)),
       });
-      n.frames = 0;
+      n.frames = 0; reportAt = now;
     }, NET_DIAG.every * 1000);
     return () => clearInterval(t);
   }, [room, isHost]);
@@ -1027,10 +1033,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   }, [isHost, room, hostId]);
   const [where, setWhere] = useState("");          // 전용 서버 방이 도는 곳(Cloudflare 데이터센터)
   useEffect(() => {
-    if (!room || !room.viaServer || !room.httpBase) return;
+    setWhere("");
+    if (!diagOn() || !room || !room.viaServer || !room.httpBase) return;
+    let active = true;
     // 방 위치와 이 기기가 들어온 Cloudflare 입구 — "입구 → 방" 처럼 보인다(둘이 멀면 왕복이 길다)
     Promise.all([`/edge`, `/where/${room.code}`].map((u) => fetch(`${room.httpBase}${u}`).then((r) => r.text()).catch(() => "?")))
-      .then(([edge, at]) => setWhere(`입구 ${edge.slice(0, 8)} → 방 ${at.slice(0, 8)}`));
+      .then(([edge, at]) => { if (active) setWhere(`HTTP ${edge.slice(0, 8)} → 방 추정 ${at.slice(0, 8)}`); });
+    return () => { active = false; };
   }, [room]);    // 방장이 옛 버전 — 새 기능이 안 될 수 있다
   useEffect(() => {
     const c = loadChar();
@@ -1676,17 +1685,29 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       let last = Date.now();
       let verSeen;
       let snapFrom = "", snapQ = 0;                 // 마지막으로 반영한 스냅샷 — 방장이 바뀌면 처음부터 센다
-      offs.push(room.on("rsnap", (d, from) => {
+      const measureNet = diagOn();
+      offs.push(room.on("rsnap", (d, from, size) => {
         // 지금 방장이 보낸 것만 — 방장이 둘 생긴 사이 다른 방장의 스냅샷은 자리 번호가 달라 남의 영웅이 내 자리에 실린다
         if (!room.viaServer && hostId && from && from !== hostId) return;
         last = Date.now();
-        netRef.current.snaps.push(performance.now());   // 연결 진단 — 스냅샷 간격
+        if (measureNet) {
+          const n = netRef.current;
+          n.snaps.push(performance.now());
+          if (n.snaps.length > 512) n.snaps.shift();
+          if (Number.isFinite(size)) { n.sizes.push(size); if (n.sizes.length > 100) n.sizes.shift(); }
+        }
         const g = G.current;
         if (from !== snapFrom) { snapFrom = from; snapQ = 0; }
         const stale = d.q && d.q <= snapQ;          // 늦게 도착한 옛 스냅샷 — 상태는 버리고 연출만 쓴다
         if (d.q && !stale) snapQ = d.q;
+        const applyAt = measureNet ? performance.now() : 0;
         if (!stale) rpgApply(g, d);
-        if (d.o) rpgApplyOut(g, d.o);               // 연출은 스냅샷에 함께 온다
+        if (d.o) rpgApplyOut(g, d.o);
+        if (measureNet) {
+          const a = netRef.current.apply;
+          a.push(performance.now() - applyAt);
+          if (a.length > 100) a.shift();
+        }               // 연출은 스냅샷에 함께 온다
         if (stale) return;
         if (d.ver !== verSeen) { verSeen = d.ver; setOldHost(d.ver === "srv" ? false : compareBuild(d.ver)); }   // 전용 서버는 화면과 함께 배포된다
         // 방장이 아는 내 입력이 내 키와 다르면(끊긴 사이 잃었다) 잠시 기다렸다가 다시 보낸다
@@ -1712,7 +1733,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         let pendingPing = null;
         offs.push(room.on("pong", (d, from) => {
           if (d && d.t === pendingPing && (room.viaServer || (from === hostId && d.cls === mySeat))) {
-            netRef.current.rtt.push(performance.now() - d.t);
+            const n = netRef.current;
+            n.rtt.push(performance.now() - d.t);
+            if (n.rtt.length > NET_DIAG.keep) n.rtt.shift();
+            if (room.viaServer && typeof d.edge === "string") n.server = { edge: d.edge.slice(0, 8), tickMax: d.tickMax, snapMax: d.snapMax, at: performance.now() };
             pendingPing = null;
           }
         }));
@@ -3713,6 +3737,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               <b>{net.mode}{where ? ` · ${where}` : ""}</b>
               <span>왕복 {net.rtt === null ? "—" : `${net.rtt}ms (최대 ${net.rttMax})`}</span>
               <span>스냅샷 초당 {net.hz} · 최대 간격 {net.gapMax === null ? "—" : `${net.gapMax}ms`}</span>
+              {net.server && <span>WS 입구 {net.server.edge} · 서버 판정 간격 최대 {net.server.tickMax ?? "—"}ms · 전송 간격 최대 {net.server.snapMax ?? "—"}ms</span>}
+              {net.size !== null && <span>수신 평균 {net.size}자/회 · 반영 최대 {net.applyMax ?? "—"}ms</span>}
               <span>위치 고침 {net.fix}번/초 · 비교 누락 {net.miss}번/초 · 화면 {net.fps}fps</span>
             </div>
           )}

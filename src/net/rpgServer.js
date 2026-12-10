@@ -73,7 +73,7 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
     ws.onmessage = (e) => {
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
-      if (m && typeof m.k === "string") handlers.get(m.k)?.(m.d, m.from);
+      if (m && typeof m.k === "string") handlers.get(m.k)?.(m.d, m.from, e.data.length);
     };
     ws.onclose = () => {
       if (gone) return;

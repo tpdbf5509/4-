@@ -20,6 +20,7 @@ import { loadChar, saveChar, saveOn, ledgerCall } from "./save.js";
 import { rpgKey } from "./ledger-util.js";
 import { hiddenHeld } from "../../src/game/hiddenUnique.js";   // 히든 직업 유일 규칙(11월 17일) — 장부 표 hidden_jobs 와 방 · 해금 경로를 잇는다
 
+const DIAG_WINDOW_MS = 5000; // 최근 서버 판정 간격을 비교하는 구간
 const TICK_MS = 25;          // 판정 간격 — 입력은 받자마자 규칙에 넘기고, 결과는 다음 스냅샷으로 간다
 const STEP_MAX = 0.05;
 const SNAP_HZ = 20;          // 초당 스냅샷 — 서버는 받는 사람 수로 셈하는 한도가 없다(한 통 0.5KB 안팎). 많을수록 스킬 · 걷기가 덜 늦다
@@ -84,6 +85,7 @@ export class RpgRoom {
     this.sinceSnap = 0;
     this.sinceSave = 0;
     this.rushAt = 0;
+    this.diag = { at: 0, tick: 0, snap: 0, tickMax: 0, snapMax: 0 };
     this.test = false;               // 테스트 모드 방(RPG_TEST_SERVER) — 캐릭터를 장부에서 읽기만 하고 저장하지 않는다
   }
 
@@ -99,14 +101,14 @@ export class RpgRoom {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     server.accept();
-    this.attach(id, server, netKey(req.headers.get("CF-Connecting-IP")));
+    this.attach(id, server, netKey(req.headers.get("CF-Connecting-IP")), req.headers.get("X-Rpg-Edge") || "?");
     return new Response(null, { status: 101, webSocket: client });
   }
 
   /* ── 접속 ─────────────────────────────────────────── */
   // 붙었다 — 첫 말(auth)의 비밀값을 확인할 때까지는 자리 · 판정에 끼우지 않는다
-  attach(id, ws, ip = "") {
-    const c = { id, ws, ip, name: "", chatAt: 0, gone: 0, ok: false, checking: false, closed: false, queue: [] };
+  attach(id, ws, ip = "", edge = "?") {
+    const c = { id, ws, ip, edge, name: "", chatAt: 0, gone: 0, ok: false, checking: false, closed: false, queue: [] };
     ws.addEventListener("message", (e) => this.onRaw(c, e.data));
     const bye = () => {
       c.closed = true;
@@ -189,7 +191,9 @@ export class RpgRoom {
     else if (m.k === "ledger") this.ledger(c, d);
     else if (m.k === "chat") this.chat(c, d);
     else if (m.k === "bye") this.drop(c.id, !!(d && d.home));   // home — 홈 버튼으로 직접 나갔다(다음 입장은 광장)
-    else if (m.k === "ping") this.send(c, "pong", d);   // 왕복 시간 재기
+    else if (m.k === "ping" && Number.isFinite(d?.t)) {
+      this.send(c, "pong", { t: d.t, cls: d.cls, edge: c.edge, tickMax: this.diag.tickMax, snapMax: this.diag.snapMax });
+    }
   }
   seatOf(id) { return this.seats.findIndex((s) => s && s.id === id); }
 
@@ -471,6 +475,7 @@ export class RpgRoom {
     if (this.timer) return;
     if (!this.g) { this.g = makeWorld(); this.g.test = this.test; this.g.server = true; this.g.mySeat = -1; this.g.out = []; this.g.netOf = (who) => this.netOf(who); rpgSyncSeats(this.g, this.seats); }
     this.last = Date.now();
+    this.diag = { at: this.last, tick: 0, snap: 0, tickMax: 0, snapMax: 0 };
     this.timer = setInterval(() => this.tick(), TICK_MS);
   }
   stop() {
@@ -487,6 +492,12 @@ export class RpgRoom {
   }
   tick(rush) {
     const now = Date.now();
+    const diag = this.diag;
+    if (now - diag.at >= DIAG_WINDOW_MS) { diag.at = now; diag.tickMax = 0; diag.snapMax = 0; }
+    if (!rush) {
+      if (diag.tick) diag.tickMax = Math.max(diag.tickMax, now - diag.tick);
+      diag.tick = now;
+    }
     const real = Math.min(0.25, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     // 끊긴 사람 — GRACE 초 안에 다시 붙지 않으면 뺀다
@@ -530,6 +541,8 @@ export class RpgRoom {
     const g = this.g;
     const base = rpgPack(g);
     base.q = Date.now();
+    if (this.diag.snap) this.diag.snapMax = Math.max(this.diag.snapMax, base.q - this.diag.snap);
+    this.diag.snap = base.q;
     base.ver = "srv";
     // 자리 주인 id(w) · 월드보스 · 길드 상태 안의 접속 id 는 pub 으로 — 보내기 직전 제 것만 되돌린다(아래 mine)
     const pubs = new Map();

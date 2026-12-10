@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>네갈래 방어선 서울 RPG1 연결 테스트</title>
-<style>body{font:16px system-ui;background:#101b19;color:#e6eee9;margin:0;padding:24px}main{max-width:800px;margin:auto}button{padding:12px 16px;margin:5px;border:1px solid #668879;background:#203f35;color:white;border-radius:8px;font:inherit}button:disabled{opacity:.5}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}article{background:#1c2925;padding:16px;border-radius:12px}pre{white-space:pre-wrap;font:inherit;line-height:1.8}small{color:#b3c7bf}</style></head>
-<body><main><h1>서울 RPG1 연결 경로 비교</h1><p>게임 계정이나 캐릭터 없이 실제 서울 RPG1 방의 대기 연결로 왕복 지연을 측정합니다. WARP를 끈 상태에서 먼저 실행하세요.</p><p id="room">RPG1 방 위치 확인 중…</p><button id="short">100회 비교</button><button id="long">30분 안정성 테스트</button><button id="stop" disabled>중지</button><section><article><h2>Cloudflare 직접</h2><pre id="direct">대기 중</pre></article><article><h2>서울 중계</h2><pre id="relay">대기 중</pre></article></section><p id="status" aria-live="polite"></p><small>RPG1 방 위치는 추정값입니다. 캐릭터 입장이나 계정 조회 없이 진단 메시지만 보냅니다. 실제 전투 중 지연과는 차이가 있습니다. 30분 시험은 중계 재접속도 포함합니다. 화면을 계속 켜 두세요.</small></main>
+<style>body{font:16px system-ui;background:#101b19;color:#e6eee9;margin:0;padding:24px}main{max-width:800px;margin:auto}button{padding:12px 16px;margin:5px;border:1px solid #668879;background:#203f35;color:white;border-radius:8px;font:inherit}button:disabled{opacity:.5}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}article{background:#1c2925;padding:16px;border-radius:12px}pre{white-space:pre-wrap;font:inherit;line-height:1.8}small{color:#b3c7bf}#clock{margin:12px 0;padding:14px;background:#1c2925;border-radius:10px;font-variant-numeric:tabular-nums}#clock progress{width:100%;height:12px;accent-color:#8dcbaa}#clockLabels{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}</style></head>
+<body><main><h1>서울 RPG1 연결 경로 비교</h1><p>게임 계정이나 캐릭터 없이 실제 서울 RPG1 방의 대기 연결로 왕복 지연을 측정합니다. WARP를 끈 상태에서 먼저 실행하세요.</p><p id="room">RPG1 방 위치 확인 중…</p><button id="short">100회 비교</button><button id="long">30분 안정성 테스트</button><button id="stop" disabled>중지</button><div id="clock" hidden><div id="clockLabels"><strong id="elapsed">경과 00:00</strong><span id="remaining">남은 시간 30:00</span><span id="percent">0%</span></div><progress id="progress" max="1800" value="0" aria-label="30분 테스트 진행률"></progress></div><section><article><h2>Cloudflare 직접</h2><pre id="direct">대기 중</pre></article><article><h2>서울 중계</h2><pre id="relay">대기 중</pre></article></section><p id="status" aria-live="polite"></p><small>RPG1 방 위치는 추정값입니다. 캐릭터 입장이나 계정 조회 없이 진단 메시지만 보냅니다. 실제 전투 중 지연과는 차이가 있습니다. 30분 시험은 중계 재접속도 포함합니다. 화면을 계속 켜 두세요.</small></main>
 <script>
 const base='four-lane-rpg.four-lane.workers.dev';
 const el=id=>document.getElementById(id);
@@ -9,6 +9,15 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
 fetch('https://'+base+'/where/RPG1').then(r=>r.text()).then(t=>el('room').textContent='RPG1 방 위치 추정: '+t.slice(0,100)).catch(()=>el('room').textContent='RPG1 방 위치 확인 실패');
 let run=null;
+function clock(s){
+ if(!s.long)return;
+ const seconds=Math.min(1800,Math.max(0,Math.floor((Math.min(s.stoppedAt??Date.now(),s.end)-s.started)/1000)));
+ const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ el('elapsed').textContent='경과 '+fmt(seconds);
+ el('remaining').textContent='남은 시간 '+fmt(1800-seconds);
+ el('percent').textContent=(seconds/18).toFixed(1)+'%';
+ el('progress').value=seconds;
+}
 function percentile(a,p){return a.length?a[Math.min(a.length-1,Math.ceil(a.length*p)-1)].toFixed(1):'-'}
 async function measure(kind, s){
  const id=random(), secret=random()+random(), samples=[]; let attempts=0, failures=0, disconnects=0, edge='-',region='-',socket,ready=false, resolvePing, pending;
@@ -33,6 +42,6 @@ async function measure(kind, s){
  }
  ready=false;socket?.close();render();
 }
-async function start(long){if(run)return;const s={stopped:false,sockets:new Set(),end:Date.now()+(long?1800000:300000),limit:long?Infinity:100,interval:long?2000:250};run=s;el('short').disabled=el('long').disabled=true;el('stop').disabled=false;el('status').textContent='측정 중…';await Promise.allSettled([measure('direct',s),measure('relay',s)]);run=null;el('short').disabled=el('long').disabled=false;el('stop').disabled=true;el('status').textContent=s.stopped?'중지됨':'측정 완료';}
-el('short').onclick=()=>start(false);el('long').onclick=()=>start(true);el('stop').onclick=()=>{if(run){run.stopped=true;for(const ws of run.sockets)ws.close()}};
+async function start(long){if(run)return;const started=Date.now();const s={long,started,stopped:false,sockets:new Set(),end:started+(long?1800000:300000),limit:long?Infinity:100,interval:long?2000:250};run=s;el('clock').hidden=!long;clock(s);const ticker=long?setInterval(()=>clock(s),250):null;el('short').disabled=el('long').disabled=true;el('stop').disabled=false;el('status').textContent='측정 중…';await Promise.allSettled([measure('direct',s),measure('relay',s)]);clearInterval(ticker);clock(s);run=null;el('short').disabled=el('long').disabled=false;el('stop').disabled=true;el('status').textContent=s.stopped?'중지됨':'측정 완료';}
+el('short').onclick=()=>start(false);el('long').onclick=()=>start(true);el('stop').onclick=()=>{if(run){run.stoppedAt=Date.now();run.stopped=true;clock(run);for(const ws of run.sockets)ws.close()}};
 </script></body></html>

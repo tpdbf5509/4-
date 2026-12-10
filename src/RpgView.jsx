@@ -987,7 +987,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       n.miss0 = g.netSyncMiss || 0;
       n.fix0 = g.netFix || 0;
       setNet({
-        mode: room && room.viaServer ? "새 서버" : isHost ? "예전 방식 · 내가 방장" : "예전 방식 · 손님",
+        mode: room && room.viaServer ? (room.netRoute === "seoul" ? "새 서버 · 서울 중계" : "새 서버 · 직접 연결") : isHost ? "예전 방식 · 내가 방장" : "예전 방식 · 손님",
         rtt: n.rtt.length ? Math.round(n.rtt.reduce((a, b) => a + b, 0) / n.rtt.length) : null,
         rttMax: n.rtt.length ? Math.round(Math.max(...n.rtt)) : null,
         hz: Math.round((n.snaps.length / NET_DIAG.window) * 10) / 10,

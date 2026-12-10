@@ -11,6 +11,12 @@ import { TEST_MODE } from "./testMode.js";
 
 // 배포된 서버 주소 — Cloudflare 워커 이름(server/wrangler.toml name) + 계정의 workers.dev 주소. 바꿀 때는 Vercel 환경 변수 VITE_RPG_SERVER 로 덮어쓴다
 const SRV_URL = SRV_WS;
+// 화면 전환으로 주소가 정리돼도 이 문서를 처음 열 때 요청한 시험 경로를 유지한다.
+const initialRoute = typeof location !== "undefined" ? new URLSearchParams(location.search).get("netroute") : null;
+export function seoulRouteRequested() {
+  const current = new URLSearchParams(location.search).get("netroute");
+  return (current ?? initialRoute) === "seoul";
+}
 const LOCAL_URL = "ws://127.0.0.1:8787";
 const PICK_KEY = "flg:srv";
 const RETRY = [0.5, 1, 2, 4];   // 다시 붙는 간격(초) — 끝까지 가면 마지막 값으로 계속
@@ -48,7 +54,7 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
   // 명시적으로 요청한 운영 RPG 시험 연결만 중계한다. 일반 연결과 테스트 서버는 그대로.
   const useRelay = !TEST_MODE && base === SRV_URL && /^RPG[1-4]$/.test(code)
     && location.origin === "https://four-lane.vercel.app"
-    && new URLSearchParams(location.search).get("netroute") === "seoul";
+    && seoulRouteRequested();
   let established = false;
   // 거래 · 길드 요청 — 입장권은 서버가 쥐고 있으니 서버에 부탁하고 답(ledger)을 rid 로 맞춘다.
   // 끊겨 있거나 LEDGER_WAIT 초 안에 답이 없으면 net 으로 돌려준다
@@ -112,6 +118,7 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
       asks.forEach((fin) => fin({ ok: false, err: "net" }));
       asks.clear();
     },
+    netRoute: useRelay ? "seoul" : "direct",
     viaServer: true,
     httpBase: base.replace(/^ws/, "http"),            // 연결 진단 칸이 방 위치(/where)를 물을 때
   };

@@ -22,7 +22,7 @@ import { UPDATES } from "./game/updates.js";
 import { TOWER_INFO } from "./game/towerInfo.js";
 import { useTouch } from "./ui/touch.js";
 import RpgView, { RpgSetup } from "./RpgView.jsx";
-import { rpgServerUrl, joinRpgServer } from "./net/rpgServer.js";
+import { rpgServerUrl, joinRpgServer, seoulRouteRequested } from "./net/rpgServer.js";
 import { RPG_CREW_MAX, RPG_SERVER_CAP, RPG_SERVERS as REAL_SERVERS, RPG_TEST_SERVER, loadChar, adoptChar, cleanLook, setAccount } from "./game/rpg.js";
 
 // 자리 부탁 — 서버 계정(이름 + 입장권)이 있으면 함께 보낸다. 전용 서버는 이것으로 캐릭터를 직접 불러온다(옛 방장은 모른 체한다)
@@ -408,7 +408,11 @@ export default function App() {
     seatsRef.current = new Array(SEATS).fill(null);
     setLobby(null);
     setScreen("home");
-    history.replaceState(null, "", location.pathname);
+    const keep = new URLSearchParams();
+    if (seoulRouteRequested()) keep.set("netroute", "seoul");
+    const current = new URLSearchParams(location.search);
+    for (const k of ["diag", "perf"]) if (current.has(k)) keep.set(k, current.get(k));
+    history.replaceState(null, "", location.pathname + (keep.size ? "?" + keep : ""));
   }, []);
 
   useEffect(() => {

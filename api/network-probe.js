@@ -12,7 +12,7 @@ wss.on('connection', (client, req) => {
     client.close(1008, 'not allowed'); return
   }
   const id = 'probe-' + randomBytes(12).toString('hex')
-  const upstream = new WebSocket('wss://four-lane-rpg.four-lane.workers.dev/rpg/CHECK?id=' + id, { handshakeTimeout: 10000, maxPayload: 1024 * 1024 })
+  const upstream = new WebSocket('wss://four-lane-rpg.four-lane.workers.dev/rpg/RPG1?id=' + id, { handshakeTimeout: 10000, maxPayload: 1024 * 1024 })
   let ready = false, pending = null, last = 0, count = 0
   const send = (data) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(data)) }
   const stop = () => { clearTimeout(expiry); upstream.terminate(); if (client.readyState === WebSocket.OPEN) client.close(1012, 'reconnect') }

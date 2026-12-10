@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>네갈래 방어선 연결 테스트</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>네갈래 방어선 서울 RPG1 연결 테스트</title>
 <style>body{font:16px system-ui;background:#101b19;color:#e6eee9;margin:0;padding:24px}main{max-width:800px;margin:auto}button{padding:12px 16px;margin:5px;border:1px solid #668879;background:#203f35;color:white;border-radius:8px;font:inherit}button:disabled{opacity:.5}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}article{background:#1c2925;padding:16px;border-radius:12px}pre{white-space:pre-wrap;font:inherit;line-height:1.8}small{color:#b3c7bf}</style></head>
-<body><main><h1>서버 연결 경로 비교</h1><p>게임 계정이나 캐릭터 없이 동일한 점검 방(CHECK)으로 왕복 지연을 측정합니다. WARP를 끈 상태에서 먼저 실행하세요.</p><p id="room">점검 방 위치 확인 중…</p><button id="short">100회 비교</button><button id="long">30분 안정성 테스트</button><button id="stop" disabled>중지</button><section><article><h2>Cloudflare 직접</h2><pre id="direct">대기 중</pre></article><article><h2>서울 중계</h2><pre id="relay">대기 중</pre></article></section><p id="status" aria-live="polite"></p><small>점검 방 위치는 추정값이며 실제 RPG1~4의 위치와 다를 수 있습니다. 순수 게임 플레이 지연과는 차이가 있습니다. 30분 시험은 중계 재접속도 포함합니다. 화면을 계속 켜 두세요.</small></main>
+<body><main><h1>서울 RPG1 연결 경로 비교</h1><p>게임 계정이나 캐릭터 없이 실제 서울 RPG1 방의 대기 연결로 왕복 지연을 측정합니다. WARP를 끈 상태에서 먼저 실행하세요.</p><p id="room">RPG1 방 위치 확인 중…</p><button id="short">100회 비교</button><button id="long">30분 안정성 테스트</button><button id="stop" disabled>중지</button><section><article><h2>Cloudflare 직접</h2><pre id="direct">대기 중</pre></article><article><h2>서울 중계</h2><pre id="relay">대기 중</pre></article></section><p id="status" aria-live="polite"></p><small>RPG1 방 위치는 추정값입니다. 캐릭터 입장이나 계정 조회 없이 진단 메시지만 보냅니다. 실제 전투 중 지연과는 차이가 있습니다. 30분 시험은 중계 재접속도 포함합니다. 화면을 계속 켜 두세요.</small></main>
 <script>
 const base='four-lane-rpg.four-lane.workers.dev';
 const el=id=>document.getElementById(id);
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
-fetch('https://'+base+'/where/CHECK').then(r=>r.text()).then(t=>el('room').textContent='점검 방 위치 추정: '+t.slice(0,100)).catch(()=>el('room').textContent='점검 방 위치 확인 실패');
+fetch('https://'+base+'/where/RPG1').then(r=>r.text()).then(t=>el('room').textContent='RPG1 방 위치 추정: '+t.slice(0,100)).catch(()=>el('room').textContent='RPG1 방 위치 확인 실패');
 let run=null;
 function percentile(a,p){return a.length?a[Math.min(a.length-1,Math.ceil(a.length*p)-1)].toFixed(1):'-'}
 async function measure(kind, s){
  const id=random(), secret=random()+random(), samples=[]; let attempts=0, failures=0, disconnects=0, edge='-',region='-',socket,ready=false, resolvePing, pending;
  const render=()=>{const a=[...samples].sort((a,b)=>a-b);const jitter=samples.length>1?samples.slice(1).reduce((n,v,i)=>n+Math.abs(v-samples[i]),0)/(samples.length-1):null;el(kind).textContent='성공 '+samples.length+' / 시도 '+attempts+'\n실패 '+failures+' · 연결 끊김 '+disconnects+'\n평균 '+(a.length?(a.reduce((n,v)=>n+v,0)/a.length).toFixed(1):'-')+' ms\nP95 '+percentile(a,.95)+' ms\n최대 '+percentile(a,1)+' ms\n지터 '+(jitter===null?'-':jitter.toFixed(1))+' ms\nCloudflare 입구 '+edge+(kind==='relay'?'\n중계 지역 '+region:'');};
  function connect(){return new Promise(resolve=>{
-  ready=false; const ws=new WebSocket(kind==='direct'?'wss://'+base+'/rpg/CHECK?id='+id:'wss://'+location.host+'/api/network-probe');socket=ws;s.sockets.add(ws);
+  ready=false; const ws=new WebSocket(kind==='direct'?'wss://'+base+'/rpg/RPG1?id='+id:'wss://'+location.host+'/api/network-probe');socket=ws;s.sockets.add(ws);
   const finish=v=>{clearTimeout(timer);resolve(v)};const timer=setTimeout(()=>{ws.close();finish(false)},10000);
   ws.onopen=()=>{if(kind==='direct'){ws.send(JSON.stringify({k:'auth',d:{s:secret}}));ws.send(JSON.stringify({k:'hello',d:{name:'probe'}}));}};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(socket!==ws)return;

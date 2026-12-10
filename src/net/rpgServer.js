@@ -45,12 +45,17 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
   const handlers = new Map();
   let ws = null, gone = false, tries = 0, timer = null, wasOpen = false;
   const secret = mySecret();
+  // 명시적으로 요청한 운영 RPG 시험 연결만 중계한다. 일반 연결과 테스트 서버는 그대로.
+  const useRelay = !TEST_MODE && base === SRV_URL && /^RPG[1-4]$/.test(code)
+    && location.origin === "https://four-lane.vercel.app"
+    && new URLSearchParams(location.search).get("netroute") === "seoul";
+  let established = false;
   // 거래 · 길드 요청 — 입장권은 서버가 쥐고 있으니 서버에 부탁하고 답(ledger)을 rid 로 맞춘다.
   // 끊겨 있거나 LEDGER_WAIT 초 안에 답이 없으면 net 으로 돌려준다
   const asks = new Map();
   let rid = 0;
   const ledger = (fn, args = {}) => new Promise((done) => {
-    if (!ws || ws.readyState !== 1) return done({ ok: false, err: "net" });
+    if (!ws || ws.readyState !== 1 || (useRelay && !established)) return done({ ok: false, err: "net" });
     const id = ++rid;
     const timer = setTimeout(() => { asks.delete(id); done({ ok: false, err: "net" }); }, LEDGER_WAIT * 1000);
     asks.set(id, (res) => { clearTimeout(timer); done(res); });
@@ -62,20 +67,28 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
   });
   const open = () => {
     if (gone) return;
-    ws = new WebSocket(`${base}/rpg/${encodeURIComponent(code)}?id=${encodeURIComponent(id)}`);
-    ws.onopen = () => {
+    established = false;
+    ws = new WebSocket(useRelay
+      ? `wss://${location.host}/api/game-relay?room=${encodeURIComponent(code)}&id=${encodeURIComponent(id)}`
+      : `${base}/rpg/${encodeURIComponent(code)}?id=${encodeURIComponent(id)}`);
+    const subscribe = () => {
+      if (established) return;
+      established = true;
       ws.send(JSON.stringify({ k: "auth", d: { s: secret, seaTurtle: true } }));   // 첫 말 — 다른 말보다 먼저
       tries = 0;
       wasOpen = true;
       onPeers?.([]);
       onStatus?.("SUBSCRIBED");
     };
+    ws.onopen = () => { if (!useRelay) subscribe(); };
     ws.onmessage = (e) => {
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
+      if (useRelay && m?.k === "relay-ready") { subscribe(); return; }
       if (m && typeof m.k === "string") handlers.get(m.k)?.(m.d, m.from, e.data.length);
     };
     ws.onclose = () => {
+      established = false;
       if (gone) return;
       onStatus?.(wasOpen ? "CHANNEL_ERROR" : "TIMED_OUT");
       const wait = RETRY[Math.min(tries++, RETRY.length - 1)];
@@ -86,7 +99,7 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
   open();
   return {
     code,
-    send(k, d) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ k, d })); },
+    send(k, d) { if (ws && ws.readyState === 1 && (!useRelay || established)) ws.send(JSON.stringify({ k, d })); },
     on(k, fn) { handlers.set(k, fn); return () => { if (handlers.get(k) === fn) handlers.delete(k); }; },
     ledger,
     setPresence() { /* 서버가 자리를 안다 */ },
@@ -94,7 +107,7 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
       gone = true;
       clearTimeout(timer);
       // home — 홈 버튼(다음 입장은 광장). 창 닫기 · 새로 고침은 그냥 bye
-      try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(opt && opt.home ? { k: "bye", d: { home: 1 } } : { k: "bye" })); ws && ws.close(1000); } catch { /* 이미 닫혔다 */ }
+      try { if (ws && ws.readyState === 1 && (!useRelay || established)) ws.send(JSON.stringify(opt && opt.home ? { k: "bye", d: { home: 1 } } : { k: "bye" })); ws && ws.close(1000); } catch { /* 이미 닫혔다 */ }
       handlers.clear();
       asks.forEach((fin) => fin({ ok: false, err: "net" }));
       asks.clear();

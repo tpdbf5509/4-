@@ -1,1 +1,1 @@
-{"regions":["icn1"],"functions":{"api/network-probe.js":{"maxDuration":300}}}
+{"regions":["icn1"],"functions":{"api/network-probe.js":{"maxDuration":300},"api/game-relay.js":{"maxDuration":300}}}

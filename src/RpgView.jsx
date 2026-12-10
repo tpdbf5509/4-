@@ -1788,7 +1788,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => {
     const cvs = cvsRef.current;
     const ctx = cvs.getContext("2d");
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // 터치 화면에서는 픽셀 수를 줄여 합성 부담을 낮춘다. 게임 좌표와 PC 화질은 유지한다.
+    const touchScreen = window.matchMedia("(pointer: coarse)").matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, touchScreen ? 1.5 : 2);
     // 새 화면 구성(hud2)은 판이 커져서 그림 해상도를 화면 크기에 맞춘다 — 1160 × 760 그림을 늘리면 흐려 보였다(최대 2배)
     const fitCanvas = () => {
       const sc = hud2Ref.current ? Math.min(2, Math.max(1, cvs.clientWidth / W)) : 1;

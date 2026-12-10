@@ -8,15 +8,14 @@
    개발 중 ?srv=local 이면 내 컴퓨터의 서버(wrangler dev, 127.0.0.1:8787)로 붙는다 */
 import { SRV_WS } from "./api.js";
 import { TEST_MODE } from "./testMode.js";
+import { automaticRoute } from "./routeProbe.js";
 
 // 배포된 서버 주소 — Cloudflare 워커 이름(server/wrangler.toml name) + 계정의 workers.dev 주소. 바꿀 때는 Vercel 환경 변수 VITE_RPG_SERVER 로 덮어쓴다
 const SRV_URL = SRV_WS;
 // 화면 전환으로 주소가 정리돼도 이 문서를 처음 열 때 요청한 시험 경로를 유지한다.
 const initialRoute = typeof location !== "undefined" ? new URLSearchParams(location.search).get("netroute") : null;
-export function seoulRouteRequested() {
-  const current = new URLSearchParams(location.search).get("netroute");
-  return (current ?? initialRoute) === "seoul";
-}
+function requestedRoute() { return new URLSearchParams(location.search).get("netroute") ?? initialRoute; }
+export function seoulRouteRequested() { return requestedRoute() === "seoul"; }
 const LOCAL_URL = "ws://127.0.0.1:8787";
 const PICK_KEY = "flg:srv";
 const RETRY = [0.5, 1, 2, 4];   // 다시 붙는 간격(초) — 끝까지 가면 마지막 값으로 계속
@@ -51,10 +50,12 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
   const handlers = new Map();
   let ws = null, gone = false, tries = 0, timer = null, wasOpen = false;
   const secret = mySecret();
-  // 명시적으로 요청한 운영 RPG 시험 연결만 중계한다. 일반 연결과 테스트 서버는 그대로.
-  const useRelay = !TEST_MODE && base === SRV_URL && /^RPG[1-4]$/.test(code)
-    && location.origin === "https://four-lane.vercel.app"
-    && seoulRouteRequested();
+  // 운영 환경에서만 두 경로를 비교한다. 직접/서울 강제 옵션은 그대로 유지한다.
+  const eligible = !TEST_MODE && base === SRV_URL && /^RPG[1-4]$/.test(code)
+    && location.origin === "https://four-lane.vercel.app";
+  const requested = requestedRoute();
+  const auto = eligible && requested !== "seoul" && requested !== "direct";
+  let useRelay = eligible && requested === "seoul";
   let established = false;
   // 거래 · 길드 요청 — 입장권은 서버가 쥐고 있으니 서버에 부탁하고 답(ledger)을 rid 로 맞춘다.
   // 끊겨 있거나 LEDGER_WAIT 초 안에 답이 없으면 net 으로 돌려준다
@@ -94,6 +95,8 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
       if (m && typeof m.k === "string") handlers.get(m.k)?.(m.d, m.from, e.data.length);
     };
     ws.onclose = () => {
+      // 중계 서버 자체가 열리지 않을 때만 같은 방의 직결 경로로 복구한다.
+      if (auto && useRelay && !established && tries >= 1) useRelay = false;
       established = false;
       if (gone) return;
       onStatus?.(wasOpen ? "CHANNEL_ERROR" : "TIMED_OUT");
@@ -102,7 +105,8 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
     };
     ws.onerror = () => { /* onclose 가 뒤따른다 */ };
   };
-  open();
+  if (auto) automaticRoute(base).catch(() => "direct").then(route => { if (!gone) { useRelay = route === "seoul"; open(); } });
+  else open();
   return {
     code,
     send(k, d) { if (ws && ws.readyState === 1 && (!useRelay || established)) ws.send(JSON.stringify({ k, d })); },
@@ -118,7 +122,7 @@ export function joinRpgServer(base, code, { id, onPeers, onStatus }) {
       asks.forEach((fin) => fin({ ok: false, err: "net" }));
       asks.clear();
     },
-    netRoute: useRelay ? "seoul" : "direct",
+    get netRoute() { return useRelay ? "seoul" : "direct"; },
     viaServer: true,
     httpBase: base.replace(/^ws/, "http"),            // 연결 진단 칸이 방 위치(/where)를 물을 때
   };

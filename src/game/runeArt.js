@@ -21,23 +21,29 @@ export function drawRuneZone(ctx, f, time) {
       ctx.fillStyle = col; ctx.fillRect(f.bx0, f.top, w, h);
     }
   } else {
-    const half = ((f.arc || 60) / 2) * Math.PI / 180;
+    const half = ((f.arc || 60) / 2) * Math.PI / 180, rr = f.r * (f.warn ? Math.min(1, 0.3 + p) : 1);
     ctx.translate(f.x, f.y); ctx.scale(1, SQ);
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.r * (f.warn ? Math.min(1, 0.3 + p) : 1), f.a - half, f.a + half); ctx.closePath();
+    // 기둥 뒤 그늘 — 판정(rpg.js pillarCover)과 같은 가림 반지름(기둥 크기 + 몸 크기)으로 보스에서 기둥 양 끝을 스치는 두 선 사이.
+    // 그늘 자리는 부채꼴 색을 칠하지 않는다(evenodd 로 구멍) — 기둥이 클수록 그늘도 그만큼 넓다
+    const shade = (f.cov || []).map(([px, py, pr]) => {
+      const dx = px - f.x, dy = (py - f.y) / SQ, d = Math.hypot(dx, dy);
+      if (d <= pr) return null;
+      const ap = Math.atan2(dy, dx), ha = Math.asin(pr / d);
+      return (c) => { c.moveTo(Math.cos(ap - ha) * d, Math.sin(ap - ha) * d); c.arc(0, 0, d, ap - ha, ap + ha); c.arc(0, 0, Math.max(f.r, d + 60) * 1.2, ap + ha, ap - ha, true); c.closePath(); };
+    }).filter(Boolean);
+    const cone = () => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rr, f.a - half, f.a + half); ctx.closePath(); };
+    cone(); ctx.save(); ctx.clip();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rr, f.a - half, f.a + half); ctx.closePath(); shade.forEach((sh) => sh(ctx));
     ctx.fillStyle = col;
     ctx.globalAlpha = f.warn ? 0.14 + 0.1 * Math.sin(time * 14) : 0.5 * (1 - p);
-    ctx.fill();
-    if (f.warn) { ctx.globalAlpha = 0.6; ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke(); }
-    // 기둥 뒤 그늘 — 판정(rpg.js pillarCover)과 같은 가림 반지름으로 보스에서 기둥 양 끝을 스치는 선 사이를 안전하게 칠한다(부채꼴 안만)
-    if (f.cov && f.cov.length) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.r * (f.warn ? Math.min(1, 0.3 + p) : 1), f.a - half, f.a + half); ctx.closePath(); ctx.clip(); }
-    (f.cov || []).forEach(([px, py, pr]) => {
-      const dx = px - f.x, dy = (py - f.y) / SQ, d = Math.hypot(dx, dy);
-      if (d <= pr) return;
-      const ap = Math.atan2(dy, dx), ha = Math.asin(pr / d), R = Math.max(f.r, d + 60);
-      ctx.beginPath(); ctx.arc(0, 0, d, ap - ha, ap + ha); ctx.arc(0, 0, R, ap + ha, ap - ha, true); ctx.closePath();
-      ctx.globalAlpha = f.warn ? 0.6 : 0.7; ctx.fillStyle = "#1d2a2e"; ctx.fill();
-      ctx.globalAlpha = f.warn ? 0.8 : 0.5; ctx.strokeStyle = "#9fd8e0"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fill("evenodd");
+    shade.forEach((sh) => {
+      ctx.beginPath(); sh(ctx);
+      ctx.globalAlpha = f.warn ? 0.35 : 0.45; ctx.fillStyle = "#1d2a2e"; ctx.fill();
+      ctx.globalAlpha = f.warn ? 0.85 : 0.5; ctx.strokeStyle = "#9fd8e0"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
     });
+    ctx.restore();
+    if (f.warn) { cone(); ctx.globalAlpha = 0.6; ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke(); }
   }
   ctx.restore();
   if (f.shape !== "band" && f.warn) (f.cov || []).forEach(([px, py, pr]) => {   // 「안전」 글씨 — 기둥 조금 뒤

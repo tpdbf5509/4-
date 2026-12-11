@@ -299,7 +299,7 @@ const dgMaps = (d) => {
     const id = dgMapId(d.id, slot);
     MAPS[id] = {
       id, name: `${d.name} ${slot + 1}`, w: DUNGEON.w, h: DUNGEON.h, top: 170, spawn: [DUNGEON.w / 2, (170 + DUNGEON.h) / 2], bg: "field", tile: 2600,
-      tint: d.tint, dungeon: d.id, slot, gates: [], blocks: (d.pillars || []).map(([x, y]) => ({ x, y, r: 46 })), npcs: [],
+      tint: d.tint, dungeon: d.id, slot, gates: [], blocks: (d.pillars || []).map(([x, y, r]) => ({ x, y, r: r || 46 })), npcs: [],
       ...(d.late ? { top: 300, spawn: [DUNGEON.w * 0.3, (300 + DUNGEON.h) / 2] } : {}),   // 룬 던전 — 위쪽 벽 그림이 더 높다 · 보스 반대편에 선다
     };
     MAP_IDS.push(id);
@@ -4965,13 +4965,15 @@ const coverOf = (M, m, k) => (M.blocks || []).filter((b) => {
   const dx = b.x - m.x, dy = (b.y - m.y) / RPG.squash;
   let da = Math.atan2(dy, dx) - m.vA; da = Math.atan2(Math.sin(da), Math.cos(da));
   return Math.hypot(dx, dy) < k.r && Math.abs(da) < (k.arc / 2) * Math.PI / 180 + 0.4;
-}).map((b) => [b.x, b.y, b.r * RUNE_DG.cover]);
+}).map((b) => [b.x, b.y, coverR(b)]);
+// 기둥이 가리는 반지름 — 기둥 크기 + 사람 몸 크기(RUNE_DG.coverBody)
+const coverR = (b) => b.r + RUNE_DG.coverBody;
 // 보스와 사람 사이에 기둥이 있으면 가려진다(선분과 원)
 export function pillarCover(M, ax, ay, bx, by) {
   return (M.blocks || []).some((b) => {
     const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
     const t = Math.max(0, Math.min(1, ((b.x - ax) * dx + (b.y - ay) * dy) / L));
-    return Math.hypot(ax + dx * t - b.x, (ay + dy * t - b.y) / RPG.squash) < b.r * RUNE_DG.cover && t > 0.02 && t < 0.98;   // 가림 반지름은 기둥보다 조금 넓게 — 그늘 그림과 같다
+    return Math.hypot(ax + dx * t - b.x, (ay + dy * t - b.y) / RPG.squash) < coverR(b) && t > 0.02 && t < 0.98;   // 가림 반지름 — 그늘 그림(coverOf)과 같다
   });
 }
 function stepVolley(g, m, k, dt) {

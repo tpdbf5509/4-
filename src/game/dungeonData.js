@@ -93,7 +93,7 @@ DUNGEONS.push(
     id: "rn_bulwark", name: "불굴의 보루", late: 1, fee: 100000, mob: "skeletal", lv: [680, 700], waves: [4, 5], abyssF: 60,
     boss: { type: "rn_bulwark", lv: 700, hp: Math.round(RB.hp * 1.15), dmg: Math.round(RB.dmg * 1.05), xp: 90000, coin: 60000 },
     reward: { rune: [6, 7, 8] }, tint: "rgba(44,30,24,0.16)",
-    pillars: [[900, 640], [1900, 640], [900, 1120], [1900, 1120]],   // 기둥 — 뒤에 숨으면 연속 강타를 맞지 않는다(보스와 사람 사이를 가린다)
+    pillars: [[900, 640, 66], [1900, 640, 66], [900, 1120, 66], [1900, 1120, 66]],   // [x, y, 반지름] — 기둥 그림 · 막힘 · 가림이 모두 이 반지름을 따른다   // 기둥 — 뒤에 숨으면 연속 강타를 맞지 않는다(보스와 사람 사이를 가린다)
   },
 );
 export const isRuneDg = (map) => typeof map === "string" && map.startsWith("rn_");   // 룬 던전 맵인가(맵 id 는 "rn_shatter-0" 꼴)
@@ -101,7 +101,7 @@ export const RUNE_DG = {
   floor: 60,            // 난이도 기준 — 심연의 탑 이 층(12월 11일 사용자). 무리는 그 층 몹 세기(rpg.js dgMobBody abyssF)
   bossHp: RB.hp, bossDmg: RB.dmg,   // 보스 기준(위 RB)
   awake: { time: 2.2, r: 420, push: 220, fx: 3.4, halt: 1.8, color: "#ff7a5a" },   // 2페이즈 각성 — 무적 · 멈춤 초 · 충격파 둘레 · 밀어내는 거리 · 연출 초 · 시간 정지 초(카메라가 보스를 비춘다)
-  cover: 1.3,           // 불굴 — 기둥이 가리는 반지름(기둥 반지름의 배) — 판정 · 그늘 그림이 같은 값을 쓴다
+  coverBody: 24,        // 불굴 — 기둥이 가리는 반지름 = 기둥 반지름 + 이것(사람 몸 반쯤). 기둥이 클수록 그늘도 넓다 — 판정 · 그늘 그림이 같은 값(12월 11일 사용자 「크기만큼」)
   crystalHp: 0.025,     // 파쇄 — 마력 결정 하나의 체력(보스 최대 체력 대비)
   exposeColor: "#ffd873",
   weakColor: "#c9a3ff",

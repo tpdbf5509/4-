@@ -258,4 +258,8 @@ test('불굴의 보루 — 기둥 뒤는 가려지고 옆은 맞는다 · 연속
   assert.equal(pillarCover(M, P.x - 500, P.y, P.x + 90, P.y + 160), false, '그늘 밖');
   assert.equal(pillarCover(M, P.x - 500, P.y, P.x - 200, P.y), false, '기둥 앞');
   assert.equal(BOSS_AI.rn_bulwark.skills.find((q) => q.k === 'volley').mul, 3.4);
+  // 기둥이 클수록 그늘도 넓다 — 가림 반지름 = 기둥 반지름 + 몸
+  const big = { ...M, blocks: [{ ...P, r: P.r * 2 }] }, off = P.r + 60;
+  assert.equal(pillarCover({ ...M, blocks: [P] }, P.x - 500, P.y, P.x + 90, P.y + off * 0.78), false, '보통 기둥 — 비켜 선 자리는 밖');
+  assert.equal(pillarCover(big, P.x - 500, P.y, P.x + 90, P.y + off * 0.78), true, '두 배 기둥 — 같은 자리도 가려진다');
 });

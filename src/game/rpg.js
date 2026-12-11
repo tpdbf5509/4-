@@ -929,7 +929,8 @@ export const heroArtPath = (h, view = "front") => {
 export const skinOf = (h) => skinLookOf(h, hiddenOf(h));
 // 전직한 캐릭터 그림 — <전직>-<성별>/<방향>.webp(무기를 든 그림, tools/cut-adv-classes.py). 전직 전이면 null
 // 관리자 전용 스킨(11월 22일 사용자 그림, tools/cut-admin-skin.py) — 서버가 관리자로 알려 준 캐릭터만. h.admin 은 스냅샷(row[23])에 실려 다른 사람 화면에도 이 모습으로 보인다
-export const adminLook = (h) => !!(h && h.admin);
+// 관리자 외형 끄기(12월 11일 사용자 「캐릭터 스킨을 봐야 한다」) — 가방 bag.ao(저장) · 남의 화면은 스냅샷 관리자 칸 값 2(h.aoff). 관리자 권한은 그대로
+export const adminLook = (h) => !!(h && h.admin && !h.aoff && !(h.bag && h.bag.ao));
 export const advArtPath = (h, view = "front") => {
   const sk = skinOf(h);
   if (sk) return sk.base ? null : skinArtPath(sk, h, view);   // 스킨이 직업 · 전직 · 히든 직업 · 관리자 외형보다 먼저. 일반 스킨은 바탕 직업 그림 길(heroArtPath)로 그린다
@@ -5955,7 +5956,7 @@ export function rpgPack(g) {
       ? [Math.round(h.x), Math.round(h.y), h.dir, Math.round(h.hp), h.max, r1(h.down), h.lv, h.xp,
         r1(h.sk), h.swing > 0 ? 1 : 0, mapIdx(h.map), h.coins, h.quest.on ? 1 : 0, h.quest.n, h.kills,
         h.flash > 0 ? 1 : 0, h.loaded ? 1 : 0, h.buff > 0 ? 1 : 0, h.guard > 0 ? 1 : 0, h.auto ? 1 : 0, h.face,
-        STAT_IDS.map((k) => h.st[k]), packBuffs(h), h.admin ? 1 : 0,
+        STAT_IDS.map((k) => h.st[k]), packBuffs(h), h.admin ? (h.bag && h.bag.ao ? 2 : 1) : 0,
         ACTIVE_SKILLS.map((s) => r1((h.scd && h.scd[s.id]) || 0)), r1(h.dashCd || 0),
         holdKey(h.hold), h.fire ? 1 : 0,
         h.pty, h.invite ? h.invite.from : -1, TITLES.findIndex((t) => t.id === h.title),
@@ -6082,6 +6083,7 @@ export function rpgApply(g, s) {
     h.loaded = row[16]; h.buff = row[17] ? 0.3 : 0; h.guard = row[18] ? 0.3 : 0; h.auto = row[19] ? 1 : 0;
     applyBuffs(h, row[22]);
     h.admin = row[23] ? 1 : 0;
+    h.aoff = row[23] === 2 ? 1 : 0;   // 관리자 외형을 끈 사람 — 옛 화면은 2 도 관리자(1)로 읽는다
     if (Array.isArray(row[24])) { h.scd = {}; ACTIVE_SKILLS.forEach((s, i) => { h.scd[s.id] = row[24][i] || 0; }); }
     // 대쉬 대기 시간 — 내 화면에서 먼저 대쉬했으면 방장 값이 따라올 때까지 큰 쪽을 둔다
     h.dashCd = mine ? Math.max(row[25] || 0, h.dash > 0 ? h.dashCd || 0 : 0) : row[25] || 0;

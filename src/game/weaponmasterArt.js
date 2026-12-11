@@ -6,6 +6,7 @@
 import { WM_BY_ID, WM_COLORS as C, WM_SEVER as SV } from "./weaponmasterData.js";
 import { WM_SRC, WM_PFX as PFX, WM_BACK, WM_LOOK, WM_HAND, WM_HOLD, WM_LIGHT, WM_LIGHT_ALL as LA } from "./weaponmasterPxData.js";
 import { weaponmasterView } from "./weaponmasterJob.js";
+import { adminLook } from "./rpg.js";
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -92,7 +93,7 @@ export function drawWeaponmasterHero(ctx, h, ww, hh, top, back, time, view) {
   // 손에 든 무기 — 검은 휘두를 때 크게 돈다, 활 · 지팡이는 세워 든다
   const id = v.slots[v.hand], w = WM_BY_ID[id];
   if (!w) return;
-  const side = view === "side", P = (WM_HAND[h.gender === "f" ? "f" : "m"] || WM_HAND.m)[view] || WM_HAND.m.front;
+  const side = view === "side", P = (WM_HAND[adminLook(h) ? "a" : h.gender === "f" ? "f" : "m"] || WM_HAND.m)[view] || WM_HAND.m.front;
   const hx = (P[0] - 0.5) * ww, hy = top + P[1] * hh, K = WM_HOLD[w.kind] || WM_HOLD.sword, H = hh * K.size;
   if (v.buff > 0) glow(ctx, hx, hy - H * 0.4, H * 0.7, "rgba(106,62,142,0.8)", 0.7 + Math.sin(time * 9) * 0.2);   // 멸계의 연격 지속 — 낫에 검은 기운
   if (v.win > 0) glow(ctx, hx, hy - H * 0.4, H * 0.6, "#f0dcae", 0.8);                                             // 반격 뒤 추가 입력 시간

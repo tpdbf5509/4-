@@ -53,6 +53,7 @@ export const ADMIN_CMD = {
 const HELP = [
   "/지급 <이름> <물품> [개수] — 물약 · 재료 · 특별 무기 · 방어구(예: 전설 투구) · 워프권 · 방지권",
   "/전체지급 <물품> [개수] — 물약 · 재료 하나를 모든 캐릭터에게 한 번씩(1~99개). 접속 중인 이 서버 사람은 바로, 나머지는 다음에 불러올 때 받음",
+  "/관리자스킨 <이름> [끄기 | 켜기] — 관리자 외형을 끄고 직업 · 히든 직업 · 옷장 스킨을 보기(말없이 쓰면 바꿈)",
   "/돈 <이름> <금액> — 코인 주기(빼려면 -금액)",
   "/소환 <이름> — 그 사람을 내 자리로",
   "/이동 <장소> — 1부 이야기 맵으로(이름 없이 쓰면 목록)",
@@ -183,6 +184,20 @@ export function rpgAdminCmd(g, pi, text) {
     if (n < 1) return void say("개수는 1~99 입니다.");
     (g.ggq || (g.ggq = [])).push({ pi, kind: hit.kind, item: hit.id, n, name: hit.name });
     say(`${hit.name} ${n}개를 모든 캐릭터에게 보내는 중입니다...`);
+    return true;
+  }
+
+  if (cmd === "관리자스킨" || cmd === "adminskin") {   // 관리자 외형 켜기 · 끄기(12월 11일) — 끄면 직업 · 히든 직업 · 옷장 스킨이 그대로 보인다
+    const last = words[words.length - 1] || "", on = last === "켜기", off = last === "끄기";
+    if (on || off) words.pop();
+    const [ti, rest] = takeName(g, pi, words);
+    if (ti < 0 || rest.length) return void say("그 이름의 사람이 이 서버에 없습니다. 예) /관리자스킨 나 끄기 · /관리자스킨 나 켜기");
+    const t = g.heroes[ti];
+    if (!t.loaded || !t.bag) return void say("그 사람의 기록을 아직 불러오는 중입니다.");
+    if (!t.admin) return void say("관리자가 아닌 캐릭터입니다.");
+    t.bag.ao = on ? 0 : off ? 1 : t.bag.ao ? 0 : 1;
+    bump(t);
+    say(`${who(g, ti)}님의 관리자 외형을 ${t.bag.ao ? "껐습니다. 직업 · 스킨 외형이 보입니다" : "켰습니다"}.`);
     return true;
   }
 

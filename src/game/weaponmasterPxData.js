@@ -65,6 +65,7 @@ export const WM_LOOK = { backH: 0.62, maxW: 0.72, handH: 0.66, glow: 7 };
 export const WM_HAND = {
   m: { front: [0.83, 0.59], turn: [0.79, 0.59], side: [0.46, 0.6], back: [0.17, 0.59] },
   f: { front: [0.71, 0.62], turn: [0.70, 0.62], side: [0.38, 0.63], back: [0.27, 0.63] },
+  a: { front: [0.705, 0.617], turn: [0.79, 0.617], side: [0.512, 0.609], back: [0.286, 0.613] },   // 관리자 외형(12월 11일) — 몸 그림이 달라 따로. 주먹 자리는 rpgArt ADMIN_GUN_HAND(그림 px)를 그림 크기로 나눈 값, 뒤 모습은 좌우를 뒤집은 값
 };
 export const WM_HOLD = {
   sword: { size: 0.95, grip: 0.14, rot: 0.32, side: -0.55 },

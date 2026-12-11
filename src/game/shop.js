@@ -265,6 +265,7 @@ export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(admi
   });
   b.wp = Math.min(WARP.max, Math.max(0, Math.floor(Number(d.wp) || 0)));
   b.gd = Math.min(GUARD.max, Math.max(0, Math.floor(Number(d.gd) || 0)));
+  b.ao = d.ao ? 1 : 0;   // 관리자 외형 끄기(12월 11일) — 관리자가 /관리자스킨 끄기 로 켠다
   b.nt = Math.min(RENAME.max, Math.max(0, Math.floor(Number(d.nt) || 0)));   // 이름 변경권(12월 11일) — bag.rn 은 룬이 쓴다
   b.qs = Array.from({ length: POTION.slots }, (_, i) => (Array.isArray(d.qs) && POTION_BY_ID[d.qs[i]] ? d.qs[i] : ""));
   const dy = d.day || {};

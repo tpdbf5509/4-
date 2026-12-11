@@ -132,3 +132,20 @@
 .winter-gift-progress li small { font-size: 11px; opacity: 0.75; }
 .winter-gift-progress li.on { border-color: var(--pt, #e3c48a); }
 .winter-gift-progress li.got { border-color: rgba(156, 191, 158, 0.6); color: #b9d6b7; }
+
+/* 트리 꾸미기 · 크리스마스 펫(12월 12일, 테스트 서버) */
+.winter-tree { display: flex; gap: 14px; align-items: flex-start; margin: 10px 0 4px; }
+.winter-tree-art { flex: 0 0 96px; height: 160px; background-repeat: no-repeat; }
+.winter-tree .winter-gift-progress { flex: 1; margin: 0; }
+.winter-tree .winter-santa-summon { margin-top: 8px; }
+.winter-pets ul { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; padding: 0; list-style: none; }
+.winter-pets li { display: flex; gap: 8px; padding: 6px 8px; border: 1px solid rgba(227, 196, 138, 0.25); border-radius: 4px; font-size: 12px; color: var(--tx2, #d8c9a8); }
+.winter-pets li.on { border-color: var(--pt, #e3c48a); }
+.winter-pets li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.winter-pets strong { font-size: 13px; letter-spacing: -0.02em; }
+.winter-pet-art { flex: 0 0 48px; height: 48px; background-repeat: no-repeat; }
+.winter-pet-sub { display: flex; gap: 4px; align-items: center; opacity: 0.85; }
+.winter-pets button { font: inherit; font-size: 11px; padding: 2px 6px; border: 1px solid rgba(227, 196, 138, 0.35); border-radius: 3px; background: transparent; color: inherit; cursor: pointer; }
+.winter-pets button:disabled { opacity: 0.4; cursor: default; }
+.winter-pet-btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.winter-pet-note { margin: 0; font-size: 11px; opacity: 0.7; }

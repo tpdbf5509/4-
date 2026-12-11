@@ -47,5 +47,6 @@ export const XMAS_ITEMS = {
   ginger: { name: '진저쿠키', icon: '🍪' },
   acc: { name: '산타 장신구', icon: '🔔' },
   rune: { name: '크리스마스 한정 룬', icon: '💠' },
+  star: { name: '트리 별', icon: '⭐' },   // 얼음 낚시 기부 100마리(christmasData.js) — 트리 꾸미기 마지막에 단다
 };
 export const XMAS_MAX = 1000000;   // 한 물품 최대 개수(정한 값)

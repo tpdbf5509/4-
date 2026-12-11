@@ -7,6 +7,7 @@ import { addOx } from "./onyxSource.js";
 import { POTION } from "./shopData.js";
 import { XMAS_MAX, XMAS_ITEMS } from "./santaBossData.js";
 import { worldBossIdentity } from "./worldBossData.js";
+import { cleanXt, cleanPt } from "./christmas.js";
 
 export const giftSlot = (clock) => Math.floor(clock / G.every);
 export const giftNextAt = (clock) => (giftSlot(clock) + 1) * G.every;
@@ -15,9 +16,13 @@ export const giftNextAt = (clock) => (giftSlot(clock) + 1) * G.every;
 export function giftPlace(g, slot, places, rng = Math.random) {
   const l = [];
   if (places.length) for (let i = 0; i < G.count; i++) {
-    const { M, fix } = places[Math.floor(rng() * places.length)];
-    const o = { x: G.edge + rng() * (M.w - G.edge * 2), y: M.top + G.edge * 0.6 + rng() * (M.h - M.top - G.edge * 1.6) };
-    fix(o);
+    let M, o;
+    for (let k = 0; k < 8; k++) {                   // 막힌 곳이 겹치면 밀어낸 자리가 다른 곳 안일 수 있다 — 다시 뽑는다
+      const p = places[Math.floor(rng() * places.length)];
+      M = p.M; o = { x: G.edge + rng() * (M.w - G.edge * 2), y: M.top + G.edge * 0.6 + rng() * (M.h - M.top - G.edge * 1.6) };
+      p.fix(o);
+      if (!(M.blocks || []).some((b) => Math.hypot(o.x - b.x, (o.y - b.y) / 0.78) < b.r + 30)) break;
+    }
     l.push({ id: slot * 1000 + i + 1, m: M.id, x: Math.round(o.x), y: Math.round(o.y), v: Math.floor(rng() * 3) });
   }
   g.gifts = { s: slot, l };
@@ -52,6 +57,8 @@ export function cleanXmas(d, b) {
   }
   const xg = cleanXg(d.xg);
   if (xg) b.xg = xg;
+  const xt = cleanXt(d.xt); if (xt) b.xt = xt;     // 트리 꾸미기(christmas.js)
+  const pt = cleanPt(d.pt); if (pt) b.pt = pt;     // 크리스마스 펫
 }
 
 // 한 사람 기록 — 날짜가 바뀌면 오늘 수만 0

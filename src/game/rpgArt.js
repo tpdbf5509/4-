@@ -97,7 +97,8 @@ import { SHOP_BY_ID, SPECIAL_BY_ID, specialArt } from "./shop.js";
 import { HERBS_BY_MAP } from "./alchemyData.js";
 import { herbUp, herbNear } from "./alchemy.js";
 import { drawHerb, drawHerbLabel, drawGatherBar } from "./alchemyArt.js";
-import { drawGift, drawGiftLabel, drawGiftOpen, giftNear } from "./santaGiftArt.js";   // 산타 선물 상자(테스트 서버)
+import { drawGift, drawGiftLabel, drawGiftOpen, giftNear } from "./santaGiftArt.js";
+import { petOf, petSpot, drawPet } from "./christmasArt.js";   // 크리스마스 펫(테스트 서버)   // 산타 선물 상자(테스트 서버)
 
 /* 캐릭터 그림은 시트 배율 그대로 줄인다 — 방향마다 그림 크기가 달라도 키가 같게 보인다.
    원본 시트에서 캐릭터 키는 대략 280px 이고, 그림 아래에 6px 여백이 있다. */
@@ -3143,6 +3144,7 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id && eqCompanion(me)) { const p = eqCompanionAt(me, 1 / 60); order.push({ y: p.y, eqDoll: p }); }   // 자동인형 003 — 곁을 따라온다(화면만)
   g.mobs.forEach((m) => { if (!m.dead && m.map === M.id && inView(m.x, m.y)) order.push({ y: m.y, m }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id) order.push({ y: h.y, h }); });
+  g.heroes.forEach((h) => { if (h && h.map === M.id && petOf(h) && !(h.down > 0)) { const p = petSpot(h); order.push({ y: p.y, pet: h }); } });   // 크리스마스 펫 — 주인 뒤를 따라온다
   g.heroes.forEach((h) => { const us = h && h.map === M.id && engineerUnits(h); if (us) us.forEach((q) => { if (inView(q.u.x, q.u.y, 200)) order.push({ y: q.oy ?? q.u.y, enUnit: q }); }); });   // Engineer 003 터렛 · 드론 · 수호자 — 제 발 높이로 줄을 선다
   g.heroes.forEach((h) => { const wu = h && h.map === M.id && (h.wy || h.wyv) && wyvernUnitOf(h); if (wu && inView(wu.u.x, wu.u.y, 220)) order.push({ y: wu.u.y, wyUnit: wu }); });   // Wyvern Knight 006 와이번 — 그림자 발 높이로 줄을 선다
   g.heroes.forEach((h) => { if (h && h.map === M.id) necroShadowsOf(h).forEach((sd) => { if (inView(sd.x, sd.y)) order.push({ y: sd.y, nc: sd, own: h }); }); });   // Necromancer 004 그림자 병사 — 사람 · 몹과 앞뒤를 맞춘다
@@ -3196,6 +3198,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.enUnit) drawEngineerUnit(ctx, o.enUnit, time, RPG.squash, crowd ? Math.min(lod.q, CROWD.q) : lod.q);
     else if (o.herb) drawHerb(ctx, o.herb, herbUp(g, o.herb.i), time);
     else if (o.gift) drawGift(ctx, o.gift, time, o.gift === gNear);
+    else if (o.pet) drawPet(ctx, o.pet, time);
     else if (o.nc) drawNecroShadowOf(ctx, o.own, o.nc, time, o.own === me);   // 내린 이름은 주인 화면에만
     else if (o.wyUnit) drawWyvernUnit(ctx, o.wyUnit, time, RPG.squash, crowd ? Math.min(lod.q, CROWD.q) : lod.q);
   });

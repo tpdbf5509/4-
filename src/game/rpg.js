@@ -2,6 +2,8 @@ import { TEST_MODE } from "../net/testMode.js";
 import { FISHING, FISHING_LOOT, FISH_TIERS, ICE_FISHING_MAP } from "./iceFishingData.js";
 import { SANTA_GIFT } from "./santaGiftData.js";
 import { giftTick, giftOpen } from "./santaGift.js";   // 산타 선물 상자(테스트 서버)
+import { xmasInput } from "./christmas.js";   // 트리 꾸미기 · 크리스마스 펫(테스트 서버)
+import { XMAS_TREE } from "./christmasData.js";
 import { inFishingWater, withinCastRange } from "./iceFishing.js";
 import { mapSpeed } from "./bodyScale.js";   // 건물 안 걷기 속도(11월 19일 사용자)
 import { pz, pzA, PLAZA_NEW } from "./plazaLayout.js";   // 광장 새 배치(11월 28일) — 테스트 서버 먼저
@@ -3630,6 +3632,19 @@ function trainTick(g, h) {
 export function rpgTrain(g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req) return false;
+  if (req.op === "xmas") {                        // 트리 꾸미기 · 크리스마스 펫(christmas.js)
+    if (!g.test || trading(h) || h.down > 0 || typeof req.act !== "string") return false;
+    const r = xmasInput(h, req);
+    if (r.msg) sys(g, pi, r.msg);
+    if (!r.ok) return false;
+    if (r.title && !h.titles.includes(r.title)) {   // 별 — 한정 칭호
+      h.titles.push(r.title); h.title = r.title; refreshHp(h);
+      fx(g, h.map, { kind: "call", x: h.x, y: h.y - 120, text: `칭호 「${titleName(r.title)}」`, color: "#e9d39a", t: 1.4, life: 1.4, snd: "clear", who: pi });
+    }
+    if (r.loot) lootShow(g, pi, "트리 꾸미기 보상", r.msg, r.loot);
+    if (req.act.startsWith("pet")) refreshHp(h);   // 펫 능력치에 최대 체력이 있다
+    return true;
+  }
   if (req.op === "gift") {                        // 산타 선물 상자 열기 — 상자 · 거리 · 하루 한도는 santaGift.js
     if (trading(h)) return false;
     const r = giftOpen(g, h, Math.floor(Number(req.id) || 0), { server: !!g.server });
@@ -3669,6 +3684,13 @@ export function rpgTrain(g, pi, req) {
       // shortcut: 낚시 판정은 아직 화면에서 굴려 서버가 확인하지 못한다, 실제 게임에 넣을 때 판정을 서버로 옮긴다
       if (h.map !== fishing.id) return false;
       if (req.prize === "donate") { addOx(h.bag, FISHING.donationOnyx); h.bag.v += 1; return true; }
+      if (req.prize === "star") {   // 기부 100마리 — 트리 별 한 번(christmasData.js). 기부 수는 아직 화면이 센다
+        const t = h.bag.xt || (h.bag.xt = { o: 0, s: 0, g: 0 });
+        if (t.g) return false;
+        t.g = 1; const xm = h.bag.xm || (h.bag.xm = {}); xm.star = (xm.star || 0) + 1; h.bag.v += 1;
+        lootShow(g, pi, "어부의 선물", `물고기 ${XMAS_TREE.starDonate}마리 기부`, [{ k: "xmas", id: "star", n: 1 }]);
+        return true;
+      }
       if (req.prize === "socks") {   // 물고기를 크리스마스 양말로 — 캐릭터 지갑 bag.xs(산타 보스 소환에 쓴다, 12월 11일). 등급 표에서 다시 읽는다
         const tier = FISH_TIERS[req.tier];
         if (!tier) return false;
@@ -6077,7 +6099,7 @@ export function rpgPack(g) {
           t3:TITLES.reduce((bits, t, i) => (i >= TITLE_BITS * 2 && h.titles.includes(t.id) ? bits | (1 << (i - TITLE_BITS * 2)) : bits), 0),   // 63번째 칭호부터(11월 9일)
           al:lookBits(h.bag, Date.now()),
           ga:h.gath ? [h.gath.i, r1(h.gath.t)] : 0,
-          oa:accWorn(h.bag),sk:skinWornIdx(h)},   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
+          oa:accWorn(h.bag),sk:skinWornIdx(h),pe:(h.bag&&h.bag.pt&&h.bag.pt.e)||0},   // pe 데리고 다니는 크리스마스 펫(차례+1, christmas.js)   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
         h.dest ? [Math.round(h.dest.x), Math.round(h.dest.y)] : 0,
         packBloodJob(h),
         packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0, packWm(h), packWmq(h), (h.map === ICE_FISHING_MAP.id && h.fsh) || 0] // 73 — 얼음 낚시 찌 [x, y, 입질](테스트 서버, 아니면 0) · 72 — Weapon Master 008 획득 루트(wmQuest.js, 아니면 0) · 71 — Weapon Master 008(weaponmasterJob.js packWm → h.wmv, 아니면 0) · 70 — 룬 조건 이동 속도(rune.js runeTick, 몫) · 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
@@ -6119,7 +6141,7 @@ export function rpgApply(g, s) {
     const map = MAP_IDS[row[10]] || "plaza";
     let h = g.heroes[pi];
     if (!h) { h = g.heroes[pi] = makeHero(pi, g.looks[pi], map); h.x = row[0]; h.y = row[1]; }
-    if(row[54]){const extra=row[54];h.duelTeam=extra.team;h.duelSize=extra.size;h.duelColor=extra.color??-1;h.duelPotions=extra.potions;h.tauntBy=extra.tauntBy;h.tauntT=extra.tauntT;h.empower=extra.empower;h.wear=extra.wear||null;h.hideGear=cleanHideGear(extra.hideGear);h.duelInv=extra.inv?structuredClone(extra.inv):null;h.alook=Number(extra.al)||0;h.t3=Number(extra.t3)||0;h.oxw=Number(extra.oa)||0;h.skv=Number(extra.sk)||0;h.gath=Array.isArray(extra.ga)&&HERBS[extra.ga[0]]?{i:extra.ga[0],t:Number(extra.ga[1])||0,x:h.x,y:h.y,at:Date.now()}:null;}
+    if(row[54]){const extra=row[54];h.duelTeam=extra.team;h.duelSize=extra.size;h.duelColor=extra.color??-1;h.duelPotions=extra.potions;h.tauntBy=extra.tauntBy;h.tauntT=extra.tauntT;h.empower=extra.empower;h.wear=extra.wear||null;h.hideGear=cleanHideGear(extra.hideGear);h.duelInv=extra.inv?structuredClone(extra.inv):null;h.alook=Number(extra.al)||0;h.t3=Number(extra.t3)||0;h.oxw=Number(extra.oa)||0;h.skv=Number(extra.sk)||0;h.pev=Number(extra.pe)||0;h.gath=Array.isArray(extra.ga)&&HERBS[extra.ga[0]]?{i:extra.ga[0],t:Number(extra.ga[1])||0,x:h.x,y:h.y,at:Date.now()}:null;}
     h.rqRun = row[59] || null;
     applyBloodJob(h, row[56]);                     // BLOOD-001 — 혈량 · 직업 레벨 · 차징 · 내 혈흔(화면 값 h.bdv)
     applyGambler(h, row[57]);                      // Gambler 002 — 칩 · 직업 레벨 · 대기 · 보호막(화면 값 h.gmv)

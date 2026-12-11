@@ -119,6 +119,7 @@ import { herbNear } from "./game/alchemy.js";
 import { giftNear } from "./game/santaGiftArt.js";   // 산타 선물 상자(테스트 서버)
 import { SANTA_GIFT } from "./game/santaGiftData.js";
 import { giftView, giftNextAt } from "./game/santaGift.js";
+import { XMAS_TREE } from "./game/christmasData.js";   // 트리 꾸미기 · 크리스마스 펫(테스트 서버)
 import { HERBS_BY_MAP, GATHER } from "./game/alchemyData.js";
 import { POTION } from "./game/shopData.js";
 import { WEAPON_SKILLS } from "./game/skillData.js";
@@ -1323,6 +1324,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     }
     if (a.type === "donate" && fishing.basket[a.id] && FISHING.donationMarks.includes(fishing.donated + 1)) {
       act("train", { op: "iceFishing", prize: "donate" });
+      if (fishing.donated + 1 === XMAS_TREE.starDonate) act("train", { op: "iceFishing", prize: "star" });   // 트리 별(트리 꾸미기)
     }
     dispatchFishing(a);
   };
@@ -3168,6 +3170,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             } : null} santa={santa} onSanta={() => { closeAll(); clearDirs(); act("wb", { op: "enter", santa: 1 }); }}
               wallet={{ onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, xm: me.self?.bag?.xm, admin: me.admin }}
               gifts={{ left: me.gifts ? me.gifts.n : null, next: giftNextAt(Date.now()) - Date.now(), ...giftView(me.self?.bag) }}
+              bag={me.self?.bag} coins={me.coins} onXmas={(req) => act("train", { op: "xmas", ...req })}
               onSummon={(pay) => act("wb", { op: "santaSummon", pay })} />;
           })()}
           {fishing && me?.self.map === ICE_FISHING_MAP.id && <>

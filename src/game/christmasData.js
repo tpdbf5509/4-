@@ -1,0 +1,34 @@
+/* 크리스마스 트리 꾸미기 · 크리스마스 펫(12월 12일 사용자, 크리스마스 이벤트 md · 테스트 서버 전용) — 수치는 모두 여기 한 곳.
+   규칙 christmas.js · 그림 christmasArt.js(사용자 그림 「트리 꾸미기 이벤트」 · 펫 그림 → public/assets/game/rpg/xmas/) */
+
+// 트리 — 이벤트 보관함의 트리 장식(xm.orn)을 하나씩 단다. 별은 개수에 들지 않고 마지막에 단다(md)
+export const XMAS_TREE = {
+  max: 20,                                        // 장식 최대(4단계)
+  // 누적 장식 보상(md) — 방어구 부위. 등급은 md 에 없어 영웅(2)으로 정했다
+  marks: [{ n: 5, slot: "head" }, { n: 10, slot: "feet" }, { n: 15, slot: "legs" }, { n: 20, slot: "body" }],
+  armorGrade: 2,
+  title: "xmas_star",                             // 별을 달면 받는 한정 칭호(socialData.js TITLES 끝)
+  starDonate: 100,                                // 얼음 낚시 기부 100마리에 트리 별(md)
+  art: { src: "/assets/game/rpg/xmas/tree.webp", w: 230, h: 384, n: 6 },   // 칸 0~5단계
+};
+// 단계 — 0 꾸미기 전 · 1~4 장식 5 · 10 · 15 · 20개 · 5 별
+export const treeStage = (t) => (t && t.s ? 5 : Math.min(4, Math.floor(((t && t.o) || 0) / 5)));
+
+// 펫 — 하나만 데리고 다닌다. 본 능력치는 진저쿠키로 강화, 부가 능력치는 코인으로 다시 뽑는다(md).
+// 얻는 곳은 md 의 낚시터 상점(크리스마스 양말, 「비싸게」) — 값 · 능력치 · 강화 비용은 정한 값
+export const XMAS_PETS = [
+  { id: "rudolph", name: "아기 루돌프", stat: "이동 속도", key: "spd", base: 2, per: 0.2 },        // +20 → 6%
+  { id: "santa", name: "아기 산타", stat: "주 공격력", key: "atk", base: 2, per: 0.3 },           // +20 → 8%
+  { id: "tree", name: "아기 트리", stat: "최대 체력", key: "hp", base: 3, per: 0.35 },            // +20 → 10%
+  { id: "snow", name: "아기 눈송이", stat: "치명타 확률", key: "crit", base: 1, per: 0.15, p: 1 }, // +20 → 4%p
+];
+export const XMAS_PET = {
+  price: 300,              // 크리스마스 양말(bag.xs)
+  max: 20,                 // 최대 강화
+  subs: 2,                 // 부가 능력치 줄 수(룬 부가 능력치 표 RUNE_SUBS 에서 뽑는다)
+  reroll: 500000,          // 부가 능력치 한 줄 다시 뽑기 — 코인(룬의 절반)
+  art: { src: "/assets/game/rpg/xmas/pets.webp", cell: 160, size: 54 },
+  ginger: "/assets/game/rpg/xmas/ginger.webp",
+};
+export const petVal = (k, lv) => XMAS_PETS[k].base + XMAS_PETS[k].per * lv;
+export const petFeedCost = (lv) => 1 + Math.floor(lv / 2);   // 진저쿠키 — +1 은 1개, +20 까지 모두 110개

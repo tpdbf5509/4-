@@ -5,6 +5,7 @@
    결투장(arena)에서는 룬이 모두 꺼진다(결투 밸런스는 duelBalance.js 한 곳). */
 import { RUNES, RUNE_SUBS, RUNE, RUNE_LINKS, RUNE_COND, RUNE_UNIQUE, interOf, runeVal, runeCost } from "./runeData.js";
 import { isRuneDg } from "./dungeonData.js";
+import { petAdd, petOn } from "./christmas.js";   // 크리스마스 펫 — 능력치를 룬 합에 더한다
 
 const C = RUNE_COND;
 const clampInt = (v, a, b) => Math.max(a, Math.min(b, Math.floor(Number(v) || 0)));
@@ -41,8 +42,8 @@ const cache = new WeakMap();
 const KEY_OF = ["atk", "crit", "cdmg", "aspd", "cdr", "hunt", "hp", "def", "regen", "spd", "pvpTake", "bossDmg"];   // 뒤 둘은 크리스마스 룬   // 룬 종류 → 본 능력치 칸
 export function runeSum(h) {
   const rn = rnOf(h);
-  if (!rn) return null;
-  const c = cache.get(rn);
+  if (!rn && !petOn(h && h.bag)) return null;
+  const c = cache.get(h.bag);
   if (c && c.v === h.bag.v) return c.s;
   const slots = runeSlots(h);
   const s = { n: 0, inter: {} };
@@ -62,11 +63,12 @@ export function runeSum(h) {
     const it = A && B ? interOf(A.k, B.k) : null;
     if (it) s.inter[it.k] = { ...it, n: (s.inter[it.k]?.n || 0) + 1 };
   });
-  cache.set(rn, { v: h.bag.v, s });
+  petAdd(h.bag, s);                               // 데리고 다니는 크리스마스 펫 — 본 · 부가 능력치
+  cache.set(h.bag, { v: h.bag.v, s });
   return s;
 }
 // 룬이 듣는가 — 결투장에서는 꺼진다
-const on = (h) => !!h && h.map !== "arena" && !!rnOf(h);
+const on = (h) => !!h && h.map !== "arena" && (!!rnOf(h) || !!petOn(h.bag));
 const sumOf = (h) => (on(h) ? runeSum(h) : null);
 const it = (s, k) => (s && s.inter[k]) || null;
 const val = (q, key) => (q ? q[key] * q.n : 0);

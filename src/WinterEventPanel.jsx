@@ -5,6 +5,8 @@ import { TEST_MODE } from "./net/testMode.js";
 import "./ui/winter-event.css";
 import { SANTA, XMAS_ITEMS } from "./game/santaBossData.js";
 import { SANTA_GIFT } from "./game/santaGiftData.js";
+import { XMAS_TREE, XMAS_PETS, XMAS_PET, treeStage, petVal, petFeedCost } from "./game/christmasData.js";
+import { RUNE_SUBS } from "./game/runeData.js";
 
 const EVENTS = [
   {
@@ -22,8 +24,14 @@ const EVENTS = [
   {
     id: "tree", icon: "🎄", name: "크리스마스 트리 꾸미기",
     intro: "트리에 장식을 달고, 꼭대기에 별을 올려 완성해 보세요.",
-    details: "장식을 5·10·15·20개 달면 투구, 신발, 바지, 갑옷을 차례로 받습니다. 마지막으로 별을 달면 한정 칭호를 받습니다.",
-    rewards: [["🛡️", "한정 방어구"], ["🏅", "한정 칭호"]],
+    details: "선물 상자와 산타 보스에서 얻은 트리 장식을 하나씩 답니다. 장식 5·10·15·20개를 달면 영웅 등급 투구, 신발, 바지, 갑옷을 차례로 받습니다. 별은 장식 개수에 들지 않습니다. 얼음 낚시 어부에게 물고기 100마리를 기부하면 트리 별을 받습니다. 장식 20개를 단 뒤 별을 달면 한정 칭호 「성탄의 별지기」를 받습니다.",
+    rewards: [["🛡️", "영웅 방어구"], ["🏅", "한정 칭호"]],
+  },
+  {
+    id: "pets", icon: "🦌", name: "크리스마스 펫",
+    intro: "아기 루돌프, 아기 산타, 아기 트리, 아기 눈송이 가운데 함께할 펫을 골라 보세요.",
+    details: "펫은 크리스마스 양말로 데려옵니다. 데리고 다니는 펫 하나의 능력치만 적용됩니다. 본 능력치는 진저쿠키를 먹여 올립니다. 부가 능력치 두 줄은 코인으로 한 줄씩 다시 뽑을 수 있습니다. 결투장에서는 펫 능력치가 꺼집니다.",
+    rewards: [["🍪", "진저쿠키"], ["🧦", "크리스마스 양말"]],
   },
   {
     id: "boss", icon: "🎅", name: "산타 보스 처치",
@@ -51,7 +59,75 @@ function santaLine(santa) {
   return `산타 보스 등장까지 ${min(santa.next)}분`;
 }
 
-export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, wallet, onSummon, gifts }) {
+const won = (n) => (n || 0).toLocaleString("ko-KR");
+const pct = (v, p) => `${Math.round(v * 100) / 100}${p ? "%p" : "%"}`;
+
+// 트리 꾸미기 — 단계 그림 · 장식 달기 · 별 달기 · 누적 보상
+function TreeBox({ bag, onXmas }) {
+  const t = bag.xt || {}, o = t.o || 0, xm = bag.xm || {}, a = XMAS_TREE.art, st = treeStage(t);
+  const slotName = { head: "투구", feet: "신발", legs: "바지", body: "갑옷" };
+  return (
+    <div className="winter-tree">
+      <div className="winter-tree-art" role="img" aria-label={`트리 ${st}단계`}
+        style={{ backgroundImage: `url(${a.src})`, backgroundSize: `${a.n * 100}% 100%`, backgroundPosition: `${(st / (a.n - 1)) * 100}% 0` }} />
+      <div className="winter-gift-progress">
+        <p>단 장식 <b>{o}</b> / {XMAS_TREE.max} · 보유 장식 {xm.orn || 0} · 트리 별 {xm.star || 0}</p>
+        <ol>
+          {XMAS_TREE.marks.map((m) => (
+            <li key={m.n} className={o >= m.n ? "got" : ""}>{m.n}개<small>{slotName[m.slot]}</small></li>
+          ))}
+          <li className={t.s ? "got" : ""}>별<small>칭호</small></li>
+        </ol>
+        <div className="winter-santa-summon">
+          <button type="button" className="winter-fishing-entry" disabled={o >= XMAS_TREE.max || !(xm.orn > 0)} onClick={() => onXmas({ act: "hang" })}>장식 달기</button>
+          <button type="button" className="winter-fishing-entry" disabled={!!t.s || o < XMAS_TREE.max || !(xm.star > 0)} onClick={() => onXmas({ act: "star" })}>{t.s ? "별을 달았습니다" : "별 달기"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 크리스마스 펫 — 네 마리 카드
+function PetBox({ bag, coins, admin, onXmas }) {
+  const pt = bag.pt || { o: 0, e: 0, l: [], s: [] }, xm = bag.xm || {}, socks = bag.xs || 0;
+  const a = XMAS_PET.art;
+  return (
+    <div className="winter-pets">
+      <p className="winter-santa-pouch">크리스마스 양말 {won(socks)} · 진저쿠키 {won(xm.ginger)} · 코인 {won(coins)}</p>
+      <ul>
+        {XMAS_PETS.map((p, k) => {
+          const has = !!(pt.o & (1 << k)), lv = pt.l[k] || 0, on = pt.e === k + 1;
+          return (
+            <li key={p.id} className={on ? "on" : ""}>
+              <span className="winter-pet-art" aria-hidden="true"
+                style={{ backgroundImage: `url(${a.src})`, backgroundSize: `${XMAS_PETS.length * 100}% 100%`, backgroundPosition: `${(k / (XMAS_PETS.length - 1)) * 100}% 0`, opacity: has ? 1 : 0.45 }} />
+              <div>
+                <strong>{p.name}{has ? ` +${lv}` : ""}</strong>
+                <small>{p.stat} {pct(petVal(k, lv), p.p)}</small>
+                {has && (pt.s[k] || []).map(([j, v], line) => (
+                  <small key={line} className="winter-pet-sub">{RUNE_SUBS[j].name} {pct(v / 10, RUNE_SUBS[j].p)}
+                    <button type="button" disabled={!admin && coins < XMAS_PET.reroll} onClick={() => onXmas({ act: "petReroll", id: p.id, line })}>다시 뽑기</button></small>
+                ))}
+                <div className="winter-pet-btns">
+                  {!has
+                    ? <button type="button" disabled={!admin && socks < XMAS_PET.price} onClick={() => onXmas({ act: "petBuy", id: p.id })}>양말 {XMAS_PET.price}개로 데려오기</button>
+                    : <>
+                      <button type="button" onClick={() => onXmas({ act: "petOn", id: p.id })}>{on ? "쉬게 하기" : "데리고 다니기"}</button>
+                      <button type="button" disabled={lv >= XMAS_PET.max || (!admin && (xm.ginger || 0) < petFeedCost(lv))}
+                        onClick={() => onXmas({ act: "petFeed", id: p.id })}>{lv >= XMAS_PET.max ? "최대 강화" : `쿠키 ${petFeedCost(lv)}개 먹이기`}</button>
+                    </>}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="winter-pet-note">부가 능력치 다시 뽑기 {won(XMAS_PET.reroll)}코인 · 최대 +{XMAS_PET.max}</p>
+    </div>
+  );
+}
+
+export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, wallet, onSummon, gifts, bag, coins, onXmas }) {
   const dialog = useRef(null);
   const [selected, setSelected] = useState(EVENTS[0]);
 
@@ -103,6 +179,8 @@ export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, w
                   ))}</ol>
                 </div>
               )}
+              {selected.id === "tree" && TEST_MODE && bag && onXmas && <TreeBox bag={bag} onXmas={onXmas} />}
+              {selected.id === "pets" && TEST_MODE && bag && onXmas && <PetBox bag={bag} coins={coins} admin={wallet?.admin} onXmas={onXmas} />}
               <details className="winter-album-help">
                 <summary>참여 방법</summary>
                 <p>{selected.details}</p>

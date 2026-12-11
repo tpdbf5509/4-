@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {loadChar} from './game/rpg.js';
 import {loadDraft,saveDraft,sendFeedback,FEEDBACK_MAX} from './net/feedback.js';
+import {TEST_MODE} from './net/testMode.js';
 import './ui/home.css';
 
 // 첫 화면에는 게임에서 실제 사용하는 캐릭터를 그대로 세운다.
@@ -39,9 +40,9 @@ function HomeInquiry({name,onClose}){
 export default function HomeScreen({name,setName,code,setCode,error,needPw,testPw,setTestPw,onCreate,onEnterRpg,onJoin,onUpdates,hasNews}){
   const [mine]=useState(loadChar),[dialog,setDialog]=useState(()=>code.length===4?'defense':null);
   const close=useCallback(()=>setDialog(null),[]);
-  return <main className="page front-page"><section className="front-scene" aria-label="네 갈래 방어선 모드 선택">
+  return <main className="page front-page"><section className={TEST_MODE?'front-scene front-scene-winter':'front-scene'} aria-label="네 갈래 방어선 모드 선택">
     <nav className="front-nav" aria-label="소식과 문의"><button type="button" onClick={onUpdates}>업데이트{hasNews&&<span className="front-news-dot" aria-label="새 소식"/>}</button><button type="button" onClick={()=>setDialog('inquiry')}>문의</button></nav>
-    <header className="front-title"><span className="front-sign-nail left"/><h1>네 갈래 <span>방어선</span></h1><span className="front-sign-nail right"/></header>
+    <header className="front-title"><span className="front-sign-nail left"/><h1>네 갈래 <span>방어선</span></h1><span className="front-sign-nail right"/>{TEST_MODE&&<span className="front-winter-garland" aria-hidden="true"/>}</header>
     <div className="front-modes">
       <article className="front-mode"><h2>RPG</h2><p className="front-mode-note">함께 떠나는 모험</p>
         <img className="front-preview" src="/assets/home/rpg.webp" width="1160" height="760" alt="광장 분수에 모인 검사, 마법사, 궁수의 실제 RPG 화면"/>
@@ -55,6 +56,7 @@ export default function HomeScreen({name,setName,code,setCode,error,needPw,testP
       </article>
     </div>
     <div className="front-decor" aria-hidden="true">
+      {TEST_MODE&&<img className="front-winter-tree" src="/assets/game/rpg/plaza-christmas-tree.webp" alt=""/>}
       <img className="front-monster" src="/assets/characters/enemies/grunt.webp" alt=""/>
       <img className="front-warrior" src={hero('warrior','m')} alt=""/>
       <div className="front-tower"><img src="/assets/game/defense/towers/archer-1.webp" alt=""/><img className="front-turret" src="/assets/game/defense/towers/archer-1-turret.webp" alt=""/></div>

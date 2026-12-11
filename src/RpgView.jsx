@@ -61,7 +61,8 @@ import { gmSpotNear, gmSpotLine } from "./game/gamblerUnlock.js";
 import { GAMBLER_NAME, GM_SLOTS } from "./game/gamblerData.js";
 import { gamblerHud, GamblerBar, GamblerButtons, GamblerStat } from "./GamblerHud.jsx";
 import { HiddenStat } from "./HiddenStat.jsx";   // 엔지니어 · 네크로맨서 · 마술사 · 와이번 나이트 스탯 창 칸(11월 24일)
-import RunePanel from "./RunePanel.jsx";   // 스탯 창 룬 탭(12월 11일)
+import RunePanel from "./RunePanel.jsx";
+import DungeonPanel from "./DungeonPanel.jsx";   // 던전 창(12월 11일 탭 · 칸으로 다시 짬)   // 스탯 창 룬 탭(12월 11일)
 import { RUNES } from "./game/runeData.js";
 import { engineerView, engineerOn } from "./game/engineerJob.js";   // 히든 직업 Engineer 003(11월 19일 실제 게임에 이음)
 import { ENGINEER_NAME, EN_SLOTS, EN_SKILLS, EN_KEY_SLOTS, EN_KEY_SKILLS, EN_FORM_ACT, EN_PULSE, ENGINEER } from "./game/engineerData.js";
@@ -1155,7 +1156,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if(npc.guild){closeAll();setGuildOpen("hall");return;}         // 길드 광장의 여신 조각상
       if(npc.guildRaidDoor){closeAll();setGuildOpen("raid");return;}  // 토벌전 문 — 보스 선택 · 참여 인원
       if(npc.worldBoss){closeAll();setWbOpen(true);return;}
-      if (npc.dungeon) { closeAll(); setDgOpen(true); return; }                 // 던전 관리인 — 입장 창
+      if (npc.dungeon) { closeAll(); setDgOpen("npc"); return; }                 // 던전 관리인 — 입장 창
       if (npc.train) { closeAll(); setTrainOpen(true); return; }               // 훈련 교관 — 기능 창
       if (npc.adv) { closeAll(); setAdvOpen(true); return; }                   // 전직 교관 — 시험 · 확정 창
       if (npc.deep) { closeAll(); setDeepOpen(true); return; }
@@ -2010,7 +2011,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         if (top && top !== lastNote) { lastNote = top; setNote(top); }
         // 상점에서 멀어지면 상점 창을 닫는다
         if (me && shopRef.current && !nearShop(me, shopRef.current)) { shopRef.current = null; setShopOpen(null); }
-        if (me && dgRef.current && !dgNear(me)) { dgRef.current = false; setDgOpen(false); }
+        if (me && dgRef.current === "npc" && !dgNear(me)) { dgRef.current = false; setDgOpen(false); }
         if (me && villageRef.current && npcNear(me)?.id !== villageRef.current) { villageRef.current = null; setVillageOpen(null); }
         if (me && marketRef.current && !(npcNear(me) || {}).market) { marketRef.current = false; setMarketOpen(false); }
         const inRace = me?.map === "race";
@@ -2422,6 +2423,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   ["칭호", titleOpen, () => toggleWin(titleOpen, setTitleOpen), "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z", ""],
                   ["스킬 설명", skOpen, () => toggleWin(skOpen, setSkOpen), "M12 3c.6 4.6 1.4 5.4 6 6-4.6.6-5.4 1.4-6 6-.6-4.6-1.4-5.4-6-6 4.6-.6 5.4-1.4 6-6zM18 15v5M15.5 17.5h5", ""],
                   ["가방", bagOpen, () => toggleWin(bagOpen, setBagOpen), "M6 8h12l1 12H5zM9 8a3 3 0 016 0", ""],
+                  ["던전", dgOpen, () => toggleWin(dgOpen, () => setDgOpen("menu")), "M4 21V11a8 8 0 0116 0v10M9 21v-6a3 3 0 016 0v6M2 21h20", ""],
                   ["도감", codexOpen, () => toggleWin(codexOpen, setCodexOpen), "M4 5a2 2 0 012-2h6v16H6a2 2 0 00-2 2zM20 5a2 2 0 00-2-2h-6v16h6a2 2 0 012 2z", ""],
                   ["파티", partyOpen, () => toggleWin(partyOpen, setPartyOpen), "M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a2.5 2.5 0 100-5M17.5 14c2.2.4 3.5 2.1 3.5 5", me.pty > 0 ? String(me.party.filter((h) => h.pty === me.pty).length) : ""],
                   ...(me.nc ? [["그림자 명부", ncOpen, () => toggleWin(ncOpen, setNcOpen), "M12 3a6 6 0 00-6 6v9l3-2 3 2 3-2 3 2V9a6 6 0 00-6-6z", ""]] : []),
@@ -3049,51 +3051,12 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </>
             );
           })()}
-          {me && dgOpen && (() => {
-            const crew = me.crew || [];
-            return (
-              <>
-                <div className="rpg-menu-back" onClick={() => setDgOpen(false)} />
-                <div className="rpg-stat rpg-win" role="dialog" aria-label="던전 관리인">
-                  <div className="rpg-stat-head">
-                    <b>던전 관리인</b>
-                    <span>끝낸 던전 <em>{me.rec.dg || 0}</em></span>
-                  </div>
-                  <p className="rpg-stat-rule">
-                    들어가는 사람이 입장료를 냅니다. 같은 파티로 광장에 있는 사람이 함께 들어갑니다.
-                    무리 {DUNGEONS[0].waves.length}번을 잡으면 보스가 나옵니다. {Math.round(DUNGEON.time / 60)}분 안에 보스를 잡으면 안에 있는 사람이 저마다 보상을 받습니다.
-                    실패하면 입장료는 돌려받지 못합니다.
-                  </p>
-                  <p className="rpg-stat-rule">방어구 던전은 그 부위 방어구 하나를 줍니다. 등급은 {ARMOR_GRADES.map((q) => `${q.name} ${q.drop}%`).join(" · ")}입니다.</p>
-                  <p className="rpg-stat-rule">함께 들어갈 사람 {crew.length}명 · {crew.map((pi) => names[pi] || "모험가").join(", ")}</p>
-                  <p className="rpg-stat-rule">룬 던전에서는 물약과 자동 회복을 쓸 수 없습니다. 스킬로 직접 하는 회복과 보호막은 됩니다.</p>
-                  <p className="rpg-stat-rule">300레벨부터 가장 높은 입장자 레벨 ÷ 300배로 잡몹·보스 체력이 증가합니다. 600레벨은 2배입니다.</p>
-                  <div className="rpg-stat-list">
-                    {DG_GROUPS.map((grp) => [<p key={grp.name} className="rpg-dg-group">{grp.name}</p>, ...grp.ids.map((id) => {
-                      const d = DG_BY_ID[id];
-                      const why = whyDungeon(me.self, d.id, me.runs);
-                      const prize = d.reward.rune ? `룬 하나 (${d.reward.rune.map((i) => RUNES[i].short).join(" · ")})`
-                        : d.reward.armor ? `${ARMOR_SLOTS.find((q) => q.id === d.reward.armor).name} 하나`
-                        : `${MAT_BY_ID[d.reward.id].name} ${d.reward.n}개`;
-                      return (
-                        <div key={d.id} className="rpg-win-row">
-                          <span className="rpg-stat-name">
-                            <b>{d.name}</b>
-                            <em>{MOB[d.mob].name} {d.lv[0]}~{d.lv[1]}레벨 · 보스 {MOB[d.boss.type].boss.name}</em>
-                            <em>보상 {prize} · 입장료 {d.fee.toLocaleString("ko-KR")}코인 · 빈 칸 {me.free[d.id]}/{DUNGEON.slots}</em>
-                            {why.length > 0 && <em className="rpg-dg-why">{why[0]}</em>}
-                          </span>
-                          <button type="button" className="rpg-win-btn" disabled={why.length > 0}
-                            onClick={() => { act("dg", { op: "enter", id: d.id }); setDgOpen(false); }}>입장</button>
-                          {me.self.bag?.m?.dungeon_ticket>0&&<button type="button" className="rpg-win-btn" disabled={whyDungeon(me.self,d.id,me.runs,true).length>0} onClick={()=>{act("dg",{op:"enter",id:d.id,ticket:true});setDgOpen(false);}}>입장권 사용</button>}
-                        </div>
-                      );
-                    })])}
-                  </div>
-                </div>
-              </>
-            );
-          })()}
+          {me && dgOpen && (
+            <>
+              <div className="rpg-menu-back" onClick={() => setDgOpen(false)} />
+              <DungeonPanel me={me} names={names} act={act} onClose={() => setDgOpen(false)} />
+            </>
+          )}
           {me && me.run && (() => {
             const r = me.run, d = DG_BY_ID[r.id];
             const left = Math.max(0, Math.ceil(r.t));
@@ -3107,6 +3070,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   <span className={`rpg-dg-time ${left <= 30 && r.phase !== "clear" ? "low" : ""}`}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>
                   <button type="button" className="rpg-win-btn" onClick={() => act("dg", { op: "leave" })}>나가기</button>
                 </div>
+                {d.reward.rune && r.phase !== "clear" && r.phase !== "fail" && <p className="rpg-dg-end">물약과 자동 회복을 쓸 수 없습니다</p>}
                 {r.boss && (
                   <BossHealthBar key={r.boss.id} {...r.boss} {...bossBarRefs}/>
                 )}

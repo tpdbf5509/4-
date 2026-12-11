@@ -1438,10 +1438,10 @@ kbd {
   box-sizing: border-box; display: flex; flex-direction: column; gap: 6px;
   padding: 8px 14px 10px; border-radius: 10px; background: rgba(20, 14, 8, 0.84); border: 1px solid rgba(214, 178, 106, 0.45);
 }
-.rpg-dg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; color: #d9c9a6; letter-spacing: -0.02em; }
+.rpg-dg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: #d9c9a6; letter-spacing: -0.02em; }
 /* 칸이 좁아져도 글자를 한 글자씩 세로로 꺾지 않는다 — 모자라면 다음 줄로 넘긴다 */
 .rpg-dg-top > * { flex-shrink: 0; white-space: nowrap; }
-.rpg-dg-top b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 13px; color: #e8dcc0; letter-spacing: -0.03em; }
+.rpg-dg-top b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 15px; color: #e8dcc0; letter-spacing: -0.03em; }
 .rpg-dg-time { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 14px; color: #f2e3c2; }
 .rpg-dg-time.low { color: #f0a090; }
 .rpg-dg-top .rpg-win-btn { min-width: 0; padding: 2px 9px; font-size: 11.5px; }
@@ -1460,7 +1460,7 @@ kbd {
 .rpg-dg-boss s, .rpg-dg-boss em { position: absolute; left: 1px; top: 1px; bottom: 1px; display: block; max-width: calc(100% - 2px); border-radius: 2px; }
 .rpg-dg-boss s { background: #f0b052; text-decoration: none; }
 .rpg-dg-boss em { background: #d8645a; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.14); }
-.rpg-dg-end { margin: 0; font-size: 11.5px; color: #d9c9a6; }
+.rpg-dg-end { margin: 0; font-size: 12.5px; color: #e3d3b0; }
 /* 좁은 화면(휴대폰 세로) — 내 정보 칸 아래로 내려 폭을 다 쓴다 */
 @media (max-width: 600px) {
   .rpg-dg { left: 8px; right: 8px; top: 128px; padding: 6px 10px; gap: 4px; z-index: 5; }   /* 알림 줄보다 위 */
@@ -3996,3 +3996,26 @@ button.forge-stage:disabled { cursor: default; }
 .rune-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .rune-acts .btn-main { font-size: 12px; padding: 7px 10px; }
 @media (max-width: 640px) { .rune-tab { grid-template-columns: 1fr; } .rune-side { order: -1; } }
+
+/* 던전 창(12월 11일 가독성) — 종류별 탭 · 던전마다 칸. 글자는 12~16px, 흐린 글씨도 바탕과 대비를 지킨다 */
+.dg-win { width: min(560px, calc(100% - 24px)); --sh-line: rgba(214, 186, 140, 0.22); --sh-text: #f2e3c2; --sh-mute: #b8a888; --sh-faint: #9a8c72; --sh-gold: #e3c48a; }
+.dg-far { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 2px; padding: 8px 10px; border-left: 2px solid #e3c48a;
+  background: rgba(227, 196, 138, 0.08); font-size: 13px; line-height: 1.5; color: #e8dcc0; letter-spacing: -0.02em; }
+.dg-far b { font-weight: 600; color: #ffe08a; }
+.dg-tabs button { font-size: 15px; padding: 10px 14px 9px; }
+.dg-rules { margin: 8px 0 4px; padding: 0 0 0 16px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.55; color: #c9bb9c; letter-spacing: -0.02em; }
+.dg-list { display: flex; flex-direction: column; }
+.dg-card { padding: 12px 0; border-bottom: 1px solid rgba(214, 186, 140, 0.22); }
+.dg-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.dg-card-head b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 17px; color: #f6e5bb; letter-spacing: -0.03em; }
+.dg-card-head span { font-size: 12.5px; color: #b8a888; white-space: nowrap; }
+.dg-card-head span.warn { color: #f0a090; }
+.dg-info { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 3px 10px; margin: 7px 0 9px; font-size: 13px; line-height: 1.45; letter-spacing: -0.02em; }
+.dg-info dt { color: #9a8c72; }
+.dg-info dd { margin: 0; color: #e8dcc0; overflow-wrap: anywhere; }
+.dg-info dd.dg-prize { color: #ffe08a; }
+.dg-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.dg-act .btn-main, .dg-act .btn-ghost { min-height: 38px; padding: 8px 18px; font-size: 14px; }
+.dg-why { font-size: 12.5px; color: #f0a090; letter-spacing: -0.02em; }
+.dg-foot { margin: 8px 0 0; font-size: 12px; line-height: 1.55; color: #a8987a; letter-spacing: -0.02em; }
+@media (max-width: 600px) { .dg-info { grid-template-columns: 50px minmax(0, 1fr); font-size: 12.5px; } .dg-card-head b { font-size: 16px; } }

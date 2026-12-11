@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fakeD1 } from './fake-d1.mjs';
 import { LedgerCore, rpgKey, codeOk, jeq } from '../server/src/ledger.js';
 import { RESET } from '../src/game/itemData.js';
+import { bindKey, clearKey, decodeKeys, defaultKeys, encodeKeys } from '../src/game/keys.js';
 
 const setup = () => {
   const d1 = fakeD1(), clock = { t: 1_000_000_000_000 };
@@ -41,6 +42,35 @@ test('만들기 · 이름 중복 · 이어 하기', async () => {
   // 먼저 있던 입장권은 무효
   assert.equal((await t.call('rpg_save', { p_name: '용사', p_token: tok, p_data: rec() })).err, 'token');
   assert.equal((await t.call('rpg_save', { p_name: '용사', p_token: login.token, p_data: rec({ lv: 11 }) })).ok, true);
+});
+
+test('키 설정은 다른 기기에서 이어 하거나 캐릭터 기록을 저장해도 보존된다', async () => {
+  const t = setup();
+  t.d1.db.exec('DROP TABLE rpg_keys'); // 이 표가 아직 없는 기존 D1
+  const firstToken = await mk(t);
+  const first = { p_name: '용사', p_token: firstToken };
+  assert.deepEqual(await t.call('rpg_keys_load', first), { ok: true, binds: null });
+
+  const keys = clearKey(bindKey(defaultKeys(), 'dash', 1, 'Mouse4'), 'dash', 0);
+  const stored = encodeKeys(keys);
+  assert.equal((await t.call('rpg_keys_save', { ...first, p_binds: stored })).ok, true);
+  assert.equal((await t.call('rpg_srv_save', { ...first, p_data: rec({ lv: 12 }) })).ok, true);
+
+  const login = await t.call('rpg_login', { p_name: '용사', p_code: '13579' });
+  const second = { p_name: login.name, p_token: login.token };
+  assert.deepEqual(decodeKeys((await t.call('rpg_keys_load', second)).binds), keys);
+  assert.equal((await t.call('rpg_keys_load', first)).err, 'token');
+  assert.equal((await t.call('rpg_keys_save', { ...first, p_binds: stored })).err, 'token');
+  assert.equal((await t.call('rpg_keys_save', { ...second, p_binds: { v: 3, dash: ['Escape', ''] } })).err, 'data');
+
+  const defaults = encodeKeys(defaultKeys());
+  assert.deepEqual(await t.call('rpg_keys_save', { ...second, p_binds: defaults, p_if_missing: true }), { ok: true, binds: stored });
+  assert.equal((await t.call('rpg_keys_save', { ...second, p_binds: defaults })).ok, true);
+  assert.deepEqual((await t.call('rpg_keys_load', second)).binds, defaults);
+
+  assert.equal((await t.call('rpg_delete', second)).ok, true);
+  const newToken = await mk(t);
+  assert.deepEqual(await t.call('rpg_keys_load', { p_name: '용사', p_token: newToken }), { ok: true, binds: null });
 });
 
 test('Postgres(pgcrypto)가 만든 bcrypt 해시로도 이어 할 수 있다', async () => {

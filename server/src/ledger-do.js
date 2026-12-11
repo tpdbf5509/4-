@@ -8,7 +8,7 @@ import { LedgerCore, rpgKey } from "./ledger.js";
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json" } });
 
 // 캐릭터 하나(p_name)만 만지는 함수 — 같은 이름끼리만 차례를 지킨다
-const BY_NAME = new Set(["rpg_srv_save", "rpg_save", "rpg_live", "rpg_unlive", "rpg_load", "rpg_srv_load", "rpg_name_free"]);
+const BY_NAME = new Set(["rpg_srv_save", "rpg_save", "rpg_live", "rpg_unlive", "rpg_load", "rpg_srv_load", "rpg_name_free", "rpg_keys_load", "rpg_keys_save"]);
 // 읽기만 하는 순위 — 누구와도 함께 돈다(앞선 혼자 도는 요청만 기다린다)
 const READ_ONLY = new Set(["rpg_honor_top", "rpg_honor_week", "rpg_abyss_top"]);
 

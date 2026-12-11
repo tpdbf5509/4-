@@ -48,7 +48,7 @@ import { WY_CLAW } from './wyvernData.js';
 import { leviathanInput, leviathanBasic, tickLeviathan, leviathanDown, leviathanOn, leviathanLook, leviathanDodge, leviathanGuard, leviathanKill, leviathanRaidKill, leviathanFill, leviathanSpd, packLeviathan, applyLeviathan } from './leviathanJob.js';   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)
 import { LV_SLASH } from './leviathanData.js';
 import { kitsuneInput, kitsuneBasic, tickKitsune, kitsuneDown, kitsuneOn, kitsuneLook, kitsuneGuard, kitsuneTake, kitsuneKill, kitsuneFill, kitsuneSpd } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만)
-import { weaponmasterInput, weaponmasterBasic, tickWeaponmaster, weaponmasterDown, weaponmasterOn, weaponmasterLook, weaponmasterGuard } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(12월 6일 — 격자 연습장에만)
+import { weaponmasterInput, weaponmasterBasic, tickWeaponmaster, weaponmasterDown, weaponmasterOn, weaponmasterLook, weaponmasterGuard, packWm, applyWm } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(12월 6일 — 격자 연습장에만)
 import { illusionInput, illusionBasic, tickIllusion, illusionDown, illusionFill, illusionKill, illusionRaidKill, illusionOn, illusionLook, packIllusion, applyIllusion } from './illusionJob.js';   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
 import { IL_CARD } from './illusionData.js';
 import { castBloodWeapon, tickBloodWeapon, bloodOnHit, bloodLifeOnHit, bloodShown, releaseBloodWeapon, aimBloodWeapon, cancelBloodCharge, bloodSlow, bloodAimLock } from './bloodGunCombat.js';   // 크림슨 레퀴엠 혈계 추격(11월 13일)
@@ -4263,6 +4263,7 @@ function stepHeroes(g, dt) {
     tickWyvernJob(wyvernEngine, g, h, cdt);        // Wyvern Knight 006 — 용혈 · 와이번 · 예약 타격 · 변신
     tickLeviathan(leviathanEngine, g, h, cdt);     // Leviathan 007 — 대기 · 연타 · 스킬 진행 · 회피
     tickKitsune(leviathanEngine, g, h, cdt);       // Kitsune 009 — 요력 · 요인 · 기술 진행 · 현신
+    h.wmt = g.test ? 1 : 0;                       // Weapon Master 008 — 테스트 서버에서만 켜진다(12월 11일, 실제 게임은 WEAPONMASTER.live)
     tickWeaponmaster(leviathanEngine, g, h, cdt);  // Weapon Master 008 — 무기별 대기 · 날아간 무기 · 기술 진행(엔진은 레비아탄과 같다)
     tickIllusion(illusionEngine, g, h, cdt);       // Illusionist 005 — 트릭 · 카드 · 스킬 진행 · 잔상 · 거울 집
     if (h.admin && h.coins < ADMIN.coins) h.coins = ADMIN.coins;   // 관리자는 쓴 만큼 바로 다시 찬다
@@ -5957,7 +5958,7 @@ export function rpgPack(g) {
           oa:accWorn(h.bag),sk:skinWornIdx(h)},   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
         h.dest ? [Math.round(h.dest.x), Math.round(h.dest.y)] : 0,
         packBloodJob(h),
-        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0] // 70 — 룬 조건 이동 속도(rune.js runeTick, 몫) · 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
+        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0, packWm(h)] // 71 — Weapon Master 008(weaponmasterJob.js packWm → h.wmv, 아니면 0) · 70 — 룬 조건 이동 속도(rune.js runeTick, 몫) · 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
       : 0)),
     b: packBags(g),
     hb: packHerbs(g),                             // 채집한 약초 자리 — { 번호: 다시 나기까지 초 }(alchemy.js)
@@ -6004,6 +6005,7 @@ export function rpgApply(g, s) {
     applyWyvern(h, row[65]);                      // Wyvern Knight 006 — 용혈 · 대기 · 와이번 · 해방(화면 값 h.wyv)
     h.whv = row[67] || 0;                          // 결투 주간 명예(honorData.js heroWeekHonor)
     h.rnCs = Number(row[70]) || 0;                 // 룬 — 방장이 센 조건 이동 속도(걷기 예측이 같은 값을 쓴다)
+    applyWm(h, row[71]);                           // Weapon Master 008 — 슬롯 · 대기 · 날아감 · 재입력(화면 값 h.wmv)
     applyLeviathan(h, row[69]);                    // Leviathan 007 — 수압 · 대기 · 연계 · 회피(화면 값 h.levv)
     applyLq(h, row[68]);                           // Leviathan 007 획득 루트 — 테스트 서버 표시 · 결과 · 퍼즐 · 탈출(화면 값 h.lqv)
     applyWq(h, row[66]);                           // Wyvern Knight 006 획득 루트 — 테스트 서버 표시 · 결과 · 시련(화면 값 h.wqv)

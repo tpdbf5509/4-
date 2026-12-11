@@ -38,6 +38,8 @@ import { unlockWyvern, dropWyvern, wyvernOn } from "./wyvernJob.js";   // Wyvern
 import { WYVERN, WYVERN_ID, WYVERN_NAME, WY_WEAPON_ITEM } from "./wyvernData.js";
 import { unlockLeviathan, dropLeviathan, leviathanOn } from "./leviathanJob.js";   // Leviathan 007(12월 6일 실제 게임)
 import { LEVIATHAN, LEVIATHAN_ID, LEVIATHAN_NAME, LV_JOB } from "./leviathanData.js";
+import { unlockWeaponmaster, dropWeaponmaster, WM_ALL } from "./weaponmasterJob.js";   // Weapon Master 008(12월 11일 테스트 서버)
+import { WEAPONMASTER_NAME } from "./weaponmasterData.js";
 import { GAMBLER, GAMBLER_ID, GAMBLER_NAME } from "./gamblerData.js";
 import { MATERIALS } from "./itemData.js";
 import { ARMOR_SLOTS, ARMOR_GRADES, armorCap } from "./armorData.js";
@@ -56,6 +58,7 @@ const HELP = [
   "/이동 <장소> — 1부 이야기 맵으로(이름 없이 쓰면 목록)",
   "/직업 <이름> <직업> — 검사 · 궁수 · 마법사 · 검투사 · 기사 · 암살자 · 명사수 · 총사 · 엘프 · 마도사 · 소환술사 · 치유사",
   "/블러드 <이름> [직업레벨 | 끄기 | 연마 <0~50>] — 히든 직업 BLOOD-001 해금(시험용) · 직업 레벨 · 연마 셋 레벨 바꾸기 · 끄기",
+  "/웨폰마스터 <이름> [전부 | 끄기] — 테스트 서버 전용: 히든 직업 Weapon Master 008 켜기(전부 = 무기 16종) · 끄기",
   "/도박꾼 <이름> [직업레벨 | 끄기 | 연마 <0~50>] — 히든 직업 Gambler 002 켜기(시험용) · 직업 레벨 · 연마 셋 레벨 바꾸기 · 끄기",
   "/엔지니어 <이름> [직업레벨 | 끄기 | 연마 <0~50> | 루트 <단계>] — 히든 직업 Engineer 003 켜기(시험용) · 직업 레벨 · 연마 · 끄기 · 획득 루트 단계 맞추기",
   "/네크로맨서 <이름> [직업레벨 | 끄기 | 낫 | 연마 <0~50> | 루트 <단계>] — 히든 직업 Necromancer 004 켜기(시험용) · 직업 레벨 · 연마 · 끄기 · 그림자 낫 받기 · 획득 루트 단계 맞추기",
@@ -474,6 +477,24 @@ export function rpgAdminCmd(g, pi, text) {
     bump(t);
     say(`${who(g, ti)}님을 ${WYVERN_NAME}(직업 레벨 ${J.lv})로 바꿨습니다. 아르카디온은 /와이번나이트 <이름> 아르카디온 으로 줍니다.`);
     if (ti !== pi) sys(g, ti, `관리자가 히든 직업 ${WYVERN_NAME} 를 열었습니다.`);
+    return true;
+  }
+
+  if ((cmd === "웨폰마스터" || cmd === "weaponmaster") && g.test) {   // 히든 직업 Weapon Master 008 — 획득 루트를 거치지 않고 켠다(12월 11일, 테스트 서버만)
+    const last = words[words.length - 1] || "", off = last === "끄기", all = last === "전부";
+    if (off || all) words.pop();
+    const [ti, rest] = takeName(g, pi, words);
+    if (ti < 0 || rest.length) return void say("그 이름의 사람이 이 서버에 없습니다. 예) /웨폰마스터 나 · /웨폰마스터 나 전부(무기 16종) · /웨폰마스터 나 끄기");
+    const t = g.heroes[ti];
+    if (!t.loaded || !t.bag) return void say("그 사람의 기록을 아직 불러오는 중입니다.");
+    if (trading(t)) return void say("그 사람은 거래 중입니다.");
+    if ((t.dvs ?? -1) >= 0) return void say(`${who(g, ti)}님이 결투 중이라 바꿀 수 없습니다.`);
+    if (off) { dropWeaponmaster(t); bump(t); return void say(`${who(g, ti)}님의 ${WEAPONMASTER_NAME} 를 껐습니다.`); }
+    t.wmt = 1;
+    unlockWeaponmaster(t, all ? { own: WM_ALL, slots: WM_ALL.slice(0, 8) } : {});
+    bump(t);
+    say(`${who(g, ti)}님을 ${WEAPONMASTER_NAME} 로 바꿨습니다.${all ? " 무기 16종을 모두 줬습니다." : " 계승 무기 셋이 슬롯에 있습니다."}`);
+    if (ti !== pi) sys(g, ti, `관리자가 히든 직업 ${WEAPONMASTER_NAME} 를 열었습니다.`);
     return true;
   }
 

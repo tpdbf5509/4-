@@ -18,8 +18,9 @@ import { WEAPONMASTER as WM, WEAPONMASTER_ID, WM_BASIC, WM_WEAPONS, WM_BY_ID, WM
 const ALL = WM_WEAPONS.map((w) => w.id);
 
 // 이 직업인가 — 가방 값으로만 본다. WEAPONMASTER.live 가 false 면 격자 연습장 맵에서만 켜진다
-export const weaponmasterOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.active === WEAPONMASTER_ID && h.bag.hj.jobs && h.bag.hj.jobs[WEAPONMASTER_ID] && (WM.live || h.map === "sandbox"));
-export const weaponmasterLook = (h) => weaponmasterOn(h);
+// 12월 11일 — 테스트 서버(h.wmt, rpg.js 영웅 틱이 g.test 로 세운다)에서도 켜진다. 손님 화면은 스냅샷 값(h.wmv, 영웅 줄 71)으로 본다
+export const weaponmasterOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.active === WEAPONMASTER_ID && h.bag.hj.jobs && h.bag.hj.jobs[WEAPONMASTER_ID] && (WM.live || h.wmt || h.map === "sandbox"));
+export const weaponmasterLook = (h) => !!(h && (h.wmv || weaponmasterOn(h)));
 
 /* 저장 칸 정리 — 모르는 무기 · 겹친 무기 · 8개 넘는 슬롯은 버린다. 슬롯이 비면 가진 무기 첫 자루 */
 export const wmSlotMax = (h) => (h && h.map === "sandbox" ? WM.sandboxSlotMax : WM.slotMax);
@@ -837,6 +838,7 @@ export function weaponmasterGuard(h) {
 
 /* ── 화면 값 ── */
 export function weaponmasterView(h) {
+  if (h && !h.wm && h.wmv) return h.wmv;               // 전용 서버 · 손님 화면 — 스냅샷 값(영웅 줄 71)
   if (!h || !weaponmasterOn(h)) return null;
   const j = job(h), s = h.wm;
   return {
@@ -849,3 +851,29 @@ export function weaponmasterView(h) {
   };
 }
 export { WM_SKILLS };
+
+// 끄기 — 가진 무기 · 슬롯은 남긴다(다시 켜면 이어서)
+export function dropWeaponmaster(h) {
+  if (!h.bag || !h.bag.hj || h.bag.hj.active !== WEAPONMASTER_ID) return;
+  h.bag.hj = { ...h.bag.hj, active: "" };
+  h.wm = null; h.wmv = null;
+  h.bag.v = (h.bag.v || 0) + 1;
+}
+
+/* ── 스냅샷 — 영웅 줄 71(12월 11일 테스트 서버). 칸은 뒤에만 더한다:
+   [슬롯(WM_ALL 차례), 손, 보임, 최대, 전투, 대기(슬롯 차례), 날아감 비트, 다음, 칼 휘두름, 조준, 재입력, 관통, 불똥, 멸계, 반격 창, 반격 자세, 가진 무기(WM_ALL 차례)] */
+const r1 = (v) => Math.round(v * 10) / 10;
+export function packWm(h) {
+  const v = weaponmasterView(h);
+  if (!v || h.wmv) return 0;
+  const ix = (id) => WM_ALL.indexOf(id);
+  return [v.slots.map(ix), v.hand, v.show, v.max, v.fight ? 1 : 0, v.slots.map((id) => r1(v.cd[id] || 0)), v.away.reduce((n, a, i) => n | (a ? 1 << i : 0), 0), v.next,
+    r1(v.sw), v.aim ? 1 : 0, v.re, v.pierce, v.emb, r1(v.buff), r1(v.win), r1(v.stance), v.own.map(ix)];
+}
+export function applyWm(h, a) {
+  if (!Array.isArray(a)) { h.wmv = null; return; }
+  const id = (i) => WM_ALL[i], slots = (a[0] || []).map(id).filter(Boolean), cd = a[5] || [];
+  h.wmv = { slots, hand: +a[1] || 0, show: a[2] === 0 ? 0 : 1, max: +a[3] || WM.slotMax, fight: !!a[4], cd: Object.fromEntries(slots.map((w, i) => [w, +cd[i] || 0])),
+    away: slots.map((_, i) => !!((+a[6] || 0) & (1 << i))), next: a[7] == null ? -1 : +a[7], sw: +a[8] || 0, aim: !!a[9], re: +a[10] || 0, pierce: +a[11] || 0, emb: +a[12] || 0,
+    buff: +a[13] || 0, win: +a[14] || 0, stance: +a[15] || 0, own: (a[16] || []).map(id).filter(Boolean) };
+}

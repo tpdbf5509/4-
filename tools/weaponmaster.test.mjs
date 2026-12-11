@@ -7,7 +7,7 @@ import { RPG, makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sa
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { WEAPONMASTER, WM_WEAPONS, WM_SEVER, WM_BRAND, WM_TRINITY, WM_START, WM_BASIC } from '../src/game/weaponmasterData.js';
-import { unlockWeaponmaster, weaponmasterOn, weaponmasterView, WM_ALL, cleanWmJob } from '../src/game/weaponmasterJob.js';
+import { unlockWeaponmaster, weaponmasterOn, weaponmasterView, WM_ALL, cleanWmJob, packWm, applyWm, weaponmasterLook } from '../src/game/weaponmasterJob.js';
 import { WM_PFX } from '../src/game/weaponmasterPxData.js';
 import { hiddenRange } from '../src/game/hiddenFamilyData.js';
 
@@ -29,7 +29,7 @@ test('연습장에서만 켜진다 · 히든 계열 · 무기 16종', () => {
   assert.equal(WEAPONMASTER.live, false);
   assert.ok(weaponmasterOn(h)); assert.equal(hiddenOf(h), 'weaponmaster');
   assert.equal(hiddenRange('weaponmaster'), WM_BASIC.bow.range);
-  h.map = 'plaza'; assert.ok(!weaponmasterOn(h)); h.map = SANDBOX.id;
+  h.map = 'plaza'; h.wmt = 0; assert.ok(!weaponmasterOn(h)); h.wmt = 1; assert.ok(weaponmasterOn(h)); h.wmt = 0; h.map = SANDBOX.id;   // 12월 11일 — 테스트 서버 표시(h.wmt)가 서면 어느 맵에서나
   assert.equal(WM_WEAPONS.length, 16);
   for (const w of WM_WEAPONS) assert.ok(fs.existsSync(`public/assets/game/rpg/effects/hidden-jobs/weaponmaster/weapons/${w.id}.webp`), w.id);
   for (const k of Object.keys(WM_PFX)) assert.ok(fs.existsSync(`public/assets/game/rpg/effects/hidden-jobs/weaponmaster/px/${k}.webp`), k);
@@ -290,4 +290,16 @@ test('연습장은 16칸 — 무기 16종을 모두 슬롯에 넣는다(12월 7�
   hid(g, { op: 'use', s: 15 }, [h.x + 300, h.y]); run(g, 0.05);
   assert.ok(weaponmasterView(h).cd.aw_holy_staff > 0);
   assert.equal(cleanWmJob({ own: WM_ALL, slots: WM_ALL }).slots.length, 8);
+});
+
+test('스냅샷 줄 — 담았다 풀면 손님 화면 값이 같다', () => {
+  const g = world(), h = g.heroes[0];
+  const a = packWm(h), v = weaponmasterView(h);
+  assert.ok(Array.isArray(a));
+  const guest = { map: 'plaza' };
+  applyWm(guest, JSON.parse(JSON.stringify(a)));
+  const w = weaponmasterView(guest);
+  assert.deepEqual(w.slots, v.slots); assert.equal(w.hand, v.hand); assert.deepEqual(w.own, v.own); assert.equal(w.max, v.max);
+  assert.ok(weaponmasterLook(guest));
+  applyWm(guest, 0); assert.equal(guest.wmv, null);
 });

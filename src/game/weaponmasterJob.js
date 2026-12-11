@@ -13,7 +13,7 @@
    E(엔진, rpg.js weaponmasterEngine = leviathanEngine): keep · stop · pull · kbTime 등 */
 import { faceAim } from './faceDir.js';
 import { WEAPONMASTER as WM, WEAPONMASTER_ID, WM_BASIC, WM_WEAPONS, WM_BY_ID, WM_SKILLS, WM_SEVER as SV, WM_BRAND as BR, WM_TRINITY as TR,
-  WM_START, WM_COLORS as C, WM_AW as AW, wmSkillCd, wmSkillName } from "./weaponmasterData.js";
+  WM_START, WM_COLORS as C, WM_AW as AW, wmSkillCd, wmSkillName, WM_JOB as JB, WM_TRAIN_KINDS, WM_TRAIN_NAMES, WEAPONMASTER_NAME } from "./weaponmasterData.js";
 
 const ALL = WM_WEAPONS.map((w) => w.id);
 
@@ -29,15 +29,25 @@ export function cleanWmJob(d, max = WM.slotMax) {
   let slots = [...new Set((Array.isArray(d?.slots) ? d.slots : []).filter((id) => own.includes(id)))].slice(0, max);
   if (!slots.length && own.length) slots = [own[0]];
   const hand = Math.max(0, Math.min(slots.length - 1, Math.floor(Number(d?.hand)) || 0));
-  return { own, slots, hand, show: d?.show === 0 ? 0 : 1 };
+  const lv = clampN(d?.lv, 1, JB.maxLv) || 1;
+  const tr = [0, 1, 2].map((i) => {
+    const q = Array.isArray(d?.tr) && Array.isArray(d.tr[i]) ? d.tr[i] : [0, 0];
+    const l = clampN(q[0], 0, JB.train.max);
+    return [l, l >= JB.train.max ? 0 : clampN(q[1], 0, wmTrainNeed(l) - 1)];
+  });
+  return { own, slots, hand, show: d?.show === 0 ? 0 : 1, lv, xp: lv >= JB.maxLv ? 0 : clampN(d?.xp, 0, wmJobNeed(lv) - 1), tr };
 }
+// 직업 레벨 · 연마 — 다음까지 필요한 양(12월 11일)
+const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.floor(Number(v) || 0)));
+export const wmJobNeed = (lv) => JB.xp.base + JB.xp.per * lv;
+export const wmTrainNeed = (l) => JB.train.base + JB.train.per * l;
 
 /* 켜기 — 1차 전직 · BLOOD-001 · 다른 히든 직업과 함께 쓰지 못한다. 든 무기는 내려놓는다.
    opt.own 가진 무기(연습장은 16종 모두) · opt.slots 처음 슬롯 */
 export function unlockWeaponmaster(h, opt = {}) {
   const old = h.bag.hj && h.bag.hj.jobs ? h.bag.hj.jobs : {};
   const prev = old[WEAPONMASTER_ID] || {};
-  const job = cleanWmJob({ own: opt.own || prev.own || WM_START, slots: opt.slots || prev.slots || WM_START, hand: prev.hand, show: prev.show }, opt.max || wmSlotMax(h));
+  const job = cleanWmJob({ ...prev, own: opt.own || prev.own || WM_START, slots: opt.slots || prev.slots || WM_START, ...(opt.lv ? { lv: opt.lv, xp: 0 } : {}), ...(opt.tr ? { tr: opt.tr } : {}) }, opt.max || wmSlotMax(h));
   h.bag.hj = { active: WEAPONMASTER_ID, jobs: { ...old, [WEAPONMASTER_ID]: job }, version: 1 };
   h.env = null; h.gm = null; h.gmv = null; h.en = null; h.nc = null; h.ncv = null; h.il = null; h.ilv = null; h.wy = null; h.wyv = null; h.lev = null; h.levv = null;
   if (h.bag.bd && h.bag.bd.on) h.bag.bd = { ...h.bag.bd, on: 0 };
@@ -110,8 +120,42 @@ function strike(E, g, h, src, o, mul) {
   const prev = h.cast; h.cast = src.cast;
   try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul); } finally { h.cast = prev; }
   if (o.type !== "dummy") st(h).fightAt = st(h).clk;   // 허수아비를 치는 것은 전투로 치지 않는다(연습장에서 슬롯을 바꿔 보게 — 정한 값)
+  if (src.kind && !src.tx && o.type !== "dummy" && weaponmasterOn(h)) { src.tx = 1; trainXp(E, g, h, WM_TRAIN_KINDS.indexOf(src.kind)); }   // 연마 — 시전당 한 번
 }
-const makeSrc = (E, h, sid) => ({ cast: E.cast(h, sid || "wm"), base: E.base(h), map: h.map });
+let KIND = "";                                       // 지금 쓰는 무기 종류 — 시전 객체(src)에 담아 연마 갈래를 정한다(slotCommand · 평타가 세운다)
+const makeSrc = (E, h, sid) => ({ cast: E.cast(h, sid || "wm"), base: E.base(h), map: h.map, kind: KIND });
+
+/* ── 직업 경험치 · 연마(12월 11일) — 레비아탄과 같은 꼴 ── */
+const jobOf = (h) => { const J = job(h); if (!Array.isArray(J.tr) || !Number.isFinite(J.xp) || !J.lv) Object.assign(J, cleanWmJob(J, wmSlotMax(h))); return J; };
+function jobXp(E, g, h, n) {
+  const J = jobOf(h), s = st(h);
+  if (J.lv >= JB.maxLv || !(n > 0)) return;
+  if (!s.xm || (g.t || 0) - s.xm[0] >= 60) s.xm = [g.t || 0, 0];
+  n = Math.min(n, JB.xp.perMin - s.xm[1]);
+  if (n <= 0) return;
+  s.xm[1] += n; J.xp += n;
+  let up = 0;
+  while (J.lv < JB.maxLv && J.xp >= wmJobNeed(J.lv)) { J.xp -= wmJobNeed(J.lv); J.lv += 1; up = 1; }
+  if (J.lv >= JB.maxLv) J.xp = 0;
+  h.bag.v = (h.bag.v || 0) + 1;
+  if (up) E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 140, text: `${WEAPONMASTER_NAME} 직업 레벨 ${J.lv}`, color: "#f0e6cf", t: 1.4, life: 1.4, snd: "lvup", who: h.pi });
+}
+function trainXp(E, g, h, i) {
+  const q = jobOf(h).tr[i];
+  if (!q || q[0] >= JB.train.max) return;
+  q[1] += JB.train.cast;
+  let up = 0;
+  while (q[0] < JB.train.max && q[1] >= wmTrainNeed(q[0])) { q[1] -= wmTrainNeed(q[0]); q[0] += 1; up = 1; }
+  if (q[0] >= JB.train.max) q[1] = 0;
+  h.bag.v = (h.bag.v || 0) + 1;
+  if (up) E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 160, text: `${WM_TRAIN_NAMES[i]} ${q[0]}`, color: "#f0e6cf", t: 1.2, life: 1.2, who: h.pi });
+}
+export function weaponmasterKill(E, g, m, got) {
+  if (!m || m.type === "dummy") return;
+  const n = m.boss ? (m.dg || m.raid ? JB.xp.raid : JB.xp.boss) : JB.xp.mob;
+  for (const h of got) if (weaponmasterOn(h)) jobXp(E, g, h, n);
+}
+export const weaponmasterRaidKill = (E, g, h) => { if (weaponmasterOn(h)) jobXp(E, g, h, JB.xp.raid); };
 
 /* ── 평타 — 손에 든 무기 종류로 ── */
 export function weaponmasterBasic(E, g, h, force) {
@@ -123,7 +167,7 @@ export function weaponmasterBasic(E, g, h, force) {
   const target = nearest(E, g, h, h.x, h.y, reach, h.map);
   if (!force && !target) return 0;
   const [ax, ay] = aimDir(E, g, h, reach);
-  const src = makeSrc(E, h, "basic"); src.basic = true;
+  KIND = kind; const src = makeSrc(E, h, "basic"); src.basic = true; KIND = "";
   s.sw = B.swing;
   if (kind === "sword") {
     const cosHalf = Math.cos((B.arc / 2) * Math.PI / 180), hits = [];
@@ -192,10 +236,13 @@ function slotCommand(E, g, h, i) {
   if (blocked(E, g, h, w)) return;
   s.cd[w.id] = wmSkillCd(w);
   call(E, g, h, wmSkillName(w), w.color);
-  if (w.sk === "sever") sever(E, g, h, i, w, hand);
-  else if (w.sk === "brand") brand(E, g, h, i, w, hand);
-  else if (w.sk === "trinity") trinity(E, g, h, i, w, hand);
-  else AW_CAST[w.id](E, g, h, i, w, hand);
+  KIND = w.kind;
+  try {
+    if (w.sk === "sever") sever(E, g, h, i, w, hand);
+    else if (w.sk === "brand") brand(E, g, h, i, w, hand);
+    else if (w.sk === "trinity") trinity(E, g, h, i, w, hand);
+    else AW_CAST[w.id](E, g, h, i, w, hand);
+  } finally { KIND = ""; }
 }
 
 /* 검 일섬·천단 — 손: 캐릭터가 돌진(무적 0.25초) · 슬롯: 검만 날아가 같은 길을 벤다(캐릭터는 그대로, 부록 C 5) */
@@ -848,6 +895,7 @@ export function weaponmasterView(h) {
     aim: !!(s && s.acts.some((q) => q.k === "trinity" && q.t < TR.prep)),
     re: s && s.re ? s.re.stage : 0, pierce: s && s.pierce ? s.pierce.n : 0,
     emb: s ? s.emb : 0, buff: s && s.buff ? s.buff.t : 0, win: s ? s.win : 0, stance: s ? s.stance : 0,
+    lv: j.lv || 1, xp: j.xp || 0, tr: Array.isArray(j.tr) ? j.tr : [[0, 0], [0, 0], [0, 0]],   // 직업 레벨 · 연마(12월 11일)
   };
 }
 export { WM_SKILLS };
@@ -868,12 +916,13 @@ export function packWm(h) {
   if (!v || h.wmv) return 0;
   const ix = (id) => WM_ALL.indexOf(id);
   return [v.slots.map(ix), v.hand, v.show, v.max, v.fight ? 1 : 0, v.slots.map((id) => r1(v.cd[id] || 0)), v.away.reduce((n, a, i) => n | (a ? 1 << i : 0), 0), v.next,
-    r1(v.sw), v.aim ? 1 : 0, v.re, v.pierce, v.emb, r1(v.buff), r1(v.win), r1(v.stance), v.own.map(ix)];
+    r1(v.sw), v.aim ? 1 : 0, v.re, v.pierce, v.emb, r1(v.buff), r1(v.win), r1(v.stance), v.own.map(ix), v.lv, v.xp, v.tr];
 }
 export function applyWm(h, a) {
   if (!Array.isArray(a)) { h.wmv = null; return; }
   const id = (i) => WM_ALL[i], slots = (a[0] || []).map(id).filter(Boolean), cd = a[5] || [];
   h.wmv = { slots, hand: +a[1] || 0, show: a[2] === 0 ? 0 : 1, max: +a[3] || WM.slotMax, fight: !!a[4], cd: Object.fromEntries(slots.map((w, i) => [w, +cd[i] || 0])),
     away: slots.map((_, i) => !!((+a[6] || 0) & (1 << i))), next: a[7] == null ? -1 : +a[7], sw: +a[8] || 0, aim: !!a[9], re: +a[10] || 0, pierce: +a[11] || 0, emb: +a[12] || 0,
-    buff: +a[13] || 0, win: +a[14] || 0, stance: +a[15] || 0, own: (a[16] || []).map(id).filter(Boolean) };
+    buff: +a[13] || 0, win: +a[14] || 0, stance: +a[15] || 0, own: (a[16] || []).map(id).filter(Boolean),
+    lv: +a[17] || 1, xp: +a[18] || 0, tr: Array.isArray(a[19]) ? a[19] : [[0, 0], [0, 0], [0, 0]] };
 }

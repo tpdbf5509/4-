@@ -50,7 +50,7 @@ import { WY_CLAW } from './wyvernData.js';
 import { leviathanInput, leviathanBasic, tickLeviathan, leviathanDown, leviathanOn, leviathanLook, leviathanDodge, leviathanGuard, leviathanKill, leviathanRaidKill, leviathanFill, leviathanSpd, packLeviathan, applyLeviathan } from './leviathanJob.js';   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)
 import { LV_SLASH } from './leviathanData.js';
 import { kitsuneInput, kitsuneBasic, tickKitsune, kitsuneDown, kitsuneOn, kitsuneLook, kitsuneGuard, kitsuneTake, kitsuneKill, kitsuneFill, kitsuneSpd } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만)
-import { weaponmasterInput, weaponmasterBasic, tickWeaponmaster, weaponmasterDown, weaponmasterOn, weaponmasterLook, weaponmasterGuard, packWm, applyWm } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(12월 6일 — 격자 연습장에만)
+import { weaponmasterInput, weaponmasterBasic, tickWeaponmaster, weaponmasterDown, weaponmasterOn, weaponmasterLook, weaponmasterGuard, weaponmasterKill, weaponmasterRaidKill, packWm, applyWm } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(12월 6일 — 격자 연습장에만)
 import { illusionInput, illusionBasic, tickIllusion, illusionDown, illusionFill, illusionKill, illusionRaidKill, illusionOn, illusionLook, packIllusion, applyIllusion } from './illusionJob.js';   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
 import { IL_CARD } from './illusionData.js';
 import { castBloodWeapon, tickBloodWeapon, bloodOnHit, bloodLifeOnHit, bloodShown, releaseBloodWeapon, aimBloodWeapon, cancelBloodCharge, bloodSlow, bloodAimLock } from './bloodGunCombat.js';   // 크림슨 레퀴엠 혈계 추격(11월 13일)
@@ -2272,6 +2272,7 @@ function killMob(g, m, pi) {
   necroKill(necroEngine, g, m, got);              // Necromancer 004 — 직업 경험치 · 영혼 · 추출 가능 흔적
   illusionKill(illusionEngine, g, m, got);        // Illusionist 005 직업 레벨 경험치
   wyvernKill(wyvernEngine, g, m, got);            // Wyvern Knight 006 직업 레벨 경험치
+  weaponmasterKill(leviathanEngine, g, m, got);   // Weapon Master 008 — 직업 레벨 경험치(12월 11일)
   leviathanKill(leviathanEngine, g, m, got);      // Leviathan 007 — 직업 레벨 경험치 · 일반 몬스터 처치 수압 +2
   kitsuneKill(leviathanEngine, g, m, got);        // Kitsune 009 — 직업 레벨 경험치 · 처치 요력 +5
   if (m.dg) acOnKill(g, m, pi, got);              // 심연의 탑 강화 카드 — 처치 효과
@@ -2287,7 +2288,7 @@ function killMob(g, m, pi) {
   if (m.boss) dropLoot(g, got, m);
 }
 // 월드 · 길드 보스 — 친 사람 가운데 같은 맵의 BLOOD-001 직업 경험치
-function bloodRaid(g, m) { for (const qi of m.hitBy || []) { const q = g.heroes[qi]; if (q && q.loaded && q.map === m.map) { bloodRaidKill(bloodJobEngine, g, q); gamblerRaidKill(gamblerEngine, g, q); engineerRaidKill(engineerEngine, g, q); necroRaidKill(necroEngine, g, q, m); illusionRaidKill(illusionEngine, g, q); wyvernRaidKill(wyvernEngine, g, q); leviathanRaidKill(leviathanEngine, g, q); } } }
+function bloodRaid(g, m) { for (const qi of m.hitBy || []) { const q = g.heroes[qi]; if (q && q.loaded && q.map === m.map) { bloodRaidKill(bloodJobEngine, g, q); gamblerRaidKill(gamblerEngine, g, q); engineerRaidKill(engineerEngine, g, q); necroRaidKill(necroEngine, g, q, m); illusionRaidKill(illusionEngine, g, q); wyvernRaidKill(wyvernEngine, g, q); leviathanRaidKill(leviathanEngine, g, q); weaponmasterRaidKill(leviathanEngine, g, q); } } }
 // 한 사람 몫 — 막타를 친 사람은 몹 자리에, 나머지는 제 머리 위에 숫자를 띄운다
 export function huntingXp(h,m,amount=m.xp){
   const sp=SPAWNS.filter(s=>s.map===m.map&&Array.isArray(s.lv));

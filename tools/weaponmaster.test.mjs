@@ -303,3 +303,29 @@ test('스냅샷 줄 — 담았다 풀면 손님 화면 값이 같다', () => {
   assert.ok(weaponmasterLook(guest));
   applyWm(guest, 0); assert.equal(guest.wmv, null);
 });
+
+test('직업 레벨 · 연마 — 몹 처치로 직업 레벨, 그 무기 종류 적중으로 연마(허수아비 제외) · 저장 칸 정리', async () => {
+  const { weaponmasterKill } = await import('../src/game/weaponmasterJob.js');
+  const { WM_JOB } = await import('../src/game/weaponmasterData.js');
+  const j = cleanWmJob({ own: WM_START, slots: WM_START, lv: 999, tr: [[99, 5], 'x'] });
+  assert.equal(j.lv, WM_JOB.maxLv); assert.equal(j.tr[0][0], WM_JOB.train.max); assert.deepEqual(j.tr[1], [0, 0]);
+  const g = world(), h = g.heroes[0];
+  const E = { fx() {}, boss: () => false };
+  for (let i = 0; i < 11; i++) weaponmasterKill(E, g, { type: 'slime', boss: 0 }, [h]);
+  assert.equal(h.bag.hj.jobs.weaponmaster.lv, 2);          // 1레벨 → 2레벨에 11
+  weaponmasterKill(E, g, { type: 'dummy' }, [h]);
+  assert.equal(h.bag.hj.jobs.weaponmaster.xp, 0);
+  const u = cleanWmJob({ ...h.bag.hj.jobs.weaponmaster });
+  assert.equal(u.lv, 2);                                    // 저장 칸을 다시 정리해도 남는다
+});
+
+test('연마 — 손에 든 검 평타가 몹에 맞으면 검 연마에 쌓인다(허수아비는 아님)', () => {
+  const g = world(), h = g.heroes[0];
+  ahead(g, 120);
+  rpgInput(g, { cls: 0, kind: 'fire', dir: true }); run(g, 0.4); rpgInput(g, { cls: 0, kind: 'fire', dir: false });
+  assert.deepEqual(weaponmasterView(h).tr[0], [0, 0]);
+  sandboxMobs(g, h.map, [[h.x + 100, h.y + 30, 'wolf']]);
+  rpgInput(g, { cls: 0, kind: 'fire', dir: true }); run(g, 0.4); rpgInput(g, { cls: 0, kind: 'fire', dir: false });
+  assert.ok(weaponmasterView(h).tr[0][1] > 0);
+  assert.equal(weaponmasterView(h).tr[1][1], 0);
+});

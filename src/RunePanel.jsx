@@ -48,6 +48,7 @@ export function RuneDefs() {
           <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
         </filter>
         <filter id="rn-soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" /></filter>
+        <filter id="rn-aura" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.2" /></filter>
         <clipPath id="rn-clip"><polygon points={pts(I)} /></clipPath>
         <radialGradient id="rn-core" cx="50%" cy="50%" r="50%">
           <stop offset="0" stopColor="#fff3d6" stopOpacity="0.95" /><stop offset="0.45" stopColor="#e3c48a" stopOpacity="0.55" /><stop offset="1" stopColor="#e3c48a" stopOpacity="0" />
@@ -70,7 +71,8 @@ export function RuneGem({ k, glow }) {
   if (k == null) return <polygon points={pts(oct(13))} fill="rgba(20,14,8,0.6)" stroke={GRAY} strokeWidth="1.2" strokeDasharray="2 2" />;
   const R = RUNES[k];
   return (
-    <g>
+    <g className={glow ? "rune-lit" : ""}>
+      {glow && <polygon className="rune-aura" points={pts(oct(17))} fill={mix(R.col, 0.25, 255)} filter="url(#rn-aura)" />}
       <polygon points={pts(O)} fill={mix(R.col, 0.72)} stroke="#140d07" strokeWidth="1.2" />
       {O.map((q, i) => {
         const n = O[(i + 1) % 8], f = FACE[i];
@@ -83,6 +85,7 @@ export function RuneGem({ k, glow }) {
         <path d={GLYPH[k]} stroke={glow ? "#fff6dc" : mix(R.col, 0.5, 255)} strokeWidth="2" filter={glow ? "url(#rn-glow)" : undefined} />
       </g>
       <polyline points={pts([O[4], O[5], O[6]])} fill="none" stroke="rgba(255,250,235,0.55)" strokeWidth="0.8" />
+      {glow && <polygon className="rune-inner" points={pts(I)} fill={mix(R.col, 0.6, 255)} style={{ mixBlendMode: "screen" }} />}
     </g>
   );
 }
@@ -90,7 +93,7 @@ export function RuneGem({ k, glow }) {
 export function RuneIcon({ k, size = 34, lv, glow }) {
   return (
     <span className="rune-ic" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 36 36" width={size} height={size} aria-hidden="true"><RuneGem k={k} glow={glow} /></svg>
+      <svg viewBox="0 0 36 36" width={size} height={size} aria-hidden="true" style={{ overflow: "visible" }}><RuneGem k={k} glow={glow} /></svg>
       {lv != null && <small>+{lv}</small>}
     </span>
   );
@@ -158,7 +161,6 @@ function Board({ slots, pick, onSlot }) {
         const q = slots[i], c = col(i);
         return (
           <g key={i} className={`rune-slot ${pick ? "can" : ""}`} onClick={() => onSlot(i)} role="button" aria-label={`${RUNE_SLOTS[i]} 칸${q ? ` ${RUNES[q.k].name} +${q.l}` : " 빈 칸"}`}>
-            {q && <circle key={`h${q.u}`} className="rune-halo" cx={x} cy={y} r="40" fill={c} filter="url(#rn-soft)" />}
             <circle cx={x} cy={y} r="34" fill="#1d140b" stroke="#120c06" strokeWidth="3" />
             <circle cx={x} cy={y} r="31" fill="none" stroke={c || "#d6ba8c"} strokeOpacity={q ? 0.9 : 0.4} strokeWidth="1" className="rune-slot-ring" />
             <circle cx={x} cy={y} r="27" fill="none" stroke="#d6ba8c" strokeOpacity="0.25" strokeWidth="1" strokeDasharray="2 3" />

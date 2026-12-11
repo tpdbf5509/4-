@@ -5291,7 +5291,8 @@ export function rpgDungeon(g, pi, req) {
   else if (!h.admin) h.coins -= d.fee;
   g.mobs = g.mobs.filter((m) => m.map !== map);
   const crew = dgCrew(g, h), hpScale=Math.max(1,Math.max(...crew.map(o=>o.lv))/COMBAT_RULES.dungeonScaleLevel);
-  g.runs.push({ hpScale, id: d.id, slot, map, t: DUNGEON.time, wave: 0, phase: "go", end: 0, gap: DUNGEON.waveGap });
+  g.runs.push({ hpScale, id: d.id, slot, map, t: DUNGEON.time, wave: 0, phase: "go", end: 0, gap: DUNGEON.waveGap,
+    c0: Object.fromEntries(crew.map((o) => [o.pi, o.coins])) });   // 들어올 때 코인 — 끝나고 「아이템 획득」 창에 번 코인을 적는다(방장만 · 넘겨받으면 빠진다)
   crew.forEach((o, i) => {
     const [sx, sy] = MAPS[map].spawn;
     o.map = map; o.x = sx + (i % 2) * 60; o.y = sy + (i - 1.5) * 50; o.gateCd = 1; stopMove(o);
@@ -5348,26 +5349,30 @@ function tickRuns(g, dt) {
       inside.forEach((h) => {
         if (!h.loaded) return;
         h.rec.dg += 1;
+        // 「아이템 획득」 창 — 월드보스처럼 번 코인과 받은 물건을 한 창에(12월 11일 사용자)
+        const got = r.c0 && r.c0[h.pi] != null ? Math.max(0, h.coins - r.c0[h.pi]) : 0;
+        const show = (items) => lootShow(g, h.pi, "아이템 획득", d.name, [{ k: "coin", n: got }, ...items]);
         if (d.reward.rune) {                         // 룬 던전 — 그 던전의 룬 가운데 하나(+0)
           const k = d.reward.rune[Math.floor(Math.random() * d.reward.rune.length)];
           const q = giveRune(h, k);
-          if (!q) return void sys(g, h.pi, "룬 가방이 가득 차 보상을 받지 못했습니다. 스탯 창 룬 탭에서 정리해 주세요.");
+          if (!q) { show([]); return void sys(g, h.pi, "룬 가방이 가득 차 보상을 받지 못했습니다. 스탯 창 룬 탭에서 정리해 주세요."); }
           fx(g, h.map, { kind: "call", x: h.x, y: h.y - 160, text: runeName(q), color: "#ffe08a", t: 2.4, life: 2.4, who: h.pi });
           sys(g, h.pi, `던전 보상 — ${runeName(q)}을 얻었습니다. 스탯 창 룬 탭에서 낄 수 있습니다.`);
+          show([{ k: "rune", id: k, l: q.l, n: 1 }]);
           return;
         }
         if (d.reward.armor) {                        // 방어구 던전 — 그 부위 하나, 등급은 몫대로
           const gr = rollArmor(h.bag, d.reward.armor, Math.random(), armorCap(h));
-          if (gr < 0) return void sys(g, h.pi, "가방의 방어구 칸이 가득 차 보상을 받지 못했습니다.");
+          if (gr < 0) { show([]); return void sys(g, h.pi, "가방의 방어구 칸이 가득 차 보상을 받지 못했습니다."); }
           const name = armorName(d.reward.armor, gr);
           fx(g, h.map, { kind: "call", x: h.x, y: h.y - 160, text: name, color: ARMOR_GRADE_COL[gr], t: 2.4, life: 2.4, who: h.pi });
           sys(g, h.pi, `던전 보상 — ${jo(name, "을", "를")} 얻었습니다.${gr === 3 ? " 전설입니다!" : ""}`);
-          lootShow(g, h.pi, "아이템 획득", d.name, [{ k: "armor", id: d.reward.armor, g: gr, n: 1 }]);
+          show([{ k: "armor", id: d.reward.armor, g: gr, n: 1 }]);
           return;
         }
         const put = addMat(h.bag, d.reward.id, d.reward.n);
         if (put) fx(g, h.map, { kind: "call", x: h.x, y: h.y - 160, text: `${mat.name} ×${put}`, color: mat.color, t: 2, life: 2, who: h.pi });
-        lootShow(g, h.pi, "아이템 획득", d.name, [{ k: "material", id: d.reward.id, n: put }]);
+        show([{ k: "material", id: d.reward.id, n: put }]);
         sys(g, h.pi, put ? `던전 보상 — ${mat.name} ${put}개를 얻었습니다.${put < d.reward.n ? " (가방이 가득 차 일부만)" : ""}`
           : `${jo(mat.name, "이", "가")} 가득 차 보상을 받지 못했습니다.`);
       });

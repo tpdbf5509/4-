@@ -168,6 +168,8 @@ test('룬 던전 — 맵 차례는 맨 뒤 · 몹 차례 · 기록 · 물약 금
   rpgStep(g, 0.05);
   assert.equal(((h.bag.rn && h.bag.rn.l.length) || 0), n0 + 1, '보상 — 룬 하나');
   assert.ok([0, 5].includes(h.bag.rn.l.at(-1).k));
+  const loot = (g.loots || []).at(-1);
+  assert.ok(loot && loot.items.some((x) => x.k === 'rune'), '「아이템 획득」 창에 룬');
 });
 
 test('스냅샷 — 손님은 조건 이동 속도(줄 70)와 가방의 룬을 받는다', () => {

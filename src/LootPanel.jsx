@@ -8,6 +8,8 @@ import { MAT_BY_ID } from "./game/itemData.js";
 import { armorName, armorArt } from "./game/armorData.js";
 import { WORLD_BOSS_WEAPONS } from "./game/worldBossData.js";
 import { specialArt, POTION_BY_ID } from "./game/shop.js";
+import { RuneIcon, RuneDefs } from "./RunePanel.jsx";
+import { RUNES } from "./game/runeData.js";
 import { POTION_ICON_SHEET, POTION_ICONS, potionIconOf, iconStyle } from "./game/skillIconData.js";
 
 const won = (n) => Number(n || 0).toLocaleString("ko-KR");
@@ -28,6 +30,10 @@ function cell(x) {
     const art = w ? specialArt(w) : null;
     return { name: w ? w.name : x.id, ico: art ? <EquipmentArt src={art} /> : <b className="rpg-ico" style={iconStyle(POTION_ICON_SHEET, POTION_ICONS.weapon)} /> };
   }
+  if (x.k === "rune") {   // 룬 던전(12월 11일)
+    const R = RUNES[x.id];
+    return { name: R ? `${R.name} +${x.l || 0}` : "룬", ico: <RuneIcon k={R ? x.id : null} size={40} glow />, hot: true };
+  }
   if (x.k === "armor") {
     const gr = x.g ?? 3;
     return { name: armorName(x.id, gr, x.set), ico: <EquipmentArt src={armorArt(x.id, gr, x.set)} /> };
@@ -45,6 +51,7 @@ export default function LootPanel({ loot, onClose }) {
           <b>{loot.title}</b>
           {loot.sub && <span>{loot.sub}</span>}
         </div>
+        {loot.items.some((x) => x.k === "rune") && <RuneDefs />}
         <ul className="loot-list">
           {loot.items.map((x, i) => {
             const c = cell(x);

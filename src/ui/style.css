@@ -3988,15 +3988,17 @@ button.forge-stage:disabled { cursor: default; }
 .rune-spin { animation: rune-spin 90s linear infinite; }
 .rune-spin-rev { animation: rune-spin 140s linear infinite reverse; }
 @keyframes rune-spin { to { transform: rotate(360deg); } }
-.rune-halo { opacity: 0.35; animation: rune-breathe 2.6s ease-in-out infinite; }
-@keyframes rune-breathe { 50% { opacity: 0.7; } }
+.rune-aura { opacity: 0.55; animation: rune-breathe 2.4s ease-in-out infinite; }
+.rune-inner { opacity: 0.1; animation: rune-inner 2.4s ease-in-out infinite; }
+@keyframes rune-breathe { 50% { opacity: 1; } }
+@keyframes rune-inner { 50% { opacity: 0.4; } }
 .rune-flow { stroke-dasharray: 6 5; animation: rune-flow 1.2s linear infinite; }
 @keyframes rune-flow { to { stroke-dashoffset: -22; } }
 .rune-core-on { animation: rune-breathe 3.2s ease-in-out infinite; }
 .rune-burst { transform-box: fill-box; transform-origin: center; pointer-events: none; animation: rune-burst 0.9s ease-out forwards; }
 @keyframes rune-burst { 0% { opacity: 0.95; transform: scale(0.6); } 60% { opacity: 0.5; } 100% { opacity: 0; transform: scale(2.1); } }
 .rune-board.full circle[r="142"] { stroke: #ffe08a; }
-@media (prefers-reduced-motion: reduce) { .rune-spin, .rune-spin-rev, .rune-flow, .rune-halo, .rune-core-on { animation: none; } .rune-burst { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rune-spin, .rune-spin-rev, .rune-flow, .rune-aura, .rune-inner, .rune-core-on { animation: none; } .rune-burst { display: none; } }
 .rune-slot-lv { font-family: 'Do Hyeon', sans-serif; font-size: 13px; fill: #f2e3c2; }
 .rune-links { display: flex; flex-direction: column; gap: 5px; padding: 6px 0; border-top: 1px solid rgba(214, 186, 140, 0.18); }
 .rune-links p { margin: 0; font-size: 11px; line-height: 1.5; color: #c9bb9c; letter-spacing: -0.02em; }

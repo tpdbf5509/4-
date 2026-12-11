@@ -61,6 +61,8 @@ import { gmSpotNear, gmSpotLine } from "./game/gamblerUnlock.js";
 import { GAMBLER_NAME, GM_SLOTS } from "./game/gamblerData.js";
 import { gamblerHud, GamblerBar, GamblerButtons, GamblerStat } from "./GamblerHud.jsx";
 import { HiddenStat } from "./HiddenStat.jsx";   // 엔지니어 · 네크로맨서 · 마술사 · 와이번 나이트 스탯 창 칸(11월 24일)
+import RunePanel from "./RunePanel.jsx";   // 스탯 창 룬 탭(12월 11일)
+import { RUNES } from "./game/runeData.js";
 import { engineerView, engineerOn } from "./game/engineerJob.js";   // 히든 직업 Engineer 003(11월 19일 실제 게임에 이음)
 import { ENGINEER_NAME, EN_SLOTS, EN_SKILLS, EN_KEY_SLOTS, EN_KEY_SKILLS, EN_FORM_ACT, EN_PULSE, ENGINEER } from "./game/engineerData.js";
 import { engineerSkillIcon } from "./game/engineerArt.js";
@@ -780,6 +782,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [guildOpen,setGuildOpen]=useState(false);   // false · 'find' 길드 찾기 · 'hall' 여신 조각상 · 'raid' 토벌전 문 · 'menu' ☰
   const guildDoorRef=useRef(null);
   const [statOpen, setStatOpen] = useState(false);  // 스탯 창
+  const [statTab, setStatTab] = useState("stat");   // 스탯 창 탭 — stat · rune(12월 11일 룬)
   const [plan, setPlan] = useState(noStats);        // 스탯 창에서 적용하기 전에 올려 둔 포인트
   const [shopOpen, setShopOpen] = useState(null);   // 열어 둔 상점 id
   const [bagOpen, setBagOpen] = useState(false);    // 가방 창
@@ -2573,11 +2576,17 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             return (
               <>
                 <div className="rpg-menu-back" onClick={() => setStatOpen(false)} />
-                <div className="rpg-stat" role="dialog" aria-label="스탯">
+                <div className={`rpg-stat ${statTab === "rune" ? "rune-wide" : ""}`} role="dialog" aria-label="스탯">
                   <div className="rpg-stat-head">
-                    <b>스탯</b>
-                    <span>남은 포인트 <em>{room}</em></span>
+                    <b>{statTab === "rune" ? "룬" : "스탯"}</b>
+                    {statTab === "stat" && <span>남은 포인트 <em>{room}</em></span>}
                   </div>
+                  <div className="shop-tabs rpg-stat-tabs" role="tablist">
+                    {[["stat", "스탯"], ["rune", "룬"]].map(([id, nm]) => (
+                      <button key={id} type="button" role="tab" aria-selected={statTab === id} className={statTab === id ? "on" : ""} onClick={() => setStatTab(id)}>{nm}</button>
+                    ))}
+                  </div>
+                  {statTab === "rune" ? <RunePanel hero={me.self} act={act} /> : <>
                   <p className="rpg-stat-rule">
                     400레벨까지 레벨당 2포인트 · 이후 3포인트 · 스탯마다 최대 {STAT_MAX} · {LV_MAX}레벨까지 모두 {statEarned(LV_MAX)}포인트
                   </p>
@@ -2629,6 +2638,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                     <button type="button" className="btn-ghost" disabled={planned <= 0} onClick={() => setPlan(noStats())}>다시 고르기</button>
                     <span className="rpg-stat-warn">적용하면 되돌릴 수 없습니다.</span>
                   </div>
+                  </>}
                 </div>
               </>
             );
@@ -3056,12 +3066,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   </p>
                   <p className="rpg-stat-rule">방어구 던전은 그 부위 방어구 하나를 줍니다. 등급은 {ARMOR_GRADES.map((q) => `${q.name} ${q.drop}%`).join(" · ")}입니다.</p>
                   <p className="rpg-stat-rule">함께 들어갈 사람 {crew.length}명 · {crew.map((pi) => names[pi] || "모험가").join(", ")}</p>
+                  <p className="rpg-stat-rule">룬 던전에서는 물약과 자동 회복을 쓸 수 없습니다. 스킬로 직접 하는 회복과 보호막은 됩니다.</p>
                   <p className="rpg-stat-rule">300레벨부터 가장 높은 입장자 레벨 ÷ 300배로 잡몹·보스 체력이 증가합니다. 600레벨은 2배입니다.</p>
                   <div className="rpg-stat-list">
                     {DG_GROUPS.map((grp) => [<p key={grp.name} className="rpg-dg-group">{grp.name}</p>, ...grp.ids.map((id) => {
                       const d = DG_BY_ID[id];
                       const why = whyDungeon(me.self, d.id, me.runs);
-                      const prize = d.reward.armor ? `${ARMOR_SLOTS.find((q) => q.id === d.reward.armor).name} 하나`
+                      const prize = d.reward.rune ? `룬 하나 (${d.reward.rune.map((i) => RUNES[i].short).join(" · ")})`
+                        : d.reward.armor ? `${ARMOR_SLOTS.find((q) => q.id === d.reward.armor).name} 하나`
                         : `${MAT_BY_ID[d.reward.id].name} ${d.reward.n}개`;
                       return (
                         <div key={d.id} className="rpg-win-row">

@@ -3960,3 +3960,39 @@ button.forge-stage:disabled { cursor: default; }
 .wm-slot-row kbd { min-width: 18px; text-align: center; font: 11px/1 sans-serif; color: var(--sh-mute); border: 1px solid var(--sh-line); padding: 3px 4px; border-radius: 3px; }
 .wm-slot-row em { font-style: normal; font-size: 12px; color: var(--sh-faint); }
 .wm-edit { margin-top: 10px; flex-wrap: wrap; }
+
+/* 룬 탭 — 스탯 창 안(12월 11일). 넓은 창 · 왼쪽 목록 · 오른쪽 판 */
+.rpg-stat.rune-wide { width: min(720px, calc(100% - 24px)); }
+.rpg-stat-tabs { --sh-line: rgba(214, 186, 140, 0.18); --sh-text: #f2e3c2; --sh-mute: #a8987a; --sh-faint: #7f7360; --sh-gold: #e3c48a; margin-top: 4px; }
+.rune-tab { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; margin-top: 8px; align-items: start; }
+.rune-list { display: flex; flex-direction: column; max-height: 520px; overflow-y: auto; border-top: 1px solid rgba(214, 186, 140, 0.18); }
+.rune-count { margin: 6px 0; font-size: 11.5px; color: #a8987a; letter-spacing: -0.02em; }
+.rune-count b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 15px; color: #f2e3c2; }
+.rune-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 4px; text-align: left; cursor: pointer;
+  background: none; border: 0; border-bottom: 1px solid rgba(214, 186, 140, 0.18); font-family: inherit; color: inherit; }
+.rune-row:hover { background: rgba(214, 186, 140, 0.06); }
+.rune-row.on { background: rgba(227, 196, 138, 0.1); box-shadow: inset 2px 0 0 #e3c48a; }
+.rune-row-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rune-row-txt b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 14px; color: #f2e3c2; letter-spacing: -0.03em; }
+.rune-row-txt b i { margin-left: 6px; font-style: normal; font-family: inherit; font-size: 10.5px; color: #e3c48a; }
+.rune-row-txt em { font-style: normal; font-size: 11px; color: #a8987a; letter-spacing: -0.02em; }
+.rune-ic { position: relative; display: inline-block; flex: none; }
+.rune-ic svg { display: block; }
+.rune-ic small { position: absolute; right: -4px; bottom: -3px; font-size: 10px; color: #f2e3c2; font-family: 'Do Hyeon', sans-serif; text-shadow: 0 1px 2px #000; }
+.rune-side { display: flex; flex-direction: column; min-width: 0; }
+.rune-board { width: 100%; height: auto; }
+.rune-slot { cursor: pointer; }
+.rune-slot.can circle { stroke-dasharray: 3 3; }
+.rune-slot-lv { font-family: 'Do Hyeon', sans-serif; font-size: 13px; fill: #f2e3c2; }
+.rune-links { display: flex; flex-direction: column; gap: 5px; padding: 6px 0; border-top: 1px solid rgba(214, 186, 140, 0.18); }
+.rune-links p { margin: 0; font-size: 11px; line-height: 1.5; color: #c9bb9c; letter-spacing: -0.02em; }
+.rune-links span { margin-right: 6px; font-family: 'Do Hyeon', sans-serif; font-size: 12px; }
+.rune-detail { margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(214, 186, 140, 0.18); }
+.rune-detail-head { display: flex; align-items: center; gap: 8px; }
+.rune-detail-head b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 16px; color: #f6e5bb; letter-spacing: -0.03em; }
+.rune-detail-head span { font-size: 11.5px; color: #a8987a; }
+.rune-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(214, 186, 140, 0.12); font-size: 12px; color: #e8dcc0; letter-spacing: -0.02em; }
+.rune-lock { font-size: 11px; color: #7f7360; }
+.rune-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rune-acts .btn-main { font-size: 12px; padding: 7px 10px; }
+@media (max-width: 640px) { .rune-tab { grid-template-columns: 1fr; } .rune-side { order: -1; } }

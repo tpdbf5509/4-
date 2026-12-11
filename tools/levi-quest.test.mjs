@@ -58,7 +58,9 @@ test('되돌리면(LQ_ROUTE.live false) 실제 게임에 열리지 않는다', (
 
 test('맵 7곳은 MAP_IDS 끝에 붙고 안전 지역이다 · 출구가 이어진다', () => {
   const ids = LQ_MAPS.map((m) => m.id);
-  assert.deepEqual(SNAP_ORDER.maps.slice(-ids.length), ids);
+  const i0 = SNAP_ORDER.maps.indexOf(ids[0]);   // 그 뒤에는 룬 던전 맵(12월 11일)만
+  assert.deepEqual(SNAP_ORDER.maps.slice(i0, i0 + ids.length), ids);
+  assert.ok(SNAP_ORDER.maps.slice(i0 + ids.length).every((id) => id.startsWith('rn_')));
   for (const id of ids) { assert.ok(MAPS[id].safe); assert.ok(MAPS[id].story); assert.ok(MAPS[id].walk); }
   for (const q of LQ_EXITS) assert.ok(MAPS[q.to], q.to);
   for (const s of LQ_SPOTS) { assert.ok(MAPS[s.map], s.id); if (s.act.to) assert.ok(MAPS[s.act.to], s.id); }

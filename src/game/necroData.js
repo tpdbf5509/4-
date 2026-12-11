@@ -79,6 +79,7 @@ export const NC_KIND_OF = {
   forbidden_lab_elite: "caster", observer_hall_elite: "caster", origin_command_elite: "giant",
   hi_plant: "caster", hi_device: "archer", hi_drone: "archer", hi_echo: "assassin", hi_sclone: "assassin",
   world_dragon: "giant", world_serpent: "giant", world_machine: "giant", world_thunderbird: "archer", world_void: "caster", world_turtle: "giant",
+  rn_crystal: "caster", rn_shatter: "giant", rn_weak: "caster", rn_gale: "assassin", rn_bulwark: "knight",   // 룬 던전(12월 11일, 정한 값)
 };
 
 /* 기본 공격 — 그림자 낫(11월 17일 사용자: "네크로맨서 평타 없애고 근거리 무기 낫으로 바꾸자" — 흑영탄을 뺐다).

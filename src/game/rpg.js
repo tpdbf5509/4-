@@ -82,7 +82,8 @@ import { ACHIEVES, CODEX_NEED } from "./codexData.js";
 import { DROPS, MAT_BY_ID, GIFT, giftsAfter, MATERIALS, matMax, PERSONAL_GIFTS, PERSONAL_ROLLBACKS, PERSONAL_LEVELS, RESET, rollDrop, ENHANCE } from "./itemData.js";
 import { REQ_NPCS, REQ_BY_NPC, REQUESTS, QUEST_MASTER, questXpRate, questMatches } from "./requestData.js";
 import { armorName, ARMOR_SLOTS, ARMOR_GRADES, armorCap } from "./armorData.js";
-import { DUNGEON, DUNGEONS, DG_BY_ID, dgMapId, BOSS_AI, BOSS_NAMES } from "./dungeonData.js";
+import { DUNGEON, DUNGEONS, DG_BY_ID, dgMapId, BOSS_AI, BOSS_NAMES, isRuneDg, RUNE_DG } from "./dungeonData.js";
+import { runeAtkMul, runeHpMul, runeAspdMul, runeCdMul, runeArea, runeFly, runeDashDist, runeDashCd, runeSpd, runeCritAdd, runeCdmgAdd, runeDeal, runeAfterHit, runeOnKill, runeOnSkill, runeOnDash, runeTake, runeAfterHurt, runeRegen, runeTick, runeSum, runeInput, giveRune, runeName } from "./rune.js";   // 룬(12월 11일)
 import { ADV, cleanAdvClass, cleanAdvQ, cleanAdvM, ADV_BY_ID } from "./advData.js";
 import { DEEP, DEEP_MAPS, DEEP_SPAWN, DEEP_BRUTE, DEEP_SKILL } from "./deepData.js";
 import { HIGH, highOn, HIGH_MAPS, HIGH_IDS, HIGH_ELITE_IDS, HIGH_SUMMON, HIGH_SUMMON_IDS, HIGH_SPAWN, HIGH_ELITE, HIGH_BRUTE, eliteId } from "./highData.js";
@@ -293,16 +294,18 @@ export const MAPS = {
 const MAP_IDS = ["plaza", "field", "wolf", "boar", "gorilla", "arena", "goblin", "orc", "ogre"];
 /* 던전 — 던전마다 칸(slots)만큼 맵을 따로 둔다(id "stone1-0" 처럼). 문이 없고 화면의 "나가기"로 광장에 돌아간다.
    dungeon 이 있는 맵에서는 워프 · 투명화를 쓸 수 없다(shop.js) */
-DUNGEONS.forEach((d) => {
+const dgMaps = (d) => {
   for (let slot = 0; slot < DUNGEON.slots; slot++) {
     const id = dgMapId(d.id, slot);
     MAPS[id] = {
       id, name: `${d.name} ${slot + 1}`, w: DUNGEON.w, h: DUNGEON.h, top: 170, spawn: [DUNGEON.w / 2, (170 + DUNGEON.h) / 2], bg: "field", tile: 2600,
-      tint: d.tint, dungeon: d.id, slot, gates: [], blocks: [], npcs: [],
+      tint: d.tint, dungeon: d.id, slot, gates: [], blocks: (d.pillars || []).map(([x, y]) => ({ x, y, r: 46 })), npcs: [],
+      ...(d.late ? { top: 300, spawn: [DUNGEON.w * 0.3, (300 + DUNGEON.h) / 2] } : {}),   // 룬 던전 — 위쪽 벽 그림이 더 높다 · 보스 반대편에 선다
     };
     MAP_IDS.push(id);
   }
-});
+};
+DUNGEONS.filter((d) => !d.late).forEach(dgMaps);   // 룬 던전(late)은 맵 차례 맨 뒤에서 더한다
 // 훈련장 — 허수아비 더미를 치며 스킬을 시험한다(trainData.js). 던전 칸 뒤에 붙는다(맵 차례는 뒤에만 더한다)
 MAPS.train = {
   id: "train", name: "훈련장", w: TRAIN.map.w, h: TRAIN.map.h, top: 170, spawn: TRAIN.spawn, bg: "field", tile: 2600, train: 1,
@@ -522,6 +525,8 @@ LQ_MAPS.forEach((m) => {
   MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, lq: 1, spawn: m.spawn, gates, blocks: LQ_BLOCKS[m.id] || [], walk: m.walk, npcs: [] };
   MAP_IDS.push(m.id);
 });
+// 룬 던전(dungeonData.js late, 12월 11일) — 맵 차례는 뒤에만(레비아탄 루트 다음)
+DUNGEONS.filter((d) => d.late).forEach(dgMaps);
 { const q = WILD_VILLAGE_GATE; MAPS[VILLAGE.id].gates.push({ x: q.x, y: q.y, r: q.r, to: q.to, at: MAPS[q.to].spawn, label: q.label, villageGate: 1, libGate: 'way', wild: 1 }); }
 MAPS[HIGH.from].gates.push({ x: MAPS[HIGH.from].w - 90, y: 920, r: 64, to: HIGH_MAPS[0].id, at: [260, 920], label: highLabel(HIGH_MAPS[0]), high: 1, highEnter: 1 });
 // 지금 보이는 문 — 열리지 않은 high 문은 빼고(그림 · 흙길 · 문 판정이 같이 쓴다)
@@ -631,6 +636,8 @@ Object.entries(BOSS_AI).forEach(([type, A]) => {
   };
 });
 GUILD_BOSSES.forEach(b=>{MOB[b.type]={name:b.name,rad:55,hp:()=>b.hp,dmg:()=>1,xp:()=>0,coin:()=>0,size:()=>1,boss:{name:b.name,lv:GUILD.raidLevel,hp:b.hp,dmg:1,xp:0,coin:0,size:1}};});
+// 마력 결정 — 파쇄의 전당 보스가 보호막을 두를 때 둘레에 세운다. 움직이지도 치지도 않고 보상이 없다(체력은 보스 몫 RUNE_DG.crystalHp)
+MOB.rn_crystal = { name: "마력 결정", rad: 24, hp: () => 1, dmg: () => 0, xp: () => 0, coin: () => 0, size: () => 1 };
 // 해골 — 모르가스가 부르는 졸개. 세기 · 움직임은 고블린과 같다(BRUTE.skeleton = GOBLIN)
 MOB.skeleton = { ...MOB.goblin, name: "해골", boss: { ...MOB.goblin.boss, name: "해골 대장" } };
 // 허수아비 더미 — 훈련장에만 있다. 움직이지도 반격하지도 않고 보상도 없다(trainData.js)
@@ -776,7 +783,7 @@ WORLD_BOSSES.forEach(b=>{MOB[b.type]={name:b.name,rad:88,hp:()=>b.hp,dmg:()=>1,x
 const MOB_TYPES = ["rabbit", "wolf", "boar", "gorilla", "goblin", "orc", "ogre", "gramor", "argas", "morgas", "barkanon", "serka", "skeleton", "dummy",
   "skeletal", "zombie", "necro", "golem", "chimera", "spider", ...WORLD_BOSSES.filter(b=>!['thunderbird','void','turtle'].includes(b.id)).map(b=>b.type),...GUILD_BOSSES.map(b=>b.type),
   ...DEEP_MAPS.map((d) => d.id), 'world_thunderbird', ...GUARD_IDS, 'world_void',
-  ...HIGH_IDS, ...HIGH_ELITE_IDS, ...HIGH_SUMMON_IDS, 'world_turtle'];   // 스냅샷 차례 — 새 몹은 맨 뒤에 붙여 기존 몹 번호를 보존한다(800~1200 일반 · 정예 · 소환물).
+  ...HIGH_IDS, ...HIGH_ELITE_IDS, ...HIGH_SUMMON_IDS, 'world_turtle', 'rn_crystal', 'rn_shatter', 'rn_weak', 'rn_gale', 'rn_bulwark'];   // 룬 던전(12월 11일)   // 스냅샷 차례 — 새 몹은 맨 뒤에 붙여 기존 몹 번호를 보존한다(800~1200 일반 · 정예 · 소환물).
 // 스냅샷 차례 목록 — 시험(tools/high.test.mjs)이 예전 차례가 그대로인지 견준다
 export const SNAP_ORDER = { maps: MAP_IDS, mobs: MOB_TYPES };
 export const mobName = (m) => (m.boss ? MOB[m.type].boss.name : MOB[m.type].name);
@@ -1263,7 +1270,7 @@ export const statTotal = (h, id) => (hiddenOf(h) && (id === "int" || id === "str
   ? statValue("int", Math.min(STAT_TOP, h.st.int + h.st.str)) + hiddenAtkExtra(h)
   : statValue(id, h.st[id]) + extraStat(h, id));
 // 최대 체력 = 체력 스탯 × 직업 배율 — 레벨은 포인트로만 오른다
-const heroMaxHp = (h) => Math.round(statTotal(h, "hp") * jobOf(h).hp * armorHpMul(h) * guildBuff(h) * advHpMul(h) * acHpMul(h));   // 심연의 탑 강화 카드(abyssCards.js)   // 암살자 · 엘프는 체력이 낮다(advData.js ADV_BODY)   // 투구가 최대 체력을 올린다
+const heroMaxHp = (h) => Math.round(statTotal(h, "hp") * jobOf(h).hp * armorHpMul(h) * guildBuff(h) * advHpMul(h) * acHpMul(h) * runeHpMul(h));   // 심연의 탑 강화 카드(abyssCards.js)   // 암살자 · 엘프는 체력이 낮다(advData.js ADV_BODY)   // 투구가 최대 체력을 올린다
 export function refreshHp(h, full) {
   h.max = heroMaxHp(h);
   if (full) h.hp = h.max;
@@ -1271,8 +1278,8 @@ export function refreshHp(h, full) {
 }
 // 공격력 배율 — 스탯 10 이 1배. 마법사는 마법력, 전사 · 궁수는 물리력을 쓴다
 const buffMul = (h) => (h.buff > 0 ? 1 + h.buffAmt : 1);
-export const physMul = (h) => (statTotal(h, "str") / 10) * buffMul(h) * armorAtkMul(h) * guildBuff(h) * empowerAttack(h) * acAtkMul(h);   // 바지 · 전설 신발이 공격력을 올린다
-export const magMul = (h) => (statTotal(h, "int") / 10) * buffMul(h) * armorAtkMul(h) * guildBuff(h) * empowerAttack(h) * acAtkMul(h);
+export const physMul = (h) => (statTotal(h, "str") / 10) * buffMul(h) * armorAtkMul(h) * guildBuff(h) * empowerAttack(h) * acAtkMul(h) * runeAtkMul(h);   // 바지 · 전설 신발이 공격력을 올린다
+export const magMul = (h) => (statTotal(h, "int") / 10) * buffMul(h) * armorAtkMul(h) * guildBuff(h) * empowerAttack(h) * acAtkMul(h) * runeAtkMul(h);   // 룬 — 주 공격력
 export const heroDmgMul = (h) => (jobOf(h).id === "mage" ? magMul(h) : physMul(h)) * bloodJobAtk(h);   // BLOOD-001 폭주 +25% · 탈진 -90%
 export const critChance = (h) => Math.min(CRIT_MAX, statTotal(h, "crit") / 100);
 export const critMul = (h) => statTotal(h, "cdmg") / 100 + worldCritBonus(h);
@@ -1280,7 +1287,7 @@ export const heroRange = (h) => hiddenOf(h) ? hiddenRange(hiddenOf(h)) * acRange
   : jobOf(h).rng * RPG.rangeMul * (jobOf(h).id === "archer" ? JOB_TUNE.archer.range : 1) * acRangeMul(h);   // 10월 30일 궁수 사거리 +15%
 // 평타 판정과 사거리 원이 버프를 포함한 같은 반지름을 쓴다.
 export const heroAttackRange = h => heroRange(h) * advRangeMul(advEngine, h) * shadowRangeMul(h);
-const heroCd = (h) => jobOf(h).cd / (1 + armorAspd(h) + guildAspd(h)) / acAspdMul(h) / shadowAspd(h);   // 전설 바지 · 신발 — 공격 속도 · 암흑검 연격 지속 중
+const heroCd = (h) => jobOf(h).cd / (1 + armorAspd(h) + guildAspd(h)) / acAspdMul(h) / shadowAspd(h) / runeAspdMul(h);   // 전설 바지 · 신발 — 공격 속도 · 암흑검 연격 지속 중
 
 /* 자리마다 앉은 사람의 겉모습 — 방장과 손님 모두 자리가 바뀔 때마다 넣는다.
    seats[pi] = { id, name, hero: { name, job, elem, gender } } 또는 null */
@@ -1638,7 +1645,7 @@ export function rpgWalk(h, dt) {
     h.look = [dx / len, dy / len]; h.lookF = h.face;
   }   // 마지막으로 걸은 쪽 — 키를 떼도 이쪽을 바라본다(aimDir)
   // 이속 물약 · 신발 — 방장과 손님이 같은 값(스냅샷의 물약 효과 · h.arm)으로 걷는다
-  const v = RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx / len, dy / len)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h);   // 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
+  const v = RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx / len, dy / len) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h);   // 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
   stepWalk(h, MAPS[h.map], (dx / len) * v * dt, (dy / len) * v * RPG.squash * dt);
 }
 
@@ -1660,7 +1667,7 @@ function walkTo(h, dt) {
   else if ((h.destP = (h.destP || 0) + dt) >= MOVE.progT) return void stopMove(h);   // 한참 나아가지 못했다 — 좁은 틈에서 왔다 갔다 한다
   const ux = dx / (d || 1), uy = dy / (d || 1);
   const [sx, sy] = MOVE.steer ? steerAround(h, M, D, ux, uy, d, dt) : [ux, uy];
-  const v = RPG.spd * mapSpeed(M) * (speedMul(h) + armorSpeed(h, sx, sy)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h);
+  const v = RPG.spd * mapSpeed(M) * (speedMul(h) + armorSpeed(h, sx, sy) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h);
   const step = v * dt;
   if (d <= Math.max(MOVE.arrive, step)) {          // 닿았다
     h.x = D.x; h.y = D.y;
@@ -2139,8 +2146,10 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   if (h && !off && !dot && h.job === "mage") dmg += mageHpBonus(dmg, m.max);   // 마법사 — 최대 체력 비례 피해(jobTuneData.js)
   if (m.wall > 0) dmg *= 1 - m.wallCut;          // 철벽 자세
   if (h && m.dg) dmg *= acDeal(g, h, m, skill, dot, side);   // 심연의 탑 강화 카드 · 표식(abyssCards.js) — 탑 몹만 dg
-  const crit = h && !off && !flat ? sureCrit || Math.random() < critChance(h) + (h.ac ? acCritAdd(h, m, skill) : 0) : false;
-  if (crit) dmg *= critMul(h) + (h.ac ? acCdmgAdd(h, skill) : 0);
+  if (h && !off && !flat) dmg *= runeDeal(h, m, skill, !skill && !dot && !side, dot);   // 룬 — 몹 피해 · 상호작용(rune.js)
+  if (m.expose > 0) dmg *= m.exposeMul || 1;      // 룬 던전 보스 무방비 · 약점
+  const crit = h && !off && !flat ? sureCrit || Math.random() < critChance(h) + (h.ac ? acCritAdd(h, m, skill) : 0) + (dot ? 0 : runeCritAdd(h, m, skill, !skill && !side)) : false;
+  if (crit) dmg *= critMul(h) + (h.ac ? acCdmgAdd(h, skill) : 0) + runeCdmgAdd(h, m, skill);
   dmg = Math.max(1, Math.round(flat ? raw : dmg));
   if (m.hshT > 0 || m.hbar > 0) dmg = highTake(m, dmg, flat ? 0 : h?.cast?.pen || 0, m.hbar > 0 ? worldTurtlePierce(h) : null);   // pen — BLOOD-001 흑혈 관통 보스 방어 30% 무시   // 800~1200 보스 — 강철 방패 · 방어막(highCombat.js)
   if(isWorldBoss(m))worldBossHit(g,m,h,dmg,{direct:!!skill&&!dot&&!side&&procOff===0});
@@ -2162,6 +2171,8 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   if (h && !dot && !side && m.type === "dummy") gamblerDummyHit(gamblerEngine, g, h, m);   // Gambler 002 주사위 기계 복구 — 허수아비에 박힌 주사위
   if (h && !dot && procOff === 0) advOnHit(advEngine, g, h, m, !skill, side);   // 전직 패시브 · 시험
   if (h && h.ac) acAfterHit(g, h, m, dmg, skill, dot, side, crit);   // 강화 카드 — 흡혈 · 셈 · 확률 효과
+  if (h && !dot && !side && !flat && procOff === 0) runeAfterHit(h, m, skill, !skill, crit);   // 룬 상호작용 — 치명타 · 연타 셈
+  if (crit && m.weakT > 0 && !m.weakExt) { m.weakExt = 1; m.weakT += m.weakAdd || 0; m.expose = Math.max(m.expose, m.weakT); say(g, m.map, m.x, m.y - 120, "약점 연장", RUNE_DG.weakColor); }   // 약점의 회랑 — 치명타로 한 차례 연장
   m.flash = 0.12;
   if (m.numAcc > 0 && (m.numBy ?? -1) !== pi) flushNum(g, m, 0);   // 다른 사람이 친 숫자는 따로 — 모아 둔 것을 먼저 띄운다
   m.numBy = pi;
@@ -2178,6 +2189,10 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
     m.vx = (dx / len) * 190; m.vy = (dy / len) * 190;
   }
   if (m.hp <= 0) {
+    if (h && m.type !== "dummy") {                // 룬 — 처치 효과(치명타 처치 회복은 룬 던전에서 없다)
+      const heal = runeOnKill(h, m, crit, skill && !dot ? h.cast?.sid : null);
+      if (heal > 0 && h.down <= 0) { h.hp = Math.min(h.max, h.hp + heal); fx(g, h.map, { kind: "heal", x: h.x, y: h.y - 56, text: `+${Math.round(heal)}`, t: 0.7, life: 0.7, who: pi }); }
+    }
     killMob(g, m, pi);
     if (h && skill && !dot && !side && procOff === 0) advSkillKill(advEngine, g, h);   // 암살자 — 스킬로 쓰러뜨리면 질주 · 투명화
   }
@@ -2198,6 +2213,8 @@ const taunted = (g, m, pi) => { if (!(m.taunt > 0) || m.tgt === pi) return false
    잡은 수 · 퀘스트 · 사냥 의뢰도 저마다 센다. 치지 않은 파티원은 같은 맵이면 경험치의 PARTY.share 만큼 받는다 */
 function killMob(g, m, pi) {
   if (m.dead) return;
+  if (m.type === "rn_crystal") { m.dead = true; m.hp = 0; crystalDown(g, m); fx(g, m.map, { kind: "burst", x: m.x, y: m.y - 30, r: 40, color: "#ffd873", n: 12, t: 0.5, life: 0.5, snd: "crit" }); return; }   // 마력 결정 — 보상 없음
+  if (m.crys) crystalEnd(g, m, false);            // 결정을 두른 채 쓰러졌다 — 결정도 사라진다
   if (rqKilled(requiemEngine, g, g.heroes[pi], m)) return;
   m.dead = true;
   if(isWorldBoss(m)){m.hp=0;advRaidKill(advEngine,g,m);bloodRaid(g,m);worldBossKilled(worldBossEngine,g,m);return;}   // 전직 숙련도 — 친 사람
@@ -2280,7 +2297,7 @@ function rewardKill(g, m, h, last) {
   fx(g, m.map, { kind: "text", x: last ? m.x : h.x, y: last ? m.y - 16 : h.y - 100, text: `+${Math.round(xp*100)/100} XP · +${coins} 코인`, color: "#f3d27f",
     t: 0.9, life: 0.9, snd: "coin", who: h.pi });
   giveXp(g, h, xp);
-  const healed = armorOnKill(h, m.boss);          // 영웅 · 전설 투구 — 잡으면 회복
+  const healed = isRuneDg(h.map) ? 0 : armorOnKill(h, m.boss);   // 룬 던전 — 처치 회복 없음          // 영웅 · 전설 투구 — 잡으면 회복
   if (healed > 0) fx(g, h.map, { kind: "heal", x: h.x, y: h.y - 56, text: `+${Math.round(healed)}`, t: 0.8, life: 0.8, who: h.pi });
   huntReq(g, h, m);
   if (h.quest.on && m.type === "rabbit") {
@@ -2445,6 +2462,7 @@ function hurtHero(g, h, raw, source, kind) {
     dmg = worldArmorAbsorb(h, dmg, pierce);
     dmg = skillTake(g, h, dmg, source, pierce);             // 철벽 · 성광 반격 · 마나 보호막 · 수호자의 맹세 · 직업 기본 감소
     if (h.ac) dmg = acTake(g, h, dmg, source, kind, pierce);   // 심연의 탑 강화 카드 — 회피 · 방어 · 카드 보호막
+    dmg = runeTake(h, dmg, source);               // 룬 — 방어력 · 받는 피해 감소 · 룬 보호막
     if (h.bd) dmg = bloodJobTake(bloodJobEngine, g, h, dmg, source);   // BLOOD-001 혈막 — 받는 피해 감소
     if (h.gm) dmg = gamblerTake(gamblerEngine, g, h, dmg, source, pierce);   // Gambler 002 칩 장막 — 보호막이 먼저 받는다
     if (h.wy) dmg = wyvernTake(wyvernEngine, g, h, dmg, source);    // Wyvern Knight 006 용린 수호 — PvE 피해 35% 감소 · 반격
@@ -2457,7 +2475,9 @@ function hurtHero(g, h, raw, source, kind) {
     if (dmg <= 0) return;
     if (source?.exec) dmg = Math.min(dmg, h.hp);    // 암살자 처형 — 남은 체력만큼만(피해 숫자 · 되받아치기가 부풀지 않게)
   }
+  const hpBefore = h.hp;
   h.hp -= dmg;
+  if (runeAfterHurt(h, hpBefore, source) > 0) say(g, h.map, h.x, h.y - 96, "룬 보호막", "#cfe6c4");   // 체력 35% 아래로 — 생명 · 수호
   if(!source?.doom&&worldTurtleGuard(h,dmg)){
     fx(g,h.map,{kind:'sk_wb_turtle_guard',x:h.x,y:h.y-22,pi:h.pi,r:62,t:.72,life:.72,snd:'turtleWave',who:h.pi});
     say(g,h.map,h.x,h.y-96,"해갑","#a2f7ef");
@@ -2584,7 +2604,7 @@ function heroAttack(g, h, force) {
   if (!m) return force && shootAir(g, h, job, el, dmg, rng, hy);
   h.dir = m.x < h.x ? -1 : 1;
   faceAt(h, m.x, m.y, RPG.squash);
-  const fly = (job.fly || 0.2) * (h.ac ? acFly(h) : 1);   // 강화 카드 — 투사체 속도
+  const fly = (job.fly || 0.2) * (h.ac ? acFly(h) : 1) * runeFly(h);   // 강화 카드 · 룬 — 투사체 속도
   const art = ELEM_ART[el.id];
   const prec = job.id === "archer" ? advPrecFire(advEngine, g, h) : null;   // 명사수 정밀 사격 — 준비됐으면 이번 평타가 꿰뚫는다
   if (job.id === "mage") {
@@ -2749,7 +2769,7 @@ export function rpgSkill(g, pi) {
   const near = (x, y, r, n) => foesNear(g, h, x, y, r, n);
   let cx = h.x, cy = h.y, list, mul;
   if (h.ac) acOnSkill(g, h, "ult");               // 심연의 탑 강화 카드 — 이번 스킬 보너스
-  const ka = h.ac ? acSkArea(h) : 1, kr = h.ac ? acSkReach(h) : 1;   // 강화 카드 — 스킬 범위 · 사거리
+  const ka = (h.ac ? acSkArea(h) : 1) * runeArea(h), kr = h.ac ? acSkReach(h) : 1;   // 강화 카드 · 룬 — 스킬 범위 · 사거리
   const B = BIG_SKILL[job.id] || BIG_SKILL.archer;
   if (job.id === "warrior") {
     list = near(h.x, h.y, B.r * ka); mul = B.mul;
@@ -2780,7 +2800,8 @@ export function rpgSkill(g, pi) {
     fx(g, map, { kind: "rain", x: h.x, y: h.y, r: 260, n: 26, color: el.light, t: 0.9, life: 0.9, snd: "shot" });
     fx(g, map, { kind: "art", art: art.hit, x: h.x, y: h.y - 4, r: 90, t: 0.8, life: 0.8 });
   }
-  h.sk = acSkillCd(h, RPG.skillCd);
+  h.sk = acSkillCd(h, RPG.skillCd) * runeCdMul(h);
+  runeSkillUsed(g, h);
   h.swing = 0.4;
   fx(g, map, { kind: "call", x: h.x, y: h.y - 104, text: name, color: "#ffd873", t: 0.9, life: 0.9, snd: "crit" });
 }
@@ -2800,12 +2821,12 @@ export function startDash(h, aim) {
   if ((h.dashCd || 0) > 0 && !(h.ac && h.ac.ch > 0)) return false;   // 강화 카드 여분의 발걸음 — 대기 중이면 여분을 쓴다
   const al = Array.isArray(aim) && aim.length === 2 && aim.every(Number.isFinite) ? Math.hypot(aim[0], aim[1]) : 0;
   const [dx, dy] = al > 0.5 && al < 1.5 ? [aim[0] / al, aim[1] / al] : aimDir(h);
-  const v = (DASH.dist * acDashDist(h)) / DASH.time;   // 강화 카드 — 대시 거리 · 대기
+  const v = (DASH.dist * acDashDist(h) * runeDashDist(h)) / DASH.time;   // 강화 카드 · 룬 — 대시 거리 · 대기
   h.dvx = dx * v; h.dvy = dy * v;
   if (dx) h.dir = dx < 0 ? -1 : 1;
   h.dash = DASH.time; h.inv = DASH.inv;
   if ((h.dashCd || 0) > 0) acUseCharge(h);
-  else h.dashCd = DASH.cd * acDashCd(h);
+  else h.dashCd = DASH.cd * acDashCd(h) * runeDashCd(h);
   stopMove(h);                                    // 대쉬하면 마우스 목적지는 버린다 — 달린 뒤 다시 끌려가지 않게
   return true;
 }
@@ -2858,9 +2879,38 @@ export function rpgDash(g, pi, aim) {
   if (!startDash(h, aim)) return;
   cancelBloodCharge(h);                           // 레퀴엠 차징 중 대쉬하면 차징 취소
   if (h.ac) acOnDash(g, h);
+  runeOnDash(h, DASH.time);                       // 룬 — 대시 뒤 첫 공격 · 받는 피해 감소
   if (heldSpecial(h) === "gold_bow") { const w = wsOf(h); w.dashT = DASH.time + WS.gold_bow.passive.win; w.dashUsed = 0; }   // 비상의 리듬
   // 달려가는 쪽으로 남는 바람 줄기(pixelfx · skillPxArt.js) — 방향은 startDash 가 정한 속도
   fx(g, h.map, { kind: "sk_px_dash", x: x0, y: y0 - 30, x0, y0: y0 - 30, x1: x0 + h.dvx, y1: y0 - 30 + h.dvy * RPG.squash, t: 0.3, life: 0.3, snd: "slash", who: pi });
+}
+
+/* ── 룬(rune.js · runeData.js, 12월 11일) — 방장만 판정 ─────────────────────── */
+function runeSkillUsed(g, h) {
+  if (runeOnSkill(h) > 0) say(g, h.map, h.x, h.y - 96, "룬 보호막", "#cfe6c4");   // 생명 · 집중 — 위기에 쓴 스킬
+}
+function runeStep(g, h, dt) {
+  const s = runeSum(h);
+  if (!s || !s.n) { if (h.rnCs) h.rnCs = 0; return; }
+  const moved = h.dash > 0 || h.rnPx === undefined ? 0 : Math.hypot(h.x - h.rnPx, h.y - h.rnPy);   // 걸어서 — 대시는 빼고
+  h.rnPx = h.x; h.rnPy = h.y;
+  let crowd;
+  if (s.inter.crowdGuard && (h.rnCrowdT = (h.rnCrowdT || 0) - dt) <= 0) { h.rnCrowdT = 0.25; crowd = nearMobs(g, h.map, h.x, h.y, s.inter.crowdGuard.r).length; }
+  runeTick(h, g.t, moved, crowd);
+}
+// 룬 창 — 끼기 · 빼기 · 강화 · 다시 뽑기 · 버리기(rune.js runeInput)
+export function rpgRune(g, pi, req) {
+  const h = g.heroes[pi];
+  if (!h || !h.loaded || !h.bag) return false;
+  if (inDuel(h) || isPvp(h.map)) return void sys(g, pi, "결투 중에는 룬을 바꿀 수 없습니다.");
+  const wasFull = h.hp >= h.max;
+  const r = runeInput(h, req);
+  if (r.msg) sys(g, pi, `${r.msg}.`);
+  if (!r.ok) return false;
+  refreshHp(h, false);
+  if (wasFull) h.hp = h.max;
+  if (r.up) fx(g, h.map, { kind: "call", x: h.x, y: h.y - 110, text: "룬 강화", color: "#ffe08a", t: 0.8, life: 0.8, snd: "build", who: pi });
+  return true;
 }
 
 /* ── 산 스킬 — 숫자키로 쓴다 (방장만 판정) ─────────────────────────
@@ -2899,7 +2949,7 @@ export function rpgUseSkill(g, pi, id) {
     const strike = (m) => (isHeroT(m) ? hitFoe(g, h, m, dmg * (u.crit ? critMul(h) : 1)) : hitMob(g, pi, m, dmg, true, u.crit));
     if (u.kind) jobSkill(g, h, u, i, dmg);         // 직업 스킬(skillData.js)
     else if (u.radius) {                           // 둘레를 모두
-      const list = foesNear(g, h, h.x, h.y, u.radius * (h.ac ? acSkArea(h) : 1));
+      const list = foesNear(g, h, h.x, h.y, u.radius * (h.ac ? acSkArea(h) : 1) * runeArea(h));
       list.forEach(strike);                        // 닿는 것이 없어도 쓴다
       fx(g, map, { kind: "sk_px_burst", x: h.x, y: h.y - 8, r: u.radius, color: "#c9b6f0", t: 0.7, life: 0.7, snd: "boom" });   // 고리는 예전 크기 그대로
     } else if (u.lunge) {                          // 직업 돌진 베기 — 가장 가까운 적 앞까지 돌진해 찌른다
@@ -2928,7 +2978,8 @@ export function rpgUseSkill(g, pi, id) {
     }
     h.swing = 0.35;
   }
-  h.scd[id] = acSkillCd(h, u.cd) * worldVoidCd(h);                 // 강화 카드 — 스킬 재사용 대기
+  h.scd[id] = acSkillCd(h, u.cd) * worldVoidCd(h) * runeCdMul(h);                 // 강화 카드 · 룬 — 스킬 재사용 대기
+  runeSkillUsed(g, h);
   fx(g, map, { kind: "call", x: h.x, y: h.y - 104, text: s.name, color: "#ffd873", t: 0.8, life: 0.8, who: pi });
 }
 
@@ -4240,7 +4291,11 @@ function stepHeroes(g, dt) {
     h.calm += dt;
     const duelRest = inDuel(h);   // 결투장 자동 회복은 회복량 감소를 다시 곱하지 않는다
     const regenDt = duelRest ? Math.max(0, h.calm - Math.max(previousCalm, DUEL.calm)) : dt;
-    if (h.calm >= (duelRest ? DUEL.calm : RPG.calm) && (!duelRest || DUEL.calmRegen > 0)) h.hp = Math.min(h.max, h.hp + h.max * (duelRest ? DUEL.calmRegen : RPG.calmRegen) * regenDt * (h.ac ? acHealMul(h) : 1) * healCut(h));   // 강화 카드 — 받는 회복량
+    runeStep(g, h, dt);                            // 룬 — 시계 · 걸은 거리 · 둘레 몹 · 조건 이동 속도
+    const noRegen = isRuneDg(h.map);               // 룬 던전 — 자연 회복 없음(회복의 룬 효과도)
+    const regenGo = !noRegen && h.calm >= (duelRest ? DUEL.calm : RPG.calm) && (!duelRest || DUEL.calmRegen > 0);
+    const rr = noRegen ? 1 : runeRegen(h, regenGo && h.hp < h.max, !!(h.dest || (h.hold && h.hold.length)));
+    if (regenGo) h.hp = Math.min(h.max, h.hp + h.max * (duelRest ? DUEL.calmRegen : RPG.calmRegen) * regenDt * (h.ac ? acHealMul(h) : 1) * healCut(h) * rr);   // 강화 카드 · 룬 — 받는 회복량
     if (h.dash > 0) dashStep(h, dt);                // 대쉬 중에는 걷지 않고 달려 나간다
     else rpgWalk(h, dt);
     if (h.gath) {                                   // 약초 채집(alchemy.js) — 움직이면 취소, 다 되면 그 자리가 나 있을 때만 받는다
@@ -4327,7 +4382,7 @@ function stepHeroes(g, dt) {
 
 /* 걷는 속도(px/초) — 명사수 약점 포착(나보다 느린 적)이 견준다. 사람은 걷는 식 그대로(신발은 앞쪽 몫),
    몹은 종류마다 쫓는 속도 · 둔화 · 기절이면 0 */
-const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
+const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
 const MOB_WALK = { rabbit: 160, wolf: 175, boar: BOAR.walk };   // 그 밖은 BRUTE 값 · 보스 AI 값, 모르면 180
 function moveSpeedOf(o) {
   if (isHeroT(o)) return heroSpeed(o);
@@ -4784,7 +4839,7 @@ function farSkill(g, m, S) {
 
 /* 던전 보스 — dungeonData.js BOSS_AI. 쫓아와 치고, 기술 셋을 대기 시간마다 돌려 쓴다.
    pose 는 그림 자세 비트(손님에게도 간다) — 1 기술 준비(warnR 둘레를 붉게) · 2 돌진 준비 · 4 돌진 · 8 철벽 · 16 광폭화 · 32 잔상 */
-const bossPose = (m) => (m.wall > 0 ? 8 : 0) | (m.rage ? 16 : 0) | (m.mirage > 0 ? 32 : 0);
+const bossPose = (m) => (m.wall > 0 ? 8 : 0) | (m.rage ? 16 : 0) | (m.mirage > 0 ? 32 : 0) | (m.expose > 0 ? 64 : 0) | (m.p2 ? 128 : 0);   // 64 무방비 · 약점 · 128 2페이즈(룬 던전)
 function bossCall(g, m, text, color) { say(g, m.map, m.x, m.y - 70 * m.size, text, color || "#ffd59a"); }
 // 둘레를 친다 — 맞힌 사람 수를 돌려준다
 /* kind — "slam" 내려치기 · "multi" 연타 한 방. 심연의 탑 수호자는 원소 그림 연출(abyssArt.js drawAbyssFx), 던전 보스는 예전 고리 */
@@ -4807,6 +4862,103 @@ function bossHit(g, m, r, mul, color, kind = "slam") {
     }
   }
   return n;
+}
+/* ── 룬 던전 보스 기술(dungeonData.js BOSS_AI rn_*) ─────────────────
+   예고는 바닥 표시 fx "rn_zone"(runeArt.js) — 손님도 같은 fx 로 본다 */
+function exposeBoss(g, m, dur, text, color, ext) {
+  m.expose = Math.max(m.expose || 0, dur); m.exposeMul = BOSS_AI[m.type].expMul || 1.3;
+  if (ext !== undefined) { m.weakT = dur; m.weakExt = 0; m.weakAdd = ext; } else m.stun = Math.max(m.stun, dur);   // 약점은 움직이며 드러난다 · 그 밖은 멈춘다
+  m.state = "rest"; m.t = 0.2; m.warnR = 0;
+  bossCall(g, m, text, color);
+  fx(g, m.map, { kind: "nova", x: m.x, y: m.y - 60, r: 120, color, n: 14, t: 0.7, life: 0.7, snd: "crit" });
+}
+function crystalShield(g, m, q) {
+  m.wall = q.dur; m.wallCut = q.cut;
+  m.crys = { n: q.n, left: q.n, cut: q.cut, t: q.dur, exp: q.expose };
+  for (let k = 0; k < q.n; k++) {
+    const a = (k / q.n) * Math.PI * 2 + Math.PI / 4;
+    const M = MAPS[m.map];
+    const c = dgMobBody(g.nextId++, m.map, "rn_crystal", m.lv, 0, Math.max(120, Math.min(M.w - 120, m.x + Math.cos(a) * 420)), Math.max(M.top + 60, Math.min(M.h - 60, m.y + Math.sin(a) * 300)));
+    c.hp = c.max = Math.max(1, Math.round(m.max * RUNE_DG.crystalHp)); c.dmg = 0; c.own = m.id;
+    g.mobs.push(c);
+    fx(g, m.map, { kind: "poof", x: c.x, y: c.y - 6, t: 0.5, life: 0.5, color: "rgba(255,220,140,1)" });
+  }
+  bossCall(g, m, `${q.name} — 마력 결정을 부수세요`, RUNE_DG.exposeColor);
+  fx(g, m.map, { kind: "ring", x: m.x, y: m.y - 20, r: 140, color: "#ffd873", t: 0.6, life: 0.6, snd: "bless" });
+}
+function crystalEnd(g, m, broke) {
+  const c = m.crys; if (!c) return;
+  m.crys = null; m.wall = 0;
+  g.mobs.forEach((o) => { if (o.type === "rn_crystal" && o.own === m.id && !o.dead) { o.dead = true; fx(g, o.map, { kind: "poof", x: o.x, y: o.y - 6, t: 0.4, life: 0.4, color: "rgba(255,220,140,1)" }); } });
+  if (broke) exposeBoss(g, m, c.exp, "보호막 파괴 — 무방비", RUNE_DG.exposeColor);
+}
+function crystalDown(g, o) {                      // 결정 하나가 부서졌다 — 보호막이 약해진다
+  const m = g.mobs.find((q) => q.id === o.own && !q.dead);
+  if (!m || !m.crys) return;
+  m.crys.left -= 1;
+  m.wallCut = m.crys.cut * (m.crys.left / m.crys.n);
+  if (m.crys.left <= 0) crystalEnd(g, m, true);
+  else bossCall(g, m, `보호막 약화 — 결정 ${m.crys.left}개`, "#ffe2a0");
+}
+function startRuneSkill(g, m, k, tg) {
+  const M = MAPS[m.map];
+  if (k.k === "sweep") {                           // 한쪽 끝부터 차례로 — 사람이 있는 쪽 반대 끝에서 시작해 몰아간다
+    m.state = "sweep"; m.swI = 0; m.swDir = tg.x < M.w / 2 ? -1 : 1; m.t = k.wind;
+    sweepWarn(g, m, k, 0, k.wind);
+  } else {                                         // 연속 강타 — 가장 가까운 사람 쪽으로 방향을 정해 둔다
+    m.state = "volley"; m.vI = 0; m.t = k.wind;
+    volleyAim(g, m, k, tg, k.wind);
+  }
+  m.moving = 0;
+  bossCall(g, m, k.name);
+}
+const bandOf = (m, k, i) => { const M = MAPS[m.map], w = M.w / k.n, j = m.swDir > 0 ? i : k.n - 1 - i; return [j * w, (j + 1) * w]; };
+function sweepWarn(g, m, k, i, life) {
+  const [x0, x1] = bandOf(m, k, i), M = MAPS[m.map];
+  fx(g, m.map, { kind: "rn_zone", shape: "band", x: (x0 + x1) / 2, y: (M.top + M.h) / 2, bx0: x0, bx1: x1, top: M.top, bot: M.h, col: "#7fe6d6", warn: 1, t: life, life });
+}
+function stepSweep(g, m, k, dt) {
+  m.t -= dt;
+  if (m.t > 0) return;
+  const [x0, x1] = bandOf(m, k, m.swI), M = MAPS[m.map];
+  g.heroes.forEach((h) => { if (h && h.map === m.map && h.down <= 0 && h.x >= x0 && h.x < x1 && notices(m, h)) hurtHero(g, h, m.dmg * k.mul, m, "sk"); });
+  fx(g, m.map, { kind: "rn_zone", shape: "band", x: (x0 + x1) / 2, y: (M.top + M.h) / 2, bx0: x0, bx1: x1, top: M.top, bot: M.h, col: "#7fe6d6", warn: 0, t: 0.45, life: 0.45, snd: m.swI ? undefined : "boom" });
+  m.swI += 1;
+  if (m.swI >= k.n) { m.state = "rest"; m.t = k.rest; return; }
+  m.t = k.gap;
+  sweepWarn(g, m, k, m.swI, k.gap);
+}
+function volleyAim(g, m, k, tg, life) {
+  const t = tg || nearestHero(g, m, DUNGEON.bossAggro);
+  m.vA = t ? Math.atan2((t.y - m.y) / RPG.squash, t.x - m.x) : (m.ax < 0 ? Math.PI : 0);
+  if (t) m.ax = t.x < m.x ? -1 : 1;
+  fx(g, m.map, { kind: "rn_zone", shape: "cone", x: m.x, y: m.y, a: m.vA, arc: k.arc, r: k.r, col: "#ff8a4a", warn: 1, t: life, life });
+}
+// 보스와 사람 사이에 기둥이 있으면 가려진다(선분과 원)
+function pillarCover(M, ax, ay, bx, by) {
+  return (M.blocks || []).some((b) => {
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((b.x - ax) * dx + (b.y - ay) * dy) / L));
+    return Math.hypot(ax + dx * t - b.x, (ay + dy * t - b.y) / RPG.squash) < b.r && t > 0.02 && t < 0.98;
+  });
+}
+function stepVolley(g, m, k, dt) {
+  m.t -= dt;
+  if (m.t > 0) return;
+  const M = MAPS[m.map], half = (k.arc / 2) * Math.PI / 180;
+  g.heroes.forEach((h) => {
+    if (!h || h.map !== m.map || h.down > 0 || !notices(m, h)) return;
+    const dx = h.x - m.x, dy = (h.y - m.y) / RPG.squash;
+    if (Math.hypot(dx, dy) > k.r) return;
+    let da = Math.atan2(dy, dx) - m.vA; da = Math.atan2(Math.sin(da), Math.cos(da));
+    if (Math.abs(da) > half || pillarCover(M, m.x, m.y, h.x, h.y)) return;
+    hurtHero(g, h, m.dmg * k.mul, m, "sk");
+  });
+  fx(g, m.map, { kind: "rn_zone", shape: "cone", x: m.x, y: m.y, a: m.vA, arc: k.arc, r: k.r, col: "#ff8a4a", warn: 0, t: 0.45, life: 0.45, snd: "boom" });
+  m.vI += 1;
+  if (m.vI >= k.n) { exposeBoss(g, m, k.expose, "반격 기회", RUNE_DG.exposeColor); return; }   // 마지막 공격 직후 — 무방비
+  m.t = k.gap;
+  volleyAim(g, m, k, null, k.gap);
 }
 function stepDgBoss(g, m, dt) {
   const A = BOSS_AI[m.type];
@@ -4836,14 +4988,21 @@ function stepDgBoss(g, m, dt) {
       m.hp = Math.min(m.max, m.hp + add);
       bossCall(g, m, `${q.name} — 해골 ${mine.length}마리`, "#9fe8b8");
       fx(g, m.map, { kind: "heal", x: m.x, y: m.y - 120, text: `+${add.toLocaleString("ko-KR")}`, t: 1.1, life: 1.1, snd: "bless" });
+    } else if (q.k === "crystal" && m.marks[i] < q.at.length && m.hp <= m.max * q.at[m.marks[i]] && !m.crys) {
+      m.marks[i] += 1;
+      crystalShield(g, m, q);
     } else if (q.k === "rage" && !m.rage && m.hp <= m.max * q.at) {
       m.rage = 1; m.rageSpd = q.spd; m.dmg = Math.round(m.dmg * q.dmg);
+      if (q.p2) m.p2 = 1;                           // 룬 던전 — 2페이즈 그림
       bossCall(g, m, `${q.name}!`, "#ff8a7a");
       fx(g, m.map, { kind: "nova", x: m.x, y: m.y - 40, r: 110, color: "#ff6a5a", n: 16, t: 0.7, life: 0.7, snd: "boss" });
     }
   });
+  if (m.crys && (m.crys.t -= dt) <= 0) crystalEnd(g, m, false);   // 결정을 다 부수지 못했다 — 보호막만 풀린다
   const base = bossPose(m);
   const q = m.sk >= 0 ? S[m.sk] : null;
+  if (m.state === "sweep") { m.moving = 0; m.pose = 1 | base; stepSweep(g, m, q, dt); return; }
+  if (m.state === "volley") { m.moving = 0; m.pose = 1 | base; stepVolley(g, m, q, dt); return; }
   if (m.state === "wind") {                          // 기술 준비 — 다 되면 친다 · 달린다
     m.moving = 0;
     m.t -= dt;
@@ -4857,6 +5016,7 @@ function stepDgBoss(g, m, dt) {
     }
     if (q.k === "multi") { m.state = "multi"; m.hitN = q.n; m.t = 0; return; }
     const n = bossHit(g, m, q.r, q.mul, q.heal ? "#7fe0a0" : "#ff8a4a", "slam");
+    if (q.weak && !n) exposeBoss(g, m, q.weak.dur, "약점 노출", RUNE_DG.weakColor, q.weak.ext);   // 약점의 회랑 — 큰 공격을 모두 피했다
     if (q.heal && n) {                               // 영혼 흡수 — 맞힌 사람마다 회복
       const add = Math.round(m.max * q.heal * n);
       m.hp = Math.min(m.max, m.hp + add);
@@ -4893,7 +5053,10 @@ function stepDgBoss(g, m, dt) {
     });
     const bx = m.x, by = m.y;
     keepMob(m);
-    if (m.t <= 0 || bx !== m.x || by !== m.y) { m.state = "rest"; m.t = q.rest; m.vx = 0; m.vy = 0; }   // 다 달렸거나 벽에 닿았다
+    if (m.t <= 0 || bx !== m.x || by !== m.y) {   // 다 달렸거나 벽에 닿았다
+      m.state = "rest"; m.t = q.rest; m.vx = 0; m.vy = 0;
+      if (q.counter && !m.hitSet.length) exposeBoss(g, m, q.counter, "반격 기회", RUNE_DG.exposeColor);   // 질풍의 회랑 — 돌진을 피했다
+    }
     return;
   }
   m.pose = base;
@@ -4912,7 +5075,7 @@ function stepDgBoss(g, m, dt) {
   if (Math.abs(dx) > 2) m.ax = dx < 0 ? -1 : 1;
   // 쓸 수 있는 기술 — 대기가 끝났고 거리가 맞는 것 가운데 첫째
   const i = S.findIndex((k, j) => m.cds[j] <= 0 && (
-    ((k.k === "slam" || k.k === "multi") && d < k.range) || (k.k === "charge" && d > k.min) || k.k === "summon" || k.k === "mirage"));   // absorb · wall · rage 는 위에서
+    ((k.k === "slam" || k.k === "multi" || k.k === "volley") && d < k.range) || (k.k === "charge" && d > k.min) || k.k === "summon" || k.k === "mirage" || k.k === "sweep"));   // absorb · wall · rage · crystal 은 위에서
   if (i >= 0) {
     const k = S[i];
     m.cds[i] = k.cd;
@@ -4935,6 +5098,7 @@ function stepDgBoss(g, m, dt) {
       fx(g, m.map, { kind: "nova", x: m.x, y: m.y - 40, r: 90, color: "#8fc8ff", n: 12, t: 0.6, life: 0.6 });
       return;
     }
+    if (k.k === "sweep" || k.k === "volley") { m.sk = i; startRuneSkill(g, m, k, tg); return; }   // 룬 던전 — 훑기 · 연속 강타
     m.sk = i; m.state = "wind"; m.t = k.wind; m.moving = 0;
     m.warnR = k.k === "charge" ? 0 : k.r;
     if (k.k === "charge") { m.vx = (dx / d) * k.speed; m.vy = (dy / d) * k.speed; }
@@ -4964,8 +5128,11 @@ function stepMob(g, m, dt) {
   if(isGuildBoss(m)){m.freeze=0;m.stun=0;m.bind=0;m.kbT=0;tickMob(g,m,dt);return;}
   if(isWorldBoss(m)){m.freeze=0;m.stun=0;m.bind=0;m.kbT=0;tickMob(g,m,dt);return;}
   m.wall = Math.max(0, (m.wall || 0) - dt);
+  if (m.expose > 0) m.expose = Math.max(0, m.expose - dt);   // 룬 던전 — 무방비 · 약점 시간
+  if (m.weakT > 0) m.weakT = Math.max(0, m.weakT - dt);
   if (!tickMob(g, m, dt)) { if (BOSS_AI[m.type]) m.pose = bossPose(m); return; }   // 얼었거나 기절했다
   if (m.type === "dummy") { if (m.hp < m.max * TRAIN.refill) m.hp = m.max; return; }   // 허수아비 — 서 있기만 한다
+  if (m.type === "rn_crystal") return;            // 마력 결정 — 서 있기만 한다
   if (BOSS_AI[m.type]) stepDgBoss(g, m, dt);
   else if (isHighMob(m)) { stepHigh(highEngine, g, m, dt); if (!m.hact) spreadPack(g, m); }   // 800~1200레벨(highCombat.js)
   else if (m.type === "wolf") { stepWolf(g, m, dt); spreadPack(g, m); }
@@ -5151,6 +5318,14 @@ function tickRuns(g, dt) {
       inside.forEach((h) => {
         if (!h.loaded) return;
         h.rec.dg += 1;
+        if (d.reward.rune) {                         // 룬 던전 — 그 던전의 룬 가운데 하나(+0)
+          const k = d.reward.rune[Math.floor(Math.random() * d.reward.rune.length)];
+          const q = giveRune(h, k);
+          if (!q) return void sys(g, h.pi, "룬 가방이 가득 차 보상을 받지 못했습니다. 스탯 창 룬 탭에서 정리해 주세요.");
+          fx(g, h.map, { kind: "call", x: h.x, y: h.y - 160, text: runeName(q), color: "#ffe08a", t: 2.4, life: 2.4, who: h.pi });
+          sys(g, h.pi, `던전 보상 — ${runeName(q)}을 얻었습니다. 스탯 창 룬 탭에서 낄 수 있습니다.`);
+          return;
+        }
         if (d.reward.armor) {                        // 방어구 던전 — 그 부위 하나, 등급은 몫대로
           const gr = rollArmor(h.bag, d.reward.armor, Math.random(), armorCap(h));
           if (gr < 0) return void sys(g, h.pi, "가방의 방어구 칸이 가득 차 보상을 받지 못했습니다.");
@@ -5725,7 +5900,7 @@ export function rpgPack(g) {
           oa:accWorn(h.bag),sk:skinWornIdx(h)},   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
         h.dest ? [Math.round(h.dest.x), Math.round(h.dest.y)] : 0,
         packBloodJob(h),
-        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h)] // 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
+        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0] // 70 — 룬 조건 이동 속도(rune.js runeTick, 몫) · 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
       : 0)),
     b: packBags(g),
     hb: packHerbs(g),                             // 채집한 약초 자리 — { 번호: 다시 나기까지 초 }(alchemy.js)
@@ -5771,6 +5946,7 @@ export function rpgApply(g, s) {
     applyIllusion(h, row[63]);                     // Illusionist 005 — 트릭 · 대기 · 거울 집 · 연계(화면 값 h.ilv)
     applyWyvern(h, row[65]);                      // Wyvern Knight 006 — 용혈 · 대기 · 와이번 · 해방(화면 값 h.wyv)
     h.whv = row[67] || 0;                          // 결투 주간 명예(honorData.js heroWeekHonor)
+    h.rnCs = Number(row[70]) || 0;                 // 룬 — 방장이 센 조건 이동 속도(걷기 예측이 같은 값을 쓴다)
     applyLeviathan(h, row[69]);                    // Leviathan 007 — 수압 · 대기 · 연계 · 회피(화면 값 h.levv)
     applyLq(h, row[68]);                           // Leviathan 007 획득 루트 — 테스트 서버 표시 · 결과 · 퍼즐 · 탈출(화면 값 h.lqv)
     applyWq(h, row[66]);                           // Wyvern Knight 006 획득 루트 — 테스트 서버 표시 · 결과 · 시련(화면 값 h.wqv)

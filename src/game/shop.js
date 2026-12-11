@@ -18,6 +18,8 @@ import {
 import { MATERIALS, MAT_BY_ID, matMax, ENHANCE, enhRate, enhDown } from "./itemData.js";
 // rpg.js 와 서로 불러 쓴다 — 아래 이름들은 함수 안에서만 쓴다(불러오는 순서에 기대지 않게)
 import { STATS, statValue, statSpent, noStats, refreshHp, fx, dist, MAPS, ELEMS, ELEM_BY_ID, hasElem, hasEye, highOn, hiddenOf } from "./rpg.js";
+import { isRuneDg } from "./dungeonData.js";
+import { cleanRn } from "./rune.js";   // 룬 던전 — 물약을 못 쓰고 효과도 멈춘다
 import { DEEP } from "./deepData.js";
 import { HIGH } from "./highData.js";
 import { advOf } from "./advance.js";
@@ -94,9 +96,10 @@ export const BUFF_KEYS = [...BUFF_STATS, "spd", "hide", "xp"];   // 스냅샷 �
 // 물약 효과가 남아 있는가 — 이속은 빨라지는 몫, 투명화는 1 또는 0
 export const buffLeft = (h, k) => (h && h.bf && h.bf[k] && h.bf[k].t > 0 ? h.bf[k].a || 1 : 0);
 // 경험치 배율 — 경험치 2배권이 남아 있으면 그 배수(shopData.js xp2), 아니면 1. 사냥 · 의뢰 · 퀘스트 경험치에 곱한다
-export const xpMul = (h) => (h && h.bf && h.bf.xp && h.bf.xp.t > 0 ? h.bf.xp.a || 1 : 1);
+export const xpMul = (h) => (h && h.bf && h.bf.xp && h.bf.xp.t > 0 && !isRuneDg(h.map) ? h.bf.xp.a || 1 : 1);
+// 룬 던전 — 마셔 둔 물약 효과가 멈춘다(남은 시간은 흐른다, dungeonData.js isRuneDg)
 // 걷기 속도 배율 — 이속 물약은 빨라지고, 암흑검 분노는 느려진다(분노는 암흑검을 든 동안만 쌓인다 · 방장 · 손님 같은 셈)
-export const speedMul = (h) => (1 + (h && h.bf && h.bf.spd && h.bf.spd.t > 0 ? h.bf.spd.a : 0))
+export const speedMul = (h) => (1 + (h && h.bf && h.bf.spd && h.bf.spd.t > 0 && !isRuneDg(h.map) ? h.bf.spd.a : 0))
   * (h && h.cc && h.cc.slow > 0 ? 1 - h.cc.slowAmt : 1);   // 결투에서 화염방사에 닿으면 느려진다(rpg.js ccHero)
 // 투명화를 쓸 수 없는 곳 — 결투장(pvp) · 결투 중 · 던전(dungeon)
 const noHide = (h) => !!((h.dvs !== undefined && h.dvs >= 0) || (MAPS[h.map] && (MAPS[h.map].pvp || MAPS[h.map].dungeon || MAPS[h.map].worldBoss)));
@@ -311,6 +314,8 @@ export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(admi
   b.al = cleanAl(d.al);                           // 물약 제작 레벨 · 경험치 · 오늘의 제작 의뢰(alchemy.js) — 옛 캐릭터는 1레벨부터
   cleanWorldBossBag(d,b);
   cleanSkin(d, b);                                // 가진 스킨 · 입은 스킨(skinData.js, 11월 29일)
+  const rn = cleanRn(d.rn, admin);
+  if (rn) b.rn = rn;                              // 룬 — 가진 룬 · 낀 칸(rune.js, 12월 11일)
   cleanOx(d, b);                                  // 오닉스 · 산 장신구 · 단 장신구(onyxData.js, 11월 27일)
   return b;
 }
@@ -340,7 +345,7 @@ export function extraStat(h, id) {
     });
   }
   const b = h.bf && h.bf[id];
-  if (b && b.t > 0) v += b.a;
+  if (b && b.t > 0 && !isRuneDg(h.map)) v += b.a;
   return v;
 }
 // 버프 시간이 흐른다 (방장)
@@ -594,6 +599,7 @@ export function whyPotionUse(h, id, el) {
     else if(h.hp>=h.max)out.push('체력이 이미 가득 찼습니다');
     return out;
   }
+  if (isRuneDg(h.map)) { out.push("룬 던전에서는 물약을 쓸 수 없습니다"); return out; }
   if (!(h.bag.p[id] > 0)) out.push("가지고 있지 않습니다");
   else if (p.kind === "heal" && h.hp >= h.max) out.push("체력이 이미 가득 찼습니다");
   else if (p.kind === "reset" && statSpent(h.st) <= 0) out.push("돌려받을 스탯 포인트가 없습니다");

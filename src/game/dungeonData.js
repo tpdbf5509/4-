@@ -67,6 +67,39 @@ DUNGEONS.push(
     reward: { armor: "feet" }, tint: "rgba(18,30,52,0.48)",
   },
 );
+/* 룬 던전 넷(12월 11일 「업데이트 계획」) — 보상은 그 던전의 룬 가운데 하나(+0). late 던전은 맵 차례 맨 뒤에 붙는다(rpg.js).
+   안에서는 물약을 못 쓰고 마셔 둔 효과도 멈춘다. 자연 회복 · 처치 회복 · 지속 회복도 없다. 직접 쓴 직업 스킬 회복 · 보호막은 된다(rune.js · rpg.js).
+   rune 은 runeData.js RUNES 차례. 보스 그림은 사용자 그림(보스/룬 던전) 1 · 2 페이즈 */
+DUNGEONS.push(
+  {
+    id: "rn_shatter", name: "파쇄의 전당", late: 1, fee: 100000, mob: "golem", lv: [300, 320], waves: [4, 5],
+    boss: { type: "rn_shatter", lv: 330, hp: 2600000, dmg: 1500, xp: 30000, coin: 20000 },
+    reward: { rune: [0, 5] }, tint: "rgba(30,30,40,0.18)",
+  },
+  {
+    id: "rn_weak", name: "약점의 회랑", late: 1, fee: 100000, mob: "necro", lv: [300, 320], waves: [4, 5],
+    boss: { type: "rn_weak", lv: 330, hp: 2400000, dmg: 1450, xp: 30000, coin: 20000 },
+    reward: { rune: [1, 2] }, tint: "rgba(34,24,48,0.18)",
+  },
+  {
+    id: "rn_gale", name: "질풍의 회랑", late: 1, fee: 100000, mob: "chimera", lv: [300, 320], waves: [4, 5],
+    boss: { type: "rn_gale", lv: 330, hp: 2500000, dmg: 1400, xp: 30000, coin: 20000 },
+    reward: { rune: [3, 4, 9] }, tint: "rgba(20,40,40,0.16)",
+  },
+  {
+    id: "rn_bulwark", name: "불굴의 보루", late: 1, fee: 100000, mob: "skeletal", lv: [300, 320], waves: [4, 5],
+    boss: { type: "rn_bulwark", lv: 330, hp: 3000000, dmg: 1600, xp: 30000, coin: 20000 },
+    reward: { rune: [6, 7, 8] }, tint: "rgba(44,30,24,0.16)",
+    pillars: [[900, 640], [1900, 640], [900, 1120], [1900, 1120]],   // 기둥 — 뒤에 숨으면 연속 강타를 맞지 않는다(보스와 사람 사이를 가린다)
+  },
+);
+export const isRuneDg = (map) => typeof map === "string" && map.startsWith("rn_");   // 룬 던전 맵인가(맵 id 는 "rn_shatter-0" 꼴)
+export const RUNE_DG = {
+  crystalHp: 0.025,     // 파쇄 — 마력 결정 하나의 체력(보스 최대 체력 대비)
+  exposeColor: "#ffd873",
+  weakColor: "#c9a3ff",
+};
+
 /* 던전 바닥 빛깔 — 바닥 돌 · 줄눈 · 벽 · 갈라진 틈의 빛 · 횃불 빛. 그림은 rpgArt.js paintDungeon(파일 없이 코드로 그린다) */
 export const DG_LOOKS = {
   stone1: { floor: "#46403a", tile: "#524a42", line: "#2a241f", wall: "#2c2622", glow: "#ff9a4a", fire: "#ffb060" },
@@ -76,10 +109,16 @@ export const DG_LOOKS = {
   body: { floor: "#443c36", tile: "#504740", line: "#28221e", wall: "#2a2420", glow: "#ff8a40", fire: "#ffb060" },
   legs: { floor: "#5a4636", tile: "#6a5240", line: "#33261c", wall: "#3a2a20", glow: "#e05a4a", fire: "#ff8a60" },
   feet: { floor: "#363e4a", tile: "#414a58", line: "#1e242e", wall: "#222a36", glow: "#8fc8ff", fire: "#b0dcff" },
+  // 룬 던전 — 사용자 그림에서 뽑은 바닥 빛깔. 위쪽 벽은 그림(public/assets/game/rpg/rune/<id>-wall.webp)
+  rn_shatter: { floor: "#3b3936", tile: "#47443f", line: "#24221f", wall: "#26252a", glow: "#ffcf6a", fire: "#ffe2a0", moss: "#4a4a40", img: 1 },
+  rn_weak: { floor: "#36353a", tile: "#423f46", line: "#201e24", wall: "#211f26", glow: "#c9a3ff", fire: "#e0c8ff", moss: "#3e3a48", img: 1 },
+  rn_gale: { floor: "#47443c", tile: "#535048", line: "#2a2822", wall: "#2c2c2c", glow: "#7fe6d6", fire: "#bff5ea", moss: "#3f4a40", img: 1 },
+  rn_bulwark: { floor: "#3e3a37", tile: "#4a4540", line: "#25211e", wall: "#2a2624", glow: "#ff8a4a", fire: "#ffb070", moss: "#444038", img: 1 },
 };
 export const DG_GROUPS = [
   { name: "강화석 던전", ids: ["stone1", "stone2", "stone3"] },
   { name: "방어구 던전", ids: ["helm", "feet", "legs", "body"] },
+  { name: "룬 던전", ids: ["rn_shatter", "rn_weak", "rn_gale", "rn_bulwark"], rune: 1 },
 ];
 
 /* 던전 보스 — 걸어와 치고(walk · punchCd), 기술 셋을 쓴다. 기술은 종류(k)마다 같은 셈을 쓴다(rpg.js stepDgBoss).
@@ -140,7 +179,52 @@ export const BOSS_AI = {
     ],
   },
 };
+/* 룬 던전 보스 — 위 기술에 더해(rpg.js stepDgBoss)
+   crystal 체력이 at 몫 아래로 내려갈 때마다 dur 초 보호막(받는 피해 cut). 둘레에 마력 결정 n 개 — 하나 부술 때마다 보호막이 n 분의 1 씩 약해진다.
+           모두 부수면 보호막이 깨지고 expose 초 무방비(기절 · 받는 피해 × mul)
+   slam.weak 큰 공격에 아무도 맞지 않으면 약점이 dur 초 드러난다(받는 피해 × mul). 약점에 치명타를 맞히면 ext 초 한 번 늘어난다
+   sweep  맵을 n 칸으로 나눠 한쪽 끝부터 차례로 훑는다. 칸마다 wind(첫 칸) · gap 초 예고 뒤 그 칸 안의 사람을 친다
+   charge.counter 돌진에 아무도 맞지 않으면 counter 초 무방비
+   volley 바닥에 표시한 방향(부채꼴 arc 도 · 반지름 r)으로 n 번 연속 공격. 기둥 뒤는 맞지 않는다. 마지막 공격 뒤 expose 초 무방비
+   rage.p2 체력이 at 아래로 내려가면 2페이즈 — 그림이 바뀌고 광폭화한다 */
+Object.assign(BOSS_AI, {
+  rn_shatter: {
+    rad: 34, size: 2.2, walk: 150, punchCd: 1.2, expMul: 1.35,
+    skills: [
+      { k: "crystal", name: "결정 보호막", at: [0.8, 0.55, 0.3], n: 4, cut: 0.85, dur: 18, expose: 4 },
+      { k: "rage", name: "파쇄 해방", at: 0.5, spd: 1.2, dmg: 1.2, p2: 1 },
+      { k: "slam", name: "파쇄 강타", range: 240, wind: 1.0, r: 260, mul: 1.9, cd: 7, rest: 0.8 },
+      { k: "charge", name: "돌파", min: 280, wind: 0.7, speed: 660, time: 0.65, width: 80, mul: 1.5, push: 150, cd: 11, rest: 0.9 },
+    ],
+  },
+  rn_weak: {
+    rad: 30, size: 2, walk: 160, punchCd: 1.0, expMul: 1.4,
+    skills: [
+      { k: "rage", name: "거울 해방", at: 0.5, spd: 1.2, dmg: 1.2, p2: 1 },
+      { k: "slam", name: "절단의 일격", range: 300, wind: 1.2, r: 300, mul: 2.4, cd: 8, rest: 0.6, weak: { dur: 4, ext: 2 } },
+      { k: "multi", name: "거울 파편", range: 220, wind: 0.5, n: 3, gap: 0.3, r: 180, mul: 0.8, cd: 6, rest: 0.6 },
+    ],
+  },
+  rn_gale: {
+    rad: 32, size: 2, walk: 200, punchCd: 0.9, expMul: 1.35,
+    skills: [
+      { k: "rage", name: "폭풍 각성", at: 0.5, spd: 1.25, dmg: 1.15, p2: 1 },
+      { k: "sweep", name: "질풍 쓸기", n: 5, wind: 1.1, gap: 0.6, mul: 1.6, cd: 12, rest: 0.6 },
+      { k: "charge", name: "질풍 돌진", min: 220, wind: 0.6, speed: 980, time: 0.5, width: 90, mul: 1.6, push: 120, cd: 7, rest: 0.4, counter: 2.5 },
+      { k: "multi", name: "칼바람", range: 200, wind: 0.4, n: 4, gap: 0.2, r: 170, mul: 0.6, cd: 6, rest: 0.5 },
+    ],
+  },
+  rn_bulwark: {
+    rad: 38, size: 2.3, walk: 130, punchCd: 1.4, expMul: 1.35,
+    skills: [
+      { k: "rage", name: "불꽃 서약", at: 0.5, spd: 1.15, dmg: 1.2, p2: 1 },
+      { k: "volley", name: "연속 강타", range: 900, n: 3, wind: 1.1, gap: 0.8, r: 900, arc: 70, mul: 2.0, cd: 13, rest: 0.3, expose: 3.5 },
+      { k: "slam", name: "성채 붕괴", range: 230, wind: 1.0, r: 250, mul: 1.8, cd: 8, rest: 0.8 },
+    ],
+  },
+});
 // 이름 — rpg.js MOB 에 보스로 올린다
-export const BOSS_NAMES = { gramor: "강철 파괴자 그라모르", argas: "대지의 재앙 아르가스", morgas: "불멸의 군주 모르가스", barkanon: "광전사 바르카논", serka: "질풍의 망령 세르카" };
+export const BOSS_NAMES = { gramor: "강철 파괴자 그라모르", argas: "대지의 재앙 아르가스", morgas: "불멸의 군주 모르가스", barkanon: "광전사 바르카논", serka: "질풍의 망령 세르카",
+  rn_shatter: "파쇄의 기사 볼카르", rn_weak: "약점의 감시자 미르바스", rn_gale: "질풍의 지배자 실바르", rn_bulwark: "불굴의 거신 바스티온" };
 export const DG_BY_ID = Object.fromEntries(DUNGEONS.map((d) => [d.id, d]));
 export const dgMapId = (id, slot) => `${id}-${slot}`;

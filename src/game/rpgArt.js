@@ -79,6 +79,7 @@ import { DUEL, RPG, MAPS, QUEST, MOB, SPAWNS, mobSize, dist, heroAttackRange, el
 import { SANDBOX } from "./sandboxData.js";   // 격자 연습장 바닥
 import { REQ_BY_NPC, REQUESTS } from "./requestData.js";
 import { DG_LOOKS, DUNGEON } from "./dungeonData.js";
+import { drawRuneZone, drawRuneCrystal, paintRunePillar } from "./runeArt.js";   // 룬 던전(12월 11일)
 import { paintFieldLook, fieldTrails } from "./fieldArt.js";
 import { drawHighBody, highElite, isHighArt, highBackImg, warmHighArt } from "./highArt.js";
 import { HIGH_IDS, HIGH_ELITE_IDS, HIGH_SUMMON_IDS, HIGH_ART } from "./highData.js";
@@ -608,7 +609,7 @@ function mossClump(ctx, rnd, x, y, len, along, cols) {
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + (rnd() - 0.5) * len * 0.6, y + (rnd() - 0.5) * 4, 1, 0, Math.PI * 2); ctx.fill(); }
   ctx.globalAlpha = 1;
 }
-export function paintDungeon(M) {
+export function paintDungeon(M, wallIm) {   // wallIm — 룬 던전 위쪽 벽 그림(불러왔으면)
   const L = DG_LOOKS[M.dungeon] || DG_LOOKS.stone1;
   const c = document.createElement("canvas");
   c.width = M.w; c.height = M.h;
@@ -690,6 +691,8 @@ export function paintDungeon(M) {
     g.addColorStop(0, "rgba(0,0,0,0.5)"); g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), w, h);
   };
+  if (wallIm) ctx.drawImage(wallIm, 0, 0, M.w, wallIm.height * (M.w / wallIm.width));   // 룬 던전 — 사용자 그림에서 뽑은 벽 띠(아래가 바닥에 스며든다)
+  (M.blocks || []).forEach((b) => paintRunePillar(ctx, b, L.wall));                          // 불굴의 보루 — 기둥
   edge(0, 0, 160, 0, 160, M.h); edge(M.w, 0, M.w - 160, 0, 160, M.h); edge(0, M.h, 0, M.h - 140, M.w, 140);
   return c;
 }
@@ -2005,6 +2008,11 @@ const BOSS_ART = {
   morgas: { scale: 0.95, idle: frames("idle", 4), move: frames("walk", 4), glow: "#7fe0a0" },
   barkanon: { scale: 1.15, idle: ["idle"], move: frames("walk", 4), glow: "#ff7a50" },
   serka: { scale: 1.12, idle: ["idle"], move: frames("walk", 4), glow: "#8fc8ff" },
+  // 룬 던전 — 사용자 그림 한 장씩(1페이즈 idle · 2페이즈 p2). 2배 크기로 뽑아 0.5 로 그린다(tools/make-rune-art.py)
+  rn_shatter: { scale: 0.5, idle: ["idle"], move: ["idle"], p2: "p2", glow: "#ffcf6a" },
+  rn_weak: { scale: 0.5, idle: ["idle"], move: ["idle"], p2: "p2", glow: "#c9a3ff" },
+  rn_gale: { scale: 0.48, idle: ["idle"], move: ["idle"], p2: "p2", glow: "#7fe6d6" },
+  rn_bulwark: { scale: 0.52, idle: ["idle"], move: ["idle"], p2: "p2", glow: "#ff8a4a" },
 };
 const bossImg = (type, pose) => mapImg(`${RPG_ART}/boss/${type}-${pose}.webp`);
 function drawDungeonBoss(ctx, m, time) {
@@ -2024,7 +2032,7 @@ function drawDungeonBoss(ctx, m, time) {
   }
   shadow(ctx, x, y + 2, 70 * grow, 20 * grow, 0.35);
   // 맞을 때는 자세를 바꾸지 않고 밝게만(쉴 새 없이 맞아 깜빡이지 않게)
-  const list = m.moving ? A.move : A.idle;
+  const list = pose & 128 && A.p2 ? [A.p2] : m.moving ? A.move : A.idle;   // 128 — 룬 던전 2페이즈 그림
   const name = (pose & 4 && A.charge) || (pose & 1 && A.slam) || ((pose & 2 || m.bite > 0) && A.attack)
     || list[Math.floor(time * (m.moving ? 6 : 3)) % list.length];
   const img = bossImg(m.type, name) || bossImg(m.type, A.idle[0]);
@@ -2068,6 +2076,18 @@ function drawDungeonBoss(ctx, m, time) {
     drawOgreBody(ctx, (m.age || 0) * 8, m.moving, 1, m.freeze > 0, m.bite);
   }
   ctx.restore();
+  // 룬 던전 무방비 · 약점 — 바닥에 금빛 고리와 「약점」 표시
+  if (pose & 64) {
+    const p = 0.5 + 0.5 * Math.sin(time * 8);
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(1, RPG.squash);
+    ctx.strokeStyle = `rgba(255,216,115,${0.5 + 0.4 * p})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 90, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    ctx.save(); ctx.font = "15px 'Do Hyeon', sans-serif"; ctx.textAlign = "center";
+    ctx.fillStyle = `rgba(255,216,115,${0.7 + 0.3 * p})`; ctx.fillText("약점", x, y - top * grow - 30);
+    ctx.restore();
+  }
   // 철벽 자세 — 금빛 고리
   if (pose & 8) {
     const p = 0.5 + 0.5 * Math.sin(time * 6);
@@ -2108,9 +2128,10 @@ function drawDummy(ctx, m, time) {
   ctx.restore();
   drawMobMarks(ctx, m, time, 90);
 }
+function drawCrystalMob(ctx, m, time, g) { drawRuneCrystal(ctx, m, time, g?.mobs?.find((q) => q.boss && q.map === m.map && !q.dead)); drawMobMarks(ctx, m, time, 80); }   // 룬 던전 마력 결정 — 같은 맵 보스와 줄로 잇는다
 function drawWorldBoss(ctx,m,time,g){drawWorldBossSprite(ctx,m,time,g?.wb?.active,lod.q);drawMobMarks(ctx,m,time,340);}
 function guildBossDraw(ctx,m,time){drawGuildBoss(ctx,m,time);drawMobMarks(ctx,m,time,guildBossTop(m));}
-const MOB_DRAW = {guild_slime:guildBossDraw,guild_siren:guildBossDraw,guild_phoenix:guildBossDraw,world_dragon:drawWorldBoss,world_serpent:drawWorldBoss,world_machine:drawWorldBoss, world_thunderbird:drawWorldBoss, world_void:drawWorldBoss, world_turtle:drawWorldBoss, dummy: drawDummy, wolf: drawWolf, boar: drawBoar, gorilla: drawGorilla, goblin: drawGoblin, orc: drawOrc, ogre: drawOgre, gramor: drawDungeonBoss, argas: drawDungeonBoss, morgas: drawDungeonBoss, barkanon: drawDungeonBoss, serka: drawDungeonBoss, skeleton: drawSkeleton,
+const MOB_DRAW = {guild_slime:guildBossDraw,guild_siren:guildBossDraw,guild_phoenix:guildBossDraw,world_dragon:drawWorldBoss,world_serpent:drawWorldBoss,world_machine:drawWorldBoss, world_thunderbird:drawWorldBoss, world_void:drawWorldBoss, world_turtle:drawWorldBoss, dummy: drawDummy, wolf: drawWolf, boar: drawBoar, gorilla: drawGorilla, goblin: drawGoblin, orc: drawOrc, ogre: drawOgre, rn_shatter: drawDungeonBoss, rn_weak: drawDungeonBoss, rn_gale: drawDungeonBoss, rn_bulwark: drawDungeonBoss, rn_crystal: drawCrystalMob, gramor: drawDungeonBoss, argas: drawDungeonBoss, morgas: drawDungeonBoss, barkanon: drawDungeonBoss, serka: drawDungeonBoss, skeleton: drawSkeleton,
   skeletal: drawSkeletal, zombie: drawZombie, necro: drawNecro, golem: drawGolem, chimera: drawChimera, spider: drawSpider,
   fspirit: drawFspirit, lavagolem: drawLavagolem, firedrake: drawFiredrake, ifrit: drawIfrit, wraith: drawWraith, abyss: drawAbyss, voidmage: drawVoidmage, fallen: drawFallen };
 // 800~1200 몹(highArt.js) — 그림 시트가 오면 그림, 아니면 코드 그림. 크기 · 그림자 · 맞았을 때 반짝임은 다른 몹과 같은 틀
@@ -2990,7 +3011,8 @@ export function drawRpg(ctx, g, bgs) {
     if (bg) ctx.drawImage(bg, cam.x, cam.y, VW, VH, 0, 0, VW, VH);
     else { ctx.fillStyle='#637d48';ctx.fillRect(0,0,VW,VH); }
   } else if (M.dungeon) {                                    // 던전 — 코드로 그린 바닥(던전마다 하나만 남긴다)
-    const bg = bigBg(`dg:${M.dungeon}`, () => paintDungeon(M));
+    const wallIm = (DG_LOOKS[M.dungeon] || {}).img ? mapImg(`${RPG_ART}/rune/${M.dungeon}-wall.webp`) : null;   // 룬 던전 — 벽 그림이 오면 다시 칠한다
+    const bg = bigBg(`dg:${M.dungeon}:${wallIm ? 1 : 0}`, () => paintDungeon(M, wallIm));
     if (bg) ctx.drawImage(bg, cam.x, cam.y, VW, VH, 0, 0, VW, VH);
     else { ctx.fillStyle = (DG_LOOKS[M.dungeon] || DG_LOOKS.stone1).floor; ctx.fillRect(0, 0, VW, VH); }
   } else if (look) {
@@ -3046,6 +3068,7 @@ export function drawRpg(ctx, g, bgs) {
     }
   }
   drawMoveMark(ctx, g, me, time);                      // 클릭한 곳 표시 — 땅 위, 몸 아래
+  if (M.dungeon) g.fx.forEach((f) => { if (f.kind === "rn_zone" && (!f.map || f.map === M.id)) drawRuneZone(ctx, f, time); });   // 룬 던전 바닥 예고
   const here = (f) => (!f.map || f.map === M.id) && !(f.only >= 0 && f.only !== g.mySeat);   // only — 그 사람에게만 보이는 연출(레비아탄 루트 문구 · 낙석)
   g.fx.forEach((f) => { if (here(f) && f.kind === "art" && !(FX_ART[f.art] || {}).over) drawFx(ctx, f); });
   // 스킬 연출 — 화면 안 · 종류마다 최근 것만(FX_LOD)

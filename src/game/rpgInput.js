@@ -13,7 +13,7 @@ import { illusionOn } from './illusionJob.js';   // 히든 직업 Illusionist 00
    d = { cls: 자리, kind, dir, q, aim: 선택적인 스킬 방향, pt: 선택적인 포인터 자리 }. 늦게 도착한 옛 누름 · 뗌 · 이동(hold · mv · fire)은 버린다(freshInput) */
 import {
   rpgHold, rpgMove, rpgSkill, rpgWeaponSkill, rpgWeaponRelease, rpgWeaponAim, rpgTalk, rpgFire, rpgAuto, rpgPvp, rpgHideGear, rpgStat, rpgUseSkill, rpgDash, rpgParty, rpgTitle,
-  rpgRequiem, rpgWorldBoss, rpgGuild, rpgAdv, rpgDeep, rpgAbyss, rpgRace, rpgDuel, rpgBlock, rpgRequest, rpgQuest, rpgDungeon, rpgTrain, rpgHerb, rpgBloodJob, rpgBloodBreak, rpgHidden, rpgEq, rpgNq, rpgIq, rpgWq, rpgLq, freshInput, setFxBy,
+  rpgRequiem, rpgWorldBoss, rpgGuild, rpgAdv, rpgDeep, rpgAbyss, rpgRace, rpgDuel, rpgBlock, rpgRequest, rpgQuest, rpgDungeon, rpgTrain, rpgHerb, rpgBloodJob, rpgBloodBreak, rpgHidden, rpgEq, rpgNq, rpgIq, rpgWq, rpgLq, rpgRune, freshInput, setFxBy,
 } from "./rpg.js";
 import { rpgShop } from "./shop.js";
 import { rpgAdminCmd } from "./adminCmd.js";
@@ -46,6 +46,7 @@ const ACTS = {
   quest: (g, pi, dir) => rpgQuest(g, pi, dir),
   cmd: (g, pi, dir) => rpgAdminCmd(g, pi, dir),   // 관리자 명령어(채팅 "/")
   dg: (g, pi, dir) => rpgDungeon(g, pi, dir),
+  rune: (g, pi, dir) => rpgRune(g, pi, dir),       // 룬 — 끼기 · 빼기 · 강화 · 다시 뽑기 · 버리기(rune.js, 12월 11일)
   wb: (g, pi, dir) => rpgWorldBoss(g, pi, dir),
   guild: (g, pi, dir) => rpgGuild(g, pi, dir),
   train: (g, pi, dir) => rpgTrain(g, pi, dir),

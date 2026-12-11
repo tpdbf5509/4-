@@ -7,6 +7,7 @@ import {duelHealing, inDuel, makeCast, restoreCasts} from './duelBalance.js';
    클라이언트 예측은 쓰지 않는다 — 손님 화면은 방장이 보낸 연출과 상태만 그린다 */
 import { ADV, ADV_BY_ID, ADV_IDS, ADV_UP, cleanAdvQ, trialText, healDone, ADV_MASTERY, ADV_TRAITS, MASTERY_MAX, cleanAdvM, masteryLv, traitAt, ADV_BODY, ADV_SPD_MAX } from "./advData.js";
 import { JOB_TUNE } from "./jobTuneData.js";
+import { isRuneDg } from "./dungeonData.js";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const keyOf = (o) => (o.type !== undefined ? `m${o.id}` : `h${o.pi}`);
@@ -994,7 +995,7 @@ export function tickAdv(E, g, h, dt) {
       E.fx(g, h.map, { kind: "nova", x: h.x, y: h.y - 30, r: 40, color: "#cfe6ff", n: 8, t: 0.4, life: 0.4 });
     }
   }
-  if (advOf(h)?.id === "elf" && h.down <= 0 && h.hp < h.max && !E.safe(h.map)) {   // 숲의 숨결 — 싸우는 중에도 차오른다 · 쉬면 두 배
+  if (advOf(h)?.id === "elf" && h.down <= 0 && h.hp < h.max && !E.safe(h.map) && !isRuneDg(h.map)) {   // 룬 던전은 지속 회복 없음 · 숲의 숨결 — 싸우는 중에도 차오른다 · 쉬면 두 배
     const P = ADV_BY_ID.elf.passive;
     h.hp = Math.min(h.max, h.hp + duelHealing(h, h.max * P.regen * (h.calm >= E.calmT ? P.calm : 1) * dt));
   }

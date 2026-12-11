@@ -2309,7 +2309,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   );
 
   return (
-    <div ref={pageRef} className={`page rpg-page ${touch ? "touch" : ""} ${side && !hud2 ? "has-side" : ""} ${hud2 ? "hud2" : ""}`} onPointerDownCapture={e=>{if(e.pointerType==='touch'){skillPointer.current=null;touchAt.current=performance.now();}}}>
+    <div ref={pageRef} className={`page rpg-page ${touch ? "touch" : ""} ${side && !hud2 ? "has-side" : ""} ${hud2 ? "hud2" : ""}`} onContextMenu={(e) => { if (!e.target.closest("input, textarea, [contenteditable]")) e.preventDefault(); }} onPointerDownCapture={e=>{if(e.pointerType==='touch'){skillPointer.current=null;touchAt.current=performance.now();}}}>
       <div className="stage">
         <div className="frame">
           {me?.blood?.mode === "rage" && <div className="rpg-blood-rage" />}{/* BLOOD-001 폭주 — 화면 가장자리만 옅게 붉힌다 */}

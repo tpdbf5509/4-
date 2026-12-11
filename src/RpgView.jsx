@@ -2233,8 +2233,6 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         {me.il && <IllusionBar part="skills" v={me.il} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.wmj && <WeaponmasterBar part="skills" v={me.wmj} keyOf={(a) => keyOf(binds, a)} onUse={(i) => act("hidden", { op: "use", s: i })} onHand={(i) => act("hidden", { op: "hand", s: i })} onMenu={() => wmMenuRef.current()}
           onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
-        {me.wmj && wmOpen && <WeaponmasterMenu v={me.wmj} keyOf={(a) => keyOf(binds, a)} onClose={() => setWmOpen(false)}
-          onHand={(i) => act("hidden", { op: "hand", s: i })} onSlots={(list) => act("hidden", { op: "slots", list })} onShow={(on) => act("hidden", { op: "show", v: on ? 1 : 0 })} />}
         {me.lvj && <LeviathanBar part="skills" v={me.lvj} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.wy && <WyvernBar part="skills" v={me.wy} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.nc && <NecroBar part="skills" v={me.nc} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
@@ -2762,6 +2760,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             onAct={(id, v) => act("wq", { op: "act", id, v })} onContract={(yes) => act("wq", { op: "contract", yes })} onClose={() => setWqOpen(null)} />}
           {me && wmqOpen && <WmQuestPanel key={wmqOpen} spotId={wmqOpen} getHero={() => G.current.heroes[mySeat]}
             onAct={(id, v) => act("wmq", id === "amb" ? { op: "ack" } : { op: "act", id, v })} onClose={() => setWmqOpen(null)} />}
+          {me.wmj && wmOpen && <WeaponmasterMenu v={me.wmj} keyOf={(a) => keyOf(binds, a)} onClose={() => setWmOpen(false)}
+          onHand={(i) => act("hidden", { op: "hand", s: i })} onSlots={(list) => act("hidden", { op: "slots", list })} onShow={(on) => act("hidden", { op: "show", v: on ? 1 : 0 })} />}   {/* 무기 메뉴 — 기술 칸 줄 밖, 다른 창과 같은 자리(12월 11일 사용자) */}
           {me && !wmqOpen && me.wmqv?.sc?.k === "amb" && <WmQuestPanel key="amb" spotId="amb" getHero={() => G.current.heroes[mySeat]} onAct={() => {}} onClose={() => act("wmq", { op: "ack" })} />}
           {me && lqOpen && <LeviQuestPanel key={lqOpen} spotId={lqOpen} tick={me.lqv} getHero={() => G.current.heroes[mySeat]}
             onAct={(id, v) => act("lq", { op: "act", id, v })} onClose={() => setLqOpen(null)} />}

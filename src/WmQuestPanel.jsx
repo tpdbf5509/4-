@@ -76,7 +76,7 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
   const choice = (items) => <div className="story-picks" role="group" aria-label={s.name}>
     {items.map(([t, fn]) => <button type="button" key={t} className="story-pick" onClick={fn}>{t}</button>)}
   </div>;
-  const weapons = (fn) => choice([...WMQ_WEAPONS.map(([id, nm]) => [nm, () => fn(id)]), ['나중에', onClose]]);
+  const weapons = (fn) => choice(WMQ_WEAPONS.map(([id, nm]) => [nm, () => fn(id)]));
   const fightI = WMQ_FIGHT.findIndex((f) => !has(f.flag));
   void wmqThird; void WMQ_SPOTS;
 
@@ -106,7 +106,7 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
       {mode === 'wait' && <div className="village-dialogue-line nar" aria-live="polite">…</div>}
 
       {input === 'dev' && <>{weapons((id) => send(id, (c) => (c === 1 ? read([L.device.ok[id]]) : c === 6 ? read([L.device.done]) : (setNote(L.device.wrong.slice(1)), again('dev', L.device.wrong.slice(1))))))}{note && <p className="eq-note">{note}</p>}</>}
-      {input === 'panel' && <>{choice([['시험용 검을 손에 든다', () => panelPick('hand')], ['지팡이에 명령한다', () => panelPick('staff')], ['활에 명령한다', () => panelPick('bow')], ['나중에', onClose]])}{note && <p className="eq-note">{note}</p>}</>}
+      {input === 'panel' && <>{choice([['검을 든다', () => panelPick('hand')], ['지팡이 명령', () => panelPick('staff')], ['활 명령', () => panelPick('bow')]])}{note && <p className="eq-note">{note}</p>}</>}
       {input === 'fight' && fightI >= 0 && <>{weapons((id) => send(id, (c, x) => {
         if (c === 1) return read([WMQ_FIGHT[Math.min(x, 3) - 1].ok, ...(x === 4 ? L.fightDone : [])], null);
         again('fight', L.fightWrong.slice(1));

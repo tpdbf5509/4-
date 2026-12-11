@@ -524,16 +524,16 @@ WQ_MAPS.forEach((m) => {
   MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, wq: 1, spawn: m.spawn, gates, blocks: WQ_BLOCKS[m.id] || [], npcs: [] };
   MAP_IDS.push(m.id);
 });
-/* Weapon Master 008 획득 루트 「산에 남은 검」(wmQuestData.js, 12월 11일) — 숨은 전용 맵 3곳(문은 조사 단추로 오간다). 맵 차례는 뒤에만. */
-WMQ_MAPS.forEach((m) => {
-  MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, wmq: 1, spawn: m.spawn, gates: [], blocks: [], walk: m.walk, npcs: [] };
-  MAP_IDS.push(m.id);
-});
 /* Leviathan 007 획득 루트 「가라앉은 항구」(leviQuestData.js, 12월 5일) — 숨은 전용 맵 7곳. 맵 차례는 뒤에만(와이번 루트 다음).
    입구는 에르덴 마을 서쪽 끝 옛길(조사 단추 — 로웬은 12월 5일 루엔 마을로 옮겼다)이라 마을에 새 문 · 빛이 생기지 않는다. walk — 걸을 수 있는 네모(keepIn) */
 LQ_MAPS.forEach((m) => {
   const gates = LQ_EXITS.filter((q) => q.map === m.id).map((q) => ({ x: q.at[0], y: q.at[1], r: q.r, to: q.to, at: q.back, label: q.label, eqGate: 1 }));
   MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, lq: 1, spawn: m.spawn, gates, blocks: LQ_BLOCKS[m.id] || [], walk: m.walk, npcs: [] };
+  MAP_IDS.push(m.id);
+});
+/* Weapon Master 008 획득 루트 「산에 남은 검」(wmQuestData.js, 12월 11일) — 숨은 전용 맵 3곳(문은 조사 단추로 오간다). 맵 차례는 뒤에만 — 레비아탄 다음. */
+WMQ_MAPS.forEach((m) => {
+  MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, wmq: 1, spawn: m.spawn, gates: [], blocks: [], walk: m.walk, npcs: [] };
   MAP_IDS.push(m.id);
 });
 // 룬 던전(dungeonData.js late, 12월 11일) — 맵 차례는 뒤에만(레비아탄 루트 다음)

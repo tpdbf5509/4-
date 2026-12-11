@@ -28,8 +28,25 @@ export function drawRuneZone(ctx, f, time) {
     ctx.globalAlpha = f.warn ? 0.14 + 0.1 * Math.sin(time * 14) : 0.5 * (1 - p);
     ctx.fill();
     if (f.warn) { ctx.globalAlpha = 0.6; ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke(); }
+    // 기둥 뒤 그늘 — 판정(rpg.js pillarCover)과 같은 가림 반지름으로 보스에서 기둥 양 끝을 스치는 선 사이를 안전하게 칠한다(부채꼴 안만)
+    if (f.cov && f.cov.length) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.r * (f.warn ? Math.min(1, 0.3 + p) : 1), f.a - half, f.a + half); ctx.closePath(); ctx.clip(); }
+    (f.cov || []).forEach(([px, py, pr]) => {
+      const dx = px - f.x, dy = (py - f.y) / SQ, d = Math.hypot(dx, dy);
+      if (d <= pr) return;
+      const ap = Math.atan2(dy, dx), ha = Math.asin(pr / d), R = Math.max(f.r, d + 60);
+      ctx.beginPath(); ctx.arc(0, 0, d, ap - ha, ap + ha); ctx.arc(0, 0, R, ap + ha, ap - ha, true); ctx.closePath();
+      ctx.globalAlpha = f.warn ? 0.6 : 0.7; ctx.fillStyle = "#1d2a2e"; ctx.fill();
+      ctx.globalAlpha = f.warn ? 0.8 : 0.5; ctx.strokeStyle = "#9fd8e0"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
+    });
   }
   ctx.restore();
+  if (f.shape !== "band" && f.warn) (f.cov || []).forEach(([px, py, pr]) => {   // 「안전」 글씨 — 기둥 조금 뒤
+    const dx = px - f.x, dy = (py - f.y) / SQ, d = Math.hypot(dx, dy) || 1, k = (d + pr + 70) / d;
+    ctx.save(); ctx.font = "16px 'Do Hyeon', sans-serif"; ctx.textAlign = "center";
+    ctx.globalAlpha = 0.75 + 0.25 * Math.sin(time * 8); ctx.fillStyle = "#cfeef2";
+    ctx.fillText("안전", f.x + dx * k, f.y + dy * k * SQ);
+    ctx.restore();
+  });
 }
 // 마력 결정 — 금빛 수정 하나, 보스와 금빛 줄로 이어진다(보호막을 받치는 것)
 export function drawRuneCrystal(ctx, m, time, boss) {

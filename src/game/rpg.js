@@ -4958,14 +4958,20 @@ function volleyAim(g, m, k, tg, life) {
   const t = tg || nearestHero(g, m, DUNGEON.bossAggro);
   m.vA = t ? Math.atan2((t.y - m.y) / RPG.squash, t.x - m.x) : (m.ax < 0 ? Math.PI : 0);
   if (t) m.ax = t.x < m.x ? -1 : 1;
-  fx(g, m.map, { kind: "rn_zone", shape: "cone", x: m.x, y: m.y, a: m.vA, arc: k.arc, r: k.r, col: "#ff8a4a", warn: 1, t: life, life });
+  fx(g, m.map, { kind: "rn_zone", shape: "cone", x: m.x, y: m.y, a: m.vA, arc: k.arc, r: k.r, col: "#ff8a4a", warn: 1, t: life, life, cov: coverOf(MAPS[m.map], m, k) });
 }
+// 부채꼴 안에 든 기둥 — 화면이 기둥 뒤 안전한 그늘을 그린다([x, y, 가림 반지름])
+const coverOf = (M, m, k) => (M.blocks || []).filter((b) => {
+  const dx = b.x - m.x, dy = (b.y - m.y) / RPG.squash;
+  let da = Math.atan2(dy, dx) - m.vA; da = Math.atan2(Math.sin(da), Math.cos(da));
+  return Math.hypot(dx, dy) < k.r && Math.abs(da) < (k.arc / 2) * Math.PI / 180 + 0.4;
+}).map((b) => [b.x, b.y, b.r * RUNE_DG.cover]);
 // 보스와 사람 사이에 기둥이 있으면 가려진다(선분과 원)
-function pillarCover(M, ax, ay, bx, by) {
+export function pillarCover(M, ax, ay, bx, by) {
   return (M.blocks || []).some((b) => {
     const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
     const t = Math.max(0, Math.min(1, ((b.x - ax) * dx + (b.y - ay) * dy) / L));
-    return Math.hypot(ax + dx * t - b.x, (ay + dy * t - b.y) / RPG.squash) < b.r && t > 0.02 && t < 0.98;
+    return Math.hypot(ax + dx * t - b.x, (ay + dy * t - b.y) / RPG.squash) < b.r * RUNE_DG.cover && t > 0.02 && t < 0.98;   // 가림 반지름은 기둥보다 조금 넓게 — 그늘 그림과 같다
   });
 }
 function stepVolley(g, m, k, dt) {
@@ -4980,7 +4986,7 @@ function stepVolley(g, m, k, dt) {
     if (Math.abs(da) > half || pillarCover(M, m.x, m.y, h.x, h.y)) return;
     hurtHero(g, h, m.dmg * k.mul, m, "sk");
   });
-  fx(g, m.map, { kind: "rn_zone", shape: "cone", x: m.x, y: m.y, a: m.vA, arc: k.arc, r: k.r, col: "#ff8a4a", warn: 0, t: 0.45, life: 0.45, snd: "boom" });
+  fx(g, m.map, { kind: "rn_zone", shape: "cone", x: m.x, y: m.y, a: m.vA, arc: k.arc, r: k.r, col: "#ff8a4a", warn: 0, t: 0.45, life: 0.45, snd: "boom", cov: coverOf(M, m, k) });
   m.vI += 1;
   if (m.vI >= k.n) { exposeBoss(g, m, k.expose, "반격 기회", RUNE_DG.exposeColor); return; }   // 마지막 공격 직후 — 무방비
   m.t = k.gap;

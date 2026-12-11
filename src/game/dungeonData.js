@@ -101,6 +101,7 @@ export const RUNE_DG = {
   floor: 60,            // 난이도 기준 — 심연의 탑 이 층(12월 11일 사용자). 무리는 그 층 몹 세기(rpg.js dgMobBody abyssF)
   bossHp: RB.hp, bossDmg: RB.dmg,   // 보스 기준(위 RB)
   awake: { time: 2.2, r: 420, push: 220, fx: 3.4, halt: 1.8, color: "#ff7a5a" },   // 2페이즈 각성 — 무적 · 멈춤 초 · 충격파 둘레 · 밀어내는 거리 · 연출 초 · 시간 정지 초(카메라가 보스를 비춘다)
+  cover: 1.3,           // 불굴 — 기둥이 가리는 반지름(기둥 반지름의 배) — 판정 · 그늘 그림이 같은 값을 쓴다
   crystalHp: 0.025,     // 파쇄 — 마력 결정 하나의 체력(보스 최대 체력 대비)
   exposeColor: "#ffd873",
   weakColor: "#c9a3ff",
@@ -224,8 +225,8 @@ Object.assign(BOSS_AI, {
     rad: 38, size: 2.3, walk: 130, punchCd: 1.4, expMul: 1.35,
     skills: [
       { k: "rage", name: "불꽃 서약", at: 0.5, spd: 1.15, dmg: 1.2, p2: 1 },
-      { k: "volley", name: "연속 강타", range: 900, n: 3, wind: 1.1, gap: 0.8, r: 900, arc: 70, mul: 2.0, cd: 13, rest: 0.3, expose: 3.5 },
-      { k: "slam", name: "성채 붕괴", range: 230, wind: 1.0, r: 250, mul: 1.8, cd: 8, rest: 0.8 },
+      { k: "volley", name: "연속 강타", range: 900, n: 3, wind: 1.1, gap: 0.8, r: 900, arc: 70, mul: 3.4, cd: 13, rest: 0.3, expose: 3.5 },   // 12월 11일 사용자 「스킬 데미지 올려」 2.0 → 3.4 — 기둥 뒤에 숨어야 버틴다
+      { k: "slam", name: "성채 붕괴", range: 230, wind: 1.0, r: 250, mul: 2.6, cd: 8, rest: 0.8 },   // 1.8 → 2.6(같은 날)
     ],
   },
 });

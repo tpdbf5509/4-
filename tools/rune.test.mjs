@@ -248,3 +248,14 @@ test('2페이즈 시간 정지 — 멈춘 동안 사람 · 보스 · 남은 시�
   assert.ok(!(r.halt > 0), '풀림');
   assert.ok(r.t < t0, '다시 흐른다');
 });
+
+test('불굴의 보루 — 기둥 뒤는 가려지고 옆은 맞는다 · 연속 강타 피해 3.4배', async () => {
+  const { pillarCover } = await import('../src/game/rpg.js');
+  const { BOSS_AI } = await import('../src/game/dungeonData.js');
+  const M = MAPS['rn_bulwark-0'], P = M.blocks[0];
+  assert.equal(pillarCover(M, P.x - 500, P.y, P.x + 90, P.y), true, '바로 뒤');
+  assert.equal(pillarCover(M, P.x - 500, P.y, P.x + 90, P.y + 40), true, '조금 비켜 서도 그늘 안');
+  assert.equal(pillarCover(M, P.x - 500, P.y, P.x + 90, P.y + 160), false, '그늘 밖');
+  assert.equal(pillarCover(M, P.x - 500, P.y, P.x - 200, P.y), false, '기둥 앞');
+  assert.equal(BOSS_AI.rn_bulwark.skills.find((q) => q.k === 'volley').mul, 3.4);
+});

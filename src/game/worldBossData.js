@@ -2,6 +2,7 @@
 import { pz, pzA } from "./plazaLayout.js";   // 광장 새 배치(11월 28일) — 테스트 서버 먼저
 import { WORLD_WEAPONS, VOID_WEAPONS, TURTLE_WEAPONS } from './worldEquipmentData.js';
 import { STORM_WEAPONS } from './stormWeaponData.js';
+import { SANTA_BOSS, SANTA_PATTERNS } from './santaBossData.js';   // 산타 보스(크리스마스 이벤트, 테스트 서버) — 정각 출현 차례 · 소환 목록에는 넣지 않는다
 // 보상 수령함 검증과 지급도 같은 목록을 쓴다. 원래 무기 ID와 능력치는 유지한다.
 export const WORLD_BOSS_WEAPONS = [...WORLD_WEAPONS, ...STORM_WEAPONS, ...VOID_WEAPONS, ...TURTLE_WEAPONS];
 export const worldBossWeapons = id => WORLD_BOSS_WEAPONS.filter(w => (w.rewardBoss || w.set) === id);
@@ -82,8 +83,11 @@ export const WORLD_BOSS_PATTERNS = {
   turtle_chain:{name:'침몰선의 쇠사슬',hint:'쇠사슬 경로 옆으로 피하세요.',wind:1.8,hits:2,gap:1.3,damage:.5,len:900,width:60},
   turtle_current:{name:'삼중 해류',hint:'빛나는 안전 통로를 따라 이동하세요.',major:true,wind:3.2,hits:3,gap:1.8,damage:.70,final:.85,laneStep:390,lanes:5,safeWidth:285},
   turtle_doom:{name:'침몰의 해일',hint:'빛나는 안전 통로로 이동하세요.',doom:true,major:true,wind:4.6,hits:1,damage:1,centers:[.17,.5,.83],safeWidth:240},
+  ...SANTA_PATTERNS,
   thunder_doom:{name:'천뢰 심판',hint:'뇌조에게서 멀리 벗어나세요',doom:true,major:true,wind:4.6,hits:1,damage:1,r:560},           // 보스 둘레 560 안이 즉사
 };
-export const WORLD_BOSS_BY_TYPE=Object.fromEntries(WORLD_BOSSES.map(b=>[b.type,b]));
-export const WORLD_BOSS_BY_ID=Object.fromEntries(WORLD_BOSSES.map(b=>[b.id,b]));
+// 이벤트 보스(산타)는 이름 · 그림 · 판정 찾기에만 더한다 — WORLD_BOSSES(정각 차례 · 소환 · 목록)에는 없다
+export const EVENT_BOSSES=[SANTA_BOSS];
+export const WORLD_BOSS_BY_TYPE=Object.fromEntries([...WORLD_BOSSES,...EVENT_BOSSES].map(b=>[b.type,b]));
+export const WORLD_BOSS_BY_ID=Object.fromEntries([...WORLD_BOSSES,...EVENT_BOSSES].map(b=>[b.id,b]));
 export const worldBossIdentity=(g,h)=>String(g.names[h.pi]||g.looks[h.pi]?.name||'').normalize('NFKC').trim().toLowerCase();

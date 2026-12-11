@@ -11,6 +11,9 @@ import {WB_PX_LOOK} from './worldBossPxData.js';
 import {thunderbirdAreas,startThunderbirdDive,tickThunderbirdDive} from './thunderbirdCombat.js';
 import {voidAreas,voidBegin,voidWarp,voidPull} from './voidBossCombat.js';
 import {turtleBossAreas,turtleBossBegin} from './turtleBossCombat.js';
+import {santaSchedule,santaFresh,santaTick,santaPick,santaBegin,santaAreas,santaOnHit,santaStartDash,santaTickDash,santaAfter} from './santaBoss.js';   // 산타 보스(테스트 서버 크리스마스 이벤트)
+import {SANTA} from './santaBossData.js';
+import {addOx} from './onyxSource.js';
 const distance=(x,y,a,b)=>Math.hypot(x-a,(y-b)/C.squash);
 const activeHeroes=g=>g.heroes.filter(h=>h?.loaded&&h.map===C.map&&h.down<=0);
 const randomInt=(lo,hi,rng)=>lo+Math.floor(rng()*(hi-lo+1));
@@ -66,8 +69,10 @@ function applyResults(E,g){
       b.wbMail=mergeMail([...(b.wbMail||[]),...reward.items]);b.v++;
       collectWorldBossMail(h);
       // 오닉스 — 전용 서버만 · 하루 최대 안에서(같은 보상을 두 번 받지 않게 wbDone 안에서만 준다)
-      const ox=g.server&&reward.ox>0?giveWbOnyx(b,reward.ox):0;
-      notify(E,g,h,'월드보스 보상 획득',`${reward.coins.toLocaleString('ko-KR')}코인 · 심장결정 ${reward.items[0].n}개${ox?` · 오닉스 ${ox}개`:''}${b.wbMail.length?' · 남은 물품은 보상 수령함에 보관':''}`);
+      const santa=result.boss==='santa';   // 산타 보스 — 오닉스 확정(하루 한도 밖, 이벤트 md)
+      const ox=g.server&&reward.ox>0?(santa?addOx(b,reward.ox):giveWbOnyx(b,reward.ox)):0;
+      if(santa)notify(E,g,h,'산타 보스 보상 획득',ox?`오닉스 ${ox}개`:'');
+      else notify(E,g,h,'월드보스 보상 획득',`${reward.coins.toLocaleString('ko-KR')}코인 · 심장결정 ${reward.items[0].n}개${ox?` · 오닉스 ${ox}개`:''}${b.wbMail.length?' · 남은 물품은 보상 수령함에 보관':''}`);
       const B=WORLD_BOSS_BY_ID[result.boss];
       E.loot?.(g,h.pi,'아이템 획득',`월드보스${B?` · ${B.name}`:''}`,[{k:'coin',n:reward.coins},{k:'onyx',n:ox},...reward.items]);
     }
@@ -86,8 +91,8 @@ function spawn(E,g,id,key,expires){
   g.mobs=g.mobs.filter(m=>!isWorldBoss(m));
   const m=E.body(g.nextId++,-1,B.type,1,B.id==='turtle'?B.recLv:200,C.map,x,y,{hp:B.hp,dmg:1,xp:0,coin:0});
   g.mobs.push(m);
-  g.wb.active={id,key,mob:m.id,expires,hp:m.hp,max:m.max,x,y,balance:C.revision,phase:'fight',end:0,contrib:[],seq:0,cd:3,attack:null,pools:[],elapsed:0,stun:0};
-  notify(E,g,null,`${B.name} 출현`,'광장 월드보스 포탈에서 입장하세요','warn');
+  g.wb.active={id,key,mob:m.id,expires,hp:m.hp,max:m.max,x,y,balance:C.revision,phase:'fight',end:0,contrib:[],seq:0,cd:3,attack:null,pools:[],elapsed:0,stun:0,...(id==='santa'?santaFresh():{})};
+  notify(E,g,null,`${B.name} 출현`,id==='santa'?'이벤트 마스터에게서 입장하세요':'광장 월드보스 포탈에서 입장하세요','warn');
 }
 export function worldBossInput(E,g,pi,req){
   const h=g.heroes[pi],w=g.wb;
@@ -95,10 +100,12 @@ export function worldBossInput(E,g,pi,req){
   if(req.op==='collect'){const n=collectWorldBossMail(h);notify(E,g,h,n?'보상을 받았습니다':'가방 공간이 필요합니다',h.bag.wbMail.length?'남은 물품은 수령함에 보관됩니다':'',n?'good':'bad');return !!n;}
   if(req.op==='leave'){if(h.map!==C.map||h.down>0)return false;E.plaza(g,h);return true;}
   if(h.map!=='plaza'||h.down>0||h.dvs>=0)return false;
-  if(!worldBossPortalNear(h)){notify(E,g,h,'월드보스 포탈 가까이 이동해 주세요','','bad');return false;}
+  // 산타 보스는 이벤트 마스터 창의 「산타보스 잡으러 가기」로도 들어간다(광장에서)
+  const santaGo=req.op==='enter'&&req.santa&&w.active?.id==='santa';
+  if(!worldBossPortalNear(h)&&!santaGo){notify(E,g,h,'월드보스 포탈 가까이 이동해 주세요','','bad');return false;}
   if(req.op==='summon'){
     if(w.active){notify(E,g,h,'이미 월드보스가 출현해 있습니다','','bad');return false;}
-    if(!WORLD_BOSS_BY_ID[req.id]||h.coins<C.fee){notify(E,g,h,`소환에는 ${C.fee/10000}만 코인이 필요합니다`,'','bad');return false;}
+    if(!WORLD_BOSSES.some(b=>b.id===req.id)||h.coins<C.fee){notify(E,g,h,`소환에는 ${C.fee/10000}만 코인이 필요합니다`,'','bad');return false;}
     h.coins-=C.fee;
     spawn(E,g,req.id,`${g.wbServer||'RPG'}:paid:${w.clock}:${g.nextId}`,w.clock+C.duration);
     return true;
@@ -140,9 +147,9 @@ export function worldBossKilled(E,g,m){
     }
   }
   const total=a.contrib.reduce((s,c)=>s+c.damage,0);
-  const rewards=a.contrib.filter(c=>c.damage>total*C.contribution).map(c=>({name:c.name,...rollWorldBossReward(a.id),applied:false}));
+  const rewards=a.contrib.filter(c=>c.damage>total*C.contribution).map(c=>({name:c.name,...(a.id==='santa'?{coins:0,items:[],ox:SANTA.onyx}:rollWorldBossReward(a.id)),applied:false}));
   g.wb.results.push({key:a.key,boss:a.id,rewards});
-  notify(E,g,null,'월드보스 토벌 완료',`${rewards.length}명 보상 대상 · 기여도 10% 초과`);
+  notify(E,g,null,a.id==='santa'?'산타 보스 토벌 완료':'월드보스 토벌 완료',`${rewards.length}명 보상 대상 · 기여도 10% 초과`);
   applyResults(E,g);
 }
 export function worldBossRestore(E,g){
@@ -179,6 +186,7 @@ function doomAreas(kind,m,angle){
   return null;
 }
 function patternAreas(kind,step,m,heroes,angle,attack){
+  const santa=santaAreas(kind,step,m,heroes,angle,attack);if(santa)return santa;
   const turtle=turtleBossAreas(kind,step,m,heroes,angle,attack);if(turtle)return turtle;
   const bird=thunderbirdAreas(kind,step,m,heroes,angle);if(bird)return bird;
   const dim=voidAreas(kind,step,m,heroes,angle,attack);if(dim)return dim;   // 공허의 관측자
@@ -207,23 +215,31 @@ function patternAreas(kind,step,m,heroes,angle,attack){
 }
 function beginAttack(E,g,m,a,heroes){
   const B=WORLD_BOSS_BY_ID[a.id];
-  let kind=B.attacks[a.seq++%B.attacks.length];
-  // 공허의 교차는 체력이 belowHp 이하일 때만 — 그 전에는 다음 공격으로 넘어간다
-  if(WORLD_BOSS_PATTERNS[kind].belowHp&&m.hp/m.max>WORLD_BOSS_PATTERNS[kind].belowHp)kind=B.attacks[a.seq++%B.attacks.length];
+  let kind,pick=null;
+  if(a.id==='santa'){   // 산타 — 기술마다 재사용 대기시간으로 고른다(santaBoss.js)
+    pick=santaPick(m,a,heroes,()=>heroes.forEach(h=>notify(E,g,h,'산타가 분노했습니다','썰매 돌진과 눈보라가 시작됩니다','bad')));
+    if(!pick){a.cd=.25;return;}
+    kind=pick.kind;
+    if(kind==='santa_blizzard')heroes.forEach(h=>E.unslow?.(h));   // 눈보라 — 안전 구역으로 갈 시간을 모두에게 같게
+  }else{
+    kind=B.attacks[a.seq++%B.attacks.length];
+    // 공허의 교차는 체력이 belowHp 이하일 때만 — 그 전에는 다음 공격으로 넘어간다
+    if(WORLD_BOSS_PATTERNS[kind].belowHp&&m.hp/m.max>WORLD_BOSS_PATTERNS[kind].belowHp)kind=B.attacks[a.seq++%B.attacks.length];
+  }
   const P=WORLD_BOSS_PATTERNS[kind];
-  const target=(m.taunt>0&&heroes.find(h=>h.pi===m.tgt))||heroes[a.seq%heroes.length],angle=Math.atan2((target.y-m.y)/C.squash,target.x-m.x);
+  const target=(m.taunt>0&&heroes.find(h=>h.pi===m.tgt))||pick?.target||heroes[a.seq%heroes.length],angle=Math.atan2((target.y-m.y)/C.squash,target.x-m.x);
   const wind=P.wind||C.wind;
-  const targets=kind==='thunder_dive'?[target,...heroes.filter(h=>h!==target)]:heroes;
-  const extra=a.id==='turtle'?turtleBossBegin(kind,target,heroes):voidBegin(kind,angle);
+  const targets=kind==='thunder_dive'||kind==='santa_sleigh'?[target,...heroes.filter(h=>h!==target)]:heroes;
+  const extra=a.id==='turtle'?turtleBossBegin(kind,target,heroes):a.id==='santa'?santaBegin(kind,m,targets,angle):voidBegin(kind,angle);
   a.attack={kind,name:P.name,major:!!P.major,step:0,stages:P.hits,angle,...extra,areas:patternAreas(kind,0,m,targets,angle,extra),t:wind,life:wind,coop:[]};m.pose=1;
   if(P.doom)heroes.forEach(h=>notify(E,g,h,`즉사 예고 — ${P.name}`,P.hint,'bad'));
 }
 function impact(E,g,m,a,heroes){
   const attack=a.attack,P=WORLD_BOSS_PATTERNS[attack.kind],last=(attack.step||0)===P.hits-1;
-  if(startThunderbirdDive(attack))return; // 준비가 끝나면 실제 경로를 따라 움직이며 한 번씩 친다.
+  if(startThunderbirdDive(attack)||santaStartDash(attack))return; // 준비가 끝나면 실제 경로를 따라 움직이며 한 번씩 친다.
   const damage=last&&P.final?P.final:P.damage;
   // 즉사(P.doom)는 남은 체력을 통째로 — E.kill 이 없는 옛 엔진에서는 아주 큰 피해로 대신한다
-  if(!attack.diving)heroes.forEach(h=>{if(a.phase==='fight'&&attack.areas.some(s=>worldBossAreaContains(s,h))){if(P.doom&&E.kill)E.kill(g,h);else E.hurt(g,h,h.max*(P.doom?99:damage));}});
+  if(!attack.diving&&!attack.dashing)heroes.forEach(h=>{if(a.phase==='fight'&&attack.areas.some(s=>worldBossAreaContains(s,h))){if(P.doom&&E.kill)E.kill(g,h);else E.hurt(g,h,h.max*(P.doom?99:damage));if(a.id==='santa'&&h.down<=0)santaOnHit(E,m,attack,h);}});
   if(a.phase!=='fight'){a.attack=null;return;}
   if(P.pool&&(!P.major||last))a.pools.push(...attack.areas.filter(s=>s.shape==='circle').map(s=>({...s,t:C.poolTime,next:C.poolTick})));
   const nextSafe=!last&&(attack.kind==='thunder_eye'||attack.kind==='turtle_current')?patternAreas(attack.kind,attack.step+1,m,heroes,attack.angle,attack)[0]:null;
@@ -231,12 +247,13 @@ function impact(E,g,m,a,heroes){
   voidWarp(m,attack);   // 공허의 교차 — 충격파가 떨어진 포탈로 보스가 건너뛴다
   if(!last){
     if(attack.diving)attack.diving=false;
+    if(attack.dashing)attack.dashing=false;
     attack.step++;attack.t=attack.life=P.gap;attack.coop=[];
     if(a.id==='turtle'){
       // 첫 쇠사슬에 쓰러진 사람도 조준 후보에서 바로 뺀다. 준비가 시작된 뒤에는 더 이상 따라가지 않는다.
       attack.areas=nextSafe?[nextSafe]:patternAreas(attack.kind,attack.step,m,activeHeroes(g),attack.angle,attack);
     }else attack.areas=heroes.length?patternAreas(attack.kind,attack.step,m,heroes,attack.angle,attack):[];
-  }else{a.attack=null;m.pose=0;a.cd=m.hp/m.max<C.rageAt?C.rageGap:C.gap;}
+  }else{a.attack=null;m.pose=0;a.cd=a.id==='santa'?santaAfter(a,attack.kind):m.hp/m.max<C.rageAt?C.rageGap:C.gap;}
 }
 function tickPools(E,g,a,heroes,dt){
   const keep=a.pools.filter(p=>{p.t-=dt;p.next-=dt;if(p.next<=0){p.next+=C.poolTick;heroes.forEach(h=>{if(a.phase==='fight'&&worldBossAreaContains(p,h))E.hurt(g,h,h.max*C.poolPct);});}return p.t>0;});
@@ -252,6 +269,7 @@ export function tickWorldBoss(E,g,dt){
       const B=WORLD_BOSSES[(hour+offset)%WORLD_BOSSES.length];spawn(E,g,B.id,`${g.wbServer||'RPG'}:hour:${hour}`,(hour*C.period)+C.duration);
     }
   }
+  if(g.test)santaSchedule(w,(key,expires)=>spawn(E,g,'santa',`${g.wbServer||'RPG'}:${key}`,expires));   // 산타 보스 — 테스트 서버만 2시간마다
   applyResults(E,g);w.results=w.results.filter(r=>r.rewards.some(r=>!r.applied));
   const a=w.active;if(!a)return;
   if(a.phase!=='fight'){
@@ -280,9 +298,11 @@ export function tickWorldBoss(E,g,dt){
   }
   tickPools(E,g,a,heroes,dt);
   if(a.phase!=='fight')return;
+  if(a.id==='santa')santaTick(a,dt);
   if(a.stun>0){a.stun=Math.max(0,a.stun-dt);m.pose=0;a.cd=a.id==='turtle'&&m.hp/m.max<C.rageAt?C.rageGap:C.gap;return;}
   if(a.attack){
     tickThunderbirdDive(E,g,m,a,heroes,dt);
+    if(a.id==='santa')santaTickDash(E,g,m,a,heroes,dt);
     if(a.phase!=='fight'||!a.attack)return;
     if(worldBossCoopOpen(a))a.attack.coop=(a.attack.coop||[]).filter(c=>a.elapsed-c.at<=C.coop.sync);
     voidPull(E,g,a,heroes,dt);   // 중력 붕괴 — 터지기 직전 장판 안을 중심으로 끌어당긴다
@@ -291,12 +311,12 @@ export function tickWorldBoss(E,g,dt){
   }else if(heroes.length){
     a.cd-=dt;if(a.cd<=0)beginAttack(E,g,m,a,heroes);
     // 준비 중에는 멈추고 대상이 멀 때만 천천히 다가간다.
-    else{const h=heroes[0],d=distance(m.x,m.y,h.x,h.y);if(d>280){m.x+=(h.x-m.x)/d*55*dt;m.y+=(h.y-m.y)/d*55*dt;}}
+    else if(!(a.rest>0)){const h=heroes[0],d=distance(m.x,m.y,h.x,h.y),v=a.id==='santa'?90:55;if(d>280){m.x+=(h.x-m.x)/d*v*dt;m.y+=(h.y-m.y)/d*v*dt;}}   // 산타는 조금 빠르게, 썰매 뒤 멈춤 동안은 서 있는다
   }
 }
 
 export function worldBossView(g,h){
   const w=g.wb,a=w?.active,name=worldBossIdentity(g,h);
   const damage=a?.contrib.find(c=>c.name===name)?.damage||0;
-  return {clock:w?.clock||0,tradeBlocked:trading(h),active:a?{id:a.id,phase:a.phase,hp:a.hp,max:a.max,expires:a.expires,end:a.end,damage,stun:a.stun||0,attack:a.attack?{name:a.attack.name,hint:a.attack.kind==='thunder_dive'&&a.attack.step?WORLD_BOSS_PATTERNS[a.attack.kind].landHint:WORLD_BOSS_PATTERNS[a.attack.kind]?.hint,t:a.attack.t,step:a.attack.step||0,stages:a.attack.stages,major:a.attack.major,open:worldBossCoopOpen(a),coop:a.attack.coop?.length||0}:null}:null,mail:h.bag.wbMail||[]};
+  return {clock:w?.clock||0,tradeBlocked:trading(h),active:a?{id:a.id,phase:a.phase,hp:a.hp,max:a.max,expires:a.expires,end:a.end,damage,stun:a.stun||0,rest:a.rest||0,p2:a.p2||0,attack:a.attack?{name:a.attack.name,hint:a.attack.kind==='thunder_dive'&&a.attack.step?WORLD_BOSS_PATTERNS[a.attack.kind].landHint:WORLD_BOSS_PATTERNS[a.attack.kind]?.hint,t:a.attack.t,step:a.attack.step||0,stages:a.attack.stages,major:a.attack.major,open:worldBossCoopOpen(a),coop:a.attack.coop?.length||0}:null}:null,mail:h.bag.wbMail||[]};
 }

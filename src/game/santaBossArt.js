@@ -1,0 +1,113 @@
+/* 산타 보스 그림(크리스마스 이벤트) — 바닥 예고 위의 선물 상자 · 눈덩이 · 썰매 길 · 눈보라, 맞는 순간 연출.
+   판정 범위는 worldBossArt.js 가 점선으로 칠하고, 여기서는 알아보기 쉬운 표식만 더한다. 알갱이 수는 quality 를 곱한다 */
+import { WORLD_BOSS as C } from './worldBossData.js';
+import { bloom, sparks, ring } from './combatFx.js';
+const TAU = Math.PI * 2;
+export const SANTA_TONE = ['#8e3b3b', '#f1ddd6', '#ffffff'];   // 짙은 산타 빨강 · 눈빛 · 흰빛(톤다운)
+const BOX = [['#c76f6a', '#f0d9a0'], ['#6f9a7b', '#f3e3b8'], ['#7f8fc4', '#f6e2a8']];   // 상자 · 리본(톤다운 파스텔)
+const SAFE = '#bfe9ff';
+const hash = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+
+function giftBox(ctx, x, y, s, k) {
+  const [body, rib] = BOX[k % BOX.length];
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = body; ctx.strokeStyle = '#3a2420'; ctx.lineWidth = 2;
+  ctx.fillRect(-s, -s * 1.6, s * 2, s * 1.6); ctx.strokeRect(-s, -s * 1.6, s * 2, s * 1.6);
+  ctx.fillRect(-s * 1.1, -s * 2, s * 2.2, s * .45); ctx.strokeRect(-s * 1.1, -s * 2, s * 2.2, s * .45);
+  ctx.fillStyle = rib; ctx.fillRect(-s * .18, -s * 2, s * .36, s * 2);
+  ctx.beginPath(); ctx.ellipse(-s * .35, -s * 2.15, s * .35, s * .2, -.5, 0, TAU); ctx.ellipse(s * .35, -s * 2.15, s * .35, s * .2, .5, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function snowball(ctx, x, y, r) {
+  ctx.save(); ctx.fillStyle = '#f4f8fb'; ctx.strokeStyle = '#9fb4c8'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x - r * .3, y - r * .35, r * .3, 0, TAU); ctx.fill(); ctx.restore();
+}
+const along = (s, d) => [s.x + Math.cos(s.a) * d, s.y + Math.sin(s.a) * d * C.squash];
+function safeLabel(ctx, x, y) {
+  ctx.save(); ctx.fillStyle = '#e9f8ff'; ctx.strokeStyle = '#1f2b38'; ctx.lineWidth = 4; ctx.textAlign = 'center';
+  ctx.font = "18px 'Do Hyeon',sans-serif"; ctx.strokeText('안전지대', x, y); ctx.fillText('안전지대', x, y); ctx.restore();
+}
+// 눈보라 — 내 화면 둘레에만 비스듬한 눈발(보스 둘레 넓게)
+function blizzard(ctx, a, t, q) {
+  const n = Math.max(30, Math.round(110 * q)); ctx.save(); ctx.strokeStyle = '#eef6ff'; ctx.lineWidth = 2; ctx.globalAlpha = .55;
+  for (let i = 0; i < n; i++) {
+    const fx = (hash(i) + t * (.35 + hash(i + 9) * .25)) % 1, fy = (hash(i + 3) + t * .5) % 1;
+    const x = a.x - 1100 + fx * 2200, y = a.y - 800 + fy * 1300;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 22, y + 12); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function drawSantaGround(ctx, a, attack, p, t, q = 1) {
+  const kind = attack.kind;
+  if (kind === 'santa_bomb') attack.areas.forEach((s, i) => {   // 하늘에서 떨어지는 상자 — 예고 끝에 땅에 닿는다
+    const drop = (1 - p) * 320; ctx.save(); ctx.globalAlpha = Math.min(1, p * 4);
+    ctx.fillStyle = 'rgba(30,20,20,.25)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 26 + p * 10, 8 + p * 3, 0, 0, TAU); ctx.fill();
+    giftBox(ctx, s.x, s.y - drop, 18, i); ctx.restore();
+  });
+  if (kind === 'santa_snow') attack.areas.forEach((s) => { const [x, y] = along(s, 90); snowball(ctx, x, y - 40, 10 + p * 4); });
+  if (kind === 'santa_sleigh' && !attack.dashing) {   // 썰매 길 — 화살 표식이 앞으로 흐른다
+    const s = attack.areas[0]; if (!s) return;
+    ctx.save(); ctx.translate(s.x, s.y); ctx.scale(1, C.squash); ctx.rotate(s.a); ctx.strokeStyle = '#ffe6c9'; ctx.lineWidth = 4; ctx.globalAlpha = .45 + p * .5;
+    const n = Math.max(4, Math.round(s.len / 120));
+    for (let j = 0; j < n; j++) { const x = ((j + (t * 1.6) % 1) / n) * s.len; ctx.beginPath(); ctx.moveTo(x - 18, -20); ctx.lineTo(x, 0); ctx.lineTo(x - 18, 20); ctx.stroke(); }
+    ctx.restore();
+  }
+  if (kind === 'santa_sleigh' && attack.dashing) {   // 돌진 중 — 썰매 자국
+    const s = attack.areas[0]; ctx.save(); ctx.translate(a.x, a.y); ctx.scale(1, C.squash); ctx.rotate(s.a);
+    for (const side of [-1, 1]) { ctx.strokeStyle = '#f6efe6'; ctx.lineWidth = 5; ctx.globalAlpha = .7; ctx.beginPath(); ctx.moveTo(-220, side * 34); ctx.lineTo(10, side * 30); ctx.stroke(); }
+    ctx.restore();
+  }
+  if (kind === 'santa_blizzard') {
+    const s = attack.areas[0], pulse = .75 + .25 * Math.sin(t * 6);
+    if (attack.step > 0 || p > .97) blizzard(ctx, a, t, q);
+    (s?.safes || []).forEach((z) => {
+      ctx.save(); ctx.translate(z.x, z.y); ctx.scale(1, C.squash);
+      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, z.r); gr.addColorStop(0, 'rgba(255,248,226,.55)'); gr.addColorStop(1, 'rgba(191,233,255,.15)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, z.r, 0, TAU); ctx.fill(); ctx.restore();
+      ring(ctx, z.x, z.y, z.r, C.squash, SAFE, .95 * pulse, 4); ring(ctx, z.x, z.y, z.r * .84, C.squash, SAFE, .4, 1);
+      safeLabel(ctx, z.x, z.y + 7);
+    });
+  }
+}
+
+// 썰매를 다 달리고 숨을 고르는 2초 — 머리 위 별 셋
+export function drawSantaRest(ctx, a, t) {
+  for (let i = 0; i < 3; i++) {
+    const ang = t * 3 + i * TAU / 3, x = a.x + Math.cos(ang) * 60, y = a.y - 330 + Math.sin(ang) * 16;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = '#ffe6a3'; ctx.beginPath();
+    for (let j = 0; j < 10; j++) { const r = j % 2 ? 4 : 10, th = j * Math.PI / 5; ctx.lineTo(Math.cos(th) * r, Math.sin(th) * r); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  ctx.save(); ctx.fillStyle = '#ffe6a3'; ctx.strokeStyle = '#2d1b13'; ctx.lineWidth = 5; ctx.font = "bold 22px 'Do Hyeon',sans-serif"; ctx.textAlign = 'center';
+  ctx.strokeText('숨 고르는 중 · 공격 기회', a.x, a.y + 65); ctx.fillText('숨 고르는 중 · 공격 기회', a.x, a.y + 65); ctx.restore();
+}
+
+// 맞는 순간 — 눈가루 · 선물 조각. 범위를 옅게 한 번 더 칠한다
+export function drawSantaImpact(ctx, f, p, q = 1) {
+  const s = f.area, T = SANTA_TONE; if (!s) return;
+  ctx.save();
+  if (f.pattern === 'santa_snow' && s.shape === 'line') {   // 눈덩이가 줄을 따라 날아간다
+    const [x, y] = along(s, 90 + (s.len - 90) * Math.min(1, p * 1.6));
+    if (p < .62) snowball(ctx, x, y - 30 * (1 - p), 14); else sparks(ctx, x, y, 90, (p - .62) / .38, T, q, 10, f.seed || 1);
+  } else if (f.pattern === 'santa_bomb' && s.shape === 'circle') {   // 선물 폭발 — 색 조각과 눈가루
+    bloom(ctx, s.x, s.y - 20, s.r * 1.1, '#fff2e0', .7 * (1 - p)); ring(ctx, s.x, s.y, s.r * (.4 + p * .7), C.squash, '#f6d9c8', 1 - p, 4);
+    const n = Math.max(6, Math.round(16 * q));
+    for (let i = 0; i < n; i++) {
+      const ang = i * TAU / n + hash(i + f.seed) * .4, d = s.r * (.2 + p * .9) * (.6 + hash(i) * .5);
+      ctx.globalAlpha = 1 - p; ctx.fillStyle = BOX[i % 3][i % 2];
+      ctx.fillRect(s.x + Math.cos(ang) * d - 4, s.y + Math.sin(ang) * d * C.squash - 30 * (1 - p) - 4, 8, 8);
+    }
+    ctx.globalAlpha = 1; sparks(ctx, s.x, s.y - 20, s.r, p, T, q, 14, f.seed || 2);
+  } else if (s.shape === 'cone') {   // 보따리 휘두르기 — 흰 궤적
+    ctx.translate(s.x, s.y); ctx.scale(1, C.squash); ctx.strokeStyle = '#fff4ea'; ctx.globalAlpha = 1 - p; ctx.lineWidth = 14 * (1 - p) + 2;
+    ctx.beginPath(); ctx.arc(0, 0, s.len * (.55 + p * .35), s.a - s.arc, s.a - s.arc + s.arc * 2 * Math.min(1, p * 2.5)); ctx.stroke();
+  } else if (s.shape === 'line') {   // 썰매가 지나간 길 — 눈보라처럼 흩어지는 눈가루
+    const n = Math.max(4, Math.round(9 * q));
+    for (let i = 0; i < n; i++) { const [x, y] = along(s, s.len * (i + .5) / n); sparks(ctx, x, y, 70, p, T, q, 6, i + (f.seed || 0)); }
+  } else if (s.shape === 'shelter') {   // 눈보라 한 번 — 화면 전체 대신 안전 구역 둘레만 반짝
+    (s.safes || []).forEach((z) => ring(ctx, z.x, z.y, z.r * (1 + p * .2), C.squash, SAFE, .7 * (1 - p), 3));
+  }
+  ctx.restore();
+}

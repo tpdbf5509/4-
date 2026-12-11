@@ -1,6 +1,7 @@
 /* 월드보스 전용 그림과 위험지역. 기존 캐릭터 스킬 효과는 재사용하지 않는다.
    공격 · 독 웅덩이 · 기절 · 합동 공격 · 토벌 연출은 pixelfx 픽셀 시트(worldBossPxArt.js)로 먼저 그리고, 못 불러오면 아래 코드 그림으로 그린다. */
-import {WORLD_BOSS as C,WORLD_BOSSES,WORLD_BOSS_BY_TYPE,WORLD_BOSS_PATTERNS} from './worldBossData.js';
+import {WORLD_BOSS as C,WORLD_BOSSES,EVENT_BOSSES,WORLD_BOSS_BY_TYPE,WORLD_BOSS_PATTERNS} from './worldBossData.js';
+import {SANTA_TONE,drawSantaGround,drawSantaImpact,drawSantaRest} from './santaBossArt.js';
 import {bloom,sparks,ring,bolt} from './combatFx.js';
 import {worldBossCoopOpen} from './worldBoss.js';
 import {VOID_TONE,drawVoidGround,drawVoidImpact,drawVoidSigil} from './voidBossArt.js';
@@ -9,7 +10,7 @@ import {WB_INTRO as I} from './worldBossIntroData.js';
 import {warmWorldBossPx,drawWbWarnPx,drawWbPoolPx,drawWbStunPx,drawWbHitPx,drawWbBreakPx,drawWbFallPx,drawWbDoomSigilPx} from './worldBossPxArt.js';
 import {TURTLE_TONE,drawTurtleWater,drawTurtleCorridors,drawTurtleCharge,drawTurtleFallback,drawTurtleRise,drawTurtleDoomMark,drawTurtleImpact} from './turtleBossArt.js';
 const TAU=Math.PI*2;
-const TONES={dragon:['#96351d','#ff873b','#fff1bf'],serpent:['#48315e','#a9e66e','#f2ffd4'],machine:['#235476','#68dafa','#f0fcff'],thunderbird:['#403879','#a7a2ff','#e6fbff'],void:VOID_TONE,turtle:TURTLE_TONE};
+const TONES={dragon:['#96351d','#ff873b','#fff1bf'],serpent:['#48315e','#a9e66e','#f2ffd4'],machine:['#235476','#68dafa','#f0fcff'],thunderbird:['#403879','#a7a2ff','#e6fbff'],void:VOID_TONE,turtle:TURTLE_TONE,santa:SANTA_TONE};
 let atlas;
 const bossImages={};
 function bossImage(src){
@@ -19,7 +20,7 @@ function bossImage(src){
 }
 export function warmWorldBossArt(){
   if(typeof Image==='undefined')return null;
-  WORLD_BOSSES.forEach(b=>{if(b.art)bossImage(b.art.src);});warmWorldBossPx();
+  [...WORLD_BOSSES,...EVENT_BOSSES].forEach(b=>{if(b.art)bossImage(b.art.src);});warmWorldBossPx();
   if(atlas===undefined){atlas=new Image();atlas.onerror=()=>{atlas=null;};atlas.src=C.art;}
   return atlas?.complete&&atlas.naturalWidth?atlas:null;
 }
@@ -80,6 +81,7 @@ export function drawWorldBossGround(ctx,g,map,quality=1){
   a.pools.forEach((p,j)=>{paintArea(ctx,p,'#9563b2',.3);if(drawWbPoolPx(ctx,p,t))return;const n=Math.max(3,Math.round(8*quality));ctx.save();ctx.strokeStyle=tone[1];ctx.lineWidth=2;ctx.globalAlpha=.55;
     for(let i=0;i<n;i++){const angle=i*2.39996+j,d=p.r*(.2+.65*((i*17%29)/29));ctx.beginPath();ctx.arc(p.x+Math.cos(angle)*d,p.y+Math.sin(angle)*d*C.squash-Math.sin(t*3+i)*7,3+(i%3),0,TAU);ctx.stroke();}ctx.restore();});
   if(a.stun>0){runeHalo(ctx,a.x,a.y,130,t,'#ffe19a',quality);return;}
+  if(a.id==='santa'&&a.rest>0&&!a.attack)drawSantaRest(ctx,a,t);   // 썰매 뒤 멈춤 — 공격할 기회
   if(a.attack){
     const attack=a.attack,p=Math.max(0,Math.min(1,1-attack.t/attack.life)),open=worldBossCoopOpen(a),doom=WORLD_BOSS_PATTERNS[attack.kind]?.doom;
     attack.areas.forEach((s,i)=>{
@@ -87,7 +89,7 @@ export function drawWorldBossGround(ctx,g,map,quality=1){
         paintArea(ctx,s,'#aa3b56',.28+p*.18,true);
         drawTurtleCorridors(ctx,s,p,doom,quality);return;
       }
-      paintArea(ctx,s,open?'#ffe49c':doom?DOOM_COLOR:a.id==='void'?tone[1]:attack.major?'#ee956e':'#f7b267',doom?.16+p*.26:.12+p*.2,true);
+      paintArea(ctx,s,open?'#ffe49c':doom?DOOM_COLOR:a.id==='void'?tone[1]:a.id==='santa'&&s.shape==='shelter'?'#7f9fc8':attack.major?'#ee956e':'#f7b267',doom?.16+p*.26:.12+p*.2,true);
       if(a.id==='turtle')drawTurtleCharge(ctx,s,p,t,quality);
       if(doom){drawDoomSafe(ctx,s,a,p);return;}
       if(s.shape==='outside'){
@@ -111,7 +113,8 @@ export function drawWorldBossGround(ctx,g,map,quality=1){
         if(a.id==='machine'||a.id==='thunderbird')bolt(ctx,s.x+18,s.y-170,s.x,s.y-15,tone,1-p,2,i);
       }
     });
-    if(a.id==='void')drawVoidGround(ctx,a,attack,p,t,quality);   // 중력장 소용돌이 · 공간 절단 눈금 · 포탈
+    if(a.id==='void')drawVoidGround(ctx,a,attack,p,t,quality);
+    if(a.id==='santa')drawSantaGround(ctx,a,attack,p,t,quality);   // 선물 상자 · 눈덩이 · 썰매 길 · 눈보라 안전 구역   // 중력장 소용돌이 · 공간 절단 눈금 · 포탈
     if(attack.major&&attack.step===0){
       const color=open?'#ffe49c':doom?DOOM_COLOR:tone[1];runeHalo(ctx,a.x,a.y,130+45*p,t,color,quality);
       bloom(ctx,a.x,a.y-150,150,color,.18+p*.3);
@@ -136,7 +139,7 @@ export function drawWorldBossSprite(ctx,m,time,state,quality=1){
       c.imageSmoothingEnabled=false;
       const attack=state?.attack;
       const direction=attack?.areas[0]?.a??attack?.angle;
-      const flip=B.id==='turtle'&&attack&&Math.cos(direction)>0;
+      const flip=attack&&(B.id==='turtle'&&Math.cos(direction)>0||B.art?.faces===1&&Math.cos(direction)<0);   // 거북은 왼쪽, 산타는 오른쪽을 보는 원화
       if(flip){c.save();c.scale(-1,1);}
       c.drawImage(im,col*cw,(B.art?0:row)*ch,cw,ch,-size*.5,-size*feet,size,size);
       if(flip)c.restore();
@@ -261,6 +264,7 @@ export function drawWorldBossFx(ctx,f,p,quality){
   if(f.kind!=='sk_raid_hit')return false;
   const tone=TONES[f.tone]||TONES.dragon;
   if(f.tone==='turtle'){drawTurtleImpact(ctx,f,p,quality);return true;}
+  if(f.tone==='santa'){drawSantaImpact(ctx,f,p,quality);return true;}
   ctx.save();if(f.area&&f.area.shape!=='outside')paintArea(ctx,f.area,tone[1],(1-p)*.23);
   if(f.tone==='void'){drawVoidImpact(ctx,f,p,quality);ctx.restore();return true;}
   if(drawWbHitPx(ctx,f,p,quality)){ctx.restore();return true;}

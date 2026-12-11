@@ -26,7 +26,7 @@ const EVENTS = [
   {
     id: "boss", icon: "🎅", name: "산타 보스 처치",
     intro: "동료들과 함께 산타 보스에 도전하세요.",
-    details: "산타 보스는 2시간마다 등장합니다. 오닉스 20개 또는 크리스마스 양말 50개로도 소환할 수 있습니다.",
+    details: "산타 보스는 2시간마다 등장합니다. 선물 폭탄과 눈덩이를 피하며 싸우세요. 체력이 절반 아래로 내려가면 썰매 돌진과 눈보라가 더해집니다. 등장 중에는 아래 버튼으로 바로 갈 수 있습니다.",
     rewards: [["💠", "한정 룬"], ["onyx", "오닉스"], ["ornament", "트리 장식"], ["🍪", "진저쿠키"]],
   },
 ];
@@ -40,7 +40,15 @@ function RewardIcon({ icon }) {
   return <span>{icon}</span>;
 }
 
-export default function WinterEventPanel({ onClose, onFishing }) {
+// 산타 보스 상태 한 줄 — santa = { on, left(밀리초), next(밀리초), phase }
+function santaLine(santa) {
+  const min = (ms) => Math.max(1, Math.ceil(ms / 60000));
+  if (santa.on) return `산타 보스 출현 중 · 남은 시간 ${min(santa.left)}분`;
+  if (santa.busy) return "산타 보스 토벌이 끝나는 중입니다";
+  return `산타 보스 등장까지 ${min(santa.next)}분`;
+}
+
+export default function WinterEventPanel({ onClose, onFishing, santa, onSanta }) {
   const dialog = useRef(null);
   const [selected, setSelected] = useState(EVENTS[0]);
 
@@ -69,7 +77,9 @@ export default function WinterEventPanel({ onClose, onFishing }) {
           </nav>
           <section className={`winter-album-feature winter-album-${selected.id}`} aria-labelledby="winter-event-title" key={selected.id}>
             <div className="winter-album-content">
-              <span className="winter-album-status">이벤트 미리보기</span>
+              {selected.id === "boss" && santa
+                ? <span className={`winter-album-status winter-santa-status${santa.on ? " on" : ""}`} aria-live="polite">{santaLine(santa)}</span>
+                : <span className="winter-album-status">이벤트 미리보기</span>}
               <h3 id="winter-event-title">{selected.name}</h3>
               <p>{selected.intro}</p>
               <h4>획득 가능 보상</h4>
@@ -84,6 +94,8 @@ export default function WinterEventPanel({ onClose, onFishing }) {
               </details>
               {TEST_MODE && onFishing && selected.id === "fishing" &&
                 <button type="button" className="winter-fishing-entry" onClick={onFishing}>얼음 낚시터로 이동</button>}
+              {TEST_MODE && onSanta && santa?.on && selected.id === "boss" &&
+                <button type="button" className="winter-fishing-entry" onClick={onSanta}>산타보스 잡으러 가기</button>}
             </div>
           </section>
         </div>

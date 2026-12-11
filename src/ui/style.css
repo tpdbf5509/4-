@@ -4111,3 +4111,15 @@ button.forge-stage:disabled { cursor: default; }
 @keyframes rune-got-text { 0% { transform: scale(1.12); text-shadow: 0 0 10px #ffe08a; } 100% { transform: none; text-shadow: none; } }
 .rune-sub span { display: inline-block; transform-origin: left center; }
 @media (prefers-reduced-motion: reduce) { .rune-sub.spin span, .rune-sub.got, .rune-sub.got span { animation: none; } }
+
+/* 산타 보스 전용 체력바 테두리(크리스마스 이벤트, santa-bar.webp) — 그림의 빈 창(812×50, 그림 1086×213 안 x137 · y84)에 칸을 맞춘다 */
+.rpg-wb-bar.santa { padding: 30px 14% 26px; }
+.rpg-wb-bar.santa .rpg-dg-boss i { height: auto; aspect-ratio: 812 / 50; overflow: visible; border-radius: 0; box-shadow: none; }
+.rpg-wb-bar.santa .rpg-dg-boss s, .rpg-wb-bar.santa .rpg-dg-boss em { left: 0; top: 0; bottom: 0; max-width: 100%; border-radius: 0; }
+.rpg-wb-bar.santa .rpg-dg-boss em { background: #c9545a; }
+.rpg-wb-bar.santa .rpg-dg-boss i::after {
+  content: ""; position: absolute; pointer-events: none;
+  left: -16.872%; width: 133.744%; top: -168%; height: 426%;
+  background: url(/assets/game/rpg/boss/santa-bar.webp) center / 100% 100% no-repeat;
+}
+.rpg-wb-bar.santa .rpg-dg-boss span, .rpg-wb-bar.santa .rpg-dg-boss b { position: relative; top: -22px; }

@@ -16,7 +16,7 @@ import { blocks, blockInput } from './block.js';
 import {COMBAT_RULES, refreshPowerCircles, empowerAttack, empowerHealing, duelAllies, circleAlly, shieldAbsorption} from './combatRules.js';
 import {GUILD,GUILD_BOSSES,guildMap,guildBuff,guildAspd,GUILD_HALL,guildHallMap} from './guildData.js';
 import {isGuildBoss,guildInput,guildHit,guildKilled,guildRestore,tickGuild} from './guild.js';
-import { WORLD_BOSS, WORLD_BOSSES } from "./worldBossData.js";
+import { WORLD_BOSS, WORLD_BOSSES, EVENT_BOSSES } from "./worldBossData.js";
 import {newWorldBossState,isWorldBoss,worldBossInput,worldBossHit,worldBossKilled,worldBossRestore,tickWorldBoss} from "./worldBoss.js";
 import { castStormWeapon, tickStormWeapon, releaseStormWeapon, stormBusy } from './stormWeaponCombat.js';
 import { castVoidWeapon, tickVoidWeapon, voidOnKill, voidOnAttack, voidOnHit } from './voidWeaponCombat.js';   // 공허의 관측자 무기 셋(11월 4일)
@@ -800,11 +800,11 @@ HIGH_MAPS.forEach((d) => {
   BRUTE[d.id] = BRUTE[eliteId(d.id)] = HIGH_BRUTE[d.id];   // 걷는 빠르기(명사수 약점 포착이 본다). 걷기 · 기술은 highCombat.js stepHigh
 });
 Object.entries(HIGH_SUMMON).forEach(([id, S]) => { MOB[id] = { name: S.name, rad: S.rad, hp: () => 1, dmg: () => 1, xp: () => 0, coin: () => 0, size: () => S.size }; });
-WORLD_BOSSES.forEach(b=>{MOB[b.type]={name:b.name,rad:88,hp:()=>b.hp,dmg:()=>1,xp:()=>0,coin:()=>0,size:()=>1,boss:{name:b.name,lv:200,hp:b.hp,dmg:1,xp:0,coin:0,size:1}};});
+[...WORLD_BOSSES,...EVENT_BOSSES].forEach(b=>{MOB[b.type]={name:b.name,rad:88,hp:()=>b.hp,dmg:()=>1,xp:()=>0,coin:()=>0,size:()=>1,boss:{name:b.name,lv:200,hp:b.hp,dmg:1,xp:0,coin:0,size:1}};});
 const MOB_TYPES = ["rabbit", "wolf", "boar", "gorilla", "goblin", "orc", "ogre", "gramor", "argas", "morgas", "barkanon", "serka", "skeleton", "dummy",
   "skeletal", "zombie", "necro", "golem", "chimera", "spider", ...WORLD_BOSSES.filter(b=>!['thunderbird','void','turtle'].includes(b.id)).map(b=>b.type),...GUILD_BOSSES.map(b=>b.type),
   ...DEEP_MAPS.map((d) => d.id), 'world_thunderbird', ...GUARD_IDS, 'world_void',
-  ...HIGH_IDS, ...HIGH_ELITE_IDS, ...HIGH_SUMMON_IDS, 'world_turtle', 'rn_crystal', 'rn_shatter', 'rn_weak', 'rn_gale', 'rn_bulwark'];   // 룬 던전(12월 11일)   // 스냅샷 차례 — 새 몹은 맨 뒤에 붙여 기존 몹 번호를 보존한다(800~1200 일반 · 정예 · 소환물).
+  ...HIGH_IDS, ...HIGH_ELITE_IDS, ...HIGH_SUMMON_IDS, 'world_turtle', 'rn_crystal', 'rn_shatter', 'rn_weak', 'rn_gale', 'rn_bulwark', 'world_santa'];   // 산타 보스(12월 11일)   // 룬 던전(12월 11일)   // 스냅샷 차례 — 새 몹은 맨 뒤에 붙여 기존 몹 번호를 보존한다(800~1200 일반 · 정예 · 소환물).
 // 스냅샷 차례 목록 — 시험(tools/high.test.mjs)이 예전 차례가 그대로인지 견준다
 export const SNAP_ORDER = { maps: MAP_IDS, mobs: MOB_TYPES };
 export const mobName = (m) => (m.boss ? MOB[m.type].boss.name : MOB[m.type].name);
@@ -6292,7 +6292,7 @@ const worldBossPull=(g,h,x,y,px)=>{const d=dist(x,y,h.x,h.y);if(d<4)return;const
 export const highEngine = { MAPS, squash: RPG.squash, edge: RPG.edge, dist, fx, say, later, notices, nearestHero, stepBrute, keepIn,
   hurtHero: (g, h, raw, src, kind) => hurtHero(g, h, raw, src, kind),
   newMob: (g, type, lv, map, x, y) => bodyOf(g.nextId++, -1, type, 0, lv, map, x, y, null) };
-const worldBossEngine={pull:worldBossPull,body:bodyOf,fx,hurt:(g,h,raw)=>hurtHero(g,h,raw,{boss:true}),kill:(g,h)=>hurtHero(g,h,h.max,{boss:true,doom:1}),plaza:toPlaza,notice:(g,n)=>fx(g,"plaza",{kind:"raid_notice",x:0,y:0,...n}),loot:lootShow};
+const worldBossEngine={pull:worldBossPull,body:bodyOf,fx,hurt:(g,h,raw)=>hurtHero(g,h,raw,{boss:true}),kill:(g,h)=>hurtHero(g,h,h.max,{boss:true,doom:1}),cc:ccHero,unslow:h=>{if(h.cc){h.cc.slow=0;h.cc.slowAmt=0;}},plaza:toPlaza,notice:(g,n)=>fx(g,"plaza",{kind:"raid_notice",x:0,y:0,...n}),loot:lootShow};
 export function rpgWorldBoss(g,pi,req){return worldBossInput(worldBossEngine,g,pi,req);}
 
 // 길드 소식(sync)은 접속 뒤 늦게 오기도 한다(전용 서버는 최대 90초) — 성전 체력이 붙을 때 남은 체력 비율을 지킨다.

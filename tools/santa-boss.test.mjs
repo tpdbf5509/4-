@@ -1,0 +1,79 @@
+// 산타 보스(크리스마스 이벤트, 테스트 서버) — 출현 칸 · 입장 · 패턴 · 2페이즈 · 보상
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeWorld,rpgSyncSeats,rpgJoin,rpgWorldBoss,rpgStep} from '../src/game/rpg.js';
+import {WORLD_BOSS as C} from '../src/game/worldBossData.js';
+import {SANTA,SANTA_PATTERNS as SP} from '../src/game/santaBossData.js';
+import {santaSlot,santaNextAt} from '../src/game/santaBoss.js';
+import {worldBossKilled} from '../src/game/worldBoss.js';
+import {RESET,GIFT} from '../src/game/itemData.js';
+import {oxOf} from '../src/game/onyxData.js';
+const seats=Array.from({length:2},(_,i)=>({id:`sb${i}`,name:`산타${i}`,hero:{name:`산타${i}`,job:'archer',elem:'frost',gender:'m'}}));
+// 산타 칸이 막 시작한 때로 시계를 맞춘다
+function setup(test=true){
+  const g=makeWorld();g.mySeat=0;g.test=test;g.server=true;g.out=[];
+  const start=(santaSlot(Date.now())+1)*SANTA.every+SANTA.offset;
+  g.wb.clock=start+1000;g.wb.lastHour=Math.floor(g.wb.clock/C.period);g.wb.lastSanta=santaSlot(g.wb.clock)-1;
+  rpgSyncSeats(g,seats);for(let i=0;i<2;i++)rpgJoin(g,i,{name:seats[i].name,rs:RESET.id,gift:GIFT.id,lv:400,ts:0,coins:0,stats:{str:100,hp:100},bag:{oc:1,w:[],e:1,n:2}},seats[i].id);
+  g.heroes.forEach(h=>{if(h){h.auto=0;}});
+  return g;
+}
+const step=(g,t)=>{for(let n=0;n<Math.ceil(t/.02);n++)rpgStep(g,.02);};
+const realNow=Date.now;
+test.afterEach(()=>{Date.now=realNow;});
+function spawned(test=true){
+  const g=setup(test);const clock=g.wb.clock;Date.now=()=>clock;step(g,.02);return g;
+}
+test('테스트 서버에서만 2시간 칸마다 나오고, 이벤트 마스터 단추로 광장에서 들어간다',()=>{
+  assert.equal(spawned(false).wb.active,null);
+  const g=spawned();assert.equal(g.wb.active?.id,'santa');
+  assert(santaNextAt(g.wb.clock)-g.wb.clock>SANTA.every-5000);
+  const h=g.heroes[0];h.map='plaza';
+  assert.equal(rpgWorldBoss(g,0,{op:'enter'}),false);             // 포탈에서 멀면 그냥 입장은 안 된다
+  assert.equal(rpgWorldBoss(g,0,{op:'enter',santa:1}),true);
+  assert.equal(h.map,C.map);
+});
+test('산타는 돈으로 소환할 수 없다',()=>{
+  const g=setup();const h=g.heroes[0];h.map='plaza';h.x=C.portal.x;h.y=C.portal.y;h.coins=C.fee*2;
+  assert.equal(rpgWorldBoss(g,0,{op:'summon',id:'santa'}),false);
+});
+function fight(){
+  const g=spawned();g.heroes.forEach((h,i)=>{if(!h)return;h.map='plaza';rpgWorldBoss(g,i,{op:'enter',santa:1});});
+  const a=g.wb.active,m=g.mobs.find(m=>m.id===a.mob);a.cd=0;return {g,a,m};
+}
+test('1페이즈 — 썰매 · 눈보라는 쓰지 않고, 선물 폭탄은 서로 다른 자리 최대 4곳을 예고 순간 고정한다',()=>{
+  const {g,a,m}=fight();const [h0,h1]=g.heroes;
+  h0.x=m.x+700;h0.y=m.y;h1.x=m.x-700;h1.y=m.y;a.scd={santa_swing:9,santa_bomb:0,santa_snow:9,santa_sleigh:0,santa_blizzard:0};
+  step(g,.04);assert.equal(a.attack.kind,'santa_bomb');
+  assert.equal(a.attack.areas.length,2);const spot=a.attack.areas.map(s=>[s.x,s.y]);
+  h0.x+=300;step(g,.1);assert.deepEqual(a.attack.areas.map(s=>[s.x,s.y]),spot);
+});
+test('눈덩이에 맞으면 2초간 20% 느려지고, 보따리는 정면만 치고 밀쳐낸다',()=>{
+  const {g,a,m}=fight();const [h0,h1]=g.heroes;h1.map='plaza';
+  h0.x=m.x+300;h0.y=m.y;a.scd={santa_swing:9,santa_bomb:9,santa_snow:0,santa_sleigh:9,santa_blizzard:9};
+  step(g,.04);assert.equal(a.attack.kind,'santa_snow');step(g,SP.santa_snow.wind);
+  assert(h0.cc.slow>1.5);assert.equal(h0.cc.slowAmt,SP.santa_snow.slowAmt);
+  a.scd.santa_swing=0;a.cd=0;h0.cc.slow=0;h0.x=m.x+250;h0.y=m.y;step(g,.04);
+  assert.equal(a.attack?.kind,'santa_swing');const x0=h0.x;const hp=h0.hp;step(g,SP.santa_swing.wind+.1);
+  assert(h0.hp<hp);assert(h0.x>x0+60);
+});
+test('2페이즈에 들어가면 눈보라부터 쓰고, 시작할 때 둔화를 풀며 안전 구역 안은 피해가 없다',()=>{
+  const {g,a,m}=fight();const [h0,h1]=g.heroes;h1.map='plaza';m.hp=m.max*.49;
+  h0.x=m.x+300;h0.y=m.y;h0.cc={stun:0,air:0,root:0,slow:2,slowAmt:.2,brand:0,chase:0,fear:0};
+  step(g,.04);assert.equal(a.attack.kind,'santa_blizzard');assert.equal(a.p2,1);assert.equal(h0.cc.slow,0);
+  const z=a.attack.areas[0].safes[0];assert.equal(a.attack.areas[0].safes.length,3);h0.x=z.x;h0.y=z.y;
+  const hp=h0.hp;step(g,SP.santa_blizzard.wind+SP.santa_blizzard.gap*3+.2);assert.equal(h0.hp,hp);
+});
+test('썰매는 두 번 달리고 2초 멈춘다',()=>{
+  const {g,a,m}=fight();const [h0,h1]=g.heroes;h1.map='plaza';m.hp=m.max*.49;a.p2=1;
+  a.scd={santa_swing:30,santa_bomb:30,santa_snow:30,santa_sleigh:0,santa_blizzard:30};
+  h0.x=m.x+500;h0.y=m.y;h0.trn={god:1};
+  step(g,.04);assert.equal(a.attack.kind,'santa_sleigh');const x0=m.x;
+  step(g,SP.santa_sleigh.wind+SP.santa_sleigh.dash+.05);assert(m.x>x0+300);assert.equal(a.attack.step,1);
+  step(g,SP.santa_sleigh.gap+SP.santa_sleigh.dash+.05);assert.equal(a.attack,null);assert(a.rest>1.5);
+});
+test('처치 보상 — 기여도 10% 초과에게 오닉스 확정 5개',()=>{
+  const {g,a,m}=fight();const h=g.heroes[0];const before=oxOf(h.bag);
+  a.contrib=[{name:'산타0',damage:100}];worldBossKilled({notice(){},fx(){},loot(){}},g,m);step(g,.04);
+  assert.equal(oxOf(h.bag)-before,SANTA.onyx);
+});

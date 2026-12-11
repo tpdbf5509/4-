@@ -1,4 +1,5 @@
 import WinterEventPanel from "./WinterEventPanel.jsx";
+import { santaNextAt } from "./game/santaBoss.js";
 import IceFishingPanel, { IceFishingCatch, IceFishingHud } from "./IceFishingPanel.jsx";
 import { biteWait, fishingPreview, inFishingWater, makeFishingPreview, reelBeat, rollCatch, withinCastRange } from "./game/iceFishing.js";
 import { FISHING, ICE_FISHING_MAP } from "./game/iceFishingData.js";
@@ -3129,9 +3130,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </div>
             </>
           )}
-          {me && eventOpen && <WinterEventPanel onClose={() => setEventOpen(false)} onFishing={fishing ? () => {
-            closeAll(); clearDirs(); act("train", { op: "iceFishing" });
-          } : null} />}
+          {me && eventOpen && (() => {
+            // 산타 보스(크리스마스 이벤트) — 떠 있으면 남은 시간, 아니면 다음 출현까지(santaBoss.js 출현 칸)
+            const w = me.wb, sa = w?.active?.id === "santa" ? w.active : null;
+            const santa = { on: sa?.phase === "fight", busy: !!(w?.active && !(sa?.phase === "fight")) && !!sa, left: sa ? sa.expires - w.clock : 0, next: santaNextAt(w?.clock || Date.now()) - (w?.clock || Date.now()) };
+            return <WinterEventPanel onClose={() => setEventOpen(false)} onFishing={fishing ? () => {
+              closeAll(); clearDirs(); act("train", { op: "iceFishing" });
+            } : null} santa={santa} onSanta={() => { closeAll(); clearDirs(); act("wb", { op: "enter", santa: 1 }); }} />;
+          })()}
           {fishing && me?.self.map === ICE_FISHING_MAP.id && <>
             <IceFishingHud state={fishing} dispatch={dispatchFishing} getTime={getFishingTime} touch={touch}
               shopOpen={fishingShop} onShop={() => { closeAll(); setFishingShop(true); }}

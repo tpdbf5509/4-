@@ -256,6 +256,18 @@ const SCREEN = {
       ctx.beginPath(); ctx.arc(cx, cy, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
   },
+  // 산타 — 아래에서 차오르는 푸른 눈빛 · 비스듬히 내리는 눈송이
+  snow(ctx, s, sc) {
+    const k = env(s, sc, 1.3), rise = ease(clamp(s / (sc.peak + 0.3)));
+    const gr = ctx.createLinearGradient(0, H, 0, H * (1 - 0.45 * rise));
+    gr.addColorStop(0, "rgba(190,214,236,.45)"); gr.addColorStop(1, "rgba(190,214,236,0)");
+    ctx.globalAlpha = k; ctx.fillStyle = gr; ctx.fillRect(0, H * 0.5, W, H * 0.5);
+    ctx.fillStyle = "#f4f8ff";
+    for (let i = 0, n = nq(40); i < n; i++) {
+      const x = ((hash(i) * W - s * 60) % W + W) % W, y = (hash(i + 7) * H + s * (90 + hash(i + 2) * 80)) % H;
+      ctx.globalAlpha = k * (0.4 + hash(i + 5) * 0.5); ctx.beginPath(); ctx.arc(x, y, 1.5 + hash(i + 3) * 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+  },
   // 고대 기계 — 순간적인 전기 간섭(가로 줄 · 주사선) · 푸른 번개
   static(ctx, s, sc) {
     const flick = (at, len) => s >= at && s < at + len ? 1 - (s - at) / len : 0;

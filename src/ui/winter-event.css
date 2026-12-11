@@ -114,3 +114,6 @@
   }
   .winter-album-content { width: 100%; }
 }
+/* 산타 보스 상태 — 떠 있을 때만 포인트 색 */
+.winter-santa-status { color: #d9c9a8; }
+.winter-santa-status.on { color: #f3b7a4; }

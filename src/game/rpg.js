@@ -89,7 +89,7 @@ import { DROPS, MAT_BY_ID, GIFT, giftsAfter, MATERIALS, matMax, PERSONAL_GIFTS, 
 import { REQ_NPCS, REQ_BY_NPC, REQUESTS, QUEST_MASTER, questXpRate, questMatches } from "./requestData.js";
 import { armorName, ARMOR_SLOTS, ARMOR_GRADES, armorCap } from "./armorData.js";
 import { DUNGEON, DUNGEONS, DG_BY_ID, dgMapId, BOSS_AI, BOSS_NAMES, isRuneDg, RUNE_DG } from "./dungeonData.js";
-import { runeAtkMul, runeHpMul, runeAspdMul, runeCdMul, runeArea, runeFly, runeDashDist, runeDashCd, runeSpd, runeCritAdd, runeCdmgAdd, runeDeal, runeAfterHit, runeOnKill, runeOnSkill, runeOnDash, runeTake, runeAfterHurt, runeRegen, runeTick, runeSum, runeInput, giveRune, runeName } from "./rune.js";   // 룬(12월 11일)
+import { runeAtkMul, runeHpMul, runeAspdMul, runeCdMul, runeArea, runeFly, runeDashDist, runeDashCd, runeSpd, runeCritAdd, runeCdmgAdd, runeDeal, runeAfterHit, runeOnKill, runeOnSkill, runeOnDash, runeTake, runeAfterHurt, runeRegen, runeTick, runeSum, runeInput, giveRune, runeName, runeUnique } from "./rune.js";   // 룬(12월 11일)
 import { ADV, cleanAdvClass, cleanAdvQ, cleanAdvM, ADV_BY_ID } from "./advData.js";
 import { DEEP, DEEP_MAPS, DEEP_SPAWN, DEEP_BRUTE, DEEP_SKILL } from "./deepData.js";
 import { HIGH, highOn, HIGH_MAPS, HIGH_IDS, HIGH_ELITE_IDS, HIGH_SUMMON, HIGH_SUMMON_IDS, HIGH_SPAWN, HIGH_ELITE, HIGH_BRUTE, eliteId } from "./highData.js";
@@ -2201,6 +2201,7 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   if (h && !dot && procOff === 0) advOnHit(advEngine, g, h, m, !skill, side);   // 전직 패시브 · 시험
   if (h && h.ac) acAfterHit(g, h, m, dmg, skill, dot, side, crit);   // 강화 카드 — 흡혈 · 셈 · 확률 효과
   if (h && !dot && !side && !flat && procOff === 0) runeAfterHit(h, m, skill, !skill, crit);   // 룬 상호작용 — 치명타 · 연타 셈
+  if (h && skill && !dot && !side && !flat && procOff === 0 && (m.boss || isWorldBoss(m) || isGuildBoss(m))) runeStar(g, h, m, dmg);   // 별 배달부의 룬
   if (crit && m.weakT > 0 && !m.weakExt) { m.weakExt = 1; m.weakT += m.weakAdd || 0; m.expose = Math.max(m.expose, m.weakT); say(g, m.map, m.x, m.y - 120, "약점 연장", RUNE_DG.weakColor); }   // 약점의 회랑 — 치명타로 한 차례 연장
   m.flash = 0.12;
   if (m.numAcc > 0 && (m.numBy ?? -1) !== pi) flushNum(g, m, 0);   // 다른 사람이 친 숫자는 따로 — 모아 둔 것을 먼저 띄운다
@@ -2910,12 +2911,31 @@ export function rpgDash(g, pi, aim) {
   cancelBloodCharge(h);                           // 레퀴엠 차징 중 대쉬하면 차징 취소
   if (h.ac) acOnDash(g, h);
   runeOnDash(h, DASH.time);                       // 룬 — 대시 뒤 첫 공격 · 받는 피해 감소
+  runePrank(g, h, x0, y0);                        // 장난꾸러기의 룬 — 출발 지점에 선물 상자
   if (heldSpecial(h) === "gold_bow") { const w = wsOf(h); w.dashT = DASH.time + WS.gold_bow.passive.win; w.dashUsed = 0; }   // 비상의 리듬
   // 달려가는 쪽으로 남는 바람 줄기(pixelfx · skillPxArt.js) — 방향은 startDash 가 정한 속도
   fx(g, h.map, { kind: "sk_px_dash", x: x0, y: y0 - 30, x0, y0: y0 - 30, x1: x0 + h.dvx, y1: y0 - 30 + h.dvy * RPG.squash, t: 0.3, life: 0.3, snd: "slash", who: pi });
 }
 
 /* ── 룬(rune.js · runeData.js, 12월 11일) — 방장만 판정 ─────────────────────── */
+// 장난꾸러기의 룬(크리스마스) — 출발 지점의 상자가 delay 뒤 터져 둘레의 적 플레이어(사냥터 PvP)를 둔화. 결투장은 룬이 꺼져 있다
+function runePrank(g, h, x, y) {
+  const U = runeUnique(h, "prank"); if (!U) return;
+  const map = h.map, who = h.who;
+  fx(g, map, { kind: "rn_gift", x, y, r: U.r, boom: U.delay, t: U.delay + 0.5, life: U.delay + 0.5 });
+  later(g, U.delay, () => {
+    if (g.heroes[h.pi] !== h || h.who !== who || h.map !== map) return;
+    fieldFoes(g, h, x, y, U.r).forEach((o) => ccHero(o, { slow: U.slow, slowAmt: U.slowAmt }));
+  });
+}
+// 별 배달부의 룬(크리스마스) — 스킬로 보스를 맞히면 별이 떨어져 그 타격 피해의 25% 를 더 준다
+function runeStar(g, h, m, dmg) {
+  const U = runeUnique(h, "star"); if (!U) return;
+  const extra = Math.round(dmg * U.mul); if (!(extra > 0)) return;
+  fx(g, m.map, { kind: "rn_star", x: m.x, y: m.y, fall: U.delay, t: U.delay + 0.4, life: U.delay + 0.4 });
+  const who = h.who;
+  later(g, U.delay, () => { if (!m.dead && g.heroes[h.pi] === h && h.who === who) flatMobHit(g, h, m, extra); });
+}
 function runeSkillUsed(g, h) {
   if (runeOnSkill(h) > 0) say(g, h.map, h.x, h.y - 96, "룬 보호막", "#cfe6c4");   // 생명 · 집중 — 위기에 쓴 스킬
 }

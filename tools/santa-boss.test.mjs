@@ -108,3 +108,44 @@ test('미끼 보상은 낚시터에서 한 번만 꺼낸다',async()=>{
   assert.equal(rpgTrain(g,0,{op:'iceFishing',takeBait:7}),true);assert.equal(h.bag.xm.bait,0);
   assert.equal(rpgTrain(g,0,{op:'iceFishing',takeBait:7}),false);
 });
+test('크리스마스 한정 룬 — 룰렛으로 둘 중 하나가 룬 가방에, 가방이 차면 보관함에',async()=>{
+  const {grantSantaRunes,giveXmas}=await import('../src/game/santaBoss.js');
+  const {XMAS_RUNES,RUNES,RUNE}=await import('../src/game/runeData.js');
+  assert.deepEqual(XMAS_RUNES.map(k=>RUNES[k].id),['prank','star']);
+  const g=setup();const h=g.heroes[0];h.admin=0;
+  const items=[{k:'xmas',id:'bait',n:3},{k:'xmas',id:'rune',n:1}];
+  const a=grantSantaRunes(h,items,()=>0);assert.deepEqual(a[1],{k:'rune',id:10,l:0,n:1,roll:XMAS_RUNES});
+  const b=grantSantaRunes(h,items,()=>.99);assert.equal(b[1].id,11);
+  assert.deepEqual(h.bag.rn.l.map(q=>q.k),[10,11]);
+  giveXmas(h.bag,b);assert.equal(h.bag.xm.rune,undefined);
+  while(h.bag.rn.l.length<RUNE.bagMax)h.bag.rn.l.push({u:h.bag.rn.n++,k:0,l:0,s:[]});
+  const c=grantSantaRunes(h,items,()=>0);assert.equal(c[1].k,'xmas');giveXmas(h.bag,c);assert.equal(h.bag.xm.rune,1);
+});
+test('크리스마스 룬 효과 — 받는 피해 3%(플레이어) · 보스 피해 4% · 고유 효과 재발동 대기',async()=>{
+  const {runeSum,runeTake,runeTick,runeUnique,runeDeal}=await import('../src/game/rune.js');
+  const g=setup();const h=g.heroes[0];
+  h.bag.rn={n:3,l:[{u:1,k:10,l:0,s:[]},{u:2,k:11,l:0,s:[]}],e:[1,2,0,0]};h.bag.v++;
+  const s=runeSum(h);assert.equal(s.pvpTake,3);assert.equal(s.bossDmg,4);assert.deepEqual(s.uniq,{prank:1,star:1});
+  runeTick(h,100,0);
+  const foe=g.heroes[1];
+  assert.equal(runeTake(h,1000,{hero:foe}),970);
+  assert.equal(runeTake(h,1000,{type:'slime',x:h.x,y:h.y}),1000);
+  assert.equal(runeDeal(h,{boss:1,hp:50,max:100},true,false),1.04);
+  assert.equal(runeUnique(h,'star').cd,15);assert.equal(runeUnique(h,'star'),null);
+  runeTick(h,115,0);assert(runeUnique(h,'star'));
+  assert.equal(runeUnique(h,'prank').cd,14);assert.equal(runeUnique(h,'prank'),null);
+  h.map='arena';assert.equal(runeUnique(h,'prank'),null);   // 결투장에서는 룬이 꺼진다
+});
+test('장난꾸러기의 룬 — 대시 출발 지점 상자가 1초 뒤 터져 PvP 상대를 20% 둔화',async()=>{
+  const {rpgDash,fieldPvpMap}=await import('../src/game/rpg.js');
+  const g=setup();const [h,o]=g.heroes;
+  const field='wolf';assert(fieldPvpMap(field));
+  for(const x of [h,o]){x.map=field;x.pvpOn=1;x.x=600;x.y=500;x.dashCd=0;}
+  o.x=650;
+  h.bag.rn={n:2,l:[{u:1,k:10,l:0,s:[]}],e:[1,0,0,0]};h.bag.v++;
+  step(g,.05);
+  rpgDash(g,0,{x:1,y:0});
+  assert(g.fx.some(f=>f.kind==='rn_gift'));
+  step(g,1.1);
+  assert.equal(o.cc?.slowAmt,.2);assert(o.cc.slow>0);
+});

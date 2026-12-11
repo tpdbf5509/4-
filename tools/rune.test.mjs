@@ -21,7 +21,8 @@ const send = (g, kind, dir) => rpgInput(g, { cls: 0, kind, dir });
 const sysOf = (g) => g.out.filter((o) => o.k === 'sys' && o.who === 0).map((o) => o.msg);
 
 test('데이터 — 룬 10 · 부가 20 · 상호작용 45쌍(같은 종류는 5%)', () => {
-  assert.equal(RUNES.length, 10);
+  assert.equal(RUNES.filter((r) => !r.xmas).length, 10);   // 크리스마스 한정 룬 둘(12월 11일)은 뒤에 붙고 상호작용이 없다
+  assert.deepEqual(RUNES.slice(10).map((r) => r.id), ['prank', 'star']);
   assert.equal(RUNE_SUBS.length, 20);
   assert.equal(RUNE_INTER.length, 45);
   for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
@@ -132,8 +133,9 @@ test('룬 던전 — 맵 차례는 맨 뒤 · 몹 차례 · 기록 · 물약 금
   const maps = SNAP_ORDER.maps, mobs = SNAP_ORDER.mobs;
   const first = maps.indexOf('rn_shatter-0');
   assert.ok(first > maps.indexOf('village'), '룬 던전 맵은 기존 맵 뒤');
-  assert.equal(maps.slice(-12).filter((id) => id.startsWith('rn_')).length, 12);
-  assert.deepEqual(mobs.slice(-5), ['rn_crystal', 'rn_shatter', 'rn_weak', 'rn_gale', 'rn_bulwark']);
+  assert.equal(maps.slice(first, first + 12).filter((id) => id.startsWith('rn_')).length, 12);   // 뒤에 이벤트 맵이 더 붙는다
+  const m0 = mobs.indexOf('rn_crystal');
+  assert.deepEqual(mobs.slice(m0, m0 + 5), ['rn_crystal', 'rn_shatter', 'rn_weak', 'rn_gale', 'rn_bulwark']);
   ['rn_crystal', 'rn_shatter', 'rn_bulwark'].forEach((k) => assert.ok(REC_IDS.includes(k)));
   assert.equal(MAPS['rn_bulwark-0'].blocks.length, 4, '보루 기둥');
   assert.ok(MOB.rn_gale.boss);

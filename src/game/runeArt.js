@@ -200,3 +200,59 @@ export function drawRuneP2Aura(ctx, x, y, r, time) {
   }
   ctx.restore();
 }
+
+/* ── 크리스마스 룬 고유 효과(12월 11일, 테스트 서버) — 노란 빛 ─────────────
+   rn_gift 장난꾸러기 — 출발 지점의 선물 상자(boom 초 동안 흔들리다 터진다, r 둘레 고리 · 색종이)
+   rn_star 별 배달부 — 하늘에서 별이 fall 초 동안 떨어져 보스에 닿으면 번쩍 */
+const XY = "#f0d470";
+function star5(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, k = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); }
+  ctx.closePath();
+}
+export function drawXmasRuneFx(ctx, f) {
+  const age = f.life - f.t;
+  ctx.save();
+  if (f.kind === "rn_gift") {
+    const boom = f.boom || 1;
+    if (age < boom) {                               // 상자 — 끝으로 갈수록 떨린다
+      const sh = age > boom * 0.6 ? Math.sin(age * 60) * 2.5 : 0, s = 1 + (age > boom * 0.8 ? (age - boom * 0.8) * 1.2 : 0);
+      ctx.translate(f.x + sh, f.y - 14); ctx.scale(s, s);
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(0, 14, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#c86a5e"; ctx.fillRect(-13, -10, 26, 24);
+      ctx.fillStyle = "#d77d70"; ctx.fillRect(-15, -14, 30, 7);
+      ctx.fillStyle = XY; ctx.fillRect(-2.5, -14, 5, 28); ctx.fillRect(-15, -12, 30, 3);
+      ctx.strokeStyle = XY; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(-5, -17, 5, 3, -0.5, 0, Math.PI * 2); ctx.ellipse(5, -17, 5, 3, 0.5, 0, Math.PI * 2); ctx.stroke();
+    } else {                                        // 터짐 — 둘레 고리와 색종이
+      const p = Math.min(1, (age - boom) / Math.max(0.1, f.life - boom)), r = (f.r || 160) * (0.35 + 0.65 * p);
+      ctx.globalAlpha = 1 - p;
+      ctx.translate(f.x, f.y); ctx.scale(1, SQ);
+      ctx.strokeStyle = XY; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "rgba(240,212,112,0.16)"; ctx.fill();
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2 + i, d = r * (0.3 + 0.7 * ((i * 7) % 10) / 10);
+        ctx.fillStyle = ["#f0d470", "#c86a5e", "#9cbf9e", "#fff3d6"][i % 4];
+        ctx.fillRect(Math.cos(a) * d - 2, Math.sin(a) * d - 2 - 30 * p, 4, 4);
+      }
+    }
+  } else if (f.kind === "rn_star") {
+    const fall = f.fall || 0.35;
+    if (age < fall) {                               // 떨어지는 별 — 꼬리를 끌며
+      const p = age / fall, x = f.x + 120 * (1 - p), y = f.y - 60 - 420 * (1 - p);
+      const gr = ctx.createLinearGradient(x + 60, y - 200, x, y);
+      gr.addColorStop(0, "rgba(240,212,112,0)"); gr.addColorStop(1, "rgba(255,240,190,0.85)");
+      ctx.strokeStyle = gr; ctx.lineWidth = 6; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x + 60, y - 200); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = "#fff6d8"; star5(ctx, x, y, 15); ctx.fill();
+      ctx.strokeStyle = XY; ctx.lineWidth = 2; ctx.stroke();
+    } else {                                        // 닿았다 — 번쩍
+      const p = Math.min(1, (age - fall) / Math.max(0.1, f.life - fall));
+      ctx.globalAlpha = 1 - p; ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = XY; star5(ctx, f.x, f.y - 60, 24 + 50 * p); ctx.fill();
+      ctx.translate(f.x, f.y - 60); ctx.scale(1, SQ);
+      ctx.strokeStyle = "#fff3d6"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 30 + 90 * p, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}

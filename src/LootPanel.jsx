@@ -1,5 +1,6 @@
 /* 「아이템 획득」 창(11월 27일 사용자 참고 사진) — 월드보스 · 던전 보스 보상을 아이콘 칸으로 한 줄에 보여 준다.
    판정이 보낸 loot 소식(rpg.js lootShow)을 그대로 그리기만 한다. 색은 hud2 와 같은 어두운 월넛 · 크림 · 바랜 금색 */
+import { useEffect, useState } from "react";
 import { Coin } from "./ui/icons.jsx";
 import { OnyxIcon } from "./ShopPanel.jsx";
 import EquipmentArt from "./EquipmentArt.jsx";
@@ -46,6 +47,28 @@ function cell(x) {
   return { name: x.id || "", ico: <i className="loot-dot" /> };
 }
 
+/* 크리스마스 한정 룬 룰렛(12월 11일 사용자) — 후보 룬이 번갈아 돌다 점점 느려져 뽑힌 룬에서 멈춘다.
+   결과는 판정이 이미 정했다(x.id). 돌기만 화면에서 한다 */
+const ROLL_STEPS = [60, 60, 60, 70, 70, 80, 90, 110, 130, 160, 200, 250, 320];
+function RuneRoll({ x }) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (step >= ROLL_STEPS.length) return undefined;
+    const id = setTimeout(() => setStep(step + 1), ROLL_STEPS[step]);
+    return () => clearTimeout(id);
+  }, [step]);
+  const done = step >= ROLL_STEPS.length;
+  const left = ROLL_STEPS.length - step;           // 마지막 칸이 뽑힌 룬이 되게 거꾸로 센다
+  const pos = x.roll.indexOf(x.id);
+  const k = done ? x.id : x.roll[(pos + left) % x.roll.length];
+  return (
+    <li className={`hot loot-roll ${done ? "done" : ""}`}>
+      <span className="loot-ico"><RuneIcon k={k} size={40} glow={done} /></span>
+      <small>{done ? RUNES[x.id].name : "룰렛"}</small>
+    </li>
+  );
+}
+
 export default function LootPanel({ loot, onClose }) {
   if (!loot) return null;
   return (
@@ -59,6 +82,7 @@ export default function LootPanel({ loot, onClose }) {
         {loot.items.some((x) => x.k === "rune") && <RuneDefs />}
         <ul className="loot-list">
           {loot.items.map((x, i) => {
+            if (x.k === "rune" && Array.isArray(x.roll) && x.roll.includes(x.id)) return <RuneRoll key={i} x={x} />;
             const c = cell(x);
             return (
               <li key={i} className={c.hot ? "hot" : ""}>

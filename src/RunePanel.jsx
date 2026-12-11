@@ -2,7 +2,7 @@
    끼우기 전에는 칸 · 홈이 어둡고, 끼우면 칸이 룬 색으로 빛나고 홈에 양 끝 룬 색 빛이 흐른다.
    판정은 하지 않는다 — 바꾸기는 모두 act("rune", {op, u, slot, line}) 로 보낸다(rune.js runeInput) */
 import { useState, useEffect } from "react";
-import { RUNES, RUNE_SUBS, RUNE, RUNE_SLOTS, RUNE_LINKS, runeVal, runeCost, interText } from "./game/runeData.js";
+import { RUNES, RUNE_SUBS, RUNE, RUNE_SLOTS, RUNE_LINKS, RUNE_UNIQUE, runeVal, runeCost, interText } from "./game/runeData.js";
 import { MAT_BY_ID } from "./game/itemData.js";
 
 const won = (n) => n.toLocaleString("ko-KR");
@@ -25,6 +25,8 @@ const GLYPH = [
   "M11 9h14v9q0 7-7 11q-7-4-7-11zM18 13v11",                        // 수호 — 방패
   "M18 7Q26 17 26 21a8 8 0 01-16 0Q10 17 18 7M18 17v8M14 21h8",     // 재생 — 물방울
   "M8 13h12a3 3 0 10-3-3M8 19h17a3 3 0 11-3 3M8 25h9",              // 신속 — 바람
+  "M10 15h16v12H10zM9 11h18v4H9zM18 11v16M18 11q-6-6-6 0M18 11q6-6 6 0",   // 장난꾸러기 — 선물 상자(크리스마스)
+  "M18 6l3.5 7.5 8 1-6 5.5 1.6 8L18 24l-7.1 4 1.6-8-6-5.5 8-1z",      // 별 배달부 — 별(크리스마스)
 ];
 const oct = (r, cx = 18, cy = 18) => Array.from({ length: 8 }, (_, i) => { const a = Math.PI / 8 + (i * Math.PI) / 4; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
 const pts = (a) => a.map((q) => q.join(",")).join(" ");
@@ -209,7 +211,7 @@ export default function RunePanel({ hero, act }) {
     if (q && rn.e[i] !== q.u) return send("equip", { slot: i });
     if (slots[i]) setSel(slots[i].u);
   };
-  const links = RUNE_LINKS.filter(([a, b]) => slots[a] && slots[b]).map(([a, b]) => ({ a, b, t: interText(slots[a].k, slots[b].k) }));
+  const links = RUNE_LINKS.filter(([a, b]) => slots[a] && slots[b]).map(([a, b]) => ({ a, b, t: interText(slots[a].k, slots[b].k) })).filter((q) => q.t);   // 크리스마스 룬은 상호작용이 없다
   const cost = q && q.l < RUNE.max ? runeCost(q.l + 1) : null;
   const mats = (hero.bag && hero.bag.m) || {};
   const at = q ? rn.e.indexOf(q.u) : -1;
@@ -245,6 +247,7 @@ export default function RunePanel({ hero, act }) {
         {q && (
           <div className="rune-detail">
             <div className="rune-detail-head"><RuneIcon k={q.k} size={30} /><b>{RUNES[q.k].name} +{q.l}</b><span>{mainText(q)}</span></div>
+            {RUNE_UNIQUE[RUNES[q.k].id] && <p className="rpg-stat-rule">고유 효과 · {RUNE_UNIQUE[RUNES[q.k].id].text}</p>}
             {RUNE.subAt.map((need, j) => {
               const s = q.s[j];
               const mine = roll && roll.u === q.u && roll.line === j;

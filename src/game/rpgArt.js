@@ -84,7 +84,7 @@ import { DUEL, RPG, MAPS, QUEST, MOB, SPAWNS, mobSize, dist, heroAttackRange, el
 import { SANDBOX } from "./sandboxData.js";   // 격자 연습장 바닥
 import { REQ_BY_NPC, REQUESTS } from "./requestData.js";
 import { DG_LOOKS, DUNGEON } from "./dungeonData.js";
-import { drawRuneZone, drawRuneCrystal, paintRunePillar, drawRuneAwaken, drawRuneAwakenScreen, drawRuneP2Aura } from "./runeArt.js";   // 룬 던전(12월 11일)
+import { drawRuneZone, drawRuneCrystal, paintRunePillar, drawRuneAwaken, drawRuneAwakenScreen, drawRuneP2Aura, drawXmasRuneFx } from "./runeArt.js";   // 룬 던전(12월 11일)
 import { paintFieldLook, fieldTrails } from "./fieldArt.js";
 import { drawHighBody, highElite, isHighArt, highBackImg, warmHighArt } from "./highArt.js";
 import { HIGH_IDS, HIGH_ELITE_IDS, HIGH_SUMMON_IDS, HIGH_ART } from "./highData.js";
@@ -3211,6 +3211,7 @@ export function drawRpg(ctx, g, bgs) {
   g.fx.forEach((f) => {
     if (!here(f) || GROUND_FX.has(f.kind)) return;
     if (f.kind === "rn_p2") drawRuneAwaken(ctx, f, time);   // 룬 던전 2페이즈 각성 — 빛기둥 · 충격파
+    else if (f.kind === "rn_gift" || f.kind === "rn_star") drawXmasRuneFx(ctx, f);   // 크리스마스 룬 — 선물 상자 · 별
     else if (f.kind.startsWith("sk_eq_")) drawEqFx(ctx, f);   // Engineer 003 획득 루트 — 예고 · 물기 · 레이저 · 충격파
     else if (f.kind.startsWith("sk_")) { if (skFx.has(f)) drawSkillTuned(ctx, f, time, g, crowd); }   // 직업 · 무기 스킬 연출(skillArt.js)
     else if (crowd && f.kind === "dmg" && f.by >= 0 && f.by !== g.mySeat) return;   // 남이 주고받은 피해 숫자 — 보스 체력바로 본다

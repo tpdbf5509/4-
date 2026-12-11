@@ -3,7 +3,7 @@
    가방은 손님에게도 가므로 늘 붙는 값(본 · 부가 능력치)은 방장 · 손님이 같은 셈을 한다.
    조건 효과(상호작용)의 시계 h.rnT 는 방장만 가진다. 걷기에 쓰는 조건 이동 속도만 스냅샷 영웅 줄 70(h.rnCs)으로 보낸다.
    결투장(arena)에서는 룬이 모두 꺼진다(결투 밸런스는 duelBalance.js 한 곳). */
-import { RUNES, RUNE_SUBS, RUNE, RUNE_LINKS, RUNE_COND, interOf, runeVal, runeCost } from "./runeData.js";
+import { RUNES, RUNE_SUBS, RUNE, RUNE_LINKS, RUNE_COND, RUNE_UNIQUE, interOf, runeVal, runeCost } from "./runeData.js";
 import { isRuneDg } from "./dungeonData.js";
 
 const C = RUNE_COND;
@@ -38,7 +38,7 @@ export const runeSlots = (h) => { const rn = rnOf(h); return [0, 1, 2, 3].map((i
 
 /* ── 늘 붙는 값 — 가방이 바뀔 때만 다시 센다 ──────────────────────── */
 const cache = new WeakMap();
-const KEY_OF = ["atk", "crit", "cdmg", "aspd", "cdr", "hunt", "hp", "def", "regen", "spd"];   // 룬 종류 → 본 능력치 칸
+const KEY_OF = ["atk", "crit", "cdmg", "aspd", "cdr", "hunt", "hp", "def", "regen", "spd", "pvpTake", "bossDmg"];   // 뒤 둘은 크리스마스 룬   // 룬 종류 → 본 능력치 칸
 export function runeSum(h) {
   const rn = rnOf(h);
   if (!rn) return null;
@@ -48,9 +48,11 @@ export function runeSum(h) {
   const s = { n: 0, inter: {} };
   KEY_OF.forEach((k) => { s[k] = 0; });
   RUNE_SUBS.forEach((q) => { s[q.id] = s[q.id] || 0; });
+  s.uniq = {};                                     // 고유 효과가 있는 룬(크리스마스) — 낀 종류
   slots.forEach((q, i) => {
     if (!q) return;
     s.n += 1;
+    if (RUNE_UNIQUE[RUNES[q.k].id]) s.uniq[RUNES[q.k].id] = 1;
     const same = RUNE_LINKS.filter(([a, b]) => (a === i || b === i) && slots[a === i ? b : a]?.k === q.k).length;
     s[KEY_OF[q.k]] += runeVal(q.k, q.l) * (1 + RUNE.sameBoost * same);
     q.s.forEach(([j, v]) => { s[RUNE_SUBS[j].id] += v / 10; });
@@ -219,6 +221,14 @@ export function runeOnDash(h, dashTime) {
   const st = stOf(h);
   st.dashEnd = st.now + dashTime; st.dashHit = 0;
 }
+/* 고유 효과(크리스마스 룬) — 낀 룬에 있고 재발동 대기가 끝났으면 대기를 걸고 그 수치를 돌려준다. 효과는 rpg.js 가 낸다 */
+export function runeUnique(h, id) {
+  const s = sumOf(h); if (!s || !s.uniq[id]) return null;
+  const st = stOf(h), k = "u_" + id;
+  if (!ready(st, k)) return null;
+  st.cd[k] = st.now + RUNE_UNIQUE[id].cd;
+  return RUNE_UNIQUE[id];
+}
 function giveShield(h, amt, dur) {
   const st = stOf(h);
   const v = Math.round(amt * runeShieldIn(h));
@@ -235,6 +245,7 @@ export function runeTake(h, dmg, source) {
   if (buf(st, "skillGuard")) cut += val(it(s, "skillGuard"), "cut");
   if (st.dashEnd !== undefined && st.now - st.dashEnd <= C.dashWin && st.now >= st.dashEnd - 0.05) cut += val(it(s, "dashGuard"), "cut");
   ["critGuard", "combo4Guard"].forEach((k) => { const a = armed(st, k); if (a) { cut += val(it(s, k), "cut"); a.t = 0; } });
+  if (source && source.hero) cut += s.pvpTake;    // 장난꾸러기의 룬 — 플레이어에게 받는 피해
   if (mob) {
     cut += source.boss ? s.bossTake : s.mobTake;
     if (st.crowd >= 3) cut += val(it(s, "crowdGuard"), "cut");

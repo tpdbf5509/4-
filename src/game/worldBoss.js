@@ -11,7 +11,7 @@ import {WB_PX_LOOK} from './worldBossPxData.js';
 import {thunderbirdAreas,startThunderbirdDive,tickThunderbirdDive} from './thunderbirdCombat.js';
 import {voidAreas,voidBegin,voidWarp,voidPull} from './voidBossCombat.js';
 import {turtleBossAreas,turtleBossBegin} from './turtleBossCombat.js';
-import {santaSchedule,santaFresh,santaTick,santaPick,santaBegin,santaAreas,santaOnHit,santaStartDash,santaTickDash,santaAfter,rollSantaReward,giveXmas} from './santaBoss.js';   // 산타 보스(테스트 서버 크리스마스 이벤트)
+import {santaSchedule,santaFresh,santaTick,santaPick,santaBegin,santaAreas,santaOnHit,santaStartDash,santaTickDash,santaAfter,rollSantaReward,giveXmas,grantSantaRunes} from './santaBoss.js';   // 산타 보스(테스트 서버 크리스마스 이벤트)
 import {SANTA} from './santaBossData.js';
 import {addOx} from './onyxSource.js';
 import {oxOf} from './onyxData.js';
@@ -67,7 +67,8 @@ function applyResults(E,g){
     const b=h.bag;
     if(!(b.wbDone||[]).includes(result.key)){
       b.wbDone=[...(b.wbDone||[]),result.key].slice(-64);h.coins+=reward.coins;
-      if(result.boss==='santa')giveXmas(b,reward.items);   // 산타 — 이벤트 보관함(bag.xm)
+      let shown=reward.items;
+      if(result.boss==='santa'){shown=grantSantaRunes(h,reward.items);giveXmas(b,shown);}   // 산타 — 한정 룬은 룬 가방, 나머지는 이벤트 보관함(bag.xm)
       else b.wbMail=mergeMail([...(b.wbMail||[]),...reward.items]);
       b.v++;collectWorldBossMail(h);
       // 오닉스 — 전용 서버만 · 하루 최대 안에서(같은 보상을 두 번 받지 않게 wbDone 안에서만 준다)
@@ -76,7 +77,7 @@ function applyResults(E,g){
       if(santa)notify(E,g,h,'산타 보스 보상 획득','이벤트 보관함에 넣었습니다');
       else notify(E,g,h,'월드보스 보상 획득',`${reward.coins.toLocaleString('ko-KR')}코인 · 심장결정 ${reward.items[0].n}개${ox?` · 오닉스 ${ox}개`:''}${b.wbMail.length?' · 남은 물품은 보상 수령함에 보관':''}`);
       const B=WORLD_BOSS_BY_ID[result.boss];
-      E.loot?.(g,h.pi,'아이템 획득',`월드보스${B?` · ${B.name}`:''}`,[{k:'coin',n:reward.coins},{k:'onyx',n:ox},...reward.items]);
+      E.loot?.(g,h.pi,'아이템 획득',`월드보스${B?` · ${B.name}`:''}`,[{k:'coin',n:reward.coins},{k:'onyx',n:ox},...shown]);
     }
     reward.applied=true;
   }

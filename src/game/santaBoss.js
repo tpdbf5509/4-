@@ -3,6 +3,8 @@
    수치는 santaBossData.js 한 곳 */
 import { WORLD_BOSS as C, worldBossIdentity } from './worldBossData.js';
 import { SANTA, SANTA_ORDER, SANTA_PATTERNS as SP, XMAS_ITEMS, XMAS_MAX } from './santaBossData.js';
+import { XMAS_RUNES } from './runeData.js';
+import { giveRune } from './rune.js';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / C.squash);
 const angleTo = (m, h) => Math.atan2((h.y - m.y) / C.squash, h.x - m.x);
@@ -127,6 +129,15 @@ export function rollSantaReward(rng = Math.random) {
     if (r.id === 'onyx') ox += n; else items.push({ k: 'xmas', id: r.id, n });
   }
   return { coins: 0, items, ox };
+}
+/* 크리스마스 한정 룬 — 룰렛으로 두 룬 가운데 하나를 뽑아 룬 가방에 넣는다(12월 11일 사용자).
+   가방이 차면 이벤트 보관함(xm.rune)에 남긴다(정한 해석). 돌려주는 값: 보여 줄 물품 목록(룬은 {k:'rune', id, l:0, roll}) */
+export function grantSantaRunes(h, items, rng = Math.random) {
+  return items.map((x) => {
+    if (x.k !== 'xmas' || x.id !== 'rune') return x;
+    const k = XMAS_RUNES[Math.floor(rng() * XMAS_RUNES.length)];
+    return giveRune(h, k) ? { k: 'rune', id: k, l: 0, n: 1, roll: XMAS_RUNES } : x;
+  });
 }
 // 이벤트 보관함에 넣는다 — 모르는 물품은 버린다
 export function giveXmas(bag, items) {

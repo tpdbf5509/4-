@@ -1333,7 +1333,7 @@ export const GUIDE_BOOKS = [
         `스탯 창(C)의 「룬」 탭에서 ${RUNE_SLOTS.length}칸에 끼웁니다. 칸은 ${RUNE_SLOTS.join(" · ")}입니다.`,
         `룬은 가방에 ${RUNE.bagMax}개까지 둡니다. 낀 것도 셉니다.`,
       ] },
-      { h: "룬 열 가지", p: RUNES.map((r) => `${r.name} · ${r.stat} +${r.base}${r.p ? "%p" : "%"} · +${RUNE.max} 이면 ${Math.round(runeVal(RUNES.indexOf(r), RUNE.max) * 10) / 10}${r.p ? "%p" : "%"}`) },
+      { h: "룬 열 가지", p: RUNES.filter((r) => !r.xmas).map((r) => `${r.name} · ${r.stat} +${r.base}${r.p ? "%p" : "%"} · +${RUNE.max} 이면 ${Math.round(runeVal(RUNES.indexOf(r), RUNE.max) * 10) / 10}${r.p ? "%p" : "%"}`) },
       { h: "강화", p: [
         `강화는 늘 성공합니다. 최고 +${RUNE.max}입니다.`,
         ...RUNE_COST.map((c, i) => `+${i ? RUNE_COST[i - 1].to + 1 : 1}~+${c.to} · 한 번에 ${won(c.coin)}코인 · ${matName(c.mat)} ${c.n}개`),

@@ -15,7 +15,18 @@ export const RUNES = [
   { id: "guard", name: "수호의 룬", short: "수호", stat: "방어력", base: 2, per: 0.4, col: "#9cbf9e" },            // +30 → 14%(받는 피해 감소)
   { id: "mend", name: "회복의 룬", short: "회복", stat: "자연 회복량", base: 10, per: 3, col: "#a8c98a" },          // +30 → 100%
   { id: "swift", name: "질주의 룬", short: "질주", stat: "이동 속도", base: 2, per: 0.3, col: "#7fc0c4" },          // +30 → 11%
+  // 크리스마스 한정 룬 둘(12월 11일 사용자, 테스트 서버 산타 보스 1%) — 색은 노란색(사용자). 본 능력치는 강화해도 그대로(per 0, 정한 해석)
+  { id: "prank", name: "장난꾸러기의 룬", short: "장난", stat: "플레이어에게 받는 피해 감소", base: 3, per: 0, col: "#e6cf6e", xmas: 1 },
+  { id: "star", name: "별 배달부의 룬", short: "별", stat: "보스에게 주는 피해", base: 4, per: 0, col: "#f0dc8a", xmas: 1 },
 ];
+// 크리스마스 한정 룬 — 산타 보스 룰렛이 이 둘 가운데 하나를 뽑는다. 고유 효과 수치(사용자 원문)
+export const XMAS_RUNES = [10, 11];
+export const RUNE_UNIQUE = {
+  prank: { cd: 14, delay: 1, r: 160, slow: 1, slowAmt: 0.2,   // r 터지는 둘레(px)는 정한 값
+    text: "대시하면 출발 지점에 선물 상자를 남깁니다. 1초 뒤 상자가 터져 주변 적 플레이어를 1초간 20% 둔화시킵니다. 재발동 대기시간 14초." },
+  star: { cd: 15, mul: 0.25, delay: 0.35,                     // delay 별이 떨어지는 시간은 정한 값
+    text: "보스를 스킬로 맞히면 별이 떨어져 해당 보스에게 그 타격 피해의 25%만큼 추가 피해를 줍니다. 재발동 대기시간 15초." },
+};
 export const RUNE_BY_ID = Object.fromEntries(RUNES.map((r, i) => [r.id, { ...r, i }]));
 export const runeVal = (k, lv) => RUNES[k].base + RUNES[k].per * lv;
 

@@ -3837,6 +3837,8 @@ button.forge-stage:disabled { cursor: default; }
 .loot-list li.hot .loot-ico { border-color: var(--pt); }
 .loot-list small { font-size: 12px; line-height: 1.3; color: var(--tx2); text-align: center; letter-spacing: -0.02em; word-break: keep-all; }
 .loot-list li.hot small { color: var(--pt); }
+.loot-list li.loot-roll.done .loot-ico { border-color: #e6cf6e; box-shadow: 0 0 14px rgba(230, 207, 110, 0.45); animation: loot-roll-pop 0.4s ease-out; }   /* 크리스마스 룬 룰렛 — 멈춘 칸 */
+@keyframes loot-roll-pop { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
 .loot-ok { display: block; margin: 0; min-width: 132px; height: 38px; padding: 0 22px; font: inherit; font-size: 15px; letter-spacing: -0.02em;
   color: var(--tx); background: rgba(227, 196, 138, 0.1); border: 1px solid var(--pt); border-radius: 6px; cursor: pointer; }
 .loot-ok:hover, .loot-ok:focus-visible { background: rgba(227, 196, 138, 0.22); outline: none; }

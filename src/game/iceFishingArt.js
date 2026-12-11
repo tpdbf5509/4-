@@ -5,6 +5,8 @@ const PINE = "/assets/game/rpg/story/places/prop-frost-pine.webp";
 const SPRUCE = "/assets/game/rpg/story/places/prop-frost-spruce.webp";
 const ROCK = "/assets/game/rpg/story/places/prop-frost-boulder.webp";
 const ROD = "/assets/game/rpg/ice-fishing/rod.webp";
+const BACKDROP = "/assets/game/rpg/ice-fishing/backdrop.webp";
+const PROP = (name) => `/assets/game/rpg/ice-fishing/props/${name}.webp`;   // 낚시터 소품(Codex 그림, 12월 11일)
 
 function oval(ctx, x, y, rx, ry) {
   ctx.beginPath();
@@ -70,10 +72,27 @@ export function drawIceFishingScenery(ctx, time, imageOf, squash) {
     ctx.stroke();
   }
   ctx.restore();
+  const glow = (gx, gy, r, a) => {   // 모닥불 · 등불 둘레 따뜻한 빛 — 살짝 일렁인다
+    const k = a * (0.85 + Math.sin(time * 7 + gx) * 0.08 + Math.sin(time * 13 + gy) * 0.07);
+    const light = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);
+    light.addColorStop(0, `rgba(255, 168, 92, ${k})`);
+    light.addColorStop(1, "rgba(255, 168, 92, 0)");
+    ctx.fillStyle = light;
+    oval(ctx, gx, gy, r, r * squash);
+    ctx.fill();
+  };
+  const back = imageOf(BACKDROP);   // 위쪽 얼음 절벽 · 언 폭포 띠(Codex 그림)
+  if (back) ctx.drawImage(back, -60, 290 - 1280 * back.naturalHeight / back.naturalWidth, 1280, 1280 * back.naturalHeight / back.naturalWidth);
+  // [그림, 발 x, 발 y, 높이] — 걷는 길(입구 · 물가)은 비워 둔다
   const props = [
-    [PINE, 78, 224, 185], [SPRUCE, 177, 202, 155], [PINE, 291, 190, 137],
-    [SPRUCE, 865, 192, 148], [PINE, 973, 221, 185], [SPRUCE, 1083, 250, 168],
-    [ROCK, 154, 447, 98], [ROCK, 985, 455, 110],
+    [PINE, 78, 394, 185], [SPRUCE, 177, 372, 155], [PINE, 291, 360, 137],
+    [SPRUCE, 865, 362, 148], [PINE, 973, 391, 185], [SPRUCE, 1083, 420, 168],
+    [PROP("hut"), 112, 590, 170], [PROP("drying-rack"), 268, 512, 92], [PROP("barrels"), 1080, 600, 104],
+    [PROP("snowman"), 440, 338, 92], [PROP("ice-hole"), 745, 338, 62], [PROP("ice-hole"), 92, 842, 66],
+    [PROP("campfire"), 210, 690, 70], [PROP("sled"), 935, 712, 86],
+    [PROP("lantern"), 360, 784, 104], [PROP("lantern"), 800, 784, 104],
+    [ROCK, 154, 617, 98], [ROCK, 985, 625, 110],
+    [SPRUCE, 250, 935, 140], [PINE, 1120, 940, 150], [PROP("barrels"), 690, 905, 78],
   ];
   for (const [url, px, py, size] of props) {
     const image = imageOf(url);
@@ -81,6 +100,12 @@ export function drawIceFishingScenery(ctx, time, imageOf, squash) {
     const width = size * image.naturalWidth / image.naturalHeight;
     ctx.drawImage(image, px - width / 2, py - size, width, size);
   }
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  glow(210, 672, 110, 0.16);
+  glow(378, 728, 52, 0.15);
+  glow(818, 728, 52, 0.15);
+  ctx.restore();
 }
 
 export function drawIceFishingLine(ctx, hero, line, imageOf) {

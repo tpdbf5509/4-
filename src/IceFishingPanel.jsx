@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { reelBeat } from "./game/iceFishing.js";
-import { FISH, FISHING, FISHING_LOOT } from "./game/iceFishingData.js";
+import { FISH, FISHING, FISHING_LOOT, FISH_TIERS } from "./game/iceFishingData.js";
 import { Coin } from "./ui/icons.jsx";
 import { OnyxIcon } from "./ShopPanel.jsx";
 import "./ui/ice-fishing.css";
@@ -128,5 +128,28 @@ export default function IceFishingPanel({ state, dispatch, onClose }) {
         ))}
       </div>
     </section>
+  );
+}
+
+// 물고기 획득 연출 — 낚은 것을 판 가운데에 크게 띄웠다가 저절로 걷는다(누르면 바로 닫힘).
+// 등급이 높을수록 빛이 강해지고, 전설 · 초월만 빛줄기가 돈다.
+export const CATCH_SHOW_MS = 2800;   // 크게 보여 주는 시간
+export function IceFishingCatch({ item, onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, CATCH_SHOW_MS);
+    return () => clearTimeout(t);
+  }, [item, onDone]);
+  const tier = item.kind === "fish" ? item.tier : null;
+  const rank = tier ? Math.max(0, FISH_TIERS.findIndex((t) => t.name === tier.name)) : 0;
+  return (
+    <div className={`ice-catch rank-${rank}`} role="status" aria-live="polite" onClick={onDone}>
+      <div className="ice-catch-card">
+        <span className="ice-catch-glow" aria-hidden="true" />
+        <span className="ice-catch-art"><CatchIcon item={item} /></span>
+        {tier && <em className="ice-catch-tier">{tier.name}</em>}
+        <b>{item.name}</b>
+        <small>{tier ? "획득했습니다" : "건져 올렸습니다"}</small>
+      </div>
+    </div>
   );
 }

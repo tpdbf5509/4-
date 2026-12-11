@@ -1,5 +1,5 @@
 import WinterEventPanel from "./WinterEventPanel.jsx";
-import IceFishingPanel, { IceFishingHud } from "./IceFishingPanel.jsx";
+import IceFishingPanel, { IceFishingCatch, IceFishingHud } from "./IceFishingPanel.jsx";
 import { biteWait, fishingPreview, inFishingWater, makeFishingPreview, reelBeat, rollCatch, withinCastRange } from "./game/iceFishing.js";
 import { ICE_FISHING_MAP } from "./game/iceFishingData.js";
 import { shownMapName } from "./game/hiddenPlace.js";
@@ -820,6 +820,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const fishingClock = useRef(0);
   const getFishingTime = useCallback(() => fishingClock.current, []);
   useLayoutEffect(() => { fishingCast.current = fishing?.cast ?? null; }, [fishing?.cast]);
+  const [catchSeen, setCatchSeen] = useState(null);   // 방금 낚은 것을 크게 띄운다(IceFishingCatch) — 닫은 결과만 기억한다
+  const fishingCatch = fishing?.result?.item && fishing.result !== catchSeen ? fishing.result.item : null;
+  const fishingResult = fishing?.result;
+  const endFishingCatch = useCallback(() => setCatchSeen(fishingResult), [fishingResult]);
   const [reqOpen, setReqOpen] = useState(null);      // 열어 둔 의뢰 NPC id
   const [loot, setLoot] = useState(null);            // 「아이템 획득」 창 — 판정이 보낸 내 보상(rpg.js lootShow)
   const [questOpen, setQuestOpen] = useState(false); // 내 화면의 의뢰 · 퀘스트 목록 — NPC 곁에 가지 않아도 연다
@@ -3106,6 +3110,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               shopOpen={fishingShop} onShop={() => { closeAll(); setFishingShop(true); }}
               onLeave={() => { dispatchFishing({ type: "cancel" }); act("train", { op: "iceFishing", leave: true }); }} />
             {fishingShop && <IceFishingPanel state={fishing} dispatch={dispatchFishing} onClose={() => setFishingShop(false)} />}
+            {fishingCatch && !fishingShop && <IceFishingCatch item={fishingCatch} onDone={endFishingCatch} />}
           </>}
           {me && reqOpen && REQ_BY_NPC[reqOpen] && (() => {
             const npc = REQ_BY_NPC[reqOpen];

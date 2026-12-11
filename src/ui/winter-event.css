@@ -1,0 +1,105 @@
+.winter-album {
+  width: min(1000px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 0;
+  margin: auto;
+  color: #fff4d8;
+  background: #122a33;
+  border: 1px solid #a88955;
+  border-radius: 16px;
+  box-shadow: 0 20px 80px #050b12ac;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.winter-album::backdrop { background: #06101dcc; }
+.winter-album-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 18px;
+  background: #163630;
+  border-bottom: 1px solid #a88955;
+}
+.winter-album-header h2 { margin: 0; font-size: 20px; color: #f5d89c; }
+.winter-album-header button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #bda478;
+  border-radius: 8px;
+  background: #234c43;
+  color: #fff3d7;
+  font: 24px/1 sans-serif;
+  cursor: pointer;
+}
+.winter-album-layout { display: grid; grid-template-columns: minmax(175px, 22%) minmax(0, 1fr); }
+.winter-album-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 12px;
+  border-right: 1px solid #a88955;
+  background: linear-gradient(145deg, #224940, #142b32);
+}
+.winter-album-nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  color: #f1e6cc;
+  background: #102c2c80;
+  border: 1px solid #bda47840;
+  border-radius: 8px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.winter-album-nav button[aria-pressed="true"] { color: #2d2520; background: #f4dba2; border-color: #fff0c8; }
+.winter-album :is(button, summary):focus-visible { outline: 2px solid #ffe3a8; outline-offset: 3px; }
+.winter-album-feature {
+  --event-shade: #142837;
+  min-height: 420px;
+  display: flex;
+  justify-content: flex-end;
+  background: linear-gradient(90deg, transparent 8%, color-mix(in srgb, var(--event-shade) 46%, transparent) 41%, var(--event-shade) 81%),
+    url('/assets/home/winter-event-banner.webp') left center / cover no-repeat var(--event-shade);
+}
+.winter-album-fishing { --event-shade: #123447; }
+.winter-album-tree { --event-shade: #15352c; }
+.winter-album-boss { --event-shade: #402638; }
+.winter-album-content { width: 56%; padding: clamp(18px, 3vw, 36px); }
+.winter-album-status { font-size: 13px; color: #f5d89c; }
+.winter-album-content h3 { margin: 6px 0 10px; font-size: clamp(25px, 3.3vw, 43px); line-height: 1.14; }
+.winter-album-content p { margin: 0; color: #efe8d6; font-size: 14px; line-height: 1.65; }
+.winter-album-content h4 { margin: 24px 0 8px; font-size: 14px; color: #f5d89c; }
+.winter-album-rewards { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.winter-album-rewards li {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  min-width: 60px;
+  padding: 6px 7px;
+  border: 1px solid #d9b47280;
+  border-radius: 8px;
+  background: #081c26a8;
+  font-size: 12px;
+}
+.winter-album-rewards span { font-size: 22px; }
+.winter-album-help { margin-top: 20px; }
+.winter-album-help summary { width: fit-content; padding: 8px 13px; border-radius: 6px; background: #f0d59b; color: #29231d; cursor: pointer; }
+.winter-album-help p { margin-top: 10px; }
+@media (max-width: 650px) {
+  .winter-album { width: calc(100% - 16px); }
+  .winter-album-layout { grid-template-columns: 1fr; }
+  .winter-album-nav { display: grid; grid-template-columns: 1fr 1fr; padding: 10px; border-right: 0; border-bottom: 1px solid #a88955; }
+  .winter-album-nav button { font-size: 13px; }
+  .winter-album-feature {
+    min-height: 0;
+    padding-top: 95px;
+    background: linear-gradient(180deg, transparent, var(--event-shade) 170px),
+      url('/assets/home/winter-event-banner.webp') left top / 100% auto no-repeat var(--event-shade);
+  }
+  .winter-album-content { width: 100%; }
+}

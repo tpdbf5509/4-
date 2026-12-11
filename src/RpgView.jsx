@@ -1,3 +1,4 @@
+import WinterEventPanel from "./WinterEventPanel.jsx";
 import { shownMapName } from "./game/hiddenPlace.js";
 import VillagePanel from './VillagePanel.jsx';
 import { STORY_FX } from './game/storyLines.js';
@@ -3015,22 +3016,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </div>
             </>
           )}
-          {me && eventOpen && (
-            <>
-              <div className="rpg-menu-back" onClick={() => setEventOpen(false)} />
-              <div className="rpg-stat rpg-win rpg-gift" role="dialog" aria-label="겨울 이벤트">
-                <div className="rpg-stat-head"><b>겨울 이벤트</b><span>이벤트 마스터</span></div>
-                <p className="rpg-stat-rule">겨울 이벤트 참여 방법을 미리 확인하실 수 있습니다.</p>
-                <ul className="rpg-gift-list">
-                  <li><b>산타 선물 상자</b><br />맵 곳곳의 상자를 열어 보상을 모으세요. 누적 25·50·100·200·400개마다 오닉스 100개를 받습니다.</li>
-                  <li><b>얼음 낚시</b><br />미끼로 잡은 물고기를 어부에게 기부하거나 상점에서 크리스마스 양말로 교환하세요. 100마리를 기부하면 트리 별을 받습니다.</li>
-                  <li><b>크리스마스 트리 꾸미기</b><br />장식 5·10·15·20개를 달면 한정 방어구를 받고, 마지막에 별을 달면 한정 칭호를 받습니다.</li>
-                  <li><b>산타 보스 처치</b><br />2시간마다 등장하는 산타 보스에 도전하세요. 오닉스 20개 또는 크리스마스 양말 50개로도 소환할 수 있습니다.</li>
-                </ul>
-                <div className="rpg-stat-foot"><button type="button" className="btn-main" onClick={() => setEventOpen(false)}>닫기</button></div>
-              </div>
-            </>
-          )}
+          {me && eventOpen && <WinterEventPanel onClose={() => setEventOpen(false)} />}
           {me && reqOpen && REQ_BY_NPC[reqOpen] && (() => {
             const npc = REQ_BY_NPC[reqOpen];
             const list = REQUESTS[npc.id];

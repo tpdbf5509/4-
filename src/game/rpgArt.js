@@ -846,7 +846,7 @@ function drawDgGate(ctx, time) {
 }
 
 /* ── 움직이는 것들 ─────────────────────────────────────── */
-const PLAZA_TREE = { x: 900, y: 620, width: 274, base: 42 };
+const PLAZA_TREE = { x: 900, y: 620, width: 219.2, base: 42 };
 
 function drawPlazaCenter(ctx, time, winter) {
   const tree = winter && artImg(rpgFile("plaza-christmas-tree"));

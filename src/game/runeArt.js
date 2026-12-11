@@ -71,3 +71,94 @@ export function paintRunePillar(ctx, b, wall) {
   for (let y = b.y - h + 18; y < b.y - 14; y += 22) { ctx.beginPath(); ctx.moveTo(b.x - r * 0.8, y); ctx.lineTo(b.x + r * 0.8, y); ctx.stroke(); }
   ctx.restore();
 }
+
+/* ── 2페이즈 각성(12월 11일 사용자 「외형이 아니라 연출로」) ──────────────
+   rn_p2 연출: 보스 자리에서 하늘로 솟는 빛기둥 · 두 겹 충격파 · 바닥 균열 빛살. 화면에는 붉은 번쩍임 · 가장자리 어둠 · 큰 문구.
+   2페이즈 동안(bossPose 128)은 보스 발밑에 붉은 마법진이 돌고 불티가 오른다 */
+const ease = (p) => 1 - (1 - p) * (1 - p);
+export function drawRuneAwaken(ctx, f, time) {
+  const p = 1 - f.t / f.life, col = f.color || "#ff7a5a";
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  // 빛기둥 — 처음 0.5 동안 굵어졌다가 가늘어진다
+  const beam = Math.max(0, 1 - Math.abs(p - 0.18) / 0.5);
+  if (beam > 0) {
+    const w = 70 + 90 * beam;
+    const gr = ctx.createLinearGradient(f.x - w, 0, f.x + w, 0);
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.5, col); gr.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.globalAlpha = 0.55 * beam; ctx.fillStyle = gr; ctx.fillRect(f.x - w, f.y - 900, w * 2, 900);
+    ctx.globalAlpha = 0.8 * beam; ctx.fillStyle = "#fff2d8"; ctx.fillRect(f.x - 6 * beam, f.y - 900, 12 * beam, 900);
+  }
+  // 두 겹 충격파
+  ctx.translate(f.x, f.y); ctx.scale(1, SQ);
+  [0, 0.16].forEach((d, i) => {
+    const q = Math.max(0, Math.min(1, (p - d) / 0.55));
+    if (q <= 0 || q >= 1) return;
+    ctx.globalAlpha = (1 - q) * (i ? 0.6 : 0.9);
+    ctx.strokeStyle = i ? "#fff2d8" : col; ctx.lineWidth = (i ? 3 : 8) * (1 - q) + 1;
+    ctx.beginPath(); ctx.arc(0, 0, f.r * ease(q), 0, Math.PI * 2); ctx.stroke();
+  });
+  // 바닥 빛살 — 열두 갈래가 뻗었다가 흐려진다
+  const rays = Math.min(1, p / 0.3) * (1 - Math.max(0, (p - 0.6) / 0.4));
+  if (rays > 0) {
+    ctx.globalAlpha = 0.5 * rays; ctx.strokeStyle = col; ctx.lineWidth = 3;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + 0.2, len = f.r * (0.45 + 0.25 * ((i * 7) % 5) / 4) * Math.min(1, p / 0.3);
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * 40, Math.sin(a) * 40); ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+// 화면 연출 — 내 맵의 각성 하나만. 처음에 붉게 번쩍이고 가장자리가 어두워지며 가운데에 큰 문구
+export function drawRuneAwakenScreen(ctx, g, W, H) {
+  const me = g.heroes[g.mySeat];
+  const f = me && g.fx.findLast((q) => q.kind === "rn_p2" && q.map === me.map);
+  if (!f) return;
+  const p = 1 - f.t / f.life, col = f.color || "#ff7a5a";
+  ctx.save();
+  const flash = Math.max(0, 1 - p / 0.18);
+  if (flash > 0) { ctx.globalAlpha = 0.45 * flash; ctx.fillStyle = "#ffe0c8"; ctx.fillRect(0, 0, W, H); }
+  const dim = Math.min(1, p / 0.15) * (1 - Math.max(0, (p - 0.75) / 0.25));
+  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.75);
+  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(60,8,4,0.75)");
+  ctx.globalAlpha = dim; ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  // 가운데 문구 — 위아래 가는 선 사이, 살짝 커졌다 멈춘다
+  const a = Math.min(1, p / 0.12) * (1 - Math.max(0, (p - 0.8) / 0.2));
+  const s = 1 + 0.12 * Math.max(0, 1 - p / 0.15);
+  const y = H * 0.32;
+  ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(s, s);
+  ctx.strokeStyle = col; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-220, -44); ctx.lineTo(220, -44); ctx.moveTo(-220, 30); ctx.lineTo(220, 30); ctx.stroke();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "44px 'Do Hyeon', sans-serif"; ctx.fillStyle = "#fff0dc";
+  ctx.shadowColor = col; ctx.shadowBlur = 18;
+  ctx.fillText("2 페 이 즈", 0, -10);
+  ctx.shadowBlur = 0; ctx.font = "16px 'Do Hyeon', sans-serif"; ctx.fillStyle = col;
+  ctx.fillText((f.text || "").replace(/^2페이즈 · /, ""), 0, 16 + 4);
+  ctx.restore();
+}
+// 2페이즈 동안 발밑 — 붉은 이중 고리 마법진이 돌고 불티가 오른다
+export function drawRuneP2Aura(ctx, x, y, r, time) {
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(1, SQ);
+  ctx.globalCompositeOperation = "lighter";
+  const pulse = 0.5 + 0.5 * Math.sin(time * 3);
+  ctx.strokeStyle = `rgba(255,110,80,${0.35 + 0.25 * pulse})`; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2); ctx.stroke();
+  ctx.rotate(time * 0.6);
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, b = a + (2 * Math.PI * 2) / 6; ctx.moveTo(Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82); ctx.lineTo(Math.cos(b) * r * 0.82, Math.sin(b) * r * 0.82); }
+  ctx.stroke();
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; ctx.fillStyle = `rgba(255,150,110,${0.4 + 0.3 * pulse})`; ctx.fillRect(Math.cos(a) * r * 0.91 - 2, Math.sin(a) * r * 0.91 - 2, 4, 4); }
+  ctx.restore();
+  // 불티 — 시간으로만 정하는 자리라 상태가 없다
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 10; i++) {
+    const k = (time * 0.5 + i * 0.137) % 1, a = i * 2.39;
+    ctx.globalAlpha = 0.7 * (1 - k);
+    ctx.fillStyle = i % 2 ? "#ffb07a" : "#ff7a5a";
+    ctx.fillRect(x + Math.cos(a) * r * 0.7 * (0.4 + 0.6 * ((i * 3) % 7) / 6), y - k * 220, 3, 3);
+  }
+  ctx.restore();
+}

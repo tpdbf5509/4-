@@ -1884,6 +1884,10 @@ function dgMobBody(id, map, type, lv, boss, x, y, hpScale=1) {
     const M = MAPS[map], a = Math.random() * Math.PI * 2, rr = Math.random() * DUNGEON.rally;
     m.hx = M.w / 2 + Math.cos(a) * rr; m.hy = (M.top + M.h) / 2 + Math.sin(a) * rr * RPG.squash;
   }
+  if (!boss && d.abyssF && type !== "rn_crystal") {   // 룬 던전 무리 — 심연의 탑 그 층 몹과 같은 체력 · 공격(abyssMobBody 셈)
+    const fm = floorMob(d.abyssF), ref = bodyOf(0, -1, fm.type, 0, fm.lv, map, x, y, null);
+    m.hp = m.max = Math.round(ref.max * ABYSS_SCALE.mobHp * floorHp(d.abyssF)); m.dmg = Math.round(ref.dmg * floorDmg(d.abyssF));
+  }
   m.hp=m.max=Math.round(m.max*hpScale);
   m.dg = 1;
   return m;
@@ -4872,6 +4876,25 @@ function exposeBoss(g, m, dur, text, color, ext) {
   bossCall(g, m, text, color);
   fx(g, m.map, { kind: "nova", x: m.x, y: m.y - 60, r: 120, color, n: 14, t: 0.7, life: 0.7, snd: "crit" });
 }
+/* 룬 던전 2페이즈 각성(12월 11일 사용자 「외형이 아니라 연출로 알아보게」) — RUNE_DG.awake 초 동안 멈춰 무적,
+   충격파가 둘레 사람을 밀어내고 화면이 흔들린다. 손님 화면은 rn_p2 연출(rpgArt.js)로 기둥 빛 · 고리 · 큰 문구를 그린다.
+   2페이즈 동안은 bossPose 128 로 보스 둘레에 붉은 기운이 계속 돈다 */
+function runeAwaken(g, m, q) {
+  const A = RUNE_DG.awake;
+  m.p2 = 1;
+  m.wall = Math.max(m.wall, A.time); m.wallCut = 1;
+  m.stun = Math.max(m.stun || 0, A.time); m.state = "rest"; m.t = A.time; m.warnR = 0;
+  g.heroes.forEach((h) => {
+    if (!h || h.map !== m.map || h.down > 0) return;
+    const d = dist(m.x, m.y, h.x, h.y);
+    if (d > A.r) return;
+    const k = A.push / (d || 1);
+    h.x += (h.x - m.x || 1) * k; h.y += (h.y - m.y) * k * RPG.squash;
+    keepIn(h, MAPS[h.map], 20); stopMove(h);
+  });
+  fx(g, m.map, { kind: "rn_p2", x: m.x, y: m.y, r: A.r, color: A.color, text: `2페이즈 · ${q.name}`, t: A.fx, life: A.fx, kick: 0.6, snd: "boss" });
+  g.heroes.forEach((h) => { if (h && h.map === m.map) fx(g, m.map, { kind: "call", x: h.x, y: h.y - 150, text: `${q.name} — 보스가 각성했습니다`, color: A.color, t: 2.2, life: 2.2, who: h.pi }); });
+}
 function crystalShield(g, m, q) {
   m.wall = q.dur; m.wallCut = q.cut;
   m.crys = { n: q.n, left: q.n, cut: q.cut, t: q.dur, exp: q.expose };
@@ -4993,11 +5016,14 @@ function stepDgBoss(g, m, dt) {
       crystalShield(g, m, q);
     } else if (q.k === "rage" && !m.rage && m.hp <= m.max * q.at) {
       m.rage = 1; m.rageSpd = q.spd; m.dmg = Math.round(m.dmg * q.dmg);
-      if (q.p2) m.p2 = 1;                           // 룬 던전 — 2페이즈 그림
-      bossCall(g, m, `${q.name}!`, "#ff8a7a");
-      fx(g, m.map, { kind: "nova", x: m.x, y: m.y - 40, r: 110, color: "#ff6a5a", n: 16, t: 0.7, life: 0.7, snd: "boss" });
+      if (q.p2) runeAwaken(g, m, q);                // 룬 던전 — 2페이즈 각성 연출(무적 · 충격파 · 화면 문구)
+      else {
+        bossCall(g, m, `${q.name}!`, "#ff8a7a");
+        fx(g, m.map, { kind: "nova", x: m.x, y: m.y - 40, r: 110, color: "#ff6a5a", n: 16, t: 0.7, life: 0.7, snd: "boss" });
+      }
     }
   });
+  if (m.p2 && m.wallCut === 1 && m.wall <= dt) m.wallCut = m.crys ? m.crys.cut * (m.crys.left / m.crys.n) : 0;   // 각성 무적이 끝난다
   if (m.crys && (m.crys.t -= dt) <= 0) crystalEnd(g, m, false);   // 결정을 다 부수지 못했다 — 보호막만 풀린다
   const base = bossPose(m);
   const q = m.sk >= 0 ? S[m.sk] : null;

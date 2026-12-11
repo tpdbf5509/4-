@@ -184,3 +184,37 @@ test('스냅샷 — 손님은 조건 이동 속도(줄 70)와 가방의 룬을 �
   assert.equal(c.heroes[0].rnCs, 0.05);
   assert.equal(c.heroes[0].bag.rn.l[0].k, 9);
 });
+
+test('난이도 — 보스 기준이 심연의 탑 60층 수호자와 같고, 무리도 그 층 몹 세기 · 2페이즈 각성은 무적과 충격파', async () => {
+  const { GUARD_BASE, floorHp, floorDmg, floorMob, ABYSS_SCALE } = await import('../src/game/abyssData.js');
+  const { RUNE_DG } = await import('../src/game/dungeonData.js');
+  const { FAR_EASE } = await import('../src/game/rpg.js');
+  const F = RUNE_DG.floor;
+  assert.ok(Math.abs(RUNE_DG.bossHp / (GUARD_BASE.hp * floorHp(F)) - 1) < 0.01, '보스 체력 = 60층 수호자');
+  assert.ok(Math.abs(RUNE_DG.bossDmg / (GUARD_BASE.dmg * FAR_EASE.dmg * floorDmg(F)) - 1) < 0.01, '보스 공격 = 60층 수호자');
+  const g = world();
+  const h = g.heroes[0];
+  h.map = 'plaza'; [h.x, h.y] = [DUNGEON.npc.x, DUNGEON.npc.y + 30];
+  send(g, 'dg', { op: 'enter', id: 'rn_gale' });
+  const r = g.runs.find((x) => x.map === h.map);
+  for (let i = 0; i < 80 && !g.mobs.some((m) => m.map === h.map && !m.boss && !m.dead); i++) rpgStep(g, 0.05);
+  const mob = g.mobs.find((m) => m.map === h.map && !m.boss && !m.dead);
+  assert.ok(mob, '무리');
+  assert.ok(mob.max > 1e6, `무리 체력이 탑 60층 수준(${mob.max})`);
+  r.wave = DG_BY_ID.rn_gale.waves.length; r.gap = 0;
+  g.mobs.forEach((m) => { if (m.map === h.map) m.dead = true; });
+  rpgStep(g, 0.05);
+  const boss = g.mobs.find((m) => m.map === h.map && m.boss && !m.dead);
+  assert.ok(boss.max >= RUNE_DG.bossHp * 0.9, '보스 체력');
+  [h.x, h.y] = [boss.x - 100, boss.y]; h.down = 0;
+  boss.hp = boss.max * 0.49; g.fx = [];
+  rpgStep(g, 0.05);
+  assert.equal(boss.p2, 1);
+  assert.ok(g.fx.some((f) => f.kind === 'rn_p2'), '각성 연출');
+  assert.ok(boss.x - h.x > 250, '충격파에 밀려난다');
+  const hp1 = boss.hp;
+  assert.equal(boss.wallCut, 1, '각성 중 무적');
+  for (let i = 0; i < 60; i++) rpgStep(g, 0.05);
+  assert.ok(boss.wallCut < 1, '각성이 끝나면 무적이 풀린다');
+  assert.ok(boss.hp <= hp1);
+});

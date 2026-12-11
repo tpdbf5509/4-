@@ -45,6 +45,9 @@ export const DUNGEONS = [
 
 /* 방어구 던전 넷 — 보상은 그 부위 방어구 하나. 등급은 armorData.js ARMOR_GRADES 의 drop 몫(초급 52 · 희귀 30 · 영웅 17 · 전설 1%).
    몹은 사냥터 몹을 쓰고 맵 빛깔로 분위기를 낸다 */
+/* 룬 보스 기준 = 심연의 탑 60층 수호자(12월 11일 사용자 「탑 60층 정도」): 체력 GUARD_BASE.hp × 1.06^59 ≈ 6,847만 · 공격 3,600 × 0.75 × 1.03^59 ≈ 15,440.
+   abyssData.js 가 이 파일을 불러 쓰므로 숫자로 두고 tools/rune.test.mjs 가 탑 공식과 맞는지 본다. 던전마다 몫을 곱한다 */
+const RB = { hp: 68465000, dmg: 15440 };
 DUNGEONS.push(
   {
     id: "helm", name: "생명의 묘지", fee: 30000, mob: "goblin", lv: [120, 140], waves: [6, 7, 8],
@@ -72,29 +75,32 @@ DUNGEONS.push(
    rune 은 runeData.js RUNES 차례. 보스 그림은 사용자 그림(보스/룬 던전) 1 · 2 페이즈 */
 DUNGEONS.push(
   {
-    id: "rn_shatter", name: "파쇄의 전당", late: 1, fee: 100000, mob: "golem", lv: [300, 320], waves: [4, 5],
-    boss: { type: "rn_shatter", lv: 330, hp: 2600000, dmg: 1500, xp: 30000, coin: 20000 },
+    id: "rn_shatter", name: "파쇄의 전당", late: 1, fee: 100000, mob: "golem", lv: [680, 700], waves: [4, 5], abyssF: 60,
+    boss: { type: "rn_shatter", lv: 700, hp: Math.round(RB.hp * 1.0), dmg: Math.round(RB.dmg * 1.0), xp: 90000, coin: 60000 },
     reward: { rune: [0, 5] }, tint: "rgba(30,30,40,0.18)",
   },
   {
-    id: "rn_weak", name: "약점의 회랑", late: 1, fee: 100000, mob: "necro", lv: [300, 320], waves: [4, 5],
-    boss: { type: "rn_weak", lv: 330, hp: 2400000, dmg: 1450, xp: 30000, coin: 20000 },
+    id: "rn_weak", name: "약점의 회랑", late: 1, fee: 100000, mob: "necro", lv: [680, 700], waves: [4, 5], abyssF: 60,
+    boss: { type: "rn_weak", lv: 700, hp: Math.round(RB.hp * 0.95), dmg: Math.round(RB.dmg * 0.97), xp: 90000, coin: 60000 },
     reward: { rune: [1, 2] }, tint: "rgba(34,24,48,0.18)",
   },
   {
-    id: "rn_gale", name: "질풍의 회랑", late: 1, fee: 100000, mob: "chimera", lv: [300, 320], waves: [4, 5],
-    boss: { type: "rn_gale", lv: 330, hp: 2500000, dmg: 1400, xp: 30000, coin: 20000 },
+    id: "rn_gale", name: "질풍의 회랑", late: 1, fee: 100000, mob: "chimera", lv: [680, 700], waves: [4, 5], abyssF: 60,
+    boss: { type: "rn_gale", lv: 700, hp: Math.round(RB.hp * 0.95), dmg: Math.round(RB.dmg * 0.95), xp: 90000, coin: 60000 },
     reward: { rune: [3, 4, 9] }, tint: "rgba(20,40,40,0.16)",
   },
   {
-    id: "rn_bulwark", name: "불굴의 보루", late: 1, fee: 100000, mob: "skeletal", lv: [300, 320], waves: [4, 5],
-    boss: { type: "rn_bulwark", lv: 330, hp: 3000000, dmg: 1600, xp: 30000, coin: 20000 },
+    id: "rn_bulwark", name: "불굴의 보루", late: 1, fee: 100000, mob: "skeletal", lv: [680, 700], waves: [4, 5], abyssF: 60,
+    boss: { type: "rn_bulwark", lv: 700, hp: Math.round(RB.hp * 1.15), dmg: Math.round(RB.dmg * 1.05), xp: 90000, coin: 60000 },
     reward: { rune: [6, 7, 8] }, tint: "rgba(44,30,24,0.16)",
     pillars: [[900, 640], [1900, 640], [900, 1120], [1900, 1120]],   // 기둥 — 뒤에 숨으면 연속 강타를 맞지 않는다(보스와 사람 사이를 가린다)
   },
 );
 export const isRuneDg = (map) => typeof map === "string" && map.startsWith("rn_");   // 룬 던전 맵인가(맵 id 는 "rn_shatter-0" 꼴)
 export const RUNE_DG = {
+  floor: 60,            // 난이도 기준 — 심연의 탑 이 층(12월 11일 사용자). 무리는 그 층 몹 세기(rpg.js dgMobBody abyssF)
+  bossHp: RB.hp, bossDmg: RB.dmg,   // 보스 기준(위 RB)
+  awake: { time: 2.2, r: 420, push: 220, fx: 2.6, color: "#ff7a5a" },   // 2페이즈 각성 — 무적 · 멈춤 초 · 충격파 둘레 · 밀어내는 거리 · 연출 초
   crystalHp: 0.025,     // 파쇄 — 마력 결정 하나의 체력(보스 최대 체력 대비)
   exposeColor: "#ffd873",
   weakColor: "#c9a3ff",

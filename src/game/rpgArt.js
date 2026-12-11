@@ -79,7 +79,7 @@ import { DUEL, RPG, MAPS, QUEST, MOB, SPAWNS, mobSize, dist, heroAttackRange, el
 import { SANDBOX } from "./sandboxData.js";   // 격자 연습장 바닥
 import { REQ_BY_NPC, REQUESTS } from "./requestData.js";
 import { DG_LOOKS, DUNGEON } from "./dungeonData.js";
-import { drawRuneZone, drawRuneCrystal, paintRunePillar } from "./runeArt.js";   // 룬 던전(12월 11일)
+import { drawRuneZone, drawRuneCrystal, paintRunePillar, drawRuneAwaken, drawRuneAwakenScreen, drawRuneP2Aura } from "./runeArt.js";   // 룬 던전(12월 11일)
 import { paintFieldLook, fieldTrails } from "./fieldArt.js";
 import { drawHighBody, highElite, isHighArt, highBackImg, warmHighArt } from "./highArt.js";
 import { HIGH_IDS, HIGH_ELITE_IDS, HIGH_SUMMON_IDS, HIGH_ART } from "./highData.js";
@@ -2057,6 +2057,7 @@ function drawDungeonBoss(ctx, m, time) {
     ctx.fillStyle = gr; ctx.fillRect(x - h * 0.6, y - h * 1.05, h * 1.2, h * 1.2);
     ctx.restore();
   }
+  if (pose & 128) drawRuneP2Aura(ctx, x, y, 130 * grow, time);   // 룬 던전 2페이즈 — 발밑 붉은 마법진 · 불티
   const breathe = m.moving ? 0 : Math.sin(time * 2.2) * 0.012;
   ctx.save();
   ctx.translate(x, y);
@@ -3170,7 +3171,8 @@ export function drawRpg(ctx, g, bgs) {
   drawWeaponmasterLights(ctx, cam.x - W, cam.y - H, W * 3, H * 3, RPG.squash);   // Weapon Master 008 · Kitsune 009 기술 빛 — 연출 밑, 땅 · 사람 위
   g.fx.forEach((f) => {
     if (!here(f) || GROUND_FX.has(f.kind)) return;
-    if (f.kind.startsWith("sk_eq_")) drawEqFx(ctx, f);   // Engineer 003 획득 루트 — 예고 · 물기 · 레이저 · 충격파
+    if (f.kind === "rn_p2") drawRuneAwaken(ctx, f, time);   // 룬 던전 2페이즈 각성 — 빛기둥 · 충격파
+    else if (f.kind.startsWith("sk_eq_")) drawEqFx(ctx, f);   // Engineer 003 획득 루트 — 예고 · 물기 · 레이저 · 충격파
     else if (f.kind.startsWith("sk_")) { if (skFx.has(f)) drawSkillTuned(ctx, f, time, g, crowd); }   // 직업 · 무기 스킬 연출(skillArt.js)
     else if (crowd && f.kind === "dmg" && f.by >= 0 && f.by !== g.mySeat) return;   // 남이 주고받은 피해 숫자 — 보스 체력바로 본다
     else if (f.kind === "call" && f.mine && f.who !== g.mySeat) return;   // 주인에게만 보이는 외침(그림자 이름)
@@ -3190,6 +3192,7 @@ export function drawRpg(ctx, g, bgs) {
   }
   ctx.restore();
   drawStormScreenFlash(ctx,g,W,H);
+  drawRuneAwakenScreen(ctx, g, W, H);   // 룬 던전 2페이즈 — 화면 번쩍임 · 큰 문구
   drawWyvernImpact(ctx, g, W, H, cam, lowFx);   // 종언의 용성 마지막 폭발 정지 장면(wyvernArt.js, 그리기만)
   if (g.banner) drawBanner(ctx, g.banner);
   const raidNotice=g.fx.findLast(f=>f.kind==="raid_notice"&&(f.who===-1||f.who===g.mySeat));

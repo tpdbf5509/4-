@@ -45,6 +45,7 @@ import {
   whyDungeon, dgNear, dgCrew, runOf, abyssCrew, abyssRunOf, abyssNear, raceNear,
   RPG_SERVERS, SPAWNS, STATS, STAT_IDS, STAT_PER_LV, statValue, statLeft, statEarned, noStats, lvCap, statCap,
   HIDE_GEAR, testSpots, hiddenOf, extraOf,
+  critTotal, CRIT_MAX,
 } from "./game/rpg.js";
 import { hiddenName } from "./game/hiddenUnique.js";
 import { rpgInput } from "./game/rpgInput.js";
@@ -62,6 +63,7 @@ import { GAMBLER_NAME, GM_SLOTS } from "./game/gamblerData.js";
 import { gamblerHud, GamblerBar, GamblerButtons, GamblerStat } from "./GamblerHud.jsx";
 import { HiddenStat } from "./HiddenStat.jsx";   // 엔지니어 · 네크로맨서 · 마술사 · 와이번 나이트 스탯 창 칸(11월 24일)
 import RunePanel from "./RunePanel.jsx";
+import { runeSum } from "./game/rune.js";
 import DungeonPanel from "./DungeonPanel.jsx";   // 던전 창(12월 11일 탭 · 칸으로 다시 짬)   // 스탯 창 룬 탭(12월 11일)
 import { RUNES } from "./game/runeData.js";
 import { engineerView, engineerOn } from "./game/engineerJob.js";   // 히든 직업 Engineer 003(11월 19일 실제 게임에 이음)
@@ -1921,6 +1923,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             return id && POTION_BY_ID[id] ? { id, name: POTION_BY_ID[id].name, n: me.dvs>=0?(id==="heal_s"?me.duelPotions||0:0):me.bag.p[id]||0 } : null;
           }),
           extra: Object.fromEntries(STAT_IDS.map((k) => [k, extraOf(me, k)])),
+          rnCrit: runeSum(me)?.crit || 0,              // 룬 치명타 확률(본 능력치 + 부가) — 스탯 창 「적용」 합계
+
           // 마신 물약 효과 — 남은 시간이 있는 것만(화면 오른쪽에 띄운다)
           buffs: [...(me.empower?[{k:'empower',name:'강화 마법진 · 공격·치유 +20%',t:.3}]:[]),...(me.tauntT>0?[{k:'taunt',name:'도발당함',t:me.tauntT}]:[]),...BUFF_SHOW.filter(([k]) => me.bf && me.bf[k] && me.bf[k].t > 0).map(([k, name]) => ({ k, name, t: me.bf[k].t })),
             // 방어구 효과 — 추격 이속 · 위기 피해 감소 · 전설 갑옷 부활 대기
@@ -2597,7 +2601,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                         <div key={t.id} className="rpg-stat-row">
                           <span className="rpg-stat-name">
                             <b>{t.name}</b>
-                            <em>{t.id === "hp" ? `최대 체력 ${Math.round((v1 + (me.extra.hp || 0)) * hpMul).toLocaleString("ko-KR")}` : t.note}</em>
+                            <em>{t.id === "hp" ? `최대 체력 ${Math.round((v1 + (me.extra.hp || 0)) * hpMul).toLocaleString("ko-KR")}`
+                              : t.id === "crit" ? `적용 ${t.fmt(critTotal((v1 + (me.extra.crit || 0)) / 100, me.rnCrit / 100) * 100)}${me.rnCrit > 0 ? ` · 룬 +${t.fmt(me.rnCrit)}` : ""} · 최대 ${CRIT_MAX * 100}%` : t.note}</em>
                           </span>
                           <span className="rpg-stat-val">
                             {t.fmt(v0)}{add > 0 && <> <i>→</i> <strong>{t.fmt(v1)}</strong></>}

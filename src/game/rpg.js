@@ -961,7 +961,7 @@ export const statCap = (g) => (highOn(g) ? HIGH.stat : HIGH.liveStat);
 export const ADMIN = { coins: 99999999 };
 export const STAT_PER_LV = 2;
 export const STAT_START = 2;
-export const CRIT_MAX = 0.8;          // 치명타 확률 전체 상한 — 장비가 붙어도 확정 치명타가 되지 않게
+export const CRIT_MAX = 1;            // 치명타 확률 전체 상한 — 스탯 · 장비 · 룬 · 강화 카드를 모두 더한 뒤 한 번만 자른다(12월 11일 사용자 「스탯과 룬 합이 100이면 100」, 전에는 스탯만 0.8 에서 잘려 룬을 더해도 100이 안 됐다)
 // per — 포인트 하나의 효과. 10월 26일 사용자 요청으로 1.5배(물리력 · 마법력 2 → 3 · 체력 15 → 22 · 치명타 피해 1 → 1.5).
 // 치명타 확률은 상한(CRIT_MAX)이 있어 그대로. 무기 스탯도 포인트 × per 라 같이 오른다(shop.js)
 export const STATS = [
@@ -1281,7 +1281,9 @@ const buffMul = (h) => (h.buff > 0 ? 1 + h.buffAmt : 1);
 export const physMul = (h) => (statTotal(h, "str") / 10) * buffMul(h) * armorAtkMul(h) * guildBuff(h) * empowerAttack(h) * acAtkMul(h) * runeAtkMul(h);   // 바지 · 전설 신발이 공격력을 올린다
 export const magMul = (h) => (statTotal(h, "int") / 10) * buffMul(h) * armorAtkMul(h) * guildBuff(h) * empowerAttack(h) * acAtkMul(h) * runeAtkMul(h);   // 룬 — 주 공격력
 export const heroDmgMul = (h) => (jobOf(h).id === "mage" ? magMul(h) : physMul(h)) * bloodJobAtk(h);   // BLOOD-001 폭주 +25% · 탈진 -90%
-export const critChance = (h) => Math.min(CRIT_MAX, statTotal(h, "crit") / 100);
+export const critChance = (h) => statTotal(h, "crit") / 100;   // 스탯 · 장비 몫 — 상한은 critRoll 이 합계에 건다
+// 이번 타격의 치명타 확률 합계 — 상한 CRIT_MAX. 부동소수 오차로 100이 99.999…가 되지 않게 소수 여섯째 자리에서 맞춘다
+export const critTotal = (...ps) => Math.min(CRIT_MAX, Math.round(ps.reduce((a, b) => a + (b || 0), 0) * 1e6) / 1e6);
 export const critMul = (h) => statTotal(h, "cdmg") / 100 + worldCritBonus(h);
 export const heroRange = (h) => hiddenOf(h) ? hiddenRange(hiddenOf(h)) * acRangeMul(h)   // 히든 계열 전용 사거리 — 바탕 직업 rng · 궁수 보정을 쓰지 않는다
   : jobOf(h).rng * RPG.rangeMul * (jobOf(h).id === "archer" ? JOB_TUNE.archer.range : 1) * acRangeMul(h);   // 10월 30일 궁수 사거리 +15%
@@ -2152,7 +2154,7 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   if (h && m.dg) dmg *= acDeal(g, h, m, skill, dot, side);   // 심연의 탑 강화 카드 · 표식(abyssCards.js) — 탑 몹만 dg
   if (h && !off && !flat) dmg *= runeDeal(h, m, skill, !skill && !dot && !side, dot);   // 룬 — 몹 피해 · 상호작용(rune.js)
   if (m.expose > 0) dmg *= m.exposeMul || 1;      // 룬 던전 보스 무방비 · 약점
-  const crit = h && !off && !flat ? sureCrit || Math.random() < critChance(h) + (h.ac ? acCritAdd(h, m, skill) : 0) + (dot ? 0 : runeCritAdd(h, m, skill, !skill && !side)) : false;
+  const crit = h && !off && !flat ? sureCrit || Math.random() < critTotal(critChance(h), h.ac ? acCritAdd(h, m, skill) : 0, dot ? 0 : runeCritAdd(h, m, skill, !skill && !side)) : false;
   if (crit) dmg *= critMul(h) + (h.ac ? acCdmgAdd(h, skill) : 0) + runeCdmgAdd(h, m, skill);
   dmg = Math.max(1, Math.round(flat ? raw : dmg));
   if (m.hshT > 0 || m.hbar > 0) dmg = highTake(m, dmg, flat ? 0 : h?.cast?.pen || 0, m.hbar > 0 ? worldTurtlePierce(h) : null);   // pen — BLOOD-001 흑혈 관통 보스 방어 30% 무시   // 800~1200 보스 — 강철 방패 · 방어막(highCombat.js)

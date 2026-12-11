@@ -263,3 +263,12 @@ test('불굴의 보루 — 기둥 뒤는 가려지고 옆은 맞는다 · 연속
   assert.equal(pillarCover({ ...M, blocks: [P] }, P.x - 500, P.y, P.x + 90, P.y + off * 0.78), false, '보통 기둥 — 비켜 선 자리는 밖');
   assert.equal(pillarCover(big, P.x - 500, P.y, P.x + 90, P.y + off * 0.78), true, '두 배 기둥 — 같은 자리도 가려진다');
 });
+
+test('치명타 확률 — 스탯과 룬을 더해 100%면 100%(상한은 합계에 한 번, 소수 오차 없음)', async () => {
+  const { critTotal, CRIT_MAX } = await import('../src/game/rpg.js');
+  assert.equal(CRIT_MAX, 1);
+  assert.equal(critTotal(0.9, 0.1), 1);
+  assert.equal(critTotal(0.7, 0.2, 0.1), 1, '0.7 + 0.2 + 0.1 이 0.9999… 로 남지 않는다');
+  assert.equal(critTotal(1.5, 0.3), 1, '넘치면 100%');
+  assert.equal(critTotal(0.45, 0.1), 0.55);
+});

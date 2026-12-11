@@ -74,7 +74,7 @@ test('14. 1~800 사냥터 몹 수치 · 경험치 · 스탯 효과는 그대로'
   assert.deepEqual([1, 400, 799, 800].map(needXp), BASE.old.xp, 'needXp = 30 × 레벨');
   assert.deepEqual([1, 400, 800].map(statEarned), BASE.old.pts, '800레벨 2,000포인트');
   assert.deepEqual(STATS.map((s) => s.per), BASE.old.per, '포인트당 효과');
-  assert.equal(CRIT_MAX, BASE.old.crit);
+  assert.equal(CRIT_MAX, 1);   // 12월 11일 사용자 — 상한은 스탯 · 룬 합계에 100%(옛 0.8 은 스탯만 자르던 상한)
   assert.equal(FAR_EASE.dmg, 0.75); assert.deepEqual(MOB_REGEN, { calm: 5, rate: 0.08 });
   assert.equal(COMBAT_RULES.highStatLevel, 400); assert.equal(COMBAT_RULES.highStatPoints, 3);
   BASE.old.mats.forEach(([id, sell]) => assert.equal(MAT_BY_ID[id].sell, sell, `${id} 재료 값`));

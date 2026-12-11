@@ -116,6 +116,9 @@ import { POTION_ICON_SHEET, POTION_ICONS, potionIconOf, iconStyle, SKILL_ICON_SH
 import { canvasToWorld, pickNpc, npcStopPoint, MV_UI, loadMoveMode, saveMoveMode, effectiveMoveMode, moveKeysOn, mouseMoveOn as isMouseMode, moveSwitchTasks } from "./game/mouseMove.js";
 import { nearShop, extraStat, SHOP_BY_ID, POTION_BY_ID } from "./game/shop.js";
 import { herbNear } from "./game/alchemy.js";
+import { giftNear } from "./game/santaGiftArt.js";   // 산타 선물 상자(테스트 서버)
+import { SANTA_GIFT } from "./game/santaGiftData.js";
+import { giftView, giftNextAt } from "./game/santaGift.js";
 import { HERBS_BY_MAP, GATHER } from "./game/alchemyData.js";
 import { POTION } from "./game/shopData.js";
 import { WEAPON_SKILLS } from "./game/skillData.js";
@@ -1179,6 +1182,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       const npc0 = npcNear(h);
       // BLOOD-001 조사 자리(핏자국 · 유리관 …)는 NPC 가 없어도 서버로 말 걸기를 보낸다 — 예전엔 여기서 끊어 아무 반응이 없었다
       const npc = npc0 || (h && (spotNear(h) || rqNear(h) || gmSpotNear(h)) ? { spot: 1 } : null);
+      const gq = h && giftNear(g, h);               // 산타 선물 상자 — 곁이면 연다(판정은 서버)
+      if (gq && (!npc0 || Math.hypot(gq.x - h.x, gq.y - h.y) < Math.hypot(npc0.x - h.x, npc0.y - h.y))) { actRef.current?.("train", { op: "gift", id: gq.id }); return; }
       // 약초 채집물이 NPC 보다 가까우면 채집한다(alchemy.js) — 시작 · 완료는 서버가 정한다
       const hn = h && herbNear(g, h);
       if (hn && (!npc0 || Math.hypot(hn.x - h.x, hn.y - h.y) < Math.hypot(npc0.x - h.x, npc0.y - h.y))) {
@@ -1359,6 +1364,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     const g = G.current, h = g.heroes[mySeat];
     const npc = h && (pickNpc(h.map, w.x, w.y) || null);
     talkRef.current = null;
+    // 산타 선물 상자를 누르면 곁으로 가서 연다(곁이면 바로)
+    const gift = h && !npc && g.gifts ? g.gifts.l.find((q) => q.m === h.map && Math.hypot(q.x - w.x, q.y - 25 - w.y) < 34) : null;
+    if (gift) {
+      if (Math.hypot(gift.x - h.x, gift.y - h.y) <= SANTA_GIFT.reach - 10) { act("train", { op: "gift", id: gift.id }); return; }
+      const d = Math.hypot(h.x - gift.x, h.y - gift.y) || 1, k = (SANTA_GIFT.reach - 40) / d;
+      if (sendMove({ x: gift.x + (h.x - gift.x) * k, y: gift.y + (h.y - gift.y) * k })) talkRef.current = { gift: gift.id, map: h.map, at: performance.now() };
+      return;
+    }
     // 약초 채집물을 누르면 곁으로 가서 채집한다(곁이면 바로)
     const herb = h && !npc ? (HERBS_BY_MAP[h.map] || []).find((n) => Math.hypot(n.x - w.x, n.y - 10 - w.y) < 28) : null;
     if (herb) {
@@ -1981,7 +1994,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         if (!mh || mh.map !== tk.map || mh.down > 0 || now - tk.at > MV_UI.talkWait) talkRef.current = null;
         else if (!mh.dest) {
           talkRef.current = null;
-          if (tk.herb !== undefined) actRef.current?.("herb", { op: "go", i: tk.herb });   // 약초 곁에 닿았다 — 채집
+          if (tk.gift !== undefined) actRef.current?.("train", { op: "gift", id: tk.gift });   // 선물 상자 곁에 닿았다 — 연다
+          else if (tk.herb !== undefined) actRef.current?.("herb", { op: "go", i: tk.herb });   // 약초 곁에 닿았다 — 채집
           else if (npcNear(mh)?.id === tk.id) actRef.current?.("talk");
         }
       }
@@ -2098,6 +2112,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           gm: gamblerHud(gamblerView(me)),          // 히든 직업 Gambler 002 — 베팅 칩 · 전용 스킬(해금 시험 중에도)
           blood: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) ? null : bloodHud(bloodView(me)),   // 히든 직업 BLOOD-001 — 혈량 게이지 · 적혈탄 · 혈량 전환(Gambler 002 시험 중에는 숨긴다)
           wb:worldBossView(g,me),guild:guildView(g,me),
+          gift: giftNear(g, me), gifts: g.gifts ? { n: g.gifts.n ?? g.gifts.l.length } : null,   // 산타 선물 상자 — 곁의 상자 · 이 서버에 남은 수
           race: raceView(g, me),                    // 몹 레이스 — 모집 · 내 체력 · 순위(race.js)
           trn: trainView(g, me),                    // 훈련장 — 켜기/끄기 · 초당 피해
           story: storyView(me),                     // 메인 스토리 1부 진행 — 위쪽 줄 · 퀘스트 창 · 대화 창(storyQuest.js)
@@ -3152,6 +3167,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               closeAll(); clearDirs(); act("train", { op: "iceFishing" });
             } : null} santa={santa} onSanta={() => { closeAll(); clearDirs(); act("wb", { op: "enter", santa: 1 }); }}
               wallet={{ onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, xm: me.self?.bag?.xm, admin: me.admin }}
+              gifts={{ left: me.gifts ? me.gifts.n : null, next: giftNextAt(Date.now()) - Date.now(), ...giftView(me.self?.bag) }}
               onSummon={(pay) => act("wb", { op: "santaSummon", pay })} />;
           })()}
           {fishing && me?.self.map === ICE_FISHING_MAP.id && <>
@@ -3555,6 +3571,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               {t.ph === 3 && !t.open && <span className={`eq-meter${t.heat >= 70 ? " hot" : ""}`}><i style={{ width: `${t.heat}%` }} /></span>}
               {t.ph === 3 && t.open && <span>중앙 단말기에 명령 — 정지 → 안전 확인 → 재가동</span>}
               <span>시험 내구도 {t.dur}/{EQ_TRIAL.dur}</span>
+            </div>); })()}
+          {me && me.gift && !me.herb && !nearShopNpc && !shopOpen && !bagOpen && (() => { const gv = giftView(me.self?.bag); return (
+            <div className="rpg-talk">
+              <span className="rpg-talk-who">산타 선물 상자</span>
+              <span className="rpg-talk-line">{gv.n >= SANTA_GIFT.dayMax ? `오늘은 ${SANTA_GIFT.dayMax}개를 모두 열었습니다. 내일 다시 열 수 있습니다.` : `오늘 ${gv.n}/${SANTA_GIFT.dayMax}개 열었습니다. 먼저 여는 사람이 가져갑니다.`}</span>
+              <button className="btn-ghost rpg-talk-btn" disabled={gv.n >= SANTA_GIFT.dayMax} onClick={() => act("train", { op: "gift", id: me.gift.id })}>
+                열기{!touch && keyOf(binds, "talk") && <kbd>{keyOf(binds, "talk")}</kbd>}
+              </button>
             </div>); })()}
           {me && me.herb && !nearShopNpc && !shopOpen && !bagOpen && MAT_BY_ID[me.herb.kind] && (
             <div className="rpg-talk">

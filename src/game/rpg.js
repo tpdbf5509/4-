@@ -1,5 +1,7 @@
 import { TEST_MODE } from "../net/testMode.js";
 import { FISHING, FISHING_LOOT, FISH_TIERS, ICE_FISHING_MAP } from "./iceFishingData.js";
+import { SANTA_GIFT } from "./santaGiftData.js";
+import { giftTick, giftOpen } from "./santaGift.js";   // 산타 선물 상자(테스트 서버)
 import { inFishingWater, withinCastRange } from "./iceFishing.js";
 import { mapSpeed } from "./bodyScale.js";   // 건물 안 걷기 속도(11월 19일 사용자)
 import { pz, pzA, PLAZA_NEW } from "./plazaLayout.js";   // 광장 새 배치(11월 28일) — 테스트 서버 먼저
@@ -2917,6 +2919,16 @@ export function rpgDash(g, pi, aim) {
   fx(g, h.map, { kind: "sk_px_dash", x: x0, y: y0 - 30, x0, y0: y0 - 30, x1: x0 + h.dvx, y1: y0 - 30 + h.dvy * RPG.squash, t: 0.3, life: 0.3, snd: "slash", who: pi });
 }
 
+/* 산타 선물 상자를 놓을 곳 — 광장 · 에르덴 마을 + 몹이 나오는 사냥터. 막힌 곳(나무 · 바위)은 keepIn 으로 밀어낸다 */
+let GIFT_PLACES = null;
+function giftPlaces() {
+  if (GIFT_PLACES) return GIFT_PLACES;
+  const ids = [...new Set([...SANTA_GIFT.towns, ...SPAWNS.map((sp) => sp.map)])];
+  GIFT_PLACES = ids.map((id) => MAPS[id]).filter((M) => M && !M.dungeon && !M.pvp && !M.worldBoss && !M.train && !M.race && !M.requiem && M.w > 400)
+    .map((M) => ({ M, fix: (o) => keepIn(o, M, 40) }));
+  return GIFT_PLACES;
+}
+
 /* ── 룬(rune.js · runeData.js, 12월 11일) — 방장만 판정 ─────────────────────── */
 // 장난꾸러기의 룬(크리스마스) — 출발 지점의 상자가 delay 뒤 터져 둘레의 적 플레이어(사냥터 PvP)를 둔화. 결투장은 룬이 꺼져 있다
 function runePrank(g, h, x, y) {
@@ -3618,6 +3630,14 @@ function trainTick(g, h) {
 export function rpgTrain(g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req) return false;
+  if (req.op === "gift") {                        // 산타 선물 상자 열기 — 상자 · 거리 · 하루 한도는 santaGift.js
+    if (trading(h)) return false;
+    const r = giftOpen(g, h, Math.floor(Number(req.id) || 0), { server: !!g.server });
+    if (!r.ok) { if (r.msg) say(g, h.map, h.x, h.y - 90, r.msg, "#f0dcb4"); return false; }
+    fx(g, h.map, { kind: "gift_open", x: r.q.x, y: r.q.y, v: r.q.v, t: 1.2, life: 1.2, snd: "coin" });
+    lootShow(g, pi, "산타 선물 상자", r.bonus ? `누적 ${r.total}개 달성 · 오닉스 ${r.bonus}개` : r.msg, r.loot);
+    return true;
+  }
   if (req.op === "iceFishing") {
     if (!g.test || h.down > 0 || trading(h)) return false;
     const fishing = ICE_FISHING_MAP;
@@ -5975,6 +5995,7 @@ export function rpgStep(g, dt) {
   tickAbyss(g, dt);
   tickHerbs(g, dt);                               // 채집한 약초 자리가 다시 난다(alchemy.js)
   tickWorldBoss(worldBossEngine,g,dt);tickGuild(guildEngine,g,dt);
+  giftTick(g, Date.now(), giftPlaces);            // 산타 선물 상자 — 테스트 서버만, 1시간마다 새로 놓는다
   tickHigh(highEngine, g, dt);                    // 800~1200 — 지나온 자리 기록 · 균열 · 회복 구역
   g.hits = g.hits.filter((s) => {
     if (HOLD.has(s.map)) return true;             // 탑 카드 단계 — 날아가던 공격도 멈춘다
@@ -6065,6 +6086,7 @@ export function rpgPack(g) {
     hb: packHerbs(g),                             // 채집한 약초 자리 — { 번호: 다시 나기까지 초 }(alchemy.js)
     w: g.heroes.map((h) => (h && h.who) || ""),    // 자리마다 앉은 사람 id — 손님이 제 자리 영웅인지 견준다(남의 기록을 제 것으로 저장하지 않게)
     duels:structuredClone(g.duels),race:g.race?structuredClone(g.race):null,powerCircles:structuredClone(g.powerCircles||[]),
+    gb: g.gifts ? { s: g.gifts.s, n: g.gifts.l.length, l: g.gifts.l.filter((q) => busy.has(q.m)) } : 0,   // 산타 선물 상자 — 사람이 있는 맵의 것만(테스트 서버)
     wb: structuredClone(g.wb), wbServer:g.wbServer,gr:structuredClone(g.gruns||[]),grr:structuredClone(g.gresults||[]),
     ver: BUILD,                                   // 방장의 빌드 — 손님이 견주어 옛 버전 방장을 알아챈다
     // 몹은 사람이 있는 맵의 것만 — 사냥터가 늘어 모두 보내면 메시지가 너무 커진다(손님은 제 맵만 그린다)
@@ -6088,6 +6110,7 @@ export function rpgPack(g) {
 export function rpgApply(g, s) {
   if(s.duels)g.duels=structuredClone(s.duels);if(s.race)g.race=structuredClone(s.race);if(s.powerCircles)g.powerCircles=structuredClone(s.powerCircles);
   if(s.wb)g.wb=structuredClone(s.wb);
+  if (s.gb !== undefined) g.gifts = s.gb ? structuredClone(s.gb) : null;
   if(s.gr)g.gruns=structuredClone(s.gr);if(s.grr)g.gresults=structuredClone(s.grr);
   if(s.wbServer)g.wbServer=s.wbServer;
   if (s.hb && typeof s.hb === "object") g.herbs = Object.fromEntries(Object.entries(s.hb).filter(([k, t]) => HERBS[k] && t > 0).map(([k, t]) => [k, Number(t)]));

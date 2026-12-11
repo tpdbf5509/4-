@@ -122,3 +122,13 @@
 .winter-santa-summon .winter-fishing-entry:disabled { opacity: .45; cursor: default; }
 .winter-santa-summon small { font-weight: 400; opacity: .75; }
 .winter-santa-pouch { margin-top: 12px; font-size: 13px; color: #d9c9a8; }
+
+/* 산타 선물 상자 — 오늘 · 누적 진행(테스트 서버) */
+.winter-gift-progress { margin: 10px 0 4px; }
+.winter-gift-progress p { margin: 0 0 8px; font-size: 13px; color: var(--tx2, #d8c9a8); }
+.winter-gift-progress b { color: var(--pt, #e3c48a); font-weight: 700; }
+.winter-gift-progress ol { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.winter-gift-progress li { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; border: 1px solid rgba(227, 196, 138, 0.25); border-radius: 4px; font-size: 13px; color: var(--tx2, #d8c9a8); }
+.winter-gift-progress li small { font-size: 11px; opacity: 0.75; }
+.winter-gift-progress li.on { border-color: var(--pt, #e3c48a); }
+.winter-gift-progress li.got { border-color: rgba(156, 191, 158, 0.6); color: #b9d6b7; }

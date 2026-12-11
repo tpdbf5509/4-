@@ -97,6 +97,7 @@ import { SHOP_BY_ID, SPECIAL_BY_ID, specialArt } from "./shop.js";
 import { HERBS_BY_MAP } from "./alchemyData.js";
 import { herbUp, herbNear } from "./alchemy.js";
 import { drawHerb, drawHerbLabel, drawGatherBar } from "./alchemyArt.js";
+import { drawGift, drawGiftLabel, drawGiftOpen, giftNear } from "./santaGiftArt.js";   // 산타 선물 상자(테스트 서버)
 
 /* 캐릭터 그림은 시트 배율 그대로 줄인다 — 방향마다 그림 크기가 달라도 키가 같게 보인다.
    원본 시트에서 캐릭터 키는 대략 280px 이고, 그림 아래에 6px 여백이 있다. */
@@ -3129,7 +3130,9 @@ export function drawRpg(ctx, g, bgs) {
     villageTrees.forEach(t=>{if(inView(t.x,t.y))order.push({y:t.y,tree:t});});
   }
   storyObjectsOf(M.id).forEach(n=>{if(inView(n.x,n.y,400))order.push({y:n.y,storyObject:n});});
-  (HERBS_BY_MAP[M.id] || []).forEach((n) => { if (inView(n.x, n.y)) order.push({ y: n.y, herb: n }); });   // 약초 채집물(alchemyArt.js)
+  (HERBS_BY_MAP[M.id] || []).forEach((n) => { if (inView(n.x, n.y)) order.push({ y: n.y, herb: n }); });
+  const gNear = me && me.map === M.id ? giftNear(g, me) : null;
+  if (g.gifts) g.gifts.l.forEach((q) => { if (q.m === M.id && inView(q.x, q.y)) order.push({ y: q.y, gift: q }); });   // 산타 선물 상자   // 약초 채집물(alchemyArt.js)
   if (me && me.bag) GM_SPOTS.forEach((n) => { if (n.map === M.id && inView(n.x, n.y, 200) && gmSpotShown(me, n)) order.push({ y: n.y, gmSpot: n }); });   // Gambler 002 단서 자리(칩 상자 · 계약서 · 주사위 기계) — 사람과 앞뒤를 맞춘다
   if (me && me.map === M.id) { const en = eqSpotNear(me); eqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 300)) order.push({ y: n.at[1], eqSpot: n, near: n === en }); }); }   // Engineer 003 획득 루트 조사 자리
   if (me && me.map === M.id) { const ns = nqSpotNear(me); nqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 300)) order.push({ y: n.at[1], nqSpot: n, near: n === ns }); }); order.push(...nqTrialBodies(me, M.id)); }   // Necromancer 004 획득 루트 조사 자리 · 시험 몸
@@ -3192,12 +3195,14 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.eqDoll) drawEqCompanion(ctx, o.eqDoll, time);
     else if (o.enUnit) drawEngineerUnit(ctx, o.enUnit, time, RPG.squash, crowd ? Math.min(lod.q, CROWD.q) : lod.q);
     else if (o.herb) drawHerb(ctx, o.herb, herbUp(g, o.herb.i), time);
+    else if (o.gift) drawGift(ctx, o.gift, time, o.gift === gNear);
     else if (o.nc) drawNecroShadowOf(ctx, o.own, o.nc, time, o.own === me);   // 내린 이름은 주인 화면에만
     else if (o.wyUnit) drawWyvernUnit(ctx, o.wyUnit, time, RPG.squash, crowd ? Math.min(lod.q, CROWD.q) : lod.q);
   });
   if (M.id === "plaza" && PLAZA_NEW) drawPlazaNight(ctx, M);   // 새 광장 낮과 밤 — 땅 · 사람 위, 연출 · 말풍선 · 알림 아래
   if (winter) drawMapSnow(ctx, cam, VW, VH, performance.now() / 1000, lowFx || lod.q < 1);
-  if (me && me.map === M.id) { const hn = herbNear(g, me); if (hn && !me.gath) drawHerbLabel(ctx, hn); }   // 곁의 채집물 이름
+  if (me && me.map === M.id) { const hn = herbNear(g, me); if (hn && !me.gath) drawHerbLabel(ctx, hn); }
+  if (gNear) drawGiftLabel(ctx, gNear);   // 곁의 채집물 이름
   g.heroes.forEach((h) => { if (h && h.map === M.id && h.gath) drawGatherBar(ctx, h); });                  // 채집 진행 막대
 
   drawExecMarks(ctx, g, me, M, time, inView);
@@ -3211,7 +3216,8 @@ export function drawRpg(ctx, g, bgs) {
   g.fx.forEach((f) => {
     if (!here(f) || GROUND_FX.has(f.kind)) return;
     if (f.kind === "rn_p2") drawRuneAwaken(ctx, f, time);   // 룬 던전 2페이즈 각성 — 빛기둥 · 충격파
-    else if (f.kind === "rn_gift" || f.kind === "rn_star") drawXmasRuneFx(ctx, f);   // 크리스마스 룬 — 선물 상자 · 별
+    else if (f.kind === "rn_gift" || f.kind === "rn_star") drawXmasRuneFx(ctx, f);
+    else if (f.kind === "gift_open") drawGiftOpen(ctx, f);   // 산타 선물 상자가 열렸다   // 크리스마스 룬 — 선물 상자 · 별
     else if (f.kind.startsWith("sk_eq_")) drawEqFx(ctx, f);   // Engineer 003 획득 루트 — 예고 · 물기 · 레이저 · 충격파
     else if (f.kind.startsWith("sk_")) { if (skFx.has(f)) drawSkillTuned(ctx, f, time, g, crowd); }   // 직업 · 무기 스킬 연출(skillArt.js)
     else if (crowd && f.kind === "dmg" && f.by >= 0 && f.by !== g.mySeat) return;   // 남이 주고받은 피해 숫자 — 보스 체력바로 본다

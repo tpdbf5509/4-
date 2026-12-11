@@ -4,13 +4,14 @@ import { Coin } from "./ui/icons.jsx";
 import { TEST_MODE } from "./net/testMode.js";
 import "./ui/winter-event.css";
 import { SANTA, XMAS_ITEMS } from "./game/santaBossData.js";
+import { SANTA_GIFT } from "./game/santaGiftData.js";
 
 const EVENTS = [
   {
     id: "gifts", icon: "🎁", name: "산타 선물 상자",
     intro: "마을과 사냥터에 숨겨진 산타의 선물을 찾아보세요.",
-    details: "상자는 한 시간마다 재배치되며, 하루에 최대 50개를 열 수 있습니다. 누적 25·50·100·200·400개를 열 때마다 오닉스 100개를 한 번씩 받습니다.",
-    rewards: [["onyx", "오닉스"], ["coin", "코인"], ["bait", "미끼"], ["ornament", "트리 장식"]],
+    details: "광장과 에르덴 마을, 사냥터 곳곳에 상자 100개가 놓입니다. 상자를 누르거나 곁에서 말 걸기 키를 누르면 열립니다. 먼저 여는 사람이 가져가고 그 상자는 사라집니다. 상자는 매시 정각에 새로 놓입니다. 하루에 최대 50개를 열 수 있습니다. 누적 25·50·100·200·400개를 열 때마다 오닉스 100개를 한 번씩 받습니다.",
+    rewards: [["coin", "코인"], ["onyx", "오닉스"], ["bait", "미끼"], ["ornament", "트리 장식"], ["🧪", "물약"], ["🔔", "산타 장신구"]],
   },
   {
     id: "fishing", icon: "🎣", name: "얼음 낚시",
@@ -50,7 +51,7 @@ function santaLine(santa) {
   return `산타 보스 등장까지 ${min(santa.next)}분`;
 }
 
-export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, wallet, onSummon }) {
+export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, wallet, onSummon, gifts }) {
   const dialog = useRef(null);
   const [selected, setSelected] = useState(EVENTS[0]);
 
@@ -79,7 +80,9 @@ export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, w
           </nav>
           <section className={`winter-album-feature winter-album-${selected.id}`} aria-labelledby="winter-event-title" key={selected.id}>
             <div className="winter-album-content">
-              {selected.id === "boss" && santa
+              {selected.id === "gifts" && TEST_MODE && gifts
+                ? <span className={`winter-album-status winter-santa-status${gifts.left ? " on" : ""}`} aria-live="polite">{gifts.left == null ? "상자 정보를 불러오는 중" : `남은 상자 ${gifts.left}개 · ${Math.max(1, Math.ceil(gifts.next / 60000))}분 뒤 새로 놓입니다`}</span>
+                : selected.id === "boss" && santa
                 ? <span className={`winter-album-status winter-santa-status${santa.on ? " on" : ""}`} aria-live="polite">{santaLine(santa)}</span>
                 : <span className="winter-album-status">이벤트 미리보기</span>}
               <h3 id="winter-event-title">{selected.name}</h3>
@@ -92,6 +95,14 @@ export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, w
               </ul>
               {selected.id === "boss" && wallet?.xm && Object.keys(XMAS_ITEMS).some((k) => wallet.xm[k] > 0) &&
                 <p className="winter-santa-pouch">이벤트 보관함 · {Object.entries(XMAS_ITEMS).filter(([k]) => wallet.xm[k] > 0).map(([k, it]) => `${it.name} ${wallet.xm[k]}`).join(" · ")}</p>}
+              {selected.id === "gifts" && TEST_MODE && gifts && (
+                <div className="winter-gift-progress">
+                  <p>오늘 연 상자 <b>{gifts.n}</b> / {SANTA_GIFT.dayMax} · 누적 <b>{gifts.t}</b>개</p>
+                  <ol>{SANTA_GIFT.marks.map((need, i) => (
+                    <li key={need} className={gifts.m & (1 << i) ? "got" : gifts.t >= need ? "on" : ""}>{need}개<small>{gifts.m & (1 << i) ? "받음" : `오닉스 ${SANTA_GIFT.markOnyx}`}</small></li>
+                  ))}</ol>
+                </div>
+              )}
               <details className="winter-album-help">
                 <summary>참여 방법</summary>
                 <p>{selected.details}</p>

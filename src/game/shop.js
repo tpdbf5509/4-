@@ -51,6 +51,7 @@ import { cleanAl, canBuyPotion, isSpecialPotion, craftMany, whyCraft, whyAlchBuy
 import { ALCH, ALCH_MAT_BY_ID } from "./alchemyData.js";
 import { SKIN_BY_ID, SKIN_BIT, skinOwned, skinSeen, skinFits, skinBits, cleanSkin, skinGenderText } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
 import { ONYX, OX_ACC, OX_ACC_BIT, OX_TITLE_BY_ID, OX_GOOD_BY_ID, cleanOx, oxOf, accOwned, accWorn } from "./onyxData.js";   // 오닉스 · 황금 진열장 상점(11월 27일)
+import { cleanXmas } from "./santaGift.js";   // 크리스마스 이벤트 가방 칸(12월 12일)
 
 export const SHOP_BY_ID = Object.fromEntries(SHOPS.map((s) => [s.id, s]));
 export const WEAPON_BY_ID = Object.fromEntries(WEAPON_TYPES.map((t) => [t.id, t]));
@@ -322,6 +323,7 @@ export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(admi
   const rn = cleanRn(d.rn, admin);
   if (rn) b.rn = rn;                              // 룬 — 가진 룬 · 낀 칸(rune.js, 12월 11일)
   cleanOx(d, b);                                  // 오닉스 · 산 장신구 · 단 장신구(onyxData.js, 11월 27일)
+  cleanXmas(d, b);                                // 크리스마스 이벤트 — 양말 · 이벤트 보관함 · 선물 상자 기록(santaGift.js, 12월 12일)
   return b;
 }
 export const equipped = (bag) => (bag.e ? bag.w.find((w) => w.u === bag.e) || null : null);

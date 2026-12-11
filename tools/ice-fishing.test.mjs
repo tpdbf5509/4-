@@ -134,3 +134,21 @@ test("미끼값 · 낚은 코인 · 기부 오닉스는 캐릭터 지갑에서 �
   assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "donate" }), true);
   assert.equal(h.bag.ox, FISHING.donationOnyx);
 });
+
+test("찌 자리는 판정이 확인해 손님 화면에도 실어 보낸다", () => {
+  const seats = [{ id: "fish-line", name: "찌", hero: { name: "찌", job: "warrior", gender: "m" } }];
+  const g = makeWorld();
+  rpgSyncSeats(g, seats);
+  rpgJoin(g, 0, { name: "찌", lv: 1 }, "fish-line");
+  const h = g.heroes[0], { pool, spawn } = ICE_FISHING_MAP;
+  g.test = true; h.map = ICE_FISHING_MAP.id; [h.x, h.y] = spawn;
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", line: { x: spawn[0], y: spawn[1] } }), false);   // 물 밖
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", line: { x: pool.x, y: pool.y + 100, b: 1 } }), true);
+  const guest = makeWorld();
+  rpgSyncSeats(guest, seats);
+  rpgApply(guest, rpgPack(g));
+  assert.deepEqual(guest.heroes[0].fsh, [pool.x, pool.y + 100, 1]);
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", line: 0 }), true);
+  rpgApply(guest, rpgPack(g));
+  assert.equal(guest.heroes[0].fsh, 0);
+});

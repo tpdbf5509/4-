@@ -820,10 +820,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const fishingClock = useRef(0);
   const getFishingTime = useCallback(() => fishingClock.current, []);
   useLayoutEffect(() => { fishingCast.current = fishing?.cast ?? null; }, [fishing?.cast]);
+  const fishLine = useRef(0);   // 남에게 알린 찌 상태 — 0 없음 · 1 던짐 · 2 입질
   const [catchSeen, setCatchSeen] = useState(null);   // 방금 낚은 것을 크게 띄운다(IceFishingCatch) — 닫은 결과만 기억한다
   const fishingCatch = fishing?.result?.item && fishing.result !== catchSeen ? fishing.result.item : null;
   const fishingResult = fishing?.result;
   const endFishingCatch = useCallback(() => setCatchSeen(fishingResult), [fishingResult]);
+  useEffect(() => {   // 낚싯대를 거두면(낚음 · 놓침 · 이동 · 나가기) 남의 화면에서도 찌를 지운다
+    if (!fishing?.cast && fishLine.current) { fishLine.current = 0; act("train", { op: "iceFishing", line: 0 }); }
+  }, [fishing?.cast]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {   // 낚은 코인은 캐릭터 지갑으로(판정이 표에서 값을 다시 읽는다)
     if (fishingResult?.item?.coins) act("train", { op: "iceFishing", prize: fishingResult.item.id });
   }, [fishingResult]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -1320,6 +1324,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       return;
     }
     clearDirs(); act("mv", { stop: true });
+    fishLine.current = 1; act("train", { op: "iceFishing", line: { x: spot.x, y: spot.y, b: 0 } });   // 남의 화면에도 찌를 그린다
     dispatchFishing({ type: "cast", now, spot, origin: { x: h.x, y: h.y },
       wait: biteWait(Math.random()), catch: rollCatch() });
   };
@@ -1980,7 +1985,12 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             if (!document.hidden) fishingClock.current += Math.min(real, 0.1) * 1000;
             const progress = reelBeat(cast, fishingClock.current).progress;
             if (progress >= 1) dispatchFishing({ type: "tick", now: fishingClock.current });
-            else g.fishingLine = { cast, now: fishingClock.current, biting: progress >= 0 };
+            else {
+              g.fishingLine = { cast, now: fishingClock.current, biting: progress >= 0 };
+              if (progress >= 0 && fishLine.current === 1) {   // 입질 — 남의 화면 찌도 흔든다(한 번만 보낸다)
+                fishLine.current = 2; act("train", { op: "iceFishing", line: { ...cast.spot, b: 1 } });
+              }
+            }
           }
         } else if (cast) dispatchFishing({ type: "cancel" });
       }

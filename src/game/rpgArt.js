@@ -3159,6 +3159,10 @@ export function drawRpg(ctx, g, bgs) {
       if (ride) { ctx.save(); ctx.translate(0, -ride); }
       drawHero(ctx, g, o.h, time); drawHeroSkill(ctx, o.h, time); drawAdvHero(ctx, o.h, time);
       if (M.iceFishing && o.h === me && g.fishingLine) drawIceFishingLine(ctx, o.h, g.fishingLine, mapImg);
+      else if (M.iceFishing && o.h !== me && o.h.fsh) {   // 남의 찌 · 줄 — 판정이 실은 자리(영웅 줄 73)
+        const [x, y, bite] = o.h.fsh;
+        drawIceFishingLine(ctx, o.h, { cast: { spot: { x, y }, thrownAt: -1e9 }, now: time * 1000, biting: !!bite }, mapImg);
+      }
       if (ride) ctx.restore();
     }
     if (lift) ctx.restore();

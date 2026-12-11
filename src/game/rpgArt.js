@@ -1,5 +1,5 @@
 import { TEST_MODE } from "../net/testMode.js";
-import { winterPlazaGround, drawPlazaSnow } from "./plazaSnowArt.js";
+import { winterPlazaGround, drawPlazaSnow, drawWinterStall } from "./plazaSnowArt.js";
 import { emojiParts } from "./emojiData.js";
 import {drawRqGround,drawRqMob} from './requiemArt.js';
 import { MOB_TOPS } from "./skillAim.js";
@@ -1044,7 +1044,7 @@ export function drawNpcBody(ctx, x, y, bob) {
 
 /* 광장 상점 — 주인은 투명 WebP. 매대는 그림(SHOP_STALL_ART)이 있으면 그림, 없으면 코드 도형. 차양 색은 shopData.js 의 color.
    발밑 가운데가 (x, y). 위에 상점 이름, 아래에 주인 이름을 단다. */
-function drawShop(ctx, n, time) {
+function drawShop(ctx, n, time, winter) {
   const { x, y } = n;
   const c = (SHOP_BY_ID[n.shop] || {}).color || "#b9a07a";
   const stallSrc = shopStallPath(n.shop), stall = stallSrc && artImg(stallSrc);
@@ -1064,6 +1064,7 @@ function drawShop(ctx, n, time) {
   // 판매대는 주인 앞에 그려 몸이 판매대 위로 겹치지 않게 한다.
   if (stall) { const [bx, by, bw, bh] = SHOP_STALL_ART.box; ctx.drawImage(stall, bx, by, bw, bh); }
   else drawShopStallShape(ctx, c);
+  if (winter) drawWinterStall(ctx);
   if (PLAZA_NEW && SCREEN_FX.on && n.shop !== "onyx") drawStallLantern(ctx);
   // 간판 — 상점 이름
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -1136,7 +1137,7 @@ function drawDeepDoor(ctx, g, n, time) {
   ctx.restore();
 }
 
-function drawNpc(ctx, g, n, time) {
+function drawNpc(ctx, g, n, time, winter) {
   if (n.story) { const mid = g.heroes[g.mySeat]?.map; return drawStoryNpc(ctx, n, time, mid, npcScale(MAPS[mid])); }
   if (n.village) return drawVillageNpc(ctx, n, time);
   if (n.bbs) return drawVillageBoardTag(ctx, n);   // 에르덴 마을 게시판 — 이름표만
@@ -1147,7 +1148,7 @@ function drawNpc(ctx, g, n, time) {
   if(n.guildDoor)return drawGuildDoor(ctx,g,n,time);
   if(n.guildRaidDoor)return drawGuildRaidDoor(ctx,g,n,time);
   if(n.worldBoss)return drawWorldBossPortal(ctx,g,n,time);
-  if (n.shop) return drawShop(ctx, n, time);
+  if (n.shop) return drawShop(ctx, n, time, winter);
   if (n.board) return drawHonorBoard(ctx, n, time);
   if (n.market) return drawMarketBoard(ctx, n, time);
   if (n.req) return drawReqNpc(ctx, g, n, time);
@@ -3138,7 +3139,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.villageObject) drawVillageObject(ctx, o.villageObject);
     else if (o.storyObject) drawStoryObject(ctx, o.storyObject, M.id, me);
     else if (o.gate) { drawGate(ctx, o.gate, time); drawStoryGateLock(ctx, o.gate, me); }
-    else if (o.npc) drawNpc(ctx, g, o.npc, time);
+    else if (o.npc) drawNpc(ctx, g, o.npc, time, snowyPlaza);
     else if (o.giant) drawAdvGiant(ctx, o.giant, time);
     else if (o.fountain) drawFountain(ctx, time);
     else if (o.dgGate) drawDgGate(ctx, time);

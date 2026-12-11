@@ -26,22 +26,62 @@ export function winterPlazaGround(image) {
   return canvas;
 }
 
-// 눈발은 화면 밖에서 다시 나타나며, 느린 기기에서는 먼 눈발만 그린다.
-const SNOW = { distant: 64, near: 36, pad: 12 };
+// 카메라와 별개인 광장 좌표에 눈발을 두고, 보이는 칸만 그린다.
+const SNOW = { tile: 512, distant: 24, near: 13, pad: 4 };
 const wrap = (x, span) => ((x % span) + span) % span;
 
 export function drawPlazaSnow(ctx, cam, width, height, time, reduced) {
-  const pad = SNOW.pad;
+  const { tile, pad, distant, near } = SNOW;
+  const left = cam.x - pad, top = cam.y - pad;
+  const right = cam.x + width + pad, bottom = cam.y + height + pad;
   ctx.save();
   ctx.fillStyle = "#f3faff";
-  const count = SNOW.distant + (reduced ? 0 : SNOW.near);
+  const count = distant + (reduced ? 0 : near);
   for (let i = 0; i < count; i++) {
-    const near = i >= SNOW.distant;
-    const x = wrap(i * 146.37 + time * (near ? 22 : 12) + Math.sin(time * 1.7 + i) * 9, width + pad * 2) - pad;
-    const y = wrap(i * 83.61 + time * ((near ? 45 : 24) + i % 9), height + pad * 2) - pad;
-    ctx.globalAlpha = (near ? 0.62 : 0.36) + (i % 4) * 0.07;
-    const size = near ? 3 : 2;
-    ctx.fillRect(Math.round(cam.x + x), Math.round(cam.y + y), size, size);
+    const close = i >= distant;
+    const x = wrap(i * 146.37 + time * (close ? 22 : 12) + Math.sin(time * 1.7 + i) * 9, tile);
+    const y = wrap(i * 83.61 + time * ((close ? 45 : 24) + i % 9), tile);
+    const size = close ? 3 : 2;
+    ctx.globalAlpha = (close ? 0.62 : 0.36) + (i % 4) * 0.07;
+    for (let px = x + Math.ceil((left - x) / tile) * tile; px < right; px += tile) {
+      for (let py = y + Math.ceil((top - y) / tile) * tile; py < bottom; py += tile) {
+        ctx.fillRect(Math.round(px), Math.round(py), size, size);
+      }
+    }
   }
+  ctx.restore();
+}
+
+// 매대 그림과 기본 차양의 지붕선이 같은 높이에 있다.
+export function drawWinterStall(ctx) {
+  ctx.save();
+  ctx.fillStyle = "#ccdced";
+  ctx.fillRect(-63, -101, 126, 5);
+  ctx.fillStyle = "#f3f8ff";
+  ctx.fillRect(-62, -104, 124, 4);
+  for (let i = 0; i < 8; i++) {
+    ctx.fillRect(-58 + i * 16, -100, 8 + i % 3, 2 + i % 4);
+  }
+  for (let i = 0; i < 25; i++) {
+    const x = -60 + i * 5;
+    const y = -90 + Math.round(Math.sin(i * Math.PI / 24) * 8);
+    ctx.fillStyle = "#173d2e";
+    ctx.fillRect(x - 2, y + 1, 7, 5);
+    ctx.fillStyle = i % 2 ? "#306447" : "#427957";
+    ctx.fillRect(x, y, 5, 3);
+    if (i % 4 === 1) {
+      ctx.fillStyle = i % 8 === 1 ? "#f8d47b" : "#ec6264";
+      ctx.fillRect(x, y + 3, 3, 3);
+    }
+  }
+  ctx.fillStyle = "#932637";
+  ctx.fillRect(-9, -87, 18, 7);
+  ctx.fillRect(-6, -81, 4, 7);
+  ctx.fillRect(2, -81, 4, 7);
+  ctx.fillStyle = "#e45d65";
+  ctx.fillRect(-8, -87, 6, 2);
+  ctx.fillRect(2, -87, 6, 2);
+  ctx.fillStyle = "#f9d68c";
+  ctx.fillRect(-2, -86, 4, 5);
   ctx.restore();
 }

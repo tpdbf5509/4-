@@ -1,22 +1,36 @@
 import { MARKET } from "./marketData.js";
 import { WORLD_SETS, WORLD_WEAPONS, WORLD_WEAPON_SKILLS } from "./worldEquipmentData.js";
 /* ── RPG 책 — 패치노트와 가이드 ─────────────────────────────────────────
-   가방(I)의 "책" 탭에 늘 들어 있는 아이템이다. 가방 칸을 차지하지 않고 저장 기록에도 남지 않는다.
+   가방(I)의 "책" 탭에 늘 들어 있는 아이템이다. 책장은 패치노트와 가이드를 나눠 보인다(12월 11일 사용자). 가방 칸을 차지하지 않고 저장 기록에도 남지 않는다.
    새 업데이트가 나오면 PATCH_RAW 맨 위에 책 한 권을 더한다(같은 날 책은 PATCH_BOOKS 가 한 권으로 묶는다)(밸런스 수치를 바꿨다면 바꾸기 전후 값을 적는다).
    쪽은 { h 제목, p 문단 목록 } 이다. 문단은 짧은 문장으로 쓰고 쉼표를 아낀다. 숫자는 가능하면 규칙 파일의 상수를 읽어 와 어긋나지 않게 한다. */
 import {
-  MAPS, SPAWNS, MOB, FAR_EASE, lateEase, JOBS, ELEMS, LV_MAX, STAT_MAX, STAT_PER_LV, statEarned, XP_RATE, FAR_MAPS, FIELD_PVP, DUEL, DASH, RPG,
-  RPG_SERVERS, RPG_SERVER_CAP,
+  MAPS, SPAWNS, MOB, FAR_EASE, lateEase, JOBS, ELEMS, LV_MAX, STAT_MAX, STAT_PER_LV, statEarned, FAR_MAPS, FIELD_PVP, DUEL, DASH, RPG,
+  RPG_SERVERS, RPG_SERVER_CAP, needXp, STATS, STAT_START, CRIT_MAX,
 } from "./rpg.js";
-import { DROP_ROLL, MATERIALS, MAT_BY_ID } from "./itemData.js";
+import { DROP_ROLL, MAT_BY_ID } from "./itemData.js";
 import { BOARD } from "./boardData.js";
 import { DEEP, DEEP_MAPS } from "./deepData.js";
 import { PARTY, CHAT, TITLE_UP } from "./socialData.js";
 import { BLOCK } from "./block.js";
-import { ARMOR_SLOTS, ARMOR_GRADES } from "./armorData.js";
+import { ARMOR_SLOTS, ARMOR_GRADES, ARMOR_BASE } from "./armorData.js";
 import { DUNGEONS, DUNGEON } from "./dungeonData.js";
 import { UPDATES } from "./updates.js";
-import { CLASS_POTION_PRICE } from "./shopData.js";
+import { CLASS_POTION_PRICE, SKILLS, WEAPON_TYPES, GRADES, WEAPON_TIERS, WEAPON, DEAL, POTIONS, POTION, SCROLLS, GUARD, RENAME, SHOPS, CASINO } from "./shopData.js";
+import { ENHANCE } from "./itemData.js";
+import { COMBAT_RULES } from "./combatRules.js";
+import { CODEX_GROUPS } from "./codexData.js";
+import { RUNES, RUNE, RUNE_COST, RUNE_SUBS, RUNE_SLOTS, runeVal } from "./runeData.js";
+import { REQ_NPCS, QUEST_MASTER } from "./requestData.js";
+import { OX_DAILY } from "./onyxData.js";
+import { HONOR_WEEK } from "./honorData.js";
+import { ALCH } from "./alchemyData.js";
+import { JUNK } from "./junkData.js";
+import { HIGH } from "./highData.js";
+import { TRADE } from "./tradeData.js";
+import { WORLD_BOSS } from "./worldBossData.js";
+import { GUILD } from "./guildData.js";
+import { SHARD } from "./abyssData.js";
 import { CODEX_IDS, CODEX_STARS, ACHIEVES } from "./codexData.js";
 import { ADV, ADV_CLASSES, ADV_MASTERY, ADV_TRAITS, traitAt, ADV_BY_ID, ADV_BODY } from "./advData.js";
 import { JOB_TUNE } from "./jobTuneData.js";
@@ -37,6 +51,8 @@ const dropAvg = DROP_ROLL.reduce((n, [c, w]) => n + c * w, 0) / total;
 // 10월 26일 (7) 때의 400~800 체력 — 구역 시작 레벨마다(끝 하나 더) · 보스. 같은 날 (8)에서 낮춰 책에는 그때 값을 적는다
 const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650, 725900, 821100], boss: [3689000, 4462500, 5355000, 6426000, 7616000, 8925000, 10412500, 11900000] };
 const PATCH_RAW = [
+  { id: "patch-2026-12-11-guide-split", title: "패치노트 · 12월 11일", sub: "패치노트와 가이드 나누기", color: "#a08a6a",
+    pages: [{ h: "책장 나누기", p: ["가방 「책」 탭 위의 단추로 패치노트와 가이드를 나눠 봅니다.", "가이드를 새로 썼습니다. 레벨업 · 1차 전직 · 스탯 · 도감 · 강화 · 스킬 · 무기 · 방어구 · 던전 · 룬 · 의뢰 · 결투 · 물약 · 상점을 지금 수치로 담았습니다.", "가방 정리 · 거래 · 게시판과 심연의 탑 · 월드보스 · 길드 안내도 더했습니다."] }] },
   { id: "patch-2026-12-11-plaza-snow", title: "패치노트 · 12월 11일", sub: "눈 내리는 광장", color: "#a0b9cb",
     pages: [{ h: "테스트 광장", p: ["테스트 모드의 RPG 광장에 눈이 내리고 바닥에 눈이 쌓입니다.", "상점 지붕에 눈과 크리스마스 장식을 더했습니다.", "테스트 광장 중앙의 분수 자리에 크리스마스 트리를 세웠습니다.", "테스트 모드의 마을과 야외 이야기 구역, 결투장과 레이스 트랙에도 눈이 내립니다."] }] },
   { id: "patch-2026-12-11-erden-board", title: "패치노트 · 12월 11일", sub: "에르덴 마을 게시판", color: "#a08a6a",
@@ -1040,14 +1056,30 @@ function chunk(list, n) {
   return out;
 }
 
-/* ── 가이드 ───────────────────────────────────────────────── */
+/* ── 가이드 ───────────────────────────────────────────────────
+   12월 11일 사용자 「패치노트와 가이드 분리 · 가이드 다시 작성 · 방어전은 지우자」로 처음부터 다시 썼다.
+   숫자는 모두 규칙 파일의 상수를 읽어 와 코드와 어긋나지 않는다. 히든 직업은 적지 않는다(프로젝트 규칙) */
+const sec = (s) => (s % 60 ? `${s}초` : `${s / 60}분`);
+const per100 = (v) => `${Math.round(v * 1000) / 10}%`;
+const matName = (id) => (MAT_BY_ID[id] && MAT_BY_ID[id].name) || id;
+const statOf = (id) => STATS.find((s) => s.id === id);
+const GEN_SKILLS = SKILLS.filter((s) => s.fam !== "job");
+const JOB_SKILL_ONE = SKILLS.find((s) => s.fam === "job");
+const STONE_DG = DUNGEONS.filter((d) => d.reward.id);
+const ARMOR_DG = DUNGEONS.filter((d) => d.reward.armor);
+const RUNE_DGS = DUNGEONS.filter((d) => d.reward.rune);
+const lastRuneCost = RUNE_COST[RUNE_COST.length - 1];
+
 // 사냥터 도감 — 사냥터 순서대로 몹 · 레벨 · 보스
 const huntPages = () => {
-  const rows = SPAWNS.filter((s) => !s.boss && MAPS[s.map] && !MAPS[s.map].dungeon).map((s) => {
-    const b = SPAWNS.find((q) => q.map === s.map && q.boss);
-    return `${MAPS[s.map].name} · ${MOB[s.type].name} ${s.lv[0]}~${s.lv[1]}레벨${b ? ` · 보스 ${MOB[b.type].boss.name} ${MOB[b.type].boss.lv}레벨` : ""}`;
+  // 한 맵에 몹이 둘이면(800~1200) 한 줄로 묶는다
+  const field = SPAWNS.filter((s) => !s.boss && MAPS[s.map] && !MAPS[s.map].dungeon);
+  const rows = [...new Set(field.map((s) => s.map))].map((map) => {
+    const mobs = field.filter((s) => s.map === map), lv = mobs[0].lv;
+    const b = SPAWNS.find((q) => q.map === map && q.boss);
+    return `${MAPS[map].name} · ${mobs.map((s) => MOB[s.type].name).join(" · ")} ${lv[0]}~${lv[1]}레벨${b ? ` · 보스 ${MOB[b.type].boss.name}` : ""}`;
   });
-  return chunk(rows, 7).map((grp, i) => ({ h: `사냥터 도감 ${i + 1}`, p: grp }));
+  return chunk(rows, 8).map((grp, i) => ({ h: `사냥터 목록 ${i + 1}`, p: grp }));
 };
 
 export const GUIDE_BOOKS = [
@@ -1055,212 +1087,428 @@ export const GUIDE_BOOKS = [
     id: "guide-start", title: "모험 입문", sub: "처음 하는 사람을 위한 안내", color: "#9fb59a",
     pages: [
       { h: "이 게임은", p: [
-        "RPG 모드는 서버 RPG1~RPG5에 들어가 사냥하고 성장하는 모드입니다. 서버마다 최대 16명이 모입니다.",
-        "처음에는 이름을 정하고 직업 · 원소 · 성별을 고릅니다. 한 번 정하면 바꿀 수 없습니다.",
-        "광장에서 상점 · 의뢰 · 던전 · 훈련장을 쓰고 문을 지나 사냥터로 갑니다.",
+        `서버 ${RPG_SERVERS.join(" · ")} 가운데 하나에 들어가 사냥하고 성장합니다. 서버마다 ${RPG_SERVER_CAP}명까지 들어옵니다.`,
+        "처음에 이름 · 직업 · 성별을 고릅니다. 마법사는 원소도 고릅니다.",
+        "캐릭터는 이름과 숫자 다섯 자리 코드로 이어 합니다. 코드는 잊지 않게 적어 둡니다.",
       ] },
       { h: "기본 조작", p: [
-        "이동 W A S D 또는 방향키. ☰ 설정에서 마우스 방식을 고르면 이동키는 꺼지고 땅을 오른쪽 클릭해 걷습니다. 평타 Space. 큰 기술 Shift. 대쉬 Q.",
-        "스킬 칸 1 · 2 와 직업 스킬 R 과 무기 스킬 X. 물약 칸 5 · 6 · 7.",
-        "대화 · 상점 E. 채팅 Enter. 스탯 C. 가방 I. 칭호 T. 파티 P.",
-        "키는 설정(☰)의 키 설정에서 바꿉니다. 휴대폰은 화면의 버튼을 씁니다.",
-        `대쉬는 ${DASH.cd}초마다 쓸 수 있고 달리는 동안 잠깐 맞지 않습니다.`,
+        "이동은 W A S D 나 방향키입니다. ☰ 설정에서 마우스 이동을 고르면 땅을 오른쪽 클릭해 걷습니다.",
+        "평타 Space · 큰 기술 Shift · 대쉬 Q 입니다.",
+        "일반 스킬 1 · 2 · 직업 스킬 R · 무기 스킬 X · 전직 스킬 Z 입니다. 물약 칸은 5 · 6 · 7 입니다.",
+        "대화 E · 채팅 Enter · 스탯 C · 가방 I · 칭호 T · 파티 P · 스킬 설명 M 입니다.",
+        "키는 ☰ 설정의 키 설정에서 바꿉니다. 휴대폰은 화면 단추를 씁니다.",
+        `대쉬는 ${DASH.cd}초마다 쓰고 달리는 동안 잠깐 맞지 않습니다.`,
+      ] },
+      { h: "광장", p: [
+        "광장 위쪽에 상점들이 한 줄로 있습니다. 가까이 가서 E 를 누르면 창이 열립니다.",
+        "광장에서는 공격과 스킬을 쓸 수 없습니다. 문을 지나 사냥터로 나갑니다.",
+        "북쪽 문은 에르덴 마을로 이어집니다. 메인 이야기가 그곳에서 시작합니다.",
+        "아래쪽에는 던전 입구와 관리인이 있습니다. 오른쪽 아래에는 심연의 탑 입구가 있습니다.",
       ] },
       { h: "쓰러지면", p: [
         `쓰러지면 ${RPG.down}초 뒤 광장에서 일어납니다. 코인과 경험치는 잃지 않습니다.`,
-        "맞지 않고 잠깐 있으면 체력이 저절로 찹니다. 물약으로 바로 채울 수도 있습니다.",
-        "광장에서는 공격과 스킬을 쓸 수 없습니다.",
+        `${RPG.calm}초 동안 맞지 않으면 체력이 초당 ${per100(RPG.calmRegen)}씩 찹니다.`,
+        "물약을 마시면 바로 채울 수 있습니다.",
       ] },
     ],
   },
   {
-    id: "guide-job", title: "직업과 원소", sub: "검사 · 마법사 · 궁수 · 마법사 원소", color: "#b79be0",
+    id: "guide-level", title: "레벨업", sub: "경험치 · 사냥터 구간", color: "#d6b47a",
     pages: [
-      { h: "직업", p: JOBS.map((j) => `${j.name} · ${j.weapon} · ${j.note}`).concat(["직업과 다른 무기 묶음을 들면 한 대 피해가 고정되고 치명타가 나지 않습니다."]) },
-      { h: "원소", p: [
-        "원소는 마법사만 고릅니다. 검사 · 궁수는 원소가 없습니다.",
-        `원소는 ${ELEMS.map((e) => e.name).join(" · ")} 입니다. 물약 상점의 원소 전환 물약으로 바꿉니다.`,
-        ...ELEMS.map((e) => `${e.name} · 평타는 ${e.hit} · 큰 기술은 ${e.big}`),
+      { h: "경험치", p: [
+        `최고 레벨은 ${LV_MAX}입니다. 다음 레벨까지 필요한 경험치는 지금 레벨 × 30 입니다.`,
+        `예를 들어 100레벨에서 101레벨까지는 ${won(needXp(100))}입니다.`,
+        "몹을 한 번이라도 친 사람은 막타가 아니어도 경험치와 코인을 받습니다.",
+        `같은 맵의 파티원은 몹 경험치의 ${per100(PARTY.share)}를 함께 받습니다.`,
+      ] },
+      { h: "알맞은 사냥터", p: [
+        `내 레벨이 그 사냥터 몹의 가장 높은 레벨보다 높으면 경험치를 ${per100(COMBAT_RULES.lowAreaXp)}만 받습니다.`,
+        "레벨이 오르면 다음 사냥터로 옮겨 갑니다.",
+        "퀘스트 마스터의 의뢰를 함께 받으면 레벨업이 빨라집니다.",
+        "경험치 2배권을 마시면 15분 동안 얻는 경험치가 두 배입니다. 선물로만 받습니다.",
+      ] },
+      { h: "사냥터 구간", p: [
+        "1~400레벨 사냥터는 광장의 문으로 이어집니다.",
+        `${DEEP.lv}레벨부터 광장 왼쪽 계몽의 문으로 400~800레벨 사냥터에 갑니다. 계몽의 눈이 있어야 합니다.`,
+        `계몽의 눈 재료는 ${DEEP.recipe.map(([id, n]) => `${matName(id)} ${n}`).join(" · ")}개입니다. 한 번 만들면 계속 남습니다.`,
+        `${HIGH.enterLv}레벨부터 타락한 천궁 오른쪽 문으로 800~1200레벨 사냥터에 갑니다.`,
       ] },
     ],
   },
   {
-    id: "guide-adv", title: "1차 전직", sub: `${ADV.lv}레벨 · 전직 ${ADV_CLASSES.length}`, color: "#9fb0c8",
-    pages: [
-      { h: "전직하는 법", p: [`${ADV.lv}레벨부터 광장의 전직 교관에게 말을 걸어 시험을 받습니다.`,
-        `시험마다 세는 것이 다릅니다. 몹을 세는 시험은 ${ADV.trialLv}레벨 이상 몹 · 던전 · 월드보스만 셉니다. 허수아비는 세지 않습니다.`,
-        "시험을 바꾸면 진행은 처음부터입니다. 마친 뒤 교관에게 확정하면 끝납니다. 되돌릴 수 없습니다.",
-        `결투 · 사냥터 PvP 에서는 패시브 추가 피해가 +${Math.round(ADV.pvpBonusMax * 100)}% 까지이고 경직 · 둔화는 ${Math.round(ADV.pvpCc * 100)}% 로 짧습니다.`] },
-      ...ADV_CLASSES.map((c) => ({ h: `${c.name} · ${c.weapon}`, p: [c.note,
-        `액티브 ${c.active.name} · 대기 ${c.active.cd}초 — ${c.active.note}`,
-        `패시브 ${c.passive.name} — ${c.passive.note}`,
-        `시험 ${c.trial.name} — ${c.trial.note}`] })),
-    ],
-  },
-  {
-    id: "guide-stat", title: "성장과 스탯", sub: "레벨 · 경험치 · 스탯", color: "#d6b47a",
-    pages: [
-      { h: "레벨", p: [
-        `최고 레벨은 ${LV_MAX}입니다. 다음 레벨까지 필요한 경험치는 레벨 × 30입니다.`,
-        `몹이 주는 경험치에는 ${XP_RATE} 를 곱합니다. 퀘스트 경험치는 그대로입니다.`,
-        `파티원이 같은 맵에서 잡으면 몹 경험치의 ${Math.round(PARTY.share * 100)}%를 받습니다.`,
-        "몹을 한 번이라도 친 사람은 막타가 아니어도 경험치와 코인을 모두 받습니다.",
-      ] },
-      { h: "스탯", p: [
-        `레벨이 오를 때마다 ${STAT_PER_LV}포인트를 받습니다. 스탯 하나에는 ${STAT_MAX}까지 찍습니다.`,
-        "물리력은 검사 · 궁수의 공격력입니다. 마법력은 마법사의 공격력과 화상 · 독 피해입니다.",
-        "체력 · 치명타 확률 · 치명타 피해도 있습니다. 치명타 확률은 80%까지입니다.",
-        "스탯은 한 번 찍으면 되돌릴 수 없습니다. 초기화 물약이 있으면 다시 나눕니다.",
-      ] },
-    ],
-  },
-  {
-    id: "guide-hunt", title: "사냥터 도감", sub: "몹 · 레벨 · 보스", color: "#c9a68a",
+    id: "guide-hunt", title: "사냥터 목록", sub: "몹 · 레벨 · 보스 · 재료", color: "#c9a68a",
     pages: [
       ...huntPages(),
       { h: "보스와 재료", p: [
-        "보스는 사냥터마다 둘까지 나옵니다. 친 사람 가운데 같은 맵에 있는 사람이 저마다 재료를 받습니다.",
-        `재료 보스는 ${DROP_ROLL[0][0]}~${DROP_ROLL[DROP_ROLL.length - 1][0]}개를 확률로 떨굽니다(${dropLine}).`,
-        "강화석 보스는 1개를 떨구고 5% 확률로 하나 더 떨굽니다.",
-        "일반 몹은 재료를 떨구지 않습니다.",
-        ...MATERIALS.filter((m) => !m.stone && !m.alch).map((m) => `${m.name} · ${m.note} · 개당 ${won(m.sell)}코인`),
+        "사냥터마다 보스가 나옵니다. 친 사람 가운데 같은 맵에 있는 사람이 저마다 재료를 받습니다.",
+        `재료 보스는 ${DROP_ROLL[0][0]}~${DROP_ROLL[DROP_ROLL.length - 1][0]}개를 떨굽니다(${dropLine}).`,
+        "강화석 보스는 1개를 떨구고 5% 확률로 하나 더 떨굽니다. 일반 몹은 재료를 떨구지 않습니다.",
       ] },
       { h: "사냥 요령", p: [
-        "고블린부터는 한 마리가 덤비면 둘레의 같은 무리도 함께 덤빕니다.",
-        "내려찍기는 무기를 치켜든 뒤 곧 나옵니다. 물러나거나 대쉬로 피합니다.",
-        "투명화 물약을 마시면 몹이 알아채지 못합니다. 공격해도 유지됩니다.",
+        "한 마리가 덤비면 둘레의 같은 무리도 함께 덤빌 수 있습니다.",
+        "몹이 무기를 치켜들면 곧 큰 공격이 옵니다. 물러나거나 대쉬로 피합니다.",
+        "약초는 사냥터 입구 둘레에서 채집합니다. 물약 재료가 됩니다.",
       ] },
     ],
   },
   {
-    id: "guide-gear", title: "무기와 강화", sub: "상점 · 강화소 · 재료", color: "#a3907c",
+    id: "guide-job", title: "직업과 원소", sub: JOBS.map((j) => j.name).join(" · "), color: "#b79be0",
     pages: [
-      { h: "광장 시설", p: [
-        "무기상점 · 스킬 상점 · 물약 상점 · 도박장 · 주문서 상점 · 무기 강화소가 있습니다.",
-        "가까이 가서 대화 키를 누르면 창이 열립니다.",
-        "무기는 하나만 낍니다. 다른 묶음의 무기는 직업과 맞지 않습니다.",
-      ] },
-      { h: "무기 강화", p: [
-        "무기 강화소에서 장착한 무기만 강화합니다. 강화석 1개와 코인이 듭니다.",
-        "파랑 강화석은 +10까지, 경화된 눈알은 +20까지, 심장결정은 +30까지 씁니다.",
-        "한 단계마다 무기 스탯이 8% 늘어납니다. 높을수록 성공 확률이 낮습니다.",
-        "실패하면 +11부터 한 단계 떨어질 수 있습니다. 하락 방지권을 켜 두면 떨어질 때 한 장을 씁니다.",
-        "강화소에서 보스 재료를 팔 수도 있습니다.",
+      { h: "직업", p: [...JOBS.map((j) => `${j.name} · ${j.weapon} · ${j.note}`),
+        "직업과 다른 묶음의 무기를 들면 한 대 피해가 고정되고 치명타가 나지 않습니다."] },
+      { h: "원소", p: [
+        "원소는 마법사만 고릅니다. 검사와 궁수는 원소가 없습니다.",
+        ...ELEMS.map((e) => `${e.name} · 평타는 ${e.hit} · 큰 기술은 ${e.big}`),
+        `원소는 원소 전환 물약(${won(CLASS_POTION_PRICE)}코인)으로 바꿉니다.`,
       ] },
     ],
   },
   {
-    id: "guide-skill", title: "스킬 안내", sub: "스킬 칸 · 직업 · 무기 스킬", color: "#8da3b8",
+    id: "guide-adv", title: "1차 전직", sub: `${ADV.lv}레벨 · 전직 ${ADV_CLASSES.length}가지`, color: "#9fb0c8",
     pages: [
-      { h: "쓰는 스킬 다섯 칸", p: [
-        "궁극기(Shift) 하나. 직업 스킬(R) 하나. 일반 스킬(1 · 2) 둘. 무기 스킬(X) 하나입니다.",
-        "스킬은 스킬 상점에서 배우고 가방의 「스킬」 탭에서 칸에 넣습니다. 칸에 없는 스킬은 쓰지 못합니다.",
-        "패시브 스킬은 칸 없이 늘 적용됩니다.",
+      { h: "전직하는 법", p: [
+        `${ADV.lv}레벨부터 광장의 전직 교관에게 말을 걸어 시험을 받습니다.`,
+        `몹을 세는 시험은 ${ADV.trialLv}레벨 이상 몹 · 던전 · 월드보스만 셉니다. 허수아비는 세지 않습니다.`,
+        "시험을 바꾸면 진행은 처음부터입니다. 마친 뒤 교관에게 확정하면 전직합니다.",
+        "전직하면 전직 스킬(Z) · 패시브 · 스탯 보너스를 얻고 겉모습이 바뀝니다.",
+        `전직을 비우려면 전직 초기화 물약(${won(CLASS_POTION_PRICE)}코인)을 씁니다. 다음 전직은 시험 없이 고릅니다.`,
+      ] },
+      { h: "숙련도", p: [
+        `전직한 뒤 몹을 잡으면 숙련도가 쌓입니다. ${ADV_MASTERY.minLv}레벨보다 낮은 몹은 세지 않습니다.`,
+        `일반 몹 ${ADV_MASTERY.mob} · 사냥터 보스 ${ADV_MASTERY.boss} · 던전 보스 ${ADV_MASTERY.dgBoss} · 월드 · 길드 보스 ${ADV_MASTERY.raid}입니다.`,
+        `1분에 ${ADV_MASTERY.perMin}까지 쌓입니다. 누적 ${ADV_MASTERY.pts.slice(1).map(won).join(" · ")}에서 단계가 올라 전투 특성이 강해집니다.`,
+        `결투와 사냥터 PvP 에서는 패시브 추가 피해가 +${Math.round(ADV.pvpBonusMax * 100)}%까지이고 경직 · 둔화는 ${Math.round(ADV.pvpCc * 100)}%로 짧습니다.`,
+      ] },
+      ...ADV_CLASSES.map((c) => ({ h: `${c.name} · ${JOBS.find((j) => j.id === c.job).name}`, p: [c.note,
+        `전직 스킬 ${c.active.name} · 대기 ${c.active.cd}초 · ${c.active.note}`,
+        `패시브 ${c.passive.name} · ${c.passive.note}`,
+        `시험 ${c.trial.name} · ${c.trial.note}`] })),
+    ],
+  },
+  {
+    id: "guide-stat", title: "성장과 스탯", sub: "포인트 · 스탯 다섯 · 칭호", color: "#d9c08a",
+    pages: [
+      { h: "스탯 포인트", p: [
+        `1레벨에 ${STAT_START}포인트로 시작합니다. 레벨이 오를 때마다 ${STAT_PER_LV}포인트를 받습니다.`,
+        `${COMBAT_RULES.highStatLevel}레벨부터는 레벨마다 ${COMBAT_RULES.highStatPoints}포인트입니다. ${LV_MAX}레벨이면 모두 ${won(statEarned(LV_MAX))}포인트입니다.`,
+        `스탯 하나에는 ${STAT_MAX}까지 찍습니다. 스탯 창(C)에서 찍습니다.`,
+        `찍은 포인트는 되돌릴 수 없습니다. 스탯 초기화 물약(${won(POTIONS.find((p) => p.id === "reset").price)}코인)으로 모두 돌려받습니다.`,
+      ] },
+      { h: "스탯 다섯", p: [
+        ...STATS.map((s) => `${s.name} · ${s.note} · 기본 ${s.fmt(s.base)} · 포인트당 +${s.id === "crit" || s.id === "cdmg" ? `${s.per}%` : s.per}`),
+        `치명타 확률은 스탯 · 장비 · 룬을 모두 더해 ${Math.round(CRIT_MAX * 100)}%까지입니다.`,
+      ] },
+      { h: "그 밖의 성장", p: [
+        "칭호를 얻으면 능력치가 조금 오릅니다. 얻은 칭호 모두가 더해집니다.",
+        "무기 · 방어구 · 룬 · 전직 보너스 · 길드 성전도 능력치를 올립니다.",
+        "스탯 창의 숫자는 이것들을 모두 더한 값입니다.",
+      ] },
+    ],
+  },
+  {
+    id: "guide-codex", title: "도감과 업적", sub: "잡은 몹 기록 · 업적 보상", color: "#b4a37c",
+    pages: [
+      { h: "도감", p: [
+        "도감 창에서 잡은 몹을 무리별로 봅니다. 처음 한 마리를 잡으면 모습이 드러납니다.",
+        `잡은 수가 ${CODEX_STARS.map(won).join(" · ")}마리에 닿을 때마다 별이 하나씩 붙습니다.`,
+        `무리는 ${CODEX_GROUPS.map((c) => c.name).join(" · ")}입니다.`,
+      ] },
+      { h: "업적", p: [
+        "도감 창의 업적 탭에서 목표와 보상을 봅니다.",
+        "조건을 채우면 코인을 바로 받습니다. 몇몇 업적은 칭호도 함께 줍니다.",
+        `업적은 모두 ${ACHIEVES.length}개입니다.`,
+      ] },
+    ],
+  },
+  {
+    id: "guide-enhance", title: "무기 강화", sub: "강화석 · 확률 · 하락 방지권", color: "#a3907c",
+    pages: [
+      { h: "강화하는 법", p: [
+        "광장의 무기 강화소에서 지금 낀 무기를 강화합니다.",
+        `한 번에 강화석 1개와 코인 ${ENHANCE.fee} × 올릴 단계가 듭니다. +10 으로 올리면 ${won(ENHANCE.fee * 10)}코인입니다.`,
+        `한 단계마다 무기가 올려 주는 스탯이 ${Math.round(ENHANCE.per * 100)}% 늘어납니다. 최고 +${ENHANCE.max}입니다.`,
+      ] },
+      { h: "강화석과 확률", p: [
+        ...Object.entries(ENHANCE.stones).map(([id, r]) => `${matName(id)} · +${r.length}까지 · +1 ${r[0]}% 에서 +${r.length} ${r[r.length - 1]}%`),
+        "강화석은 고블린 · 오크 · 오우거 보스와 강화석 던전에서 얻습니다.",
+      ] },
+      { h: "실패와 하락", p: [
+        "실패하면 강화석과 코인이 사라집니다.",
+        `+10 까지는 떨어지지 않습니다. ${ENHANCE.down.map((d) => `+${d.from} 부터는 실패할 때 ${d.rate}%`).join(" · ")} 확률로 한 단계 떨어집니다.`,
+        `하락 방지권(${won(GUARD.price)}코인)을 켜 두면 떨어질 때 한 장을 써서 막습니다.`,
+      ] },
+    ],
+  },
+  {
+    id: "guide-skill", title: "스킬", sub: "스킬 칸 · 배우기 · 직업 스킬", color: "#8da3b8",
+    pages: [
+      { h: "스킬 칸", p: [
+        "큰 기술(Shift) · 직업 스킬(R) · 일반 스킬(1 · 2) · 무기 스킬(X) 칸이 있습니다. 전직하면 전직 스킬(Z)이 더해집니다.",
+        "스킬 상점에서 배우고 가방의 「스킬」 탭에서 칸에 넣습니다. 칸에 없는 스킬은 쓰지 못합니다.",
+        "패시브 스킬은 칸 없이 늘 적용됩니다. 스킬 설명 창(M)에서 위력과 대기 시간을 봅니다.",
+      ] },
+      { h: "일반 스킬", p: [
+        `일반 스킬은 ${GEN_SKILLS.length}가지이고 저마다 ${GEN_SKILLS[0].gold.length}레벨까지 올립니다.`,
+        ...GEN_SKILLS.map((s) => `${s.name} · ${s.kind === "active" ? "액티브" : "패시브"} · ${s.lv[0]}레벨부터`),
+        "배우고 올릴 때 코인 · 레벨 · 그 계열 스탯이 필요합니다. 조건은 상점에 보입니다.",
       ] },
       { h: "직업 · 무기 스킬", p: [
-        "직업 스킬은 직업마다 세 개이고 스킬 상점의 「직업」 탭에 있습니다.",
-        "무기 스킬은 전설 특별 무기에만 있습니다. 무기를 끼면 칸이 생깁니다.",
-        "사거리 안에 아무도 없어도 스킬은 나갑니다. 사거리 원은 표시일 뿐입니다.",
+        `직업 스킬은 직업마다 셋입니다. 스킬 상점 「직업」 탭에서 ${JOB_SKILL_ONE.lv[0]}레벨부터 배웁니다.`,
+        `직업 스킬 값은 ${JOB_SKILL_ONE.gold.map(won).join(" · ")}코인이고 ${JOB_SKILL_ONE.lv.join(" · ")}레벨에 올립니다.`,
+        "무기 스킬은 전설 특별 무기에만 있습니다. 그 무기를 끼면 X 칸이 생깁니다.",
+        "사거리 안에 아무도 없어도 스킬은 나갑니다.",
       ] },
     ],
   },
   {
-    id: "guide-armor", title: "방어구", sub: "부위 · 등급 · 던전", color: "#7f93b0",
+    id: "guide-weapon", title: "무기", sub: "종류 · 등급 · 특별 무기", color: "#b98a6a",
+    pages: [
+      { h: "종류와 묶음", p: [
+        ...WEAPON_TYPES.filter((t) => !t.adv).map((t) => `${t.name} · 올리는 스탯 ${statOf(t.stat).name}`),
+        "검 · 도끼 · 단검 · 대검은 검사, 지팡이 · 마도서는 마법사, 활은 궁수 묶음입니다.",
+        "다른 묶음 무기를 들면 피해가 고정되고 치명타가 없습니다.",
+      ] },
+      { h: "등급과 단계", p: [
+        `등급은 ${GRADES.map((g) => g.name).join(" · ")}입니다. 높을수록 스탯이 많이 오릅니다.`,
+        `무기 단계는 ${WEAPON_TIERS[0]} · ${WEAPON_TIERS[1]} · ${WEAPON_TIERS[2]} … ${WEAPON_TIERS[WEAPON_TIERS.length - 1]}레벨입니다. 단계 레벨이 곧 레벨 제한입니다.`,
+        `무기상점의 오늘의 특가는 ${Math.round(DEAL.discount * 100)}% 싸고 하루 ${DEAL.perDay}번 삽니다.`,
+        `도박장 랜덤 상자에서도 무기가 나옵니다. 되팔면 산 값의 ${Math.round(WEAPON.sellRate * 100)}%를 받습니다.`,
+      ] },
+      { h: "특별 무기", p: [
+        "이름과 그림이 있는 무기입니다. 무기상점에서 코인으로 바로 삽니다. 같은 무기는 한 자루만 가집니다.",
+        "전설 특별 무기는 무기 스킬(X)을 씁니다.",
+        "월드보스는 낮은 확률로 전용 무기와 방어구를 떨굽니다.",
+        `무기는 가방에 ${WEAPON.bagMax}자루까지 넣습니다. 잡동산이 상점에서 ${JUNK.step}칸씩 ${JUNK.steps.length}번 넓힙니다.`,
+      ] },
+    ],
+  },
+  {
+    id: "guide-armor", title: "방어구", sub: "부위 · 등급 · 특수 효과", color: "#7f93b0",
     pages: [
       { h: "부위와 등급", p: [
-        ...ARMOR_SLOTS.map((s) => `${s.name} · ${s.note}`),
-        `등급은 ${ARMOR_GRADES.map((g) => g.name).join(" · ")} 입니다. 부위마다 하나씩 낍니다.`,
-        "영웅과 전설에는 특수 효과가 붙습니다. 전설 갑옷은 5분에 한 번 부활합니다.",
+        ...ARMOR_SLOTS.map((s) => `${s.name} · ${s.note} · ${ARMOR_BASE[s.id].map(per100).join(" → ")}`),
+        `등급은 ${ARMOR_GRADES.map((g) => g.name).join(" · ")} 차례로 위 값이 오릅니다. 부위마다 하나씩 낍니다.`,
+      ] },
+      { h: "특수 효과", p: [
+        "영웅과 전설에는 특수 효과가 붙습니다.",
+        "투구는 적을 잡으면 체력을 채웁니다. 갑옷은 체력이 낮을 때 잠깐 피해를 줄입니다.",
+        "바지는 체력이 낮을 때 공격력을 올립니다. 신발은 몹을 맞히면 이동 속도가 오릅니다.",
+        "전설 갑옷은 5분에 한 번 쓰러질 때 다시 일어납니다.",
       ] },
       { h: "얻는 곳", p: [
-        "방어구 던전 보스를 잡으면 그 부위 방어구 하나를 받습니다.",
-        `등급은 ${ARMOR_GRADES.map((g) => `${g.name} ${g.drop}%`).join(" · ")} 입니다.`,
-        "방어구는 무기상점에서 되팔 수 있습니다.",
+        `방어구 던전 보스를 잡으면 그 부위 방어구 하나를 받습니다. 등급 확률은 ${ARMOR_GRADES.map((g) => `${g.name} ${g.drop}%`).join(" · ")}입니다.`,
+        "월드보스 세트 방어구도 있습니다.",
+        "방어구는 무기상점에서 되팝니다.",
       ] },
     ],
   },
   {
-    id: "guide-dungeon", title: "던전", sub: "입장 · 보스 · 보상", color: "#8f7a9a",
+    id: "guide-dungeon", title: "던전", sub: "강화석 · 방어구 · 룬 던전", color: "#8f7a9a",
     pages: [
       { h: "들어가기", p: [
-        "광장 아래쪽의 던전 입구 곁 던전 관리인에게 말을 겁니다.",
-        "들어가는 사람이 입장료를 냅니다. 같은 파티로 광장에 있는 사람이 함께 들어갑니다.",
-        `칸 ${DUNGEON.slots}개를 지나며 무리를 잡고 마지막에 보스를 잡습니다. 제한 시간은 ${Math.round(DUNGEON.time / 60)}분입니다.`,
+        "아이콘 줄의 던전 단추로 어디서든 목록을 봅니다. 입장은 광장 아래쪽 던전 관리인 곁에서 합니다.",
+        "들어가는 사람이 입장료를 냅니다. 던전 입장권이 있으면 입장료 대신 씁니다.",
+        "같은 파티로 광장에 있는 사람이 함께 들어갑니다. 레벨 제한은 없습니다.",
+        `파티 최고 레벨이 ${COMBAT_RULES.dungeonScaleLevel}을 넘으면 그만큼 몹 체력이 늘어납니다.`,
+      ] },
+      { h: "진행", p: [
+        `무리를 차례로 모두 잡으면 보스가 나옵니다. 제한 시간은 ${sec(DUNGEON.time)}입니다.`,
         "시간이 다 되거나 모두 쓰러지면 실패입니다. 입장료는 돌려주지 않습니다.",
+        `던전마다 ${DUNGEON.slots}칸이 있어 여러 무리가 따로 들어갑니다.`,
       ] },
-      { h: "던전 목록", p: DUNGEONS.map((d) => `${d.name} · 입장료 ${won(d.fee)}코인 · ${d.reward.armor ? "방어구 하나" : `${d.reward.n}개`}`) },
+      { h: "강화석 던전", p: STONE_DG.map((d) => `${d.name} · ${won(d.fee)}코인 · ${matName(d.reward.id)} ${d.reward.n}개`) },
+      { h: "방어구 던전", p: ARMOR_DG.map((d) => `${d.name} · ${won(d.fee)}코인 · ${ARMOR_SLOTS.find((s) => s.id === d.reward.armor).name} 하나`) },
+      { h: "룬 던전", p: [
+        ...RUNE_DGS.map((d) => `${d.name} · ${won(d.fee)}코인 · ${d.reward.rune.map((i) => RUNES[i].name).join(" · ")} 가운데 하나`),
+        "보스는 심연의 탑 60층 수호자만큼 셉니다. 체력이 절반이 되면 각성합니다.",
+        "안에서는 물약을 쓸 수 없고 자연 회복도 없습니다. 직접 쓴 스킬의 회복과 보호막은 됩니다.",
+      ] },
     ],
   },
   {
-    id: "guide-social", title: "의뢰 · 칭호 · 명예", sub: "NPC 의뢰와 기록", color: "#d9c08a",
+    id: "guide-rune", title: "룬", sub: "끼우기 · 강화 · 이웃 효과", color: "#9aa6dc",
     pages: [
-      { h: "광장 의뢰", p: [
-        "경비대장 한결은 사냥 의뢰를, 수집가 보리는 재료 의뢰를, 연금술사 미나는 재료를 강화석으로 바꿔 주는 의뢰를 맡깁니다.",
-        "NPC마다 의뢰를 하나씩 맡습니다. 끝낸 의뢰는 다시 받을 수 있습니다.",
-        "처음 한 번은 의뢰인에게 말을 걸어 받습니다. 그 뒤로는 왼쪽 위 의뢰 칸에서 어디서든 받고 · 끝내고 · 포기할 수 있습니다.",
-        "보상 경험치는 그때 레벨의 필요 경험치에 정해진 몫을 곱한 값입니다.",
+      { h: "룬이란", p: [
+        "룬 던전 보스를 잡으면 룬 하나를 받습니다.",
+        `스탯 창(C)의 「룬」 탭에서 ${RUNE_SLOTS.length}칸에 끼웁니다. 칸은 ${RUNE_SLOTS.join(" · ")}입니다.`,
+        `룬은 가방에 ${RUNE.bagMax}개까지 둡니다. 낀 것도 셉니다.`,
       ] },
-      { h: "칭호와 명예", p: [
-        "조건을 채우면 칭호를 얻고 하나를 골라 이름 아래에 답니다. 얻은 칭호마다 능력치가 조금 오릅니다.",
-        "결투에서 이기면 명예가 오릅니다. 진 사람 명예의 10%에 10을 더한 만큼입니다.",
-        "광장의 명예의 전당에서 순위를 봅니다.",
+      { h: "룬 열 가지", p: RUNES.map((r) => `${r.name} · ${r.stat} +${r.base}${r.p ? "%p" : "%"} · +${RUNE.max} 이면 ${Math.round(runeVal(RUNES.indexOf(r), RUNE.max) * 10) / 10}${r.p ? "%p" : "%"}`) },
+      { h: "강화", p: [
+        `강화는 늘 성공합니다. 최고 +${RUNE.max}입니다.`,
+        ...RUNE_COST.map((c, i) => `+${i ? RUNE_COST[i - 1].to + 1 : 1}~+${c.to} · 한 번에 ${won(c.coin)}코인 · ${matName(c.mat)} ${c.n}개`),
+        `+${RUNE.subAt.join(" · +")}에 닿을 때마다 부가 능력치가 한 줄씩 열립니다.`,
+        `부가 능력치는 ${RUNE_SUBS.length}가지 가운데 무작위입니다. 한 줄 다시 뽑기는 ${won(RUNE.reroll)}코인입니다.`,
+      ] },
+      { h: "이웃 효과", p: [
+        "마름모 둘레로 붙은 두 칸은 서로 이웃입니다. 위-왼쪽 · 위-오른쪽 · 왼쪽-아래 · 오른쪽-아래입니다.",
+        "이웃한 두 룬의 종류에 따라 추가 효과가 생깁니다. 탭에서 연결선을 누르면 효과를 봅니다.",
+        `같은 룬끼리 이웃하면 두 룬의 본 능력치가 ${Math.round(RUNE.sameBoost * 100)}%씩 늘어납니다.`,
+        `+${lastRuneCost.to} 까지 올리는 데는 ${matName(lastRuneCost.mat)}이 많이 듭니다. 쓸 룬부터 올립니다.`,
       ] },
     ],
   },
   {
-    id: "guide-party", title: "파티 · 결투 · PvP", sub: "함께 하기와 겨루기", color: "#e09a8a",
+    id: "guide-request", title: "의뢰", sub: "광장 의뢰 · 퀘스트 마스터 · 일일 의뢰", color: "#c6ac70",
+    pages: [
+      { h: "광장 의뢰인", p: [
+        ...REQ_NPCS.filter((n) => n.id !== "questmaster").map((n) => `${n.name} · ${n.line}`),
+        "의뢰인마다 하나씩 맡습니다. 끝낸 의뢰는 다시 받을 수 있습니다.",
+        "처음 한 번은 의뢰인에게 말을 겁니다. 그 뒤로는 왼쪽 위 의뢰 칸에서 받고 끝냅니다.",
+      ] },
+      { h: "퀘스트 마스터", p: [
+        "광장의 퀘스트 마스터는 내 레벨에 맞는 사냥터 의뢰를 줍니다.",
+        `일반 몹 ${QUEST_MASTER.normal.n}마리 또는 보스 ${QUEST_MASTER.boss.n}마리를 잡습니다.`,
+        `보상 경험치는 그때 필요 경험치의 ${per100(QUEST_MASTER.normal.xp)}(일반) · ${per100(QUEST_MASTER.boss.xp)}(보스)입니다.`,
+        `권장 레벨을 넘긴 사냥터 의뢰는 경험치를 ${per100(QUEST_MASTER.lowAreaXp)}만 줍니다.`,
+      ] },
+      { h: "일일 의뢰", p: [
+        ...OX_DAILY.tasks.map((t) => `${t.name} ${t.need}번 · 오닉스 ${t.ox}개`),
+        `셋을 모두 받으면 오닉스 ${OX_DAILY.bonus}개를 더 받습니다. 한국 시간 자정에 새로 셉니다.`,
+        "같은 맵에서 경험치를 나눠 받는 파티원도 마릿수가 오릅니다.",
+      ] },
+    ],
+  },
+  {
+    id: "guide-duel", title: "결투 · 명예 · PvP", sub: "파티 · 결투 · 사냥터 PvP", color: "#e09a8a",
     pages: [
       { h: "파티와 채팅", p: [
-        `파티는 최대 ${PARTY.max}명입니다. 파티 창에서 초대합니다.`,
-        "같은 맵의 파티원이 잡은 몹의 경험치를 나눠 받습니다.",
-        `채팅은 모두에게 바로 갑니다. ${CHAT.gap}초에 한 번 ${CHAT.max}글자까지 보냅니다.`,
+        `파티는 ${PARTY.max}명까지입니다. 파티 창(P)에서 초대합니다.`,
+        `채팅은 같은 서버 모두에게 갑니다. ${CHAT.gap}초에 한 번 ${CHAT.max}글자까지 보냅니다.`,
+        `차단한 사람(${BLOCK.max}명까지)의 채팅은 보이지 않고 결투 신청 · 파티 초대도 오지 않습니다.`,
       ] },
       { h: "결투", p: [
-        "결투용 회복 물약 (소) 5개만 쓸 수 있습니다. 구매 물약과 응급 처치는 금지입니다. 남은 결투 물약은 종료 시 회수합니다.",
-        "파티 창에서 1대1 또는 2인 파티끼리 2대2 결투를 신청합니다. 수락하면 결투장으로 옮깁니다. 한 팀이 모두 쓰러지면 패배합니다.",
-        `${DUEL.ready}초 뒤 시작합니다. 자동 평타는 꺼지고 공격력이 ${Math.round((1 - DUEL.dmgMul) * 100)}% 줄어듭니다.`,
-        `방어 적용 전 피해 상한은 평타 한 대 ${DUEL.basicPct*100}% · 스킬 한 번 ${DUEL.skillPct*100}% · 궁극기 ${DUEL.ultPct*100}%입니다. 같은 시전에서 생긴 모든 타격을 상대마다 합칩니다.`,
-        `회복량은 기존의 ${DUEL.healMul*100}% · 보호막 생성량은 ${DUEL.shieldMul*100}%입니다. 피해 없이 ${DUEL.calm}초 뒤부터 초당 최대 체력의 ${DUEL.calmRegen*100}%를 자동 회복합니다.`,
-        `1대1 은 ${DUEL.time / 60}분 안에 승부가 나지 않으면 무승부입니다.`,
-        `싸움이 ${DUEL.shrink.start / 60}분을 넘기면 결투장이 ${DUEL.shrink.span}초 동안 처음 크기의 ${DUEL.shrink.min * 100}%까지 좁아집니다. 벽 밖으로는 나갈 수 없습니다.`,
+        "파티 창에서 1대1 또는 2인 파티끼리 2대2 결투를 신청합니다. 받아들이면 결투장으로 옮깁니다.",
+        `${DUEL.ready}초 뒤 시작합니다. 자동 평타는 꺼지고 피해는 평소의 ${Math.round(DUEL.dmgMul * 100)}%로 줄어듭니다.`,
+        `한 번에 들어가는 피해는 평타 ${DUEL.basicPct * 100}% · 스킬 ${DUEL.skillPct * 100}% · 궁극기 ${DUEL.ultPct * 100}%까지입니다.`,
+        `회복은 ${DUEL.healMul * 100}% · 보호막은 ${DUEL.shieldMul * 100}%로 줄어듭니다. 결투용 회복 물약 (소) ${COMBAT_RULES.duelPotions}개만 씁니다.`,
+        `1대1 은 ${DUEL.time / 60}분 안에 끝나지 않으면 무승부입니다. ${DUEL.shrink.start / 60}분이 지나면 결투장이 좁아집니다.`,
+      ] },
+      { h: "명예", p: [
+        `이기면 진 사람 주간 명예의 ${Math.round(DUEL.honorRate * 100)}%에 ${DUEL.honorBase}을 더한 만큼 명예를 얻습니다.`,
+        "지면 상대가 얻은 만큼 주간 명예가 줄어듭니다. 총 명예는 줄지 않습니다.",
+        `주간 명예는 한국 시간 월요일 0시에 새로 셉니다. 지난주 1 · 2 · 3등은 오닉스 ${HONOR_WEEK.reward.join(" · ")}개를 받습니다.`,
+        "광장의 명예 순위판에서 순위를 봅니다.",
       ] },
       { h: "사냥터 PvP", p: [
-        "설정(☰)에서 「사냥터 PvP」를 켜면 사냥터에서 PvP를 켠 사람끼리 칠 수 있습니다.",
-        "기본은 꺼짐입니다. 광장 · 던전 · 훈련장에서는 듣지 않습니다. 같은 파티는 칠 수 없습니다.",
-        `피해는 ${Math.round(FIELD_PVP.dmgMul * 100)}%로 줄어듭니다. 쓰러진 사람은 광장에서 일어납니다.`,
+        "☰ 설정에서 「사냥터 PvP」를 켠 사람끼리 사냥터에서 칠 수 있습니다. 기본은 꺼짐입니다.",
+        "광장 · 던전 · 훈련장에서는 듣지 않습니다. 같은 파티는 칠 수 없습니다.",
+        `피해는 ${Math.round(FIELD_PVP.dmgMul * 100)}%로 줄어듭니다. 쓰러지면 광장에서 일어납니다.`,
       ] },
     ],
   },
   {
-    id: "guide-misc", title: "물약 · 주문서 · 훈련장", sub: "편의 기능", color: "#9bb8c0",
+    id: "guide-potion", title: "물약과 연금술", sub: "물약 칸 · 제작 · 특별 물약", color: "#8fb59a",
     pages: [
-      { h: "물약과 주문서", p: [
-        "물약 칸 세 개에 물약을 넣어 두면 5 · 6 · 7 키로 바로 마십니다.",
-        "물약은 약사에게서 직접 만듭니다. 약초는 사냥터 입구 둘레에서 채집하고 물 · 정제수는 약사에게 삽니다. 제작 레벨 50부터는 일반 물약을 살 수도 있습니다.",
-        "속도 물약은 걷는 속도를, 투명화 물약은 몹이 알아채는 것을 막습니다. 결투장 · 던전에서는 마시지 못합니다.",
-        "지역 워프권은 주문서 상점에서 삽니다. 가방의 「주문서」 탭에서 지역 입구로 이동합니다.",
-        "400레벨이고 계몽의 눈이 있으면 400~800레벨 사냥터 입구로도 워프합니다.",
+      { h: "물약 쓰기", p: [
+        `가방에서 물약 칸 ${POTION.slots}개에 넣어 두면 5 · 6 · 7 로 마십니다. 한 종류는 ${POTION.stackMax}개까지 가집니다.`,
+        `회복 · 버프 물약은 마실 때 ${Math.round(POTION.greatChance * 100)}% 확률로 효과가 두 배입니다.`,
+        "투명화 물약은 결투장 · 던전에서 마시지 못합니다. 룬 던전에서는 모든 물약을 못 씁니다.",
       ] },
+      { h: "물약 종류", p: POTIONS.filter((p) => !p.noSlot && p.kind !== "reset").map((p) =>
+        p.kind === "heal" ? `${p.name} · 최대 체력 ${Math.round(p.pct * 100)}% 회복`
+          : p.kind === "buff" ? `${p.name} · ${p.dur}초 동안 ${statOf(p.stat).name} +${p.amt}${p.stat === "crit" ? "%" : ""}`
+            : p.kind === "speed" ? `${p.name} · ${p.dur}초 동안 이동 속도 +${Math.round(p.amt * 100)}%`
+              : `${p.name} · ${p.dur}초 동안 몹이 알아채지 못합니다`) },
+      { h: "연금술", p: [
+        "물약 상점의 약사에게서 물약을 직접 만듭니다.",
+        "약초는 사냥터에서 채집하고 물과 정제수는 약사에게 삽니다.",
+        `만들수록 제작 레벨이 오릅니다. 최고 ${ALCH.maxLv}레벨이고 ${ALCH.buyLv}레벨부터 일반 물약을 상점에서 삽니다.`,
+        `제작 대성공이면 하나를 더 받습니다. 확률은 ${per100(ALCH.great[0].p)}에서 ${per100(ALCH.great[ALCH.great.length - 1].p)}까지 오릅니다.`,
+      ] },
+      { h: "특별 물약", p: [
+        `스탯 초기화 물약 · ${won(POTIONS.find((p) => p.id === "reset").price)}코인`,
+        `전직 초기화 물약 · 원소 전환 물약 · ${won(CLASS_POTION_PRICE)}코인`,
+        "특별 물약은 제작 레벨과 상관없이 늘 삽니다. 물약 칸에는 넣지 못합니다.",
+      ] },
+    ],
+  },
+  {
+    id: "guide-shop", title: "상점", sub: "광장 상점과 쓰임새", color: "#a08a6a",
+    pages: [
+      { h: "광장 상점", p: SHOPS.map((s) => `${s.name} · ${s.keeper} · ${s.line}`) },
+      { h: "주문서 상점", p: [
+        ...SCROLLS.map((s) => `${s.name} · ${won(s.price)}코인`),
+        "워프권은 가방 「주문서」 탭에서 써서 지역 입구로 바로 갑니다.",
+        `하락 방지권 · ${won(GUARD.price)}코인. ${RENAME.name} · ${won(RENAME.price)}코인 · ${RENAME.max}장까지.`,
+        "이름 변경권을 쓰면 새 이름으로 처음 화면에서 다시 들어옵니다. 코드와 기록은 그대로입니다.",
+      ] },
+      { h: "도박장 · 잡동산이", p: [
+        `도박장은 한 번에 ${CASINO.minBet}~${won(CASINO.maxBet)}코인을 겁니다. 하루에 상자 ${CASINO.daily.box} · 주사위 ${CASINO.daily.dice} · 슬롯 ${CASINO.daily.slot}번입니다.`,
+        "랜덤 상자에서 무기 · 물약 · 오닉스가 나옵니다.",
+        `잡동산이 상점에서 가방 무기 · 방어구 칸을 ${JUNK.step}칸씩 넓힙니다. 처음은 ${won(JUNK.steps[0].coins)}코인입니다.`,
+        `보스 재료도 사지만 되파는 값의 ${JUNK.buyMul}배이고 하루 ${JUNK.buyDaily}개까지입니다.`,
+      ] },
+      { h: "황금 진열장", p: [
+        "오닉스로만 사는 상점입니다. 스킨 · 장신구 · 칭호 · 성전환 물약이 있습니다.",
+        "오닉스는 일일 의뢰 · 몹 레이스 · 월드보스 · 주간 명예 순위 · 랜덤 상자에서 얻습니다.",
+      ] },
+    ],
+  },
+  {
+    id: "guide-bag", title: "가방 · 거래 · 게시판", sub: "정리 · 장터 · 1대1 거래 · 마을 게시판", color: "#9bb8c0",
+    pages: [
+      { h: "가방 정리", p: [
+        "가방(I) 탭마다 분류 단추와 이름 찾기 칸이 있습니다.",
+        "무기는 최근 얻은 순 · 등급 · 레벨 · 강화 순으로 정렬합니다. 낀 무기는 늘 맨 위입니다.",
+        "재료는 강화석 · 보스 재료 · 심연의 탑 · 연금술로 나눠 봅니다.",
+        "마지막으로 연 탭과 고른 정렬을 기억합니다.",
+      ] },
+      { h: "1대1 거래", p: [
+        "광장에서 다른 사람에게 거래를 신청합니다.",
+        `한 번에 ${TRADE.maxItems}가지까지 올립니다. ${sec(TRADE.seconds)} 동안 끝나지 않으면 취소됩니다.`,
+      ] },
+      { h: "장터 게시판", p: [
+        "광장 분수 아래 장터 게시판에 물건을 올려 팝니다. 모든 서버가 같은 장터를 봅니다.",
+        `한 사람이 ${MARKET.slots}개까지 올리고 ${MARKET.hours}시간 동안 걸립니다. 팔리면 ${Math.round(MARKET.fee * 100)}% 수수료를 뗍니다.`,
+        "안 팔린 물건과 판 코인은 보관함에서 찾습니다.",
+      ] },
+      { h: "마을 게시판", p: [
+        "에르덴 마을 남동쪽 게시판에 말을 걸면 글을 쓰고 읽습니다.",
+        `일상 · 거래 · 사냥 · 결투 가운데 분류를 고릅니다. 제목 ${BOARD.titleMax}자 · 본문 ${BOARD.bodyMax}자까지입니다.`,
+        `글은 ${BOARD.keepDays}일 걸립니다. 한 사람이 ${BOARD.mineMax}개까지 걸고 ${Math.round(BOARD.gapMs / 1000)}초에 한 번 올립니다.`,
+      ] },
+    ],
+  },
+  {
+    id: "guide-endgame", title: "심연의 탑 · 월드보스 · 길드", sub: "높은 레벨 콘텐츠", color: "#7d6f9a",
+    pages: [
+      { h: "심연의 탑", p: [
+        `${ABYSS.lv}레벨부터 광장 오른쪽 아래 탑 입구로 들어갑니다. 입장료는 ${won(ABYSS.fee)}코인입니다.`,
+        `한 층은 ${sec(ABYSS.time)} 안에 깹니다. ${ABYSS.guardEvery}층마다 수호자가 나오고 ${ABYSS.guardTime}초가 주어집니다.`,
+        "층을 깰 때마다 강화 카드 셋 가운데 하나를 고릅니다. 카드는 그 도전 안에서만 남습니다.",
+        `층을 깨면 ${matName(SHARD)}을 받습니다. 탑 상점에서 강화석 상자 · 입장권 · 칭호로 바꿉니다.`,
+        "주간 순위가 있고 지난주 순위에 따라 보상을 받습니다.",
+      ] },
+      { h: "월드보스", p: [
+        `월드보스는 매시 정각에 나와 ${sec(WORLD_BOSS.duration / 1000)} 동안 머뭅니다. 광장 포털로 들어갑니다.`,
+        `포털에서 ${won(WORLD_BOSS.fee)}코인을 내고 직접 소환할 수도 있습니다.`,
+        `보스에게 준 피해가 전체의 ${Math.round(WORLD_BOSS.contribution * 100)}%를 넘으면 보상을 받습니다.`,
+        "보상은 강화석 · 코인 · 물약이고 낮은 확률로 전용 무기 · 방어구 · 던전 입장권이 나옵니다.",
+      ] },
+      { h: "길드", p: [
+        "광장의 길드 문에서 길드를 찾거나 만듭니다.",
+        `${GUILD.minLevel}레벨부터 ${won(GUILD.fee)}코인으로 만듭니다. 정원은 ${GUILD.cap}명입니다.`,
+        `성전 레벨마다 길드원의 공격력과 최대 체력이 ${per100(GUILD.templePct)}씩 오릅니다. 최고 ${GUILD.templeMax}레벨입니다.`,
+        "길드 광장의 토벌전 문에서 길드 보스에 도전합니다.",
+      ] },
+    ],
+  },
+  {
+    id: "guide-misc", title: "훈련장 · 워프 · 설정", sub: "편의 기능", color: "#a9b59a",
+    pages: [
       { h: "훈련장", p: [
         "광장 왼쪽 문으로 들어갑니다. 허수아비는 맞아도 죽지 않고 반격하지 않습니다.",
-        "훈련 교관에게서 쿨타임 끄기 · 스택 가득 · 체력 고정을 켤 수 있습니다. 훈련장 안에서만 듣습니다.",
+        "훈련 교관에게서 쿨타임 끄기 · 스택 가득 · 체력 고정을 켭니다. 훈련장 안에서만 듣습니다.",
         "경험치 · 코인 · 잡은 수는 쌓이지 않습니다.",
       ] },
-    ],
-  },
-  {
-    id: "guide-defense", title: "방어전 가이드", sub: "4명이 함께 막는 모드", color: "#8aab9a",
-    pages: [
-      { h: "방어전이란", p: [
-        "북 · 동 · 남 · 서 네 길로 오는 적을 최대 4명이 함께 막는 실시간 디펜스입니다.",
-        "방 코드 네 글자로 모입니다. 라운드 · 난이도 · 시작 · 일시정지 · 속도는 방장만 정합니다.",
-        "난이도는 쉬움 · 보통 · 어려움 · 지옥입니다.",
+      { h: "지역 워프", p: [
+        "워프권으로 광장과 사냥터 입구에 바로 갑니다.",
+        `400~800 사냥터는 ${DEEP.lv}레벨과 계몽의 눈, 800~1200 사냥터는 ${HIGH.enterLv}레벨과 계몽의 눈이 있어야 갑니다.`,
       ] },
-      { h: "탑과 결전", p: [
-        "탑은 궁수 · 저격 · 대포 · 번개 · 화염 · 독 · 서리 · 중력 · 보급소 · 부식 · 성기사 열한 가지입니다. 1~4단계까지 강화합니다.",
-        "4단계 탑은 한 사람당 한 개입니다(지옥은 두 개).",
-        "중간중간 보스 결전이 열립니다. 판이 결전장으로 바뀌고 각자 캐릭터를 직접 움직여 보스를 칩니다.",
-        "웨이브를 마치면 능력 카드를 하나 고릅니다.",
+      { h: "설정", p: [
+        "☰ 설정에서 전체 음량 · 음소거 · 이동 방식 · 키 · 화면 효과 · 사냥터 PvP 를 바꿉니다.",
+        "버그나 불편한 점은 설정의 문의로 보냅니다.",
       ] },
     ],
   },

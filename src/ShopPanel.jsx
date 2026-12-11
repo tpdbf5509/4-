@@ -960,9 +960,11 @@ export function ShopPanel({ shop, h, send, note, onClose }) {
   );
 }
 
-/* ── 책 — 패치노트와 가이드(bookData.js). 책장에서 한 권을 고르면 쪽을 넘기며 읽는다 ── */
+/* ── 책 — 패치노트와 가이드(bookData.js). 책장에서 한 권을 고르면 쪽을 넘기며 읽는다 ──
+   12월 11일 사용자 「패치노트와 가이드 분리」 — 책장 위 단추로 패치노트 · 가이드를 나눠 한쪽만 보인다 */
 function Books({ tab0, h, book0 }) {
   // 가방을 "책"으로 바로 열면 가장 새 패치노트. 도서관 안내서 책장(libraryData.js books: "guide")에서 열면 첫 가이드
+  const [shelf, setShelf] = useState(book0 === "guide" ? "guide" : "patch");
   const [id, setId] = useState(tab0 === "book" ? (book0 === "guide" ? GUIDE_BOOKS[0].id : PATCH_BOOKS[0].id) : "");
   const [pg, setPg] = useState(0);
   // 메인 이야기를 마친 사람만 — 내 선택으로 엮은 기념 기록서(storyAfter.js)
@@ -978,12 +980,20 @@ function Books({ tab0, h, book0 }) {
     );
     return (
       <>
-        <Head sub="늘 가지고 있는 책입니다 · 가방 칸을 차지하지 않습니다">패치노트</Head>
-        {BOOKS.filter((b) => PATCH_BOOKS.includes(b)).map(row)}
-        {mine && <Head sub="메인 이야기를 마친 기록">기념 기록서</Head>}
-        {mine && row(mine)}
-        <Head sub="게임의 모든 안내">가이드</Head>
-        {BOOKS.filter((b) => !PATCH_BOOKS.includes(b)).map(row)}
+        <Chips label="책 종류" opts={[["patch", "패치노트", PATCH_BOOKS.length], ["guide", "가이드", GUIDE_BOOKS.length + (mine ? 1 : 0)]]} on={shelf} set={setShelf} />
+        {shelf === "patch" ? (
+          <>
+            <Head sub="새 소식이 위에 있습니다 · 가방 칸을 차지하지 않습니다">패치노트</Head>
+            {PATCH_BOOKS.map(row)}
+          </>
+        ) : (
+          <>
+            <Head sub="게임의 모든 안내">가이드</Head>
+            {GUIDE_BOOKS.map(row)}
+            {mine && <Head sub="메인 이야기를 마친 기록">기념 기록서</Head>}
+            {mine && row(mine)}
+          </>
+        )}
       </>
     );
   }
@@ -991,7 +1001,7 @@ function Books({ tab0, h, book0 }) {
   return (
     <div className="book" style={{ "--bk": book.color }}>
       <div className="book-top">
-        <button type="button" className="shop-btn" onClick={() => setId("")}>책장</button>
+        <button type="button" className="shop-btn" onClick={() => { setShelf(GUIDE_BOOKS.includes(book) || book === mine ? "guide" : "patch"); setId(""); }}>책장</button>
         <b>{book.title}</b>
       </div>
       <div className="book-page">

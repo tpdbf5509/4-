@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { OnyxIcon } from "./ShopPanel.jsx";
+import { Coin } from "./ui/icons.jsx";
 import "./ui/winter-event.css";
 
 const EVENTS = [
@@ -6,13 +8,13 @@ const EVENTS = [
     id: "gifts", icon: "🎁", name: "산타 선물 상자",
     intro: "마을과 사냥터에 숨겨진 산타의 선물을 찾아보세요.",
     details: "상자는 한 시간마다 재배치되며, 하루에 최대 50개를 열 수 있습니다. 누적 25·50·100·200·400개를 열 때마다 오닉스 100개를 한 번씩 받습니다.",
-    rewards: [["💎", "오닉스"], ["🪙", "코인"], ["🪱", "미끼"], ["🔔", "트리 장식"]],
+    rewards: [["onyx", "오닉스"], ["coin", "코인"], ["bait", "미끼"], ["ornament", "트리 장식"]],
   },
   {
     id: "fishing", icon: "🎣", name: "얼음 낚시",
     intro: "얼음 위에서 낚싯대를 드리우고, 입질에 맞춰 물고기를 낚아 보세요.",
     details: "미끼를 사용하고 입질 타이밍에 맞춰 입력하세요. 잡은 물고기는 어부에게 기부하거나 상점에서 크리스마스 양말로 교환할 수 있습니다. 100마리를 기부하면 트리 별을 받습니다.",
-    rewards: [["🐟", "물고기"], ["💎", "오닉스"], ["🧦", "양말"], ["⭐", "트리 별"]],
+    rewards: [["🐟", "물고기"], ["onyx", "오닉스"], ["🧦", "양말"], ["⭐", "트리 별"]],
   },
   {
     id: "tree", icon: "🎄", name: "크리스마스 트리 꾸미기",
@@ -24,9 +26,18 @@ const EVENTS = [
     id: "boss", icon: "🎅", name: "산타 보스 처치",
     intro: "동료들과 함께 산타 보스에 도전하세요.",
     details: "산타 보스는 2시간마다 등장합니다. 오닉스 20개 또는 크리스마스 양말 50개로도 소환할 수 있습니다.",
-    rewards: [["💠", "한정 룬"], ["💎", "오닉스"], ["🔔", "트리 장식"], ["🍪", "진저쿠키"]],
+    rewards: [["💠", "한정 룬"], ["onyx", "오닉스"], ["ornament", "트리 장식"], ["🍪", "진저쿠키"]],
   },
 ];
+
+function RewardIcon({ icon }) {
+  if (icon === "onyx") return <OnyxIcon />;
+  if (icon === "coin") return <Coin />;
+  if (icon === "bait" || icon === "ornament") {
+    return <span className={`winter-reward-art winter-reward-${icon}`} />;
+  }
+  return <span>{icon}</span>;
+}
 
 export default function WinterEventPanel({ onClose }) {
   const dialog = useRef(null);
@@ -63,7 +74,7 @@ export default function WinterEventPanel({ onClose }) {
               <h4>획득 가능 보상</h4>
               <ul className="winter-album-rewards">
                 {selected.rewards.map(([icon, label]) => (
-                  <li key={label}><span aria-hidden="true">{icon}</span>{label}</li>
+                  <li key={label}><span className="winter-reward-icon" aria-hidden="true"><RewardIcon icon={icon} /></span>{label}</li>
                 ))}
               </ul>
               <details className="winter-album-help">

@@ -83,7 +83,21 @@
   background: #081c26a8;
   font-size: 12px;
 }
-.winter-album-rewards span { font-size: 22px; }
+.winter-reward-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  font-size: 24px;
+}
+.winter-reward-icon > :is(svg, .ox-coin) { width: 32px; height: 32px; }
+.winter-reward-art {
+  width: 36px;
+  height: 36px;
+  background: url('/assets/home/winter-rewards.webp') left center / 200% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.winter-reward-ornament { background-position: right center; }
 .winter-album-help { margin-top: 20px; }
 .winter-album-help summary { width: fit-content; padding: 8px 13px; border-radius: 6px; background: #f0d59b; color: #29231d; cursor: pointer; }
 .winter-album-help p { margin-top: 10px; }

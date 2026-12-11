@@ -42,9 +42,21 @@
 .ice-fishing-controls { display: grid; grid-template-columns: minmax(60px, 1fr) auto; align-items: center; gap: 8px; }
 .rpg-page.touch .ice-fishing-hud { top: 49px; left: 52%; width: min(350px, calc(100% - 16px)); }
 .rpg-page.touch .ice-fishing-hud .btn-ghost { min-height: 38px; }
-.shop.ice-fishing { left: 50%; top: 52px; transform: translateX(-50%); max-height: calc(100% - 62px); z-index: 7; }
+/* 어부의 상점 — 판을 가리지 않게 오른쪽 위 작은 창(12월 11일 사용자 「화면을 반절 가린다」) */
+.shop.ice-fishing { left: auto; right: 64px; top: 64px; width: min(320px, calc(100% - 24px)); max-height: min(460px, calc(100% - 210px)); z-index: 7; }
+.ice-fishing .shop-top { padding: 10px 12px 8px; }
+.ice-fishing .shop-title b { font-size: 19px; }
+.ice-fishing .shop-body { padding: 8px 12px 12px; overflow-y: auto; }
+.ice-fishing-body { gap: 7px; font-size: 13px; }
+.ice-fishing .shop-btn { min-height: 34px; padding: 4px 10px; font-size: 13px; }
+.ice-fishing-wallet { font-size: 14px; }
+.ice-fishing-wallet :is(img, svg, .ox-coin) { width: 20px !important; height: 20px !important; }
+.ice-fishing-shop img { width: 34px !important; height: 34px !important; }
+.ice-fishing-fish img { width: 38px !important; height: 38px !important; }
+.ice-fishing-body p { font-size: 12px !important; color: #cbbd9b; }
+.rpg-page.touch .shop.ice-fishing { right: 8px; top: 92px; }
 .ice-fishing .shop-top { flex-wrap: wrap; }
-.ice-fishing .shop-h { margin: 10px 0 4px; }
+.ice-fishing .shop-h { margin: 4px 0 2px; font-size: 15px; }
 .ice-fishing-body { display: grid; gap: 10px; }
 .ice-fishing-body p { margin: 0; font-size: 14px; }
 
@@ -61,7 +73,7 @@
 .ice-fishing-target { background: #e1af5f; }
 .ice-fishing-marker { left: var(--reel-progress); width: 4px; background: #fff9e1; box-shadow: 0 0 0 1px #332719; }
 .ice-fishing-actions, .ice-fishing-wallet { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.ice-fishing-actions button { min-height: 44px; touch-action: manipulation; }
+.ice-fishing-actions button { min-height: 36px; touch-action: manipulation; }
 .ice-fishing-wallet { border-block: 1px solid #786044; padding-block: 7px; gap: 5px 15px; }
 .ice-fishing-wallet span, .ice-fishing-extra { display: inline-flex; align-items: center; gap: 5px; }
 .ice-fishing-wallet :is(img, svg, .ox-coin), .ice-fishing-extra img { width: 25px; height: 25px; object-fit: contain; }

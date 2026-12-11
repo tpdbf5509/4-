@@ -27,9 +27,8 @@ test("미끼는 두 재화로 사고, 시작할 때만 하나를 사용한다", 
   const initial = makeFishingPreview();
   const cast = { type: "cast", now: 0, wait: 5000, catch: FISH[0] };
   assert.equal(fishingPreview(initial, cast), initial);
-  assert.equal(fishingPreview({ ...initial, onyx: 0 }, { type: "buy", currency: "onyx" }).bait, 0);
   const bought = ["coins", "onyx"].reduce((state, currency) => fishingPreview(state, { type: "buy", currency }), initial);
-  assert.deepEqual([bought.coins, bought.onyx, bought.bait], [400, 4, 10]);
+  assert.equal(bought.bait, 10);
   const waiting = fishingPreview(bought, cast);
   assert.equal(waiting.bait, 9);
   assert.equal(fishingPreview(waiting, cast), waiting);
@@ -52,14 +51,13 @@ test("등급별 2~7회 타이밍을 통과해야 한 마리만 받는다", () =>
   }
 });
 
-test("어부 기부 보상은 지정된 마릿수에서만 지급한다", () => {
+test("어부 기부는 마릿수를 세고 100마리에 별을 준다", () => {
   const initial = makeFishingPreview();
   const action = { type: "donate", id: "common" };
   let state = { ...initial, basket: { common: 101 } };
   for (let count = 1; count <= 101; count++) {
     state = fishingPreview(state, action);
-    const milestones = FISHING.donationMarks.filter((mark) => mark <= count).length;
-    assert.equal(state.onyx, initial.onyx + milestones * FISHING.donationOnyx);
+    assert.equal(state.donated, count);
     assert.equal(state.star, count >= 100);
   }
   assert.equal(fishingPreview(state, action), state);
@@ -70,7 +68,7 @@ test("물고기 외 보상 네 종류를 같은 입질에서 정산한다", () =
     const loot = rollCatch(() => roll);
     assert.equal(loot.id, id);
     const state = land({ ...makeFishingPreview(), bait: 1 }, loot);
-    assert.equal(state.coins, FISHING.startCoins + coins);
+    assert.equal(state.coinsWon || 0, coins);
     if (!coins) assert.equal(state.extras[id], 1);
   }
 });
@@ -114,4 +112,25 @@ test("물 안에만 던질 수 있고 플레이어는 원형 물에 걸어 들�
   rpgMove(g, 0, { m: id, x: pool.x, y: pool.y + 1 });
   assert.ok(h.dest);
   assert.equal(inFishingWater(h.dest, squash), false);
+});
+
+test("미끼값 · 낚은 코인 · 기부 오닉스는 캐릭터 지갑에서 판정한다", () => {
+  const g = makeWorld();
+  rpgSyncSeats(g, [{ id: "fish-pay", name: "지갑", hero: { name: "지갑", job: "warrior", gender: "m" } }]);
+  rpgJoin(g, 0, { name: "지갑", lv: 1 }, "fish-pay");
+  const h = g.heroes[0];
+  g.test = true; h.coins = 150; h.bag.ox = 1;
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", bait: "coins" }), false);   // 낚시터 밖
+  h.map = ICE_FISHING_MAP.id;
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", bait: "coins" }), true);
+  assert.equal(h.coins, 150 - FISHING.baitPrices.coins);
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", bait: "coins" }), false);   // 모자람
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", bait: "onyx" }), true);
+  assert.equal(h.bag.ox || 0, 0);
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", bait: "onyx" }), false);
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "coin-5" }), true);
+  assert.equal(h.coins, 55);
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "armor" }), false);
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "donate" }), true);
+  assert.equal(h.bag.ox, FISHING.donationOnyx);
 });

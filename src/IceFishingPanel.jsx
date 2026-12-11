@@ -85,28 +85,30 @@ export function IceFishingHud({ state, dispatch, getTime, onShop, onLeave, touch
   );
 }
 
-export default function IceFishingPanel({ state, dispatch, onClose }) {
+export default function IceFishingPanel({ state, dispatch, onClose, wallet }) {
+  const can = (cur) => wallet.admin || wallet[cur] >= FISHING.baitPrices[cur];
+  const shown = (n) => (wallet.admin ? "무제한" : Number(n || 0).toLocaleString("ko-KR"));
   const nextMark = FISHING.donationMarks.find((mark) => mark > state.donated);
   return (
     <section className="shop ice-fishing" role="dialog" aria-label="어부의 상점">
       <header className="shop-top">
-        <div className="shop-title"><b>어부의 상점</b><span>이번 접속의 테스트 보상</span></div>
+        <div className="shop-title"><b>어부의 상점</b><span>미끼와 바구니는 이번 접속 동안만 남습니다</span></div>
         <button type="button" className="shop-x" aria-label="어부의 상점 닫기" onClick={onClose}>×</button>
       </header>
       <div className="shop-body ice-fishing-body">
         <div className="ice-fishing-wallet" aria-label="테스트 재화">
-          <span><Coin />코인 {state.coins}</span>
-          <span><OnyxIcon />오닉스 {state.onyx}</span>
-          <span><FishingArt id="bait" />미끼 {state.bait}</span>
-          <span><FishingArt id="sock" />양말 {state.socks}</span>
+          <span><Coin />{shown(wallet.coins)}</span>
+          <span><OnyxIcon />{shown(wallet.onyx)}</span>
+          <span><FishingArt id="bait" />{state.bait}</span>
+          <span title="양말"><FishingArt id="sock" />{state.socks}</span>
         </div>
         <div className="ice-fishing-shop">
           <FishingArt id="bait-box" />
           <h3 className="shop-h">미끼 {FISHING.baitPack}개 구매</h3>
           <div className="ice-fishing-actions">
-            <button type="button" className="shop-btn" disabled={state.coins < FISHING.baitPrices.coins}
+            <button type="button" className="shop-btn" disabled={!can("coins")}
               onClick={() => dispatch({ type: "buy", currency: "coins" })}>{FISHING.baitPrices.coins} 코인</button>
-            <button type="button" className="shop-btn" disabled={state.onyx < FISHING.baitPrices.onyx}
+            <button type="button" className="shop-btn" disabled={!can("onyx")}
               onClick={() => dispatch({ type: "buy", currency: "onyx" })}>{FISHING.baitPrices.onyx} 오닉스</button>
           </div>
         </div>

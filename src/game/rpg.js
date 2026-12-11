@@ -1,5 +1,5 @@
 import { TEST_MODE } from "../net/testMode.js";
-import { ICE_FISHING_MAP } from "./iceFishingData.js";
+import { FISHING, FISHING_LOOT, ICE_FISHING_MAP } from "./iceFishingData.js";
 import { mapSpeed } from "./bodyScale.js";   // 건물 안 걷기 속도(11월 19일 사용자)
 import { pz, pzA, PLAZA_NEW } from "./plazaLayout.js";   // 광장 새 배치(11월 28일) — 테스트 서버 먼저
 import {VILLAGE, VILLAGE_NPCS, VILLAGE_SIGHTS, villageBlocks} from './villageData.js';
@@ -80,7 +80,7 @@ import { TRAIN } from "./trainData.js";
 import { SANDBOX } from "./sandboxData.js";
 import { TEST_SERVER, TEST_GROUPS } from "./testData.js";
 import { TITLES, TITLE_BY_ID, REC_IDS, PARTY, TITLE_BITS, titleUp, titleUpText, titleStat } from "./socialData.js";
-import { accWorn } from "./onyxData.js";
+import { accWorn, oxOf } from "./onyxData.js";
 import { skinLookOf, skinArtPath, skinWornIdx } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
 import { oxCount, claimOxDaily, addOx } from "./onyxSource.js";   // 오닉스 얻는 곳 — 일일 의뢰 · 레이스 · 월드보스(11월 27일)
 import { ACHIEVES, CODEX_NEED } from "./codexData.js";
@@ -3600,6 +3600,24 @@ export function rpgTrain(g, pi, req) {
   if (req.op === "iceFishing") {
     if (!g.test || h.down > 0 || trading(h)) return false;
     const fishing = ICE_FISHING_MAP;
+    if (req.bait) {   // 미끼 사기 — 캐릭터의 진짜 코인 · 오닉스에서 뺀다(12월 11일 사용자). 관리자는 무제한
+      const cur = req.bait, price = FISHING.baitPrices[cur];
+      if (h.map !== fishing.id || !price || (cur !== "coins" && cur !== "onyx")) return false;
+      if (h.admin) return true;
+      if (cur === "coins") { if (h.coins < price) return false; h.coins -= price; }
+      else { if (oxOf(h.bag) < price) return false; h.bag.ox = oxOf(h.bag) - price; if (!h.bag.ox) delete h.bag.ox; }
+      h.bag.v += 1;
+      return true;
+    }
+    if (req.prize) {   // 낚은 코인 · 기부 보상 오닉스 — 값은 표에서 다시 읽는다
+      // shortcut: 낚시 판정은 아직 화면에서 굴려 서버가 확인하지 못한다, 실제 게임에 넣을 때 판정을 서버로 옮긴다
+      if (h.map !== fishing.id) return false;
+      if (req.prize === "donate") { addOx(h.bag, FISHING.donationOnyx); h.bag.v += 1; return true; }
+      const loot = FISHING_LOOT.find((q) => q.id === req.prize && q.coins);
+      if (!loot) return false;
+      h.coins += loot.coins;
+      return true;
+    }
     if (req.leave === true) {
       if (h.map !== fishing.id) return false;
       h.map = "plaza"; [h.x, h.y] = fishing.returnAt;

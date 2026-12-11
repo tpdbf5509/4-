@@ -1,7 +1,7 @@
 import WinterEventPanel from "./WinterEventPanel.jsx";
 import IceFishingPanel, { IceFishingCatch, IceFishingHud } from "./IceFishingPanel.jsx";
 import { biteWait, fishingPreview, inFishingWater, makeFishingPreview, reelBeat, rollCatch, withinCastRange } from "./game/iceFishing.js";
-import { ICE_FISHING_MAP } from "./game/iceFishingData.js";
+import { FISHING, ICE_FISHING_MAP } from "./game/iceFishingData.js";
 import { shownMapName } from "./game/hiddenPlace.js";
 import VillagePanel from './VillagePanel.jsx';
 import { STORY_FX } from './game/storyLines.js';
@@ -824,6 +824,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const fishingCatch = fishing?.result?.item && fishing.result !== catchSeen ? fishing.result.item : null;
   const fishingResult = fishing?.result;
   const endFishingCatch = useCallback(() => setCatchSeen(fishingResult), [fishingResult]);
+  useEffect(() => {   // 낚은 코인은 캐릭터 지갑으로(판정이 표에서 값을 다시 읽는다)
+    if (fishingResult?.item?.coins) act("train", { op: "iceFishing", prize: fishingResult.item.id });
+  }, [fishingResult]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [reqOpen, setReqOpen] = useState(null);      // 열어 둔 의뢰 NPC id
   const [loot, setLoot] = useState(null);            // 「아이템 획득」 창 — 판정이 보낸 내 보상(rpg.js lootShow)
   const [questOpen, setQuestOpen] = useState(false); // 내 화면의 의뢰 · 퀘스트 목록 — NPC 곁에 가지 않아도 연다
@@ -1284,6 +1287,20 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     const g = G.current, h = g.heroes[mySeat];
     if (!h || !g.cam || g.cam.map !== h.map) return null;
     return canvasToWorld(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect(), g.cam);
+  };
+  // 낚시 상점 — 미끼값과 낚은 코인 · 기부 오닉스는 캐릭터 지갑으로 판정에 부탁한다(12월 11일 사용자)
+  const fishingDo = (a) => {
+    const h = G.current.heroes[mySeat];
+    if (a.type === "buy") {
+      const price = FISHING.baitPrices[a.currency];
+      const have = a.currency === "coins" ? h?.coins : oxOf(h?.bag);
+      if (!h || !price || (!h.admin && have < price)) return;
+      act("train", { op: "iceFishing", bait: a.currency });
+    }
+    if (a.type === "donate" && fishing.basket[a.id] && FISHING.donationMarks.includes(fishing.donated + 1)) {
+      act("train", { op: "iceFishing", prize: "donate" });
+    }
+    dispatchFishing(a);
   };
   const fishAt = (e) => {
     if (e.ctrlKey || winOpenRef.current || (loadRef.current && !loadRef.current.end)) return;
@@ -3109,7 +3126,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             <IceFishingHud state={fishing} dispatch={dispatchFishing} getTime={getFishingTime} touch={touch}
               shopOpen={fishingShop} onShop={() => { closeAll(); setFishingShop(true); }}
               onLeave={() => { dispatchFishing({ type: "cancel" }); act("train", { op: "iceFishing", leave: true }); }} />
-            {fishingShop && <IceFishingPanel state={fishing} dispatch={dispatchFishing} onClose={() => setFishingShop(false)} />}
+            {fishingShop && <IceFishingPanel state={fishing} dispatch={fishingDo} onClose={() => setFishingShop(false)}
+              wallet={{ coins: me.coins, onyx: oxOf(me.self?.bag), admin: me.admin }} />}
             {fishingCatch && !fishingShop && <IceFishingCatch item={fishingCatch} onDone={endFishingCatch} />}
           </>}
           {me && reqOpen && REQ_BY_NPC[reqOpen] && (() => {

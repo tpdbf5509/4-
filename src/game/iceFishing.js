@@ -11,7 +11,7 @@ export function withinCastRange(hero, point, squash) {
 
 export function makeFishingPreview() {
   return {
-    coins: FISHING.startCoins, onyx: FISHING.startOnyx, bait: 0, socks: 0,
+    bait: 0, socks: 0,
     basket: {}, extras: {}, donated: 0, star: false, cast: null, result: null,
   };
 }
@@ -63,20 +63,15 @@ function reel(state, now) {
   const item = cast.catch;
   const settled = { ...state, cast: null, result: { item } };
   if (item.kind === "fish") return { ...settled, basket: { ...state.basket, [item.id]: (state.basket[item.id] || 0) + 1 } };
-  if (item.coins) return { ...settled, coins: state.coins + item.coins };
+  if (item.coins) return { ...settled, coinsWon: (state.coinsWon || 0) + item.coins };
   return { ...settled, extras: { ...state.extras, [item.id]: (state.extras[item.id] || 0) + 1 } };
 }
 
 // 저수지 미리보기 재화는 이번 RPG 화면의 메모리에서만 관리한다.
 export function fishingPreview(state, action) {
   switch (action.type) {
-    case "buy": {
-      const currency = action.currency;
-      if (currency !== "coins" && currency !== "onyx") return state;
-      const price = FISHING.baitPrices[currency];
-      if (state[currency] < price) return state;
-      return { ...state, [currency]: state[currency] - price, bait: state.bait + FISHING.baitPack };
-    }
+    case "buy":   // 값은 판정(rpg.js rpgTrain iceFishing bait)이 캐릭터 코인 · 오닉스에서 뺀다
+      return { ...state, bait: state.bait + FISHING.baitPack };
     case "cast":
       if (state.cast || !state.bait) return state;
       return { ...state, bait: state.bait - 1, result: null,
@@ -96,8 +91,7 @@ export function fishingPreview(state, action) {
       const basket = { ...state.basket, [fish.id]: state.basket[fish.id] - 1 };
       if (action.type === "exchange") return { ...state, basket, socks: state.socks + fish.tier.socks };
       const donated = state.donated + 1;
-      const reward = FISHING.donationMarks.includes(donated) ? FISHING.donationOnyx : 0;
-      return { ...state, basket, donated, onyx: state.onyx + reward, star: state.star || donated === FISHING.donationMarks.at(-1) };
+      return { ...state, basket, donated, star: state.star || donated === FISHING.donationMarks.at(-1) };
     }
     default:
       return state;

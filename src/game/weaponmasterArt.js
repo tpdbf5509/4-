@@ -4,7 +4,7 @@
    - 연출은 pixelfx(MIT) 시트(참격 · 화살 · 낙인 마법진 · 광선 · 타격 섬광)에 코드로 그린 빛(lighter)을 섞는다.
    판정은 weaponmasterJob.js. 그림을 못 불러와도 코드 빛만으로 보인다. */
 import { WM_BY_ID, WM_COLORS as C, WM_SEVER as SV } from "./weaponmasterData.js";
-import { WM_SRC, WM_PFX as PFX, WM_BACK, WM_LOOK, WM_HAND, WM_HOLD, WM_LIGHT, WM_LIGHT_ALL as LA } from "./weaponmasterPxData.js";
+import { WM_EDGE_LEFT, WM_SRC, WM_PFX as PFX, WM_BACK, WM_LOOK, WM_HAND, WM_HOLD, WM_LIGHT, WM_LIGHT_ALL as LA } from "./weaponmasterPxData.js";
 import { weaponmasterView } from "./weaponmasterJob.js";
 import { adminLook } from "./rpg.js";
 
@@ -61,7 +61,7 @@ function streak(ctx, x0, y0, x1, y1, w, outer, inner, a = 1) {
   ctx.restore();
 }
 /* 무기 그림 한 자루 — 바닥 가운데(손잡이 끝)를 (x, y) 에, 높이 H, 바닥 기준 rot 기울기. 넓은 무기는 폭 상한에 맞춰 줄인다 */
-function weapon(ctx, id, x, y, H, rot = 0, { a = 1, aura = 0, center = false, grip = 0 } = {}) {
+function weapon(ctx, id, x, y, H, rot = 0, { a = 1, aura = 0, center = false, grip = 0, out = 0 } = {}) {
   const w = WM_BY_ID[id], im = wmWeaponImg(id);
   if (!w || a <= 0) return;
   let h = H, wd = im ? H * im.naturalWidth / im.naturalHeight : H * 0.3;
@@ -69,6 +69,7 @@ function weapon(ctx, id, x, y, H, rot = 0, { a = 1, aura = 0, center = false, gr
   ctx.save();
   ctx.globalAlpha *= clamp(a);
   ctx.translate(x, y); if (rot) ctx.rotate(rot);
+  if (out && WM_EDGE_LEFT.has(id) && out > 0) ctx.scale(-1, 1);   // 날이 그림 왼쪽인 무기 — 바깥이 오른쪽이면 뒤집어 날이 바깥을 보게 한다(12월 11일 사용자)
   const oy = center ? -h / 2 : -h * grip;   // grip — 쥔 자리(아래에서부터 몫)가 (x, y)에 온다
   if (aura) glow(ctx, 0, -h * 0.55 - oy, h * 0.55, w.color, 0.35 * aura);
   if (im) ctx.drawImage(im, -wd / 2, -h - oy, wd, h);
@@ -86,7 +87,7 @@ export function drawWeaponmasterHero(ctx, h, ww, hh, top, back, time, view) {
     v.slots.forEach((id, i) => {
       if (i === v.hand || v.away[i]) return;
       const P = WM_BACK[i] || WM_BACK.at(-1), bob = Math.sin(time * 1.6 + i * 1.3) * 1.4;
-      weapon(ctx, id, P.x * ww * 1.4, -hh * P.y + bob, hh * WM_LOOK.backH * P.k, P.a * Math.PI / 180, { aura: WM_BY_ID[id].inherit ? 0.5 : 1 });
+      weapon(ctx, id, P.x * ww * 1.4, -hh * P.y + bob, hh * WM_LOOK.backH * P.k, P.a * Math.PI / 180, { aura: WM_BY_ID[id].inherit ? 0.5 : 1, out: P.x });
     });
   }
   if (back) return;
@@ -97,12 +98,13 @@ export function drawWeaponmasterHero(ctx, h, ww, hh, top, back, time, view) {
   const hx = (P[0] - 0.5) * ww, hy = top + P[1] * hh, K = WM_HOLD[w.kind] || WM_HOLD.sword, H = hh * K.size;
   if (v.buff > 0) glow(ctx, hx, hy - H * 0.4, H * 0.7, "rgba(106,62,142,0.8)", 0.7 + Math.sin(time * 9) * 0.2);   // 멸계의 연격 지속 — 낫에 검은 기운
   if (v.win > 0) glow(ctx, hx, hy - H * 0.4, H * 0.6, "#f0dcae", 0.8);                                             // 반격 뒤 추가 입력 시간
+  const out = side ? -1 : hx > 0 ? 1 : -1;   // 바깥 쪽(몸 가운데에서 주먹 쪽) — 옆 모습은 앞(왼쪽 그림 기준)이 바깥이다
   const base = side ? K.side : view === "back" ? -K.rot : K.rot;
   if (w.kind === "sword") {                          // 검 — 휘두를 때 손을 축으로 크게 돈다
     const u = v.sw > 0 ? 1 - v.sw / 0.22 : 1;
     const rot = v.sw > 0 ? (side ? -1 : 1) * (-1.9 + u * 3.1) : base;
-    weapon(ctx, id, hx, hy, H, rot, { aura: 0.6, grip: K.grip });
-  } else weapon(ctx, id, hx, hy, H, base, { aura: 0.6, grip: K.grip });   // 활 · 지팡이 — 손에 세워 쥔다
+    weapon(ctx, id, hx, hy, H, rot, { aura: 0.6, grip: K.grip, out });
+  } else weapon(ctx, id, hx, hy, H, base, { aura: 0.6, grip: K.grip, out });   // 활 · 지팡이 — 손에 세워 쥔다
 }
 
 /* ── 연출 ── f 는 fx, t 는 지난 시간(초), sq 는 세로 눌림 */

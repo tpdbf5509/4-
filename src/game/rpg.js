@@ -531,13 +531,13 @@ LQ_MAPS.forEach((m) => {
   MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, lq: 1, spawn: m.spawn, gates, blocks: LQ_BLOCKS[m.id] || [], walk: m.walk, npcs: [] };
   MAP_IDS.push(m.id);
 });
-/* Weapon Master 008 획득 루트 「산에 남은 검」(wmQuestData.js, 12월 11일) — 숨은 전용 맵 3곳(문은 조사 단추로 오간다). 맵 차례는 뒤에만 — 레비아탄 다음. */
+// 룬 던전(dungeonData.js late, 12월 11일) — 맵 차례는 뒤에만(레비아탄 루트 다음)
+DUNGEONS.filter((d) => d.late).forEach(dgMaps);
+/* Weapon Master 008 획득 루트 「산에 남은 검」(wmQuestData.js, 12월 11일) — 숨은 전용 맵 3곳(문은 조사 단추로 오간다). 맵 차례는 뒤에만 — 룬 던전 다음. */
 WMQ_MAPS.forEach((m) => {
   MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, wmq: 1, spawn: m.spawn, gates: [], blocks: [], walk: m.walk, npcs: [] };
   MAP_IDS.push(m.id);
 });
-// 룬 던전(dungeonData.js late, 12월 11일) — 맵 차례는 뒤에만(레비아탄 루트 다음)
-DUNGEONS.filter((d) => d.late).forEach(dgMaps);
 { const q = WILD_VILLAGE_GATE; MAPS[VILLAGE.id].gates.push({ x: q.x, y: q.y, r: q.r, to: q.to, at: MAPS[q.to].spawn, label: q.label, villageGate: 1, libGate: 'way', wild: 1 }); }
 MAPS[HIGH.from].gates.push({ x: MAPS[HIGH.from].w - 90, y: 920, r: 64, to: HIGH_MAPS[0].id, at: [260, 920], label: highLabel(HIGH_MAPS[0]), high: 1, highEnter: 1 });
 // 지금 보이는 문 — 열리지 않은 high 문은 빼고(그림 · 흙길 · 문 판정이 같이 쓴다)

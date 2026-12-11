@@ -2,7 +2,7 @@
    월드보스 성역 · 기여도 · 보상 틀(worldBoss.js)을 그대로 쓰고, 패턴 고르기 · 썰매 돌진만 santaBoss.js 가 맡는다.
    패턴 수치는 사용자가 준 테스트용 초안. 피해 damage 는 맞은 사람 최대 체력에 대한 비율(방어 적용 전) */
 export const SANTA_BOSS = {
-  id: 'santa', type: 'world_santa', name: '산타 보스', hp: 300000000, color: '#e9a3a0', recLv: 400,   // 체력 3억은 정한 값(첫 월드보스 드래곤과 같다)
+  id: 'santa', type: 'world_santa', name: '산타 보스', hp: 800000000, color: '#e9a3a0', recLv: 400,   // 체력 8억(12월 12일 사용자, 3억에서 올림)
   sub: '선물 보따리 휘두르기 · 깜짝 선물 폭탄 · 눈덩이 세례 · 루돌프 썰매 돌진(2페이즈) · 한밤의 눈보라(2페이즈)',
   attacks: ['santa_swing', 'santa_bomb', 'santa_snow', 'santa_sleigh', 'santa_blizzard'],
   art: { src: '/assets/game/rpg/boss/santa.webp', cols: 2, rows: 1, size: 520, feet: [.9635, .9635], faces: 1 },   // faces 1 — 원화가 오른쪽을 본다(왼쪽을 노리면 뒤집는다)

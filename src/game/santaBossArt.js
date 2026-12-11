@@ -5,7 +5,7 @@ import { bloom, sparks, ring } from './combatFx.js';
 const TAU = Math.PI * 2;
 export const SANTA_TONE = ['#8e3b3b', '#f1ddd6', '#ffffff'];   // 짙은 산타 빨강 · 눈빛 · 흰빛(톤다운)
 const BOX = [['#c76f6a', '#f0d9a0'], ['#6f9a7b', '#f3e3b8'], ['#7f8fc4', '#f6e2a8']];   // 상자 · 리본(톤다운 파스텔)
-const SAFE = '#bfe9ff';
+const SAFE_EDGE = '#ffd978';   // 안전지대 테 — 눈밭(흰 · 파랑) 위에서 잘 보이게 금빛
 const hash = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
 function giftBox(ctx, x, y, s, k) {
@@ -25,8 +25,8 @@ function snowball(ctx, x, y, r) {
 }
 const along = (s, d) => [s.x + Math.cos(s.a) * d, s.y + Math.sin(s.a) * d * C.squash];
 function safeLabel(ctx, x, y) {
-  ctx.save(); ctx.fillStyle = '#e9f8ff'; ctx.strokeStyle = '#1f2b38'; ctx.lineWidth = 4; ctx.textAlign = 'center';
-  ctx.font = "18px 'Do Hyeon',sans-serif"; ctx.strokeText('안전지대', x, y); ctx.fillText('안전지대', x, y); ctx.restore();
+  ctx.save(); ctx.fillStyle = '#fff3cf'; ctx.strokeStyle = '#2a1e10'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.textAlign = 'center';
+  ctx.font = "28px 'Do Hyeon',sans-serif"; ctx.strokeText('안전지대', x, y); ctx.fillText('안전지대', x, y); ctx.restore();
 }
 // 눈보라 — 내 화면 둘레에만 비스듬한 눈발(보스 둘레 넓게)
 function blizzard(ctx, a, t, q) {
@@ -59,15 +59,29 @@ export function drawSantaGround(ctx, a, attack, p, t, q = 1) {
     for (const side of [-1, 1]) { ctx.strokeStyle = '#f6efe6'; ctx.lineWidth = 5; ctx.globalAlpha = .7; ctx.beginPath(); ctx.moveTo(-220, side * 34); ctx.lineTo(10, side * 30); ctx.stroke(); }
     ctx.restore();
   }
-  if (kind === 'santa_blizzard') {
-    const s = attack.areas[0], pulse = .75 + .25 * Math.sin(t * 6);
+  if (kind === 'santa_blizzard') {   // 안전지대 — 바깥을 어둡게 덮고(구멍), 금빛 고리 · 빛기둥 · 큰 글씨로 눈에 띄게(12월 12일 사용자)
+    const s = attack.areas[0], pulse = .75 + .25 * Math.sin(t * 6), safes = s?.safes || [];
+    ctx.save();                                      // 바깥 어둠 — 눈보라가 몰아칠수록 짙게
+    ctx.fillStyle = `rgba(18,28,52,${(attack.step > 0 ? .42 : .2 + p * .2).toFixed(3)})`;
+    ctx.beginPath(); ctx.rect(0, 0, C.w, C.h);
+    safes.forEach((z) => { ctx.moveTo(z.x + z.r, z.y); ctx.ellipse(z.x, z.y, z.r, z.r * C.squash, 0, 0, TAU, true); });
+    ctx.fill('evenodd'); ctx.restore();
     if (attack.step > 0 || p > .97) blizzard(ctx, a, t, q);
-    (s?.safes || []).forEach((z) => {
+    safes.forEach((z, i) => {
       ctx.save(); ctx.translate(z.x, z.y); ctx.scale(1, C.squash);
-      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, z.r); gr.addColorStop(0, 'rgba(255,248,226,.55)'); gr.addColorStop(1, 'rgba(191,233,255,.15)');
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, z.r, 0, TAU); ctx.fill(); ctx.restore();
-      ring(ctx, z.x, z.y, z.r, C.squash, SAFE, .95 * pulse, 4); ring(ctx, z.x, z.y, z.r * .84, C.squash, SAFE, .4, 1);
-      safeLabel(ctx, z.x, z.y + 7);
+      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, z.r); gr.addColorStop(0, 'rgba(255,240,190,.75)'); gr.addColorStop(.7, 'rgba(255,226,150,.35)'); gr.addColorStop(1, 'rgba(255,214,120,.2)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, z.r, 0, TAU); ctx.fill();
+      ctx.rotate(t * .8 + i); ctx.setLineDash([22, 14]); ctx.strokeStyle = SAFE_EDGE; ctx.lineWidth = 3; ctx.globalAlpha = .9;   // 도는 점선 테
+      ctx.beginPath(); ctx.arc(0, 0, z.r + 14, 0, TAU); ctx.stroke(); ctx.restore();
+      ring(ctx, z.x, z.y, z.r, C.squash, SAFE_EDGE, pulse, 6); ring(ctx, z.x, z.y, z.r * .84, C.squash, '#fff6dc', .55, 2);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';   // 하늘로 오르는 빛기둥 — 멀리서도 보인다
+      const bw = z.r * .55, bg = ctx.createLinearGradient(z.x - bw, 0, z.x + bw, 0);
+      bg.addColorStop(0, 'rgba(255,226,150,0)'); bg.addColorStop(.5, `rgba(255,236,180,${(.28 * pulse).toFixed(3)})`); bg.addColorStop(1, 'rgba(255,226,150,0)');
+      ctx.fillStyle = bg; ctx.fillRect(z.x - bw, z.y - 520, bw * 2, 520); ctx.restore();
+      const bob = Math.sin(t * 4 + i) * 6;                 // 위에서 가리키는 화살표
+      ctx.save(); ctx.fillStyle = SAFE_EDGE; ctx.strokeStyle = '#3a2a14'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(z.x, z.y - z.r * C.squash - 8 + bob); ctx.lineTo(z.x - 18, z.y - z.r * C.squash - 34 + bob); ctx.lineTo(z.x + 18, z.y - z.r * C.squash - 34 + bob); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+      safeLabel(ctx, z.x, z.y + 10);
     });
   }
 }
@@ -108,6 +122,40 @@ export function drawSantaImpact(ctx, f, p, q = 1) {
     for (let i = 0; i < n; i++) { const [x, y] = along(s, s.len * (i + .5) / n); sparks(ctx, x, y, 70, p, T, q, 6, i + (f.seed || 0)); }
   } else if (s.shape === 'shelter') {   // 눈보라 한 번 — 화면 전체 대신 안전 구역 둘레만 반짝
     (s.safes || []).forEach((z) => ring(ctx, z.x, z.y, z.r * (1 + p * .2), C.squash, SAFE, .7 * (1 - p), 3));
+  }
+  ctx.restore();
+}
+
+/* 눈 덮인 성역(12월 12일 사용자) — 산타가 있는 동안 바닥 전체를 눈밭으로. 눈 더미 · 발자국 결 · 반짝임은 한 번 그려 두고(캐시) 덮는다.
+   내리는 눈은 보스 둘레에 가볍게. 서버 묶음에서는 document 가 없어 그리지 않는다 */
+let snowCache = null;
+function snowSheet() {
+  if (snowCache || typeof document === 'undefined') return snowCache;
+  const cv = document.createElement('canvas'); cv.width = C.w; cv.height = C.h;
+  const x = cv.getContext('2d');
+  x.fillStyle = 'rgba(238,244,250,.93)'; x.fillRect(0, 0, C.w, C.h);          // 바탕 눈 — 풀밭이 아주 살짝 비친다
+  for (let i = 0; i < 70; i++) {                                               // 눈 더미 — 그늘(푸른빛) 위에 흰 봉우리
+    const px = hash(i) * C.w, py = 170 + hash(i + 40) * (C.h - 170), r = 50 + hash(i + 80) * 140;
+    x.save(); x.translate(px, py); x.scale(1, .32);
+    let gr = x.createRadialGradient(r * .15, r * .35, 0, r * .15, r * .35, r); gr.addColorStop(0, 'rgba(170,192,218,.35)'); gr.addColorStop(1, 'rgba(170,192,218,0)');
+    x.fillStyle = gr; x.beginPath(); x.arc(r * .15, r * .35, r, 0, TAU); x.fill();          // 그늘(푸른빛, 가장자리는 스며든다)
+    gr = x.createRadialGradient(-r * .2, -r * .3, 0, 0, 0, r * .9); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.beginPath(); x.arc(0, 0, r * .9, 0, TAU); x.fill(); x.restore();  // 봉우리
+  }
+  x.strokeStyle = 'rgba(160,184,210,.35)'; x.lineWidth = 2;                    // 바람 결
+  for (let i = 0; i < 90; i++) { const px = hash(i + 200) * C.w, py = 170 + hash(i + 300) * (C.h - 170), l = 30 + hash(i + 400) * 70; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + l / 2, py - 6, px + l, py); x.stroke(); }
+  x.fillStyle = '#ffffff';                                                     // 반짝이는 눈 알갱이
+  for (let i = 0; i < 260; i++) x.fillRect(hash(i + 500) * C.w, 170 + hash(i + 900) * (C.h - 170), 2, 2);
+  snowCache = cv;
+  return cv;
+}
+export function drawSantaSnowField(ctx, a, t, q = 1) {
+  const sheet = snowSheet(); if (sheet) ctx.drawImage(sheet, 0, 0);
+  const n = Math.max(14, Math.round(60 * q));                                  // 내리는 눈 — 느리게
+  ctx.save(); ctx.fillStyle = '#ffffff'; ctx.globalAlpha = .8;
+  for (let i = 0; i < n; i++) {
+    const fy = (hash(i + 70) + t * (.05 + hash(i + 7) * .05)) % 1, sw = Math.sin(t * 1.3 + i) * 18;
+    ctx.beginPath(); ctx.arc(a.x - 1000 + hash(i + 33) * 2000 + sw, a.y - 900 + fy * 1300, 1.6 + hash(i + 5) * 2.2, 0, TAU); ctx.fill();
   }
   ctx.restore();
 }

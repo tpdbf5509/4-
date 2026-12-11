@@ -1,7 +1,7 @@
 /* 월드보스 전용 그림과 위험지역. 기존 캐릭터 스킬 효과는 재사용하지 않는다.
    공격 · 독 웅덩이 · 기절 · 합동 공격 · 토벌 연출은 pixelfx 픽셀 시트(worldBossPxArt.js)로 먼저 그리고, 못 불러오면 아래 코드 그림으로 그린다. */
 import {WORLD_BOSS as C,WORLD_BOSSES,EVENT_BOSSES,WORLD_BOSS_BY_TYPE,WORLD_BOSS_PATTERNS} from './worldBossData.js';
-import {SANTA_TONE,drawSantaGround,drawSantaImpact,drawSantaRest} from './santaBossArt.js';
+import {SANTA_TONE,drawSantaGround,drawSantaImpact,drawSantaRest,drawSantaSnowField} from './santaBossArt.js';
 import {bloom,sparks,ring,bolt} from './combatFx.js';
 import {worldBossCoopOpen} from './worldBoss.js';
 import {VOID_TONE,drawVoidGround,drawVoidImpact,drawVoidSigil} from './voidBossArt.js';
@@ -77,6 +77,7 @@ export function drawWorldBossGround(ctx,g,map,quality=1){
   if(map!==C.map||!g.wb?.active)return;
   const a=g.wb.active,t=g.t,tone=TONES[a.id];
   if(a.id==='turtle'&&a.phase==='fight')drawTurtleWater(ctx,a,t,quality);
+  if(a.id==='santa')drawSantaSnowField(ctx,a,t,quality);   // 산타 — 눈 덮인 성역
   introGround(ctx,a,tone,quality);   // 등장 연출 — 보스마다 다른 바닥 효과(본 연출 중에만, 공격 예고가 오면 곧바로 꺼진다)
   a.pools.forEach((p,j)=>{paintArea(ctx,p,'#9563b2',.3);if(drawWbPoolPx(ctx,p,t))return;const n=Math.max(3,Math.round(8*quality));ctx.save();ctx.strokeStyle=tone[1];ctx.lineWidth=2;ctx.globalAlpha=.55;
     for(let i=0;i<n;i++){const angle=i*2.39996+j,d=p.r*(.2+.65*((i*17%29)/29));ctx.beginPath();ctx.arc(p.x+Math.cos(angle)*d,p.y+Math.sin(angle)*d*C.squash-Math.sin(t*3+i)*7,3+(i%3),0,TAU);ctx.stroke();}ctx.restore();});
@@ -89,7 +90,7 @@ export function drawWorldBossGround(ctx,g,map,quality=1){
         paintArea(ctx,s,'#aa3b56',.28+p*.18,true);
         drawTurtleCorridors(ctx,s,p,doom,quality);return;
       }
-      paintArea(ctx,s,open?'#ffe49c':doom?DOOM_COLOR:a.id==='void'?tone[1]:a.id==='santa'&&s.shape==='shelter'?'#7f9fc8':attack.major?'#ee956e':'#f7b267',doom?.16+p*.26:.12+p*.2,true);
+      paintArea(ctx,s,open?'#ffe49c':doom?DOOM_COLOR:a.id==='void'?tone[1]:a.id==='santa'&&s.shape==='shelter'?'#5f7fae':a.id==='santa'?'#d9785e':attack.major?'#ee956e':'#f7b267',doom?.16+p*.26:(a.id==='santa'?.2:.12)+p*.2,true);   // 산타 — 흰 눈밭에서 보이게 짙은 산호색
       if(a.id==='turtle')drawTurtleCharge(ctx,s,p,t,quality);
       if(doom){drawDoomSafe(ctx,s,a,p);return;}
       if(s.shape==='outside'){

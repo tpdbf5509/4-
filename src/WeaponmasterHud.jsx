@@ -7,15 +7,10 @@ import { wmIconStyle } from "./game/weaponmasterArt.js";
 const KIND = { sword: "검", bow: "활", staff: "지팡이" };
 const cdText = (cd) => (cd >= 10 ? Math.ceil(cd) : cd.toFixed(1));
 
-export function WeaponmasterBar({ v, keyOf: key, onUse, onHand, onMenu, onFire }) {
+export function WeaponmasterBar({ v, keyOf: key, onUse, onHand, onMenu, onFire, part }) {   // part: "stat"(이름 · 메뉴 · 메모) · "skills"(슬롯 칸만) · 없으면 둘 다(연습장)
   const handW = WM_BY_ID[v.slots[v.hand]], basic = WM_BASIC[handW?.kind || "sword"];
-  return (
-    <div className="gm-bar wm-bar">
-      <div className="gm-top">
-        <span className="gm-name">{WEAPONMASTER_NAME} <em>{WEAPONMASTER_TITLE}</em></span>
-        <button type="button" className="wm-menu-btn" onClick={onMenu}>무기 메뉴{key(WM_MENU_ACT) && <kbd>{key(WM_MENU_ACT)}</kbd>}</button>
-      </div>
-      <div className="gm-skills">
+  const skills = (
+    <div className="gm-skills">
         <button type="button" className="gm-skill" onPointerDown={(e) => { e.preventDefault(); onFire(); }} title={`${basic.name} — 손에 든 ${handW?.name || ""}`}>
           <span className="gm-ico" style={wmIconStyle(handW?.id, 40)} />
           <span className="gm-label">{basic.name}</span>
@@ -36,6 +31,15 @@ export function WeaponmasterBar({ v, keyOf: key, onUse, onHand, onMenu, onFire }
           );
         })}
       </div>
+  );
+  if (part === "skills") return <div className="gm-bar side wm-bar">{skills}</div>;
+  return (
+    <div className="gm-bar wm-bar">
+      <div className="gm-top">
+        <span className="gm-name">{WEAPONMASTER_NAME} <em>{WEAPONMASTER_TITLE}</em></span>
+        <button type="button" className="wm-menu-btn" onClick={onMenu}>무기 메뉴{key(WM_MENU_ACT) && <kbd>{key(WM_MENU_ACT)}</kbd>}</button>
+      </div>
+      {part !== "stat" && skills}
       <p className="gm-notes">손에 든 무기 {handW?.name} · 평타 {basic.name}{v.next >= 0 ? ` · ${WM_BY_ID[v.slots[v.next]]?.name} 돌아오면 든다` : ""}{v.fight ? " · 전투 중" : ""}
         {handW?.id === "aw_flame" ? ` · 불똥 ${v.emb}` : ""}{v.buff > 0 ? ` · 멸계의 연격 ${Math.ceil(v.buff)}초` : ""}{v.win > 0 ? " · 반격! 같은 키 대검 낙하 · 평타 검기" : ""}{v.pierce ? ` · 관통 표식 ${v.pierce}` : ""}{v.re ? ` · 같은 키로 ${v.re === 2 && handW?.id === "aw_lava_bow" ? "강화 화살" : `${v.re}단계`}` : ""}</p>
     </div>

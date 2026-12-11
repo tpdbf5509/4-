@@ -1,0 +1,99 @@
+.winter-fishing-entry {
+  display: block;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 8px 15px;
+  border: 0;
+  border-radius: 6px;
+  background: #f0d59b;
+  color: #29231d;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.winter-album:has(.ice-fishing) { width: min(680px, calc(100% - 16px)); }
+.winter-album .ice-fishing {
+  position: static;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+.ice-fishing .shop-top { flex-wrap: wrap; }
+.ice-fishing .shop-h { margin: 10px 0 4px; }
+.ice-fishing-body { display: grid; gap: 10px; }
+.ice-fishing-body p { margin: 0; font-size: 14px; }
+.ice-fishing-lake {
+  --lake-height: clamp(118px, 25vw, 180px);
+  position: relative;
+  isolation: isolate;
+  height: var(--lake-height);
+  overflow: hidden;
+  border: 1px solid #64818e;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 64% 69%, #6a9ba9aa 0 18%, transparent 60%),
+    linear-gradient(168deg, #e0edf0, #8fb5c1 40%, #2e5f75);
+}
+.ice-fishing-rod {
+  position: absolute;
+  top: 0;
+  left: calc(63% - 0.85 * var(--lake-height));
+  width: var(--lake-height);
+  height: 100%;
+  object-fit: contain;
+}
+.ice-fishing-hole {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 26%;
+  height: 23%;
+  border: 4px solid #b8d9df;
+  border-radius: 50%;
+  background: #164359;
+  box-shadow: inset 0 4px 10px #0b2438, 0 0 0 2px #6799a9;
+}
+.ice-fishing-lake.is-biting .ice-fishing-hole { box-shadow: inset 0 4px 10px #0b2438, 0 0 0 4px #f5d89c; }
+.ice-fishing-lake.is-biting .ice-fishing-rod { animation: ice-fishing-dip 420ms ease-in-out infinite alternate; }
+@keyframes ice-fishing-dip { to { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .ice-fishing-lake.is-biting .ice-fishing-rod { animation: none; } }
+
+.ice-fishing-catch {
+  position: absolute;
+  z-index: 1;
+  right: 3%;
+  top: 5%;
+  width: 36%;
+  height: 85%;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 4px 14px #103342a8);
+}
+.ice-fishing-catch :is(img, svg) { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.ice-fishing-catch svg { max-width: 66px; }
+.ice-fishing-timing { display: grid; gap: 9px; }
+.ice-fishing-bar {
+  --reel-progress: 0%;
+  position: relative;
+  height: 22px;
+  overflow: hidden;
+  border: 1px solid #a58962;
+  border-radius: 5px;
+  background: #271e17;
+}
+.ice-fishing-target, .ice-fishing-marker { position: absolute; inset-block: 0; }
+.ice-fishing-target { background: #e1af5f; }
+.ice-fishing-marker { left: var(--reel-progress); width: 4px; background: #fff9e1; box-shadow: 0 0 0 1px #332719; }
+.ice-fishing-actions, .ice-fishing-wallet { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ice-fishing-actions button { min-height: 44px; touch-action: manipulation; }
+.ice-fishing-wallet { border-block: 1px solid #786044; padding-block: 7px; gap: 5px 15px; }
+.ice-fishing-wallet span, .ice-fishing-extra { display: inline-flex; align-items: center; gap: 5px; }
+.ice-fishing-wallet :is(img, svg, .ox-coin), .ice-fishing-extra img { width: 25px; height: 25px; object-fit: contain; }
+.ice-fishing-shop, .ice-fishing-fish { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ice-fishing-shop .shop-h { margin: 0; }
+.ice-fishing-shop img, .ice-fishing-fish img { width: 46px; height: 46px; object-fit: contain; }
+.ice-fishing-fish { border-top: 1px solid #786044; padding-top: 5px; }
+.ice-fishing-fish small { display: block; color: #e6cba1; }
+.ice-fishing-fish .ice-fishing-actions { margin-left: auto; }

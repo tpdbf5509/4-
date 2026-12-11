@@ -1,4 +1,5 @@
 import WinterEventPanel from "./WinterEventPanel.jsx";
+import { fishingPreview, makeFishingPreview } from "./game/iceFishing.js";
 import { shownMapName } from "./game/hiddenPlace.js";
 import VillagePanel from './VillagePanel.jsx';
 import { STORY_FX } from './game/storyLines.js';
@@ -35,7 +36,7 @@ import RacePanel from "./RacePanel.jsx";
 import { raceView } from "./game/race.js";
 import { RACE_ITEMS } from "./game/raceData.js";
 import { trading } from "./game/tradeData.js";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { W, H } from "./game/world.js";
 import {
   RPG, RPG_CREW_MAX, RPG_SERVER_CAP, MAPS, QUEST, JOBS, ELEMS, GENDERS, NAME_MAX, JOB_BY_ID, ELEM_BY_ID,
@@ -803,6 +804,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [honorOpen, setHonorOpen] = useState(false); // 명예 순위 창
   const [questArea, setQuestArea] = useState("field");
   const [eventOpen, setEventOpen] = useState(false);
+  const [fishing, dispatchFishing] = useReducer(fishingPreview, TEST_MODE, (test) => test ? makeFishingPreview() : null);
   const [reqOpen, setReqOpen] = useState(null);      // 열어 둔 의뢰 NPC id
   const [loot, setLoot] = useState(null);            // 「아이템 획득」 창 — 판정이 보낸 내 보상(rpg.js lootShow)
   const [questOpen, setQuestOpen] = useState(false); // 내 화면의 의뢰 · 퀘스트 목록 — NPC 곁에 가지 않아도 연다
@@ -1538,7 +1540,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     function onKey(e) {
       const t = e.target;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-      if (waitKey) return;                          // 키 설정 창이 새 키를 기다린다
+      if (waitKey || eventOpen) return;             // 설정·이벤트 창이 자체 키 입력을 받는다
       const a = kmap()[e.code];
       if (!a) return;
       e.preventDefault();
@@ -1595,7 +1597,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       window.removeEventListener("auxclick", onAux);
       window.removeEventListener("blur", onBlur);
     };
-  }, [act, mySeat, pressDir, releaseDir, clearDirs, openChat, toggleWin, waitKey, statOpen, bagOpen, titleOpen, partyOpen, skOpen]);
+  }, [act, mySeat, pressDir, releaseDir, clearDirs, openChat, toggleWin, waitKey, eventOpen, statOpen, bagOpen, titleOpen, partyOpen, skOpen]);
 
   // 키 설정 창 — 고른 칸에 다음으로 누른 키나 마우스 버튼을 넣는다. Esc 는 그만두기, Backspace · Delete 는 비우기
   useEffect(() => {
@@ -3016,7 +3018,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </div>
             </>
           )}
-          {me && eventOpen && <WinterEventPanel onClose={() => setEventOpen(false)} />}
+          {me && eventOpen && <WinterEventPanel onClose={() => setEventOpen(false)} fishing={fishing} dispatchFishing={dispatchFishing} />}
           {me && reqOpen && REQ_BY_NPC[reqOpen] && (() => {
             const npc = REQ_BY_NPC[reqOpen];
             const list = REQUESTS[npc.id];

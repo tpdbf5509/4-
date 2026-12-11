@@ -9,6 +9,7 @@ import {
   RPG_SERVERS, RPG_SERVER_CAP,
 } from "./rpg.js";
 import { DROP_ROLL, MATERIALS, MAT_BY_ID } from "./itemData.js";
+import { BOARD } from "./boardData.js";
 import { DEEP, DEEP_MAPS } from "./deepData.js";
 import { PARTY, CHAT, TITLE_UP } from "./socialData.js";
 import { BLOCK } from "./block.js";
@@ -36,6 +37,12 @@ const dropAvg = DROP_ROLL.reduce((n, [c, w]) => n + c * w, 0) / total;
 // 10월 26일 (7) 때의 400~800 체력 — 구역 시작 레벨마다(끝 하나 더) · 보스. 같은 날 (8)에서 낮춰 책에는 그때 값을 적는다
 const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650, 725900, 821100], boss: [3689000, 4462500, 5355000, 6426000, 7616000, 8925000, 10412500, 11900000] };
 const PATCH_RAW = [
+  { id: "patch-2026-12-11-erden-board", title: "패치노트 · 12월 11일", sub: "에르덴 마을 게시판", color: "#a08a6a",
+    pages: [
+      { h: "마을 게시판", p: ["에르덴 마을 남동쪽 장터 모퉁이의 게시판에 글을 남길 수 있습니다.", "게시판 앞에서 말을 걸면 창이 열립니다. RPG1~4가 같은 게시판을 봅니다."] },
+      { h: "글쓰기", p: ["일상 · 거래 · 사냥 · 결투 가운데 분류를 하나 고릅니다.", `제목은 ${BOARD.titleMax}자, 본문은 ${BOARD.bodyMax}자까지 적습니다.`, `글은 ${BOARD.keepDays}일 동안 걸립니다. 한 사람이 ${BOARD.mineMax}개까지 걸 수 있고 ${Math.round(BOARD.gapMs / 1000)}초에 한 번 올립니다.`] },
+      { h: "읽기", p: ["목록은 분류 탭으로 나눠 봅니다. 글을 누르면 본문을 크게 읽습니다.", "내 글은 언제든 지울 수 있습니다. 차단한 사람의 글은 보이지 않습니다."] },
+    ] },
   { id: "patch-2026-12-11-bag-shop-sort", title: "패치노트 · 12월 11일", sub: "가방 · 상점 정리와 이름 변경권", color: "#a08a6a",
     pages: [
       { h: "가방 정리", p: ["무기 · 방어구 · 물약 · 재료 탭 위에 분류 단추와 이름 찾기 칸이 생겼습니다.", "무기는 최근 얻은 순 · 등급 · 레벨 · 강화 순으로 줄 세웁니다. 낀 무기는 늘 맨 위입니다.", "방어구는 부위별로, 물약은 종류와 칸에 넣은 것으로, 재료는 강화석 · 보스 재료 · 심연의 탑 · 연금술로 나눠 봅니다.", "마지막으로 연 가방 탭과 고른 정렬을 기억합니다."] },

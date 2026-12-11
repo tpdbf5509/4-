@@ -376,6 +376,11 @@ export class RpgRoom {
       if (r && r.ok && r.changed) await this.reload(c.id);   // 가방 · 코인이 바뀌었다
       return r;
     }
+    if (d.fn === "board") {                          // 에르덴 마을 게시판(ledger-board.js) — 캐릭터 기록을 만지지 않아 저장 · 다시 불러오기가 없다
+      const h = this.g && this.g.heroes[this.seatOf(c.id)];
+      if (!h || h.map !== "dawnwood") return { ok: false, err: "place" };
+      return ledgerCall(this.env, "rpg_board", { ...me, p_sid: c.id, p_op: typeof args.op === "string" ? args.op : "get", p_args: args.args && typeof args.args === "object" ? args.args : {} });
+    }
     if (d.fn === "abyss_claim") {                    // 심연의 탑 주간 보상(11월 9일) — 장부가 굳힌 지난주 순위 · 수령 기록 표로 판정하고 기록에 바로 넣는다
       const h = this.g && this.g.heroes[this.seatOf(c.id)];
       if (!h || !h.loaded) return { ok: false, err: "token" };

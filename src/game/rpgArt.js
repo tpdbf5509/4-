@@ -2,7 +2,7 @@ import { emojiParts } from "./emojiData.js";
 import {drawRqGround,drawRqMob} from './requiemArt.js';
 import { MOB_TOPS } from "./skillAim.js";
 import {paintStory, drawStoryBackdrop, drawStoryObject, drawStoryNpc, storyObjectsOf, drawStoryMarks, drawStoryGateLock, drawWildShadows} from './storyArt.js';
-import {paintVillage, warmVillageArt, drawVillageGate, drawVillageNpc, drawVillageObject, drawVillageGround, villageObjects, villageTrees} from './villageArt.js';
+import {paintVillage, warmVillageArt, drawVillageGate, drawVillageNpc, drawVillageBoardTag, drawVillageObject, drawVillageGround, villageObjects, villageTrees} from './villageArt.js';
 import {drawPlazaNpc, warmPlazaNpcArt} from "./plazaNpcArt.js";
 import {PLAZA_NPC_ART, SHOP_STALL_ART, shopStallPath} from "./plazaNpcData.js";
 import {PLAZA_NEW} from "./plazaLayout.js";
@@ -1137,6 +1137,7 @@ function drawDeepDoor(ctx, g, n, time) {
 function drawNpc(ctx, g, n, time) {
   if (n.story) { const mid = g.heroes[g.mySeat]?.map; return drawStoryNpc(ctx, n, time, mid, npcScale(MAPS[mid])); }
   if (n.village) return drawVillageNpc(ctx, n, time);
+  if (n.bbs) return drawVillageBoardTag(ctx, n);   // 에르덴 마을 게시판 — 이름표만
   if (n.deep) return drawDeepDoor(ctx, g, n, time);
   if (n.abyss) return drawAbyssGate(ctx, g, n, time, ABYSS_T);
   if (n.race) return drawRaceNpc(ctx, g, n, time, { shadow, roundRect, npcBody: drawNpcBody });   // 광장 레이스 관리인(raceArt.js)   // 심연의 탑 입구(abyssArt.js)

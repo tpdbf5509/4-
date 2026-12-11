@@ -185,3 +185,16 @@ CREATE TABLE IF NOT EXISTS global_gifts (id TEXT PRIMARY KEY, kind TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS global_gift_claims (gift_id TEXT NOT NULL, char_key TEXT NOT NULL, PRIMARY KEY (gift_id, char_key));
 -- 히든 직업 유일 규칙(11월 17일) — 히든 직업마다 보유자. 장부가 처음 부를 때도 만든다(ledger-hidden.js)
 CREATE TABLE IF NOT EXISTS hidden_jobs (job TEXT NOT NULL, char_key TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (job, char_key));
+
+-- 에르덴 마을 게시판(ledger-board.js) — 플레이어가 남기는 글. 장부가 처음 부를 때도 같은 문장으로 만든다
+CREATE TABLE IF NOT EXISTS board (
+  id          TEXT PRIMARY KEY,
+  author      TEXT NOT NULL,
+  author_name TEXT NOT NULL,
+  cat         TEXT NOT NULL,
+  title       TEXT NOT NULL,
+  body        TEXT NOT NULL,
+  at          INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS board_at ON board(at);
+CREATE INDEX IF NOT EXISTS board_author ON board(author);

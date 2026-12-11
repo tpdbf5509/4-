@@ -155,6 +155,8 @@ export function drawVillageObject(ctx,n) {
   }
   if(n.building)label(ctx,n.name,n.x,n.y+20);
 }
+// 마을 게시판(boardData.js) — 그림은 소품 'notice' 가 그리고 여기서는 이름표만 단다
+export function drawVillageBoardTag(ctx,n){label(ctx,n.name,n.x,n.y+18,'#e6d6a1');}
 export function drawVillageNpc(ctx,n,time) {
   if(n.sight){drawVillageObject(ctx,n);label(ctx,n.name,n.x,n.y+18,'#e6d6a1');return;}
   const y=n.y+Math.sin(time*2+n.x)*1.2;

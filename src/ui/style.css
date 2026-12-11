@@ -2034,6 +2034,42 @@ kbd {
 .market-form input { width: 120px; padding: 7px 10px; border-radius: 8px; font-family: inherit; font-size: 15px; color: var(--sh-text);
   background: rgba(0, 0, 0, 0.25); border: 1px solid var(--sh-line, rgba(255, 255, 255, 0.12)); }
 .market-claim { justify-content: flex-end; margin-top: 10px; }
+/* 에르덴 마을 게시판(BoardPanel.jsx) — 읽기 쉬운 글자 크기 · 줄 간격. 분류는 톤 낮춘 글자색 + 1px 선, 강조는 올리기 단추 한 곳 */
+.bbs-cat { flex: none; display: inline-block; min-width: 38px; padding: 2px 7px; border: 1px solid currentColor; border-radius: 6px;
+  font-size: 12px; line-height: 1.4; text-align: center; letter-spacing: -0.02em; opacity: 0.9; }
+.bbs-daily { color: #b5c7a3; } .bbs-trade { color: #d9c08f; } .bbs-hunt { color: #d4a892; } .bbs-duel { color: #b8a9d1; }
+.bbs-list { margin: 4px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--sh-line); }
+.bbs-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 12px 4px;
+  cursor: pointer; text-align: left; font-family: inherit; color: var(--sh-text); background: none; border: 0; border-bottom: 1px solid var(--sh-line); }
+.bbs-row:hover, .bbs-row:focus-visible { background: var(--sh-row); outline: none; }
+.bbs-row.mine .bbs-meta { color: var(--sh-mute); }
+.bbs-title { font-size: 15px; line-height: 1.4; letter-spacing: -0.02em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bbs-meta { font-size: 12.5px; color: var(--sh-faint); letter-spacing: -0.02em; white-space: nowrap; }
+.bbs-read { padding: 6px 0 4px; }
+.bbs-back { margin: 10px 0 14px; }
+.bbs-read-meta { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--sh-mute); }
+.bbs-read-title { margin: 10px 0 12px; font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 21px; line-height: 1.25; letter-spacing: -0.03em; color: var(--sh-text); word-break: keep-all; overflow-wrap: anywhere; }
+.bbs-read-body { margin: 0; padding: 14px 0; border-top: 1px solid var(--sh-line); border-bottom: 1px solid var(--sh-line);
+  font-size: 15.5px; line-height: 1.75; letter-spacing: -0.015em; color: var(--sh-text); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.bbs-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.bbs-pick { min-width: 64px; padding: 7px 14px; cursor: pointer; border-radius: 8px; font-family: inherit; font-size: 14px;
+  background: transparent; border: 1px solid var(--sh-line); opacity: 0.7; }
+.bbs-pick.on { opacity: 1; border-color: currentColor; background: var(--sh-row); }
+.bbs-field { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 0; }
+.bbs-field > span { display: flex; justify-content: space-between; font-size: 13px; color: var(--sh-mute); }
+.bbs-field small { font-size: 12px; color: var(--sh-faint); font-variant-numeric: tabular-nums; }
+.bbs-field small.over { color: var(--sh-warn); }
+.bbs-field input, .bbs-field textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; font-family: inherit; font-size: 15px;
+  line-height: 1.6; color: var(--sh-text); background: rgba(0, 0, 0, 0.25); border: 1px solid var(--sh-line); resize: vertical; }
+.bbs-field input:focus, .bbs-field textarea:focus { outline: none; border-color: rgba(226, 205, 165, 0.45); }
+.bbs-rule { margin: 10px 0 0; font-size: 12px; line-height: 1.55; color: var(--sh-faint); letter-spacing: -0.02em; }
+.bbs-send { justify-content: flex-end; margin-top: 12px; }
+@media (max-width: 600px) {
+  .bbs-row { grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; padding: 11px 2px; }
+  .bbs-meta { grid-column: 2; }
+  .bbs-read-body { font-size: 15px; }
+  .bbs-field input, .bbs-field textarea { font-size: 16px; }   /* 휴대폰이 입력 칸을 확대하지 않게 */
+}
 .shop-odds { width: 100%; border-collapse: collapse; font-size: 12.5px; color: var(--sh-mute); }
 .shop-odds td { padding: 6px 0; border-bottom: 1px solid var(--sh-line); }
 .shop-odds td + td { text-align: right; color: var(--sh-text); font-variant-numeric: tabular-nums; }

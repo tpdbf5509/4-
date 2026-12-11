@@ -1,6 +1,7 @@
 import { mapSpeed } from "./bodyScale.js";   // 건물 안 걷기 속도(11월 19일 사용자)
 import { pz, pzA, PLAZA_NEW } from "./plazaLayout.js";   // 광장 새 배치(11월 28일) — 테스트 서버 먼저
 import {VILLAGE, VILLAGE_NPCS, VILLAGE_SIGHTS, villageBlocks} from './villageData.js';
+import { BOARD } from './boardData.js';
 import {STORY_MAPS, STORY_GATES, RUIN_CHAIN, storyNpcsOf, storySightsOf, storyBlocks} from './storyData.js';
 import {LIBRARY, LIBRARY_MAPS} from './libraryData.js';
 import {faceAim, faceAt} from './faceDir.js';
@@ -401,6 +402,7 @@ MAPS.plaza.gates.push({...VILLAGE.gate, to: VILLAGE.id, at: VILLAGE.spawn, label
    마을에는 1부 인물 · 시설을 더한다. 맵 차례는 뒤에만 더한다 */
 const storyNpcs = (id) => [...storyNpcsOf(id).map(n=>({...n,village:1,story:1})), ...storySightsOf(id).map(n=>({...n,village:1,story:1,sight:1}))];
 MAPS[VILLAGE.id].npcs.push(...storyNpcs(VILLAGE.id));
+MAPS[VILLAGE.id].npcs.push({ id: "erden-board", bbs: 1, name: "마을 게시판", x: BOARD.npc.x, y: BOARD.npc.y });   // 에르덴 마을 게시판 — 그림은 마을 소품 'notice', 창은 화면이 연다(BoardPanel.jsx)
 MAPS[VILLAGE.id].blocks.push(...storyBlocks(VILLAGE.id));
 STORY_MAPS.forEach((m) => {
   const vg = STORY_GATES.find((q) => q.to === m.id) || STORY_GATES.find((q) => q.to === RUIN_CHAIN[0] && RUIN_CHAIN.includes(m.id));   // 마을의 그 장소 문 앞으로 돌아온다
@@ -1797,7 +1799,7 @@ export function rpgTalk(g, pi) {
   if (h && h.loaded && bloodSpotTalk(bloodJobEngine, g, h)) return;   // BLOOD-001 단서 조사 자리(bloodUnlock.js)
   if (h && h.loaded && gamblerSpotTalk(gamblerEngine, g, h)) return;   // Gambler 002 단서 조사 자리(gamblerUnlock.js)
   const npc = npcNear(h);
-  if (!h || !npc || h.down > 0 || npc.shop || npc.board || npc.req || npc.dungeon || npc.worldBoss || npc.guild || npc.guildDoor || npc.guildRaidDoor || npc.adv || npc.market || npc.abyss || npc.race || npc.village) return;   // 상점 · 순위판 · 의뢰는 화면에서 창을 연다
+  if (!h || !npc || h.down > 0 || npc.shop || npc.board || npc.req || npc.dungeon || npc.worldBoss || npc.guild || npc.guildDoor || npc.guildRaidDoor || npc.adv || npc.market || npc.abyss || npc.race || npc.village || npc.bbs) return;   // 상점 · 순위판 · 의뢰는 화면에서 창을 연다
   if (npc.id === QUEST_NPC) { meetNpc(h, QUEST_NPC); bloodHunterTalk(bloodJobEngine, g, h, npc); }
   if (!h.quest.on) {
     h.quest = { on: true, n: 0, coinOnly:h.lv>QUEST.lv };

@@ -19,6 +19,7 @@ export const renameMethods = {
     await this.giftReady();
     await this.honorReady();
     await this.abyssReady();
+    await this.boardReady();
     const list = [
       this.q(`UPDATE chars SET name_key = ?, name = ?, data = ?${keepTok ? "" : ", token_hash = NULL"}${ts !== undefined ? ", trade_seq = ?" : ""} WHERE name_key = ?`,
         key, name, JSON.stringify({ ...data, name }), ...(ts !== undefined ? [ts] : []), old),
@@ -32,6 +33,7 @@ export const renameMethods = {
       this.q("UPDATE guilds SET leader = ? WHERE leader = ?", key, old),
       this.q("UPDATE market SET seller = ?, seller_name = ? WHERE seller = ?", key, name, old),
       this.q("UPDATE market_box SET owner = ? WHERE owner = ?", key, old),
+      this.q("UPDATE board SET author = ?, author_name = ? WHERE author = ?", key, name, old),   // 마을 게시판 글(ledger-board.js)
       this.q("UPDATE global_gift_claims SET char_key = ? WHERE char_key = ?", key, old),
       this.q("UPDATE abyss_claims SET char_key = ? WHERE char_key = ?", key, old),
       this.q("UPDATE honor_claims SET char_key = ? WHERE char_key = ?", key, old),

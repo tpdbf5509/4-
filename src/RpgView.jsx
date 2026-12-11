@@ -29,6 +29,7 @@ import { ADV, ADV_BY_ID, ADV_TRAITS, masteryLv, trialText } from "./game/advData
 import { useTrade } from "./useTrade.js";
 import { useMarket } from "./useMarket.js";
 import MarketPanel from "./MarketPanel.jsx";
+import BoardPanel from "./BoardPanel.jsx";   // 에르덴 마을 게시판
 import RacePanel from "./RacePanel.jsx";
 import { raceView } from "./game/race.js";
 import { RACE_ITEMS } from "./game/raceData.js";
@@ -816,6 +817,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [acMine, setAcMine] = useState(false);       // 심연의 탑 — 가진 강화 카드 창
   const abyssRef = useRef(false);                    // 루프가 보는 열린 탑 창 — 입구에서 멀어지면 닫는다
   const [marketOpen, setMarketOpen] = useState(false); // 장터 게시판 창(MarketPanel)
+  const [bbsOpen, setBbsOpen] = useState(false);       // 에르덴 마을 게시판 창(BoardPanel)
   const [villageOpen, setVillageOpen] = useState(null);
   const [eqOpen, setEqOpen] = useState(null);       // Engineer 003 획득 루트 조사 창 — 자리 id
   const eqWonRef = useRef(null);                    // 시험 통과를 이번 접속 중에 봤는지(null 은 아직 모름 — 접속하자마자 열지 않는다)
@@ -833,6 +835,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const raceGoRef = useRef(false);                   // 질주 버튼을 누르고 있는가 — 같은 것을 두 번 보내지 않는다
   const raceRef = useRef(false);                     // 루프가 보는 열린 레이스 창 — 관리인에게서 멀어지면 닫는다
   const dgRef = useRef(false);                       // 루프가 보는 열린 던전 창 — 관리인에게서 멀어지면 닫는다
+  const bbsRef = useRef(false);                      // 루프가 보는 열린 마을 게시판 창 — 멀어지면 닫는다
   const marketRef = useRef(false);                   // 루프가 보는 열린 장터 창 — 게시판에서 멀어지면 닫는다
   // 던전·월드·길드 보스 공통 체력 칸 — 루프가 프레임마다 DOM 너비를 바로 고친다(React 상태를 매 프레임 바꾸지 않는다)
   const bossMem = useRef(null);                      // { id, name, map, hp, max, fx } — 쓰러진 뒤에도 0% 까지 보여 주려고 남긴다
@@ -919,7 +922,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const closeAll = useCallback(() => {
     setMenu(false); setStatOpen(false); setShopOpen(null); setBagOpen(false);
     setTitleOpen(false); setCodexOpen(false); setPartyOpen(false); setKeysOpen(false); setInqOpen(false); setWaitKey(null); setHonorOpen(false); setReqOpen(null); setQuestOpen(false); setGiftOpen(null);
-    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);
+    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);
   }, []);
   const toggleWin = useCallback((open, set) => { closeAll(); setNote(null); if (!open) set(true); }, [closeAll]);
   // 이야기 연출 미리보기 — 장면의 대화 상대(없으면 단서 대상)로 대화 창을 열고, 실제 장면처럼 카메라를 잠깐 옮긴다
@@ -1068,11 +1071,12 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => { reqRef.current = reqOpen; }, [reqOpen]);
   useEffect(() => { dgRef.current = dgOpen; }, [dgOpen]);
   useEffect(() => { marketRef.current = marketOpen; }, [marketOpen]);
+  useEffect(() => { bbsRef.current = bbsOpen; }, [bbsOpen]);
   useEffect(() => { abyssRef.current = abyssOpen; }, [abyssOpen]);
   useEffect(() => { raceRef.current = raceOpen; }, [raceOpen]);
   // 창이 하나라도 열려 있거나 채팅 중이면 마우스 이동을 무시한다(onMoveDown)
   const anyWin = menu || statOpen || !!shopOpen || bagOpen || titleOpen || codexOpen || partyOpen || keysOpen || inqOpen || honorOpen || !!reqOpen || questOpen
-    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey;
+    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || bbsOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey;
   useEffect(() => { winOpenRef.current = anyWin; }, [anyWin]);
 
   // 전체 화면 — 브라우저 전체 화면으로 게임 판을 펼친다(지원하지 않는 기기 · 아이폰 사파리는 줄을 숨긴다)
@@ -1172,6 +1176,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (npc.deep) { closeAll(); setDeepOpen(true); return; }
       if (npc.abyss) { closeAll(); setAbyssOpen(true); return; }               // 심연의 탑 입구 — 도전 · 순위 · 교환 창
       if (npc.race) { closeAll(); setRaceOpen(true); return; }                 // 레이스 관리인 — 탈것 고르기 · 참가 창
+      if (npc.bbs) { closeAll(); setBbsOpen(true); return; }                   // 에르덴 마을 게시판 — 창만 연다. 읽기 · 쓰기는 장부(BoardPanel)
       if (npc.market) { closeAll(); setMarketOpen(true); return; }             // 장터 게시판 — 창만 연다. 사고팔기는 장부(useMarket)                 // 계몽의 문 — 계몽의 눈 만들기 · 400~800레벨 입장
       if (npc.shop) {                               // 상점은 창만 연다 — 사고파는 것은 창에서 보낸다
         setStatOpen(false); setMenu(false); setBagOpen(false); setNote(null);
@@ -1335,13 +1340,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
 
   // 메뉴 · 스탯 · 상점 · 가방 창은 Esc 나 바깥을 누르면 닫힌다
   useEffect(() => {
-    if (!menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !honorOpen && !reqOpen && !questOpen && !giftOpen && !dgOpen && !trainOpen && !wbOpen && !guildOpen && !advOpen && !deepOpen && !abyssOpen && !marketOpen && !raceOpen && !villageOpen && !libOpen && !testOpen && !skOpen) return;
+    if (!menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !honorOpen && !reqOpen && !questOpen && !giftOpen && !dgOpen && !trainOpen && !wbOpen && !guildOpen && !advOpen && !deepOpen && !abyssOpen && !marketOpen && !bbsOpen && !raceOpen && !villageOpen && !libOpen && !testOpen && !skOpen) return;
     const onKey = (e) => {
       if (e.key === "Escape" && !waitKey) closeAll();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menu, statOpen, shopOpen, bagOpen, titleOpen, codexOpen, partyOpen, keysOpen, honorOpen, reqOpen, questOpen, giftOpen, dgOpen, trainOpen, wbOpen, guildOpen, advOpen, deepOpen, abyssOpen, marketOpen, raceOpen, villageOpen, libOpen, testOpen, skOpen, waitKey, closeAll]);
+  }, [menu, statOpen, shopOpen, bagOpen, titleOpen, codexOpen, partyOpen, keysOpen, honorOpen, reqOpen, questOpen, giftOpen, dgOpen, trainOpen, wbOpen, guildOpen, advOpen, deepOpen, abyssOpen, marketOpen, bbsOpen, raceOpen, villageOpen, libOpen, testOpen, skOpen, waitKey, closeAll]);
 
   const sendShop = useCallback((req) => act("shop", req), [act]);
   // 스탯 창을 닫으면 적용하지 않은 포인트는 거둔다
@@ -2026,6 +2031,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         if (me && dgRef.current === "npc" && !dgNear(me)) { dgRef.current = false; setDgOpen(false); }
         if (me && villageRef.current && npcNear(me)?.id !== villageRef.current) { villageRef.current = null; setVillageOpen(null); }
         if (me && marketRef.current && !(npcNear(me) || {}).market) { marketRef.current = false; setMarketOpen(false); }
+        if (me && bbsRef.current && !(npcNear(me) || {}).bbs) { bbsRef.current = false; setBbsOpen(false); }
         const inRace = me?.map === "race";
         if (inRaceRef.current && !inRace && isMouseMode(moveModeRef.current)) clearDirs();   // 레이스가 끝나면 마우스 방식으로 돌아간다 — 누르던 방향을 놓는다
         inRaceRef.current = inRace;
@@ -2735,6 +2741,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me && villageOpen && <VillagePanel key={villageOpen} npcId={villageOpen} story={me.story} myName={names[mySeat]} onStory={(d) => act("story", d)} onClose={() => setVillageOpen(null)}
             onBooks={(kind) => { closeAll(); setBookPick(kind); setBagTab("book"); setBagOpen(true); }} />}
           {me && raceOpen && <RacePanel self={me.self} seat={mySeat} race={me.race} names={names} act={act} onClose={() => setRaceOpen(false)} />}
+          {me && bbsOpen && <BoardPanel h={me.self} selfName={selfName.current} room={room} seats={seats} seat={mySeat} onClose={() => setBbsOpen(false)} />}
           {me && marketOpen && <MarketPanel api={market} h={me.self} selfName={selfName.current} onClose={() => setMarketOpen(false)} />}
           {me && deepOpen && <DeepPanel self={me.self} act={act} onClose={() => setDeepOpen(false)} />}
           {me && me.arun && me.ac && acMine && <AbyssCards ac={me.ac} onFold={() => setAcMine(false)} />}
@@ -3592,6 +3599,15 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me?.near?.guildDoor&&!guildOpen&&<div className="rpg-talk"><span className="rpg-talk-who">길드 문</span><span className="rpg-talk-line">{me.guild?.id||G.current.heroes[mySeat]?.guild?.id?"내 길드 광장으로 들어갑니다.":"길드가 없으면 길드 찾기 화면이 열립니다."}</span><button type="button" className="btn-ghost rpg-talk-btn" onClick={()=>act("talk")}>들어가기{!touch&&keyOf(binds,"talk")&&<kbd>{keyOf(binds,"talk")}</kbd>}</button></div>}
           {me?.near?.guildRaidDoor&&!guildOpen&&<div className="rpg-talk"><span className="rpg-talk-who">토벌전 문</span><span className="rpg-talk-line">토벌할 보스를 고르고 참여 인원을 확인하세요.</span><button type="button" className="btn-ghost rpg-talk-btn" onClick={()=>act("talk")}>토벌전 보기{!touch&&keyOf(binds,"talk")&&<kbd>{keyOf(binds,"talk")}</kbd>}</button></div>}
           {me?.near?.worldBoss&&!wbOpen&&<div className="rpg-talk"><span className="rpg-talk-who">월드보스 성역</span><span className="rpg-talk-line">400레벨 3인과 함께 도전하세요. 소환과 보상은 포탈에서 확인합니다.</span><button type="button" className="btn-ghost rpg-talk-btn" onClick={()=>act('talk')}>포탈 살펴보기{!touch&&keyOf(binds,'talk')&&<kbd>{keyOf(binds,'talk')}</kbd>}</button></div>}
+          {me?.near?.bbs && !bbsOpen && (
+            <div className="rpg-talk">
+              <span className="rpg-talk-who">마을 게시판</span>
+              <span className="rpg-talk-line">일상 · 거래 · 사냥 · 결투 글을 읽고 남길 수 있습니다.</span>
+              <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => act("talk")}>
+                게시판 보기{!touch && keyOf(binds, "talk") && <kbd>{keyOf(binds, "talk")}</kbd>}
+              </button>
+            </div>
+          )}
           {me?.near?.market && !marketOpen && (
             <div className="rpg-talk">
               <span className="rpg-talk-who">장터 게시판</span>
@@ -3646,7 +3662,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </button>
             </div>
           )}
-          {me && !nearShopNpc && !(me.near && (me.near.board || me.near.req || me.near.dungeon || me.near.train || me.near.worldBoss || me.near.guild || me.near.guildDoor || me.near.guildRaidDoor || me.near.adv || me.near.deep || me.near.abyss || me.near.market || me.near.race || me.near.village)) && (talk || me.near) && (
+          {me && !nearShopNpc && !(me.near && (me.near.board || me.near.req || me.near.dungeon || me.near.train || me.near.worldBoss || me.near.guild || me.near.guildDoor || me.near.guildRaidDoor || me.near.adv || me.near.deep || me.near.abyss || me.near.market || me.near.race || me.near.village || me.near.bbs)) && (talk || me.near) && (
             <div className="rpg-talk">
               <span className="rpg-talk-who">사냥꾼</span>
               <span className="rpg-talk-line">

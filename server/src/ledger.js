@@ -18,6 +18,7 @@ import { hiddenMethods } from "./ledger-hidden.js";
 import { giftMethods } from "./ledger-gift.js";   // 모두에게 선물(11월 30일)
 import { honorMethods } from "./ledger-honor.js";   // 결투장 주간 명예 순위 · 보상(11월 30일)
 import { renameMethods, nameBad } from "./ledger-rename.js";   // 이름 바꾸기(관리자 · 이름 변경권, 12월 11일)
+import { boardMethods } from "./ledger-board.js";   // 에르덴 마을 게시판(12월 11일)
 
 export { rpgKey, sha256, jeq };
 
@@ -481,4 +482,4 @@ export class LedgerCore {
 }
 
 // 거래 · 길드 함수는 따로 파일에 두고 클래스에 붙인다(trade.sql · guild.sql 을 옮긴 것)
-Object.assign(LedgerCore.prototype, tradeMethods, guildMethods, marketMethods, hiddenMethods, giftMethods, honorMethods, renameMethods);
+Object.assign(LedgerCore.prototype, tradeMethods, guildMethods, marketMethods, hiddenMethods, giftMethods, honorMethods, renameMethods, boardMethods);

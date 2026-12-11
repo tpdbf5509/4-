@@ -1,3 +1,19 @@
+export const ICE_FISHING_MAP = {
+  id: "ice-fishing",
+  name: "얼음 낚시터",
+  w: 1160,
+  h: 760,
+  top: 105,
+  spawn: [580, 602],
+  entrance: { x: 1340, y: 605 },
+  returnAt: [1340, 655],
+  exit: { x: 1030, y: 655, r: 38 },
+  pool: { x: 580, y: 354, r: 225 },
+  castRange: 385,
+  moveCancel: 24,
+  flightMs: 420,
+};
+
 export const FISHING = {
   baitPack: 5,
   baitPrices: { coins: 100, onyx: 1 }, // 첫 미리보기에서 쓸 임시 가격

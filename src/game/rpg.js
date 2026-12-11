@@ -1,4 +1,5 @@
 import { TEST_MODE } from "../net/testMode.js";
+import { ICE_FISHING_MAP } from "./iceFishingData.js";
 import { mapSpeed } from "./bodyScale.js";   // 건물 안 걷기 속도(11월 19일 사용자)
 import { pz, pzA, PLAZA_NEW } from "./plazaLayout.js";   // 광장 새 배치(11월 28일) — 테스트 서버 먼저
 import {VILLAGE, VILLAGE_NPCS, VILLAGE_SIGHTS, villageBlocks} from './villageData.js';
@@ -191,7 +192,7 @@ export const MAPS = {
       ...SHOPS.map((sh) => ({ id: `shop-${sh.id}`, shop: sh.id, name: sh.name, keeper: sh.keeper, x: sh.x, y: sh.y })),
       { id: "honor", board: 1, name: "명예 순위", keeper: "명예의 전당", x: HONOR_BOARD.x, y: HONOR_BOARD.y },
       ...REQ_NPCS.map((n) => ({ id: `req-${n.id}`, req: n.id, name: n.name, x: n.x, y: n.y })),
-      ...(TEST_MODE ? [{ id: "event-master", eventMaster: true, name: "이벤트 마스터", x: 1340, y: 605 }] : []),
+      ...(TEST_MODE ? [{ id: "event-master", eventMaster: true, name: "이벤트 마스터", ...ICE_FISHING_MAP.entrance }] : []),
       { id: "dungeon", dungeon: 1, name: "던전 관리인", x: DUNGEON.npc.x, y: DUNGEON.npc.y },   // 던전 입장 창(dungeonData.js)
       {id:'worldboss',worldBoss:1,name:'월드보스 성역',x:WORLD_BOSS.portal.x,y:WORLD_BOSS.portal.y},
       {id:'guilddoor',guildDoor:1,name:'길드 문',...GUILD_HALL.door},   // 길드가 있으면 길드 광장, 없으면 길드 찾기(guildData.js GUILD_HALL)
@@ -538,6 +539,14 @@ WMQ_MAPS.forEach((m) => {
   MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, wmq: 1, spawn: m.spawn, gates: [], blocks: [], walk: m.walk, npcs: [] };
   MAP_IDS.push(m.id);
 });
+// 얼음 낚시터 — 테스트 방에서 이동하며 기존 맵 번호 뒤에 추가한다.
+MAPS[ICE_FISHING_MAP.id] = {
+  id: ICE_FISHING_MAP.id, name: ICE_FISHING_MAP.name, w: ICE_FISHING_MAP.w, h: ICE_FISHING_MAP.h,
+  top: ICE_FISHING_MAP.top, spawn: ICE_FISHING_MAP.spawn, safe: true, iceFishing: true,
+  blocks: [ICE_FISHING_MAP.pool], npcs: [],
+  gates: [{ ...ICE_FISHING_MAP.exit, to: "plaza", at: ICE_FISHING_MAP.returnAt, label: "광장" }],
+};
+MAP_IDS.push(ICE_FISHING_MAP.id);
 { const q = WILD_VILLAGE_GATE; MAPS[VILLAGE.id].gates.push({ x: q.x, y: q.y, r: q.r, to: q.to, at: MAPS[q.to].spawn, label: q.label, villageGate: 1, libGate: 'way', wild: 1 }); }
 MAPS[HIGH.from].gates.push({ x: MAPS[HIGH.from].w - 90, y: 920, r: 64, to: HIGH_MAPS[0].id, at: [260, 920], label: highLabel(HIGH_MAPS[0]), high: 1, highEnter: 1 });
 // 지금 보이는 문 — 열리지 않은 high 문은 빼고(그림 · 흙길 · 문 판정이 같이 쓴다)
@@ -3588,6 +3597,20 @@ function trainTick(g, h) {
 export function rpgTrain(g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req) return false;
+  if (req.op === "iceFishing") {
+    if (!g.test || h.down > 0 || trading(h)) return false;
+    const fishing = ICE_FISHING_MAP;
+    if (req.leave === true) {
+      if (h.map !== fishing.id) return false;
+      h.map = "plaza"; [h.x, h.y] = fishing.returnAt;
+    } else {
+      const { x, y } = fishing.entrance;
+      if (h.map !== "plaza" || dist(h.x, h.y, x, y) > RPG.talkR) return false;
+      h.map = fishing.id; [h.x, h.y] = fishing.spawn;
+    }
+    stopMove(h); h.hold = []; h.dash = 0; h.fire = 0; h.fireQ = 0; h.gateCd = 1.5;
+    return true;
+  }
   if (req.op === "go") return testGo(g, h, req.map);
   if (req.op === "nq") return testNq(g, h, req.n);   // Necromancer 004 획득 루트 — 여섯 장군 시험 앞으로(테스트 서버만)
   if (req.op === "wq") return testWq(g, h, req.n);   // Wyvern Knight 006 획득 루트 — 장마다 바로 가기(테스트 서버만)
@@ -3614,7 +3637,7 @@ export function rpgTrain(g, pi, req) {
 // 테스트 서버 장소 이동 — 묶음마다 갈 수 있는 맵 id(testData.js TEST_GROUPS)
 export const testSpots = () => TEST_GROUPS.map((q) => ({ name: q.name, ids: Object.keys(MAPS).filter((id) => {
   const m = MAPS[id];
-  return !m.dungeon && !m.pvp && !m.race && !m.guildHall && !m.sandbox && q.pick(m);
+  return !m.dungeon && !m.pvp && !m.race && !m.guildHall && !m.sandbox && !m.iceFishing && q.pick(m);
 }) }));
 const TEST_SPOT_IDS = new Set(testSpots().flatMap((q) => q.ids));
 // 테스트 서버에서만 — 결투 · 던전 · 레이스 · 거래 중에는 옮기지 않는다(관리자 /이동 과 같은 규칙)

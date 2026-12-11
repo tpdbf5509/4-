@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { OnyxIcon } from "./ShopPanel.jsx";
 import { Coin } from "./ui/icons.jsx";
 import { TEST_MODE } from "./net/testMode.js";
-import IceFishingPanel from "./IceFishingPanel.jsx";
 import "./ui/winter-event.css";
 
 const EVENTS = [
@@ -41,10 +40,9 @@ function RewardIcon({ icon }) {
   return <span>{icon}</span>;
 }
 
-export default function WinterEventPanel({ onClose, fishing, dispatchFishing }) {
+export default function WinterEventPanel({ onClose, onFishing }) {
   const dialog = useRef(null);
   const [selected, setSelected] = useState(EVENTS[0]);
-  const [fishingOpen, setFishingOpen] = useState(false);
 
   useEffect(() => {
     const panel = dialog.current;
@@ -61,9 +59,7 @@ export default function WinterEventPanel({ onClose, fishing, dispatchFishing }) 
           <h2 id="winter-album-title">겨울 이벤트 일람</h2>
           <button type="button" aria-label="이벤트 일람 닫기" onClick={onClose}>×</button>
         </header>
-        {TEST_MODE && fishing && fishingOpen ?
-          <IceFishingPanel state={fishing} dispatch={dispatchFishing} onBack={() => setFishingOpen(false)} />
-          : <div className="winter-album-layout">
+        <div className="winter-album-layout">
           <nav className="winter-album-nav" aria-label="겨울 이벤트 선택">
             {EVENTS.map((event) => (
               <button key={event.id} type="button" aria-pressed={selected.id === event.id} onClick={() => setSelected(event)}>
@@ -86,11 +82,11 @@ export default function WinterEventPanel({ onClose, fishing, dispatchFishing }) 
                 <summary>참여 방법</summary>
                 <p>{selected.details}</p>
               </details>
-              {TEST_MODE && fishing && selected.id === "fishing" &&
-                <button type="button" className="winter-fishing-entry" onClick={() => setFishingOpen(true)}>얼음 낚시터 입장</button>}
+              {TEST_MODE && onFishing && selected.id === "fishing" &&
+                <button type="button" className="winter-fishing-entry" onClick={onFishing}>얼음 낚시터로 이동</button>}
             </div>
           </section>
-          </div>}
+        </div>
       </div>
     </dialog>
   );

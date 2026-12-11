@@ -1,4 +1,5 @@
 import { TEST_MODE } from "../net/testMode.js";
+import { drawIceFishingLine, drawIceFishingScenery, paintIceFishingGround } from "./iceFishingArt.js";
 import { isWinterMap, winterMapGround, drawMapSnow, drawWinterStall } from "./plazaSnowArt.js";
 import { emojiParts } from "./emojiData.js";
 import {drawRqGround,drawRqMob} from './requiemArt.js';
@@ -3009,7 +3010,7 @@ export function drawRpg(ctx, g, bgs) {
   if (z !== 1) { ctx.fillStyle = "#1b1611"; ctx.fillRect(0, 0, W, H); ctx.scale(z, z); }
   const bgName = M.id === "plaza" && PLAZA_NEW ? (SCREEN_FX.on ? "plaza-v3" : "plaza-v2") : M.bg || M.id;   // 새 광장 — 화면 효과를 끄면 예전 그림을 새 길에 맞춘 바닥
   const look = !M.dungeon && FIELD_LOOKS[M.id];        // 사냥터 — 맵마다 다른 바탕(fieldLookData.js)
-  const bim = M.grid || M.dungeon || M.village || M.story || look ? null : mapImg(rpgFile(bgName));
+  const bim = M.grid || M.dungeon || M.village || M.story || M.iceFishing || look ? null : mapImg(rpgFile(bgName));
   // 코드로 그린 큰 바탕은 한 장만 남긴다(던전 · 사냥터 합쳐)
   const bigBg = (key, paint) => {
     let bg = bgs && bgs[key];
@@ -3019,7 +3020,15 @@ export function drawRpg(ctx, g, bgs) {
     }
     return bg;
   };
-  if (M.grid) drawGridFloor(ctx, M, cam, VW, VH);      // 격자 연습장(?sandbox) — 칸 단위 바닥
+  if (M.iceFishing) {
+    const bg = bigBg(`vg:${M.id}`, () => {
+      const c = document.createElement("canvas");
+      c.width = M.w; c.height = M.h;
+      paintIceFishingGround(c.getContext("2d"), M, RPG.squash);
+      return c;
+    });
+    if (bg) ctx.drawImage(bg, -cam.x, -cam.y);
+  } else if (M.grid) drawGridFloor(ctx, M, cam, VW, VH);      // 격자 연습장(?sandbox) — 칸 단위 바닥
   else if (M.story) {                                       // 1부 이야기 맵 — 바닥 그림 파일이 있으면 그 그림, 없으면 코드 바닥(storyArt.js)
     if (!drawStoryBackdrop(ctx, M, cam, VW, VH, ground)) {
       const bg = bigBg(`vg:${M.id}`, () => {const c=document.createElement('canvas');c.width=M.w;c.height=M.h;paintStory(c.getContext('2d'),M);return c;});
@@ -3051,6 +3060,7 @@ export function drawRpg(ctx, g, bgs) {
     if (bg) ctx.drawImage(ground(bg), cam.x, cam.y, VW, VH, 0, 0, VW, VH);
   } else { ctx.fillStyle = M.id === "plaza" ? "#4f6e34" : "#557a37"; ctx.fillRect(0, 0, VW, VH); }
   ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+  if (M.iceFishing) drawIceFishingScenery(ctx, time, mapImg, RPG.squash);
   if (look) fieldTrails({ ...M, gates: gatesOf(g, M) }, FIELD_TRAIL).forEach((pts) => dirtPath(ctx, pts, 60, look.path));
   else (M.paths || []).forEach((pts) => dirtPath(ctx, pts, 64));
   if (M.village) drawVillageGround(ctx);
@@ -3148,6 +3158,7 @@ export function drawRpg(ctx, g, bgs) {
       const ride = M.race ? drawRaceMount(ctx, g, o.h, time) : 0;   // 몹 레이스 — 탈것을 먼저 그리고 그 위에 올라탄다
       if (ride) { ctx.save(); ctx.translate(0, -ride); }
       drawHero(ctx, g, o.h, time); drawHeroSkill(ctx, o.h, time); drawAdvHero(ctx, o.h, time);
+      if (M.iceFishing && o.h === me && g.fishingLine) drawIceFishingLine(ctx, o.h, g.fishingLine, mapImg);
       if (ride) ctx.restore();
     }
     if (lift) ctx.restore();

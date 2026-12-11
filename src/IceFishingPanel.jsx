@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { biteWait, reelBeat, rollCatch } from "./game/iceFishing.js";
+import { reelBeat } from "./game/iceFishing.js";
 import { FISH, FISHING, FISHING_LOOT } from "./game/iceFishingData.js";
 import { Coin } from "./ui/icons.jsx";
 import { OnyxIcon } from "./ShopPanel.jsx";
@@ -19,92 +19,81 @@ function CatchIcon({ item }) {
   return <FishingArt id={item.id} />;
 }
 
-export default function IceFishingPanel({ state, dispatch, onBack }) {
+export function IceFishingHud({ state, dispatch, getTime, onShop, onLeave, touch, shopOpen }) {
   const { cast, result } = state;
-  const clock = useRef(0);
   const gauge = useRef(null);
-  const back = useRef(null);
   const [readyAt, setReadyAt] = useState(null);
   const ready = !!cast && readyAt === cast.beatAt;
   const beat = cast && reelBeat(cast, cast.beatAt);
-  const nextMark = FISHING.donationMarks.find((mark) => mark > state.donated);
-
-  useEffect(() => () => dispatch({ type: "cancel" }), [dispatch]);
-  useEffect(() => { back.current.focus(); }, []);
 
   useEffect(() => {
     if (!cast) return;
-    let lastTime = null;
     let announced = false;
     let frame;
-    function advance(time) {
-      if (lastTime !== null) clock.current += time - lastTime;
-      lastTime = time;
-      const { progress } = reelBeat(cast, clock.current);
+    function advance() {
+      const { progress } = reelBeat(cast, getTime());
       gauge.current?.style.setProperty("--reel-progress", `${Math.max(0, Math.min(1, progress)) * 100}%`);
-      if (progress >= 1) {
-        dispatch({ type: "tick", now: clock.current });
-        return;
-      }
       if (progress >= 0 && !announced) {
         announced = true;
         setReadyAt(cast.beatAt);
       }
-      frame = requestAnimationFrame(advance);
+      if (progress < 1) frame = requestAnimationFrame(advance);
     }
-    const visibility = () => { lastTime = null; };
     const space = (event) => {
-      if (event.code !== "Space") return;
+      if (event.code !== "Space" || event.target?.closest?.("button, input, textarea, [contenteditable]")) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (!event.repeat) dispatch({ type: "reel", now: clock.current });
+      if (!event.repeat) dispatch({ type: "reel", now: getTime() });
     };
     frame = requestAnimationFrame(advance);
-    document.addEventListener("visibilitychange", visibility);
     window.addEventListener("keydown", space, true);
     return () => {
       cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("keydown", space, true);
     };
-  }, [cast, dispatch]);
-
-  function startCast() {
-    dispatch({ type: "cast", now: clock.current, wait: biteWait(Math.random()), catch: rollCatch() });
-  }
+  }, [cast, dispatch, getTime]);
 
   return (
-    <section className="shop ice-fishing" aria-label="얼음 낚시터">
+    <section className="ice-fishing-hud" aria-label="얼음 낚시 조작" hidden={shopOpen}>
+      <div className="ice-fishing-hud-head">
+        <strong>얼음 낚시터</strong>
+        <span><FishingArt id="bait" />미끼 {state.bait}개</span>
+        <button type="button" className="btn-ghost" disabled={!!cast} onClick={onShop}>미끼·바구니</button>
+        <button type="button" className="btn-ghost" onClick={onLeave}>광장으로</button>
+      </div>
+      <div className="ice-fishing-status" role="status">
+        {result?.item && <CatchIcon item={result.item} />}
+        {ready ? `입질! 금빛 구간에서 ${touch ? "터치" : "Space"} · ${cast.hits}/${cast.catch.tier.hits}회`
+          : cast ? (cast.hits ? "다음 입질을 준비하세요." : "찌가 움직일 때까지 기다리세요.")
+            : result?.missed ? "입질을 놓쳤습니다."
+              : result?.moved ? "이동해서 낚싯대를 거뒀습니다."
+                : result?.item ? `${result.item.name} 획득!`
+                  : state.bait ? `원형 물웅덩이를 ${touch ? "터치" : "클릭"}해 찌를 던지세요.` : "미끼·바구니에서 미끼를 먼저 사세요."}
+      </div>
+      {cast && <div className="ice-fishing-controls">
+        <div className="ice-fishing-bar" ref={gauge} aria-hidden="true">
+          {ready && <span className="ice-fishing-target" style={{ left: `${beat.start * 100}%`, width: `${(beat.end - beat.start) * 100}%` }} />}
+          {ready && <span className="ice-fishing-marker" />}
+        </div>
+        <div className="ice-fishing-actions">
+          <button type="button" className="btn-ghost" disabled={!ready}
+            onClick={() => dispatch({ type: "reel", now: getTime() })}>낚아채기</button>
+          <button type="button" className="btn-ghost" onClick={() => dispatch({ type: "cancel" })}>낚싯대 거두기</button>
+        </div>
+      </div>}
+    </section>
+  );
+}
+
+export default function IceFishingPanel({ state, dispatch, onClose }) {
+  const nextMark = FISHING.donationMarks.find((mark) => mark > state.donated);
+  return (
+    <section className="shop ice-fishing" role="dialog" aria-label="어부의 상점">
       <header className="shop-top">
-        <div className="shop-title"><b>얼음 낚시터</b><span>이번 접속의 테스트 보상</span></div>
-        <button ref={back} type="button" className="shop-btn" onClick={onBack}>일람으로</button>
+        <div className="shop-title"><b>어부의 상점</b><span>이번 접속의 테스트 보상</span></div>
+        <button type="button" className="shop-x" aria-label="어부의 상점 닫기" onClick={onClose}>×</button>
       </header>
       <div className="shop-body ice-fishing-body">
-        <div className={`ice-fishing-lake${ready ? " is-biting" : ""}`}>
-          <div className="ice-fishing-hole" aria-hidden="true" />
-          <FishingArt className="ice-fishing-rod" id="rod" />
-          {result?.item && <div className="ice-fishing-catch"><CatchIcon item={result.item} /></div>}
-        </div>
-        <div className="ice-fishing-timing">
-          <p role="status">
-            {ready ? `입질! 금빛 구간에서 누르세요 · ${cast.hits}/${cast.catch.tier.hits}회`
-              : cast ? (cast.hits ? "다음 입질을 준비하세요." : "찌가 움직일 때까지 기다리세요.")
-                : result?.missed ? "입질을 놓쳤습니다."
-                  : result?.item ? `${result.item.name} 획득!`
-                    : "미끼를 장착해 얼음 구멍에 낚싯대를 드리우세요."}
-          </p>
-          {cast && <div className="ice-fishing-bar" ref={gauge} aria-hidden="true">
-            {ready && <span className="ice-fishing-target" style={{ left: `${beat.start * 100}%`, width: `${(beat.end - beat.start) * 100}%` }} />}
-            {ready && <span className="ice-fishing-marker" />}
-          </div>}
-          <div className="ice-fishing-actions">
-            {cast ? <>
-              <button type="button" className="shop-btn main" disabled={!ready}
-                onClick={() => dispatch({ type: "reel", now: clock.current })}>낚아채기 <kbd>Space</kbd></button>
-              <button type="button" className="shop-btn" onClick={() => dispatch({ type: "cancel" })}>낚싯대 거두기</button>
-            </> : <button type="button" className="shop-btn main" disabled={!state.bait} onClick={startCast}>미끼 1개로 낚시 시작</button>}
-          </div>
-        </div>
         <div className="ice-fishing-wallet" aria-label="테스트 재화">
           <span><Coin />코인 {state.coins}</span>
           <span><OnyxIcon />오닉스 {state.onyx}</span>

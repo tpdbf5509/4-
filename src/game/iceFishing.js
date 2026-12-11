@@ -1,4 +1,13 @@
-import { FISH, FISHING, FISHING_LOOT, FISH_TIERS } from "./iceFishingData.js";
+import { FISH, FISHING, FISHING_LOOT, FISH_TIERS, ICE_FISHING_MAP } from "./iceFishingData.js";
+
+export function inFishingWater(point, squash) {
+  const pool = ICE_FISHING_MAP.pool;
+  return Math.hypot(point.x - pool.x, (point.y - pool.y) / squash) < pool.r;
+}
+
+export function withinCastRange(hero, point, squash) {
+  return Math.hypot(hero.x - point.x, (hero.y - point.y) / squash) <= ICE_FISHING_MAP.castRange;
+}
 
 export function makeFishingPreview() {
   return {
@@ -71,9 +80,10 @@ export function fishingPreview(state, action) {
     case "cast":
       if (state.cast || !state.bait) return state;
       return { ...state, bait: state.bait - 1, result: null,
-        cast: { beatAt: action.now + action.wait, catch: action.catch, hits: 0 } };
+        cast: { thrownAt: action.now, beatAt: action.now + action.wait, catch: action.catch, hits: 0,
+          spot: action.spot, origin: action.origin } };
     case "cancel":
-      return state.cast ? { ...state, cast: null } : state;
+      return state.cast ? { ...state, cast: null, result: action.moved ? { moved: true } : null } : state;
     case "tick":
       return state.cast && reelBeat(state.cast, action.now).progress >= 1
         ? { ...state, cast: null, result: { missed: true } } : state;

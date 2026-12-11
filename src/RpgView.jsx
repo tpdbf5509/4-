@@ -1,5 +1,7 @@
 import WinterEventPanel from "./WinterEventPanel.jsx";
-import { fishingPreview, makeFishingPreview } from "./game/iceFishing.js";
+import IceFishingPanel, { IceFishingHud } from "./IceFishingPanel.jsx";
+import { biteWait, fishingPreview, inFishingWater, makeFishingPreview, reelBeat, rollCatch, withinCastRange } from "./game/iceFishing.js";
+import { ICE_FISHING_MAP } from "./game/iceFishingData.js";
 import { shownMapName } from "./game/hiddenPlace.js";
 import VillagePanel from './VillagePanel.jsx';
 import { STORY_FX } from './game/storyLines.js';
@@ -813,6 +815,11 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [questArea, setQuestArea] = useState("field");
   const [eventOpen, setEventOpen] = useState(false);
   const [fishing, dispatchFishing] = useReducer(fishingPreview, TEST_MODE, (test) => test ? makeFishingPreview() : null);
+  const [fishingShop, setFishingShop] = useState(false);
+  const fishingCast = useRef(null);
+  const fishingClock = useRef(0);
+  const getFishingTime = useCallback(() => fishingClock.current, []);
+  useLayoutEffect(() => { fishingCast.current = fishing?.cast ?? null; }, [fishing?.cast]);
   const [reqOpen, setReqOpen] = useState(null);      // 열어 둔 의뢰 NPC id
   const [loot, setLoot] = useState(null);            // 「아이템 획득」 창 — 판정이 보낸 내 보상(rpg.js lootShow)
   const [questOpen, setQuestOpen] = useState(false); // 내 화면의 의뢰 · 퀘스트 목록 — NPC 곁에 가지 않아도 연다
@@ -937,7 +944,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   // 창은 한 번에 하나만 연다
   const closeAll = useCallback(() => {
     setMenu(false); setStatOpen(false); setShopOpen(null); setBagOpen(false);
-    setEventOpen(false);
+    setEventOpen(false); setFishingShop(false);
     setTitleOpen(false); setCodexOpen(false); setPartyOpen(false); setKeysOpen(false); setInqOpen(false); setWaitKey(null); setHonorOpen(false); setReqOpen(null); setQuestOpen(false); setGiftOpen(null);
     setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setWmqOpen(null); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);
   }, []);
@@ -1093,7 +1100,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => { raceRef.current = raceOpen; }, [raceOpen]);
   // 창이 하나라도 열려 있거나 채팅 중이면 마우스 이동을 무시한다(onMoveDown)
   const anyWin = menu || statOpen || !!shopOpen || bagOpen || titleOpen || codexOpen || partyOpen || keysOpen || inqOpen || honorOpen || !!reqOpen || questOpen
-    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || bbsOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || !!wmqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey;
+    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || bbsOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || !!wmqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey || eventOpen || fishingShop;
   useEffect(() => { winOpenRef.current = anyWin; }, [anyWin]);
 
   // 전체 화면 — 브라우저 전체 화면으로 게임 판을 펼친다(지원하지 않는 기기 · 아이폰 사파리는 줄을 숨긴다)
@@ -1274,6 +1281,27 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     if (!h || !g.cam || g.cam.map !== h.map) return null;
     return canvasToWorld(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect(), g.cam);
   };
+  const fishAt = (e) => {
+    if (e.ctrlKey || winOpenRef.current || (loadRef.current && !loadRef.current.end)) return;
+    const h = G.current.heroes[mySeat], spot = worldAt(e);
+    if (!h?.loaded || h.down > 0 || !spot || !inFishingWater(spot, RPG.squash)) return;
+    const now = getFishingTime();
+    if (fishing.cast) {
+      dispatchFishing({ type: "reel", now });
+      return;
+    }
+    if (!fishing.bait) {
+      closeAll(); setFishingShop(true);
+      return;
+    }
+    if (!withinCastRange(h, spot, RPG.squash)) {
+      setToast({ name: "물가에 조금 더 가까이 가세요", at: Date.now(), msg: 1 });
+      return;
+    }
+    clearDirs(); act("mv", { stop: true });
+    dispatchFishing({ type: "cast", now, spot, origin: { x: h.x, y: h.y },
+      wait: biteWait(Math.random()), catch: rollCatch() });
+  };
   // 같은 점을 또 보내지 않는다 — 가는 중에 같은 곳을 다시 눌러도 메시지를 아낀다
   const sendMove = (w) => {
     const g = G.current, h = g.heroes[mySeat];
@@ -1360,13 +1388,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
 
   // 메뉴 · 스탯 · 상점 · 가방 창은 Esc 나 바깥을 누르면 닫힌다
   useEffect(() => {
-    if (!menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !honorOpen && !reqOpen && !questOpen && !giftOpen && !dgOpen && !trainOpen && !wbOpen && !guildOpen && !advOpen && !deepOpen && !abyssOpen && !marketOpen && !bbsOpen && !raceOpen && !villageOpen && !libOpen && !testOpen && !skOpen) return;
+    if (!menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !honorOpen && !reqOpen && !questOpen && !giftOpen && !dgOpen && !trainOpen && !wbOpen && !guildOpen && !advOpen && !deepOpen && !abyssOpen && !marketOpen && !bbsOpen && !raceOpen && !villageOpen && !libOpen && !testOpen && !skOpen && !fishingShop) return;
     const onKey = (e) => {
       if (e.key === "Escape" && !waitKey) closeAll();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menu, statOpen, shopOpen, bagOpen, titleOpen, codexOpen, partyOpen, keysOpen, honorOpen, reqOpen, questOpen, giftOpen, dgOpen, trainOpen, wbOpen, guildOpen, advOpen, deepOpen, abyssOpen, marketOpen, bbsOpen, raceOpen, villageOpen, libOpen, testOpen, skOpen, waitKey, closeAll]);
+  }, [menu, statOpen, shopOpen, bagOpen, titleOpen, codexOpen, partyOpen, keysOpen, honorOpen, reqOpen, questOpen, giftOpen, dgOpen, trainOpen, wbOpen, guildOpen, advOpen, deepOpen, abyssOpen, marketOpen, bbsOpen, raceOpen, villageOpen, libOpen, testOpen, skOpen, fishingShop, waitKey, closeAll]);
 
   const sendShop = useCallback((req) => act("shop", req), [act]);
   // 스탯 창을 닫으면 적용하지 않은 포인트는 거둔다
@@ -1562,7 +1590,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     function onKey(e) {
       const t = e.target;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-      if (waitKey || eventOpen) return;             // 설정·이벤트 창이 자체 키 입력을 받는다
+      if (waitKey || eventOpen || fishingShop) return; // 설정·이벤트 창이 자체 키 입력을 받는다
       const a = kmap()[e.code];
       if (!a) return;
       e.preventDefault();
@@ -1619,7 +1647,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       window.removeEventListener("auxclick", onAux);
       window.removeEventListener("blur", onBlur);
     };
-  }, [act, mySeat, pressDir, releaseDir, clearDirs, openChat, toggleWin, waitKey, eventOpen, statOpen, bagOpen, titleOpen, partyOpen, skOpen]);
+  }, [act, mySeat, pressDir, releaseDir, clearDirs, openChat, toggleWin, waitKey, eventOpen, fishingShop, statOpen, bagOpen, titleOpen, partyOpen, skOpen]);
 
   // 키 설정 창 — 고른 칸에 다음으로 누른 키나 마우스 버튼을 넣는다. Esc 는 그만두기, Backspace · Delete 는 비우기
   useEffect(() => {
@@ -1920,15 +1948,31 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       const wbMe = g.heroes[mySeat];
       tickWbIntro(g, !!wbMe && wbMe.map === loadMap && !(loadRef.current && !loadRef.current.end), sfx.play);
       tickBwIntro(g, wbMe, !!wbMe && wbMe.map === loadMap && !(loadRef.current && !loadRef.current.end), sfx.play, sfx.musicTo);   // 침몰 방파제 입장 연출(화면에만)
+      if (TEST_MODE) {
+        const cast = fishingCast.current;
+        g.fishingLine = null;
+        if (cast && wbMe?.map === ICE_FISHING_MAP.id && wbMe.down <= 0) {
+          if (Math.hypot(wbMe.x - cast.origin.x, (wbMe.y - cast.origin.y) / RPG.squash) > ICE_FISHING_MAP.moveCancel) {
+            dispatchFishing({ type: "cancel", moved: true });
+          } else {
+            // 숨은 탭과 멈춘 화면의 시간은 입질에 포함하지 않는다.
+            if (!document.hidden) fishingClock.current += Math.min(real, 0.1) * 1000;
+            const progress = reelBeat(cast, fishingClock.current).progress;
+            if (progress >= 1) dispatchFishing({ type: "tick", now: fishingClock.current });
+            else g.fishingLine = { cast, now: fishingClock.current, biting: progress >= 0 };
+          }
+        } else if (cast) dispatchFishing({ type: "cancel" });
+      }
       perfFrame(now);
       perfDraw(() => drawRpg(ctx, g, bgsRef.current));
       drawGuideArrow(ctx, g, guideRef.current, now);
-      drawWbIntroHud(ctx, g);
+      if (wbMe?.map !== ICE_FISHING_MAP.id) drawWbIntroHud(ctx, g);
       drawBwIntroHud(ctx);
       // 맵 불러오기 — 내 맵이 바뀌면 가림막을 띄우고, 가림막 뒤에서 그린 그림이 다 오면 걷는다
       const lm = g.heroes[mySeat];
       if (lm && lm.map !== loadMap) {
         const first = !loadMap;
+        if (loadMap === ICE_FISHING_MAP.id) setFishingShop(false);
         // 곡이 달라지는 맵이면 가림막과 함께 지금 곡을 끈다(처음 들어올 때는 바로)
         if (sfx.trackOfMap(lm.map) !== sfx.trackOfMap(loadMap)) sfx.musicFadeOut(first ? 0.05 : undefined);
         loadMap = lm.map;
@@ -2319,7 +2363,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             if(r.width&&r.height)skillPointer.current={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H,map:G.current.heroes[mySeat]?.map};
             onMoveDrag(e);
           }} onPointerUp={onMoveUp} onPointerCancel={onMoveUp} onPointerDown={e=>{if(e.pointerType==='touch')skillPointer.current=null;onMoveDown(e);}} onClick={e=>{
-            const g=G.current,h=g.heroes[mySeat];if(h?.map!=='plaza'||!g.cam)return;
+            const g=G.current,h=g.heroes[mySeat];
+            if (fishing && h?.map === ICE_FISHING_MAP.id) { fishAt(e); return; }
+            if(h?.map!=='plaza'||!g.cam)return;
             const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W+g.cam.x,y=(e.clientY-r.top)/r.height*H+g.cam.y;
             if(Math.abs(x-WORLD_BOSS.portal.x)<90&&y<WORLD_BOSS.portal.y+30&&y>WORLD_BOSS.portal.y-230){
               if(worldBossPortalNear(h))act('talk');else setToast({name:'월드보스 포탈 가까이 이동해 주세요',at:Date.now()});
@@ -3052,7 +3098,15 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </div>
             </>
           )}
-          {me && eventOpen && <WinterEventPanel onClose={() => setEventOpen(false)} fishing={fishing} dispatchFishing={dispatchFishing} />}
+          {me && eventOpen && <WinterEventPanel onClose={() => setEventOpen(false)} onFishing={fishing ? () => {
+            closeAll(); clearDirs(); act("train", { op: "iceFishing" });
+          } : null} />}
+          {fishing && me?.self.map === ICE_FISHING_MAP.id && <>
+            <IceFishingHud state={fishing} dispatch={dispatchFishing} getTime={getFishingTime} touch={touch}
+              shopOpen={fishingShop} onShop={() => { closeAll(); setFishingShop(true); }}
+              onLeave={() => { dispatchFishing({ type: "cancel" }); act("train", { op: "iceFishing", leave: true }); }} />
+            {fishingShop && <IceFishingPanel state={fishing} dispatch={dispatchFishing} onClose={() => setFishingShop(false)} />}
+          </>}
           {me && reqOpen && REQ_BY_NPC[reqOpen] && (() => {
             const npc = REQ_BY_NPC[reqOpen];
             const list = REQUESTS[npc.id];
@@ -3297,7 +3351,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             </div>
           )}
 
-          {guide && me?.map !== "race" && (   /* 레이스 트랙에서는 진행 칸을 가리지 않게 길 안내를 잠깐 숨긴다 */
+          {guide && me?.map !== "race" && me?.self.map !== ICE_FISHING_MAP.id && (   /* 미니게임 진행 칸을 가리지 않게 길 안내를 잠깐 숨긴다 */
             <div className={`rpg-guide ${guide.end ? "end" : ""}`} role="status">
               <span className="rpg-guide-n">첫 10분 · {guide.n}/{GUIDE_STEPS}</span>
               <b>{guide.title}</b>
@@ -3489,7 +3543,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             );
           })()}
           {/* 테스트 모드(?test) — 초당 피해 칸 · 도구 창. 일반 주소에서는 그리지 않는다 */}
-          {TEST_MODE && me && (
+          {TEST_MODE && me && me.self.map !== ICE_FISHING_MAP.id && (
             <div className="rpg-test-hud">
               <b>테스트 서버</b>
               <span>초당 피해 <em>{((me.trn && me.trn.dps) || 0).toLocaleString("ko-KR")}</em></span>

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { biteWait, fishingPreview, makeFishingPreview, reelBeat, rollCatch } from "../src/game/iceFishing.js";
-import { FISH, FISHING, FISH_TIERS } from "../src/game/iceFishingData.js";
+import { biteWait, fishingPreview, inFishingWater, makeFishingPreview, reelBeat, rollCatch, withinCastRange } from "../src/game/iceFishing.js";
+import { FISH, FISHING, FISH_TIERS, ICE_FISHING_MAP } from "../src/game/iceFishingData.js";
+import { makeWorld, RPG, rpgApply, rpgJoin, rpgMove, rpgPack, rpgSyncSeats, rpgTrain, testSpots } from "../src/game/rpg.js";
 
 function land(state, item) {
   state = fishingPreview(state, { type: "cast", now: 0, wait: biteWait(0), catch: item });
@@ -72,4 +73,45 @@ test("물고기 외 보상 네 종류를 같은 입질에서 정산한다", () =
     assert.equal(state.coins, FISHING.startCoins + coins);
     if (!coins) assert.equal(state.extras[id], 1);
   }
+});
+
+test("테스트 방의 이벤트 마스터 앞에서만 낚시터로 이동하고 광장으로 돌아온다", () => {
+  const { id, entrance, spawn, returnAt } = ICE_FISHING_MAP;
+  const g = makeWorld();
+  const seats = [{ id: "fish-test", name: "낚시", hero: { name: "낚시", job: "warrior", gender: "m" } }];
+  rpgSyncSeats(g, seats);
+  rpgJoin(g, 0, { name: "낚시", lv: 1 }, "fish-test");
+  const h = g.heroes[0], enter = { op: "iceFishing" };
+  Object.assign(h, entrance);
+  assert.equal(rpgTrain(g, 0, enter), false);
+  g.test = true;
+  h.x -= RPG.talkR + 1;
+  assert.equal(rpgTrain(g, 0, enter), false);
+  Object.assign(h, entrance);
+  assert.ok(!testSpots().some((group) => group.ids.includes(id)));
+  assert.equal(rpgTrain(g, 0, enter), true);
+  assert.deepEqual([h.map, h.x, h.y], [id, ...spawn]);
+  const guest = makeWorld();
+  rpgSyncSeats(guest, seats);
+  rpgApply(guest, rpgPack(g));
+  assert.equal(guest.heroes[0].map, id);
+  assert.equal(rpgTrain(g, 0, enter), false);
+  assert.equal(rpgTrain(g, 0, { ...enter, leave: true }), true);
+  assert.deepEqual([h.map, h.x, h.y], ["plaza", ...returnAt]);
+});
+
+test("물 안에만 던질 수 있고 플레이어는 원형 물에 걸어 들어가지 않는다", () => {
+  const { id, pool, spawn, castRange } = ICE_FISHING_MAP;
+  const { squash } = RPG;
+  const shore = { x: spawn[0], y: spawn[1] };
+  assert.equal(inFishingWater(pool, squash), true);
+  assert.equal(inFishingWater(shore, squash), false);
+  assert.equal(withinCastRange(shore, pool, squash), true);
+  assert.equal(withinCastRange({ x: pool.x + castRange + 1, y: pool.y }, pool, squash), false);
+  const g = makeWorld();
+  const h = { ...shore, loaded: true, map: id };
+  g.heroes[0] = h;
+  rpgMove(g, 0, { m: id, x: pool.x, y: pool.y + 1 });
+  assert.ok(h.dest);
+  assert.equal(inFishingWater(h.dest, squash), false);
 });

@@ -28,7 +28,7 @@ export const XMAS_PET = {
   max: 20,                 // 최대 강화
   subs: 2,                 // 부가 능력치 줄 수(룬 부가 능력치 표 RUNE_SUBS 에서 뽑는다)
   reroll: 500000,          // 부가 능력치 한 줄 다시 뽑기 — 코인(룬의 절반)
-  art: { src: "/assets/game/rpg/xmas/pets.webp", cell: 160, size: 54 },
+  art: { src: "/assets/game/rpg/xmas/pets.webp", cell: 160, size: 49 }   // 54 → 49(12월 12일 사용자 「10% 줄이자」),
   ginger: "/assets/game/rpg/xmas/ginger.webp",
 };
 export const petVal = (k, lv) => XMAS_PETS[k].base + XMAS_PETS[k].per * lv;

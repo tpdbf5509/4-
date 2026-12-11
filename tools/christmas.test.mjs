@@ -47,11 +47,16 @@ test('저장 다듬기가 xt · pt 를 지키고 이상한 값은 자른다',()=
   const b=cleanBag({oc:1,w:[],xt:{o:99,s:1,g:1},pt:{o:3,e:4,l:[50,2,9],s:[[[1,999]],[[3,20]],[[2,20]]]}});
   assert.deepEqual(b.xt,{o:T.max,s:1,g:1});
   assert.equal(b.pt.o,3);assert.equal(b.pt.e,0,'안 가진 펫은 못 데리고 다닌다');
-  assert.deepEqual(b.pt.l,[PET.max,2,0,0]);assert.deepEqual(b.pt.s[0],[[1,60]]);assert.deepEqual(b.pt.s[2],[]);
+  assert.deepEqual(b.pt.l,[PET.max,2,0,0,0]);assert.deepEqual(b.pt.s[0],[[1,60]]);assert.deepEqual(b.pt.s[2],[]);
   assert.equal(cleanBag({oc:1,w:[],xt:{o:20,s:0}}).xt.s,0);
 });
 test('남의 화면에도 데리고 다니는 펫이 보인다',()=>{
   const g=setup(),h=g.heroes[1];h.bag.xs=PET.price;assert(x(g,{act:'petBuy',id:'snow'},1));
   const c=makeWorld();c.mySeat=0;rpgSyncSeats(c,seats);rpgApply(c,structuredClone(rpgPack(g)));
   assert.equal(c.heroes[1].pev,4);
+});
+test('아기 눈사람은 방어력 · +20 에 6%',()=>{
+  const g=setup(),h=g.heroes[0];h.bag.xs=PET.price;assert(x(g,{act:'petBuy',id:'snowman'}));
+  assert.equal(h.bag.pt.e,5);h.bag.pt.l[4]=PET.max;h.bag.pt.s[4]=[];h.bag.v+=1;
+  assert.equal(Math.round(runeSum(h).def*100)/100,6);
 });

@@ -14,13 +14,14 @@ export const XMAS_TREE = {
 // 단계 — 0 꾸미기 전 · 1~4 장식 5 · 10 · 15 · 20개 · 5 별
 export const treeStage = (t) => (t && t.s ? 5 : Math.min(4, Math.floor(((t && t.o) || 0) / 5)));
 
-// 펫 — 하나만 데리고 다닌다. 본 능력치는 진저쿠키로 강화, 부가 능력치는 코인으로 다시 뽑는다(md).
+// 펫 다섯(눈사람은 12월 12일 사용자가 더함) — 하나만 데리고 다닌다. 본 능력치는 진저쿠키로 강화, 부가 능력치는 코인으로 다시 뽑는다(md).
 // 얻는 곳은 md 의 낚시터 상점(크리스마스 양말, 「비싸게」) — 값 · 능력치 · 강화 비용은 정한 값
 export const XMAS_PETS = [
   { id: "rudolph", name: "아기 루돌프", stat: "이동 속도", key: "spd", base: 2, per: 0.2 },        // +20 → 6%
   { id: "santa", name: "아기 산타", stat: "주 공격력", key: "atk", base: 2, per: 0.3 },           // +20 → 8%
   { id: "tree", name: "아기 트리", stat: "최대 체력", key: "hp", base: 3, per: 0.35 },            // +20 → 10%
   { id: "snow", name: "아기 눈송이", stat: "치명타 확률", key: "crit", base: 1, per: 0.15, p: 1 }, // +20 → 4%p
+  { id: "snowman", name: "아기 눈사람", stat: "방어력", key: "def", base: 2, per: 0.2 },        // +20 → 6%(12월 12일 사용자)
 ];
 export const XMAS_PET = {
   price: 300,              // 크리스마스 양말(bag.xs)

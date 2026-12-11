@@ -77,3 +77,19 @@ test('처치 보상 — 기여도 10% 초과에게 오닉스 확정 5개',()=>{
   a.contrib=[{name:'산타0',damage:100}];worldBossKilled({notice(){},fx(){},loot(){}},g,m);step(g,.04);
   assert.equal(oxOf(h.bag)-before,SANTA.onyx);
 });
+test('오닉스 20개 또는 양말 50개로 소환하고, 모자라거나 이미 떠 있으면 못 부른다',()=>{
+  const g=setup();g.wb.lastSanta=1e12;const h=g.heroes[0];h.map='plaza';
+  h.bag.ox=19;assert.equal(rpgWorldBoss(g,0,{op:'santaSummon',pay:'onyx'}),false);
+  h.bag.ox=25;assert.equal(rpgWorldBoss(g,0,{op:'santaSummon',pay:'onyx'}),true);
+  assert.equal(oxOf(h.bag),5);assert.equal(g.wb.active.id,'santa');
+  h.bag.xs=60;assert.equal(rpgWorldBoss(g,0,{op:'santaSummon',pay:'socks'}),false);assert.equal(h.bag.xs,60);
+  g.wb.active=null;g.mobs=g.mobs.filter(m=>m.type!=='world_santa');
+  assert.equal(rpgWorldBoss(g,0,{op:'santaSummon',pay:'socks'}),true);assert.equal(h.bag.xs,10);
+  assert.equal(setup(false).heroes[0]&&(()=>{const g2=setup(false),h2=g2.heroes[0];h2.map='plaza';h2.bag.ox=50;return rpgWorldBoss(g2,0,{op:'santaSummon',pay:'onyx'});})(),false);
+});
+test('물고기를 양말로 바꾸면 캐릭터 지갑(bag.xs)에 등급만큼 쌓인다',async()=>{
+  const {rpgTrain}=await import('../src/game/rpg.js');const {ICE_FISHING_MAP,FISH_TIERS}=await import('../src/game/iceFishingData.js');
+  const g=setup();const h=g.heroes[0];h.map=ICE_FISHING_MAP.id;
+  assert.equal(rpgTrain(g,0,{op:'iceFishing',prize:'socks',tier:4}),true);assert.equal(h.bag.xs,FISH_TIERS[4].socks);
+  assert.equal(rpgTrain(g,0,{op:'iceFishing',prize:'socks',tier:99}),false);
+});

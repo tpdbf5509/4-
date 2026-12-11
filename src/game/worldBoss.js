@@ -14,6 +14,7 @@ import {turtleBossAreas,turtleBossBegin} from './turtleBossCombat.js';
 import {santaSchedule,santaFresh,santaTick,santaPick,santaBegin,santaAreas,santaOnHit,santaStartDash,santaTickDash,santaAfter} from './santaBoss.js';   // 산타 보스(테스트 서버 크리스마스 이벤트)
 import {SANTA} from './santaBossData.js';
 import {addOx} from './onyxSource.js';
+import {oxOf} from './onyxData.js';
 const distance=(x,y,a,b)=>Math.hypot(x-a,(y-b)/C.squash);
 const activeHeroes=g=>g.heroes.filter(h=>h?.loaded&&h.map===C.map&&h.down<=0);
 const randomInt=(lo,hi,rng)=>lo+Math.floor(rng()*(hi-lo+1));
@@ -101,8 +102,18 @@ export function worldBossInput(E,g,pi,req){
   if(req.op==='leave'){if(h.map!==C.map||h.down>0)return false;E.plaza(g,h);return true;}
   if(h.map!=='plaza'||h.down>0||h.dvs>=0)return false;
   // 산타 보스는 이벤트 마스터 창의 「산타보스 잡으러 가기」로도 들어간다(광장에서)
-  const santaGo=req.op==='enter'&&req.santa&&w.active?.id==='santa';
+  const santaGo=req.op==='enter'&&req.santa&&w.active?.id==='santa'||req.op==='santaSummon';   // 이벤트 마스터 창 — 포탈까지 가지 않아도 된다
   if(!worldBossPortalNear(h)&&!santaGo){notify(E,g,h,'월드보스 포탈 가까이 이동해 주세요','','bad');return false;}
+  if(req.op==='santaSummon'){   // 산타 보스 소환 — 테스트 서버 이벤트 마스터 창에서(오닉스 또는 크리스마스 양말 bag.xs)
+    const price=SANTA.summon[req.pay];
+    if(!g.test||!price)return false;
+    if(w.active){notify(E,g,h,'이미 월드보스가 출현해 있습니다','','bad');return false;}
+    const have=req.pay==='onyx'?oxOf(h.bag):(h.bag.xs||0);
+    if(!h.admin&&have<price){notify(E,g,h,`소환에는 ${req.pay==='onyx'?'오닉스':'크리스마스 양말'} ${price}개가 필요합니다`,'','bad');return false;}
+    if(!h.admin){if(req.pay==='onyx'){h.bag.ox=have-price;if(!h.bag.ox)delete h.bag.ox;}else h.bag.xs=have-price;h.bag.v++;}
+    spawn(E,g,'santa',`${g.wbServer||'RPG'}:santa-paid:${w.clock}:${g.nextId}`,w.clock+SANTA.duration);
+    return true;
+  }
   if(req.op==='summon'){
     if(w.active){notify(E,g,h,'이미 월드보스가 출현해 있습니다','','bad');return false;}
     if(!WORLD_BOSSES.some(b=>b.id===req.id)||h.coins<C.fee){notify(E,g,h,`소환에는 ${C.fee/10000}만 코인이 필요합니다`,'','bad');return false;}

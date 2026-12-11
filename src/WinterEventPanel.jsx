@@ -3,6 +3,7 @@ import { OnyxIcon } from "./ShopPanel.jsx";
 import { Coin } from "./ui/icons.jsx";
 import { TEST_MODE } from "./net/testMode.js";
 import "./ui/winter-event.css";
+import { SANTA } from "./game/santaBossData.js";
 
 const EVENTS = [
   {
@@ -26,7 +27,7 @@ const EVENTS = [
   {
     id: "boss", icon: "🎅", name: "산타 보스 처치",
     intro: "동료들과 함께 산타 보스에 도전하세요.",
-    details: "산타 보스는 2시간마다 등장합니다. 선물 폭탄과 눈덩이를 피하며 싸우세요. 체력이 절반 아래로 내려가면 썰매 돌진과 눈보라가 더해집니다. 등장 중에는 아래 버튼으로 바로 갈 수 있습니다.",
+    details: "산타 보스는 2시간마다 등장합니다. 오닉스 20개 또는 크리스마스 양말 50개로 바로 소환할 수도 있습니다. 선물 폭탄과 눈덩이를 피하며 싸우세요. 체력이 절반 아래로 내려가면 썰매 돌진과 눈보라가 더해집니다. 등장 중에는 아래 버튼으로 바로 갈 수 있습니다.",
     rewards: [["💠", "한정 룬"], ["onyx", "오닉스"], ["ornament", "트리 장식"], ["🍪", "진저쿠키"]],
   },
 ];
@@ -44,11 +45,12 @@ function RewardIcon({ icon }) {
 function santaLine(santa) {
   const min = (ms) => Math.max(1, Math.ceil(ms / 60000));
   if (santa.on) return `산타 보스 출현 중 · 남은 시간 ${min(santa.left)}분`;
+  if (santa.other) return `다른 월드보스가 성역에 있습니다 · 산타 보스 등장까지 ${min(santa.next)}분`;
   if (santa.busy) return "산타 보스 토벌이 끝나는 중입니다";
   return `산타 보스 등장까지 ${min(santa.next)}분`;
 }
 
-export default function WinterEventPanel({ onClose, onFishing, santa, onSanta }) {
+export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, wallet, onSummon }) {
   const dialog = useRef(null);
   const [selected, setSelected] = useState(EVENTS[0]);
 
@@ -96,6 +98,14 @@ export default function WinterEventPanel({ onClose, onFishing, santa, onSanta })
                 <button type="button" className="winter-fishing-entry" onClick={onFishing}>얼음 낚시터로 이동</button>}
               {TEST_MODE && onSanta && santa?.on && selected.id === "boss" &&
                 <button type="button" className="winter-fishing-entry" onClick={onSanta}>산타보스 잡으러 가기</button>}
+              {TEST_MODE && onSummon && santa && !santa.on && !santa.busy && selected.id === "boss" && wallet && (
+                <div className="winter-santa-summon">
+                  {[["onyx", "오닉스"], ["socks", "크리스마스 양말"]].map(([pay, label]) => (
+                    <button key={pay} type="button" className="winter-fishing-entry" disabled={!wallet.admin && wallet[pay] < SANTA.summon[pay]}
+                      onClick={() => onSummon(pay)}>{label} {SANTA.summon[pay]}개로 소환 <small>(보유 {wallet.admin ? "무제한" : wallet[pay].toLocaleString("ko-KR")})</small></button>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
         </div>

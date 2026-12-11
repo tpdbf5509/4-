@@ -17,6 +17,7 @@ export const ICE_FISHING_MAP = {
 export const FISHING = {
   baitPack: 5,
   baitPrices: { coins: 100, onyx: 1 }, // 첫 미리보기에서 쓸 임시 가격
+  socksMax: 1000000,   // 크리스마스 양말 지갑 최대(bag.xs) — 정한 값
   startCoins: 500,
   startOnyx: 5,
   minWait: 5,

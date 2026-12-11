@@ -117,3 +117,7 @@
 /* 산타 보스 상태 — 떠 있을 때만 포인트 색 */
 .winter-santa-status { color: #d9c9a8; }
 .winter-santa-status.on { color: #f3b7a4; }
+.winter-santa-summon { display: flex; flex-wrap: wrap; gap: 8px; }
+.winter-santa-summon .winter-fishing-entry { margin-top: 12px; }
+.winter-santa-summon .winter-fishing-entry:disabled { opacity: .45; cursor: default; }
+.winter-santa-summon small { font-weight: 400; opacity: .75; }

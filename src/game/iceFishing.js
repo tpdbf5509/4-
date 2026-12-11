@@ -89,7 +89,7 @@ export function fishingPreview(state, action) {
       const fish = FISH.find((item) => item.id === action.id);
       if (!fish || !state.basket[fish.id]) return state;
       const basket = { ...state.basket, [fish.id]: state.basket[fish.id] - 1 };
-      if (action.type === "exchange") return { ...state, basket, socks: state.socks + fish.tier.socks };
+      if (action.type === "exchange") return { ...state, basket };   // 양말은 판정이 캐릭터 지갑(bag.xs)에 넣는다
       const donated = state.donated + 1;
       return { ...state, basket, donated, star: state.star || donated === FISHING.donationMarks.at(-1) };
     }

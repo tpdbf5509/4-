@@ -1,5 +1,5 @@
 import { TEST_MODE } from "../net/testMode.js";
-import { FISHING, FISHING_LOOT, ICE_FISHING_MAP } from "./iceFishingData.js";
+import { FISHING, FISHING_LOOT, FISH_TIERS, ICE_FISHING_MAP } from "./iceFishingData.js";
 import { inFishingWater, withinCastRange } from "./iceFishing.js";
 import { mapSpeed } from "./bodyScale.js";   // 건물 안 걷기 속도(11월 19일 사용자)
 import { pz, pzA, PLAZA_NEW } from "./plazaLayout.js";   // 광장 새 배치(11월 28일) — 테스트 서버 먼저
@@ -3623,6 +3623,12 @@ export function rpgTrain(g, pi, req) {
       // shortcut: 낚시 판정은 아직 화면에서 굴려 서버가 확인하지 못한다, 실제 게임에 넣을 때 판정을 서버로 옮긴다
       if (h.map !== fishing.id) return false;
       if (req.prize === "donate") { addOx(h.bag, FISHING.donationOnyx); h.bag.v += 1; return true; }
+      if (req.prize === "socks") {   // 물고기를 크리스마스 양말로 — 캐릭터 지갑 bag.xs(산타 보스 소환에 쓴다, 12월 11일). 등급 표에서 다시 읽는다
+        const tier = FISH_TIERS[req.tier];
+        if (!tier) return false;
+        h.bag.xs = Math.min(FISHING.socksMax, (h.bag.xs || 0) + tier.socks); h.bag.v += 1;
+        return true;
+      }
       const loot = FISHING_LOOT.find((q) => q.id === req.prize && q.coins);
       if (!loot) return false;
       h.coins += loot.coins;

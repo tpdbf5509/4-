@@ -2,7 +2,7 @@ import WinterEventPanel from "./WinterEventPanel.jsx";
 import { santaNextAt } from "./game/santaBoss.js";
 import IceFishingPanel, { IceFishingCatch, IceFishingHud } from "./IceFishingPanel.jsx";
 import { biteWait, fishingPreview, inFishingWater, makeFishingPreview, reelBeat, rollCatch, withinCastRange } from "./game/iceFishing.js";
-import { FISHING, ICE_FISHING_MAP } from "./game/iceFishingData.js";
+import { FISH, FISH_TIERS, FISHING, ICE_FISHING_MAP } from "./game/iceFishingData.js";
 import { shownMapName } from "./game/hiddenPlace.js";
 import VillagePanel from './VillagePanel.jsx';
 import { STORY_FX } from './game/storyLines.js';
@@ -1301,6 +1301,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       const have = a.currency === "coins" ? h?.coins : oxOf(h?.bag);
       if (!h || !price || (!h.admin && have < price)) return;
       act("train", { op: "iceFishing", bait: a.currency });
+    }
+    if (a.type === "exchange" && fishing.basket[a.id]) {   // 양말은 캐릭터 지갑(bag.xs) — 산타 보스 소환에 쓴다
+      const fish = FISH.find((q) => q.id === a.id);
+      if (fish) act("train", { op: "iceFishing", prize: "socks", tier: FISH_TIERS.indexOf(fish.tier) });
     }
     if (a.type === "donate" && fishing.basket[a.id] && FISHING.donationMarks.includes(fishing.donated + 1)) {
       act("train", { op: "iceFishing", prize: "donate" });
@@ -3133,17 +3137,19 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me && eventOpen && (() => {
             // 산타 보스(크리스마스 이벤트) — 떠 있으면 남은 시간, 아니면 다음 출현까지(santaBoss.js 출현 칸)
             const w = me.wb, sa = w?.active?.id === "santa" ? w.active : null;
-            const santa = { on: sa?.phase === "fight", busy: !!(w?.active && !(sa?.phase === "fight")) && !!sa, left: sa ? sa.expires - w.clock : 0, next: santaNextAt(w?.clock || Date.now()) - (w?.clock || Date.now()) };
+            const santa = { on: sa?.phase === "fight", busy: !!w?.active && !(sa?.phase === "fight"), other: !!w?.active && !sa, left: sa ? sa.expires - w.clock : 0, next: santaNextAt(w?.clock || Date.now()) - (w?.clock || Date.now()) };
             return <WinterEventPanel onClose={() => setEventOpen(false)} onFishing={fishing ? () => {
               closeAll(); clearDirs(); act("train", { op: "iceFishing" });
-            } : null} santa={santa} onSanta={() => { closeAll(); clearDirs(); act("wb", { op: "enter", santa: 1 }); }} />;
+            } : null} santa={santa} onSanta={() => { closeAll(); clearDirs(); act("wb", { op: "enter", santa: 1 }); }}
+              wallet={{ onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, admin: me.admin }}
+              onSummon={(pay) => act("wb", { op: "santaSummon", pay })} />;
           })()}
           {fishing && me?.self.map === ICE_FISHING_MAP.id && <>
             <IceFishingHud state={fishing} dispatch={dispatchFishing} getTime={getFishingTime} touch={touch}
               shopOpen={fishingShop} onShop={() => { closeAll(); setFishingShop(true); }}
               onLeave={() => { dispatchFishing({ type: "cancel" }); act("train", { op: "iceFishing", leave: true }); }} />
             {fishingShop && <IceFishingPanel state={fishing} dispatch={fishingDo} onClose={() => setFishingShop(false)}
-              wallet={{ coins: me.coins, onyx: oxOf(me.self?.bag), admin: me.admin }} />}
+              wallet={{ coins: me.coins, onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, admin: me.admin }} />}
             {fishingCatch && !fishingShop && <IceFishingCatch item={fishingCatch} onDone={endFishingCatch} />}
           </>}
           {me && reqOpen && REQ_BY_NPC[reqOpen] && (() => {

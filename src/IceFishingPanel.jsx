@@ -100,7 +100,7 @@ export default function IceFishingPanel({ state, dispatch, onClose, wallet }) {
           <span><Coin />{shown(wallet.coins)}</span>
           <span><OnyxIcon />{shown(wallet.onyx)}</span>
           <span><FishingArt id="bait" />{state.bait}</span>
-          <span title="양말"><FishingArt id="sock" />{state.socks}</span>
+          <span title="양말"><FishingArt id="sock" />{shown(wallet.socks)}</span>
         </div>
         <div className="ice-fishing-shop">
           <FishingArt id="bait-box" />

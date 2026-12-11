@@ -4,31 +4,30 @@
   padding: 0;
   margin: auto;
   color: #fff4d8;
-  background: #122a33;
-  border: 1px solid #a88955;
+  background: transparent;
+  border: 0;
   border-radius: 16px;
   box-shadow: 0 20px 80px #050b12ac;
   overflow: auto;
   overscroll-behavior: contain;
 }
-.winter-album::backdrop { background: #06101dcc; }
+.winter-album::backdrop { background: #06101db8; }
 .winter-album-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 10px 18px;
-  background: #163630;
-  border-bottom: 1px solid #a88955;
+  background: #163630e0;
 }
 .winter-album-header h2 { margin: 0; font-size: 20px; color: #f5d89c; }
 .winter-album-header button {
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid #bda478;
+  border: 0;
   border-radius: 8px;
-  background: #234c43;
+  background: #234c43e0;
   color: #fff3d7;
   font: 24px/1 sans-serif;
   cursor: pointer;
@@ -39,8 +38,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 18px 12px;
-  border-right: 1px solid #a88955;
-  background: linear-gradient(145deg, #224940, #142b32);
+  background: linear-gradient(145deg, #224940e0, #142b32e0);
 }
 .winter-album-nav button {
   display: flex;
@@ -50,13 +48,13 @@
   padding: 8px 10px;
   color: #f1e6cc;
   background: #102c2c80;
-  border: 1px solid #bda47840;
+  border: 0;
   border-radius: 8px;
   text-align: left;
   font: inherit;
   cursor: pointer;
 }
-.winter-album-nav button[aria-pressed="true"] { color: #2d2520; background: #f4dba2; border-color: #fff0c8; }
+.winter-album-nav button[aria-pressed="true"] { color: #2d2520; background: #f4dba2; }
 .winter-album :is(button, summary):focus-visible { outline: 2px solid #ffe3a8; outline-offset: 3px; }
 .winter-album-feature {
   --event-shade: #142837;
@@ -81,7 +79,6 @@
   gap: 3px;
   min-width: 60px;
   padding: 6px 7px;
-  border: 1px solid #d9b47280;
   border-radius: 8px;
   background: #081c26a8;
   font-size: 12px;
@@ -93,7 +90,7 @@
 @media (max-width: 650px) {
   .winter-album { width: calc(100% - 16px); }
   .winter-album-layout { grid-template-columns: 1fr; }
-  .winter-album-nav { display: grid; grid-template-columns: 1fr 1fr; padding: 10px; border-right: 0; border-bottom: 1px solid #a88955; }
+  .winter-album-nav { display: grid; grid-template-columns: 1fr 1fr; padding: 10px; }
   .winter-album-nav button { font-size: 13px; }
   .winter-album-feature {
     min-height: 0;

@@ -240,14 +240,10 @@ const STEP_MAX = 0.05;     // 한 번에 돌리는 판정 시간(초)
 const CATCH_UP = 0.25;     // 방장 화면이 잠깐 멈췄을 때 따라잡는 최대 시간(초)
 // 연결 진단 칸 — every 초마다 새로 · 스냅샷은 window 초 동안 · 왕복은 마지막 keep 번 · ping 초마다 잰다
 const NET_DIAG = { every: 1, window: 5, keep: 5, ping: 2 };
-// 연결 진단 칸은 켠 기기만 — 주소 ?diag=1 로 켜고 ?diag=0 으로 끈다(이 기기에 기억한다)
+// 일반 접속에서는 숨긴다. 주소에 ?diag=1 을 명시한 진단 페이지에서만 켠다.
 function diagOn() {
-  try {
-    const q = new URLSearchParams(location.search).get("diag");
-    if (q === "1") localStorage.setItem("flg:diag", "1");
-    if (q === "0") localStorage.removeItem("flg:diag");
-    return localStorage.getItem("flg:diag") === "1";
-  } catch { return false; }
+  try { return new URLSearchParams(location.search).get("diag") === "1"; }
+  catch { return false; }
 }
 const GUEST_CATCH_UP = 1;  // 손님 화면이 따라잡는 최대 시간(초) — 이보다 길게 멈췄으면(탭을 내렸다 올림) 서버 위치로 맞춘다
 const snapHz = (n) => Math.max(SNAP_MIN, Math.min(SNAP_MAX, SNAP_BUDGET / Math.max(1, n)));

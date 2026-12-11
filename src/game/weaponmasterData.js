@@ -44,12 +44,12 @@ export const WM_BRAND = { name: "천궁의 낙인", cd: 14, prep: 0.5, len: 1000
 export const WM_TRINITY = { name: "트리니티 캐논", cd: 15, prep: 0.8, fire: 2, gap: 0.2, n: 10, len: 1200, w: 140, mul: P(60),
   slow: 0.3, slowT: 2, kb: 120, fade: 0.4, end: 3.5, rings: [300, 210, 120] };   // 넉백 120 은 정한 값
 
-/* ── 무기 — 계승 셋 + 상점 전설 무기 13종의 각성판(통합 기획서 1절). 이름 천단검 · 낙인궁 · 삼륜장은 제안(확인 대기).
+/* ── 무기 — 계승 셋 + 상점 전설 무기 13종의 각성판(통합 기획서 1절). 이름 백철검 · 반월궁 · 홍선장은 제안(확인 대기).
    kind 는 손에 들었을 때 평타 · 그릴 자리. sk 는 슬롯 명령 · 손에서 쓰는 기술. base 는 원래 상점 무기 id(구매 · 거래 제한 기준). art 는 weapons/<id>.webp */
 export const WM_WEAPONS = [
-  { id: "wm_sword", kind: "sword", name: "천단검", sk: "sever", inherit: 1, color: WM_COLORS.silver },
-  { id: "wm_bow", kind: "bow", name: "낙인궁", sk: "brand", inherit: 1, color: WM_COLORS.gold },
-  { id: "wm_staff", kind: "staff", name: "삼륜장", sk: "trinity", inherit: 1, color: WM_COLORS.crimson },
+  { id: "wm_sword", kind: "sword", name: "백철검", sk: "sever", inherit: 1, color: WM_COLORS.silver },
+  { id: "wm_bow", kind: "bow", name: "반월궁", sk: "brand", inherit: 1, color: WM_COLORS.gold },
+  { id: "wm_staff", kind: "staff", name: "홍선장", sk: "trinity", inherit: 1, color: WM_COLORS.crimson },
   { id: "aw_frost", base: "frost", kind: "sword", name: "빙결의 서약", skName: "영겁의 빙하", cd: 12, color: "#9fd4f0" },
   { id: "aw_flame", base: "flame", kind: "sword", name: "홍련의 재앙", skName: "겁화난무", cd: 14, color: "#e0603a" },
   { id: "aw_star", base: "star", kind: "sword", name: "아스트라", skName: "성해검진", cd: 18, color: "#9fb8f0" },

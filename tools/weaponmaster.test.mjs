@@ -41,7 +41,7 @@ test('슬롯 정리 — 8개 상한 · 겹침 · 모르는 무기를 버린다',
   const g = world(), h = g.heroes[0];
   hid(g, { op: 'slots', list: ['wm_bow', 'aw_frost', 'wm_sword'] });
   assert.deepEqual(weaponmasterView(h).slots, ['wm_bow', 'aw_frost', 'wm_sword']);
-  assert.equal(weaponmasterView(h).hand, 2);          // 손에 들던 천단검을 그대로 든다
+  assert.equal(weaponmasterView(h).hand, 2);          // 손에 들던 백철검을 그대로 든다
 });
 
 test('같은 무기는 손 · 슬롯 대기를 함께 쓰고, 다른 무기는 따로 돈다', () => {

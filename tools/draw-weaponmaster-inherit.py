@@ -1,5 +1,5 @@
 """Weapon Master 008 계승 무기 세 자루 임시 그림(12월 6일 — 사용자 그림이 오기 전까지 코드로 그린 그림, 정한 모양).
-천단검(은백 검) · 낙인궁(금빛 활) · 삼륜장(붉은 보석 + 고리 셋 지팡이). 각성 무기와 같은 규격: 세운 모습, 긴 변 200, 바닥 가운데가 손잡이 끝.
+백철검(은백 검) · 반월궁(금빛 활) · 홍선장(붉은 보석 + 고리 셋 지팡이). 각성 무기와 같은 규격: 세운 모습, 긴 변 200, 바닥 가운데가 손잡이 끝.
 결과: public/assets/game/rpg/effects/hidden-jobs/weaponmaster/weapons/wm_<sword|bow|staff>.webp"""
 import os, math
 from PIL import Image, ImageDraw, ImageFilter
@@ -19,7 +19,7 @@ def save(im, name):
     im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     im.save(os.path.join(OUT, name + ".webp"), quality=92); print(name, im.size)
 
-# 천단검 — 곧은 은백 날, 푸른 기운 도는 가장자리, 금빛 가드, 짙은 남색 손잡이
+# 백철검 — 곧은 은백 날, 푸른 기운 도는 가장자리, 금빛 가드, 짙은 남색 손잡이
 im = canvas(70, 210); d = ImageDraw.Draw(im)
 d.polygon(P(35, 6, 45, 24, 44, 150, 26, 150, 25, 24), fill="#dfe6ee")
 d.polygon(P(35, 6, 35, 150, 26, 150, 25, 24), fill="#aab6c8")
@@ -30,7 +30,7 @@ for y in range(164, 192, 6): d.line(P(31, y, 39, y + 3), fill="#4a5578", width=S
 d.ellipse(P(29, 192, 41, 204), fill="#c9a865"); d.ellipse(P(32, 152, 38, 158), fill="#8fd0ff")
 save(glow(im, (180, 210, 240, 255), 3), "wm_sword")
 
-# 낙인궁 — 금빛 활대(가운데 손잡이), 끝은 날개처럼 휜다, 시위는 옅은 금실
+# 반월궁 — 금빛 활대(가운데 손잡이), 끝은 날개처럼 휜다, 시위는 옅은 금실
 im = canvas(110, 210); d = ImageDraw.Draw(im)
 pts = [(40 + 34 * math.sin(math.pi * t / 20) ** 0.8 * (1 if t <= 20 else 1), 8 + t * 9.6) for t in range(21)]
 d.line([v * S for p in pts for v in p], fill="#d4b26a", width=7 * S, joint="curve")
@@ -41,7 +41,7 @@ for y0, s in ((8, 1), (200, -1)):
     d.polygon(P(40, y0, 30, y0 + 14 * s, 46, y0 + 6 * s), fill="#f0dcae")
 save(glow(im, (240, 210, 130, 255), 3), "wm_bow")
 
-# 삼륜장 — 검은 자루, 끝에 붉은 보석과 크기가 다른 고리 셋(트리니티 캐논의 세 마법진)
+# 홍선장 — 검은 자루, 끝에 붉은 보석과 크기가 다른 고리 셋(트리니티 캐논의 세 마법진)
 im = canvas(90, 210); d = ImageDraw.Draw(im)
 d.line(P(45, 70, 45, 204), fill="#3a2a2a", width=6 * S)
 d.line(P(45, 70, 45, 204), fill="#6a4a40", width=2 * S)

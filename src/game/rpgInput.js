@@ -13,7 +13,7 @@ import { illusionOn } from './illusionJob.js';   // 히든 직업 Illusionist 00
    d = { cls: 자리, kind, dir, q, aim: 선택적인 스킬 방향, pt: 선택적인 포인터 자리 }. 늦게 도착한 옛 누름 · 뗌 · 이동(hold · mv · fire)은 버린다(freshInput) */
 import {
   rpgHold, rpgMove, rpgSkill, rpgWeaponSkill, rpgWeaponRelease, rpgWeaponAim, rpgTalk, rpgFire, rpgAuto, rpgPvp, rpgHideGear, rpgStat, rpgUseSkill, rpgDash, rpgParty, rpgTitle,
-  rpgRequiem, rpgWorldBoss, rpgGuild, rpgAdv, rpgDeep, rpgAbyss, rpgRace, rpgDuel, rpgBlock, rpgRequest, rpgQuest, rpgDungeon, rpgTrain, rpgHerb, rpgBloodJob, rpgBloodBreak, rpgHidden, rpgEq, rpgNq, rpgIq, rpgWq, rpgLq, rpgRune, freshInput, setFxBy,
+  rpgRequiem, rpgWorldBoss, rpgGuild, rpgAdv, rpgDeep, rpgAbyss, rpgRace, rpgDuel, rpgBlock, rpgRequest, rpgQuest, rpgDungeon, rpgTrain, rpgHerb, rpgBloodJob, rpgBloodBreak, rpgHidden, rpgEq, rpgNq, rpgIq, rpgWq, rpgLq, rpgRune, runeHalted, freshInput, setFxBy,
 } from "./rpg.js";
 import { rpgShop } from "./shop.js";
 import { rpgAdminCmd } from "./adminCmd.js";
@@ -65,6 +65,7 @@ const ACTS = {
   rgo: (g, pi, dir) => rpgRace(g, pi, { op: "go", on: !!dir }),   // 레이스 질주 누름 · 뗌 — 늦게 온 옛 것은 버린다(FRESH_SLOT)
 };
 const BLOOD_BREAK = new Set(["skill", "use", "wskill", "wcharge", "adv", "dash", "fire"]);
+const HALT_BLOCK = new Set(['fire', 'skill', 'use', 'wskill', 'wcharge', 'waim', 'blood', 'adv', 'dash', 'hidden', 'mv']);
 export function rpgInput(g, d) {
   if (!d || !Number.isInteger(d.cls) || !g.heroes[d.cls]) return;
   // BLOOD-001 — 일반 스킬 칸 · 큰 기술 · 전직 스킬은 쓰지 않는다(큰 기술 키는 화면이 혈역 증폭으로 바꿔 보낸다, 11월 14일 사용자 결정)
@@ -73,6 +74,7 @@ export function rpgInput(g, d) {
   if ((gamblerOn(g.heroes[d.cls]) || engineerOn(g.heroes[d.cls]) || necroOn(g.heroes[d.cls]) || illusionOn(g.heroes[d.cls]) || wyvernOn(g.heroes[d.cls]) || leviathanOn(g.heroes[d.cls])) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
   // 공포(레비아탄 종말의 해일, 12월 5일) — 걷기 · 평타 · 대쉬는 되고 스킬 · 큰 기술 · 전직 · 무기 · 히든 직업 스킬은 막힌다
   if (g.heroes[d.cls].cc?.fear > 0 && (['skill', 'use', 'wskill', 'wcharge', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)) || (d.kind === "hidden" && d.dir?.op === "use"))) return;
+  if (runeHalted(g.heroes[d.cls].map) && HALT_BLOCK.has(d.kind)) return;   // 룬 보스 각성 시간 정지 — 공격 · 이동 입력을 받지 않는다
   if(stormBusy(g.heroes[d.cls]) && ['skill','use','adv','dash','blood'].includes(d.kind))return;
   if (d.kind === 'dash' && engineerRooted(g.heroes[d.cls])) return;   // 하이퍼 레일 캐논을 쏘는 동안 제자리
   if (d.kind !== "trade" && !(d.kind==="guild"&&["sync","settled"].includes(d.dir?.op)) && trading(g.heroes[d.cls])) return;

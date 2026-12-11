@@ -214,7 +214,35 @@ test('난이도 — 보스 기준이 심연의 탑 60층 수호자와 같고, �
   assert.ok(boss.x - h.x > 250, '충격파에 밀려난다');
   const hp1 = boss.hp;
   assert.equal(boss.wallCut, 1, '각성 중 무적');
-  for (let i = 0; i < 60; i++) rpgStep(g, 0.05);
+  for (let i = 0; i < 100; i++) rpgStep(g, 0.05);
   assert.ok(boss.wallCut < 1, '각성이 끝나면 무적이 풀린다');
   assert.ok(boss.hp <= hp1);
+});
+
+test('2페이즈 시간 정지 — 멈춘 동안 사람 · 보스 · 남은 시간이 그대로, 입력도 받지 않고 끝나면 다시 돈다', () => {
+  const g = world();
+  const h = g.heroes[0];
+  h.map = 'plaza'; [h.x, h.y] = [DUNGEON.npc.x, DUNGEON.npc.y + 30];
+  send(g, 'dg', { op: 'enter', id: 'rn_weak' });
+  const r = g.runs.find((x) => x.map === h.map);
+  r.wave = DG_BY_ID.rn_weak.waves.length; r.gap = 0;
+  g.mobs.forEach((m) => { if (m.map === h.map) m.dead = true; });
+  rpgStep(g, 0.05);
+  const boss = g.mobs.find((m) => m.map === h.map && m.boss && !m.dead);
+  boss.hp = boss.max * 0.3;
+  rpgStep(g, 0.05);
+  assert.equal(boss.p2, 1);
+  assert.ok(r.halt > 0, '시간 정지 시작');
+  const f = g.fx.find((q) => q.kind === 'rn_p2');
+  assert.ok(f && f.halt > 0, '화면이 멈춘 시간을 안다');
+  const t0 = r.t, bx = boss.x, hx = h.x, wall = boss.wall;
+  send(g, 'hold', ['right']);
+  send(g, 'fire', true);
+  for (let i = 0; i < 10; i++) rpgStep(g, 0.05);
+  assert.equal(r.t, t0, '남은 시간 멈춤');
+  assert.equal(boss.x, bx); assert.equal(boss.wall, wall, '보스 시간 멈춤');
+  assert.equal(h.x, hx, '사람도 멈춤');
+  for (let i = 0; i < 40; i++) rpgStep(g, 0.05);
+  assert.ok(!(r.halt > 0), '풀림');
+  assert.ok(r.t < t0, '다시 흐른다');
 });

@@ -75,7 +75,7 @@ import {
   drawFx, drawBanner, fxWarmUp, FX_ART, mapImg, mapImgFailed,
   sprite, drawSprite, ANIM_T, SR, CR, DR, drawTreeArt, drawTree,
 } from "./art.js";
-import { DUEL, RPG, MAPS, QUEST, MOB, SPAWNS, mobSize, dist, heroAttackRange, elemOf, heroArtPath, advArtPath, mobName, titleName, heldSpecial, adminLook, skinOf, hiddenOf, whyReqDone, fieldPvpMap, HIDE_GEAR, gatesOf, highOn, abyssLookOf } from "./rpg.js";
+import { DUEL, RPG, MAPS, QUEST, MOB, SPAWNS, mobSize, dist, heroAttackRange, elemOf, heroArtPath, advArtPath, mobName, titleName, heldSpecial, adminLook, skinOf, hiddenOf, whyReqDone, fieldPvpMap, HIDE_GEAR, gatesOf, highOn, abyssLookOf, haltFx } from "./rpg.js";
 import { SANDBOX } from "./sandboxData.js";   // 격자 연습장 바닥
 import { REQ_BY_NPC, REQUESTS } from "./requestData.js";
 import { DG_LOOKS, DUNGEON } from "./dungeonData.js";
@@ -2829,7 +2829,8 @@ function follow(g, M) {
   if (aqs && aqs.k === 'summit') { if (!g.aqCam) { g.aqCam = 1; g.camFocus = { x: AQ.sit[0] + 30, y: AQ.sit[1] - 40, map: M.id, lift: 0, until: performance.now() + AQ.scene.cam * 1000 }; } }
   else g.aqCam = 0;
   // 이야기 장면을 막 열었으면 잠깐 나와 상대 사이를 본다(RpgView talk — storyLines.js STORY_FX.focus)
-  const fc = g.camFocus && g.camFocus.map === M.id && performance.now() < g.camFocus.until ? g.camFocus : null;
+  const rp2 = haltFx(g, M.id);   // 룬 보스 각성 — 시간이 멈춘 동안 카메라가 보스를 비춘다(끝나면 내 자리로 돌아온다)
+  const fc = rp2 ? { x: rp2.x, y: rp2.y, lift: -0.08 } : g.camFocus && g.camFocus.map === M.id && performance.now() < g.camFocus.until ? g.camFocus : null;
   const at = fc || me;
   const lead = hunt && !fc ? hunt.len * LV_HUNT.camera.lead * framing : 0;
   const tx = at ? at.x - vw / 2 + (hunt ? hunt.ax * lead : 0) : (M.w - vw) / 2;

@@ -100,7 +100,7 @@ export const isRuneDg = (map) => typeof map === "string" && map.startsWith("rn_"
 export const RUNE_DG = {
   floor: 60,            // 난이도 기준 — 심연의 탑 이 층(12월 11일 사용자). 무리는 그 층 몹 세기(rpg.js dgMobBody abyssF)
   bossHp: RB.hp, bossDmg: RB.dmg,   // 보스 기준(위 RB)
-  awake: { time: 2.2, r: 420, push: 220, fx: 2.6, color: "#ff7a5a" },   // 2페이즈 각성 — 무적 · 멈춤 초 · 충격파 둘레 · 밀어내는 거리 · 연출 초
+  awake: { time: 2.2, r: 420, push: 220, fx: 3.4, halt: 1.8, color: "#ff7a5a" },   // 2페이즈 각성 — 무적 · 멈춤 초 · 충격파 둘레 · 밀어내는 거리 · 연출 초 · 시간 정지 초(카메라가 보스를 비춘다)
   crystalHp: 0.025,     // 파쇄 — 마력 결정 하나의 체력(보스 최대 체력 대비)
   exposeColor: "#ffd873",
   weakColor: "#c9a3ff",

@@ -116,6 +116,21 @@ export function drawRuneAwakenScreen(ctx, g, W, H) {
   if (!f) return;
   const p = 1 - f.t / f.life, col = f.color || "#ff7a5a";
   ctx.save();
+  // 시간 정지 — 멈춘 동안 화면 빛을 빼고(잿빛) 가장자리에 시계 눈금 고리. 풀릴 때 색이 돌아온다
+  const age = f.life - f.t, halt = f.halt || 0;
+  if (halt && age < halt + 0.3) {
+    const k = Math.min(1, age / 0.15) * (age > halt ? 1 - (age - halt) / 0.3 : 1);
+    ctx.globalCompositeOperation = "saturation"; ctx.globalAlpha = 0.85 * k; ctx.fillStyle = "#808080"; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 0.5 * k; ctx.strokeStyle = "#e8dcc0"; ctx.lineWidth = 1;
+    const R = Math.min(W, H) * 0.46;
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, R, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2 - Math.PI / 2, l = i % 5 ? 6 : 14;
+      ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * R, H / 2 + Math.sin(a) * R); ctx.lineTo(W / 2 + Math.cos(a) * (R - l), H / 2 + Math.sin(a) * (R - l)); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
   const flash = Math.max(0, 1 - p / 0.18);
   if (flash > 0) { ctx.globalAlpha = 0.45 * flash; ctx.fillStyle = "#ffe0c8"; ctx.fillRect(0, 0, W, H); }
   const dim = Math.min(1, p / 0.15) * (1 - Math.max(0, (p - 0.75) / 0.25));

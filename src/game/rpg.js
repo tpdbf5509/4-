@@ -4230,6 +4230,7 @@ function stepHeroes(g, dt) {
   refreshPowerCircles(g,dt);
   g.heroes.forEach((h) => {
     if (!h || trading(h)) return;
+    if (HALT.has(h.map)) { h.moving = 0; return; }   // 룬 보스 각성 — 시간이 멈춘 동안 아무것도 돌지 않는다
     setFxBy(h.pi);
     const cdt = inAbyss(h) && HOLD.has(h.map) ? 0 : dt;   // 심연의 탑 카드 고르기 · 출발 대기 — 모든 쿨타임 · 버프 · 정령 시간이 멈춘다(11월 9일)
     if (h.ac) { if (!inAbyss(h)) acEnd(g, h); else if (!HOLD.has(h.map)) acTick(g, h, dt, abyssRunOf(g, h)); }   // 심연의 탑 강화 카드 — 탑을 나오면 지운다
@@ -4892,7 +4893,9 @@ function runeAwaken(g, m, q) {
     h.x += (h.x - m.x || 1) * k; h.y += (h.y - m.y) * k * RPG.squash;
     keepIn(h, MAPS[h.map], 20); stopMove(h);
   });
-  fx(g, m.map, { kind: "rn_p2", x: m.x, y: m.y, r: A.r, color: A.color, text: `2페이즈 · ${q.name}`, t: A.fx, life: A.fx, kick: 0.6, snd: "boss" });
+  const run = g.runs.find((r) => r.map === m.map);
+  if (run) run.halt = A.halt;
+  fx(g, m.map, { kind: "rn_p2", x: m.x, y: m.y, r: A.r, color: A.color, text: `2페이즈 · ${q.name}`, t: A.fx, life: A.fx, halt: A.halt, kick: 0.6, snd: "boss" });
   g.heroes.forEach((h) => { if (h && h.map === m.map) fx(g, m.map, { kind: "call", x: h.x, y: h.y - 150, text: `${q.name} — 보스가 각성했습니다`, color: A.color, t: 2.2, life: 2.2, who: h.pi }); });
 }
 function crystalShield(g, m, q) {
@@ -5326,6 +5329,7 @@ function tickRuns(g, dt) {
       r.end -= dt;
       return r.end > 0 ? true : close();
     }
+    if (r.halt > 0) { r.halt -= dt; return true; }   // 룬 보스 각성 — 남은 시간도 멈춘다
     r.t -= dt;
     const fail = (why) => {
       r.phase = "fail"; r.end = DUNGEON.failWait;
@@ -5585,6 +5589,12 @@ function abyssClear(g, r, inside) {
    몹 · 날아가는 공격 · 깔린 스킬 · 사람이 받는 피해와 상태이상 · 강화 카드 타이머. rpgStep 이 틱마다 새로 셈한다 */
 let HOLD = new Set();
 export const abyssHeld = (map) => HOLD.has(map);
+/* 룬 던전 2페이즈 시간 정지(12월 11일 사용자 「잠깐 시간이 멈추고 카메라가 보스로」) — 던전 칸 r.halt 초 동안 그 맵은 HOLD 처럼 멈추고
+   사람도 걷기 · 공격 · 쿨타임 · 회복이 멈춘다(stepHeroes · rpgInput). 던전 남은 시간도 멈춘다(tickRuns). 화면은 rn_p2 연출의 halt 로 안다 */
+let HALT = new Set();
+export const runeHalted = (map) => HALT.has(map);
+// 손님 화면 — 내 맵에 막 시작한 각성 연출이 있으면 멈춘 동안이다(내 영웅을 미리 걷게 하지 않는다 · 카메라)
+export const haltFx = (g, map) => g.fx.findLast((f) => f.kind === "rn_p2" && f.map === map && f.halt && f.life - f.t < f.halt) || null;
 function tickAbyss(g, dt) {
   g.aruns = (g.aruns || []).filter((r) => {
     const inside = g.heroes.filter((h) => h && h.map === r.map);
@@ -5828,6 +5838,8 @@ export function rpgStep(g, dt) {
   if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
   g.fx = g.fx.filter((f) => { f.t -= dt; return f.t > 0; });
   HOLD = new Set((g.aruns || []).filter((r) => r.phase === "pick" || r.phase === "next").map((r) => r.map));
+  HALT = new Set((g.runs || []).filter((r) => r.halt > 0).map((r) => r.map));
+  HALT.forEach((m) => HOLD.add(m));
 
   stepHeroes(g, dt); setFxBy(-1);
   tickLater(g, dt);                               // 잇달아 나가는 스킬(연사 · 화염베기 · 유성)
@@ -6157,7 +6169,7 @@ export function rpgStepVisual(g, dt) {
       h.predict = Math.max(0, (h.predict || 0) - dt);
       tickCc(h, dt);                               // 결투 군중 제어 — 스냅샷 사이에도 줄어든다
       if (h.dash > 0) dashStep(h, dt);             // 먼저 그린 대쉬
-      else if (h.down <= 0 && (h.hold.length || h.dest)) rpgWalk(h, dt);
+      else if (h.down <= 0 && (h.hold.length || h.dest) && !haltFx(g, h.map)) rpgWalk(h, dt);   // 룬 보스 각성 시간 정지 — 미리 걷지 않는다
       else if (!h.syncOk) { h.x += (h.tx - h.x) * k * 0.5; h.y += (h.ty - h.y) * k * 0.5; }   // 옛 버전 방장 — 멈추면 방장 자리로
       if (h.fixX || h.fixY) {                      // 같은 때끼리 견준 차이를 조금씩 옮긴다
         const a = Math.min(1, dt * SYNC.rate), mx = h.fixX * a, my = h.fixY * a;

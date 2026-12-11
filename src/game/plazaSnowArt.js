@@ -1,12 +1,20 @@
-// 광장 그림의 풀밭에 쌓인 눈은 그림마다 한 번만 계산한다.
+// 이야기 맵에는 실내와 야외가 섞여 있어 노천 장소를 따로 고른다.
+const OUTDOOR_STORY = new Set(["convoy", "relay", "mine", "ruin-north", "ruin-east", "ruin-south", "ruin-west"]);
+
+export function isWinterMap(map) {
+  return !map.zone && (map.id === "plaza" || !!(map.village || map.wild || map.race || map.guildHall)
+    || map.id === "arena" || OUTDOOR_STORY.has(map.id));
+}
+
+// 야외 맵 바닥에 쌓인 눈은 그림마다 한 번만 계산한다.
 const winterGround = new WeakMap();
 
-export function winterPlazaGround(image) {
+export function winterMapGround(image) {
   const cached = winterGround.get(image);
   if (cached) return cached;
   const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
+  canvas.width = image.naturalWidth || image.width;
+  canvas.height = image.naturalHeight || image.height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(image, 0, 0);
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -30,7 +38,7 @@ export function winterPlazaGround(image) {
 const SNOW = { tile: 512, distant: 24, near: 13, pad: 4 };
 const wrap = (x, span) => ((x % span) + span) % span;
 
-export function drawPlazaSnow(ctx, cam, width, height, time, reduced) {
+export function drawMapSnow(ctx, cam, width, height, time, reduced) {
   const { tile, pad, distant, near } = SNOW;
   const left = cam.x - pad, top = cam.y - pad;
   const right = cam.x + width + pad, bottom = cam.y + height + pad;

@@ -33,10 +33,10 @@ function label(ctx, text, x, y, color = '#f6e5bb') {
 const mapOf = (id) => PLACE_MAPS.find((m) => m.id === id);
 
 // 바닥 그림 파일이 있으면 그 그림을 맵 크기로 늘려 쓴다. 없으면 false — 코드 바닥(paintStory)을 쓴다.
-export function drawStoryBackdrop(ctx, M, cam, W, H) {
+export function drawStoryBackdrop(ctx, M, cam, W, H, ground) {
   const im = img('ground', M.id); if (!im) return false;
   const kx = im.naturalWidth / M.w, ky = im.naturalHeight / M.h;
-  ctx.drawImage(im, cam.x * kx, cam.y * ky, W * kx, H * ky, 0, 0, W, H);
+  ctx.drawImage(ground(im), cam.x * kx, cam.y * ky, W * kx, H * ky, 0, 0, W, H);
   return true;
 }
 function curve(ctx, pts) {

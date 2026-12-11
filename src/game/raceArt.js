@@ -5,11 +5,11 @@ import { RACE, RACE_BOXES, RACE_PADS, RACE_MUDS, laneY } from "./raceData.js";
 
 const LANE_HALF = RACE.laneGap / 2;
 // 트랙 — 흙길 띠 · 1px 줄 · 출발선 · 결승 바둑판 · 4분의 1마다 깃발. 화면에 보이는 가로 구간만 그린다
-export function drawRaceTrack(ctx, M, g, time, cam, viewW) {
+export function drawRaceTrack(ctx, M, g, time, cam, viewW, winter) {
   const top = laneY(0) - LANE_HALF - 18, bot = laneY(RACE.max - 1) + LANE_HALF + 18;
   const x0 = Math.max(0, cam.x - 40), x1 = Math.min(M.w, cam.x + viewW + 40);
   ctx.save();
-  ctx.fillStyle = "rgba(176,142,100,0.8)"; ctx.fillRect(x0, top, x1 - x0, bot - top);   // 바탕 그림의 흙길 · 바위가 비치지 않게 짙게
+  ctx.fillStyle = winter ? "rgba(197,215,231,0.85)" : "rgba(176,142,100,0.8)"; ctx.fillRect(x0, top, x1 - x0, bot - top);   // 바탕 그림의 흙길 · 바위가 비치지 않게 짙게
   ctx.fillStyle = "rgba(120,92,60,0.35)"; ctx.fillRect(x0, top, x1 - x0, 6); ctx.fillRect(x0, bot - 6, x1 - x0, 6);
   ctx.strokeStyle = "rgba(244,232,206,0.38)"; ctx.lineWidth = 1;
   for (let i = 1; i < RACE.max; i++) {

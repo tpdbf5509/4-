@@ -1,5 +1,5 @@
 import { TEST_MODE } from "../net/testMode.js";
-import { winterPlazaGround, drawPlazaSnow, drawWinterStall } from "./plazaSnowArt.js";
+import { isWinterMap, winterMapGround, drawMapSnow, drawWinterStall } from "./plazaSnowArt.js";
 import { emojiParts } from "./emojiData.js";
 import {drawRqGround,drawRqMob} from './requiemArt.js';
 import { MOB_TOPS } from "./skillAim.js";
@@ -2668,10 +2668,10 @@ function drawHero(ctx, g, h, time) {
 }
 
 /* 결투장 바닥 — 칸(rings)마다 모래 원형 경기장 · 돌 테두리 · 네 귀퉁이 깃발. 결투 중인 사람은 제 칸 밖으로 못 나간다 */
-function drawArenaFloor(ctx, M, g, time) {
+function drawArenaFloor(ctx, M, g, time, winter) {
   ctx.save();
   (M.rings || []).forEach(({ x: cx, y: cy, rx, ry }, k) => {
-    ctx.fillStyle = "rgba(222,196,150,0.55)";
+    ctx.fillStyle = winter ? "rgba(213,227,239,0.68)" : "rgba(222,196,150,0.55)";
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "rgba(120,98,72,0.85)"; ctx.lineWidth = 14;
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
@@ -2981,7 +2981,8 @@ export function drawRpg(ctx, g, bgs) {
   execSeer = me && me.advClass === "assassin" && me.down <= 0 ? me : null;   // 처형 눈금은 암살자 화면에만
   const M = MAPS[me ? me.map : "plaza"];
   const cam = follow(g, M);
-  const snowyPlaza = TEST_MODE && M.id === "plaza";
+  const winter = TEST_MODE && isWinterMap(M);
+  const ground = (image) => winter ? winterMapGround(image) : image;
   if (wyvernImpactCovers(g, lowFx)) return void drawWyvernImpact(ctx, g, W, H, cam, lowFx);   // 종언의 용성 정지 장면이 화면을 다 덮는 동안은 세계를 그리지 않는다
   ctx.save();
   if (g.shake > 0) {
@@ -3006,21 +3007,21 @@ export function drawRpg(ctx, g, bgs) {
   };
   if (M.grid) drawGridFloor(ctx, M, cam, VW, VH);      // 격자 연습장(?sandbox) — 칸 단위 바닥
   else if (M.story) {                                       // 1부 이야기 맵 — 바닥 그림 파일이 있으면 그 그림, 없으면 코드 바닥(storyArt.js)
-    if (!drawStoryBackdrop(ctx, M, cam, VW, VH)) {
+    if (!drawStoryBackdrop(ctx, M, cam, VW, VH, ground)) {
       const bg = bigBg(`vg:${M.id}`, () => {const c=document.createElement('canvas');c.width=M.w;c.height=M.h;paintStory(c.getContext('2d'),M);return c;});
-      if (bg) ctx.drawImage(bg, cam.x, cam.y, VW, VH, 0, 0, VW, VH);
+      if (bg) ctx.drawImage(ground(bg), cam.x, cam.y, VW, VH, 0, 0, VW, VH);
       else { ctx.fillStyle='#5f6460';ctx.fillRect(0,0,VW,VH); }
     }
     warmVillageArt();
   } else if (M.village) {
     warmVillageArt(true);
     const bg = bigBg(`vg:${M.id}`, () => {const c=document.createElement('canvas');c.width=M.w;c.height=M.h;paintVillage(c.getContext('2d'));return c;});
-    if (bg) ctx.drawImage(bg, cam.x, cam.y, VW, VH, 0, 0, VW, VH);
+    if (bg) ctx.drawImage(ground(bg), cam.x, cam.y, VW, VH, 0, 0, VW, VH);
     else { ctx.fillStyle='#637d48';ctx.fillRect(0,0,VW,VH); }
   } else if (M.dungeon) {                                    // 던전 — 코드로 그린 바닥(던전마다 하나만 남긴다)
     const wallIm = (DG_LOOKS[M.dungeon] || {}).img ? mapImg(`${RPG_ART}/rune/${M.dungeon}-wall.webp`) : null;   // 룬 던전 — 벽 그림이 오면 다시 칠한다
     const bg = bigBg(`dg:${M.dungeon}:${wallIm ? 1 : 0}`, () => paintDungeon(M, wallIm));
-    if (bg) ctx.drawImage(bg, cam.x, cam.y, VW, VH, 0, 0, VW, VH);
+    if (bg) ctx.drawImage(ground(bg), cam.x, cam.y, VW, VH, 0, 0, VW, VH);
     else { ctx.fillStyle = (DG_LOOKS[M.dungeon] || DG_LOOKS.stone1).floor; ctx.fillRect(0, 0, VW, VH); }
   } else if (look) {
     const back = M.high ? highBackImg(M.id) : null;      // 800~1200 — 뒤 풍경 그림이 오면 다시 칠한다
@@ -3029,11 +3030,11 @@ export function drawRpg(ctx, g, bgs) {
     if (bg) drawTiled(ctx, bg, M, cam, VW, VH);
     else { ctx.fillStyle = look.ground[0]; ctx.fillRect(0, 0, VW, VH); }
   } else if (bim) {
-    drawTiled(ctx, snowyPlaza ? winterPlazaGround(bim) : bim, M, cam, VW, VH);
-    if (M.tint) { ctx.fillStyle = M.tint; ctx.fillRect(0, 0, VW, VH); }
+    drawTiled(ctx, ground(bim), M, cam, VW, VH);
+    if (M.tint) { ctx.fillStyle = winter ? "rgba(95,134,176,0.12)" : M.tint; ctx.fillRect(0, 0, VW, VH); }
   } else if (mapImgFailed(rpgFile(bgName))) {          // 파일이 없을 때만 예전처럼 코드로 그린다
     const bg = (bgs && bgs[M.id]) || (bgs && (bgs[M.id] = paintMap(M.id)));
-    if (bg) ctx.drawImage(bg, cam.x, cam.y, VW, VH, 0, 0, VW, VH);
+    if (bg) ctx.drawImage(ground(bg), cam.x, cam.y, VW, VH, 0, 0, VW, VH);
   } else { ctx.fillStyle = M.id === "plaza" ? "#4f6e34" : "#557a37"; ctx.fillRect(0, 0, VW, VH); }
   ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
   if (look) fieldTrails({ ...M, gates: gatesOf(g, M) }, FIELD_TRAIL).forEach((pts) => dirtPath(ctx, pts, 60, look.path));
@@ -3041,8 +3042,8 @@ export function drawRpg(ctx, g, bgs) {
   if (M.village) drawVillageGround(ctx);
   if (M.dungeon) drawTorches(ctx, M, cam, time);
   drawRqGround(ctx,g,M,me,time);
-  if (M.pvp) drawArenaFloor(ctx, M, g, time);
-  if (M.race) drawRaceTrack(ctx, M, g, time, cam, W);   // 몹 레이스 트랙(raceArt.js)
+  if (M.pvp) drawArenaFloor(ctx, M, g, time, winter);
+  if (M.race) drawRaceTrack(ctx, M, g, time, cam, W, winter);   // 몹 레이스 트랙(raceArt.js)
   const inView = (x, y, pad = 160) => x > cam.x - pad && x < cam.x + VW + pad && y > cam.y - pad && y < cam.y + VH + pad;
   inViewNow = inView;
   if (M.wild) drawWildShadows(ctx, M.id, inView);   // 바깥 장소 나무 그림자(storyArt.js)
@@ -3139,7 +3140,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.villageObject) drawVillageObject(ctx, o.villageObject);
     else if (o.storyObject) drawStoryObject(ctx, o.storyObject, M.id, me);
     else if (o.gate) { drawGate(ctx, o.gate, time); drawStoryGateLock(ctx, o.gate, me); }
-    else if (o.npc) drawNpc(ctx, g, o.npc, time, snowyPlaza);
+    else if (o.npc) drawNpc(ctx, g, o.npc, time, winter);
     else if (o.giant) drawAdvGiant(ctx, o.giant, time);
     else if (o.fountain) drawFountain(ctx, time);
     else if (o.dgGate) drawDgGate(ctx, time);
@@ -3164,7 +3165,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.wyUnit) drawWyvernUnit(ctx, o.wyUnit, time, RPG.squash, crowd ? Math.min(lod.q, CROWD.q) : lod.q);
   });
   if (M.id === "plaza" && PLAZA_NEW) drawPlazaNight(ctx, M);   // 새 광장 낮과 밤 — 땅 · 사람 위, 연출 · 말풍선 · 알림 아래
-  if (snowyPlaza) drawPlazaSnow(ctx, cam, VW, VH, performance.now() / 1000, lowFx || lod.q < 1);
+  if (winter) drawMapSnow(ctx, cam, VW, VH, performance.now() / 1000, lowFx || lod.q < 1);
   if (me && me.map === M.id) { const hn = herbNear(g, me); if (hn && !me.gath) drawHerbLabel(ctx, hn); }   // 곁의 채집물 이름
   g.heroes.forEach((h) => { if (h && h.map === M.id && h.gath) drawGatherBar(ctx, h); });                  // 채집 진행 막대
 

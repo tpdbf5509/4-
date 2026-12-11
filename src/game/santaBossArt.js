@@ -121,7 +121,7 @@ export function drawSantaImpact(ctx, f, p, q = 1) {
     const n = Math.max(4, Math.round(9 * q));
     for (let i = 0; i < n; i++) { const [x, y] = along(s, s.len * (i + .5) / n); sparks(ctx, x, y, 70, p, T, q, 6, i + (f.seed || 0)); }
   } else if (s.shape === 'shelter') {   // 눈보라 한 번 — 화면 전체 대신 안전 구역 둘레만 반짝
-    (s.safes || []).forEach((z) => ring(ctx, z.x, z.y, z.r * (1 + p * .2), C.squash, SAFE, .7 * (1 - p), 3));
+    (s.safes || []).forEach((z) => ring(ctx, z.x, z.y, z.r * (1 + p * .2), C.squash, SAFE_EDGE, .7 * (1 - p), 3));
   }
   ctx.restore();
 }

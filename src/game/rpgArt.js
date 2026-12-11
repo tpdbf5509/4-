@@ -1,3 +1,5 @@
+import { TEST_MODE } from "../net/testMode.js";
+import { winterPlazaGround, drawPlazaSnow } from "./plazaSnowArt.js";
 import { emojiParts } from "./emojiData.js";
 import {drawRqGround,drawRqMob} from './requiemArt.js';
 import { MOB_TOPS } from "./skillAim.js";
@@ -2978,6 +2980,7 @@ export function drawRpg(ctx, g, bgs) {
   execSeer = me && me.advClass === "assassin" && me.down <= 0 ? me : null;   // 처형 눈금은 암살자 화면에만
   const M = MAPS[me ? me.map : "plaza"];
   const cam = follow(g, M);
+  const snowyPlaza = TEST_MODE && M.id === "plaza";
   if (wyvernImpactCovers(g, lowFx)) return void drawWyvernImpact(ctx, g, W, H, cam, lowFx);   // 종언의 용성 정지 장면이 화면을 다 덮는 동안은 세계를 그리지 않는다
   ctx.save();
   if (g.shake > 0) {
@@ -3025,7 +3028,7 @@ export function drawRpg(ctx, g, bgs) {
     if (bg) drawTiled(ctx, bg, M, cam, VW, VH);
     else { ctx.fillStyle = look.ground[0]; ctx.fillRect(0, 0, VW, VH); }
   } else if (bim) {
-    drawTiled(ctx, bim, M, cam, VW, VH);
+    drawTiled(ctx, snowyPlaza ? winterPlazaGround(bim) : bim, M, cam, VW, VH);
     if (M.tint) { ctx.fillStyle = M.tint; ctx.fillRect(0, 0, VW, VH); }
   } else if (mapImgFailed(rpgFile(bgName))) {          // 파일이 없을 때만 예전처럼 코드로 그린다
     const bg = (bgs && bgs[M.id]) || (bgs && (bgs[M.id] = paintMap(M.id)));
@@ -3160,6 +3163,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.wyUnit) drawWyvernUnit(ctx, o.wyUnit, time, RPG.squash, crowd ? Math.min(lod.q, CROWD.q) : lod.q);
   });
   if (M.id === "plaza" && PLAZA_NEW) drawPlazaNight(ctx, M);   // 새 광장 낮과 밤 — 땅 · 사람 위, 연출 · 말풍선 · 알림 아래
+  if (snowyPlaza) drawPlazaSnow(ctx, cam, VW, VH, performance.now() / 1000, lowFx || lod.q < 1);
   if (me && me.map === M.id) { const hn = herbNear(g, me); if (hn && !me.gath) drawHerbLabel(ctx, hn); }   // 곁의 채집물 이름
   g.heroes.forEach((h) => { if (h && h.map === M.id && h.gath) drawGatherBar(ctx, h); });                  // 채집 진행 막대
 

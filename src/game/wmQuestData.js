@@ -36,7 +36,7 @@ export const WMQ_TRIAL = {
 /* 조사 자리 — 좌표는 맵 px. show 는 보이는 조건(깃발 · '!깃발' 없어야), need 는 쓸 수 있는 조건.
    act.k: elder · door(문) · rack · device(무기 고르기) · panel(통로 장치) · desk · exit · guard · rodern · pick · relic */
 export const WMQ_SPOTS = [
-  { id: 'elder', map: WMQ_FOREST, at: WMQ_ELDER, r: 130, name: '은둔 노인', npc: 1, btn: '말 걸기', act: { k: 'elder' } },
+  { id: 'elder', map: WMQ_FOREST, at: WMQ_ELDER, r: 130, name: '은둔 노인', btn: '말 걸기', act: { k: 'elder' } },
   { id: 'relic', map: WMQ_FOREST, at: WMQ_ELDER, r: 130, name: '바위에 박힌 검', btn: '살펴보기', act: { k: 'relic' } },
   { id: 'stone-door', map: WMQ_FOREST, at: WMQ_STONE_DOOR, r: 120, name: '이끼 낀 돌문', btn: '들어가기', show: ['met'], act: { k: 'door', to: 'wm_yard', back: [300, 1380] } },
   { id: 'yard-exit', map: 'wm_yard', at: [200, 1500], r: 110, name: '숲으로 나가는 길', btn: '나가기', act: { k: 'door', to: WMQ_FOREST, back: WMQ_FOREST_BACK } },
@@ -50,7 +50,7 @@ export const WMQ_SPOTS = [
   { id: 'pass-desk', map: 'wm_passage', at: [1860, 780], r: 120, name: '교대 책상', btn: '조사하기', need: ['gate_fixed'], act: { k: 'desk' } },
   { id: 'pass-hall', map: 'wm_passage', at: [2280, 800], r: 100, name: '훈련장 문', btn: '들어가기', need: ['desk'], act: { k: 'door', to: 'wm_hall', back: [1200, 1380] } },
   { id: 'hall-back', map: 'wm_hall', at: [1200, 1480], r: 110, name: '통로로', btn: '돌아가기', act: { k: 'door', to: 'wm_passage', back: [2150, 800] } },
-  { id: 'hall-rodern', map: 'wm_hall', at: [980, 920], r: 130, name: '7대 웨폰마스터 로데른', npc: 1, btn: '말 걸기', show: ['rescued'], act: { k: 'rodern' } },
+  { id: 'hall-rodern', map: 'wm_hall', at: [980, 920], r: 130, name: '7대 웨폰마스터 로데른', btn: '말 걸기', show: ['rescued'], act: { k: 'rodern' } },
   { id: 'hall-guard', map: 'wm_hall', at: [1300, 640], r: 150, name: '고장 난 수호자', btn: '맞서기', show: ['rescued', '!g3'], act: { k: 'guard' } },
   { id: 'hall-pick', map: 'wm_hall', at: [1200, 420], r: 130, name: '무기 걸이', btn: '살펴보기', show: ['g3'], act: { k: 'pick' } },
 ];

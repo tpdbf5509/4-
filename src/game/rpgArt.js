@@ -34,6 +34,8 @@ import { iqSpotsOn, drawIqSpot, drawIqGround, iqTrialBodies, drawIqBody } from '
 import { iqSpotNear } from './illusionQuest.js';
 import { wqSpotsOn, drawWqSpot, drawWqGround, wqBodies, drawWqBody } from './wyvernQuestArt.js';
 import { lqSpotsOn, drawLqSpot, drawLqGround, lqBodies, drawLqBody } from './leviQuestArt.js';   // Leviathan 007 획득 루트
+import { wmqSpotsOn, drawWmqSpot } from './wmQuestArt.js';   // Weapon Master 008 획득 루트
+import { wmqSpotNear } from './wmQuest.js';
 import { lqSpotNear } from './leviQuest.js';   // Wyvern Knight 006 획득 루트
 import { wqSpotNear, wqView } from './wyvernQuest.js';
 import { AQ } from './wyvernQuestData.js';   // 아르카디온 획득 — 칼등 정상 장면 카메라
@@ -3123,6 +3125,7 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id) { const ns = nqSpotNear(me); nqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 300)) order.push({ y: n.at[1], nqSpot: n, near: n === ns }); }); order.push(...nqTrialBodies(me, M.id)); }   // Necromancer 004 획득 루트 조사 자리 · 시험 몸
   if (me && me.map === M.id) { const is = iqSpotNear(me); iqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], iqSpot: n, near: n === is }); }); order.push(...iqTrialBodies(me, M.id)); }   // Illusionist 005 획득 루트 조사 자리 · 문 · 시험 표적
   if (me && me.map === M.id) { const ws = wqSpotNear(me); wqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], wqSpot: n, near: n === ws }); }); order.push(...wqBodies(me, M.id)); }   // Wyvern Knight 006 획득 루트 조사 자리 · 문 · 석상 · 와이번
+  if (me && me.map === M.id) { const wn = wmqSpotNear(me); wmqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], wmqSpot: n, near: n === wn }); }); }   // Weapon Master 008 획득 루트 조사 자리
   if (me && me.map === M.id) { const ls = lqSpotNear(me); lqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], lqSpot: n, near: n === ls }); }); lqBodies(me, M.id).forEach((b) => { const x = b.lqBody.x ?? b.lqBody.at[0]; if (inView(x, b.y, 400)) order.push(b); }); }   // Leviathan 007 획득 루트 조사 자리 · 나무 · 장치
   if (me && me.map === M.id && eqCompanion(me)) { const p = eqCompanionAt(me, 1 / 60); order.push({ y: p.y, eqDoll: p }); }   // 자동인형 003 — 곁을 따라온다(화면만)
   g.mobs.forEach((m) => { if (!m.dead && m.map === M.id && inView(m.x, m.y)) order.push({ y: m.y, m }); });
@@ -3168,6 +3171,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.iqBody) drawIqBody(ctx, o.iqBody, time);
     else if (o.wqSpot) drawWqSpot(ctx, me, o.wqSpot, time, o.near);
     else if (o.wqBody) drawWqBody(ctx, o.wqBody, time);
+    else if (o.wmqSpot) drawWmqSpot(ctx, me, o.wmqSpot, time, o.near);
     else if (o.lqSpot) drawLqSpot(ctx, me, o.lqSpot, time, o.near);
     else if (o.lqBody) drawLqBody(ctx, o.lqBody, time);
     else if (o.eqDoll) drawEqCompanion(ctx, o.eqDoll, time);

@@ -414,6 +414,7 @@ export function warmRpgArt() {
   rpgWarm = 1;
   ["plaza", "field", "lamp", "bench", "hunter", "rabbit", "rabbit-frozen", ...(PLAZA_NEW && SCREEN_FX.on ? ["plaza-props"] : [])].forEach((n) => mapImg(rpgFile(n)));
   sprite("rpg/fountain"); sprite("rpg/gate");
+  if (TEST_MODE) artImg(rpgFile("plaza-christmas-tree"));
 }
 
 /* ── 바탕 — 맵마다 한 번만 그려 둔다 ───────────────────────── */
@@ -845,7 +846,17 @@ function drawDgGate(ctx, time) {
 }
 
 /* ── 움직이는 것들 ─────────────────────────────────────── */
-function drawFountain(ctx, time) {
+const PLAZA_TREE = { x: 900, y: 620, width: 338, base: 42 };
+
+function drawPlazaCenter(ctx, time, winter) {
+  const tree = winter && artImg(rpgFile("plaza-christmas-tree"));
+  if (tree) {
+    const { x, y, width, base } = PLAZA_TREE;
+    const height = width * tree.naturalHeight / tree.naturalWidth;
+    ctx.drawImage(tree, x - width / 2, y + base - height, width, height);
+    return;
+  }
+
   const fs = sprite("rpg/fountain");
   if (fs) drawSprite(ctx, fs, 900 - RFRAME.fountain.ox, 620 - RFRAME.fountain.oy, RFRAME.fountain.w, RFRAME.fountain.h, time);
   else drawFountainBody(ctx, time);
@@ -3142,7 +3153,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.gate) { drawGate(ctx, o.gate, time); drawStoryGateLock(ctx, o.gate, me); }
     else if (o.npc) drawNpc(ctx, g, o.npc, time, winter);
     else if (o.giant) drawAdvGiant(ctx, o.giant, time);
-    else if (o.fountain) drawFountain(ctx, time);
+    else if (o.fountain) drawPlazaCenter(ctx, time, winter);
     else if (o.dgGate) drawDgGate(ctx, time);
     else if (o.prop) drawProp(ctx, o.prop);
     else if (o.tree) drawFieldTree(ctx, o.tree);

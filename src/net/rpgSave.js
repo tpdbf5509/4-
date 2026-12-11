@@ -39,6 +39,9 @@ export function errText(res) {
     case "busy": return "거래 확인 중에는 저장을 잠시 기다립니다.";
     case "data": return "저장할 내용이 너무 큽니다.";
     case "test": return "테스트 모드에서는 쓸 수 없습니다. 일반 주소에서 해 주세요.";
+    case "same": return "지금 이름과 같습니다.";
+    case "ticket": return "이름 변경권이 없습니다. 주문서 상점에서 살 수 있습니다.";
+    case "trade": return "거래 중에는 할 수 없습니다. 거래를 끝낸 뒤 다시 해 주세요.";
     case "maint": return "이 기능은 서버를 옮기는 중이라 잠시 쓸 수 없습니다. 곧 다시 열립니다.";
     default: return "서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.";
   }

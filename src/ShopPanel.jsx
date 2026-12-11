@@ -17,14 +17,14 @@ import { WEAPON_SKILLS } from "./game/skillData.js";
 import { DEEP_MAPS } from "./game/deepData.js";
 import {
   SHOPS, GRADES, WEAPON_TIERS, WEAPON, DEAL, SPECIALS, SKILL_FAMS, SKILLS, POTIONS, POTION,
-  CASINO, BOX, DICE, SLOT, SCROLLS, WARP, GUARD, WEAPON_TYPES, weaponCap,
+  CASINO, BOX, DICE, SLOT, SCROLLS, WARP, GUARD, RENAME, WEAPON_TYPES, weaponCap,
 } from "./game/shopData.js";
 import {
   SHOP_BY_ID, POTION_BY_ID, FAM_BY_ID, SKILL_BY_ID, todayKey, usedToday, tierOf, weaponName,
   weaponLine, weaponArt, specOf, specialTier, specialPrice, specialsFor, sellPrice, dealOf, equipped,
   skillNext, whyDealBuy, whySpecialBuy, whyWeaponSell, whyEquip, whySkill, whyPotionBuy, whyPotionUse,
   whyGamble, boxPrice, boxShares, casinoEv, whyEnhance, whyMatSell, enhFee, itemBonus, weaponStat, matCount, whyScrollBuy, whyWarp,
-  whyGuardBuy, whyArmorWear, whyArmorSell, whyArmorGive, whyBagExpand, whyMatBuy, bagNext, matBuyPrice, whyOxBuy, whyOxWear, whySkinWear,
+  whyGuardBuy, whyRenameBuy, whyArmorWear, whyArmorSell, whyArmorGive, whyBagExpand, whyMatBuy, bagNext, matBuyPrice, whyOxBuy, whyOxWear, whySkinWear,
 } from "./game/shop.js";
 import { JUNK, bagSteps } from "./game/junkData.js";
 import { MATERIALS, MAT_BY_ID, ENHANCE, STONE_IDS, enhRate, enhDown } from "./game/itemData.js";
@@ -38,6 +38,10 @@ import { titleUp, titleUpText } from "./game/socialData.js";
 import { useCasinoRun, DiceStage, SlotStage, BoxStage, CASINO_SKIP } from "./CasinoStage.jsx";
 import { AlchemyShop } from "./AlchemyPanel.jsx";
 import { isSpecialPotion, canBuyPotion } from "./game/alchemy.js";
+import { ALCH_MATS } from "./game/alchemyData.js";
+import { ABYSS_MATS } from "./game/abyssData.js";
+import { NAME_MAX, cleanName } from "./game/rpg.js";
+import { nameFree, errText } from "./net/rpgSave.js";
 
 const won = (n) => Math.round(n).toLocaleString("ko-KR");
 const pct = (v, d = 1) => `${(Math.round(v * 100 * 10 ** d) / 10 ** d).toLocaleString("ko-KR")}%`;
@@ -89,6 +93,48 @@ export function Item({ art, ico, name, meta, desc, price, acts = [], dim, onPick
 }
 export const Head = ({ children, sub }) => <h4 className="shop-h">{children}{sub && <small>{sub}</small>}</h4>;
 export const Empty = ({ children }) => <p className="shop-empty">{children}</p>;
+
+/* ── 찾기 · 정렬 · 분류(12월 11일) — 가방과 상점 목록이 같이 쓴다 ──────────────
+   Chips 는 한 줄 분류 단추, Finder 는 이름 찾기 칸과 정렬 고르기. 고른 값은 창을 닫아도 기억한다(localStorage) */
+const norm = (v) => String(v || "").toLowerCase().replace(/\s+/g, "");
+const hit = (q, ...names) => !q || names.some((n) => norm(n).includes(norm(q)));
+const readPick = (k, def) => { try { return localStorage.getItem(k) || def; } catch { return def; } };
+// 기억하는 useState — 이 기기에서 마지막으로 고른 분류 · 정렬
+function useKept(key, def) {
+  const [v, setV] = useState(() => readPick(key, def));
+  const set = (x) => { setV(x); try { localStorage.setItem(key, x); } catch { /* 저장 못 하면 이번만 */ } };
+  return [v, set];
+}
+export function Chips({ opts, on, set, label }) {
+  return (
+    <div className="shop-chips" role="radiogroup" aria-label={label}>
+      {opts.map(([id, name, n]) => (
+        <button key={id} type="button" role="radio" aria-checked={on === id} className={`shop-chip ${on === id ? "on" : ""}`} onClick={() => set(id)}>
+          {name}{n !== undefined && <small>{n}</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
+export function Finder({ q, setQ, sort, setSort, sorts, count }) {
+  return (
+    <div className="shop-find">
+      <input type="search" value={q} placeholder="이름으로 찾기" aria-label="이름으로 찾기" maxLength={20} onChange={(e) => setQ(e.target.value)} />
+      {sorts && (
+        <select value={sort} aria-label="정렬" onChange={(e) => setSort(e.target.value)}>
+          {sorts.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select>
+      )}
+      {count !== undefined && <small>{count}개</small>}
+    </div>
+  );
+}
+// 무기 정렬 — 낀 무기는 늘 맨 위
+const W_SORTS = [["new", "최근 얻은 순"], ["grade", "등급 높은 순"], ["lv", "레벨 높은 순"], ["up", "강화 높은 순"]];
+const W_KEY = { new: (w) => w.u, grade: (w) => w.g * 1e4 + w.r * 100 + (w.up || 0), lv: (w) => w.r * 1e4 + w.g * 100 + (w.up || 0), up: (w) => (w.up || 0) * 1e4 + w.g * 100 + w.r };
+const sortWeapons = (list, sort, on) => [...list].sort((a, b) => (b.u === on) - (a.u === on) || W_KEY[sort](b) - W_KEY[sort](a) || b.u - a.u);
+// 무기 종류 단추 — 목록에 있는 종류만
+const wTypeOpts = (list) => [["all", "전체", list.length], ...WEAPON_TYPES.filter((t) => list.some((q) => q.t === t.id)).map((t) => [t.id, t.name, list.filter((q) => q.t === t.id).length])];
 
 // 무기 한 줄 — 특별 무기는 그림 · 등급 · 레벨
 function WeaponItem({ w, tag, desc, price, acts, dim }) {
@@ -228,22 +274,41 @@ function Confirm({ title, text, ok, onOk, onCancel }) {
 function WeaponShop({ h, send }) {
   const [tab, setTab] = useState("buy");
   const [ask, setAsk] = useState(null);              // 되팔기 전에 한 번 더 묻는 전설 무기
+  const [bt, setBt] = useState("all");                // 사기 목록의 무기 종류
+  const [canOnly, setCanOnly] = useKept("flg:shopCanOnly", "");   // 지금 낄 수 있는 레벨만
+  const [st, setSt] = useState("all");                // 되팔기 목록의 무기 종류
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useKept("flg:wsort", "new");
   const sell = (w) => (w.g >= LEGEND_G && !readFlag(ASK_OFF.sell) ? setAsk(w) : send({ op: "wsell", u: w.u }));
   const day = todayKey();
   const d = dealOf(h.lv, day);
   const dealLeft = Math.max(0, DEAL.perDay - usedToday(h.bag, "deal", day));
+  // 상점 무기 — 레벨 낮은 것부터. 종류 단추 · 낄 수 있는 것만으로 거른다
+  const forSale = SPECIALS.filter((sp) => !sp.world && !sp.adv && !sp.hold).map((sp) => ({ sp, w: { t: sp.t, r: specialTier(sp), g: sp.g, sp: sp.id } }))
+    .sort((a, b) => a.sp.lv - b.sp.lv || a.w.g - b.w.g);
+  const buyOpts = wTypeOpts(forSale.map((x) => x.w));
+  const bOn = buyOpts.some(([id]) => id === bt) ? bt : "all";
+  const shown = forSale.filter((x) => (bOn === "all" || x.w.t === bOn) && (!canOnly || h.lv >= x.sp.lv));
+  const sellOpts = wTypeOpts(h.bag.w);
+  const sOn = sellOpts.some(([id]) => id === st) ? st : "all";
+  const sellList = sortWeapons(h.bag.w.filter((w) => (sOn === "all" || w.t === sOn) && hit(q, weaponName(w))), sort, h.bag.e);
   return (
     <>
-      <Tabs on={tab} set={setTab} tabs={[["buy", "무기 사기"], ["sell", "되팔기", h.bag.w.length]]} />
+      <Tabs on={tab} set={setTab} tabs={[["buy", "무기 사기"], ["sell", "되팔기", h.bag.w.length + (h.bag.a || []).length]]} />
       {tab === "buy" ? (
         <>
           <Head sub={`${Math.round(DEAL.discount * 100)}% 할인 · 하루 ${DEAL.perDay}번 · 남은 ${dealLeft}번`}>오늘의 특가</Head>
           <WeaponItem w={d} price={<Price n={d.price} old={d.full} />}
             acts={[{ label: "특가 구매", main: true, why: whyDealBuy(h, d.key, day), onClick: () => send({ op: "deal", key: d.key }) }]} />
-          <Head sub="코인으로 바로 삽니다 · 같은 무기는 한 자루만">무기</Head>
-          {SPECIALS.filter(sp => !sp.world && !sp.adv && !sp.hold).map((sp) => {
-            const w = { t: sp.t, r: specialTier(sp), g: sp.g, sp: sp.id };
-            const have = h.bag.w.some((q) => q.sp === sp.id);
+          <Head sub="코인으로 바로 삽니다 · 같은 무기는 한 자루만 · 레벨 낮은 순">무기</Head>
+          <Chips label="무기 종류" opts={buyOpts} on={bOn} set={setBt} />
+          <label className="shop-guard">
+            <input type="checkbox" checked={!!canOnly} onChange={(e) => setCanOnly(e.target.checked ? "1" : "")} />
+            <span>지금 낄 수 있는 것만 <small>Lv {h.lv}</small></span>
+          </label>
+          {!shown.length && <Empty>고른 조건에 맞는 무기가 없습니다.</Empty>}
+          {shown.map(({ sp, w }) => {
+            const have = h.bag.w.some((q2) => q2.sp === sp.id);
             return (
               <WeaponItem key={sp.id} w={w} dim={h.lv < sp.lv} tag={have ? "가지고 있음" : ""}
                 price={<Price n={specialPrice(sp)} />}
@@ -253,9 +318,16 @@ function WeaponShop({ h, send }) {
         </>
       ) : (
         <>
-          <Head sub={`산 값의 ${Math.round(WEAPON.sellRate * 100)}% · 가방 ${h.bag.w.length}/${weaponCap(h)}`}>되팔기</Head>
+          <Head sub={`산 값의 ${Math.round(WEAPON.sellRate * 100)}% · 가방 ${h.bag.w.length}/${weaponCap(h)}`}>무기 되팔기</Head>
           {!h.bag.w.length && <Empty>가방에 무기가 없습니다.</Empty>}
-          {h.bag.w.map((w) => (
+          {h.bag.w.length > 0 && (
+            <>
+              <Chips label="무기 종류" opts={sellOpts} on={sOn} set={setSt} />
+              <Finder q={q} setQ={setQ} sort={sort} setSort={setSort} sorts={W_SORTS} count={sellList.length} />
+            </>
+          )}
+          {h.bag.w.length > 0 && !sellList.length && <Empty>찾는 무기가 없습니다.</Empty>}
+          {sellList.map((w) => (
             <WeaponItem key={w.u} w={w} tag={w.u === h.bag.e ? "장착 중" : ""} desc={`${weaponLine(w)} · 산 값 ${won(w.p)}`}
               price={<Price n={sellPrice(w)} />}
               acts={[{ label: "팔기", why: whyWeaponSell(h, w.u), onClick: () => sell(w) }]} />
@@ -319,11 +391,15 @@ function PotionShop({ h, send }) {
 // 물약 구매 목록 — 일반 물약은 제작 레벨 50부터(whyPotionBuy 가 막고 서버도 같은 함수로 막는다) · 특별 물약 셋은 늘
 function PotionBuy({ h, send }) {
   const [ask, setAsk] = useState(null);              // 마시기 전에 묻는 물약(전직 초기화 · 원소 전환)
+  const [kd, setKd] = useKept("flg:pbuyKind", "all");   // 물약 종류 단추
+  const groups = POTION_GROUPS.filter(([kind]) => POTIONS.some((p) => p.kind === kind));
+  const on = groups.some(([k]) => k === kd) ? kd : "all";
   return (
     <>
       <DrinkAsk h={h} p={ask} send={send} onClose={() => setAsk(null)} />
       <p className="shop-note">회복 · 버프 물약은 마실 때 {pct(POTION.greatChance, 0)} 확률로 대성공이 터져 효과가 {POTION.greatMul}배가 됩니다. 산 물약은 가방(I)에서도 마실 수 있습니다.</p>
-      {POTION_GROUPS.map(([kind, title]) => (
+      <Chips label="물약 종류" opts={[["all", "전체"], ...groups.map(([k, t]) => [k, t.replace(" 물약", "")])]} on={on} set={setKd} />
+      {groups.filter(([kind]) => on === "all" || on === kind).map(([kind, title]) => (
         <div key={kind}>
           <Head>{title}</Head>
           {POTIONS.filter((p) => p.kind === kind).map((p) => (
@@ -729,21 +805,40 @@ const warpHint = (id) => {
   return gate ? gate.label.split(" · ")[1] : id === "plaza" ? "상점 · 의뢰 · 명예 순위" : "1~5레벨";
 };
 function ScrollShop({ h, send }) {
+  const [tab, setTab] = useKept("flg:scrollTab", "warp");
   return (
     <>
-      <p className="shop-note">지역 워프권을 쓰면 고른 지역의 입구로 바로 옮겨 갑니다. 한 번에 1회씩 줄어듭니다. 가방(I)의 "주문서" 탭에서 씁니다.</p>
-      <Head sub={`가진 워프권 ${h.bag.wp || 0}회`}>지역 워프권</Head>
-      {SCROLLS.map((sc) => (
-        <Item key={sc.id} name={sc.name}
-          meta={<span className="shop-meta"><span>1회 {won(sc.price / sc.n)}코인</span></span>}
-          desc={`${sc.n}번 쓸 수 있습니다`} price={<Price n={sc.price} />}
-          acts={[{ label: "사기", why: whyScrollBuy(h, sc.id), onClick: () => send({ op: "scbuy", id: sc.id }) }]} />
-      ))}
-      <Head sub={`가진 방지권 ${h.bag.gd || 0}장`}>{GUARD.name}</Head>
-      <Item name={GUARD.name}
-        desc="무기 강화에 실패해 단계가 떨어질 때 한 장을 써서 막습니다. 강화소에서 켜 둔 때만 씁니다."
-        price={<Price n={GUARD.price} />}
-        acts={[{ label: "사기", why: whyGuardBuy(h), onClick: () => send({ op: "gdbuy" }) }]} />
+      <Tabs on={tab} set={setTab} tabs={[["warp", "지역 워프권", `${h.bag.wp || 0}회`], ["guard", GUARD.name, `${h.bag.gd || 0}장`], ["name", RENAME.name, `${h.bag.nt || 0}장`]]} />
+      {tab === "warp" && (
+        <>
+          <p className="shop-note">쓰면 고른 지역의 입구로 바로 옮겨 갑니다. 한 번에 1회씩 줄어듭니다. 가방(I)의 주문서 탭에서 씁니다.</p>
+          <Head sub={`가진 워프권 ${h.bag.wp || 0}회 · 많이 살수록 1회 값이 쌉니다`}>지역 워프권</Head>
+          {SCROLLS.map((sc) => (
+            <Item key={sc.id} name={sc.name}
+              meta={<span className="shop-meta"><span>1회 {won(sc.price / sc.n)}코인</span></span>}
+              desc={`${sc.n}번 쓸 수 있습니다`} price={<Price n={sc.price} />}
+              acts={[{ label: "사기", why: whyScrollBuy(h, sc.id), onClick: () => send({ op: "scbuy", id: sc.id }) }]} />
+          ))}
+        </>
+      )}
+      {tab === "guard" && (
+        <>
+          <Head sub={`가진 방지권 ${h.bag.gd || 0}장 · ${GUARD.max}장까지`}>{GUARD.name}</Head>
+          <Item name={GUARD.name}
+            desc="무기 강화에 실패해 단계가 떨어질 때 한 장을 써서 막습니다. 강화소에서 켜 둔 때만 씁니다."
+            price={<Price n={GUARD.price} />}
+            acts={[{ label: "사기", why: whyGuardBuy(h), onClick: () => send({ op: "gdbuy" }) }]} />
+        </>
+      )}
+      {tab === "name" && (
+        <>
+          <Head sub={`가진 변경권 ${h.bag.nt || 0}장 · ${RENAME.max}장까지`}>{RENAME.name}</Head>
+          <Item name={RENAME.name}
+            desc={`캐릭터 이름을 한 번 바꿉니다. 가방(I)의 주문서 탭에서 씁니다. 이름은 1~${NAME_MAX}자이고 다른 사람이 쓰는 이름은 쓸 수 없습니다. 코드는 그대로입니다.`}
+            price={<Price n={RENAME.price} />}
+            acts={[{ label: "사기", main: true, why: whyRenameBuy(h), onClick: () => send({ op: "rnbuy" }) }]} />
+        </>
+      )}
     </>
   );
 }
@@ -912,21 +1007,121 @@ function Books({ tab0, h, book0 }) {
   );
 }
 
-/* ── 가방 — 어디서나 연다. 능력치 · 무기 장착 · 물약 마시기 · 배운 스킬 ── */
-export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0 }) {
-  const [wtab, setWtab] = useState("all");            // 무기 탭 안의 종류 탭
-  const [tab, setTab] = useState(tab0 === "stat" ? "weapon" : tab0);   // 능력치 탭은 뺐다(스탯 창에서 본다) · "book" 으로 열면 책 탭
+/* ── 이름 변경권 쓰기 — 새 이름 → 쓸 수 있는지 확인 → 한 번 더 묻기 → 전용 서버가 바꾼다(room.js rename) ── */
+function RenameAsk({ cur, onRename, onClose }) {
+  const [v, setV] = useState("");
+  const [sure, setSure] = useState("");               // 확인을 마친 새 이름
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const check = async () => {
+    const n = cleanName(v);
+    if (!n) return setErr("새 이름을 한 글자 이상 적어 주세요.");
+    if (n === cur) return setErr("지금 이름과 같습니다.");
+    setBusy(true);
+    const r = await nameFree(n);
+    setBusy(false);
+    if (!r.ok) return setErr(errText(r));
+    if (!r.free && n.toLowerCase() !== String(cur || "").toLowerCase()) return setErr("이미 쓰는 이름입니다. 다른 이름을 정해 주세요.");
+    setErr(""); setSure(n);
+  };
+  const go = async () => {
+    setBusy(true);
+    const r = await onRename(sure);
+    setBusy(false);
+    if (!r.ok) { setErr(r.msg); setSure(""); return; }
+    onClose();
+  };
+  return (
+    <div className="shop-confirm" role="alertdialog" aria-modal="true" aria-label={RENAME.name}>
+      <div className="shop-confirm-box">
+        <b className="shop-confirm-title">{sure ? "이 이름으로 바꿀까요?" : "새 이름 정하기"}</b>
+        {sure ? (
+          <>
+            <p className="shop-rename"><span>{cur}</span><i aria-hidden="true">→</i><b>{sure}</b></p>
+            <p>{RENAME.name} 1장을 씁니다. 바꾼 뒤에는 처음 화면으로 나가 새 이름으로 다시 들어옵니다. 다른 기기에서는 새 이름과 지금 코드로 이어 합니다.</p>
+          </>
+        ) : (
+          <>
+            <p>1~{NAME_MAX}자. 다른 사람이 쓰는 이름은 쓸 수 없습니다.</p>
+            <input className="shop-rename-input" value={v} maxLength={NAME_MAX} placeholder="새 이름" aria-label="새 이름" autoFocus
+              onChange={(e) => { setV(e.target.value); setErr(""); }} onKeyDown={(e) => { if (e.key === "Enter" && !busy) check(); }} />
+          </>
+        )}
+        {err && <p className="shop-confirm-err">{err}</p>}
+        <div className="shop-confirm-acts">
+          <button type="button" className="shop-btn" disabled={busy} onClick={sure ? () => setSure("") : onClose}>{sure ? "다시 쓰기" : "취소"}</button>
+          <button type="button" className="shop-btn main" disabled={busy} onClick={sure ? go : check}>{busy ? "확인 중…" : sure ? "바꾸기" : "다음"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── 가방 — 어디서나 연다. 무기 장착 · 물약 마시기 · 주문서 쓰기 · 배운 스킬 ──
+   12월 11일: 탭마다 분류 단추 · 이름 찾기 · 정렬을 더했다. 마지막으로 연 탭과 고른 정렬은 이 기기에 남는다 */
+const A_SORTS = [["grade", "등급 높은 순"], ["slot", "부위 순"]];
+const M_SORTS = [["kind", "분류 순"], ["many", "많은 순"], ["name", "이름 순"]];
+const ALCH_IDS = new Set(ALCH_MATS.map((m) => m.id));
+const ABYSS_IDS = new Set(ABYSS_MATS.map((m) => m.id));
+const MAT_KINDS = [["stone", "강화석"], ["boss", "보스 재료"], ["abyss", "심연의 탑"], ["alch", "연금술"], ["etc", "그 밖"]];
+const matKind = (m) => (m.stone ? "stone" : ALCH_IDS.has(m.id) ? "alch" : ABYSS_IDS.has(m.id) ? "abyss" : m.sell > 0 ? "boss" : "etc");
+const MAT_ORDER = Object.fromEntries(MAT_KINDS.map(([k], i) => [k, i]));
+const potionGroupOf = (p) => (POTION_GROUPS.some(([k]) => k === p.kind) ? p.kind : "etc");
+export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0, myName, onRename }) {
+  const [keptTab, keepTab] = useKept("flg:bagTab", "weapon");
+  const [tab, setTabNow] = useState(tab0 === "stat" || tab0 === "weapon" ? keptTab : tab0);   // 능력치 탭은 뺐다(스탯 창에서 본다) · 따로 고른 탭이 없으면 마지막 탭
+  const [q, setQ] = useState("");                     // 이름 찾기 — 탭을 바꾸면 비운다
+  const setTab = (t) => { setTabNow(t); keepTab(t); setQ(""); };
+  const [wtab, setWtab] = useState("all");            // 무기 종류
+  const [wsort, setWsort] = useKept("flg:wsort", "new");
+  const [aslot, setAslot] = useState("all");          // 방어구 부위
+  const [asort, setAsort] = useKept("flg:asort", "grade");
+  const [pk, setPk] = useState("all");                // 물약 분류
+  const [mk, setMk] = useState("all");                // 재료 분류
+  const [msort, setMsort] = useKept("flg:msort", "kind");
+  const [renaming, setRenaming] = useState(false);
   const qs = h.bag.qs || [];
   const w = equipped(h.bag);
   const potions = POTIONS.filter((p) => h.bag.p[p.id] > 0);
   const [ask, setAsk] = useState(null);              // 마시기 전에 묻는 물약(전직 초기화 · 원소 전환)
   const skills = SKILLS.filter((s) => h.bag.s[s.id] > 0);
   const mats = MATERIALS.filter((m) => matCount(h.bag, m.id) > 0);
-  // 무기 종류별 탭 — 가방에 있는 종류만 보인다
-  const weaponTabs = [["all", "전체", h.bag.w.length], ...WEAPON_TYPES.filter((t) => h.bag.w.some((q) => q.t === t.id)).map((t) => [t.id, t.name, h.bag.w.filter((q) => q.t === t.id).length])];
+  const scrolls = [h.bag.wp, h.bag.gd, h.bag.nt].filter((n) => n > 0).length;
+  // 무기 — 종류 단추(가방에 있는 종류만) · 찾기 · 정렬. 낀 무기는 늘 맨 위
+  const weaponTabs = wTypeOpts(h.bag.w);
+  const wOn = weaponTabs.some(([id]) => id === wtab) ? wtab : "all";
+  const weapons = sortWeapons(h.bag.w.filter((x) => (wOn === "all" || x.t === wOn) && hit(q, weaponName(x))), wsort, h.bag.e);
+  // 방어구 — 부위 단추 · 찾기 · 정렬
+  const groupsA = armorGroups(h.bag);
+  const slotOpts = [["all", "전체", (h.bag.a || []).length], ...ARMOR_SLOTS.map((sl) => [sl.id, sl.name, (h.bag.a || []).filter((a) => a.s === sl.id).length])];
+  const slotIdx = Object.fromEntries(ARMOR_SLOTS.map((sl, i) => [sl.id, i]));
+  const armors = groupsA.filter(({ wear: a }) => (aslot === "all" || a.s === aslot) && hit(q, armorName(a.s, a.g, a.set)))
+    .sort((x, y) => (!!y.worn - !!x.worn) || (asort === "slot" ? slotIdx[x.wear.s] - slotIdx[y.wear.s] || y.wear.g - x.wear.g : y.wear.g - x.wear.g || slotIdx[x.wear.s] - slotIdx[y.wear.s]));
+  // 물약 — 칸에 넣은 것 · 종류 단추 · 찾기
+  const pGroups = [...POTION_GROUPS, ["etc", "그 밖"]].filter(([k]) => potions.some((p) => potionGroupOf(p) === k));
+  const pOpts = [["all", "전체", potions.length], ["slot", "칸에 넣음", potions.filter((p) => qs.includes(p.id)).length], ...pGroups.map(([k, t]) => [k, t.replace(" 물약", ""), potions.filter((p) => potionGroupOf(p) === k).length])];
+  const pOn = pOpts.some(([id]) => id === pk) ? pk : "all";
+  const potionShown = potions.filter((p) => (pOn === "all" || (pOn === "slot" ? qs.includes(p.id) : potionGroupOf(p) === pOn)) && hit(q, p.name));
+  // 재료 — 분류 단추 · 찾기 · 정렬
+  const mOpts = [["all", "전체", mats.length], ...MAT_KINDS.filter(([k]) => mats.some((m) => matKind(m) === k)).map(([k, t]) => [k, t, mats.filter((m) => matKind(m) === k).length])];
+  const mOn = mOpts.some(([id]) => id === mk) ? mk : "all";
+  const matShown = mats.filter((m) => (mOn === "all" || matKind(m) === mOn) && hit(q, m.name)).sort((x, y) =>
+    msort === "many" ? matCount(h.bag, y.id) - matCount(h.bag, x.id) : msort === "name" ? x.name.localeCompare(y.name, "ko") : MAT_ORDER[matKind(x)] - MAT_ORDER[matKind(y)]);
+  const potionRow = (p) => {
+    const at = qs.indexOf(p.id);
+    return (
+      <Item key={p.id} name={p.name}
+        meta={<span className="shop-meta"><span>× {h.bag.p[p.id]}</span>{at >= 0 && <span className="shop-tag">칸 {at + 1}</span>}</span>}
+        desc={potionText(p)}
+        acts={[drinkAct(h, p, send, setAsk),
+          ...(p.noSlot ? [] : Array.from({ length: POTION.slots }, (_, i) => ({ label: `칸 ${i + 1}`, main: at === i,
+            onClick: () => send({ op: "qset", i, id: at === i ? "" : p.id }) })))]} />
+    );
+  };
+  const renameWhy = !(h.bag.nt > 0) && !h.admin ? ["주문서 상점에서 삽니다"] : !onRename ? ["새 서버에서만 쓸 수 있습니다"] : [];
   return (
     <Frame title="가방" sub="무기 · 방어구 · 장신구 · 물약 · 재료 · 주문서 · 스킬 · 책" coins={h.coins} ox={oxOf(h.bag)} admin={h.admin} note={note} onClose={onClose}>
-      <Tabs on={tab} set={setTab} tabs={[["weapon", "무기", h.bag.w.length], ["armor", "방어구", (h.bag.a || []).length], ["acc", "장신구", OX_ACC.filter((a) => accOwned(h.bag) & OX_ACC_BIT[a.id]).length], ["potion", "물약", potions.length], ["mat", "재료", mats.length], ["scroll", "주문서", h.bag.wp || 0], ["skill", "스킬", skills.length], ["book", "책", BOOKS.length]]} />
+      <Tabs on={tab} set={setTab} tabs={[["weapon", "무기", h.bag.w.length], ["armor", "방어구", (h.bag.a || []).length], ["acc", "장신구", OX_ACC.filter((a) => accOwned(h.bag) & OX_ACC_BIT[a.id]).length], ["potion", "물약", potions.length], ["mat", "재료", mats.length], ["scroll", "주문서", scrolls], ["skill", "스킬", skills.length], ["book", "책", BOOKS.length]]} />
       {tab === "book" && <Books tab0={tab0} h={h} book0={book0} />}
       {tab === "acc" && (
         <>
@@ -940,13 +1135,17 @@ export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0 }) {
           <Head sub={`${h.bag.w.length}/${weaponCap(h)} · 하나만 낍니다`}>{w ? `장착 — ${weaponName(w)}` : "장착한 무기 없음"}</Head>
           {!h.bag.w.length && <Empty>무기상점에서 살 수 있습니다.</Empty>}
           {h.bag.w.length > 0 && (
-            <Tabs on={weaponTabs.some(([id]) => id === wtab) ? wtab : "all"} set={setWtab} tabs={weaponTabs} />
+            <>
+              <Chips label="무기 종류" opts={weaponTabs} on={wOn} set={setWtab} />
+              <Finder q={q} setQ={setQ} sort={wsort} setSort={setWsort} sorts={W_SORTS} count={weapons.length} />
+            </>
           )}
-          {h.bag.w.filter((q) => wtab === "all" || q.t === wtab).map((q) => (
-            <WeaponItem key={q.u} w={q} tag={q.u === h.bag.e ? "장착 중" : ""}
-              acts={[q.u === h.bag.e
+          {h.bag.w.length > 0 && !weapons.length && <Empty>찾는 무기가 없습니다.</Empty>}
+          {weapons.map((x) => (
+            <WeaponItem key={x.u} w={x} tag={x.u === h.bag.e ? "장착 중" : ""}
+              acts={[x.u === h.bag.e
                 ? { label: "해제", why: whyEquip(h, 0), onClick: () => send({ op: "equip", u: 0 }) }
-                : { label: "장착", main: true, why: whyEquip(h, q.u), onClick: () => send({ op: "equip", u: q.u }) }]} />
+                : { label: "장착", main: true, why: whyEquip(h, x.u), onClick: () => send({ op: "equip", u: x.u }) }]} />
           ))}
         </>
       )}
@@ -971,7 +1170,14 @@ export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0 }) {
           })}
           <Head sub={`${(h.bag.a || []).length}/${armorCap(h)} · 던전 보스가 떨굽니다`}>가방</Head>
           {!(h.bag.a || []).length && <Empty>아직 방어구가 없습니다. 방어구 던전 보스가 떨굽니다.</Empty>}
-          {armorGroups(h.bag).map(({ n, worn, wear: a }) => {
+          {(h.bag.a || []).length > 0 && (
+            <>
+              <Chips label="방어구 부위" opts={slotOpts} on={aslot} set={setAslot} />
+              <Finder q={q} setQ={setQ} sort={asort} setSort={setAsort} sorts={A_SORTS} count={armors.length} />
+            </>
+          )}
+          {(h.bag.a || []).length > 0 && !armors.length && <Empty>찾는 방어구가 없습니다.</Empty>}
+          {armors.map(({ n, worn, wear: a }) => {
             const on = !!worn;
             return (
               <ArmorItem key={a.u} a={a} n={n} tag={on ? "착용 중" : ""}
@@ -992,21 +1198,32 @@ export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0 }) {
           <DrinkAsk h={h} p={ask} send={send} onClose={() => setAsk(null)} />
           <p className="shop-note">칸 1 · 2 · 3 에 넣어 두면 화면 왼쪽 아래 칸이나 숫자키 5 · 6 · 7 로 바로 마십니다. 넣은 칸을 다시 누르면 뺍니다.</p>
           {!potions.length && <Empty>물약 상점에서 만들 수 있습니다. 제작 레벨 50부터는 살 수도 있습니다.</Empty>}
-          {potions.map((p) => {
-            const at = qs.indexOf(p.id);
-            return (
-              <Item key={p.id} name={p.name}
-                meta={<span className="shop-meta"><span>× {h.bag.p[p.id]}</span>{at >= 0 && <span className="shop-tag">칸 {at + 1}</span>}</span>}
-                desc={potionText(p)}
-                acts={[drinkAct(h, p, send, setAsk),
-                  ...(p.noSlot ? [] : Array.from({ length: POTION.slots }, (_, i) => ({ label: `칸 ${i + 1}`, main: at === i,
-                    onClick: () => send({ op: "qset", i, id: at === i ? "" : p.id }) })))]} />
-            );
-          })}
+          {potions.length > 0 && (
+            <>
+              <Chips label="물약 분류" opts={pOpts} on={pOn} set={setPk} />
+              <Finder q={q} setQ={setQ} count={potionShown.length} />
+            </>
+          )}
+          {potions.length > 0 && !potionShown.length && <Empty>찾는 물약이 없습니다.</Empty>}
+          {pOn === "all" && !q
+            ? pGroups.map(([k, t]) => (
+              <div key={k}>
+                <Head>{t}</Head>
+                {potionShown.filter((p) => potionGroupOf(p) === k).map(potionRow)}
+              </div>
+            ))
+            : potionShown.map(potionRow)}
         </>
       )}
       {tab === "scroll" && (
         <>
+          {renaming && <RenameAsk cur={myName} onRename={onRename} onClose={() => setRenaming(false)} />}
+          <Head sub={`가진 ${h.bag.nt || 0}장`}>{RENAME.name}</Head>
+          <Item name={RENAME.name} meta={<span className="shop-meta"><span>× {h.bag.nt || 0}</span></span>}
+            desc={`캐릭터 이름을 바꿉니다. 지금 이름은 「${myName || "—"}」입니다. 코드와 기록은 그대로입니다.`}
+            acts={[{ label: "쓰기", main: true, why: renameWhy, onClick: () => setRenaming(true) }]} />
+          <Head sub={`가진 ${h.bag.gd || 0}장 · 강화소에서 켜 두면 떨어질 때 씁니다`}>{GUARD.name}</Head>
+          {!(h.bag.gd > 0) && <Empty>광장의 주문서 상점에서 살 수 있습니다.</Empty>}
           <Head sub={`남은 ${h.bag.wp || 0}회 · 한 번에 1회`}>지역 워프권</Head>
           {!(h.bag.wp > 0) && <Empty>광장의 주문서 상점에서 살 수 있습니다.</Empty>}
           {WARP.maps.filter((id) => !MAPS[id].high || HIGH_OPEN).map((id) => (
@@ -1019,9 +1236,16 @@ export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0 }) {
       {tab === "mat" && (
         <>
           {!mats.length && <Empty>보스를 잡으면 재료를 얻습니다. 강화석은 무기 강화소에서, 다른 재료는 광장 의뢰나 강화소에서 씁니다.</Empty>}
-          {mats.map((m) => (
+          {mats.length > 0 && (
+            <>
+              <Chips label="재료 분류" opts={mOpts} on={mOn} set={setMk} />
+              <Finder q={q} setQ={setQ} sort={msort} setSort={setMsort} sorts={M_SORTS} count={matShown.length} />
+            </>
+          )}
+          {mats.length > 0 && !matShown.length && <Empty>찾는 재료가 없습니다.</Empty>}
+          {matShown.map((m) => (
             <Item key={m.id} name={<>{m.img ? <img className="shop-mat-img" src={m.img} alt="" /> : <i className="shop-mat" style={{ background: m.color }} />}{m.name}</>}
-              meta={<span className="shop-meta"><span>× {matCount(h.bag, m.id)}</span>{m.stone && <span>강화석</span>}</span>} desc={m.note} />
+              meta={<span className="shop-meta"><span>× {matCount(h.bag, m.id).toLocaleString("ko-KR")}</span><span>{MAT_KINDS.find(([k]) => k === matKind(m))[1]}</span></span>} desc={m.note} />
           ))}
         </>
       )}

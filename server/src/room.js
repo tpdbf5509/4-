@@ -395,6 +395,19 @@ export class RpgRoom {
       if (r && r.ok && r.changed) await this.reload(c.id);
       return r;
     }
+    if (d.fn === "rename") {                         // 이름 변경권(12월 11일) — 지금 기록을 먼저 남기고 장부가 이름과 표를 옮긴 뒤 한 장을 지운다
+      const h = this.g && this.g.heroes[this.seatOf(c.id)];
+      if (!h || !h.loaded) return { ok: false, err: "token" };
+      if (trading(h)) return { ok: false, err: "trade" };
+      if (!h.admin && !((h.bag && h.bag.nt) > 0)) return { ok: false, err: "ticket" };
+      await this.saveOne(c.id);
+      const r = await ledgerCall(this.env, "rpg_srv_rename", { ...me, p_new_name: String(args.name || "").slice(0, 32) });
+      if (r && r.ok) {
+        a.dead = true;                               // 옛 이름으로는 더 저장하지 않는다 — 화면이 처음 화면으로 나가 새 이름으로 다시 들어온다
+        this.trades.delete(key);
+      }
+      return r;
+    }
     return { ok: false, err: "op" };
   }
 

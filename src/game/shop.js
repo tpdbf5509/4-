@@ -13,7 +13,7 @@ import { trading } from "./tradeData.js";
    가방(h.bag)은 이름과 함께 이 기기에 남고, 바뀔 때만 손님에게 보낸다. */
 import {
   SHOPS, SHOP_REACH, DAY_TZ_HOURS, WEAPON_TYPES, GRADES, WEAPON_TIERS, WEAPON, DEAL, SPECIAL, SPECIALS,
-  SKILL_FAMS, SKILLS, POTIONS, POTION, CASINO, BOX, DICE, SLOT, SCROLLS, WARP, GUARD, weaponCap,
+  SKILL_FAMS, SKILLS, POTIONS, POTION, CASINO, BOX, DICE, SLOT, SCROLLS, WARP, GUARD, RENAME, weaponCap,
 } from "./shopData.js";
 import { MATERIALS, MAT_BY_ID, matMax, ENHANCE, enhRate, enhDown } from "./itemData.js";
 // rpg.js 와 서로 불러 쓴다 — 아래 이름들은 함수 안에서만 쓴다(불러오는 순서에 기대지 않게)
@@ -224,7 +224,7 @@ export function dealOf(lv, day = todayKey()) {
    p 물약 { id: 개수 } · qs 물약 칸 [물약 id 또는 ""] · s 스킬 { id: 레벨 } · m 재료 { id: 개수 } · wp 지역 워프권 남은 횟수 · day 오늘 쓴 횟수 · n 다음 무기 번호 · v 바뀔 때마다 오르는 판 번호
    oc 는 직업과 다른 무기 정리를 마쳤는지(업데이트 뒤 처음 들어올 때 한 번, rpg.js rpgJoin)
    ld 는 저장된 기록을 실었는지 — 싣기 전의 빈 가방으로 기록을 덮지 않게 한다 */
-export const newBag = () => ({ w: [], e: 0, a: [], ae: {}, p: {}, qs: [], s: {}, m: {}, wp: 0, gd: 0, day: { d: "", box: 0, dice: 0, slot: 0, deal: 0, junk: 0, race: 0 }, n: 1, bx: 0, v: 0, ld: 0, oc: 0, ks: { job: "", g: ["", ""] } });
+export const newBag = () => ({ w: [], e: 0, a: [], ae: {}, p: {}, qs: [], s: {}, m: {}, wp: 0, gd: 0, nt: 0, day: { d: "", box: 0, dice: 0, slot: 0, deal: 0, junk: 0, race: 0 }, n: 1, bx: 0, v: 0, ld: 0, oc: 0, ks: { job: "", g: ["", ""] } });
 // 히든 직업이 지금 든 무기를 그대로 두나 — 전용 무기를 드는 직업만(네크로맨서 · 와이번). 나머지는 맨손
 const hjWeaponKept = (active, w) => !!w && ((active === "necromancer" && ncWeaponOk(w)) || (active === "wyvern" && wyWeaponOk(w)));
 export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(adminBagMax)까지 싣는다
@@ -264,6 +264,7 @@ export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(admi
   });
   b.wp = Math.min(WARP.max, Math.max(0, Math.floor(Number(d.wp) || 0)));
   b.gd = Math.min(GUARD.max, Math.max(0, Math.floor(Number(d.gd) || 0)));
+  b.nt = Math.min(RENAME.max, Math.max(0, Math.floor(Number(d.nt) || 0)));   // 이름 변경권(12월 11일) — bag.rn 은 룬이 쓴다
   b.qs = Array.from({ length: POTION.slots }, (_, i) => (Array.isArray(d.qs) && POTION_BY_ID[d.qs[i]] ? d.qs[i] : ""));
   const dy = d.day || {};
   if (typeof dy.d === "string") {
@@ -683,6 +684,15 @@ export function whyGuardBuy(h) {
   lackCoin(h, GUARD.price, out);
   return out;
 }
+// 이름 변경권 사기 — 주문서 상점(12월 11일)
+export function whyRenameBuy(h) {
+  const out = [];
+  base(h, "scroll", out);
+  if (!h || !h.bag) return out;
+  if ((h.bag.nt || 0) >= RENAME.max) out.push(`${RENAME.name}은 ${RENAME.max}장까지 가질 수 있습니다`);
+  lackCoin(h, RENAME.price, out);
+  return out;
+}
 
 // 랜덤 상자에서 나오는 몫 — 내 레벨로 낄 특별 무기가 없으면 그 몫은 일반 무기로 간다
 export const BOX_ONYX = Object.values(BOX.onyx).reduce((a, b) => a + b, 0) / 100;   // 오닉스가 나올 확률(5%)
@@ -1037,6 +1047,15 @@ export function rpgShop(g, pi, req) {
     bump(h);
     fx(g, h.map, { kind: "text", x: h.x, y: h.y - 90, text: `-${won(GUARD.price)} 코인`, color: "#f3d27f", t: 0.9, life: 0.9, snd: "coin", who: pi });
     return note(g, pi, { ok: true, msg: `${jo(GUARD.name, "을", "를")} 샀습니다 (${h.bag.gd}장)` });
+  }
+  // 주문서 상점 — 이름 변경권(쓰는 것은 전용 서버 · 장부가 한다: room.js rename)
+  if (op === "rnbuy") {
+    if ((why = whyRenameBuy(h)).length) return no(g, pi, why);
+    h.coins -= RENAME.price;
+    h.bag.nt = (h.bag.nt || 0) + 1;
+    bump(h);
+    fx(g, h.map, { kind: "text", x: h.x, y: h.y - 90, text: `-${won(RENAME.price)} 코인`, color: "#f3d27f", t: 0.9, life: 0.9, snd: "coin", who: pi });
+    return note(g, pi, { ok: true, msg: `${jo(RENAME.name, "을", "를")} 샀습니다 (${h.bag.nt}장) · 가방의 주문서 탭에서 씁니다` });
   }
   // 주문서 상점 — 지역 워프권
   if (op === "scbuy") {

@@ -937,6 +937,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   // 서버 저장 — 코드를 정한 캐릭터만. 다른 기기가 나중에 들어오면 이 기기의 서버 저장을 멈추고 알린다
   const acctRef = useRef(null);                     // { name, tok }
   const [kicked, setKicked] = useState(false);
+  const [renamed, setRenamed] = useState("");       // 이름 변경권으로 바꾼 새 이름 — 처음 화면으로 나가 새 이름으로 다시 들어온다
   const [oldHost, setOldHost] = useState(false);
   // 손님의 입력은 방장과 둘만 있는 통로로 보낸다(room.js makePipes) — 방 채널로 보내면 모두가 받아 메시지 한도를 넘는다.
   // 방장이 옛 화면이면 통로를 듣지 않으니 방 채널로 보낸다
@@ -1052,6 +1053,17 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       setKicked(why || "token");
     }, () => recoverTrade.current());
   }, []);
+  // 이름 변경권(12월 11일) — 전용 서버가 장부의 이름을 옮긴다(room.js rename). 이 기기의 이름도 바꾸고 이 접속은 저장을 멈춘다
+  const renameChar = useCallback(async (name) => {
+    if (!room || !room.viaServer) return { ok: false, msg: "새 서버에서만 쓸 수 있습니다." };
+    const r = await room.ledger("rename", { name });
+    if (!r || !r.ok) return { ok: false, msg: errText(r) };
+    acctRef.current = null;
+    setAccount({ name: r.name });                    // 입장권은 그대로 — 다시 들어갈 때 차례(ts)가 달라 서버 기록을 새로 받는다
+    selfName.current = r.name;
+    setRenamed(r.name);
+    return { ok: true };
+  }, [room]);
   useEffect(() => { shopRef.current = shopOpen; }, [shopOpen]);
   useEffect(() => { reqRef.current = reqOpen; }, [reqOpen]);
   useEffect(() => { dgRef.current = dgOpen; }, [dgOpen]);
@@ -3153,7 +3165,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           )}
           {loot && <LootPanel loot={loot} onClose={() => setLoot(null)} />}
           {me && bagOpen && (
-            <BagPanel h={me.self} send={sendShop} note={note} tab0={bagTab} book0={bookPick} onClose={() => { setBagOpen(false); setBagTab("weapon"); setBookPick(null); }} />
+            <BagPanel h={me.self} send={sendShop} note={note} tab0={bagTab} book0={bookPick} onClose={() => { setBagOpen(false); setBagTab("weapon"); setBookPick(null); }}
+              myName={selfName.current} onRename={room && room.viaServer && acctRef.current && !TEST_MODE ? renameChar : null} />
           )}
           {me && questOpen && (
             <>
@@ -3724,6 +3737,12 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {mixed && (
             <div className="drop-note">
               같은 브라우저의 다른 탭에서 다른 캐릭터로 들어왔습니다. 기록이 섞이지 않게 이 탭의 진행은 저장하지 않습니다.
+              <button className="btn-ghost" onClick={onLeave}>처음 화면으로</button>
+            </div>
+          )}
+          {renamed && (
+            <div className="drop-note">
+              이름을 「{renamed}」(으)로 바꿨습니다. 처음 화면으로 나가 새 이름으로 다시 들어와 주세요.
               <button className="btn-ghost" onClick={onLeave}>처음 화면으로</button>
             </div>
           )}

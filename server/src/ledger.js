@@ -17,6 +17,7 @@ import { marketMethods } from "./ledger-market.js";
 import { hiddenMethods } from "./ledger-hidden.js";
 import { giftMethods } from "./ledger-gift.js";   // 모두에게 선물(11월 30일)
 import { honorMethods } from "./ledger-honor.js";   // 결투장 주간 명예 순위 · 보상(11월 30일)
+import { renameMethods, nameBad } from "./ledger-rename.js";   // 이름 바꾸기(관리자 · 이름 변경권, 12월 11일)
 
 export { rpgKey, sha256, jeq };
 
@@ -447,26 +448,14 @@ export class LedgerCore {
     const ok = await this.fn_rpg_admin_ok(a);
     if (!ok.ok) return ok;
     const name = cleanName(a.p_new_name), key = rpgKey(name);
-    if (len(name) < 1 || len(name) > 8 || /[\u0000-\u001f\u007f-\u009f]/.test(name)) return { ok: false, err: "name" };
+    if (nameBad(name)) return { ok: false, err: "name" };
     const c = await this.charRow(rpgKey(a.p_target));
     if (!c) return { ok: false, err: "missing" };
     if (c.name === name) return { ok: false, err: "same" };
     if (this.liveOf(c.name_key)) return { ok: false, err: "live" };
     if (key !== c.name_key && (await this.first("SELECT 1 AS x FROM chars WHERE name_key = ?", key))) return { ok: false, err: "taken" };
-    const old = c.name_key;
-    await this.hiddenReady();                         // 히든 직업 보유자 줄(유일 규칙)도 새 이름으로
-    await this.batch([
-      this.q("UPDATE chars SET name_key = ?, name = ?, data = ?, token_hash = NULL WHERE name_key = ?", key, name, JSON.stringify({ ...c.data, name }), old),
-      this.q("UPDATE hidden_jobs SET char_key = ? WHERE char_key = ?", key, old),
-      this.q("DELETE FROM fails WHERE name_key IN (?, ?)", old, key),
-      this.q("UPDATE guild_members SET char_key = ? WHERE char_key = ?", key, old),
-      this.q("UPDATE guild_wallets SET char_key = ? WHERE char_key = ?", key, old),
-      this.q("UPDATE guild_requests SET char_key = ? WHERE char_key = ?", key, old),
-      this.q("UPDATE guild_credits SET char_key = ? WHERE char_key = ?", key, old),
-      this.q("UPDATE guild_claims SET char_key = ? WHERE char_key = ?", key, old),
-      this.q("UPDATE guilds SET leader = ? WHERE leader = ?", key, old),
-    ]);
-    this.live.delete(old);
+    await this.batch(await this.renameRows(c, key, name, c.data));   // 길드 · 장터 · 선물 · 보상 수령 표까지 같이 옮긴다(ledger-rename.js)
+    this.renameDone(c.name_key, key);
     return { ok: true, name };
   }
   // "문의" 탭 — 받은 글을 최근 순으로(최근 300개)
@@ -492,4 +481,4 @@ export class LedgerCore {
 }
 
 // 거래 · 길드 함수는 따로 파일에 두고 클래스에 붙인다(trade.sql · guild.sql 을 옮긴 것)
-Object.assign(LedgerCore.prototype, tradeMethods, guildMethods, marketMethods, hiddenMethods, giftMethods, honorMethods);
+Object.assign(LedgerCore.prototype, tradeMethods, guildMethods, marketMethods, hiddenMethods, giftMethods, honorMethods, renameMethods);

@@ -4035,3 +4035,12 @@ button.forge-stage:disabled { cursor: default; }
 .dg-why { font-size: 12.5px; color: #f0a090; letter-spacing: -0.02em; }
 .dg-foot { margin: 8px 0 0; font-size: 12px; line-height: 1.55; color: #a8987a; letter-spacing: -0.02em; }
 @media (max-width: 600px) { .dg-info { grid-template-columns: 50px minmax(0, 1fr); font-size: 12.5px; } .dg-card-head b { font-size: 16px; } }
+/* 룬 부가 능력치 다시 뽑기 — 도는 동안 글자가 흐리게 위아래로 떨리고, 멈추면 금빛이 번졌다 사라진다 */
+.rune-sub.spin span { color: #ffe08a; filter: blur(0.4px); animation: rune-roll 0.12s linear infinite; }
+@keyframes rune-roll { 0% { transform: translateY(-3px); opacity: 0.6; } 50% { transform: translateY(2px); opacity: 1; } 100% { transform: translateY(-3px); opacity: 0.6; } }
+.rune-sub.got { animation: rune-got 1.4s ease-out; }
+.rune-sub.got span { color: #ffe08a; animation: rune-got-text 1.4s ease-out; }
+@keyframes rune-got { 0% { background: rgba(255, 224, 138, 0.45); box-shadow: inset 2px 0 0 #ffe08a, 0 0 14px rgba(255, 224, 138, 0.6); } 100% { background: transparent; box-shadow: inset 2px 0 0 transparent; } }
+@keyframes rune-got-text { 0% { transform: scale(1.12); text-shadow: 0 0 10px #ffe08a; } 100% { transform: none; text-shadow: none; } }
+.rune-sub span { display: inline-block; transform-origin: left center; }
+@media (prefers-reduced-motion: reduce) { .rune-sub.spin span, .rune-sub.got, .rune-sub.got span { animation: none; } }

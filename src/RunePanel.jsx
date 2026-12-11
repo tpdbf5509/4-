@@ -1,7 +1,7 @@
 /* 룬 탭 — 스탯 창 안(12월 11일 사용자 그림). 왼쪽 룬 목록 · 오른쪽 마법진(마름모 네 칸 + 가운데 핵).
    끼우기 전에는 칸 · 홈이 어둡고, 끼우면 칸이 룬 색으로 빛나고 홈에 양 끝 룬 색 빛이 흐른다.
    판정은 하지 않는다 — 바꾸기는 모두 act("rune", {op, u, slot, line}) 로 보낸다(rune.js runeInput) */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { RUNES, RUNE_SUBS, RUNE, RUNE_SLOTS, RUNE_LINKS, runeVal, runeCost, interText } from "./game/runeData.js";
 import { MAT_BY_ID } from "./game/itemData.js";
 
@@ -10,6 +10,7 @@ const pct = (v, p) => `${Math.round(v * 10) / 10}${p ? "%p" : "%"}`;
 const mainText = (q) => { const R = RUNES[q.k]; return `${R.stat} ${pct(runeVal(q.k, q.l), R.p)}`; };
 const subText = (s) => { const S = RUNE_SUBS[s[0]]; return `${S.name} ${pct(s[1] / 10, S.p)}`; };
 const GRAY = "#6d6150";
+const ROLL = { min: 900, max: 3000, tick: 60, glow: 1400 };   // 다시 뽑기 연출 — 최소 · 최대 돌기(ms) · 글자 바뀌는 간격 · 빛 번지는 시간
 
 /* 룬 그림 — 사용자 그림은 예시(12월 11일 사용자 「질감 신경써서」). 팔각으로 깎은 돌: 바깥 테 · 빛 받는 면(왼쪽 위 밝게) · 가운데 판에 새긴 문양.
    돌결은 feTurbulence 잡음을 판에 얹고, 새긴 문양은 어두운 홈 위로 룬 색 빛이 번진다. 그라디언트 · 필터는 RuneDefs 한 번만 둔다 */
@@ -177,6 +178,27 @@ function Board({ slots, pick, onSlot }) {
 export default function RunePanel({ hero, act }) {
   const rn = hero.bag && hero.bag.rn ? hero.bag.rn : { l: [], e: [0, 0, 0, 0] };
   const [sel, setSel] = useState(0);
+  /* 다시 뽑기 연출(12월 11일 사용자) — 누르면 그 줄이 슬롯처럼 빠르게 바뀌다가, 서버가 정한 새 값이 가방에 오면(최소 ROLL.min 초 뒤) 멈추며 빛이 번진다.
+     돌고 있는 동안은 모든 다시 뽑기 · 강화 단추를 막는다. 값을 정하는 것은 서버뿐 — 화면은 돌릴 글자만 고른다 */
+  const [roll, setRoll] = useState(null);   // { u, line, was, at, face, done }
+  useEffect(() => {
+    if (!roll || roll.done) return undefined;
+    const id = setInterval(() => setRoll((r) => {
+      if (!r || r.done) return r;
+      const q = rn.l.find((x) => x.u === r.u), cur = q && q.s[r.line] ? JSON.stringify(q.s[r.line]) : r.was;
+      const age = performance.now() - r.at;
+      if ((cur !== r.was && age >= ROLL.min) || age >= ROLL.max) return { ...r, done: true, ok: cur !== r.was };
+      const i = Math.floor(Math.random() * RUNE_SUBS.length), S = RUNE_SUBS[i];
+      return { ...r, face: `${S.name} ${pct(S.lo + (S.hi - S.lo) * Math.random(), S.p)}` };
+    }), ROLL.tick);
+    return () => clearInterval(id);
+  }, [roll, rn.l]);
+  useEffect(() => {   // 빛이 다 번지면 지운다
+    if (!roll || !roll.done) return undefined;
+    const id = setTimeout(() => setRoll(null), ROLL.glow);
+    return () => clearTimeout(id);
+  }, [roll]);
+  const rolling = !!roll && !roll.done;
   const byU = (u) => rn.l.find((q) => q.u === u) || null;
   const slots = rn.e.map((u) => (u ? byU(u) : null));
   const q = byU(sel);
@@ -225,11 +247,13 @@ export default function RunePanel({ hero, act }) {
             <div className="rune-detail-head"><RuneIcon k={q.k} size={30} /><b>{RUNES[q.k].name} +{q.l}</b><span>{mainText(q)}</span></div>
             {RUNE.subAt.map((need, j) => {
               const s = q.s[j];
+              const mine = roll && roll.u === q.u && roll.line === j;
               return (
-                <div key={need} className="rune-sub">
-                  {s ? <><span>{subText(s)}</span>
-                    <button type="button" className="rpg-win-btn" disabled={!hero.admin && hero.coins < RUNE.reroll}
-                      onClick={() => send("reroll", { line: j })}>다시 뽑기 {won(RUNE.reroll / 10000)}만</button></>
+                <div key={need} className={`rune-sub ${mine ? (roll.done ? (roll.ok ? "got" : "") : "spin") : ""}`}>
+                  {s ? <><span>{mine && !roll.done ? roll.face : subText(s)}</span>
+                    <button type="button" className="rpg-win-btn" disabled={rolling || (!hero.admin && hero.coins < RUNE.reroll)}
+                      onClick={() => { setRoll({ u: q.u, line: j, was: JSON.stringify(s), at: performance.now(), face: subText(s), done: false }); send("reroll", { line: j }); }}>
+                      {mine && !roll.done ? "뽑는 중" : `다시 뽑기 ${won(RUNE.reroll / 10000)}만`}</button></>
                     : <span className="rune-lock">+{need}에 열림</span>}
                 </div>
               );
@@ -237,7 +261,7 @@ export default function RunePanel({ hero, act }) {
             <div className="rune-acts">
               {cost ? (
                 <button type="button" className="btn-main" onClick={() => send("up")}
-                  disabled={!hero.admin && (hero.coins < cost.coin || (mats[cost.mat] || 0) < cost.n)}>
+                  disabled={rolling || !hero.admin && (hero.coins < cost.coin || (mats[cost.mat] || 0) < cost.n)}>
                   강화 +{q.l + 1} · {won(cost.coin)}코인 · {MAT_BY_ID[cost.mat].name} {cost.n}개
                 </button>
               ) : <span className="rune-lock">최대 강화입니다</span>}

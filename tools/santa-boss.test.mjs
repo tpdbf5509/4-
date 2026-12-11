@@ -72,10 +72,10 @@ test('썰매는 두 번 달리고 2초 멈춘다',()=>{
   step(g,SP.santa_sleigh.wind+SP.santa_sleigh.dash+.05);assert(m.x>x0+300);assert.equal(a.attack.step,1);
   step(g,SP.santa_sleigh.gap+SP.santa_sleigh.dash+.05);assert.equal(a.attack,null);assert(a.rest>1.5);
 });
-test('처치 보상 — 기여도 10% 초과에게 오닉스 확정 5개',()=>{
+test('처치 보상 — 기여도 10% 초과에게 보상표대로(미끼는 반드시)',()=>{
   const {g,a,m}=fight();const h=g.heroes[0];const before=oxOf(h.bag);
   a.contrib=[{name:'산타0',damage:100}];worldBossKilled({notice(){},fx(){},loot(){}},g,m);step(g,.04);
-  assert.equal(oxOf(h.bag)-before,SANTA.onyx);
+  const ox=oxOf(h.bag)-before;assert(ox===0||ox===5);assert(h.bag.xm.bait>=3&&h.bag.xm.bait<=20);
 });
 test('오닉스 20개 또는 양말 50개로 소환하고, 모자라거나 이미 떠 있으면 못 부른다',()=>{
   const g=setup();g.wb.lastSanta=1e12;const h=g.heroes[0];h.map='plaza';
@@ -92,4 +92,19 @@ test('물고기를 양말로 바꾸면 캐릭터 지갑(bag.xs)에 등급만큼 
   const g=setup();const h=g.heroes[0];h.map=ICE_FISHING_MAP.id;
   assert.equal(rpgTrain(g,0,{op:'iceFishing',prize:'socks',tier:4}),true);assert.equal(h.bag.xs,FISH_TIERS[4].socks);
   assert.equal(rpgTrain(g,0,{op:'iceFishing',prize:'socks',tier:99}),false);
+});
+test('보상표 확률 — 굴린 값이 표와 맞는다',async()=>{
+  const {rollSantaReward}=await import('../src/game/santaBoss.js');
+  assert.deepEqual(rollSantaReward(()=>0),{coins:0,ox:5,items:[{k:'xmas',id:'bait',n:3},{k:'xmas',id:'orn',n:1},{k:'xmas',id:'ginger',n:1},{k:'xmas',id:'acc',n:1},{k:'xmas',id:'rune',n:1}]});
+  const r=rollSantaReward(()=>.99);assert.equal(r.ox,0);assert.deepEqual(r.items,[{k:'xmas',id:'bait',n:20}]);
+  let rune=0,acc=0;const N=20000;for(let i=0;i<N;i++){const x=rollSantaReward();if(x.items.some(q=>q.id==='rune'))rune++;if(x.items.some(q=>q.id==='acc'))acc++;}
+  assert(Math.abs(rune/N-.01)<.005);assert(Math.abs(acc/N-.05)<.01);
+});
+test('미끼 보상은 낚시터에서 한 번만 꺼낸다',async()=>{
+  const {rpgTrain}=await import('../src/game/rpg.js');const {ICE_FISHING_MAP}=await import('../src/game/iceFishingData.js');
+  const g=setup();const h=g.heroes[0];h.bag.xm={bait:7};
+  assert.equal(rpgTrain(g,0,{op:'iceFishing',takeBait:7}),false);   // 낚시터 밖
+  h.map=ICE_FISHING_MAP.id;assert.equal(rpgTrain(g,0,{op:'iceFishing',takeBait:9}),false);
+  assert.equal(rpgTrain(g,0,{op:'iceFishing',takeBait:7}),true);assert.equal(h.bag.xm.bait,0);
+  assert.equal(rpgTrain(g,0,{op:'iceFishing',takeBait:7}),false);
 });

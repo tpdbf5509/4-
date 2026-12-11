@@ -72,6 +72,8 @@ export function fishingPreview(state, action) {
   switch (action.type) {
     case "buy":   // 값은 판정(rpg.js rpgTrain iceFishing bait)이 캐릭터 코인 · 오닉스에서 뺀다
       return { ...state, bait: state.bait + FISHING.baitPack };
+    case "gain":   // 산타 보스 보상 미끼 — 판정이 이벤트 보관함에서 꺼냈다
+      return action.n > 0 ? { ...state, bait: state.bait + action.n } : state;
     case "cast":
       if (state.cast || !state.bait) return state;
       return { ...state, bait: state.bait - 1, result: null,

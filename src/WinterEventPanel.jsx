@@ -3,7 +3,7 @@ import { OnyxIcon } from "./ShopPanel.jsx";
 import { Coin } from "./ui/icons.jsx";
 import { TEST_MODE } from "./net/testMode.js";
 import "./ui/winter-event.css";
-import { SANTA } from "./game/santaBossData.js";
+import { SANTA, XMAS_ITEMS } from "./game/santaBossData.js";
 
 const EVENTS = [
   {
@@ -27,8 +27,8 @@ const EVENTS = [
   {
     id: "boss", icon: "🎅", name: "산타 보스 처치",
     intro: "동료들과 함께 산타 보스에 도전하세요.",
-    details: "산타 보스는 2시간마다 등장합니다. 오닉스 20개 또는 크리스마스 양말 50개로 바로 소환할 수도 있습니다. 선물 폭탄과 눈덩이를 피하며 싸우세요. 체력이 절반 아래로 내려가면 썰매 돌진과 눈보라가 더해집니다. 등장 중에는 아래 버튼으로 바로 갈 수 있습니다.",
-    rewards: [["💠", "한정 룬"], ["onyx", "오닉스"], ["ornament", "트리 장식"], ["🍪", "진저쿠키"]],
+    details: "산타 보스는 2시간마다 등장합니다. 보상 미끼는 얼음 낚시터에 들어가면 낚시 미끼로 옮겨집니다. 오닉스 20개 또는 크리스마스 양말 50개로 바로 소환할 수도 있습니다. 선물 폭탄과 눈덩이를 피하며 싸우세요. 체력이 절반 아래로 내려가면 썰매 돌진과 눈보라가 더해집니다. 등장 중에는 아래 버튼으로 바로 갈 수 있습니다.",
+    rewards: [["💠", "한정 룬"], ["🔔", "산타 장신구"], ["onyx", "오닉스"], ["bait", "미끼"], ["ornament", "트리 장식"], ["🍪", "진저쿠키"]],
   },
 ];
 
@@ -90,6 +90,8 @@ export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, w
                   <li key={label}><span className="winter-reward-icon" aria-hidden="true"><RewardIcon icon={icon} /></span>{label}</li>
                 ))}
               </ul>
+              {selected.id === "boss" && wallet?.xm && Object.keys(XMAS_ITEMS).some((k) => wallet.xm[k] > 0) &&
+                <p className="winter-santa-pouch">이벤트 보관함 · {Object.entries(XMAS_ITEMS).filter(([k]) => wallet.xm[k] > 0).map(([k, it]) => `${it.name} ${wallet.xm[k]}`).join(" · ")}</p>}
               <details className="winter-album-help">
                 <summary>참여 방법</summary>
                 <p>{selected.details}</p>

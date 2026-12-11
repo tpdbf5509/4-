@@ -2,7 +2,7 @@
    공통 진행(예고 · 맞히기 · 기여도 · 보상)은 worldBoss.js 가 하고, 진행 상태는 모두 a(g.wb.active) · attack 에 숫자로 둬 스냅샷으로 넘어간다.
    수치는 santaBossData.js 한 곳 */
 import { WORLD_BOSS as C, worldBossIdentity } from './worldBossData.js';
-import { SANTA, SANTA_ORDER, SANTA_PATTERNS as SP } from './santaBossData.js';
+import { SANTA, SANTA_ORDER, SANTA_PATTERNS as SP, XMAS_ITEMS, XMAS_MAX } from './santaBossData.js';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / C.squash);
 const angleTo = (m, h) => Math.atan2((h.y - m.y) / C.squash, h.x - m.x);
@@ -116,4 +116,20 @@ export function santaAfter(a, kind) {
   const rest = kind === 'santa_sleigh' ? SP.santa_sleigh.rest : 0;
   a.rest = rest;
   return SANTA.gap + rest;
+}
+
+// 처치 보상 굴리기 — 표(SANTA.rewards)를 한 줄씩. 오닉스는 ox, 나머지는 이벤트 보관함 물품
+export function rollSantaReward(rng = Math.random) {
+  let ox = 0; const items = [];
+  for (const r of SANTA.rewards) {
+    if (rng() >= r.chance) continue;
+    const n = r.n[0] + Math.floor(rng() * (r.n[1] - r.n[0] + 1));
+    if (r.id === 'onyx') ox += n; else items.push({ k: 'xmas', id: r.id, n });
+  }
+  return { coins: 0, items, ox };
+}
+// 이벤트 보관함에 넣는다 — 모르는 물품은 버린다
+export function giveXmas(bag, items) {
+  const xm = bag.xm || (bag.xm = {});
+  for (const x of items) if (x.k === 'xmas' && XMAS_ITEMS[x.id]) xm[x.id] = Math.min(XMAS_MAX, (xm[x.id] || 0) + x.n);
 }

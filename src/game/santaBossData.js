@@ -13,7 +13,16 @@ export const SANTA = {
   duration: 15 * 60000,    // 토벌 제한 15분(월드보스와 같다)
   gap: 1.2,                // 기술 사이 쉬는 시간(초) — 기술마다 재사용 대기시간이 따로 있어 짧게 둔다(정한 값)
   phase2: .5,              // 체력 50% 이하 — 2페이즈(썰매 돌진 · 눈보라 추가, 들어갈 때 눈보라부터)
-  onyx: 5,                 // 처치 보상 오닉스 확정 5개(이벤트 md). 룬 · 트리 장식 · 미끼 · 장신구 · 진저쿠키는 아이템이 생기면 더한다
+  // 처치 보상(12월 11일 사용자 보상표) — 기여도 10% 초과 한 사람마다 따로 굴린다. n [최소, 최대]
+  // 오닉스는 「75% 0개 · 15% 5개」라 15% 확률로 5개(나머지는 꽝)
+  rewards: [
+    { id: 'onyx', chance: .15, n: [5, 5] },
+    { id: 'bait', chance: 1, n: [3, 20] },
+    { id: 'orn', chance: .2, n: [1, 1] },
+    { id: 'ginger', chance: .6, n: [1, 10] },
+    { id: 'acc', chance: .05, n: [1, 1] },
+    { id: 'rune', chance: .01, n: [1, 1] },
+  ],
   summon: { onyx: 20, socks: 50 },   // 소환 값 — 오닉스 20개 또는 크리스마스 양말 50개(이벤트 md). 이미 떠 있는 월드보스가 있으면 못 부른다
   firstCd: { santa_swing: 1.5, santa_bomb: 4, santa_snow: 3, santa_sleigh: 0, santa_blizzard: 0 },   // 처음 쓰기까지(초)
 };
@@ -31,3 +40,12 @@ export const SANTA_PATTERNS = {
   // 안전 구역 3곳 · 3초 뒤 눈보라 · 밖에 있으면 4초간 매초 피해. 시작할 때 둔화를 푼다
   santa_blizzard: { name: '한밤의 눈보라', hint: '밝은 안전 구역 안으로 들어가세요', cd: 30, wind: 3, hits: 4, gap: 1, damage: .12, safes: 3, safeR: 130, safeD: 380, margin: 200, phase2: true },
 };
+// 크리스마스 이벤트 보관함(가방 bag.xm) — 아직 쓰는 곳이 없는 이벤트 물품은 개수만 모아 둔다. 미끼는 얼음 낚시터에 들어가면 낚시 미끼로 옮긴다
+export const XMAS_ITEMS = {
+  bait: { name: '미끼', icon: 'bait' },
+  orn: { name: '트리 장식', icon: 'ornament' },
+  ginger: { name: '진저쿠키', icon: '🍪' },
+  acc: { name: '산타 장신구', icon: '🔔' },
+  rune: { name: '크리스마스 한정 룬', icon: '💠' },
+};
+export const XMAS_MAX = 1000000;   // 한 물품 최대 개수(정한 값)

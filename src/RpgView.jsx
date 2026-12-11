@@ -832,6 +832,16 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => {   // 낚은 코인은 캐릭터 지갑으로(판정이 표에서 값을 다시 읽는다)
     if (fishingResult?.item?.coins) act("train", { op: "iceFishing", prize: fishingResult.item.id });
   }, [fishingResult]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // 산타 보스 보상 미끼(이벤트 보관함 bag.xm.bait) — 얼음 낚시터에 들어오면 낚시 미끼로 옮긴다. 판정이 보관함을 비운 뒤에 다시 보낸다
+  const santaBait = fishing && hud?.self?.map === ICE_FISHING_MAP.id ? hud?.self?.bag?.xm?.bait || 0 : 0;
+  const santaBaitSent = useRef(0);
+  useEffect(() => {
+    if (!santaBait) { santaBaitSent.current = 0; return; }
+    if (santaBaitSent.current) return;
+    santaBaitSent.current = santaBait;
+    act("train", { op: "iceFishing", takeBait: santaBait });
+    dispatchFishing({ type: "gain", n: santaBait });
+  }, [santaBait]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [reqOpen, setReqOpen] = useState(null);      // 열어 둔 의뢰 NPC id
   const [loot, setLoot] = useState(null);            // 「아이템 획득」 창 — 판정이 보낸 내 보상(rpg.js lootShow)
   const [questOpen, setQuestOpen] = useState(false); // 내 화면의 의뢰 · 퀘스트 목록 — NPC 곁에 가지 않아도 연다
@@ -3141,7 +3151,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             return <WinterEventPanel onClose={() => setEventOpen(false)} onFishing={fishing ? () => {
               closeAll(); clearDirs(); act("train", { op: "iceFishing" });
             } : null} santa={santa} onSanta={() => { closeAll(); clearDirs(); act("wb", { op: "enter", santa: 1 }); }}
-              wallet={{ onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, admin: me.admin }}
+              wallet={{ onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, xm: me.self?.bag?.xm, admin: me.admin }}
               onSummon={(pay) => act("wb", { op: "santaSummon", pay })} />;
           })()}
           {fishing && me?.self.map === ICE_FISHING_MAP.id && <>

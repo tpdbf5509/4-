@@ -3619,6 +3619,12 @@ export function rpgTrain(g, pi, req) {
       h.fsh = [Math.round(x), Math.round(y), L.b ? 1 : 0];
       return true;
     }
+    if (req.takeBait) {   // 산타 보스 보상 미끼를 낚시 미끼로 — 이벤트 보관함(bag.xm.bait)을 비운다. 낚시 미끼는 아직 화면 쪽에 둔다
+      const have = (h.bag.xm && h.bag.xm.bait) || 0;
+      if (h.map !== fishing.id || !have || req.takeBait !== have) return false;
+      h.bag.xm.bait = 0; h.bag.v += 1;
+      return true;
+    }
     if (req.prize) {   // 낚은 코인 · 기부 보상 오닉스 — 값은 표에서 다시 읽는다
       // shortcut: 낚시 판정은 아직 화면에서 굴려 서버가 확인하지 못한다, 실제 게임에 넣을 때 판정을 서버로 옮긴다
       if (h.map !== fishing.id) return false;

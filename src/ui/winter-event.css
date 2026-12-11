@@ -121,3 +121,4 @@
 .winter-santa-summon .winter-fishing-entry { margin-top: 12px; }
 .winter-santa-summon .winter-fishing-entry:disabled { opacity: .45; cursor: default; }
 .winter-santa-summon small { font-weight: 400; opacity: .75; }
+.winter-santa-pouch { margin-top: 12px; font-size: 13px; color: #d9c9a8; }

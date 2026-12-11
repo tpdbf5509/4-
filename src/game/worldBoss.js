@@ -11,7 +11,7 @@ import {WB_PX_LOOK} from './worldBossPxData.js';
 import {thunderbirdAreas,startThunderbirdDive,tickThunderbirdDive} from './thunderbirdCombat.js';
 import {voidAreas,voidBegin,voidWarp,voidPull} from './voidBossCombat.js';
 import {turtleBossAreas,turtleBossBegin} from './turtleBossCombat.js';
-import {santaSchedule,santaFresh,santaTick,santaPick,santaBegin,santaAreas,santaOnHit,santaStartDash,santaTickDash,santaAfter} from './santaBoss.js';   // 산타 보스(테스트 서버 크리스마스 이벤트)
+import {santaSchedule,santaFresh,santaTick,santaPick,santaBegin,santaAreas,santaOnHit,santaStartDash,santaTickDash,santaAfter,rollSantaReward,giveXmas} from './santaBoss.js';   // 산타 보스(테스트 서버 크리스마스 이벤트)
 import {SANTA} from './santaBossData.js';
 import {addOx} from './onyxSource.js';
 import {oxOf} from './onyxData.js';
@@ -67,12 +67,13 @@ function applyResults(E,g){
     const b=h.bag;
     if(!(b.wbDone||[]).includes(result.key)){
       b.wbDone=[...(b.wbDone||[]),result.key].slice(-64);h.coins+=reward.coins;
-      b.wbMail=mergeMail([...(b.wbMail||[]),...reward.items]);b.v++;
-      collectWorldBossMail(h);
+      if(result.boss==='santa')giveXmas(b,reward.items);   // 산타 — 이벤트 보관함(bag.xm)
+      else b.wbMail=mergeMail([...(b.wbMail||[]),...reward.items]);
+      b.v++;collectWorldBossMail(h);
       // 오닉스 — 전용 서버만 · 하루 최대 안에서(같은 보상을 두 번 받지 않게 wbDone 안에서만 준다)
       const santa=result.boss==='santa';   // 산타 보스 — 오닉스 확정(하루 한도 밖, 이벤트 md)
       const ox=g.server&&reward.ox>0?(santa?addOx(b,reward.ox):giveWbOnyx(b,reward.ox)):0;
-      if(santa)notify(E,g,h,'산타 보스 보상 획득',ox?`오닉스 ${ox}개`:'');
+      if(santa)notify(E,g,h,'산타 보스 보상 획득','이벤트 보관함에 넣었습니다');
       else notify(E,g,h,'월드보스 보상 획득',`${reward.coins.toLocaleString('ko-KR')}코인 · 심장결정 ${reward.items[0].n}개${ox?` · 오닉스 ${ox}개`:''}${b.wbMail.length?' · 남은 물품은 보상 수령함에 보관':''}`);
       const B=WORLD_BOSS_BY_ID[result.boss];
       E.loot?.(g,h.pi,'아이템 획득',`월드보스${B?` · ${B.name}`:''}`,[{k:'coin',n:reward.coins},{k:'onyx',n:ox},...reward.items]);
@@ -158,7 +159,7 @@ export function worldBossKilled(E,g,m){
     }
   }
   const total=a.contrib.reduce((s,c)=>s+c.damage,0);
-  const rewards=a.contrib.filter(c=>c.damage>total*C.contribution).map(c=>({name:c.name,...(a.id==='santa'?{coins:0,items:[],ox:SANTA.onyx}:rollWorldBossReward(a.id)),applied:false}));
+  const rewards=a.contrib.filter(c=>c.damage>total*C.contribution).map(c=>({name:c.name,...(a.id==='santa'?rollSantaReward():rollWorldBossReward(a.id)),applied:false}));
   g.wb.results.push({key:a.key,boss:a.id,rewards});
   notify(E,g,null,a.id==='santa'?'산타 보스 토벌 완료':'월드보스 토벌 완료',`${rewards.length}명 보상 대상 · 기여도 10% 초과`);
   applyResults(E,g);

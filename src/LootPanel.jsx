@@ -10,6 +10,7 @@ import { WORLD_BOSS_WEAPONS } from "./game/worldBossData.js";
 import { specialArt, POTION_BY_ID } from "./game/shop.js";
 import { RuneIcon, RuneDefs } from "./RunePanel.jsx";
 import { RUNES } from "./game/runeData.js";
+import { XMAS_ITEMS } from "./game/santaBossData.js";
 import { POTION_ICON_SHEET, POTION_ICONS, potionIconOf, iconStyle } from "./game/skillIconData.js";
 
 const won = (n) => Number(n || 0).toLocaleString("ko-KR");
@@ -33,6 +34,10 @@ function cell(x) {
   if (x.k === "rune") {   // 룬 던전(12월 11일)
     const R = RUNES[x.id];
     return { name: R ? `${R.name} +${x.l || 0}` : "룬", ico: <RuneIcon k={R ? x.id : null} size={40} glow />, hot: true };
+  }
+  if (x.k === "xmas") {   // 산타 보스 보상 — 크리스마스 이벤트 보관함 물품
+    const it = XMAS_ITEMS[x.id], ic = it?.icon || "";
+    return { name: it ? it.name : x.id, ico: ic === "bait" || ic === "ornament" ? <span className={`winter-reward-art winter-reward-${ic}`} /> : <span className="loot-emoji">{ic}</span>, hot: x.id === "rune" || x.id === "acc" };
   }
   if (x.k === "armor") {
     const gr = x.g ?? 3;

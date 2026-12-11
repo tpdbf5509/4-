@@ -44,5 +44,5 @@ export function drawWmqSpot(ctx, me, s, time, near) {
   else if (k === 'guard') { disc(ctx, x, y + 2, 60, 'rgba(20,18,12,.3)'); block(ctx, x, y, 110, 190, '#5a5e66'); block(ctx, x - 80, y - 60, 50, 120, '#4c5058'); block(ctx, x + 80, y - 60, 50, 120, '#4c5058'); disc(ctx, x, y - 200, 16, '#c85a4a', 0.9); top = 230; }
   else if (k === 'pass') { block(ctx, x, y, 70, 120, '#2a2824'); top = 130; }
   if (DONE[s.id] && wmqHas(me, DONE[s.id]) && k !== 'rack') disc(ctx, x, y - top - 16, 6, '#9fe0b0', 0.85);
-  if (near) label(ctx, s.name, x, y - top - 8);
+  label(ctx, s.name, x, y - top - 8);   // 임시 그림이라 이름을 늘 보여 준다(그림이 오면 가까울 때만)
 }

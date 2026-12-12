@@ -11,6 +11,8 @@ import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WYVERN_COLORS, WY_TRAIN_NAMES } from
 import { wyJobNeed, wyTrainNeed } from "./game/wyvernJob.js";
 import { LV_JOB, LEVIATHAN_NAME, LEVIATHAN_TITLE, LEVIATHAN_COLORS, LV_TRAIN_NAMES } from "./game/leviathanData.js";
 import { lvJobNeed, lvTrainNeed } from "./game/leviathanJob.js";
+import { WM_JOB, WEAPONMASTER_NAME, WEAPONMASTER_TITLE, WM_COLORS, WM_TRAIN_NAMES } from "./game/weaponmasterData.js";
+import { wmJobNeed, wmTrainNeed } from "./game/weaponmasterJob.js";
 
 // 직업마다: 수치 묶음 · 이름 · 연마 이름 · 필요 경험치 · 합계 색 셋(기본 · 75 · 130 — 이름과 점 색) · 150 효과 이름 · 머리 글자색 · 막대 색
 const JOBS = {
@@ -29,6 +31,9 @@ const JOBS = {
   // Leviathan 007(12월 7일) — 연마 합계 효과가 없어 합계 색 줄은 그리지 않는다(tint 없음). 연마는 스킬 해금 조건
   leviathan: { D: LV_JOB, name: LEVIATHAN_NAME, title: LEVIATHAN_TITLE, trains: LV_TRAIN_NAMES, jobNeed: lvJobNeed, trainNeed: lvTrainNeed,
     head: LEVIATHAN_COLORS.eye, bar: LEVIATHAN_COLORS.wave },
+  // Weapon Master 008(12월 12일) — 연마 합계 효과 없음(tint 없음), 연마는 검 · 활 · 지팡이 셋
+  weaponmaster: { D: WM_JOB, name: WEAPONMASTER_NAME, title: WEAPONMASTER_TITLE, trains: WM_TRAIN_NAMES, jobNeed: wmJobNeed, trainNeed: wmTrainNeed,
+    head: WM_COLORS.silver, bar: WM_COLORS.steel },
 };
 
 const fmt = (n) => Math.round(n).toLocaleString("ko-KR");

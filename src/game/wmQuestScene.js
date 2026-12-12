@@ -5,7 +5,7 @@
    그림: 수호자 · 로데른은 story/places/wm-temp, 무기는 계승 무기 그림(weapons/wm_*), 먼지 · 타격 · 화살 · 기절은 pixelfx 시트
    (skill-px smash · arrow, 웨폰마스터 wm_pf_hit · wm_pf_cross, 월드보스 stun). 잔해 · 쇠창살 · 빛은 코드 그림.
    사용자 취향: 바닥 직선 균열 · 발밑 고리는 쓰지 않는다. 자리 · 크기 · 간격은 wmQuestData.js WMQ_SCENE */
-import { WMQ_SCENE as S, WMQ_LINES as L, WMQ_FIGHT } from './wmQuestData.js';
+import { WMQ_SCENE as S, WMQ_LINES as L, WMQ_FIGHT, WMQ_LESSON, WMQ_LESSON_PAIR } from './wmQuestData.js';
 import { STORY_ART, storyArtPath } from './storyData.js';
 import { SKILL_PX_SHEETS } from './skillPxData.js';
 import { WM_SRC, WM_PFX } from './weaponmasterPxData.js';
@@ -23,13 +23,13 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 
 /* ── 그림 불러오기 ── */
 const imgs = {};
-function load(src) {
+export function load(src) {
   if (typeof Image === 'undefined') return null;
   let im = imgs[src];
   if (im === undefined) { im = imgs[src] = new Image(); im.onerror = () => { imgs[src] = null; }; im.src = src; }
   return im && im.complete && im.naturalWidth ? im : null;
 }
-const place = (id) => load(storyArtPath('places', `wm-temp/${id}`));
+export const place = (id) => load(storyArtPath('places', `wm-temp/${id}`));
 const SHEET = {   // 이름: [경로, 칸 규격(w · h · cols · n · 기준점), 초당 칸]
   smash: [`/assets/game/rpg/effects/skill-px/smash.webp`, { ...SKILL_PX_SHEETS.smash, cx: SKILL_PX_SHEETS.smash.px, cy: SKILL_PX_SHEETS.smash.py }, 14],
   arrow: [`/assets/game/rpg/effects/skill-px/arrow.webp`, { ...SKILL_PX_SHEETS.arrow, cx: SKILL_PX_SHEETS.arrow.px, cy: SKILL_PX_SHEETS.arrow.py }, 20],
@@ -39,7 +39,7 @@ const SHEET = {   // 이름: [경로, 칸 규격(w · h · cols · n · 기준�
 };
 export function warmWmqScene() { place('guard'); place('rodern'); Object.values(SHEET).forEach(([src]) => load(src)); ['sword', 'bow', 'staff'].forEach((w) => load(`${WM_SRC}weapons/wm_${w}.webp`)); }
 // 시트 한 칸 — t 초 지난 칸을 (x, y) 기준점에 k 배로. 한 번짜리는 끝나면 그리지 않는다
-function fx(ctx, name, t, x, y, k = 1, { rot = 0, a = 1, loop = false } = {}) {
+export function fx(ctx, name, t, x, y, k = 1, { rot = 0, a = 1, loop = false } = {}) {
   const [src, T, fps] = SHEET[name], im = load(src);
   if (!im || t < 0 || a <= 0) return;
   let i = Math.floor(t * fps);
@@ -49,13 +49,13 @@ function fx(ctx, name, t, x, y, k = 1, { rot = 0, a = 1, loop = false } = {}) {
   ctx.drawImage(im, (i % T.cols) * T.w, Math.floor(i / T.cols) * T.h, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
   ctx.restore();
 }
-function glow(ctx, x, y, r, rgb, a) {
+export function glow(ctx, x, y, r, rgb, a) {
   if (r <= 0 || a <= 0) return;
   const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, `rgba(${rgb},${clamp(a)})`); gr.addColorStop(1, `rgba(${rgb},0)`);
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.restore();
 }
-function streak(ctx, x0, y0, x1, y1, w, rgb, a) {
+export function streak(ctx, x0, y0, x1, y1, w, rgb, a) {
   if (a <= 0) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
   ctx.strokeStyle = `rgba(${rgb},${clamp(a) * 0.35})`; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
@@ -63,7 +63,7 @@ function streak(ctx, x0, y0, x1, y1, w, rgb, a) {
   ctx.restore();
 }
 // 계승 무기 한 자루 — 가운데를 (x, y) 에, 높이 H, rot 기울기
-function weapon(ctx, id, x, y, H, rot = 0, a = 1) {
+export function weapon(ctx, id, x, y, H, rot = 0, a = 1) {
   const im = load(`${WM_SRC}weapons/wm_${id}.webp`);
   if (a <= 0) return;
   ctx.save(); ctx.globalAlpha *= clamp(a); ctx.translate(x, y); ctx.rotate(rot);
@@ -83,25 +83,43 @@ function cueTable() {
   L.reveal.forEach((l, i) => CUE_OF.set(l, `amb${L.ambush.length + i}`));
   WMQ_FIGHT.forEach((f, i) => { f.clue.forEach((l) => CUE_OF.set(l, `clue${i}`)); CUE_OF.set(f.ok, `ok${i}`); });
   L.fightDone.forEach((l) => CUE_OF.set(l, 'done'));
+  // v7 은둔 노인 장면 — 대사마다 열쇠(wmQuestElder.js 가 그린다)
+  L.elderFirst.forEach((l, i) => CUE_OF.set(l, i === L.elderFirst.length - 1 ? 'firstGo' : `first${i}`));   // 마지막 대사 — 노인이 오두막으로 걸어 들어간다
+  L.hut.forEach((l, i) => CUE_OF.set(l, `hut${i}`));
+  L.walk.forEach((ls, i) => ls.forEach((l, j) => CUE_OF.set(l, `walk${i}_${j}`)));
+  Object.entries(L.device.ok).forEach(([w, l]) => CUE_OF.set(l, `seen_${w}`));
+  L.tale.forEach((l, i) => CUE_OF.set(l, `tale${i}`));
+  [...L.taleMark, ...L.taleNoMark].forEach((l) => CUE_OF.set(l, 'tale9'));
+  L.taleEnd.forEach((l, i) => CUE_OF.set(l, `taleEnd${i}`));
+  WMQ_LESSON.forEach((q, i) => { q.clue.forEach((l) => CUE_OF.set(l, `les${i}`)); q.ok.forEach((l, j) => CUE_OF.set(l, `lok${i}_${j}`)); });
+  Object.entries(WMQ_LESSON_PAIR).forEach(([p, l]) => CUE_OF.set(l, `lpair_${p}`));
+  CUE_OF.set(L.lessonWrong[0], 'lwr');
+  L.say.forEach(([, ls], i) => CUE_OF.set(ls[0], `say${i}`));
+  L.bye.forEach((l, i) => { if (l) CUE_OF.set(l, `bye${i}`); });
+  L.byeSay.forEach((l) => CUE_OF.set(l, 'bye1'));
 }
+export const wmqCueNow = () => (cue ? { k: cue.k, t: cueT() } : null);   // 은둔 노인 장면(wmQuestElder.js)이 읽는다
+export const wmqKick = (t, at, v) => kick(t, at, v);
 export function wmqCue(k) { if (k) cue = { k, t0: now(), fired: new Set() }; }
 export function wmqCueLine(line) { cueTable(); const k = CUE_OF.get(line); if (k) wmqCue(k); }
 const cueT = () => (cue ? now() - cue.t0 : 0);
 const ambN = () => (cue && cue.k.startsWith('amb') ? Number(cue.k.slice(3)) : -1);
+const LAST = () => L.ambush.length + L.reveal.length - 1;   // 습격 장면 마지막 대사 — 로데른이 수호자를 밀어낸다(12월 12일 v7 에 대사가 늘어 차례를 센다)
 // 장면 안 한 번만 — t 가 at 을 지나면 흔들림
 function kick(t, at, v) { if (!cue || t < at || t > at + 0.4 || cue.fired.has(at)) return; cue.fired.add(at); shakeOut = Math.max(shakeOut, v); }
 
 /* ── 카메라 · 흔들림 — rpgArt follow 가 매 프레임 부른다 ── */
 export function wmqSceneCam(g, me, M, has) {
-  if (!me || M.id !== 'wm_hall' || me.map !== 'wm_hall') return;
-  if (shakeOut > 0) { g.shake = Math.max(g.shake || 0, shakeOut); shakeOut = 0; }
+  if (!me || me.map !== M.id) return;
+  if (shakeOut > 0) { g.shake = Math.max(g.shake || 0, shakeOut); shakeOut = 0; }   // 은둔 노인 장면(다른 맵)의 흔들림도 여기서
+  if (M.id !== 'wm_hall') return;
   const n = ambN();
   if (cue && /^(clue|ok|done|wrong)/.test(cue.k) && cueT() < S.fightCam && has(me, 'rescued')) {   // 공동 전투 대사 — 나와 수호자 사이를 비춘다
     g.camFocus = { x: mix(me.x, S.rest[0], 0.5), y: mix(me.y, S.rest[1] - S.size * 0.5, 0.6), map: M.id, lift: 0, until: performance.now() + 250 };
     return;
   }
   if (n < 0 || has(me, 'rescued')) return;
-  const u = n === 8 ? easeO(seg(cueT(), 0.2, 1.2)) : 0;   // 마지막 대사 — 로데른이 수호자를 밀어내는 쪽으로 따라간다
+  const u = n === LAST() ? easeO(seg(cueT(), 0.2, 1.2)) : 0;   // 마지막 대사 — 로데른이 수호자를 밀어내는 쪽으로 따라간다
   g.camFocus = { x: mix(S.cam[0], S.camEnd[0], u), y: mix(S.cam[1], S.camEnd[1], u), map: M.id, lift: 0, until: performance.now() + 250 };
 }
 
@@ -130,7 +148,7 @@ function ambGuard(n, t) {
     const lean = t < 1.45 ? -0.12 * raise : mix(-0.2, 0, push);
     return { ...P0(at), lift: step * 10 + (t < 1.45 ? 16 * raise : 0), lean, sy: 1 + 0.04 * raise * (t < 1.45 ? 1 : 0), eye: 1 };
   }
-  if (n < 8) return { ...P0(S.back), sy: 1 + 0.012 * Math.sin(now() * 2), eye: 0.8 + 0.2 * Math.sin(now() * 3) };
+  if (n < LAST()) return { ...P0(S.back), sy: 1 + 0.012 * Math.sin(now() * 2), eye: 0.8 + 0.2 * Math.sin(now() * 3) };
   // 로데른이 팔을 붙잡고 밀어낸다 — 공동 전투 자리로
   const push = easeO(seg(t, 0.35, 1.1));
   kick(t, 0.35, 0.5);
@@ -183,7 +201,7 @@ function drawGuard(ctx, p) {
   ctx.restore();
   if (p.eye > 0.02) { const [ex, ey] = part(p, 318, 100); glow(ctx, ex, ey, 26 + 10 * p.eye, '255,70,50', 0.55 * p.eye); }
 }
-function drawPerson(ctx, id, x, y, size = 86, a = 1) {
+export function drawPerson(ctx, id, x, y, size = 86, a = 1) {
   const im = place(id); if (!im || a <= 0) return;
   const k = size / STORY_ART.size;
   ctx.save(); ctx.globalAlpha *= a;
@@ -207,7 +225,7 @@ function chunks(ctx, x, y, t, n, seed, { up = 260, spread = 160, size = 14, col 
 }
 // 먼지 구름 — pixelfx 망치 내려찍기(흙먼지). 망치 호 · 둥근 막 · 바닥 고리가 든 칸은 빼고 번쩍임(2) → 먼지(6~11)만, 바닥 고리 줄은 잘라 낸다
 const DUST_FR = [2, 6, 7, 8, 9, 10, 11], DUST_FPS = 12;
-function dust(ctx, x, y, t, k = 3) {
+export function dust(ctx, x, y, t, k = 3) {
   const [src, T] = SHEET.smash, im = load(src);
   if (!im || t < 0) return;
   const j = Math.floor(t * DUST_FPS); if (j >= DUST_FR.length) return;
@@ -253,10 +271,10 @@ function drawRubble(ctx, rise, ember, steam, tm) {
     }
   }
 }
-// 뒤쪽 문 — 쇠창살이 내려온다(drop 0 위 · 1 닫힘)
-function drawDoor(ctx, drop) {
+// 뒤쪽 문 — 쇠창살이 내려온다(drop 0 위 · 1 닫힘). at 을 주면 그 자리(배웅 장면)
+export function drawDoor(ctx, drop, at = S.door) {
   if (drop <= 0) return;
-  const [x, y] = S.door, W = 460, H = 150, oy = (1 - drop) * -200;
+  const [x, y] = at, W = 460, H = 150, oy = (1 - drop) * -200;
   ctx.save(); ctx.globalAlpha *= clamp(drop * 1.6);
   ctx.fillStyle = 'rgba(16,12,8,.3)'; ctx.fillRect(x - W / 2, y - 6, W, 10);
   ctx.fillStyle = '#3c3a38'; ctx.strokeStyle = 'rgba(10,8,6,.85)'; ctx.lineWidth = 1;
@@ -267,14 +285,14 @@ function drawDoor(ctx, drop) {
 }
 const LOCK = () => [S.door[0], S.door[1] - 150 * 0.55 + 12];
 // 화살 — 시트 한 칸을 날아가는 쪽으로 돌려 그린다
-function arrow(ctx, from, to, u, tm) {
+export function arrow(ctx, from, to, u, tm) {
   if (u <= 0 || u >= 1) return;
   const x = mix(from[0], to[0], u), y = mix(from[1], to[1], u) - Math.sin(u * Math.PI) * 40;
   fx(ctx, 'arrow', tm, x, y, 2.6, { rot: Math.atan2(to[1] - from[1], to[0] - from[0]), loop: true });
   streak(ctx, mix(from[0], to[0], Math.max(0, u - 0.18)), mix(from[1], to[1], Math.max(0, u - 0.18)), x, y, 6, '240,220,160', 0.5);
 }
 // 지팡이 마력 — 붉은 빛 덩이와 꼬리
-function bolt(ctx, from, to, u) {
+export function bolt(ctx, from, to, u) {
   if (u <= 0 || u >= 1) return;
   const x = mix(from[0], to[0], u), y = mix(from[1], to[1], u) - Math.sin(u * Math.PI) * 70;
   for (let j = 1; j <= 6; j++) { const v = Math.max(0, u - j * 0.03); glow(ctx, mix(from[0], to[0], v), mix(from[1], to[1], v) - Math.sin(v * Math.PI) * 70, 22 - j * 2.5, '240,110,70', 0.35); }
@@ -289,7 +307,7 @@ const BOW_AT = [880, 1250], STAFF_AT = [1540, 1260];
 function rodernAt(n, t) {
   if (n < 5) return null;
   if (n === 5) return mixP(S.rodernIn, S.rodernMid, easeO(seg(t, 0, 1.6)));
-  if (n < 8) return S.rodernMid;
+  if (n < LAST()) return S.rodernMid;
   return mixP(S.rodernMid, S.rodern, easeO(seg(t, 0.1, 0.5)));
 }
 export function wmqSceneActors(me, has) {
@@ -326,7 +344,7 @@ export function drawWmqActor(ctx, me, s, time, has) {
   if (s.id === 'sc-rodern') {
     const [x, y] = s.at;
     drawPerson(ctx, 'rodern', x, y);
-    if (n === 8 && t > 0.1 && t < 0.6) { const b = rodernAt(8, t - 0.1); streak(ctx, b[0], b[1] - 40, x, y - 40, 14, '240,220,160', 1 - seg(t, 0.45, 0.6)); }
+    if (n === LAST() && t > 0.1 && t < 0.6) { const b = rodernAt(n, t - 0.1); streak(ctx, b[0], b[1] - 40, x, y - 40, 14, '240,220,160', 1 - seg(t, 0.45, 0.6)); }
     return;
   }
   if (s.id === 'sc-fallen') {
@@ -387,10 +405,10 @@ function drawAmbAir(ctx, n, t, tm) {
       const u = n === 5 ? easeO(seg(t, 0.5 + i * 0.35, 1.2 + i * 0.35)) : 1;
       let x = mix(from[id][0], r[0] + dx, u), y = mix(from[id][1], r[1] + dy, u) - Math.sin(u * Math.PI) * 80;
       let H = mix(120, 64, u), a = rot;
-      if (n === 8 && id === 'sword') { const v = easeO(seg(t, 0.1, 0.5)); x = mix(x, r[0] + 60, v); y = mix(y, r[1] - 120, v); H = mix(64, 110, v); a = mix(rot, 0.9, v); }
+      if (n === LAST() && id === 'sword') { const v = easeO(seg(t, 0.1, 0.5)); x = mix(x, r[0] + 60, v); y = mix(y, r[1] - 120, v); H = mix(64, 110, v); a = mix(rot, 0.9, v); }
       weapon(ctx, id, x, y + Math.sin(tm * 2 + i) * 4, H, a);
     });
-    if (n === 8 && t > 0.35 && t < 1.2) { const p = ambGuard(8, t), c = part(p, 110, 320); fx(ctx, 'hit', t - 0.35, c[0], c[1] + 40, 1.8); }
+    if (n === LAST() && t > 0.35 && t < 1.2) { const p = ambGuard(n, t), c = part(p, 110, 320); fx(ctx, 'hit', t - 0.35, c[0], c[1] + 40, 1.8); }
   }
 }
 

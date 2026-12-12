@@ -44,7 +44,7 @@ import { iqInput, tickIq, packIq, applyIq, iqStage } from './illusionQuest.js';
 import { WQ_MAPS, WQ_EXITS, WQ_BLOCKS } from './wyvernQuestData.js';
 import { wqInput, tickWq, packWq, applyWq, wqStage } from './wyvernQuest.js';
 import { LQ_MAPS, LQ_EXITS, LQ_BLOCKS, LQ_MAP_NEED } from './leviQuestData.js';
-import { WMQ_MAPS, WMQ_MAP_NEED } from './wmQuestData.js';
+import { WMQ_MAPS, WMQ_MAP_NEED, WMQ_HUT } from './wmQuestData.js';
 import { wmqInput, tickWmq, packWmq, applyWmq, wmqStage, wmqHas, wmqOn } from './wmQuest.js';
 import { lqInput, tickLq, packLq, applyLq, lqStage, lqHas, lqOn } from './leviQuest.js';
 import { heroWeekHonor } from './honorData.js';   // 결투 주간 명예 — 남의 화면의 「이기면 +N」(11월 30일)
@@ -552,6 +552,8 @@ MAPS[ICE_FISHING_MAP.id] = {
   gates: [{ ...ICE_FISHING_MAP.exit, to: "plaza", at: ICE_FISHING_MAP.returnAt, label: "광장" }],
 };
 MAP_IDS.push(ICE_FISHING_MAP.id);
+// Weapon Master 008 획득 루트 — 노인의 오두막(12월 12일 v7). 맵 차례는 뒤에만 — 얼음 낚시터 다음
+{ const m = WMQ_HUT; MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, wmq: 1, spawn: m.spawn, gates: [], blocks: [], walk: m.walk, npcs: [] }; MAP_IDS.push(m.id); }
 { const q = WILD_VILLAGE_GATE; MAPS[VILLAGE.id].gates.push({ x: q.x, y: q.y, r: q.r, to: q.to, at: MAPS[q.to].spawn, label: q.label, villageGate: 1, libGate: 'way', wild: 1 }); }
 MAPS[HIGH.from].gates.push({ x: MAPS[HIGH.from].w - 90, y: 920, r: 64, to: HIGH_MAPS[0].id, at: [260, 920], label: highLabel(HIGH_MAPS[0]), high: 1, highEnter: 1 });
 // 지금 보이는 문 — 열리지 않은 high 문은 빼고(그림 · 흙길 · 문 판정이 같이 쓴다)

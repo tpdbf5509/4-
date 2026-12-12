@@ -167,7 +167,11 @@ function light(ctx, x, y, r, c) { ctx.save(); ctx.fillStyle = c; ctx.shadowColor
 
 const toneOf = (mapId) => mapOf(mapId)?.ground.road || '#c8b994';
 // 바깥 장소 나무(wildsData.js) — 내 캐릭터가 나무 뒤 잎 안에 들어가면 그 나무를 반투명으로 그린다
-const hiddenBehind = (n, me) => me && me.y < n.y - 4 && me.y > n.y - n.size * .9 && Math.abs(me.x - n.x) < n.size * .36;
+const behind = (n, p) => p && p.y < n.y - 4 && p.y > n.y - n.size * .9 && Math.abs(p.x - n.x) < n.size * .36;
+// 함께 걷는 이야기 인물(웨폰마스터 루트 은둔 노인)도 나무 뒤에 가려지지 않게 — 그 화면 모듈이 매 프레임 자리를 넣는다
+let seeThru = [];
+export const setStorySeeThru = (pts) => { seeThru = pts || []; };
+const hiddenBehind = (n, me) => behind(n, me) || seeThru.some((p) => behind(n, p));
 export function drawStoryObject(ctx, n, mapId, me) {
   if (n.bg) return;   // 바닥 그림에 그려진 조사물(도서관 책장 · 지도) — 이름표만(drawStoryNpc)
   if (n.wild) {

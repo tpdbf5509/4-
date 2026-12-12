@@ -31,15 +31,15 @@ export const kqMap = (id) => KQ_MAP_IDS.includes(id);
 export const KQ_MAP_NEED = { kq_path: 'open', kq_bridge: 'path', kq_thread: 'bridge', kq_pond: 'thread', kq_hall: 'half1', kq_arena: 'pages', kq_sanctum: 'won' };
 export const KQ_ARENA = 'kq_arena';
 
-/* 등불고개 숲 「이름 없는 석등」(정한 자리 — 고갯길 서쪽 가장자리, 나무에 가리지 않는 곳). 등 뒤 = 석등 위쪽(북쪽, 불 반대편) */
+/* 등불고개 숲 「이름 없는 석등」(정한 자리 — 고갯길에서 서쪽 숲으로 조금 들어간 나무 틈. 12월 12일 사용자 「너무 대놓고 길에 있다」). 등 뒤 = 석등 위쪽(북쪽, 불 반대편) */
 export const KQ_FOREST = 'lantern-forest';
-export const KQ_STONE = [1470, 950];
+export const KQ_STONE = [1260, 900];
 export const KQ_RITE = {
-  back: [1470, 880], backR: 70,   // 등 뒤 자리 — 이 원 안에서 조사해야 「그림자가 없다」
+  back: [1260, 830], backR: 70,   // 등 뒤 자리 — 이 원 안에서 조사해야 「그림자가 없다」
   wait: 10,                       // 기다렸다 다시 조사하기까지(초, 정한 값)
   bows: 2,                        // 밤의 예 두 번(소은의 기록)
 };
-export const KQ_FOREST_BACK = [1520, 1040];   // 숲길에서 나올 때 서는 자리(석등 앞)
+export const KQ_FOREST_BACK = [1300, 980];   // 숲길에서 나올 때 서는 자리(석등 앞)
 
 /* ① 숲길 — 불씨가 앞서 날아가며 꺼진 석등을 켠다(그림만). 끝에 닿으면 다리 길이 열린다 */
 export const KQ_PATH = {
@@ -121,7 +121,7 @@ export const KQ_SPOTS = [
   ON('soeun', 'dawn-archivist', '기록관 소은', '옛 기록의 빈칸을 묻는다', { k: 'ask', set: 'clue_soeun' }),
   ON('seoha', 'luen-librarian', '사서 서하', '숲의 푸른 불빛 괴담을 묻는다', { k: 'ask', set: 'clue_seoha' }),
   { id: 'stone', map: KQ_FOREST, at: KQ_STONE, r: 150, name: '이름 없는 석등', btn: '살펴보기', act: { k: 'rite' } },
-  { id: 'stone-way', map: KQ_FOREST, at: [1490, 800], r: 110, name: '석등 뒤 푸른 길', btn: '들어가기', show: ['open'], act: { k: 'door', to: 'kq_path', back: [200, 1420] } },
+  { id: 'stone-way', map: KQ_FOREST, at: [1270, 750], r: 110, name: '석등 뒤 푸른 길', btn: '들어가기', show: ['open'], act: { k: 'door', to: 'kq_path', back: [200, 1420] } },
   { id: 'path-back', map: 'kq_path', at: [150, 1460], r: 110, name: '숲으로 나가는 길', btn: '나가기', act: { k: 'door', to: KQ_FOREST, back: KQ_FOREST_BACK } },
   { id: 'path-end', map: 'kq_path', at: KQ_PATH.end, r: 130, name: '다리로 가는 길', btn: '들어가기', show: ['path'], act: { k: 'door', to: 'kq_bridge', back: [110, 800] } },
   { id: 'bridge-back', map: 'kq_bridge', at: [60, 720], r: 90, name: '숲길로', btn: '돌아가기', act: { k: 'door', to: 'kq_path', back: [2040, 300] } },
@@ -206,7 +206,7 @@ export const KQ_LINES = {
 const ST = (...f) => f;
 const P0 = ST('clue_soeun', 'clue_seoha', 'open');
 export const KQ_STAGES = [
-  { name: '1 · 석등 의식', set: [], map: KQ_FOREST, at: [1520, 1060] },
+  { name: '1 · 석등 의식', set: [], map: KQ_FOREST, at: [1520, 980] },
   { name: '2 · 숲길', set: P0, map: 'kq_path', at: [200, 1420] },
   { name: '3 · 여우불 다리', set: [...P0, 'path'], map: 'kq_bridge', at: [110, 800] },
   { name: '4 · 붉은 실의 숲', set: [...P0, 'path', 'bridge_seen', 'bridge'], map: 'kq_thread', at: [220, 760] },

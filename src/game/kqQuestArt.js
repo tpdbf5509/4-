@@ -94,7 +94,7 @@ export function drawKqSpot(ctx, me, s, time) {
   if (k === 'rite') {
     const open = kqHas(me, 'open'), lit = open || (v && v.rite && v.rite.st >= 2);
     shadow(ctx, x, y, 70);
-    if (cell(ctx, 'props', lit ? 1 : 0, x, y, 240)) top = 220; else { ctx.save(); ctx.fillStyle = '#7d7a6e'; ctx.fillRect(x - 30, y - 160, 60, 160); ctx.restore(); top = 170; }
+    if (cell(ctx, 'props', lit ? 1 : 0, x, y, 190)) top = 175; else { ctx.save(); ctx.fillStyle = '#7d7a6e'; ctx.fillRect(x - 30, y - 160, 60, 160); ctx.restore(); top = 170; }
     if (lit) { const f = 0.3 + Math.sin(time * (open ? 2 : 9)) * 0.08; glow(ctx, x, y - 150, 90, '80,170,255', f, 1); foxfire(ctx, x, y - 150 + Math.sin(time * 2) * 4, 7, time, 0.9); }
     if (!lit && v && v.rite && v.rite.st === 1) glow(ctx, x, y - 150, 50, '80,170,255', 0.08 + Math.min(1, v.rite.t / 10) * 0.18, 1);   // 기다릴수록 안에서 불씨가 비친다
   } else if (k === 'door') {
@@ -116,6 +116,7 @@ export function drawKqSpot(ctx, me, s, time) {
   } else if (k === 'altar') {
     glow(ctx, x, y - 60, 160, '80,170,255', 0.18 + Math.sin(time * 1.6) * 0.06, 1); foxfire(ctx, x, y - 80, 10, time, 0.8); top = 120;
   } else if (k === 'chungha') { top = drawChungha(ctx, me, x, y, time); }
+  if (k === 'rite' && Math.hypot(me.x - x, (me.y - y) / SQ) > s.r) return;   // 숲에 숨은 석등 — 가까이 가야 이름이 보인다
   if (k !== 'chungha' || !kqHas(me, 'claim')) label(ctx, s.name, x, y - top - 10);
 }
 

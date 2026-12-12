@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { wmqSpotById, wmqSpotIndex, wmqHas, wmqView, wmqThird } from './game/wmQuest.js';
-import { WMQ_LINES as L, WMQ_WEAPONS, WMQ_WNAME, WMQ_FIGHT, WMQ_SPOTS } from './game/wmQuestData.js';
+import { wmqSpotById, wmqSpotIndex, wmqHas, wmqView, wmqThird, lessonPair } from './game/wmQuest.js';
+import { WMQ_LINES as L, WMQ_WEAPONS, WMQ_WNAME, WMQ_FIGHT, WMQ_SPOTS, WMQ_LESSON, WMQ_LESSON_PAIR, WMQ_MOVES } from './game/wmQuestData.js';
 import { hiddenTakenMsg } from './game/hiddenUnique.js';
 import TalkFace, { talkFace } from './TalkFace.jsx';
 import { wmqCueLine, wmqCue, warmWmqScene } from './game/wmQuestScene.js';   // 훈련장 수호자 장면 연출 — 보이는 대사를 알려 준다
@@ -8,13 +8,15 @@ import { wmqCueLine, wmqCue, warmWmqScene } from './game/wmQuestScene.js';   // 
 /* Weapon Master 008 획득 루트 「산에 남은 검」 조사 창 — 다른 획득 루트와 같은 마을 대화 틀(.shop.village-panel).
    대사를 보여 주고 자리마다 입력(무기 고르기 · 철문 조작 · 계승)을 서버에 보낸다(onAct → 입력 kind "wmq").
    결과는 영웅 줄 72(wmqView R = [자리 차례, 결과, 번호, 덧붙인 수]). 1 됨 · 2 틀림 · 3 잠김 · 4 이미 다른 사람 · 5 서버 계정 없음 · 6 이미 함 · 7 장부 오류.
-   spotId "amb" 는 훈련장 습격 장면(자리가 아니라 장면 — 다 읽고 닫으면 서버가 구한 것으로 저장한다). */
+   spotId "amb" 는 훈련장 습격 장면(자리가 아니라 장면 — 다 읽고 닫으면 서버가 구한 것으로 저장한다). "bye" 는 계승 뒤 배웅 장면(닫으면 숲으로).
+   12월 12일 v7: 오두막 · 함께 걷는 산길 · 그림자 흔적 · 키 눈금 · 옛이야기 · 대련 세 판 · 고른 말 · 배웅. */
+let REC = [];   // 대련 마지막 판에 고른 두 자루 — 계승 고르기에 추천으로 띄운다. shortcut: 새로 고치면 사라진다(추천일 뿐이라 저장하지 않음)
 const split = (l) => { const i = l.indexOf('|'); return i >= 0 && i < 14 ? [l.slice(0, i), l.slice(i + 1)] : ['', l]; };
 const FAIL = { 4: [`|${hiddenTakenMsg('weaponmaster')}`], 5: [`|${L.pickNoAcct.slice(1)}`], 7: [L.pickFail] };
 
 export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
-  const amb = spotId === 'amb';
-  const s = amb ? { id: 'amb', name: '안쪽 훈련장', act: { k: 'amb' } } : wmqSpotById(spotId);
+  const amb = spotId === 'amb' || spotId === 'bye';
+  const s = amb ? { id: spotId, name: '안쪽 훈련장', act: { k: spotId } } : wmqSpotById(spotId);
   const k = s.act.k, si = amb ? -1 : wmqSpotIndex(spotId);
   const box = useRef(null);
   const [lines, setLines] = useState([]);
@@ -22,8 +24,9 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
   const [mode, setMode] = useState('read');            // read · input · wait
   const [after, setAfter] = useState(null);
   const [note, setNote] = useState('');
-  const [sel, setSel] = useState([]);
-  const waitN = useRef(-1), pend = useRef(null), did = useRef(false);
+  const [sel, setSel] = useState(() => REC.slice());
+  const [moves, setMoves] = useState([]);
+  const waitN = useRef(-1), pend = useRef(null), did = useRef(false), endAct = useRef(false);   // endAct — 대사를 끝까지 읽으면 그때 서버에 알린다(노인이 대사 도중 사라지거나 걸어가지 않게)
   const h0 = () => getHero();
   const has = (n) => wmqHas(h0(), n);
   const view = () => wmqView(h0());
@@ -34,8 +37,21 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
   useEffect(() => {
     if (did.current) return; did.current = true;
     const h = h0();
-    if (amb) return read([...L.ambush, ...L.reveal]);
-    if (k === 'elder') { const first = !has('met'); onAct(spotId); return read(first ? L.elderFirst : L.elderAgain); }
+    if (spotId === 'amb') return read([...L.ambush, ...L.reveal]);
+    if (spotId === 'bye') return read(L.bye.map((l, i) => (i === 1 ? L.byeSay[has('say_a') ? 0 : has('say_b') ? 1 : 2] : l)));
+    if (k === 'elder') { const first = !has('met'); endAct.current = true; return read(first ? L.elderFirst : L.elderAgain); }
+    if (k === 'hutelder') { if (has('hut')) return read(L.hutAgain); endAct.current = true; return read(L.hut); }
+    if (k === 'look') return read(L.look[s.id] || []);
+    if (k === 'walk') { endAct.current = true; return read(L.walk[s.act.i]); }
+    if (k === 'elderdoor') return read(has('desk') ? L.elderDoor.hall : has('pass_ok') ? L.elderDoor.pass : has('rack') ? L.elderDoor.trial : L.elderDoor.pin);
+    if (k === 'watch') {
+      const pairs = [['t_sword', 'sh_sword'], ['t_bow', 'sh_bow'], ['t_staff', 'sh_staff']];
+      const news = pairs.filter(([t, f]) => has(t) && !has(f)).map(([, f]) => L.watch[f]);
+      if (!news.length) return read(L.watch.none);
+      onAct(spotId);
+      return read([...news, ...(pairs.every(([t, f]) => has(f) || has(t)) ? [L.watch.all] : [])]);
+    }
+    if (k === 'mark') { onAct(spotId); return read(L.mark); }
     if (k === 'relic') return read(L.relic);
     if (k === 'door') { onAct(spotId); return onClose(); }
     if (k === 'rack') { if (has('rack')) return read(L.rack.done); onAct(spotId); return read([...L.rack.find, ...L.rack.insert]); }
@@ -49,7 +65,16 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
     }
     if (k === 'panel') return read(has('gate_fixed') ? L.panel.done : L.panel.intro, has('gate_fixed') ? null : 'panel');
     if (k === 'desk') { if (has('desk')) return read(L.deskDone); onAct(spotId); return read(L.desk); }
-    if (k === 'rodern') return read(has('g3') ? L.rodernAfter : has('g1') || has('g2') ? L.rodernBusy : L.guardIntro);
+    if (k === 'rodern') {
+      if (!has('g3')) return read(has('g1') || has('g2') ? L.rodernBusy : L.guardIntro);
+      if (!has('tale')) { onAct(spotId, 'tale'); return read([...L.tale, ...(has('mark') ? L.taleMark : L.taleNoMark), ...L.taleEnd, ...WMQ_LESSON[0].clue], 'lesson'); }
+      const li = WMQ_LESSON.findIndex((q) => !has(q.flag));
+      if (!has('lesson') && li >= 0) return read(WMQ_LESSON[li].clue, 'lesson');
+      if (!has('picked')) return read(L.rodernAfter);
+      if (!has('ask')) return read(L.sayAsk, 'say');
+      if (!has('bye')) { onAct(spotId); return onClose(); }   // 배웅을 보다 나갔다 — 다시 보여 준다
+      return read(L.rodernDone);
+    }
     if (k === 'guard') { onAct(spotId); const i = WMQ_FIGHT.findIndex((f) => !has(f.flag)); return read(i < 0 ? L.fightDone : WMQ_FIGHT[i].clue, 'fight'); }
     if (k === 'pick') { if (has('picked')) return read(L.pickDone); return read(L.pickIntro, 'pick'); }
     void h; onClose();
@@ -71,6 +96,7 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
     if (mode !== 'read') return;
     if (at + 1 < lines.length) return setAt(at + 1);
     if (after) { setNote(''); setMode('input'); return; }
+    if (endAct.current) { endAct.current = false; onAct(spotId); }
     onClose();
   };
   const line = lines[at] ? split(lines[at]) : null;
@@ -88,10 +114,19 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
     again('panel', x === 10 ? L.panel.needHand.slice(1) : x === 11 ? L.panel.noUp.slice(1) : '');
   });
   const doPick = () => send(sel.join(','), (c) => {
-    if (c === 1) return read(L.pickDone);
+    if (c === 1) return read([...L.pickDone, ...L.sayAsk], 'say');
     if (c === 6) return read(L.pickDone);
     read(FAIL[c] || [L.pickFail]);
   });
+  // 대련 — 동작 두 개를 차례로 골라 맞선다
+  const lessonI = WMQ_LESSON.findIndex((q) => !has(q.flag));
+  const doLesson = () => { const m = moves.slice(); setMoves([]); send(`les:${m.join(',')}`, (c, x) => {
+    if (c === 1 && x === 4) { const pr = lessonPair(m); REC = pr.split(','); setSel(REC.slice()); return read([WMQ_LESSON_PAIR[pr], ...L.lessonDone, ...L.rodernAfter]); }
+    if (c === 1) return read([...WMQ_LESSON[x - 1].ok, ...WMQ_LESSON[x].clue], 'lesson');
+    if (c === 6) return read(L.rodernAfter);
+    read(L.lessonWrong, 'lesson');
+  }); };
+  const moveName = (id) => (WMQ_MOVES.find(([v]) => v === id) || [id, id])[1];
   return <>
     <div className="rpg-menu-back" onClick={onClose}/>
     <section className={`shop village-panel eq-panel nq-panel wmq-panel talk`} role="dialog" aria-modal="true" aria-labelledby="wmq-dialog-title" ref={box} tabIndex={-1}
@@ -115,10 +150,19 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
         wmqCue('wrong');
         again('fight', L.fightWrong.slice(1));
       }))}{note && <p className="eq-note">{note}</p>}</>}
+      {input === 'lesson' && lessonI >= 0 && <div className="eq-contract" role="group" aria-label="대련 동작 고르기">
+        <b>{`대련 ${lessonI + 1}판 — 동작 두 개를 차례로`}</b>
+        <div className="story-picks">{WMQ_MOVES.map(([id, nm]) => <button type="button" key={id} className="story-pick" disabled={moves.length >= 2}
+          onClick={() => setMoves([...moves, id])}>{nm}</button>)}</div>
+        <p className="eq-note">{moves.length ? moves.map(moveName).join(' → ') : '손에 쥘 무기와 명령할 무기를 고른다.'}</p>
+        <div className="eq-row"><button type="button" className="shop-btn main" disabled={moves.length !== 2} onClick={doLesson}>맞선다</button>
+          <button type="button" className="shop-btn" disabled={!moves.length} onClick={() => setMoves([])}>다시 고르기</button></div>
+      </div>}
+      {input === 'say' && choice(L.say.map(([t, ls], n) => [t, () => send(`say:${n}`, () => read([...ls, L.saySmith]))]))}
       {input === 'pick' && <div className="eq-contract" role="group" aria-label="계승 무기 고르기">
         <b>두 자루를 고른다</b>
         <div className="eq-row">{WMQ_WEAPONS.map(([id]) => <button key={id} type="button" className={`shop-btn${sel.includes(id) ? ' main' : ''}`}
-          onClick={() => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : sel.length < 2 ? [...sel, id] : sel)}>{WMQ_WNAME[id]}</button>)}</div>
+          onClick={() => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : sel.length < 2 ? [...sel, id] : sel)}>{WMQ_WNAME[id]}{REC.includes(id) ? ' · 손을 맞춘 무기' : ''}</button>)}</div>
         <p className="eq-note">{L.pickLeft.slice(1)}</p>
         <div className="eq-row"><button type="button" className="shop-btn main" disabled={sel.length !== 2} onClick={doPick}>가져간다</button>
           <button type="button" className="shop-btn" onClick={onClose}>나중에</button></div>

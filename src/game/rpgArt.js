@@ -37,6 +37,7 @@ import { wqSpotsOn, drawWqSpot, drawWqGround, wqBodies, drawWqBody } from './wyv
 import { lqSpotsOn, drawLqSpot, drawLqGround, lqBodies, drawLqBody } from './leviQuestArt.js';   // Leviathan 007 획득 루트
 import { wmqSpotsOn, drawWmqSpot } from './wmQuestArt.js';
 import { wmqSceneCam } from './wmQuestScene.js';   // Weapon Master 008 획득 루트
+import { wmqElderCam } from './wmQuestElder.js';   // 은둔 노인 장면(12월 12일 v7) — 대사에 맞춰 카메라를 옮긴다
 import { wmqSpotNear, wmqHas } from './wmQuest.js';
 import { lqSpotNear } from './leviQuest.js';   // Wyvern Knight 006 획득 루트
 import { wqSpotNear, wqView } from './wyvernQuest.js';
@@ -2850,7 +2851,7 @@ function follow(g, M) {
   const aqs = me && M.id === AQ.summit.map ? wqView(me)?.sc : null;
   if (aqs && aqs.k === 'summit') { if (!g.aqCam) { g.aqCam = 1; g.camFocus = { x: AQ.sit[0] + 30, y: AQ.sit[1] - 40, map: M.id, lift: 0, until: performance.now() + AQ.scene.cam * 1000 }; } }
   else g.aqCam = 0;
-  wmqSceneCam(g, me, M, wmqHas);   // Weapon Master 008 획득 루트 — 훈련장 습격 장면 동안 수호자와 나 사이를 비추고, 장면의 흔들림을 넣는다
+  wmqSceneCam(g, me, M, wmqHas); wmqElderCam(g, me, M);   // Weapon Master 008 획득 루트 — 훈련장 습격 장면 동안 수호자와 나 사이를 비추고, 장면의 흔들림을 넣는다
   // 이야기 장면을 막 열었으면 잠깐 나와 상대 사이를 본다(RpgView talk — storyLines.js STORY_FX.focus)
   const rp2 = haltFx(g, M.id);   // 룬 보스 각성 — 시간이 멈춘 동안 카메라가 보스를 비춘다(끝나면 내 자리로 돌아온다)
   const fc = rp2 ? { x: rp2.x, y: rp2.y, lift: -0.08 } : g.camFocus && g.camFocus.map === M.id && performance.now() < g.camFocus.until ? g.camFocus : null;

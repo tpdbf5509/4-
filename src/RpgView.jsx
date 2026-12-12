@@ -2871,7 +2871,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             onAct={(id, v) => act("wmq", id === "amb" ? { op: "ack" } : { op: "act", id, v })} onClose={() => setWmqOpen(null)} />}
           {me?.wmj && wmOpen && <WeaponmasterMenu v={me.wmj} keyOf={(a) => keyOf(binds, a)} onClose={() => setWmOpen(false)}
           onHand={(i) => act("hidden", { op: "hand", s: i })} onSlots={(list) => act("hidden", { op: "slots", list })} onShow={(on) => act("hidden", { op: "show", v: on ? 1 : 0 })} />}   {/* 무기 메뉴 — 기술 칸 줄 밖, 다른 창과 같은 자리(12월 11일 사용자) */}
-          {me && !wmqOpen && me.wmqv?.sc?.k === "amb" && <WmQuestPanel key="amb" spotId="amb" getHero={() => G.current.heroes[mySeat]} onAct={() => {}} onClose={() => act("wmq", { op: "ack" })} />}
+          {me && !wmqOpen && ["amb", "bye"].includes(me.wmqv?.sc?.k) && <WmQuestPanel key={me.wmqv.sc.k} spotId={me.wmqv.sc.k} getHero={() => G.current.heroes[mySeat]} onAct={() => {}} onClose={() => act("wmq", { op: "ack" })} />}
           {me && lqOpen && <LeviQuestPanel key={lqOpen} spotId={lqOpen} tick={me.lqv} getHero={() => G.current.heroes[mySeat]}
             onAct={(id, v) => act("lq", { op: "act", id, v })} onClose={() => setLqOpen(null)} />}
           {me && iqOpen && <IllusionQuestPanel key={iqOpen} spotId={iqOpen} tick={me.iqv} getHero={() => G.current.heroes[mySeat]}

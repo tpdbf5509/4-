@@ -8,17 +8,20 @@ import { WMQ_SPOTS, wmqSpotMap } from './wmQuestData.js';
 import { wmqSpotShown, wmqHas, wmqOn } from './wmQuest.js';
 import { STORY_ART, storyArtPath } from './storyData.js';
 import { wmqSceneActors, drawWmqActor, drawWmqGuardSpot, drawWmqRodernSpot } from './wmQuestScene.js';   // 안쪽 훈련장 수호자 장면 연출(12월 12일)
+import { wmqElderActors, drawWmqElderActor, drawWmqElderSpot, wmqWalkLabelOk } from './wmQuestElder.js';   // 은둔 노인 장면(12월 12일 v7)
 
 // 임시 그림 — 자리 id(없으면 종류 k)로 고른다. 값: [그림 id, 그릴 크기(512칸 한 장의 화면 크기)]
 const TEMP_ART = {
   elder: ['elder', 86], rodern: ['rodern', 86], relic: ['relic', 190], 'stone-door': ['stone-door', 190],
   rack: ['rack', 200], pick: ['rack', 200], chain: ['chain', 130], clasp: ['clasp', 170], glyph: ['glyph', 120],
   panel: ['panel', 170], desk: ['desk', 140], guard: ['guard', 280], door: [null, 40], pass: [null, 40],   // 드나드는 길은 바닥 그림에 이미 있어 이름표만 둔다
+  // v7 — 오두막은 루엔 마을 「장작 집」 그림을 빌린다('/' 로 시작하면 places 바로 아래). 노인 몸은 wmQuestElder.js 가 그리고 여기는 이름표 높이만
+  'hut-door': ['/luen-cottage-b', 300], hutelder: [null, 96], look: [null, 70], walk: [null, 100], elderdoor: [null, 84], watch: [null, 80], mark: [null, 210],
 };
 const tempImgs = new Map();
 function tempArt(id) {
   if (typeof Image === 'undefined') return null;
-  if (!tempImgs.has(id)) { const im = new Image(); tempImgs.set(id, im); im.onerror = () => tempImgs.set(id, null); im.src = storyArtPath('places', `wm-temp/${id}`); }
+  if (!tempImgs.has(id)) { const im = new Image(); tempImgs.set(id, im); im.onerror = () => tempImgs.set(id, null); im.src = storyArtPath('places', id[0] === '/' ? id.slice(1) : `wm-temp/${id}`); }
   const im = tempImgs.get(id);
   return im?.complete && im.naturalWidth ? im : null;
 }
@@ -55,12 +58,19 @@ const DONE = { chain: 't_sword', clasp: 't_bow', glyph: 't_staff', 'pass-panel':
 
 export function wmqSpotsOn(me, mapId) {
   if (!me || !me.bag || !wmqSpotMap(mapId) || !wmqOn(me)) return [];
-  return [...WMQ_SPOTS.filter((s) => s.map === mapId && wmqSpotShown(me, s)), ...(mapId === 'wm_hall' ? wmqSceneActors(me, wmqHas) : [])];
+  return [...WMQ_SPOTS.filter((s) => s.map === mapId && wmqSpotShown(me, s)), ...(mapId === 'wm_hall' ? wmqSceneActors(me, wmqHas) : []), ...wmqElderActors(me, mapId, wmqHas)];
 }
 export function drawWmqSpot(ctx, me, s, time, near) {
+  if (s.elder) return drawWmqElderActor(ctx, me, s, wmqHas);   // 은둔 노인 장면 배우(걷는 노인 · 오두막 · 그림자 · 배웅) — 이름표 없음
   if (s.scene) return drawWmqActor(ctx, me, s, time, wmqHas);   // 장면 배우(수호자 · 로데른 · 잔해 · 무기) — 이름표 없음
   const [x, y] = s.at, k = s.act.k;
   let top = 90;
+  if (s.id === 'elder' || (s.id === 'hall-rodern' && wmqHas(me, 'g3'))) {   // 노인 · 로데른 — 대사에 맞춰 움직인다
+    top = drawWmqElderSpot(ctx, me, s, wmqHas);
+    if (top) label(ctx, s.name, x, y - top - 8);
+    return;
+  }
+  if (k === 'walk') { if (wmqWalkLabelOk(me, s)) label(ctx, s.name, x, y - 108); return; }   // 함께 걷는 노인 — 그 자리에 닿았을 때만 이름표
   if (s.id === 'hall-guard' || s.id === 'hall-rodern') {   // 공동 전투 — 움직이는 수호자 · 팔을 붙잡은 로데른
     top = s.id === 'hall-guard' ? drawWmqGuardSpot(ctx, me, wmqHas) : drawWmqRodernSpot(ctx, me, s, wmqHas);
     return void label(ctx, s.name, x, y - top - 8);

@@ -1149,7 +1149,7 @@ export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0, myNam
           {!accOwned(h.bag) && <Empty>광장의 황금 진열장 상점에서 {ONYX.name}로 살 수 있습니다.</Empty>}
           <OnyxAccList h={h} send={send} />
           {xa.some(Boolean) && <>
-            <Head sub="모아 보기만 합니다 · 거래할 수 없습니다">산타 장신구</Head>
+            <Head sub="달면 캐릭터에 보입니다 · 여러 개를 함께 달 수 있습니다 · 거래할 수 없습니다">산타 장신구</Head>
             {XMAS_ACCS.map((a, i) => xa[i] > 0 && (
               <Item key={a.id} art={xmasAccArt(a.id)} name={a.name}
                 meta={<span className="shop-meta"><span>크리스마스</span><span>× {xa[i]}</span>{xw & (1 << i) ? <span className="shop-tag">달았음</span> : null}</span>} desc={a.note}

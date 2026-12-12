@@ -1,5 +1,6 @@
 /* 크리스마스 장비 연출(테스트 서버) — 산타 장신구 세트(빙판 · 눈밭 · 서리 · 눈사람 외투 · 대형 선물 상자) · 무기 6종 스킬.
    판정은 xmasGear.js, 수치는 xmasGearData.js. 도트 느낌이 나게 2px 칸에 맞춰 찍는다. q 는 연출 품질(알갱이 수) */
+import { drawXmasPx, warmXmasPx } from "./xmasWeaponPxArt.js";   // 무기 6종 — pixelfx 시트(못 불러오면 아래 코드 그림)
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (u) => 1 - (1 - clamp(u)) ** 3;
@@ -25,9 +26,11 @@ const where = (g, f) => { const h = f.follow != null && g && g.heroes ? g.heroes
 export const XMAS_GROUND = ["sk_xg_ice", "sk_xg_snow", "sk_xg_ward"];
 export const XMAS_CAP = { sk_xg_ice: 6, sk_xg_snow: 8, sk_xg_gift: 4, sk_xg_frost: 8, sk_xg_freeze: 6, sk_xg_flower: 6, sk_xg_crown: 6, sk_xg_katana: 8, sk_xg_bolt: 8, sk_xg_ward: 4, sk_xg_deer: 8, sk_xg_coat_break: 4, sk_xg_coat_on: 4, sk_xg_star_shield: 8 };
 
+let warmed = false;
 export function drawXmasFx(ctx, f, p, sq, g, q = 1, time = 0) {
   if (typeof f.kind !== "string" || !f.kind.startsWith("sk_xg_")) return false;
   DETAIL = q;
+  if (!warmed) { warmed = true; warmXmasPx(); }
   const t = p * f.life, fade = p > 0.8 ? (1 - p) / 0.2 : 1;
   ctx.save();
   switch (f.kind) {
@@ -96,12 +99,12 @@ export function drawXmasFx(ctx, f, p, sq, g, q = 1, time = 0) {
       break;
     }
     case "sk_xg_star_shield": { const [x, y] = where(g, f); ell(ctx, x, y - 28, 32, 1, "rgba(255,241,176,0.12)", 1 - p, C.star, 2); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + p * 3; px(ctx, x + Math.cos(a) * 32, y - 28 + Math.sin(a) * 32, 3, C.star, 1 - p); } break; }
-    case "sk_xg_flower": flower(ctx, f, t, sq, time); break;
-    case "sk_xg_crown": crown(ctx, f, t, sq); break;
-    case "sk_xg_katana": katana(ctx, f, p, sq); break;
-    case "sk_xg_bolt": bolt(ctx, f, t, sq); break;
-    case "sk_xg_ward": ward(ctx, f, t, sq, time); break;
-    case "sk_xg_deer": deer(ctx, f, t, sq); break;
+    case "sk_xg_flower": if (!drawXmasPx(ctx, f, t, sq)) flower(ctx, f, t, sq, time); break;
+    case "sk_xg_crown": if (!drawXmasPx(ctx, f, t, sq)) crown(ctx, f, t, sq); break;
+    case "sk_xg_katana": if (!drawXmasPx(ctx, f, t, sq)) katana(ctx, f, p, sq); break;
+    case "sk_xg_bolt": if (!drawXmasPx(ctx, f, t, sq)) bolt(ctx, f, t, sq); break;
+    case "sk_xg_ward": if (!drawXmasPx(ctx, f, t, sq)) ward(ctx, f, t, sq, time); break;
+    case "sk_xg_deer": if (!drawXmasPx(ctx, f, t, sq)) deer(ctx, f, t, sq); break;
   }
   ctx.restore();
   return true;

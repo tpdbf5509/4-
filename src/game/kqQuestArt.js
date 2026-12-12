@@ -149,7 +149,7 @@ export function drawKqGround(ctx, me, M, time) {
     const B = KQ_BRIDGE;
     for (let c = 0; c < B.cols; c++) {
       const cx = B.x0 + B.cw * (c + 0.5);
-      for (let r = 0; r < B.rows; r++) { if (r !== B.safe[c]) { ctx.save(); ctx.fillStyle = 'rgba(6,10,30,.32)'; ctx.beginPath(); ctx.ellipse(cx + 18, B.y0 + B.rh * (r + 0.55), B.cw * 0.36, B.rh * 0.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } }   // 그림자가 진 판
+      for (let r = 0; r < B.rows; r++) { if (r !== B.safe[c]) { ctx.save(); ctx.fillStyle = 'rgba(6,10,30,.42)'; ctx.fillRect(B.x0 + B.cw * c + 3, B.y0 + B.rh * r + 3, B.cw - 6, B.rh - 6); ctx.restore(); } }   // 그림자가 진 판 — 판정 칸 전체를 덮는다
       const sy = B.y0 + B.rh * (B.safe[c] + 0.5);
       glow(ctx, cx, sy, 90, '120,200,255', 0.3);                                 // 여우불 아래 — 그림자가 없는 판
       foxfire(ctx, cx, sy - 130 + Math.sin(time * 2 + c) * 8, 14, time, 0.95);
@@ -168,7 +168,7 @@ export function drawKqGround(ctx, me, M, time) {
   }
   if (M.id === 'kq_pond' && !kqHas(me, 'half1')) {
     const P = KQ_POND;
-    P.path.forEach(([c, r], i) => { const cx = P.x0 + P.cw * (c + 0.5), cy = P.y0 + P.rh * (r + 0.5); glow(ctx, cx, cy, 70, '220,240,255', 0.3 + Math.sin(time * 1.4 + i * 0.6) * 0.06); });   // 얼음에 비친 달
+    P.path.forEach(([c, r], i) => { const cx = P.x0 + P.cw * (c + 0.5), cy = P.y0 + P.rh * (r + 0.5); glow(ctx, cx, cy, 88, '220,240,255', 0.34 + Math.sin(time * 1.4 + i * 0.6) * 0.06); });   // 얼음에 비친 달
   }
   if (M.id === 'kq_pond' && kqHas(me, 'half1')) glow(ctx, KQ_POND.island[0], KQ_POND.island[1] - 260, 120, '230,245,255', 0.35, 1);   // 떠오른 달
   if (M.id === 'kq_hall') {

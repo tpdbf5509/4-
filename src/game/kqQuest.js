@@ -7,7 +7,7 @@
    입력 kind "kq": { op: 'act', id, v } · { op: 'ack' }(장면을 다 읽었다).
    E(엔진, rpg.js eqEngine): fx · say · goMap · place · dummyAt */
 import { KQ_ROUTE, KQ_FLAGS, KQ_SPOTS, KQ_STAGES, KQ_MAP_NEED, KQ_RITE, KQ_STONE, KQ_PATH, KQ_BRIDGE, KQ_POND, KQ_PILLARS, KQ_TRIAL as TR, KQ_ARENA, KQ_LINES as L,
-  kqMap, kqSpotMap, kqBridgeCell, kqPondCell } from './kqQuestData.js';
+  kqMap, kqSpotMap, kqPondCell } from './kqQuestData.js';
 import { unlockKitsune, cleanKsJob, kitsuneGuard } from './kitsuneJob.js';
 import { KITSUNE_ID, KITSUNE_NAME } from './kitsuneData.js';
 import { hiddenEnforced, hiddenTaken, hiddenAsk, hiddenReply } from './hiddenUnique.js';
@@ -385,20 +385,26 @@ function fall(E, g, h, at, text) {
   E.place(g, h, at[0], at[1]);
   E.say(g, h.map, h.x, h.y - 90, text, RED);
 }
+// 디딜 칸(열 c · 줄 r) 둘레 여유 안이면 디딘 것으로 본다 — 칸 경계를 넘어가는 동안 억울하게 떨어지지 않게
+const onCell = (h, x0, cw, y0, rh, c, r, m) => h.x >= x0 + cw * c - m && h.x <= x0 + cw * (c + 1) + m && h.y >= y0 + rh * r - m && h.y <= y0 + rh * (r + 1) + m;
+export function kqBridgeSafe(h) {
+  const B = KQ_BRIDGE;
+  if (h.x < B.x0 + 10 || h.x >= B.x0 + B.cw * B.cols) return true;
+  return B.safe.some((r, c) => onCell(h, B.x0, B.cw, B.y0, B.rh, c, r, B.edge));
+}
+export function kqPondSafe(h) {
+  const P = KQ_POND;
+  if (h.x < P.ice[0] || dist(h, P.island) <= P.islandR) return true;
+  if (h.x < P.x0 + P.edge && !kqPondCell(h.x, h.y)) return true;   // 물가와 첫 칸 사이 얼음 가장자리는 디딜 수 있다
+  return P.path.some(([c, r]) => onCell(h, P.x0, P.cw, P.y0, P.rh, c, r, P.edge));
+}
 function bridgeStep(E, g, h) {
   const B = KQ_BRIDGE;
   if (h.x >= B.x0 + B.cw * B.cols) { setAll(h, 'bridge'); return; }
-  if (h.x < B.x0 + 10) return;
-  const c = kqBridgeCell(h.x, h.y);
-  if (!c || B.safe[c[0]] !== c[1]) fall(E, g, h, B.back, L.bridgeFall);
+  if (!kqBridgeSafe(h)) fall(E, g, h, B.back, L.bridgeFall);
 }
 function pondStep(E, g, h) {
-  const P = KQ_POND;
-  if (h.x < P.ice[0] || dist(h, P.island) <= P.islandR) return;
-  const c = kqPondCell(h.x, h.y);
-  if (c && P.path.some(([x, y]) => x === c[0] && y === c[1])) return;
-  if (!c && h.x < P.x0 && h.x >= P.ice[0]) return;   // 물가와 첫 칸 사이 얼음 가장자리는 디딜 수 있다
-  fall(E, g, h, P.back, L.pondFall);
+  if (!kqPondSafe(h)) fall(E, g, h, KQ_POND.back, L.pondFall);
 }
 
 /* ── 단계 건너뛰기 — 테스트 서버 「도구」 ── */

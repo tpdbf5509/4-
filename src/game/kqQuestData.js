@@ -56,6 +56,7 @@ export const KQ_BRIDGE = {
   safe: [1, 0, 0, 1, 2, 2, 1, 0, 1, 2],                    // 열마다 디딜 수 있는 줄(정한 값)
   back: [110, 800],                                        // 떨어지면 돌아가는 자리
   ghost: [2270, 790],                                      // 청하의 잔영이 서는 자리(처음 들어설 때)
+  edge: 22,                                                // 디딜 판의 판정 여유(px) — 이웃 판으로 넘어갈 때 발끝이 그림자 판을 스쳐도 떨어지지 않는다(12월 12일 사용자 「안 닿았는데 뒤로 간다」)
 };
 export const kqBridgeCell = (x, y) => {
   const B = KQ_BRIDGE, c = Math.floor((x - B.x0) / B.cw), r = Math.floor((y - B.y0) / B.rh);
@@ -72,7 +73,7 @@ export const KQ_POND = {
   x0: 520, cw: 160, cols: 7, y0: 600, rh: 130, rows: 3,   // 바닥 그림의 얼음(kq_pond.webp) — 섬 왼쪽까지
   path: [[0, 1], [1, 1], [1, 0], [2, 0], [3, 0], [3, 1], [3, 2], [4, 2], [5, 2], [5, 1], [6, 1]],   // 비친 달 칸(이어진 길, 정한 값)
   ice: [460, 2400],   // 얼음 가로 범위 — 칸 밖 얼음(섬 제외)도 깨진다
-  back: [220, 780],
+  back: [220, 780], edge: 22,   // 달 칸 판정 여유(px)
   island: [1834, 806], islandR: 180,
 };
 export const kqPondCell = (x, y) => {

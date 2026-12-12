@@ -62,6 +62,9 @@ test('여우불 다리 — 그림자 판은 떨어지고 여우불 아래 판은
   h.x = x(0); h.y = y((B.safe[0] + 1) % 3); run(g, 0.05);
   assert.deepEqual([h.x, h.y], B.back);
   for (let c = 0; c < B.cols; c++) { h.x = x(c); h.y = y(B.safe[c]); run(g, 0.05); assert.ok(h.x > B.back[0] + 50, `열 ${c}`); }
+  // 이웃 판으로 넘어가는 경계 — 그림자 판 모서리를 살짝 스쳐도 떨어지지 않는다
+  h.x = B.x0 + B.cw * 3 + 10; h.y = B.y0 + B.rh * 1 + 10; run(g, 0.05); assert.ok(h.x > B.back[0] + 50, '경계');
+  h.x = B.x0 + B.cw * 3 + 60; h.y = y(0); run(g, 0.05); assert.deepEqual([h.x, h.y], B.back);   // 그림자 판 안쪽은 떨어진다
   h.x = B.x0 + B.cw * B.cols + 20; run(g, 0.05);
   assert.ok(kqHas(h, 'bridge'));
 });

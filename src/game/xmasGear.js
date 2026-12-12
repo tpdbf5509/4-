@@ -2,17 +2,15 @@
    방장(전용 서버)만 판정한다. 무기 스킬 진행은 h.ws.xmas(스냅샷 줄 46 끝), 세트 상태는 h.xg, 빙판 · 눈밭은 g.xz.
    E 는 rpg.js 의 xmasEngine — 피해 · 대상 찾기 · 이동 · 상태 이상을 그대로 빌려 쓴다. */
 import { XMAS_SET as XS, XMAS_SKILLS as SK } from "./xmasGearData.js";
-import { XMAS_ACCS } from "./christmasData.js";
+import { XMAS_ARMOR } from "./christmasData.js";
+import { worldSetCount } from "./armor.js";
 const SQ = 0.78;                                  // 땅 비율(rpg.js RPG.squash 와 같다)
 
-/* ── 장신구 세트 ── */
-// 단 산타 장신구 종류 수 — 가진 것만 센다. 테스트 서버에서만 켠다(정한 해석)
+/* ── 산타 방어구 세트(12월 13일 사용자 정정 — 장신구가 아니라 산타 방어구 2 · 4부위) ── */
+// 입은 산타 방어구 부위 수. 테스트 서버에서만 켠다(정한 해석)
 export function xmasSetN(g, h) {
   if (!g || !g.test || !h || !h.bag) return 0;
-  const w = h.bag.xw || 0, xa = h.bag.xa || [];
-  let n = 0;
-  for (let i = 0; i < XMAS_ACCS.length; i++) if (w & (1 << i) && xa[i] > 0) n++;
-  return n;
+  return worldSetCount(h, XMAS_ARMOR.set);
 }
 const xg = (h) => h.xg || (h.xg = { n: 0, cd2: 0, coat: 0, coatCd: 0, aspdT: 0, gCd: 0, fr: 0 });
 // 공격 속도 배수(heroCd 가 나눈다) — 눈사람 외투가 깨진 뒤 4초

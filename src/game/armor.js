@@ -31,7 +31,8 @@ export function cleanArmor(d, b, seen, cap = ARMOR.bagMax) {
     const u = Math.floor(Number(q.u)), g = Math.floor(Number(q.g));
     if (!(u > 0) || seen.has(u) || !SLOT_IDS.includes(q.s) || !(g >= 0 && g < ARMOR_GRADES.length)) return;
     seen.add(u);
-    b.a.push({ u, s: q.s, g, ...(g === 3 && WORLD_SET_BY_ID[q.set] ? { set: q.set } : g === XMAS_TREE.armorGrade && q.set === XMAS_ARMOR.set ? { set: q.set } : {}) });
+    if (q.set === XMAS_ARMOR.set && (g === XMAS_TREE.armorGrade || g === XMAS_TREE.armorOldGrade)) { b.a.push({ u, s: q.s, g: XMAS_TREE.armorGrade, set: q.set }); return; }   // 산타 방어구 — 예전 영웅도 전설로
+    b.a.push({ u, s: q.s, g, ...(g === 3 && WORLD_SET_BY_ID[q.set] ? { set: q.set } : {}) });
   });
   SLOT_IDS.forEach((s) => {
     const u = Math.floor(Number(d.ae && d.ae[s]));

@@ -19,12 +19,16 @@ function setup(id='xmas_staff',{test=true}={}){
   const m=g.mobs.find(m=>m.map==='train'&&m.hp>0);h.x=m.x-80;h.y=m.y;
   return {g,h,m,o:g.heroes[1]};
 }
-const wear=(h,n)=>{h.bag.xa=[1,1,1,1,1];h.bag.xw=(1<<n)-1;};
+const SL=['head','body','legs','feet'];
+const wear=(h,n)=>{h.bag.a=SL.map((s,i)=>({u:900+i,s,g:3,set:'santa'}));h.bag.ae={};SL.slice(0,n).forEach((s,i)=>{h.bag.ae[s]=900+i;});};
 const dmg=(h)=>h.trn?.tot||0;
 
-test('세트 수는 가진 장신구 가운데 단 종류만 세고 테스트 서버에서만 켜진다',()=>{
+test('세트 수는 입은 산타 방어구 부위만 세고 테스트 서버에서만 켜진다',()=>{
   const {g,h}=setup();wear(h,4);assert.equal(xmasSetN(g,h),4);
-  h.bag.xa[0]=0;assert.equal(xmasSetN(g,h),3,'없는 것은 세지 않는다');
+  wear(h,2);assert.equal(xmasSetN(g,h),2,'입지 않은 것은 세지 않는다');
+  h.bag.xw=31;h.bag.xa=[1,1,1,1,1];assert.equal(xmasSetN(g,h),2,'장신구는 세지 않는다');
+  const b=cleanBag({a:[{u:5,s:'head',g:2,set:'santa'}],ae:{head:5}});assert.equal(b.a[0].g,3,'예전 영웅 산타 방어구는 전설로');assert.equal(b.ae.head,5);
+  wear(h,4);
   g.test=false;assert.equal(xmasSetN(g,h),0);
 });
 test('장신구 달기 · 빼기 입력과 저장 다듬기',()=>{

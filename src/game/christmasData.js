@@ -4,9 +4,10 @@
 // 트리 — 이벤트 보관함의 트리 장식(xm.orn)을 하나씩 단다. 별은 개수에 들지 않고 마지막에 단다(md)
 export const XMAS_TREE = {
   max: 20,                                        // 장식 최대(4단계)
-  // 누적 장식 보상(md) — 방어구 부위. 등급은 md 에 없어 영웅(2)으로 정했다
+  // 누적 장식 보상(md) — 방어구 부위. 12월 13일 사용자: 전설(3) 등급 · 산타 방어구 2/4세트 효과(xmasGearData.js XMAS_SET)
   marks: [{ n: 5, slot: "head" }, { n: 10, slot: "feet" }, { n: 15, slot: "legs" }, { n: 20, slot: "body" }],
-  armorGrade: 2,
+  armorGrade: 3,
+  armorOldGrade: 2,                               // 예전에 받은 영웅 산타 방어구 — 불러올 때 전설로 올린다
   title: "xmas_star",                             // 별을 달면 받는 한정 칭호(socialData.js TITLES 끝)
   starDonate: 100,                                // 얼음 낚시 기부 100마리에 트리 별(md)
   art: { src: "/assets/game/rpg/xmas/tree.webp", w: 230, h: 384, n: 6 },   // 칸 0~5단계

@@ -1,6 +1,6 @@
 import { bagExtra } from "./junkData.js";
 import { WORLD_SET_BY_ID, worldArmorName, worldArt } from "./worldEquipmentData.js";
-import { XMAS_ARMOR } from "./christmasData.js";   // 산타 방어구 세트(트리 꾸미기 보상) — 이름 · 그림만 다르고 효과는 영웅 등급 그대로
+import { XMAS_ARMOR } from "./christmasData.js";   // 산타 방어구 세트(트리 꾸미기 보상) — 전설 등급 기본 효과 + 2 · 4세트 효과(xmasGear.js)
 /* ── RPG 방어구 — 수치는 모두 여기 한 곳 ─────────────────────────
    부위 넷(투구 · 갑옷 · 바지 · 신발) × 등급 넷(초급 · 희귀 · 영웅 · 전설). 부위마다 하나씩 낀다.
    규칙(효과 셈 · 장착 · 되팔기)은 armor.js, 그림은 public/assets/game/rpg/armor/<부위>-<등급>.webp(tools/cut-armor.py).

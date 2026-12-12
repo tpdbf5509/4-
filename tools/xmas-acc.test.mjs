@@ -38,8 +38,8 @@ test('트리 보상은 산타 방어구 — 이름 · 그림 · 저장 유지 ·
   assert(armorNoTrade(a));
   assert.throws(()=>tradeOffer({coins:0,bag:h.bag},{coins:'0',items:[{k:'a',u:String(a.u)}]}),/trade_item/);
 });
-test('아무 방어구에나 산타 세트 이름을 붙이지 못한다(전설 등급은 버린다)',()=>{
-  const b=cleanBag({a:[{u:5,s:'head',g:3,set:'santa'}],n:6});
+test('아무 방어구에나 산타 세트 이름을 붙이지 못한다(초급 · 희귀 등급은 버린다)',()=>{
+  const b=cleanBag({a:[{u:5,s:'head',g:1,set:'santa'}],n:6});
   assert.equal(b.a[0].set,undefined);
 });
 test('트리 장식 · 진저쿠키는 보스 · 상자와 같은 보관함 재고(xm)를 쓴다',()=>{

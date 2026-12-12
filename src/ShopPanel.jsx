@@ -12,9 +12,9 @@ import { SKINS, skinOwned, skinSeen, skinWornIdx, skinArtPath } from "./game/ski
 import SkinPreview from "./SkinPreview.jsx";
 import { HIGH, HIGH_BY_ID } from "./game/highData.js";
 import { TEST_MODE } from "./net/testMode.js";
-import { XMAS_ACCS, xmasAccArt } from "./game/christmasData.js";
+import { XMAS_ACCS, XMAS_ARMOR, xmasAccArt } from "./game/christmasData.js";
 import MoreInfo from "./ui/MoreInfo.jsx";
-// 산타 장신구 세트 효과(xmasGearData.js XMAS_SET, 12월 13일 사용자 명세) — 가방 장신구 탭에 보인다
+// 산타 방어구 세트 효과(xmasGearData.js XMAS_SET, 12월 13일 사용자 — 장신구에서 방어구로 옮김) — 가방 방어구 탭에 보인다
 const XMAS_SET_TEXT = [
   [2, "결투: 상대에게 3번 피해를 줄 때마다 발밑에 2.5초 빙판(반경 90), 위의 상대 이동 속도 25% 감소 · 20초마다. 사냥: 스킬이 몬스터에 맞으면 3초 눈밭(반경 130), 위의 몬스터 받는 피해 +8% · 플레이어 초당 최대 체력 2% 회복.", "결투 빙판 · 사냥 눈밭"],
   [4, "결투: 35초마다 첫 피격 피해를 40% 줄이는 눈사람 외투, 깨지면 주변 상대를 밀치고 0.8초 빙결 · 4초 공격 속도 +20%. 결투가 시작되면 바로 두릅니다. 사냥: 20초마다 대상 위로 대형 선물 상자가 떨어져 반경 240에 공격력 350% 피해, 내 스킬 남은 재사용 대기 15% 감소.", "결투 눈사람 외투 · 사냥 대형 선물 상자"],
@@ -1099,7 +1099,8 @@ export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0, myNam
   const [renaming, setRenaming] = useState(false);
   const qs = h.bag.qs || [];
   const xa = h.bag.xa || [];                         // 산타 장신구 — 차례마다 가진 수(christmasData.js XMAS_ACCS)
-  const xw = h.bag.xw || 0, xmaN = XMAS_ACCS.filter((_, i) => xw & (1 << i) && xa[i] > 0).length;   // 단 산타 장신구 · 세트 수(xmasGear.js)
+  const xw = h.bag.xw || 0;
+  const xmaN = worldSetCount(h, XMAS_ARMOR.set);    // 입은 산타 방어구 부위 수 — 세트 효과(xmasGear.js)
   const w = equipped(h.bag);
   const potions = POTIONS.filter((p) => h.bag.p[p.id] > 0);
   const [ask, setAsk] = useState(null);              // 마시기 전에 묻는 물약(전직 초기화 · 원소 전환)
@@ -1148,14 +1149,7 @@ export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0, myNam
           {!accOwned(h.bag) && <Empty>광장의 황금 진열장 상점에서 {ONYX.name}로 살 수 있습니다.</Empty>}
           <OnyxAccList h={h} send={send} />
           {xa.some(Boolean) && <>
-            <Head sub={`단 종류 ${xmaN}개 · 거래할 수 없습니다`}>산타 장신구</Head>
-            <div className="shop-desc xmas-set">
-              {XMAS_SET_TEXT.map(([n, , short]) => <p key={n} className={xmaN >= n ? "on" : ""}><b>{n}세트</b> {short}</p>)}
-              <MoreInfo title="산타 장신구 세트 효과">
-                {XMAS_SET_TEXT.map(([n, txt]) => <p key={n} className={xmaN >= n ? "on" : ""}><b>{n}세트</b> {txt}</p>)}
-                <p><small>달아 둔 종류 수로 셉니다. 지금 {xmaN}종류</small></p>
-              </MoreInfo>
-            </div>
+            <Head sub="모아 보기만 합니다 · 거래할 수 없습니다">산타 장신구</Head>
             {XMAS_ACCS.map((a, i) => xa[i] > 0 && (
               <Item key={a.id} art={xmasAccArt(a.id)} name={a.name}
                 meta={<span className="shop-meta"><span>크리스마스</span><span>× {xa[i]}</span>{xw & (1 << i) ? <span className="shop-tag">달았음</span> : null}</span>} desc={a.note}
@@ -1197,6 +1191,16 @@ export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0, myNam
               );
             })}
           </div>
+          {(h.bag.a || []).some((a) => a.set === XMAS_ARMOR.set) && (
+            <div className="shop-desc xmas-set">
+              <p><b>산타 방어구 세트</b> 입은 부위 {xmaN}/4</p>
+              {XMAS_SET_TEXT.map(([n, , short]) => <p key={n} className={xmaN >= n ? "on" : ""}><b>{n}세트</b> {short}</p>)}
+              <MoreInfo title="산타 방어구 세트 효과">
+                {XMAS_SET_TEXT.map(([n, txt]) => <p key={n} className={xmaN >= n ? "on" : ""}><b>{n}세트</b> {txt}</p>)}
+                <p><small>입은 산타 방어구 부위 수로 셉니다. 지금 {xmaN}부위</small></p>
+              </MoreInfo>
+            </div>
+          )}
           {WORLD_SETS.filter(set => worldSetCount(h, set.id) > 0).map(set => {
             const count = worldSetCount(h, set.id);
             return <div className="world-set-effects" key={set.id}><b>{set.name} 세트 {count}/4</b>

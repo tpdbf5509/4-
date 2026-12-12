@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { weaponName, weaponArt, POTION_BY_ID } from './game/shop.js';
 import { MATERIALS } from './game/itemData.js';
 import { armorName, armorArt, armorNoTrade } from './game/armorData.js';
+import { weaponNoTrade } from './game/wmAwakenData.js';   // 크림슨 레퀴엠 · 웨폰마스터 각성품은 올리지 못한다
 import { TRADE } from './game/tradeData.js';
 import { tradeError } from './useTrade.js';
 
@@ -70,7 +71,7 @@ function TradeDialog({ api, self, tab, setTab }) {
   const coins = coinDraft ?? String(mine.coins);
   const b = self?.bag;
   const choices = b ? [
-    ...b.w.filter((w) => w.u !== b.e && w.sp !== "blood_gun").map((w) => ({ k: 'w', u: String(w.u), item: w })),
+    ...b.w.filter((w) => w.u !== b.e && !weaponNoTrade(w)).map((w) => ({ k: 'w', u: String(w.u), item: w })),
     ...b.a.filter((a) => !armorNoTrade(a) && !Object.values(b.ae || {}).includes(a.u)).map((a) => ({ k: 'a', u: String(a.u), item: a })),
     ...Object.entries(b.p).filter(([, n]) => n > 0).map(([u, max]) => ({ k: 'p', u, max })),
     ...Object.entries(b.m).filter(([, n]) => n > 0).map(([u, max]) => ({ k: 'm', u, max })),

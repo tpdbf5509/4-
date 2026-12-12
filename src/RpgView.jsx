@@ -89,6 +89,7 @@ import { IQ_TRIAL } from "./game/illusionQuestData.js";
 import WyvernQuestPanel from "./WyvernQuestPanel.jsx";   // Wyvern Knight 006 획득 루트 조사 창(11월 23일)
 import WmQuestPanel from "./WmQuestPanel.jsx";   // Weapon Master 008 획득 루트 조사 창(12월 11일)
 import { wmqSpotNear, wmqSpotLine, wmqView } from "./game/wmQuest.js";
+import { waView, waHud } from "./game/wmAwakenArt.js";   // Weapon Master 008 전설 무기 각성 시험(12월 13일)
 import { WMQ_STAGES } from "./game/wmQuestData.js";
 import LeviQuestPanel from "./LeviQuestPanel.jsx";   // Leviathan 007 획득 루트 조사 창(12월 5일)
 import { lqSpotNear, lqSpotLine, lqView } from "./game/leviQuest.js";
@@ -1261,9 +1262,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       predictDash(g.heroes[mySeat]);
     }
     if (kind === "use" && !isHost) predictLunge(g, g.heroes[mySeat], dir);   // 급소 찌르기 돌진도 먼저 그린다
-    const aim = skillFollowRef.current && aimedSkillInput(kind, dir) && (kind !== "fire" || engineerOn(g.heroes[mySeat])) ? pointerSkillAim(g.heroes[mySeat], g.cam, skillPointer.current, RPG.squash) : null;
-    let pt = (kind === "adv" || kind === "hidden" || (kind === "fire" && engineerOn(g.heroes[mySeat])) || (kind === "blood" && dir?.s === "wave")) && aim ? pointerSkillPt(g.heroes[mySeat], g.cam, skillPointer.current) : null;
-    if (kind === "fire" && pt) pt = engineerAimPt(g, g.heroes[mySeat], pt, ENGINEER.lift, EN_PULSE.range, RPG.squash);   // 엔지니어 평타 — 화면에 그린 몸으로 짚은 몹을 찾는다   // 전직 스킬 · 혈류 파동만 — 포인터 자리(그림자 일섬이 가까운 적을 고른다 · 파동 중심)
+    const waFire = kind === "fire" && !!waView(g.heroes[mySeat]);   // 웨폰마스터 각성 시험장 — 평타 동작도 포인터 쪽(wmAwaken.js)
+    const aim = skillFollowRef.current && aimedSkillInput(kind, dir) && (kind !== "fire" || engineerOn(g.heroes[mySeat]) || waFire) ? pointerSkillAim(g.heroes[mySeat], g.cam, skillPointer.current, RPG.squash) : null;
+    let pt = (kind === "adv" || kind === "hidden" || (kind === "fire" && (engineerOn(g.heroes[mySeat]) || waFire)) || (kind === "blood" && dir?.s === "wave")) && aim ? pointerSkillPt(g.heroes[mySeat], g.cam, skillPointer.current) : null;
+    if (kind === "fire" && pt && !waFire) pt = engineerAimPt(g, g.heroes[mySeat], pt, ENGINEER.lift, EN_PULSE.range, RPG.squash);   // 엔지니어 평타 — 화면에 그린 몸으로 짚은 몹을 찾는다   // 전직 스킬 · 혈류 파동만 — 포인터 자리(그림자 일섬이 가까운 적을 고른다 · 파동 중심)
     if (isHost) {
       rpgInput(g, { cls: mySeat, kind, dir, aim, pt });
     } else {
@@ -3517,6 +3519,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </button>
             </div>
           )}
+          {(() => { const w = waHud(waView(me)); return w && (   // Weapon Master 008 각성 시험 — 무기 · 할 일 · 진행
+            <div className="eq-hud nq-hud" role="status" aria-live="polite">
+              <b>{w.title}</b><span>{w.goal}</span>{w.prog && <span>{w.prog}</span>}
+            </div>); })()}
           {me?.lqSpot && !me.lqSpot.npc && !me.near && !lqOpen && !me.lqv?.tr && (
             <div className="rpg-talk">
               <span className="rpg-talk-who">{me.lqSpot.name}</span>
@@ -3754,6 +3760,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                       {WMQ_STAGES.map((q, i) => (
                         <button key={q.name} type="button" className="rpg-win-btn" onClick={() => act("train", { op: "wmq", n: i })}>{q.name}</button>
                       ))}
+                      <button type="button" className="rpg-win-btn" onClick={() => act("train", { op: "wa" })}>각성 시험 · 전설 무기 13종 받고 대장간 화로로</button>
                     </span>
                   </div>
                   <div className="rpg-test-go">

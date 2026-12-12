@@ -9,6 +9,8 @@ import { wmqSpotShown, wmqHas, wmqOn } from './wmQuest.js';
 import { STORY_ART, storyArtPath } from './storyData.js';
 import { wmqSceneActors, drawWmqActor, drawWmqGuardSpot, drawWmqRodernSpot } from './wmQuestScene.js';   // 안쪽 훈련장 수호자 장면 연출(12월 12일)
 import { wmqElderActors, drawWmqElderActor, drawWmqElderSpot, wmqWalkLabelOk } from './wmQuestElder.js';   // 은둔 노인 장면(12월 12일 v7)
+import { waActors, drawWaActor } from './wmAwakenArt.js';   // 전설 무기 각성 시험장 장치(12월 13일)
+import { WA_MAP } from './wmAwakenData.js';
 
 // 임시 그림 — 자리 id(없으면 종류 k)로 고른다. 값: [그림 id, 그릴 크기(512칸 한 장의 화면 크기)]
 const TEMP_ART = {
@@ -58,9 +60,10 @@ const DONE = { chain: 't_sword', clasp: 't_bow', glyph: 't_staff', 'pass-panel':
 
 export function wmqSpotsOn(me, mapId) {
   if (!me || !me.bag || !wmqSpotMap(mapId) || !wmqOn(me)) return [];
-  return [...WMQ_SPOTS.filter((s) => s.map === mapId && wmqSpotShown(me, s)), ...(mapId === 'wm_hall' ? wmqSceneActors(me, wmqHas) : []), ...wmqElderActors(me, mapId, wmqHas)];
+  return [...WMQ_SPOTS.filter((s) => s.map === mapId && wmqSpotShown(me, s)), ...(mapId === 'wm_hall' ? wmqSceneActors(me, wmqHas) : []), ...wmqElderActors(me, mapId, wmqHas), ...(mapId === WA_MAP.id ? waActors(me) : [])];
 }
 export function drawWmqSpot(ctx, me, s, time, near) {
+  if (s.wa) return drawWaActor(ctx, s, time);                 // 각성 시험장 장치
   if (s.elder) return drawWmqElderActor(ctx, me, s, wmqHas);   // 은둔 노인 장면 배우(걷는 노인 · 오두막 · 그림자 · 배웅) — 이름표 없음
   if (s.scene) return drawWmqActor(ctx, me, s, time, wmqHas);   // 장면 배우(수호자 · 로데른 · 잔해 · 무기) — 이름표 없음
   const [x, y] = s.at, k = s.act.k;
@@ -91,6 +94,10 @@ export function drawWmqSpot(ctx, me, s, time, near) {
   else if (k === 'desk') { block(ctx, x, y, 130, 60, C.wood); top = 70; }
   else if (k === 'guard') { disc(ctx, x, y + 2, 60, 'rgba(20,18,12,.3)'); block(ctx, x, y, 110, 190, '#5a5e66'); block(ctx, x - 80, y - 60, 50, 120, '#4c5058'); block(ctx, x + 80, y - 60, 50, 120, '#4c5058'); disc(ctx, x, y - 200, 16, '#c85a4a', 0.9); top = 230; }
   else if (k === 'pass') { block(ctx, x, y, 70, 120, '#2a2824'); top = 130; }
+  else if (k === 'fire') {                               // 각성의 화로(12월 13일 임시 그림)
+    block(ctx, x, y, 200, 70, C.stone); block(ctx, x, y - 70, 150, 60, '#5a5650');
+    glow(ctx, x, y - 100, 140, '240,150,80', 0.35 + Math.sin(time * 3) * 0.06); top = 150;
+  } else if (k === 'smith') top = 40;                     // 대장간 옛 화로 — 마을 대장간 그림의 화로 앞, 이름표만
   if (DONE[s.id] && wmqHas(me, DONE[s.id]) && k !== 'rack') disc(ctx, x, y - top - 16, 6, '#9fe0b0', 0.85);
   label(ctx, s.name, x, y - top - 8);   // 임시 그림이라 이름을 늘 보여 준다(그림이 오면 가까울 때만)
 }

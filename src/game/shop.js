@@ -7,6 +7,7 @@ import { cleanWorldBossBag } from "./worldBoss.js";
 import { WORLD_SET_BY_ID, worldArt } from "./worldEquipmentData.js";
 import { worldBossWeapons } from "./worldBossData.js";
 import { trading } from "./tradeData.js";
+import { waSpOk, waName, weaponNoTrade } from "./wmAwakenData.js";   // 웨폰마스터 각성품(12월 13일)
 /* ── RPG 광장 상점 규칙 ─────────────────────────────────────
    무기상점 · 스킬 상점 · 물약 상점 · 도박장 · 무기 강화소. 수치는 shopData.js · itemData.js 에 있다.
    사고팔기 · 도박은 방장이 판정한다(rpgShop). 화면은 같은 조건 함수(why*)로 막힌 이유를 미리 보여 준다.
@@ -190,7 +191,7 @@ export function itemBonus(w) {
   const v = base * enhMul(w);
   return Number.isInteger(statDef(weaponStat(w)).per) ? Math.round(v) : Math.round(v * 10) / 10;
 }
-const baseName = (w) => (specOf(w) ? specOf(w).name : `${GRADES[w.g].name} ${WEAPON_BY_ID[w.t].name}`);
+const baseName = (w) => (specOf(w) ? (w.aw && waSpOk(w.sp) ? waName(w.sp) : specOf(w).name) : `${GRADES[w.g].name} ${WEAPON_BY_ID[w.t].name}`);   // 각성품은 각성 무기명(12월 13일)
 export const weaponName = (w) => (w.up ? `+${w.up} ${baseName(w)}` : baseName(w));
 // 히든 직업 전용 무기(그림자 낫 · 아르카디온 · 크림슨 레퀴엠)는 물리력 · 마법력 대신 「공격력」으로 보인다(12월 5일 사용자) — 값은 그대로
 const ATK_LABEL_WEAPONS = ["nc_scythe", "wy_arcadion", "blood_gun"];
@@ -245,7 +246,7 @@ export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(admi
     if (!(u > 0) || seen.has(u)) return;
     const up = Math.min(ENHANCE.max, Math.max(0, Math.floor(Number(w.up) || 0)));
     const add = (q) => { seen.add(u); if (up) q.up = up; b.w.push(q); };
-    if (sp) return add({ u, t: sp.t, r: specialTier(sp), g: sp.g, p, sp: sp.id });   // 특별 무기는 종류 · 단계 · 등급을 표에서 다시 읽는다
+    if (sp) return add({ u, t: sp.t, r: specialTier(sp), g: sp.g, p, sp: sp.id, ...(w.aw && waSpOk(sp.id) ? { aw: 1 } : {}) });   // 특별 무기는 종류 · 단계 · 등급을 표에서 다시 읽는다 · aw 웨폰마스터 각성품(wmAwakenData.js)
     const r = Math.floor(Number(w.r)), g = Math.floor(Number(w.g));
     if (!(r >= 0 && r < WEAPON_TIERS.length) || !(g >= 0 && g < GRADES.length)) return;
     add({ u, t: w.t, r, g, p });
@@ -425,6 +426,7 @@ export function whyWeaponSell(h, u) {
   if (!h || !h.bag) return out;
   if (!h.bag.w.some((w) => w.u === u)) out.push("가방에 없는 무기입니다");
   else if (h.bag.w.find(w => w.u === u)?.sp === "blood_gun") out.push("크림슨 레퀴엠은 판매할 수 없습니다");
+  else if (weaponNoTrade(h.bag.w.find(w => w.u === u))) out.push("각성한 무기는 판매할 수 없습니다");
   else if (h.bag.e === u) out.push("장착한 무기는 팔 수 없습니다. 먼저 해제하세요");
   return out;
 }

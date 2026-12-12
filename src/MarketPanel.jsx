@@ -5,6 +5,7 @@ import { Frame, Tabs, Item, Price, Head, Empty } from "./ShopPanel.jsx";
 import { label } from "./TradePanel.jsx";
 import { weaponArt } from "./game/shop.js";
 import { armorArt, armorNoTrade } from "./game/armorData.js";
+import { weaponNoTrade } from "./game/wmAwakenData.js";   // 크림슨 레퀴엠 · 웨폰마스터 각성품은 올리지 못한다
 import { MARKET, marketNet } from "./game/marketData.js";
 
 const won = (n) => Math.round(n).toLocaleString("ko-KR");
@@ -22,7 +23,7 @@ const meta = (x, ...more) => (
 function choicesOf(b) {
   if (!b) return [];
   return [
-    ...b.w.filter((w) => w.u !== b.e && w.sp !== "blood_gun").map((w) => ({ k: "w", u: String(w.u), item: w })),
+    ...b.w.filter((w) => w.u !== b.e && !weaponNoTrade(w)).map((w) => ({ k: "w", u: String(w.u), item: w })),
     ...b.a.filter((a) => !armorNoTrade(a) && !Object.values(b.ae || {}).includes(a.u)).map((a) => ({ k: "a", u: String(a.u), item: a })),
     ...Object.entries(b.p).filter(([, n]) => n > 0).map(([u, max]) => ({ k: "p", u, max })),
     ...Object.entries(b.m).filter(([, n]) => n > 0).map(([u, max]) => ({ k: "m", u, max })),

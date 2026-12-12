@@ -45,7 +45,9 @@ import { iqInput, tickIq, packIq, applyIq, iqStage } from './illusionQuest.js';
 import { WQ_MAPS, WQ_EXITS, WQ_BLOCKS } from './wyvernQuestData.js';
 import { wqInput, tickWq, packWq, applyWq, wqStage } from './wyvernQuest.js';
 import { LQ_MAPS, LQ_EXITS, LQ_BLOCKS, LQ_MAP_NEED } from './leviQuestData.js';
-import { WMQ_MAPS, WMQ_MAP_NEED, WMQ_HUT } from './wmQuestData.js';
+import { WMQ_MAPS, WMQ_MAP_NEED, WMQ_HUT, WA_MAP } from './wmQuestData.js';
+import { waBusy, waBasic, waSkill } from './wmAwaken.js';
+import { WA_SP, WA_SMITH_BACK } from './wmAwakenData.js';   // Weapon Master 008 전설 무기 각성 시험(12월 13일 테스트 서버)
 import { wmqInput, tickWmq, packWmq, applyWmq, wmqStage, wmqHas, wmqOn } from './wmQuest.js';
 import { KQ_MAPS, KQ_MAP_NEED, KQ_TRIAL } from './kqQuestData.js';   // Kitsune 009 획득 루트 「꺼진 청월의 아홉 번째 문」(12월 12일 테스트 서버)
 import { kqInput, tickKq, packKq, applyKq, kqStage, kqHas, kqOn, kqMobHit, kqInTrial } from './kqQuest.js';
@@ -560,6 +562,8 @@ MAP_IDS.push(ICE_FISHING_MAP.id);
 { const m = WMQ_HUT; MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, wmq: 1, spawn: m.spawn, gates: [], blocks: [], walk: m.walk, npcs: [] }; MAP_IDS.push(m.id); }
 /* Kitsune 009 획득 루트(kqQuestData.js, 12월 12일) — 숨은 전용 맵 7곳(문은 조사 단추로 오간다). 제단(kq_arena)만 싸운다. 맵 차례는 뒤에만 — 오두막 다음 */
 KQ_MAPS.forEach((m) => { MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: !m.fight, story: 1, kq: 1, spawn: m.spawn, gates: [], blocks: [], walk: m.walk, npcs: [] }; MAP_IDS.push(m.id); });
+// Weapon Master 008 전설 무기 각성 시험장(wmAwakenData.js, 12월 13일) — 맵 차례는 뒤에만 — 키츠네 루트 맵 다음
+{ const m = WA_MAP; MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, wmq: 1, spawn: m.spawn, gates: [], blocks: [], walk: m.walk, npcs: [] }; MAP_IDS.push(m.id); }
 { const q = WILD_VILLAGE_GATE; MAPS[VILLAGE.id].gates.push({ x: q.x, y: q.y, r: q.r, to: q.to, at: MAPS[q.to].spawn, label: q.label, villageGate: 1, libGate: 'way', wild: 1 }); }
 MAPS[HIGH.from].gates.push({ x: MAPS[HIGH.from].w - 90, y: 920, r: 64, to: HIGH_MAPS[0].id, at: [260, 920], label: highLabel(HIGH_MAPS[0]), high: 1, highEnter: 1 });
 // 지금 보이는 문 — 열리지 않은 high 문은 빼고(그림 · 흙길 · 문 판정이 같이 쓴다)
@@ -3736,6 +3740,7 @@ export function rpgTrain(g, pi, req) {
   if (req.op === "nq") return testNq(g, h, req.n);   // Necromancer 004 획득 루트 — 여섯 장군 시험 앞으로(테스트 서버만)
   if (req.op === "wq") return testWq(g, h, req.n);   // Wyvern Knight 006 획득 루트 — 장마다 바로 가기(테스트 서버만)
   if (req.op === "wmq") return testWmq(g, h, req.n);
+  if (req.op === "wa") return testWa(g, h);   // Weapon Master 008 각성 시험 — 상점 전설 무기 13종을 채우고 대장간 옛 화로 앞으로(테스트 서버만)
   if (req.op === "kq") return testKq(g, h, req.n);   // Kitsune 009 획득 루트 — 단계마다 바로 가기(테스트 서버만)   // Weapon Master 008 획득 루트 — 단계마다 바로 가기(테스트 서버만)
   if (req.op === "lq") return testLq(g, h, req.n);   // Leviathan 007 획득 루트 — 단계마다 바로 가기(테스트 서버만)
   if (req.op === "iq") return testIq(g, h, req.n);   // Illusionist 005 획득 루트 — 장마다 바로 가기(테스트 서버만)
@@ -3798,6 +3803,15 @@ function testKq(g, h, n) {
 function testWmq(g, h, n) {
   if (!g.test || trading(h) || (h.dvs ?? -1) >= 0 || runOf(g, h) || MAPS[h.map].dungeon || MAPS[h.map].pvp || MAPS[h.map].race) return false;
   wmqStage(h, n); h.wmqt = 1;
+  return true;
+}
+// 테스트 서버에서만 — 각성 시험(wmAwaken.js): 가방에 없는 상점 전설 무기 13종을 빈 칸만큼 넣고 에르덴 대장간 옛 화로 앞에 선다
+function testWa(g, h) {
+  if (!g.test || trading(h) || (h.dvs ?? -1) >= 0 || runOf(g, h) || MAPS[h.map].dungeon || MAPS[h.map].pvp || MAPS[h.map].race) return false;
+  const want = WA_SP.map((id) => SPECIALS.find((sp) => sp.id === id)).filter((sp) => sp && !h.bag.w.some((w) => w.sp === sp.id));
+  want.slice(0, Math.max(0, weaponCap(h) - h.bag.w.length)).forEach((sp) => { h.bag.w.push({ u: h.bag.n++, t: sp.t, r: specialTier(sp), g: sp.g, p: specialPrice(sp), sp: sp.id }); });
+  h.bag.v = (h.bag.v || 0) + 1; h.wmqt = 1;
+  h.map = VILLAGE.id; [h.x, h.y] = WA_SMITH_BACK; stopMove(h); h.hold = []; h.dash = 0; h.gateCd = 1.5;
   return true;
 }
 // 테스트 서버에서만 — 「가라앉은 항구」 그 단계 시작 자리로(앞 단계 깃발을 채운다)
@@ -3961,7 +3975,7 @@ const illusionEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold =
 // 입력 kind "hidden" — 켜진 히든 직업으로 보낸다(Gambler · Necromancer 입력은 제 직업이 아니면 받지 않는다)
 /* 히든 직업 Leviathan 007(leviathanJob.js, 11월 30일 — 격자 연습장에만). Engineer 003 엔진에 stop · pull(일반 몹만 끌어당긴다 — 공허의 지팡이와 같은 함수) */
 const leviathanEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold = []; }, pull: pullMob, kbTime: KB_TIME };
-export const rpgHidden = (g, pi, req) => { if (kitsuneOn(g.heroes[pi])) return kitsuneInput(leviathanEngine, g, pi, req); if (weaponmasterOn(g.heroes[pi])) return weaponmasterInput(leviathanEngine, g, pi, req); if (leviathanOn(g.heroes[pi])) return leviathanInput(leviathanEngine, g, pi, req); if (wyvernOn(g.heroes[pi])) return wyvernInput(wyvernEngine, g, pi, req); if (engineerOn(g.heroes[pi])) return engineerInput(engineerEngine, g, pi, req); if (illusionOn(g.heroes[pi])) return illusionInput(illusionEngine, g, pi, req); gamblerInput(gamblerEngine, g, pi, req); necroInput(necroEngine, g, pi, req); };
+export const rpgHidden = (g, pi, req) => { if (waBusy(g.heroes[pi]) && req && (req.op === "use" || req.op === "hand")) return void (req.op === "use" && waSkill(eqEngine, g, g.heroes[pi])); if (kitsuneOn(g.heroes[pi])) return kitsuneInput(leviathanEngine, g, pi, req); if (weaponmasterOn(g.heroes[pi])) return weaponmasterInput(leviathanEngine, g, pi, req); if (leviathanOn(g.heroes[pi])) return leviathanInput(leviathanEngine, g, pi, req); if (wyvernOn(g.heroes[pi])) return wyvernInput(wyvernEngine, g, pi, req); if (engineerOn(g.heroes[pi])) return engineerInput(engineerEngine, g, pi, req); if (illusionOn(g.heroes[pi])) return illusionInput(illusionEngine, g, pi, req); gamblerInput(gamblerEngine, g, pi, req); necroInput(necroEngine, g, pi, req); };
 // 격자 연습장 시험 타격 — 허수아비는 때리지 않아 보호막(칩 장막)을 써 볼 수 없다. 연습장 맵에서만 최대 체력의 pct 만큼 한 대
 export function rpgSandboxHit(g, pi, pct) {
   const h = g.heroes[pi];
@@ -4527,6 +4541,10 @@ function stepHeroes(g, dt) {
     h.cd = Math.max(0, h.cd - cdt);
     h.fireQ = Math.max(0, h.fireQ - cdt);
     if (bloodSwordOn(h)) { h.fireQ = 0; return; }    // BLOOD-001 혈검을 든 동안 — 누르고 있는 평타 · 자동 평타는 원래 무기로 치지 않는다(베기는 rpgFire 의 새 누름만)
+    if (waBusy(h)) {                              // 웨폰마스터 각성 시험장 — 평타는 시험 동작(장치만 반응한다, 피해 없음)
+      if (h.cd <= 0 && (h.fire || h.fireQ > 0)) { const gap = waBasic(eqEngine, g, h); if (gap) { h.cd = gap; h.swing = 0.2; h.fireQ = 0; } }
+      return;
+    }
     if (h.cd > 0 || MAPS[h.map].safe || stormBusy(h)) return;
     const force = !!h.fire || h.fireQ > 0;          // 스페이스 — 사거리 안에 아무도 없어도 친다
     if ((!h.auto || isPvp(h.map)) && !force) return;   // 결투장에서는 자동 평타를 끈다

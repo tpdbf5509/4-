@@ -3,6 +3,10 @@
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 공개: WMQ_ROUTE.live = false — 테스트 서버(?test, g.test)에서만 열린다.
    "정한 값"은 기획서가 비워 둔 곳을 내가 정한 값이다(구성은 아래 상수 한 곳). 은둔 노인 = 7대 웨폰마스터 로데른(정체를 밝힌 뒤에 이름표가 바뀐다). */
 
+import { WA_MAP, WA_FIRE, WA_EXIT, WA_SMITH, WA_SMITH_BACK } from './wmAwakenData.js';
+const VILLAGE_ID = 'dawnwood';   // 에르덴 마을(villageData.js VILLAGE.id)
+export { WA_MAP };
+
 export const WMQ_ROUTE = { live: false };   // 12월 11일 사용자 「테스트 서버에 먼저」 — true 로 바꾸면 실제 게임에도 열린다(wmQuest.js wmqOn)
 
 /* 깃발 — 저장 값(bag.wk.f)이라 뒤에만 더한다 */
@@ -10,6 +14,8 @@ export const WMQ_FLAGS = [
   'met', 'pin', 'rack', 't_sword', 't_bow', 't_staff', 'pass_ok', 'gate_up', 'gate_fixed', 'desk', 'rescued', 'g1', 'g2', 'g3', 'picked', 'relic',
   // 12월 12일 은둔 노인 장면 늘리기(획득 루트 기획서 v7 B안) — 24번째부터는 두 번째 칸(f[1])에 들어간다
   'hut', 'walk', 'sh_sword', 'sh_bow', 'sh_staff', 'mark', 'tale', 'l1', 'l2', 'l3', 'lesson', 'ask', 'say_a', 'say_b', 'bye',
+  // 12월 13일 전설 무기 각성 시험(wmAwakenData.js) — 대장장이 도윤에게 의식 이야기를 들었다
+  'aw_met',
 ];
 export const WMQ_W = 2400, WMQ_H = 1600;
 const M = (id, name, o) => ({ id, name, w: WMQ_W, h: WMQ_H, top: 60, ...o });
@@ -20,10 +26,10 @@ export const WMQ_MAPS = [
 ];
 /* 노인의 오두막(v7 1-1) — 맵 차례는 얼음 낚시터 뒤에 따로 더한다(rpg.js, 뒤에만). 바닥 그림 story/ground/wm_hut.webp(tools/wm-hut-ground.py 로 그림) */
 export const WMQ_HUT = M('wm_hut', '노인의 오두막', { w: 1600, h: 1000, top: 40, spawn: [800, 880], walk: [[170, 470, 1430, 930]] });
-export const WMQ_MAP_IDS = [...WMQ_MAPS, WMQ_HUT].map((m) => m.id);
+export const WMQ_MAP_IDS = [...WMQ_MAPS, WMQ_HUT, WA_MAP].map((m) => m.id);   // WA_MAP — 각성 시험장(12월 13일, 맵 차례는 키츠네 루트 뒤)
 export const wmqMap = (id) => WMQ_MAP_IDS.includes(id);
 // 맵마다 들어오는 문의 조건 — 이 깃발이 없으면 그 맵은 닫혀 있다(문을 거치지 않고 들어오면 광장으로 돌려보낸다)
-export const WMQ_MAP_NEED = { wm_yard: 'walk', wm_passage: 'pass_ok', wm_hall: 'desk', wm_hut: 'met' };
+export const WMQ_MAP_NEED = { wm_yard: 'walk', wm_passage: 'pass_ok', wm_hall: 'desk', wm_hut: 'met', wm_forge: 'aw_met' };
 
 /* 너덜재 숲 — 노인 자리(위쪽 빈터) · 돌문(오른쪽 위 작은 돌 마당). 최종 기획서 부록 A · 확정 */
 export const WMQ_FOREST = 'scree-forest';
@@ -114,8 +120,12 @@ export const WMQ_SPOTS = [
   { id: 'elder-door', map: WMQ_FOREST, at: [2640, 470], r: 140, name: '은둔 노인', btn: '말 걸기', show: ['walk', '!rescued'], act: { k: 'elderdoor' } },
   { id: 'yard-watch', map: 'wm_yard', at: [2190, 1405], r: 140, name: '높은 바위', btn: '살펴보기', act: { k: 'watch' } },
   { id: 'pass-mark', map: 'wm_passage', at: [1530, 720], r: 110, name: '눈금 새긴 기둥', btn: '살펴보기', need: ['gate_fixed'], act: { k: 'mark' } },
+  // ── 12월 13일 전설 무기 각성 시험(wmAwakenData.js · wmAwaken.js) — 에르덴 대장간 옛 화로 · 시험장 ──
+  { id: 'aw-smith', map: VILLAGE_ID, at: WA_SMITH, r: 120, name: '불씨 대장간 옛 화로', btn: '말 걸기', act: { k: 'smith' } },
+  { id: 'aw-fire', map: WA_MAP.id, at: WA_FIRE, r: 160, name: '각성의 화로', btn: '살펴보기', act: { k: 'fire' } },
+  { id: 'aw-exit', map: WA_MAP.id, at: WA_EXIT, r: 110, name: '대장간으로 올라가는 계단', btn: '올라가기', act: { k: 'door', to: VILLAGE_ID, back: WA_SMITH_BACK } },
 ];
-export const WMQ_OUT_MAPS = [WMQ_FOREST];
+export const WMQ_OUT_MAPS = [WMQ_FOREST, VILLAGE_ID];
 export const wmqSpotMap = (id) => wmqMap(id) || WMQ_OUT_MAPS.includes(id);
 
 /* 시험용 무기 — 고르는 단추 */

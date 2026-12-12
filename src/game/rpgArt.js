@@ -39,6 +39,8 @@ import { wmqSpotsOn, drawWmqSpot } from './wmQuestArt.js';
 import { wmqSceneCam } from './wmQuestScene.js';   // Weapon Master 008 획득 루트
 import { wmqElderCam } from './wmQuestElder.js';   // 은둔 노인 장면(12월 12일 v7) — 대사에 맞춰 카메라를 옮긴다
 import { wmqSpotNear, wmqHas } from './wmQuest.js';
+import { drawWaFloor } from './wmAwakenArt.js';
+import { WA_MAP } from './wmAwakenData.js';
 import { kqSpotsOn, drawKqSpot, drawKqGround, drawKqOver, drawKqMob, drawKqFx } from './kqQuestArt.js';   // Kitsune 009 획득 루트
 import { lqSpotNear } from './leviQuest.js';   // Wyvern Knight 006 획득 루트
 import { wqSpotNear, wqView } from './wyvernQuest.js';
@@ -3078,6 +3080,7 @@ export function drawRpg(ctx, g, bgs) {
   if (M.village) drawVillageGround(ctx);
   if (M.dungeon) drawTorches(ctx, M, cam, time);
   drawRqGround(ctx,g,M,me,time);
+  if (M.id === WA_MAP.id) drawWaFloor(ctx, me, time);   // 웨폰마스터 각성 시험장 — 홈 · 심지 · 빙판 · 기술 그림(wmAwakenArt.js)
   if (M.pvp) drawArenaFloor(ctx, M, g, time, winter);
   if (M.race) drawRaceTrack(ctx, M, g, time, cam, W, winter);   // 몹 레이스 트랙(raceArt.js)
   const inView = (x, y, pad = 160) => x > cam.x - pad && x < cam.x + VW + pad && y > cam.y - pad && y < cam.y + VH + pad;

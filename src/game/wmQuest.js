@@ -11,6 +11,7 @@ import { WMQ_ROUTE, WMQ_FLAGS, WMQ_SPOTS, WMQ_STAGES, WMQ_MAP_NEED, WMQ_TRIAL, W
 import { unlockWeaponmaster } from './weaponmasterJob.js';
 import { WEAPONMASTER_ID } from './weaponmasterData.js';
 import { hiddenEnforced, hiddenTaken, hiddenAsk, hiddenReply } from './hiddenUnique.js';
+import { waStart, waReset, waRun, tickWa, packWa, unpackWa, waIsWm, waSyncOwn } from './wmAwaken.js';   // 전설 무기 각성 시험(12월 13일)
 
 const SQ = 0.78, CH = 24;
 const FI = Object.fromEntries(WMQ_FLAGS.map((n, i) => [n, i]));
@@ -36,6 +37,11 @@ export function protectWk(data, old) {
   if (!data || typeof data !== 'object' || !data.bag || typeof data.bag !== 'object') return data;
   const bag = { ...data.bag }, keep = cleanWk(old && old.bag && old.bag.wk);
   if (keep) bag.wk = keep; else delete bag.wk;
+  // 각성품 표시(aw)도 전용 서버만 적는다 — 장부에 같은 번호 · 같은 무기로 이미 각성해 있던 것만 남긴다(12월 13일)
+  if (Array.isArray(bag.w)) {
+    const was = new Set((Array.isArray(old?.bag?.w) ? old.bag.w : []).filter((w) => w && w.aw).map((w) => `${w.u}:${w.sp}`));
+    bag.w = bag.w.map((w) => (w && w.aw && !was.has(`${w.u}:${w.sp}`) ? (({ aw, ...rest }) => (void aw, rest))(w) : w));
+  }
   return { ...data, bag };
 }
 const wk = (h) => h.bag.wk || (h.bag.wk = { f: [0] });
@@ -81,6 +87,7 @@ export function wmqSpotShown(h, s) {
   if (s.id === 'relic' && !(wmqHas(h, 'picked') && holder(h))) return false;   // 유품 검은 계승한 사람에게만 보인다
   if (s.act.k === 'walk' && s.act.i !== wmqWalkStop(h)) return false;          // 함께 걷는 산길 — 노인이 향하는 쉬는 자리만
   if (s.id === 'hall-rodern' && wmqScene(h) === 'bye') return false;            // 배웅 장면 동안은 장면 그림이 그린다
+  if (s.act.k === 'smith' && !holder(h)) return false;                         // 각성 의식 — 웨폰마스터를 계승한 사람만
   return wmqCond(h, s.show);
 }
 // 판정 세계는 h.wmqRun, 손님 화면은 스냅샷 값(h.wmqv)
@@ -156,6 +163,23 @@ function act(E, g, h, s, v) {
   }
   if (k === 'watch') { setAll(h, [['t_sword', 'sh_sword'], ['t_bow', 'sh_bow'], ['t_staff', 'sh_staff']].filter(([t]) => wmqHas(h, t)).map(([, f]) => f)); return void res(h, s, 1); }
   if (k === 'mark') { setAll(h, 'mark'); return void res(h, s, 1); }
+  // ── 12월 13일 전설 무기 각성 시험 ──
+  if (k === 'smith') {
+    if (!waIsWm(h)) return void res(h, s, 3);
+    setAll(h, 'aw_met'); waSyncOwn(h);
+    if (typeof v === 'string' && v.startsWith('aw:')) {
+      run(h);
+      if (!waStart(E, g, h, Math.floor(Number(v.slice(3))))) return void res(h, s, 2);
+      run(h).gt = 0; run(h).hand = 0;
+      return void res(h, s, 1, 1);
+    }
+    return void res(h, s, 1);
+  }
+  if (k === 'fire') {
+    if (v === 'retry') { waReset(h); return void res(h, s, 1, 1); }
+    if (v === 'leave') { run(h).aw = null; res(h, s, 1, 2); const up = wmqSpotById('aw-exit').act; return void go(E, g, h, up.to, up.back); }
+    return void res(h, s, 1);
+  }
 }
 /* 로데른 — 옛이야기(tale) → 대련 세 판(v 'les:h:sword,c:bow') → (계승 뒤) 고른 말 → 배웅. 결과 덧붙인 수: 대련 판 번호 + 1, 다 끝나면 4 */
 const lessonPair = (m) => m.map((x) => x.slice(2)).sort().join(',');
@@ -275,6 +299,7 @@ export function tickWmq(E, g, h, dt) {
   // 훈련장에 처음 들어서면 수호자 습격 장면 — 다 읽으면 구해진 것으로 저장
   if (h.map === 'wm_hall' && !wmqHas(h, 'rescued') && !r.sc) r.sc = { k: 'amb', t: 0 };
   if (r.sc) r.sc.t += dt;
+  tickWa(E, g, h, dt);                               // 각성 시험장 — 장치 · 시간(시험장을 떠나면 비운다)
   if (!wmqMap(h.map) && !walking && !((r.keep = (r.keep || 0) - dt) > 0)) h.wmqRun = null;
 }
 
@@ -296,13 +321,13 @@ const r1 = (v) => Math.round(v * 10) / 10;
 export function packWmq(h) {
   const r = h.wmqRun;
   if (!r && !h.wmqt) return 0;
-  return [h.wmqt ? 1 : 0, r ? r.R : 0, r ? r1(r.gt) : 0, r && r.sc ? [r.sc.k, r1(r.sc.t)] : 0, r ? r.ws || 0 : 0];
+  return [h.wmqt ? 1 : 0, r ? r.R : 0, r ? r1(r.gt) : 0, r && r.sc ? [r.sc.k, r1(r.sc.t)] : 0, r ? r.ws || 0 : 0, packWa(h)];   // 여섯째 — 각성 시험(wmAwaken.js, 없으면 0)
 }
 export function applyWmq(h, a) {
   if (!a) { h.wmqv = null; h.wmqt = 0; return; }
-  const [t, R, gt, sc, ws] = a;
+  const [t, R, gt, sc, ws, aw] = a;
   h.wmqt = t;
-  h.wmqv = { R: R || [-1, 0, 0, 0], gt: gt || 0, sc: sc ? { k: sc[0], t: sc[1] } : null, ws: ws || 0 };
+  h.wmqv = { R: R || [-1, 0, 0, 0], gt: gt || 0, sc: sc ? { k: sc[0], t: sc[1] } : null, ws: ws || 0, aw: unpackWa(aw) };
 }
 // 화면 값 — 판정 세계는 h.wmqRun, 손님 화면은 스냅샷 값
 export function wmqView(h) {

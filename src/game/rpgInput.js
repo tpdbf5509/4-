@@ -8,6 +8,7 @@ import { engineerOn, engineerRooted } from './engineerJob.js';   // 히든 직�
 import { necroOn } from './necroJob.js';
 import { wyvernOn } from './wyvernJob.js';
 import { leviathanOn } from './leviathanJob.js';
+import { waBusy } from './wmAwaken.js';   // 웨폰마스터 각성 시험(12월 13일 테스트 서버)
 import { kitsuneOn } from './kitsuneJob.js';   // Kitsune 009(12월 12일 테스트 서버)   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)   // 히든 직업 Wyvern Knight 006(11월 17일 — 격자 연습장에만)
 import { illusionOn } from './illusionJob.js';   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
 /* ── 받은 입력을 규칙에 넘긴다 — 방장 화면(RpgView.jsx)과 전용 서버(server/)가 같은 것을 쓴다 ──
@@ -95,6 +96,6 @@ export function rpgInput(g, d) {
     // 엔지니어 평타 조준 — 누른 때 · 누른 채 포인터가 움직일 때(dir "aim") 포인터 자리를 h.fpt 에 둔다. 터치 · 포인터 없음이면 null → 가까운 적(예전 방식)
     if (d.kind === "fire" && d.dir === "aim") { if (h.fire && engineerOn(h) && h.inputPt) h.fpt = h.inputPt; return; }
     act(g, d.cls, d.dir);
-    if (d.kind === "fire" && d.dir === true) h.fpt = engineerOn(h) ? h.inputPt : null;
+    if (d.kind === "fire" && d.dir === true) h.fpt = engineerOn(h) || waBusy(h) ? h.inputPt : null;   // 각성 시험 평타도 포인터 쪽(wmAwaken.js)
   } finally { delete h.inputAim; delete h.inputPt; setFxBy(prev); }
 }

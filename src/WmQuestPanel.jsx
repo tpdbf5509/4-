@@ -3,7 +3,10 @@ import { wmqSpotById, wmqSpotIndex, wmqHas, wmqView, wmqThird, lessonPair } from
 import { WMQ_LINES as L, WMQ_WEAPONS, WMQ_WNAME, WMQ_FIGHT, WMQ_SPOTS, WMQ_LESSON, WMQ_LESSON_PAIR, WMQ_MOVES } from './game/wmQuestData.js';
 import { hiddenTakenMsg } from './game/hiddenUnique.js';
 import TalkFace, { talkFace } from './TalkFace.jsx';
-import { wmqCueLine, wmqCue, warmWmqScene } from './game/wmQuestScene.js';   // 훈련장 수호자 장면 연출 — 보이는 대사를 알려 준다
+import { wmqCueLine, wmqCue, warmWmqScene } from './game/wmQuestScene.js';
+import { WA_LINES, WA_TRIALS } from './game/wmAwakenData.js';   // 전설 무기 각성 시험(12월 13일)
+import { waCandidates } from './game/wmAwaken.js';
+import { weaponName } from './game/shop.js';   // 훈련장 수호자 장면 연출 — 보이는 대사를 알려 준다
 
 /* Weapon Master 008 획득 루트 「산에 남은 검」 조사 창 — 다른 획득 루트와 같은 마을 대화 틀(.shop.village-panel).
    대사를 보여 주고 자리마다 입력(무기 고르기 · 철문 조작 · 계승)을 서버에 보낸다(onAct → 입력 kind "wmq").
@@ -77,6 +80,18 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
     }
     if (k === 'guard') { onAct(spotId); const i = WMQ_FIGHT.findIndex((f) => !has(f.flag)); return read(i < 0 ? L.fightDone : WMQ_FIGHT[i].clue, 'fight'); }
     if (k === 'pick') { if (has('picked')) return read(L.pickDone); return read(L.pickIntro, 'pick'); }
+    // ── 12월 13일 전설 무기 각성 — 대장장이 도윤(옛 화로) · 시험장 화로 ──
+    if (k === 'smith') {
+      if (!has('aw_met')) { onAct(spotId); return read(WA_LINES.first, 'awpick'); }
+      return read([WA_LINES.pick], 'awpick');
+    }
+    if (k === 'fire') {
+      const a = view()?.aw;
+      if (!a || !a.sp) return read(WA_LINES.fireIdle);
+      if (a.ok) return read(WA_LINES.fireDone);
+      const T = WA_TRIALS[a.sp];
+      return read([`대장장이 도윤|${T.hint}`, `|할 일 — ${T.goal}.`, '|슬롯 키는 가져온 무기의 원래 기술, 평타는 평타 동작이다. 포인터 쪽을 노린다.', WA_LINES.fireAsk], 'fire');
+    }
     void h; onClose();
   }, []);
 
@@ -158,6 +173,10 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
         <div className="eq-row"><button type="button" className="shop-btn main" disabled={moves.length !== 2} onClick={doLesson}>맞선다</button>
           <button type="button" className="shop-btn" disabled={!moves.length} onClick={() => setMoves([])}>다시 고르기</button></div>
       </div>}
+      {input === 'awpick' && (() => { const list = waCandidates(h0());   // 각성할 무기 고르기 — 가방의 상점 전설 무기(각성 전 · 장착 레벨)
+        if (!list.length) return <p className="eq-note">{WA_LINES.none[0].split('|')[1]}</p>;
+        return choice([...list.map((w) => [weaponName(w), () => send(`aw:${w.u}`, (c) => (c === 1 ? onClose() : read(c === 3 ? WA_LINES.locked : WA_LINES.bad)))]), ['나중에', onClose]]); })()}
+      {input === 'fire' && choice([['처음부터 다시', () => send('retry', () => read([WA_LINES.retry]))], ['그만두고 올라가기', () => send('leave', () => onClose())], ['계속하기', onClose]])}
       {input === 'say' && choice(L.say.map(([t, ls], n) => [t, () => send(`say:${n}`, () => read([...ls, L.saySmith]))]))}
       {input === 'pick' && <div className="eq-contract" role="group" aria-label="계승 무기 고르기">
         <b>두 자루를 고른다</b>

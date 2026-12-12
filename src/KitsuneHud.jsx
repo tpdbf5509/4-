@@ -13,16 +13,11 @@ export function KitsuneFox({ v }) {
   );
 }
 
-export function KitsuneBar({ v, keyOf: key, onUse, onFire }) {
+export function KitsuneBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"(요력 · 메모) · "skills"(스킬 칸만) · 없으면 둘 다(연습장) — 레비아탄 칸과 같은 꼴
   const notes = [v.aw > 0 ? `구미현신 ${v.aw.toFixed(1)}초` : v.awCast > 0 ? "현신 발동 중" : `꼬리 ${v.tails}`,
     !(v.aw > 0) && v.tier.atk > 0 && `공격 +${Math.round(v.tier.atk * 100)}%`, !(v.aw > 0) && v.tier.spd > 0 && `이동 +${Math.round(v.tier.spd * 100)}%`,
     `${KS_CLAW.name} ${v.combo + 1}타`, v.ctr && (v.ctr.ok ? "반격" : "반격 자세"), v.low > 0 && `요력 획득 절반 ${v.low.toFixed(1)}초`].filter(Boolean);
-  return (
-    <div className="gm-bar ks-bar">
-      <div className="gm-top">
-        <span className="gm-name">{KITSUNE_NAME} <em>{KITSUNE_TITLE}</em></span>
-        <KitsuneFox v={v} />
-      </div>
+  const skills = (
       <div className="gm-skills">
         <button type="button" className="gm-skill" onPointerDown={(e) => { e.preventDefault(); onFire(); }} title={`${KS_CLAW.name} — 기본 공격 3연타(현신 5연타)`}>
           <span className="gm-ico" style={kitsuneIconStyle("fire", 48)} />
@@ -42,6 +37,15 @@ export function KitsuneBar({ v, keyOf: key, onUse, onFire }) {
           );
         })}
       </div>
+  );
+  if (part === "skills") return <div className="gm-bar side">{skills}</div>;
+  return (
+    <div className="gm-bar ks-bar">
+      <div className="gm-top">
+        <span className="gm-name">{KITSUNE_NAME} <em>{KITSUNE_TITLE}</em></span>
+        <KitsuneFox v={v} />
+      </div>
+      {part !== "stat" && skills}
       <p className="gm-notes">{notes.join(" · ")}</p>
     </div>
   );

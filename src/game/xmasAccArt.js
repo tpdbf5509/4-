@@ -20,17 +20,19 @@ const SPOT = {
   beard: { y: 0.4, w: 0.2, sx: 0.16, front: 1, side: 1, back: 0, bob: 1 },
   hat: { y: 0.09, w: 0.53, sx: -0.02, front: 1, side: 1, back: 1, bob: 1, rot: 0.12 },
 };
+// 일반 캐릭터(히든 직업 · 관리자 외형이 아닐 때, 12월 13일 사용자) — 망토는 얼굴 아래로, 수염은 얼굴 아래 반을 덮게
+const PLAIN = { cape: { y: 0.55 }, beard: { y: 0.43, w: 0.3 } };
 const ORDER = ["sleigh", "sack", "cape", "beard", "hat"];   // 앞 층에서 그리는 차례(아래 것부터)
 const BIT = Object.fromEntries(XMAS_ACCS.map((a, i) => [a.id, 1 << i]));
 export const xmasAccWornOf = (h) => (h ? (h.xaw !== undefined ? h.xaw : cleanXwBits(h.bag)) : 0);
 
 // layer 1 몸 앞 · −1 몸 뒤. view front · side · back(turn 은 front 로 본다)
-export function drawXmasAcc(ctx, h, bits, view, ww, hh, top, time, layer) {
+export function drawXmasAcc(ctx, h, bits, view, ww, hh, top, time, layer, plain = false) {
   if (!bits) return;
   const v = view === "back" ? "back" : view === "side" ? "side" : "front";
   const walk = h.anim && h.anim.walk >= 0.05;
   for (const id of ORDER) {
-    const S = SPOT[id];
+    const S = plain && PLAIN[id] ? { ...SPOT[id], ...PLAIN[id] } : SPOT[id];
     if (!(bits & BIT[id]) || S[v] !== layer) continue;
     const im = img(xmasAccArt(id)); if (!im) continue;
     const w = hh * S.w * (v === "side" && id !== "sleigh" ? 0.85 : 1);

@@ -3,6 +3,7 @@ import { wmqSpotById, wmqSpotIndex, wmqHas, wmqView, wmqThird } from './game/wmQ
 import { WMQ_LINES as L, WMQ_WEAPONS, WMQ_WNAME, WMQ_FIGHT, WMQ_SPOTS } from './game/wmQuestData.js';
 import { hiddenTakenMsg } from './game/hiddenUnique.js';
 import TalkFace, { talkFace } from './TalkFace.jsx';
+import { wmqCueLine, wmqCue, warmWmqScene } from './game/wmQuestScene.js';   // 훈련장 수호자 장면 연출 — 보이는 대사를 알려 준다
 
 /* Weapon Master 008 획득 루트 「산에 남은 검」 조사 창 — 다른 획득 루트와 같은 마을 대화 틀(.shop.village-panel).
    대사를 보여 주고 자리마다 입력(무기 고르기 · 철문 조작 · 계승)을 서버에 보낸다(onAct → 입력 kind "wmq").
@@ -63,6 +64,8 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
     if (f) f(R[1], R[3]); else read([]);
   });
   useEffect(() => { box.current?.focus(); }, [mode, at]);
+  // 지금 보이는 대사에 맞춰 맵에서 수호자 · 로데른이 움직인다(그림만 — wmQuestScene.js)
+  useEffect(() => { warmWmqScene(); if (mode === 'read' && lines[at]) wmqCueLine(lines[at]); }, [mode, lines, at]);
 
   const next = () => {
     if (mode !== 'read') return;
@@ -109,6 +112,7 @@ export default function WmQuestPanel({ spotId, getHero, onAct, onClose }) {
       {input === 'panel' && <>{choice([['검을 든다', () => panelPick('hand')], ['지팡이 명령', () => panelPick('staff')], ['활 명령', () => panelPick('bow')]])}{note && <p className="eq-note">{note}</p>}</>}
       {input === 'fight' && fightI >= 0 && <>{weapons((id) => send(id, (c, x) => {
         if (c === 1) return read([WMQ_FIGHT[Math.min(x, 3) - 1].ok, ...(x === 4 ? L.fightDone : [])], null);
+        wmqCue('wrong');
         again('fight', L.fightWrong.slice(1));
       }))}{note && <p className="eq-note">{note}</p>}</>}
       {input === 'pick' && <div className="eq-contract" role="group" aria-label="계승 무기 고르기">

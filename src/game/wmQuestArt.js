@@ -7,6 +7,7 @@ import { textUp } from "./bodyScale.js";
 import { WMQ_SPOTS, wmqSpotMap } from './wmQuestData.js';
 import { wmqSpotShown, wmqHas, wmqOn } from './wmQuest.js';
 import { STORY_ART, storyArtPath } from './storyData.js';
+import { wmqSceneActors, drawWmqActor, drawWmqGuardSpot, drawWmqRodernSpot } from './wmQuestScene.js';   // 안쪽 훈련장 수호자 장면 연출(12월 12일)
 
 // 임시 그림 — 자리 id(없으면 종류 k)로 고른다. 값: [그림 id, 그릴 크기(512칸 한 장의 화면 크기)]
 const TEMP_ART = {
@@ -54,11 +55,16 @@ const DONE = { chain: 't_sword', clasp: 't_bow', glyph: 't_staff', 'pass-panel':
 
 export function wmqSpotsOn(me, mapId) {
   if (!me || !me.bag || !wmqSpotMap(mapId) || !wmqOn(me)) return [];
-  return WMQ_SPOTS.filter((s) => s.map === mapId && wmqSpotShown(me, s));
+  return [...WMQ_SPOTS.filter((s) => s.map === mapId && wmqSpotShown(me, s)), ...(mapId === 'wm_hall' ? wmqSceneActors(me, wmqHas) : [])];
 }
 export function drawWmqSpot(ctx, me, s, time, near) {
+  if (s.scene) return drawWmqActor(ctx, me, s, time, wmqHas);   // 장면 배우(수호자 · 로데른 · 잔해 · 무기) — 이름표 없음
   const [x, y] = s.at, k = s.act.k;
   let top = 90;
+  if (s.id === 'hall-guard' || s.id === 'hall-rodern') {   // 공동 전투 — 움직이는 수호자 · 팔을 붙잡은 로데른
+    top = s.id === 'hall-guard' ? drawWmqGuardSpot(ctx, me, wmqHas) : drawWmqRodernSpot(ctx, me, s, wmqHas);
+    return void label(ctx, s.name, x, y - top - 8);
+  }
   const relicX = k === 'relic' ? x - 80 : x;   // 바위 검은 노인 왼쪽에 둔다(자리 at 은 노인과 같다)
   const art = drawTemp(ctx, s, relicX, k === 'relic' ? y + 20 : y);
   if (art) {

@@ -78,3 +78,15 @@ test('훈련장 습격 → 공동 전투 → 두 자루 계승', () => {
 test('데이터 — 자리 id 겹침 없음', () => {
   assert.equal(new Set(WMQ_SPOTS.map((s) => s.id)).size, WMQ_SPOTS.length);
 });
+
+// 12월 12일 — 수호자 장면 연출: 습격 · 공동 전투 대사마다 맵 연출이 하나씩 붙는다(대사를 고치면 여기서 드러난다)
+test('수호자 장면 — 대사마다 연출 장면이 붙는다', async () => {
+  const { wmqCueLine, wmqSceneActors } = await import('../src/game/wmQuestScene.js');
+  const { WMQ_LINES: L, WMQ_FIGHT } = await import('../src/game/wmQuestData.js');
+  const me = { map: 'wm_hall', x: 1200, y: 1380 }, has = () => false;
+  for (const line of [...L.ambush, ...L.reveal]) {
+    wmqCueLine(line);
+    assert.ok(wmqSceneActors(me, has).length > 0, line);
+  }
+  for (const f of WMQ_FIGHT) for (const line of [...f.clue, f.ok]) { wmqCueLine(line); assert.ok(wmqSceneActors(me, () => true).some((a) => a.id === 'sc-air'), line); }
+});

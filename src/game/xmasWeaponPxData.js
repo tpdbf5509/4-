@@ -4,6 +4,7 @@
    뽑는 법 · 색은 design/effects/pixelfx/xmas-weapon/make.mjs. 그리기는 xmasWeaponPxArt.js. 시트를 못 불러오면 예전 코드 도트 그림(xmasGearArt.js)으로 그린다. */
 
 export const XMAS_PX_SRC = "/assets/game/rpg/effects/xmas-weapon/";
+export const XMAS_SET_PX_SRC = "/assets/game/rpg/effects/xmas-set/";   // 산타 장신구 세트 연출(xs_*) — 뽑는 법 design/effects/pixelfx/xmas-weapon/make-set.mjs
 
 // 시트 칸 — w · h 한 칸 크기, cols 열 수, n 칸 수, cx · cy 그릴 때 (x, y) 에 오는 점(1배 픽셀), loop 반복 여부
 export const XMAS_PX_SHEETS = {
@@ -19,6 +20,16 @@ export const XMAS_PX_SHEETS = {
   xg_stars: { w: 171, h: 152, cols: 4, n: 14, cx: 97, cy: 132 },         // arcane/star-fall(성야빛) — 결계가 닫힐 때
   xg_arrow: { w: 81, h: 15, cols: 2, n: 6, cx: 79, cy: 7, loop: 1 },     // projectiles/arrow(극야빛) — 순록뿔 장궁 화살
   xg_split: { w: 118, h: 74, cols: 3, n: 8, cx: 28, cy: 61 },            // impacts/hit-spark — 두 갈래로 갈라지는 자리
+  // 산타 장신구 세트(12월 13일) — xmas-set/ 폴더
+  xs_ice: { w: 255, h: 101, cols: 3, n: 16, cx: 125, cy: 88 },           // ice/frost-nova — 2세트(결투) 빙판 둘레 얼음 결정
+  xs_snow: { w: 220, h: 116, cols: 3, n: 16, cx: 110, cy: 85 },          // holy/heal-aoe(눈빛) — 2세트(사냥) 눈밭 · 회복
+  xs_gift: { w: 189, h: 197, cols: 4, n: 14, cx: 94, cy: 98 },           // explosions/firework-burst — 4세트(사냥) 선물 상자 폭죽(가운데 기준)
+  xs_frost: { w: 48, h: 67, cols: 5, n: 12, cx: 24, cy: 40, loop: 1 },   // ice/ice-crystal — 2세트(결투) 둔화 표시(머리 위)
+  xs_freeze: { w: 168, h: 98, cols: 3, n: 14, cx: 56, cy: 77 },          // ice/ice-shatter — 4세트(결투) 빙결(얼음 덩이 → 깨짐)
+  xs_coat_on: { w: 75, h: 82, cols: 4, n: 10, cx: 35, cy: 79 },          // pickups/collect-burst — 외투를 두를 때
+  xs_coat: { w: 64, h: 68, cols: 4, n: 12, cx: 32, cy: 58, loop: 1 },    // holy/divine-shield(서리빛) — 두른 외투
+  xs_coat_break: { w: 136, h: 123, cols: 4, n: 12, cx: 64, cy: 48 },     // holy/feather-burst(눈빛) — 외투가 깨질 때
+  xs_star: { w: 60, h: 65, cols: 4, n: 12, cx: 30, cy: 56, loop: 1 },    // holy/divine-shield(금빛) — 성야의 결계 보호막
 };
 
 /* 그리는 크기 · 시각 — k 고정 배수, fit 범위 지름에 맞출 때 시트 1배 지름(k = 2r / fit, kMax 넘지 않게)
@@ -35,4 +46,14 @@ export const XMAS_PX_LOOK = {
   stars: { fit: 150, kMax: 2.4, lead: 0.4, play: 0.8 }, // 닫힐 때 별 — dur 보다 lead 초 앞서 떨어지기 시작
   arrow: { k: 2.4, spin: 0.6 },                      // 화살
   split: { k: 1.8, play: 0.3 },                      // 갈라짐
+  // 산타 장신구 세트
+  ice: { fit: 150, kMax: 1.6 },                      // 빙판 — r 에 맞추고 지속 시간 동안 한 번 돌린다
+  snow: { fit: 200, kMax: 1.8 },                     // 눈밭
+  gift: { fit: 180, kMax: 2.4, lift: 40 },           // 폭죽 — 떨어진 자리 lift 위에 가운데
+  frost: { k: 1, lift: 82, spin: 3 },                // 둔화 결정 — 머리 위
+  freeze: { k: 2.2, hold: 0.75, alpha: 0.8 },        // 빙결 — 지속의 hold 몫 동안 덩이(앞 6칸), 남은 동안 깨짐
+  coatOn: { k: 1.6 },
+  coat: { k: 1.5, spin: 2.4 },                       // 두른 외투(반복)
+  coatBreak: { fit: 120, kMax: 2.4, lift: 26 },
+  star: { k: 1.5, spin: 1.2 },
 };

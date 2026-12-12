@@ -1,6 +1,6 @@
 /* 크리스마스 장비 연출(테스트 서버) — 산타 장신구 세트(빙판 · 눈밭 · 서리 · 눈사람 외투 · 대형 선물 상자) · 무기 6종 스킬.
    판정은 xmasGear.js, 수치는 xmasGearData.js. 도트 느낌이 나게 2px 칸에 맞춰 찍는다. q 는 연출 품질(알갱이 수) */
-import { drawXmasPx, warmXmasPx } from "./xmasWeaponPxArt.js";   // 무기 6종 — pixelfx 시트(못 불러오면 아래 코드 그림)
+import { drawXmasPx, drawXmasSetPx, drawXmasCoatPx, warmXmasPx } from "./xmasWeaponPxArt.js";   // 무기 6종 — pixelfx 시트(못 불러오면 아래 코드 그림)
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (u) => 1 - (1 - clamp(u)) ** 3;
@@ -35,6 +35,7 @@ export function drawXmasFx(ctx, f, p, sq, g, q = 1, time = 0) {
   ctx.save();
   switch (f.kind) {
     case "sk_xg_ice": {                              // 빙판 — 반경 90 · 2.5초
+      if (drawXmasSetPx(ctx, f, t, sq, f.x, f.y, fade)) break;
       const r = f.r * ease(Math.min(1, t / 0.2));
       ell(ctx, f.x, f.y, r, sq, "rgba(170,225,255,0.35)", fade, C.ice, 2);
       ell(ctx, f.x, f.y, r * 0.7, sq, null, 0.5 * fade, "#e8f8ff", 1);
@@ -46,6 +47,7 @@ export function drawXmasFx(ctx, f, p, sq, g, q = 1, time = 0) {
       break;
     }
     case "sk_xg_snow": {                             // 눈밭 — 반경 130 · 3초
+      if (drawXmasSetPx(ctx, f, t, sq, f.x, f.y, fade)) break;
       const r = f.r * ease(Math.min(1, t / 0.25));
       ell(ctx, f.x, f.y, r, sq, "rgba(240,246,255,0.42)", fade, "rgba(255,255,255,0.8)", 2);
       for (let i = 0; i < nq(26); i++) {          // 쌓인 눈 알갱이
@@ -64,6 +66,9 @@ export function drawXmasFx(ctx, f, p, sq, g, q = 1, time = 0) {
         ell(ctx, f.x, f.y, f.r * (0.4 + 0.6 * land), sq, "rgba(255,120,110,0.07)", 1, "rgba(242,207,106,0.85)", 3);   // 떨어질 자리 예고
         ell(ctx, f.x, f.y, 26 * land + 10, sq, "rgba(0,0,0,0.22)", 1);
         gift(ctx, f.x, y - 34, 1.2, Math.sin(t * 9) * 0.06);
+      } else if (drawXmasSetPx(ctx, f, t, sq, f.x, f.y)) {
+        const u = (t - fall) / Math.max(0.01, f.life - fall);
+        if (u < 0.35) gift(ctx, f.x, f.y - 30, 1.2 + u, 0, 1 - u / 0.35, true);   // 상자가 열리며 폭죽
       } else {
         const u = (t - fall) / Math.max(0.01, f.life - fall);
         ell(ctx, f.x, f.y, f.r * ease(u), sq, null, 1 - u, C.gold, 4);
@@ -78,6 +83,7 @@ export function drawXmasFx(ctx, f, p, sq, g, q = 1, time = 0) {
     }
     case "sk_xg_frost": case "sk_xg_freeze": {          // 서리(둔화) · 빙결(외투가 깨질 때)
       const [x, y] = where(g, f), big = f.kind === "sk_xg_freeze";
+      if (drawXmasSetPx(ctx, f, t, sq, x, y, fade)) break;
       if (big) {                                  // 얼음 기둥
         ctx.globalAlpha = 0.55 * fade; ctx.fillStyle = "rgba(190,234,255,0.6)"; ctx.strokeStyle = C.core; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x - 22, y + 4); ctx.lineTo(x - 26, y - 50); ctx.lineTo(x - 8, y - 82); ctx.lineTo(x + 12, y - 76); ctx.lineTo(x + 26, y - 44); ctx.lineTo(x + 22, y + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -89,8 +95,9 @@ export function drawXmasFx(ctx, f, p, sq, g, q = 1, time = 0) {
       ell(ctx, x, y, 20, sq, null, 0.7 * fade, C.ice, 2);
       break;
     }
-    case "sk_xg_coat_on": { const [x, y] = where(g, f); ell(ctx, x, y - 26, 30 + 10 * p, 1, null, 1 - p, "#ffffff", 3); break; }
+    case "sk_xg_coat_on": { const [x, y] = where(g, f); if (drawXmasSetPx(ctx, f, t, sq, x, y)) break; ell(ctx, x, y - 26, 30 + 10 * p, 1, null, 1 - p, "#ffffff", 3); break; }
     case "sk_xg_coat_break": {                       // 외투가 깨진다 — 눈 조각이 바깥으로
+      if (drawXmasSetPx(ctx, f, t, sq, f.x, f.y)) break;
       ell(ctx, f.x, f.y, f.r * ease(p), sq, null, 1 - p, C.ice, 4);
       for (let i = 0; i < nq(18); i++) {
         const a = (i / 18) * TAU, d = 20 + f.r * ease(p) * (0.5 + 0.5 * rnd(i, 3));
@@ -98,7 +105,7 @@ export function drawXmasFx(ctx, f, p, sq, g, q = 1, time = 0) {
       }
       break;
     }
-    case "sk_xg_star_shield": { const [x, y] = where(g, f); ell(ctx, x, y - 28, 32, 1, "rgba(255,241,176,0.12)", 1 - p, C.star, 2); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + p * 3; px(ctx, x + Math.cos(a) * 32, y - 28 + Math.sin(a) * 32, 3, C.star, 1 - p); } break; }
+    case "sk_xg_star_shield": { const [x, y] = where(g, f); if (drawXmasSetPx(ctx, f, t, sq, x, y)) break; ell(ctx, x, y - 28, 32, 1, "rgba(255,241,176,0.12)", 1 - p, C.star, 2); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + p * 3; px(ctx, x + Math.cos(a) * 32, y - 28 + Math.sin(a) * 32, 3, C.star, 1 - p); } break; }
     case "sk_xg_flower": if (!drawXmasPx(ctx, f, t, sq)) flower(ctx, f, t, sq, time); break;
     case "sk_xg_crown": if (!drawXmasPx(ctx, f, t, sq)) crown(ctx, f, t, sq); break;
     case "sk_xg_katana": if (!drawXmasPx(ctx, f, t, sq)) katana(ctx, f, p, sq); break;
@@ -214,6 +221,10 @@ export const xmasCoatOn = (h) => !!(h && !(h.down > 0) && ((h.xg && h.xg.coat) |
 export function drawXmasCoat(ctx, h, time) {
   ctx.save();
   const x = h.x, y = h.y - 30, b = Math.sin(time * 3) * 2;
+  if (drawXmasCoatPx(ctx, h.x, h.y + 4, time)) {   // pixelfx 눈빛 막 + 눈사람 얼굴
+    px(ctx, x - 6, y - 42 + b, 3, "#33302c", 0.9); px(ctx, x + 6, y - 42 + b, 3, "#33302c", 0.9); px(ctx, x, y - 37 + b, 3, "#e8893a", 0.9);
+    ctx.restore(); return;
+  }
   ell(ctx, x, y + b, 32, 1.25, "rgba(240,248,255,0.32)", 1, "#ffffff", 3);
   for (let i = 0; i < 10; i++) { const an = (i / 10) * TAU + time * 0.7; px(ctx, x + Math.cos(an) * 30, y + b + Math.sin(an) * 37, 3, i % 2 ? "#ffffff" : C.ice, 0.9); }
   px(ctx, x - 6, y - 42 + b, 3, "#33302c", 0.9); px(ctx, x + 6, y - 42 + b, 3, "#33302c", 0.9); px(ctx, x, y - 37 + b, 3, "#e8893a", 0.9);   // 눈사람 얼굴

@@ -1,7 +1,7 @@
 /* ── 크리스마스 무기 6종 스킬 연출 그리기 — pixelfx(MIT) 픽셀 시트(12월 13일, 테스트 서버) ─────────────
    수치는 xmasWeaponPxData.js. 판정은 하지 않는다. 시트를 아직 못 불러왔으면 false 를 돌려주고,
    부른 쪽(xmasGearArt.js)이 예전 코드 도트 그림으로 대신 그린다. 시각은 판정 수치(xmasGearData.js)와 연출 값(f)에서 읽는다. */
-import { XMAS_PX_SRC, XMAS_PX_SHEETS as SH, XMAS_PX_LOOK as L } from "./xmasWeaponPxData.js";
+import { XMAS_PX_SRC, XMAS_SET_PX_SRC, XMAS_PX_SHEETS as SH, XMAS_PX_LOOK as L } from "./xmasWeaponPxData.js";
 import { XMAS_SKILLS } from "./xmasGearData.js";
 
 const imgs = {};
@@ -11,7 +11,7 @@ function sheet(name) {
   if (im === undefined) {
     im = imgs[name] = new Image();
     im.onerror = () => { imgs[name] = null; };
-    im.src = `${XMAS_PX_SRC}${name}.webp`;
+    im.src = `${name.startsWith("xs_") ? XMAS_SET_PX_SRC : XMAS_PX_SRC}${name}.webp`;
   }
   return im && im.complete && im.naturalWidth ? im : null;
 }
@@ -101,6 +101,59 @@ function deer(ctx, f, t, sq) {
   if (s < L.split.play) cell(ctx, "xg_split", once(SH.xg_split, s / L.split.play), ex, ey + 28, L.split.k, 1, 0, f.ax < 0 ? -1 : 1);
   return true;
 }
+/* ── 산타 장신구 세트 ── 판정은 xmasGear.js. (x, y) 는 따라가는 사람 자리(부른 쪽이 넘긴다) */
+function ice(ctx, f, t, sq, x, y, fade) {          // 빙판 — 얇은 얼음 바닥 위로 결정이 피었다 녹는다
+  if (!ready("xs_ice")) return false;
+  ctx.globalAlpha = 0.28 * fade; ctx.fillStyle = "#a8cce4";
+  ctx.beginPath(); ctx.ellipse(x, y, f.r, f.r * sq, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  cell(ctx, "xs_ice", once(SH.xs_ice, t / f.life), x, y, fit(L.ice, f.r), 1, 0, 1, sq / 0.6);
+  return true;
+}
+function snow(ctx, f, t, sq, x, y, fade) {         // 눈밭 — 쌓인 눈 바닥 위로 눈빛 고리 · 회복 표시
+  if (!ready("xs_snow")) return false;
+  ctx.globalAlpha = 0.3 * fade * clamp(t / 0.25); ctx.fillStyle = "#eef4fa";
+  ctx.beginPath(); ctx.ellipse(x, y, f.r, f.r * sq, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  cell(ctx, "xs_snow", once(SH.xs_snow, t / f.life), x, y, fit(L.snow, f.r), 1, 0, 1, sq / 0.6);
+  return true;
+}
+function giftBurst(ctx, f, t) {                    // 선물 상자 — 떨어진 뒤 폭죽(상자는 코드 그림이 그린다)
+  if (!ready("xs_gift")) return false;
+  const fall = f.fall || 0.7; if (t < fall) return false;
+  ctx.globalCompositeOperation = "lighter";
+  cell(ctx, "xs_gift", once(SH.xs_gift, (t - fall) / Math.max(0.01, f.life - fall)), f.x, f.y - L.gift.lift, fit(L.gift, f.r));
+  ctx.globalCompositeOperation = "source-over";
+  return true;
+}
+function frost(ctx, f, t, sq, x, y, fade) {
+  if (!ready("xs_frost")) return false;
+  cell(ctx, "xs_frost", loop(SH.xs_frost, t, L.frost.spin), x, y - L.frost.lift, L.frost.k, fade);
+  return true;
+}
+function freeze(ctx, f, t, sq, x, y) {
+  if (!ready("xs_freeze")) return false;
+  const F = L.freeze, u = t / f.life, i = u < F.hold ? Math.min(5, Math.floor((u / F.hold) * 6)) : 6 + Math.min(7, Math.floor(((u - F.hold) / (1 - F.hold)) * 8));
+  cell(ctx, "xs_freeze", i, x, y, F.k, F.alpha);
+  return true;
+}
+function coatOn(ctx, f, t, sq, x, y) { if (!ready("xs_coat_on")) return false; cell(ctx, "xs_coat_on", once(SH.xs_coat_on, t / f.life), x, y, L.coatOn.k); return true; }
+function coatBreak(ctx, f, t) { if (!ready("xs_coat_break")) return false; cell(ctx, "xs_coat_break", once(SH.xs_coat_break, t / f.life), f.x, f.y - L.coatBreak.lift, fit(L.coatBreak, f.r)); return true; }
+function star(ctx, f, t, sq, x, y) { if (!ready("xs_star")) return false; cell(ctx, "xs_star", loop(SH.xs_star, t, L.star.spin), x, y, L.star.k, 1 - clamp(t / f.life)); return true; }
+const SET = { sk_xg_ice: ice, sk_xg_snow: snow, sk_xg_frost: frost, sk_xg_freeze: freeze, sk_xg_coat_on: coatOn, sk_xg_coat_break: coatBreak, sk_xg_star_shield: star };
+// 세트 연출 — (x, y) 따라가는 자리 · fade 끝 무렵 흐려짐. 선물 상자는 상자가 땅에 닿은 뒤만 그린다(앞은 코드 그림)
+export function drawXmasSetPx(ctx, f, t, sq, x, y, fade = 1) {
+  const fn = f.kind === "sk_xg_gift" ? giftBurst : SET[f.kind]; if (!fn) return false;
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  try { return fn(ctx, f, t, sq, x, y, fade); } finally { ctx.restore(); }
+}
+// 두른 눈사람 외투 — 반복 시트. 못 불러왔으면 false(코드 그림으로)
+export function drawXmasCoatPx(ctx, x, y, time) {
+  if (!ready("xs_coat")) return false;
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  cell(ctx, "xs_coat", loop(SH.xs_coat, time, L.coat.spin), x, y, L.coat.k, 0.9);
+  ctx.restore();
+  return true;
+}
+
 const KINDS = { sk_xg_flower: flower, sk_xg_crown: crown, sk_xg_katana: katana, sk_xg_bolt: bolt, sk_xg_ward: ward, sk_xg_deer: deer };
 // t 는 시작부터 지난 초. 그렸으면 true, 시트가 없으면 false(예전 그림으로)
 export function drawXmasPx(ctx, f, t, sq) {

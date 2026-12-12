@@ -4,6 +4,7 @@
 import { rpgKey, sha256, jeq, isObj, txt, iso } from "./ledger-util.js";
 import { bagExtra } from "../../src/game/junkData.js";
 import { matMax } from "../../src/game/itemData.js";
+import { armorNoTrade } from "../../src/game/armorData.js";   // 산타 방어구는 거래 · 장터 불가(크리스마스 md)
 
 export const TRADE_MS = 3 * 60 * 1000;          // 거래 한 건의 제한 시간(tradeData.js TRADE.lockMs 와 같은 3분)
 const RATE_MS = 5000;                           // 같은 사람이 이 안에 또 신청하면 rate
@@ -38,7 +39,7 @@ export function tradeOffer(data, offer) {
     if (k === "w" || k === "a") {
       if (!/^[1-9][0-9]{0,11}$/.test(u || "")) fail("trade_offer");
       const item = (Array.isArray(b[k]) ? b[k] : []).find((v) => v && txt(v.u) === u);
-      if (!item || (k === "w" && item.sp === "blood_gun")) fail("trade_item");
+      if (!item || (k === "w" && item.sp === "blood_gun") || (k === "a" && armorNoTrade(item))) fail("trade_item");
       if ((k === "w" && txt(b.e) === u) || (k === "a" && Object.values(isObj(b.ae) ? b.ae : {}).some((v) => txt(v) === u))) fail("trade_equipped");
       items.push({ k, u, item });
     } else {

@@ -122,6 +122,7 @@
 .winter-santa-summon .winter-fishing-entry:disabled { opacity: .45; cursor: default; }
 .winter-santa-summon small { font-weight: 400; opacity: .75; }
 .winter-santa-pouch { margin-top: 12px; font-size: 13px; color: #d9c9a8; }
+.winter-santa-pouch small { display: block; margin-top: 4px; font-size: 12px; opacity: .8; }
 
 /* 산타 선물 상자 — 오늘 · 누적 진행(테스트 서버) */
 .winter-gift-progress { margin: 10px 0 4px; }

@@ -33,3 +33,17 @@ export const XMAS_PET = {
 };
 export const petVal = (k, lv) => XMAS_PETS[k].base + XMAS_PETS[k].per * lv;
 export const petFeedCost = (lv) => 1 + Math.floor(lv / 2);   // 진저쿠키 — +1 은 1개, +20 까지 모두 110개
+
+// 트리 보상 방어구 — 산타 방어구 세트(사용자 그림 「산타 방어구 세트」). 방어구 칸 set 값으로 구분하고 거래 · 장터에 올릴 수 없다(md)
+export const XMAS_ARMOR = { set: "santa", name: "산타", art: (s) => `/assets/game/rpg/xmas/armor-${s}.webp` };
+// 산타 장신구 다섯(사용자 그림 「산타 장신구」) — 산타 보스 · 선물 상자의 「산타 장신구」를 얻을 때 하나를 고르게 뽑는다.
+// 가방 bag.xa = [차례마다 가진 수]. 차례는 저장에 쓰니 뒤에만 더한다. 이름 · 설명은 정한 값, 지금은 모아 보기만 한다(거래 불가, md)
+export const XMAS_ACCS = [
+  { id: "cape", name: "눈꽃 털망토", note: "금빛 눈꽃 매듭을 단 산타의 털망토입니다." },
+  { id: "hat", name: "호랑가시 산타 모자", note: "호랑가시 열매를 꽂은 빨간 산타 모자입니다." },
+  { id: "sack", name: "선물 자루", note: "선물이 넘칠 듯 가득 찬 산타의 자루입니다." },
+  { id: "beard", name: "산타 수염", note: "풍성하게 늘어진 하얀 수염입니다." },
+  { id: "sleigh", name: "황금 썰매", note: "금빛 장식을 두른 작은 산타 썰매입니다." },
+];
+export const XMAS_ACC_MAX = 9999;                 // 한 종류 최대 개수(정한 값)
+export const xmasAccArt = (id) => `/assets/game/rpg/xmas/acc-${id}.webp`;

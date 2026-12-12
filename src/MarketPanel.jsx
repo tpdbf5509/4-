@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Frame, Tabs, Item, Price, Head, Empty } from "./ShopPanel.jsx";
 import { label } from "./TradePanel.jsx";
 import { weaponArt } from "./game/shop.js";
-import { armorArt } from "./game/armorData.js";
+import { armorArt, armorNoTrade } from "./game/armorData.js";
 import { MARKET, marketNet } from "./game/marketData.js";
 
 const won = (n) => Math.round(n).toLocaleString("ko-KR");
@@ -23,7 +23,7 @@ function choicesOf(b) {
   if (!b) return [];
   return [
     ...b.w.filter((w) => w.u !== b.e && w.sp !== "blood_gun").map((w) => ({ k: "w", u: String(w.u), item: w })),
-    ...b.a.filter((a) => !Object.values(b.ae || {}).includes(a.u)).map((a) => ({ k: "a", u: String(a.u), item: a })),
+    ...b.a.filter((a) => !armorNoTrade(a) && !Object.values(b.ae || {}).includes(a.u)).map((a) => ({ k: "a", u: String(a.u), item: a })),
     ...Object.entries(b.p).filter(([, n]) => n > 0).map(([u, max]) => ({ k: "p", u, max })),
     ...Object.entries(b.m).filter(([, n]) => n > 0).map(([u, max]) => ({ k: "m", u, max })),
     ...(b.wp ? [{ k: "wp", u: "", max: b.wp }] : []), ...(b.gd ? [{ k: "gd", u: "", max: b.gd }] : []),

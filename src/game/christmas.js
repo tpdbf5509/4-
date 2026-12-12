@@ -1,7 +1,7 @@
 /* 크리스마스 트리 꾸미기 · 크리스마스 펫 판정(테스트 서버 전용) — 수치는 christmasData.js.
    가방 bag.xt = { o 단 장식 수, s 별 1, g 받은 기부 별 1 } · bag.pt = { o 가진 펫 비트, e 데리고 다니는 펫 차례+1, l [강화], s [[부가 [차례, 값×10] …]] }.
    입력은 rpgTrain { op: "xmas", act, … }. 펫 능력치는 룬 합(rune.js runeSum)에 더해 같은 곳에서 듣는다(결투장에서는 꺼진다) */
-import { XMAS_TREE as T, XMAS_PETS as P, XMAS_PET as PET, petVal, petFeedCost } from "./christmasData.js";
+import { XMAS_TREE as T, XMAS_PETS as P, XMAS_PET as PET, XMAS_ARMOR, XMAS_ACCS, XMAS_ACC_MAX, petVal, petFeedCost } from "./christmasData.js";
 import { RUNE_SUBS } from "./runeData.js";
 import { rollSub } from "./rune.js";
 import { armorCap, ARMOR_SLOTS } from "./armorData.js";
@@ -27,6 +27,28 @@ export function cleanPt(d) {
   return { o, e: e && o & (1 << (e - 1)) ? e : 0, l, s };
 }
 
+// 산타 장신구 가방 bag.xa — 차례마다 가진 수. 옛 이벤트 보관함 개수(xm.acc)는 차례대로 나눠 옮긴다
+export function cleanXa(d, oldAcc = 0) {
+  const xa = XMAS_ACCS.map((_, i) => int(Array.isArray(d) ? d[i] : 0, 0, XMAS_ACC_MAX));
+  for (let i = 0; i < int(oldAcc, 0, XMAS_ACC_MAX); i++) xa[i % xa.length] = Math.min(XMAS_ACC_MAX, xa[i % xa.length] + 1);
+  return xa.some(Boolean) ? xa : undefined;
+}
+/* 「산타 장신구」를 얻으면 다섯 가운데 하나를 고르게 뽑아 bag.xa 에 넣는다(산타 보스 · 선물 상자).
+   items 의 {k:'xmas', id:'acc', n} 을 {k:'xacc', id, n:1} 여러 개로 바꿔 돌려준다 — 보상 창이 뽑힌 장신구를 보여 준다 */
+export function grantXmasAcc(bag, items, rnd = Math.random) {
+  const out = [];
+  for (const x of items) {
+    if (x.k !== "xmas" || x.id !== "acc") { out.push(x); continue; }
+    const xa = bag.xa || (bag.xa = XMAS_ACCS.map(() => 0));
+    for (let i = 0; i < (x.n || 1); i++) {
+      const k = Math.floor(rnd() * XMAS_ACCS.length);
+      xa[k] = Math.min(XMAS_ACC_MAX, (xa[k] || 0) + 1);
+      out.push({ k: "xacc", id: XMAS_ACCS[k].id, n: 1 });
+    }
+  }
+  return out;
+}
+
 /* ── 펫 능력치 — 데리고 다니는 펫 하나의 본 · 부가 능력치를 룬 합 s 에 더한다 ── */
 export const petOn = (bag) => (bag && bag.pt && bag.pt.e) || 0;
 export function petAdd(bag, s) {
@@ -49,9 +71,9 @@ export function xmasInput(h, req, rnd = Math.random) {
     xm.orn -= 1; t.o += 1; b.xt = t;
     let loot = null, msg = `트리 장식을 달았습니다 · ${t.o}/${T.max}`;
     if (mark) {
-      (b.a || (b.a = [])).push({ u: b.n++, s: mark.slot, g: T.armorGrade });
-      loot = [{ k: "armor", id: mark.slot, g: T.armorGrade, n: 1 }];
-      msg = `장식 ${t.o}개 · ${ARMOR_SLOTS.find((q) => q.id === mark.slot).name}을 받았습니다`;
+      (b.a || (b.a = [])).push({ u: b.n++, s: mark.slot, g: T.armorGrade, set: XMAS_ARMOR.set });
+      loot = [{ k: "armor", id: mark.slot, g: T.armorGrade, set: XMAS_ARMOR.set, n: 1 }];
+      msg = `장식 ${t.o}개 · ${XMAS_ARMOR.name} ${ARMOR_SLOTS.find((q) => q.id === mark.slot).name}을 받았습니다`;
     }
     bump();
     return { ok: true, msg, loot };

@@ -170,7 +170,7 @@ export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, w
                 ))}
               </ul>
               {selected.id === "boss" && wallet?.xm && Object.keys(XMAS_ITEMS).some((k) => wallet.xm[k] > 0) &&
-                <p className="winter-santa-pouch">이벤트 보관함 · {Object.entries(XMAS_ITEMS).filter(([k]) => wallet.xm[k] > 0).map(([k, it]) => `${it.name} ${wallet.xm[k]}`).join(" · ")}</p>}
+                <p className="winter-santa-pouch">이벤트 보관함 · {Object.entries(XMAS_ITEMS).filter(([k]) => wallet.xm[k] > 0).map(([k, it]) => `${it.name} ${wallet.xm[k]}`).join(" · ")}<small>트리 장식은 트리 꾸미기에, 진저쿠키는 펫 강화에 씁니다. 산타 장신구는 가방 장신구 탭에 모입니다.</small></p>}
               {selected.id === "gifts" && TEST_MODE && gifts && (
                 <div className="winter-gift-progress">
                   <p>오늘 연 상자 <b>{gifts.n}</b> / {SANTA_GIFT.dayMax} · 누적 <b>{gifts.t}</b>개</p>

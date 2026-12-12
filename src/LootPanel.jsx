@@ -12,6 +12,7 @@ import { specialArt, POTION_BY_ID } from "./game/shop.js";
 import { RuneIcon, RuneDefs } from "./RunePanel.jsx";
 import { RUNES } from "./game/runeData.js";
 import { XMAS_ITEMS } from "./game/santaBossData.js";
+import { XMAS_ACCS, xmasAccArt } from "./game/christmasData.js";
 import { POTION_ICON_SHEET, POTION_ICONS, potionIconOf, iconStyle } from "./game/skillIconData.js";
 
 const won = (n) => Number(n || 0).toLocaleString("ko-KR");
@@ -39,6 +40,10 @@ function cell(x) {
   if (x.k === "xmas") {   // 산타 보스 보상 — 크리스마스 이벤트 보관함 물품
     const it = XMAS_ITEMS[x.id], ic = it?.icon || "";
     return { name: it ? it.name : x.id, ico: ic === "bait" || ic === "ornament" ? <span className={`winter-reward-art winter-reward-${ic}`} /> : <span className="loot-emoji">{ic}</span>, hot: x.id === "rune" || x.id === "acc" };
+  }
+  if (x.k === "xacc") {   // 산타 장신구 — 다섯 가운데 뽑힌 하나(christmas.js grantXmasAcc)
+    const a = XMAS_ACCS.find((q) => q.id === x.id);
+    return { name: a ? a.name : "산타 장신구", ico: <img className="loot-xacc" src={xmasAccArt(x.id)} alt="" />, hot: true };
   }
   if (x.k === "armor") {
     const gr = x.g ?? 3;

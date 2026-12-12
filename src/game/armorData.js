@@ -1,5 +1,6 @@
 import { bagExtra } from "./junkData.js";
 import { WORLD_SET_BY_ID, worldArmorName, worldArt } from "./worldEquipmentData.js";
+import { XMAS_ARMOR } from "./christmasData.js";   // 산타 방어구 세트(트리 꾸미기 보상) — 이름 · 그림만 다르고 효과는 영웅 등급 그대로
 /* ── RPG 방어구 — 수치는 모두 여기 한 곳 ─────────────────────────
    부위 넷(투구 · 갑옷 · 바지 · 신발) × 등급 넷(초급 · 희귀 · 영웅 · 전설). 부위마다 하나씩 낀다.
    규칙(효과 셈 · 장착 · 되팔기)은 armor.js, 그림은 public/assets/game/rpg/armor/<부위>-<등급>.webp(tools/cut-armor.py).
@@ -46,5 +47,7 @@ export const ARMOR = {
   adminBagMax: 500,     // 관리자 가방 — 사실상 무제한(무기 adminBagMax 와 같은 까닭)
 };
 export const armorCap = (h) => (h && h.admin ? ARMOR.adminBagMax : ARMOR.bagMax + bagExtra(h && h.bag));   // 이 사람이 가방에 넣을 수 있는 방어구 수
-export const armorName = (s, g, set) => WORLD_SET_BY_ID[set] ? worldArmorName(s, set) : `${ARMOR_GRADES[g].name} ${ARMOR_SLOTS.find((q) => q.id === s).name}`;
-export const armorArt = (s, g, set) => WORLD_SET_BY_ID[set] ? worldArt(`${set}:${s}`) : `/assets/game/rpg/armor/${s}-${g}.webp`;
+export const armorName = (s, g, set) => WORLD_SET_BY_ID[set] ? worldArmorName(s, set) : set === XMAS_ARMOR.set ? `${XMAS_ARMOR.name} ${ARMOR_SLOTS.find((q) => q.id === s).name}` : `${ARMOR_GRADES[g].name} ${ARMOR_SLOTS.find((q) => q.id === s).name}`;
+export const armorArt = (s, g, set) => WORLD_SET_BY_ID[set] ? worldArt(`${set}:${s}`) : set === XMAS_ARMOR.set ? XMAS_ARMOR.art(s) : `/assets/game/rpg/armor/${s}-${g}.webp`;
+// 거래 · 장터에 올릴 수 없는 방어구 — 산타 방어구(크리스마스 md 「갑옷 거래 불가」). 장부 ledger-trade.js 도 이것으로 막는다
+export const armorNoTrade = (a) => !!a && a.set === XMAS_ARMOR.set;

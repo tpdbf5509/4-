@@ -11,6 +11,7 @@ import {WB_PX_LOOK} from './worldBossPxData.js';
 import {thunderbirdAreas,startThunderbirdDive,tickThunderbirdDive} from './thunderbirdCombat.js';
 import {voidAreas,voidBegin,voidWarp,voidPull} from './voidBossCombat.js';
 import {turtleBossAreas,turtleBossBegin} from './turtleBossCombat.js';
+import {grantXmasAcc} from './christmas.js';   // 산타 장신구 — 다섯 가운데 하나를 가방 bag.xa 에
 import {santaSchedule,santaFresh,santaTick,santaPick,santaBegin,santaAreas,santaOnHit,santaStartDash,santaTickDash,santaAfter,rollSantaReward,giveXmas,grantSantaRunes} from './santaBoss.js';   // 산타 보스(테스트 서버 크리스마스 이벤트)
 import {SANTA} from './santaBossData.js';
 import {addOx} from './onyxSource.js';
@@ -68,7 +69,7 @@ function applyResults(E,g){
     if(!(b.wbDone||[]).includes(result.key)){
       b.wbDone=[...(b.wbDone||[]),result.key].slice(-64);h.coins+=reward.coins;
       let shown=reward.items;
-      if(result.boss==='santa'){shown=grantSantaRunes(h,reward.items);giveXmas(b,shown);}   // 산타 — 한정 룬은 룬 가방, 나머지는 이벤트 보관함(bag.xm)
+      if(result.boss==='santa'){shown=grantXmasAcc(b,grantSantaRunes(h,reward.items));giveXmas(b,shown);}   // 산타 — 한정 룬은 룬 가방, 나머지는 이벤트 보관함(bag.xm)
       else b.wbMail=mergeMail([...(b.wbMail||[]),...reward.items]);
       b.v++;collectWorldBossMail(h);
       // 오닉스 — 전용 서버만 · 하루 최대 안에서(같은 보상을 두 번 받지 않게 wbDone 안에서만 준다)

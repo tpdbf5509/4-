@@ -7,7 +7,7 @@ import { addOx } from "./onyxSource.js";
 import { POTION } from "./shopData.js";
 import { XMAS_MAX, XMAS_ITEMS } from "./santaBossData.js";
 import { worldBossIdentity } from "./worldBossData.js";
-import { cleanXt, cleanPt } from "./christmas.js";
+import { cleanXt, cleanPt, cleanXa, grantXmasAcc } from "./christmas.js";
 
 export const giftSlot = (clock) => Math.floor(clock / G.every);
 export const giftNextAt = (clock) => (giftSlot(clock) + 1) * G.every;
@@ -52,11 +52,12 @@ export function cleanXmas(d, b) {
   if (xs) b.xs = xs;
   if (d.xm && typeof d.xm === "object") {
     const xm = {};
-    Object.keys(XMAS_ITEMS).forEach((k) => { const n = Math.max(0, Math.min(XMAS_MAX, Math.floor(Number(d.xm[k]) || 0))); if (n) xm[k] = n; });
+    Object.keys(XMAS_ITEMS).filter((k) => k !== "acc").forEach((k) => { const n = Math.max(0, Math.min(XMAS_MAX, Math.floor(Number(d.xm[k]) || 0))); if (n) xm[k] = n; });
     if (Object.keys(xm).length) b.xm = xm;
   }
   const xg = cleanXg(d.xg);
   if (xg) b.xg = xg;
+  const xa = cleanXa(d.xa, d.xm && d.xm.acc); if (xa) b.xa = xa;   // 산타 장신구(옛 보관함 xm.acc 는 여기로 옮긴다)
   const xt = cleanXt(d.xt); if (xt) b.xt = xt;     // 트리 꾸미기(christmas.js)
   const pt = cleanPt(d.pt); if (pt) b.pt = pt;     // 크리스마스 펫
 }
@@ -91,6 +92,7 @@ export function giftOpen(g, h, id, { server, now = Date.now(), rng = Math.random
   if (r.id === "coin") { h.coins += r.n; loot.push({ k: "coin", n: r.n }); }
   else if (r.id === "onyx") { const n = server ? addOx(b, r.n) : 0; if (n) loot.push({ k: "onyx", n }); }
   else if (r.id === "potion") { b.p = b.p || {}; b.p[r.p] = Math.min(POTION.stackMax, (b.p[r.p] || 0) + r.n); loot.push({ k: "potion", id: r.p, n: r.n }); }
+  else if (r.id === "acc") loot.push(...grantXmasAcc(b, [{ k: "xmas", id: "acc", n: r.n }], rng));   // 산타 장신구 — 다섯 가운데 하나(christmas.js)
   else { xm[r.id] = Math.min(XMAS_MAX, (xm[r.id] || 0) + r.n); loot.push({ k: "xmas", id: r.id, n: r.n }); }
   const x = { d: day, n: v.n + 1, t: v.t + 1, m: v.m };
   let bonus = 0;

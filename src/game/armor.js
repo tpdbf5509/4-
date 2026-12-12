@@ -2,6 +2,7 @@ import {shieldAbsorption} from './combatRules.js';
 import {duelShield, healCut} from './duelBalance.js';
 import { WORLD_SET_BY_ID } from "./worldEquipmentData.js";
 import { WEAR_SETS, WEAR_SLOTS } from "./wearData.js";
+import { XMAS_TREE, XMAS_ARMOR } from "./christmasData.js";   // 산타 방어구(트리 꾸미기 보상) — set 을 지킨다
 /* ── RPG 방어구 규칙 ─────────────────────────────────────────
    수치는 armorData.js. 효과는 방장이 셈하고, 손님 화면이 걷기를 먼저 그리는 데 필요한 값(이동 속도 · 추격)과
    화면에 띄울 시간(위기 피해 감소 · 부활 대기)은 h.arm 에 담아 스냅샷으로 보낸다(packArmor · applyArmor).
@@ -30,7 +31,7 @@ export function cleanArmor(d, b, seen, cap = ARMOR.bagMax) {
     const u = Math.floor(Number(q.u)), g = Math.floor(Number(q.g));
     if (!(u > 0) || seen.has(u) || !SLOT_IDS.includes(q.s) || !(g >= 0 && g < ARMOR_GRADES.length)) return;
     seen.add(u);
-    b.a.push({ u, s: q.s, g, ...(g === 3 && WORLD_SET_BY_ID[q.set] ? { set: q.set } : {}) });
+    b.a.push({ u, s: q.s, g, ...(g === 3 && WORLD_SET_BY_ID[q.set] ? { set: q.set } : g === XMAS_TREE.armorGrade && q.set === XMAS_ARMOR.set ? { set: q.set } : {}) });
   });
   SLOT_IDS.forEach((s) => {
     const u = Math.floor(Number(d.ae && d.ae[s]));

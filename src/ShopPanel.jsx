@@ -12,6 +12,7 @@ import { SKINS, skinOwned, skinSeen, skinWornIdx, skinArtPath } from "./game/ski
 import SkinPreview from "./SkinPreview.jsx";
 import { HIGH, HIGH_BY_ID } from "./game/highData.js";
 import { TEST_MODE } from "./net/testMode.js";
+import { XMAS_ACCS, xmasAccArt } from "./game/christmasData.js";
 const HIGH_OPEN = highOn({ high: TEST_MODE });   // 800~1200 사냥터가 열렸나 — 테스트 모드 또는 HIGH.live
 import { WEAPON_SKILLS } from "./game/skillData.js";
 import { DEEP_MAPS } from "./game/deepData.js";
@@ -28,7 +29,7 @@ import {
 } from "./game/shop.js";
 import { JUNK, bagSteps } from "./game/junkData.js";
 import { MATERIALS, MAT_BY_ID, ENHANCE, STONE_IDS, enhRate, enhDown } from "./game/itemData.js";
-import { ARMOR_SLOTS, ARMOR_GRADES, ARMOR_BASE, ARMOR_SPECIAL, armorName, armorArt, armorCap } from "./game/armorData.js";
+import { ARMOR_SLOTS, ARMOR_GRADES, ARMOR_BASE, ARMOR_SPECIAL, armorName, armorArt, armorCap, armorNoTrade } from "./game/armorData.js";
 import { wornArmor } from "./game/armor.js";
 import { BOOKS, BOOK_BY_ID, PATCH_BOOKS, GUIDE_BOOKS } from "./game/bookData.js";
 import { storyBook } from "./game/storyAfter.js";
@@ -175,8 +176,8 @@ function armorText(sl, g) {
 function ArmorItem({ a, n = 1, tag, price, acts, desc }) {
   return (
     <Item art={armorArt(a.s, a.g, a.set)} name={armorName(a.s, a.g, a.set)}
-      meta={<span className="shop-meta"><span className={`shop-grade ${ARMOR_GRADE_CLS[a.g]}`}>{ARMOR_GRADES[a.g].name}</span>{n > 1 && <span>× {n}</span>}{tag && <span className="shop-tag">{tag}</span>}</span>}
-      desc={desc || <>{armorText(a.s, a.g)}{a.set && <span className="shop-need">{WORLD_SET_BY_ID[a.set].name} 세트 · 2세트: {WORLD_SET_BY_ID[a.set].two} · 4세트: {WORLD_SET_BY_ID[a.set].four}</span>}</>} price={price} acts={acts} />
+      meta={<span className="shop-meta"><span className={`shop-grade ${ARMOR_GRADE_CLS[a.g]}`}>{ARMOR_GRADES[a.g].name}</span>{n > 1 && <span>× {n}</span>}{tag && <span className="shop-tag">{tag}</span>}{armorNoTrade(a) && <span>거래 불가</span>}</span>}
+      desc={desc || <>{armorText(a.s, a.g)}{WORLD_SET_BY_ID[a.set] && <span className="shop-need">{WORLD_SET_BY_ID[a.set].name} 세트 · 2세트: {WORLD_SET_BY_ID[a.set].two} · 4세트: {WORLD_SET_BY_ID[a.set].four}</span>}</>} price={price} acts={acts} />
   );
 }
 
@@ -1091,6 +1092,7 @@ export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0, myNam
   const [msort, setMsort] = useKept("flg:msort", "kind");
   const [renaming, setRenaming] = useState(false);
   const qs = h.bag.qs || [];
+  const xa = h.bag.xa || [];                         // 산타 장신구 — 차례마다 가진 수(christmasData.js XMAS_ACCS)
   const w = equipped(h.bag);
   const potions = POTIONS.filter((p) => h.bag.p[p.id] > 0);
   const [ask, setAsk] = useState(null);              // 마시기 전에 묻는 물약(전직 초기화 · 원소 전환)
@@ -1131,13 +1133,20 @@ export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0, myNam
   const renameWhy = !(h.bag.nt > 0) && !h.admin ? ["주문서 상점에서 삽니다"] : !onRename ? ["새 서버에서만 쓸 수 있습니다"] : [];
   return (
     <Frame title="가방" sub="무기 · 방어구 · 장신구 · 물약 · 재료 · 주문서 · 스킬 · 책" coins={h.coins} ox={oxOf(h.bag)} admin={h.admin} note={note} onClose={onClose}>
-      <Tabs on={tab} set={setTab} tabs={[["weapon", "무기", h.bag.w.length], ["armor", "방어구", (h.bag.a || []).length], ["acc", "장신구", OX_ACC.filter((a) => accOwned(h.bag) & OX_ACC_BIT[a.id]).length], ["potion", "물약", potions.length], ["mat", "재료", mats.length], ["scroll", "주문서", scrolls], ["skill", "스킬", skills.length], ["book", "책", BOOKS.length]]} />
+      <Tabs on={tab} set={setTab} tabs={[["weapon", "무기", h.bag.w.length], ["armor", "방어구", (h.bag.a || []).length], ["acc", "장신구", OX_ACC.filter((a) => accOwned(h.bag) & OX_ACC_BIT[a.id]).length + XMAS_ACCS.filter((_, i) => xa[i] > 0).length], ["potion", "물약", potions.length], ["mat", "재료", mats.length], ["scroll", "주문서", scrolls], ["skill", "스킬", skills.length], ["book", "책", BOOKS.length]]} />
       {tab === "book" && <Books tab0={tab0} h={h} book0={book0} />}
       {tab === "acc" && (
         <>
           <Head sub="겉모습만 바꿉니다 · 여러 개를 함께 달 수 있습니다">장신구</Head>
           {!accOwned(h.bag) && <Empty>광장의 황금 진열장 상점에서 {ONYX.name}로 살 수 있습니다.</Empty>}
           <OnyxAccList h={h} send={send} />
+          {xa.some(Boolean) && <>
+            <Head sub="산타 보스와 산타 선물 상자에서 얻습니다 · 거래할 수 없습니다">산타 장신구</Head>
+            {XMAS_ACCS.map((a, i) => xa[i] > 0 && (
+              <Item key={a.id} art={xmasAccArt(a.id)} name={a.name}
+                meta={<span className="shop-meta"><span>크리스마스</span><span>× {xa[i]}</span></span>} desc={a.note} />
+            ))}
+          </>}
         </>
       )}
       {tab === "weapon" && (

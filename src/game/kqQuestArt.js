@@ -8,7 +8,7 @@ import { kqSpotShown, kqHas, kqOn, kqView } from './kqQuest.js';
 
 const SQ = 0.78, CW = 512, FEET = 488 / 512, BASE = '/assets/game/rpg/kq-quest/';
 const C = { blue: '#9fdcff', pale: '#e0f8ff', deep: '#2685ff', night: '#0a173f', red: '#c8504a', ink: 'rgba(14,22,40,.86)', line: 'rgba(159,220,255,.55)', text: '#e8f4ff' };
-const SHEETS = { props: 4, foes: 3, chungha: 2 };
+const SHEETS = { props: 4, foes: 3, chungha: 2, talisman: 3 };   // talisman: 0 온전한 부적 · 1 위쪽 반 · 2 아래쪽 반(한 장을 찢어 만들어 맞물리면 0 과 같다)
 const imgs = new Map();
 function img(name) {
   if (typeof Image === 'undefined') return null;
@@ -108,7 +108,7 @@ export function drawKqSpot(ctx, me, s, time) {
   } else if (k === 'half') {
     const b = Math.sin(time * 2) * 6;
     glow(ctx, x, y - 40, 90, '200,235,255', 0.35, 1);
-    cell(ctx, 'props', 7, x, y - 30 + b, 110, false, 1, [0, 0.5]); top = 110;
+    cell(ctx, 'talisman', 1, x, y + 10 + b, 150); top = 110;
   } else if (k === 'page') {
     const read = kqHas(me, `p${s.act.i + 1}`);
     shadow(ctx, x, y, 70); cell(ctx, 'props', 4, x, y, 170); top = 150;
@@ -130,10 +130,10 @@ const ease = (p) => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p
 
 // 청하 — 결합 전에는 앉아 가면을 안고 · 가면이 메워지면 선다 · 계승하며 옅어지고 가면만 남는다
 function drawChungha(ctx, me, x, y, time) {
-  img('props');   // 장면에 쓸 부적 그림을 미리 불러 둔다
+  img('talisman');   // 장면에 쓸 부적 그림을 미리 불러 둔다
   const claim = kqHas(me, 'claim'), inClaim = CLAIM.includes(cue.p), tp = now() - cue.at;
   const gone = claim && (!inClaim || cue.p === 'gone');
-  if (gone) { cell(ctx, 'props', 7, KQ_SANCTUM.mask[0], KQ_SANCTUM.mask[1], 70, false, 0.7, [0, 0.5]); glow(ctx, KQ_SANCTUM.mask[0], KQ_SANCTUM.mask[1] - 20, 60, '200,235,255', 0.25, 1); return 60; }
+  if (gone) { cell(ctx, 'talisman', 0, KQ_SANCTUM.mask[0], KQ_SANCTUM.mask[1], 110, false, 0.85); glow(ctx, KQ_SANCTUM.mask[0], KQ_SANCTUM.mask[1] - 20, 60, '200,235,255', 0.25, 1); return 60; }
   const stand = kqHas(me, 'join') && !(JOIN.includes(cue.p) && cue.p !== 'mask');
   const fade = cue.p === 'fade' ? Math.max(0, 1 - tp / 3.5) : 1;
   const bright = inClaim ? 0.45 : cue.p === 'mask' ? 0.35 + Math.max(0, 1 - tp / 2) * 0.4 : 0.25;
@@ -148,19 +148,24 @@ function drawChungha(ctx, me, x, y, time) {
 function drawSanctumScene(ctx, me, time) {
   const [mx, my] = KQ_SANCTUM.mask, [cx, cy] = KQ_SANCTUM.chungha, tp = now() - cue.at;
   const hx = me.x, hy = me.y - 70, midX = (hx * 2 + cx) / 3, midY = me.y - 175;   // 맞물리는 자리 — 내 머리 위, 청하 쪽으로 조금
-  const half = (x, y, top, a = 1) => cell(ctx, 'props', 7, x, y + (top ? 40 : 0), 90, false, a, top ? [0, 0.5] : [0.5, 1]);
-  if (cue.p === 'hold') { const b = Math.sin(time * 3) * 3; half(hx - 30, hy - 20 + b, true); half(hx + 30, hy - 60 + b, false); glow(ctx, hx, hy - 20, 70, '200,235,255', 0.25, 1); }
+  // 부적 두 쪽 — (x, y) 는 부적 한가운데. gap 만큼 위아래로 벌어져 있고 0 이면 온전한 한 장으로 그린다
+  const S = 150, C0 = S * (488 - 268) / 512;
+  const pair = (x, y, gap, a = 1, tilt = 0) => {
+    if (gap <= 0.5) return cell(ctx, 'talisman', 0, x, y + C0, S, false, a);
+    cell(ctx, 'talisman', 1, x - tilt, y + C0 - gap, S, false, a); cell(ctx, 'talisman', 2, x + tilt, y + C0 + gap, S, false, a);
+  };
+  if (cue.p === 'hold') { const b = Math.sin(time * 3) * 3; pair(hx, hy - 40 + b, 10, 1, 12); glow(ctx, hx, hy - 40, 80, '200,235,255', 0.25, 1); }
   else if (cue.p === 'rise') {
-    const e = ease(tp / 2.2), x = hx + (midX - hx) * e, y = hy + (midY - hy) * e, gap = 60 - e * 20, b = Math.sin(time * 2) * 5;
-    half(x - gap, y - 20 + b, true); half(x + gap, y - 60 - b, false); glow(ctx, x, y - 20, 90, '200,235,255', 0.3, 1);
+    const e = ease(tp / 2.2), x = hx + (midX - hx) * e, y = hy - 40 + (midY - hy + 40) * e, b = Math.sin(time * 2) * 5;
+    pair(x, y + b, 10 + e * 8, 1, 12 * (1 - e)); glow(ctx, x, y, 100, '200,235,255', 0.3, 1);
   } else if (cue.p === 'meet') {
-    const e = ease(tp / 1.2), gap = 40 * (1 - e);
-    half(midX - gap, midY - 20, true); half(midX + gap, midY - 60 + gap * 0.5, false);
-    if (e >= 1) glow(ctx, midX, midY - 20, 120 + Math.sin(time * 4) * 20, '230,248,255', 0.55, 1);
-    if (tp > 1.1 && tp < 2.4) glow(ctx, midX, midY - 20, 500 * (tp - 1.1), '200,235,255', 0.45 * (2.4 - tp), 1);   // 맞물리는 순간 번지는 달빛
+    const e = ease(tp / 1.2);
+    pair(midX, midY, 18 * (1 - e));
+    if (e >= 1) glow(ctx, midX, midY, 120 + Math.sin(time * 4) * 20, '230,248,255', 0.55, 1);
+    if (tp > 1.1 && tp < 2.4) glow(ctx, midX, midY, 500 * (tp - 1.1), '200,235,255', 0.45 * (2.4 - tp), 1);   // 맞물리는 순간 번지는 달빛
   } else if (cue.p === 'mask') {
     const e = ease(tp / 1.3), x = midX + (mx - midX) * e, y = midY + (my - 150 - midY) * e;
-    if (e < 1) { half(x, y - 20, true, 1 - e * 0.3); half(x, y - 60, false, 1 - e * 0.3); }
+    if (e < 1) pair(x, y, 0, 1 - e * 0.4);
     if (tp > 1.1 && tp < 3) glow(ctx, mx, my - 150, 320 * (tp - 1.1), '230,248,255', 0.5 * (3 - tp) / 1.9, 1);   // 가면의 금이 메워지는 빛
   } else if (cue.p === 'drop' || cue.p === 'orbit' || cue.p === 'tail') {
     for (let i = 0; i < 9; i++) {
@@ -287,7 +292,7 @@ export function drawKqFx(ctx, f, time) {
   else if (f.kind === 'sk_kq_rise') { glow(ctx, f.x, f.y - 160, 220, '38,133,255', 0.6 * a, 0.5); for (let i = 0; i < 6; i++) foxfire(ctx, f.x - 120 + i * 48, f.y - p * 200, 10, time + i, a); }
   else if (f.kind === 'sk_kq_break') { for (let i = 0; i < 9; i++) { const k = (i / 9) * Math.PI * 2, r = 170 + p * 140; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = C.pale; ctx.translate(f.x + Math.cos(k) * r, f.y - 120 + Math.sin(k) * r * 0.6); ctx.rotate(k + p * 4); ctx.fillRect(-5, -8, 10, 16); ctx.restore(); } glow(ctx, f.x, f.y - 120, 260, '200,235,255', 0.4 * a, 1); }
   else if (f.kind === 'sk_kq_fade') { for (let i = 0; i < 14; i++) { const k = (i / 14) * Math.PI * 2; foxfire(ctx, f.x + Math.cos(k) * (40 + p * 160), f.y - 100 - p * 180 + Math.sin(k) * 40, 7, time + i, a); } glow(ctx, f.x, f.y - 120, 240, '38,133,255', 0.5 * a, 1); }
-  else if (f.kind === 'sk_kq_half') { const y = f.y - 200 + Math.min(1, p * 2) * 190; glow(ctx, f.x, y, 120, '230,248,255', 0.5, 1); cell(ctx, 'props', 7, f.x, y + 40, 100, false, 1, [0.5, 1]); }
+  else if (f.kind === 'sk_kq_half') { const y = f.y - 200 + Math.min(1, p * 2) * 190; glow(ctx, f.x, y, 120, '230,248,255', 0.5, 1); cell(ctx, 'talisman', 2, f.x, y + 60, 150); }
 }
 
 /* 대화 창 큰 그림(TalkFace) — 청하 얼굴: 0 금 간 가면 · 1 되찾은 가면 */

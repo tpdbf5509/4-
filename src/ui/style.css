@@ -4138,3 +4138,7 @@ button.forge-stage:disabled { cursor: default; }
   .kq-panel .village-dialogue-line { font-size: 15px; min-height: 52px; }
   .kq-panel .village-portrait { width: 150px; height: 170px; left: 6px; }
 }
+/* 산타 장신구 세트 효과(가방 장신구 탭) — 맞춘 세트만 밝게 */
+.xmas-set p { margin: 2px 0 8px; opacity: .55; }
+.xmas-set p.on { opacity: 1; color: var(--sh-text, #ead9b8); }
+.xmas-set b { color: #e9c77a; font-weight: 600; margin-right: 4px; }

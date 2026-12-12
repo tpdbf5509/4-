@@ -23,6 +23,7 @@ import {isGuildBoss,guildInput,guildHit,guildKilled,guildRestore,tickGuild} from
 import { WORLD_BOSS, WORLD_BOSSES, EVENT_BOSSES } from "./worldBossData.js";
 import {newWorldBossState,isWorldBoss,worldBossInput,worldBossHit,worldBossKilled,worldBossRestore,tickWorldBoss} from "./worldBoss.js";
 import { castStormWeapon, tickStormWeapon, releaseStormWeapon, stormBusy } from './stormWeaponCombat.js';
+import { xmasTick, xmasZones, xmasMobTake, xmasMobHit, xmasFoeHit, xmasCoatTake, xmasAspdMul, xmasPack, xmasRecast, castXmasWeapon, tickXmasWeapon, xmasBusy } from './xmasGear.js';   // 크리스마스 장신구 세트 · 무기 6종(테스트 서버, 12월 13일)
 import { castVoidWeapon, tickVoidWeapon, voidOnKill, voidOnAttack, voidOnHit } from './voidWeaponCombat.js';   // 공허의 관측자 무기 셋(11월 4일)
 import { RQ, RQ_MAPS, rqMap } from './requiemData.js';
 import { rqInput, rqTalk, rqSkillHit, rqDamage, rqKilled, tickRq, tickRqBoss, packRq } from './requiem.js';
@@ -1324,7 +1325,7 @@ export const heroRange = (h) => hiddenOf(h) ? hiddenRange(hiddenOf(h)) * acRange
   : jobOf(h).rng * RPG.rangeMul * (jobOf(h).id === "archer" ? JOB_TUNE.archer.range : 1) * acRangeMul(h);   // 10월 30일 궁수 사거리 +15%
 // 평타 판정과 사거리 원이 버프를 포함한 같은 반지름을 쓴다.
 export const heroAttackRange = h => heroRange(h) * advRangeMul(advEngine, h) * shadowRangeMul(h);
-const heroCd = (h) => jobOf(h).cd / (1 + armorAspd(h) + guildAspd(h)) / acAspdMul(h) / shadowAspd(h) / runeAspdMul(h);   // 전설 바지 · 신발 — 공격 속도 · 암흑검 연격 지속 중
+const heroCd = (h) => jobOf(h).cd / (1 + armorAspd(h) + guildAspd(h)) / acAspdMul(h) / shadowAspd(h) / runeAspdMul(h) / xmasAspdMul(h);   // 전설 바지 · 신발 — 공격 속도 · 암흑검 연격 지속 중
 
 /* 자리마다 앉은 사람의 겉모습 — 방장과 손님 모두 자리가 바뀔 때마다 넣는다.
    seats[pi] = { id, name, hero: { name, job, elem, gender } } 또는 null */
@@ -1659,7 +1660,7 @@ export function rpgMove(g, pi, d) {
 // 누르고 있는 만큼 걷는다 — 방장과 손님 화면 양쪽에서 같은 식으로 돈다
 export function rpgWalk(h, dt) {
   if (h && MAPS[h.map] && MAPS[h.map].race) return;   // 레이스 트랙 — 위치는 레이스가 정한다(race.js)
-  if (!h || h.down > 0 || ccRooted(h) || stormBusy(h) || engineerRooted(h)) return;   // 하이퍼 레일 캐논을 쏘는 동안도 · 결투에서 경직 · 띄움 · 속박이면 걷지 못한다 — 목적지는 남겨 둔다
+  if (!h || h.down > 0 || ccRooted(h) || stormBusy(h) || xmasBusy(h) || engineerRooted(h)) return;   // 하이퍼 레일 캐논을 쏘는 동안도 · 결투에서 경직 · 띄움 · 속박이면 걷지 못한다 — 목적지는 남겨 둔다
   if (!h.hold || !h.hold.length) {
     if (!h.dest) return;
     const ms = mapSpeed(MAPS[h.map]);   // 빠른 맵(건물 안)은 틱을 나눠 걷는다 — 한 번에 가는 거리를 보통 걸음(1배)으로 맞춰 돌아가기 · 막힘 판단이 보통 걸음과 같이 돈다(1.5배처럼 정수가 아니면 마지막 한 번만 짧다)
@@ -2107,6 +2108,7 @@ function hitFoe(g, h, o, raw, basic, dot) {
   }
   if (procOff === 0) worldSetHit(worldEngine, g, h, o, { dot: !!dot, basic: !!basic, weapon: !basic && !!h.cast?.weapon, skill: !basic && !dot && !!(h.cast?.weapon || h.cast?.job) });
   if (!dot) weaponOnHit(g, h, null, o, false, !!basic);
+  if (!dot && procOff === 0 && !field) xmasFoeHit(xmasEngine, g, h, o);   // 산타 장신구 2세트(결투) — 3번마다 빙판
   if (!dot && procOff === 0) advOnHit(advEngine, g, h, o, !!basic, false);   // 전직 패시브 · 시험
 }
 // 처형 한 대의 원래 피해 — 최대 체력의 이 배수를 넣고 hurtHero 가 남은 체력만큼으로 줄인다(exec). 감소 70% · 막기 50% 를 겹쳐도 남은 체력을 넘게
@@ -2190,6 +2192,7 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   if (h && m.dg) dmg *= acDeal(g, h, m, skill, dot, side);   // 심연의 탑 강화 카드 · 표식(abyssCards.js) — 탑 몹만 dg
   if (h && !off && !flat) dmg *= runeDeal(h, m, skill, !skill && !dot && !side, dot);   // 룬 — 몹 피해 · 상호작용(rune.js)
   if (m.expose > 0) dmg *= m.exposeMul || 1;      // 룬 던전 보스 무방비 · 약점
+  if (g.xz) dmg *= xmasMobTake(g, m);             // 산타 장신구 2세트 눈밭 — 받는 피해 +8%
   const crit = h && !off && !flat ? sureCrit || Math.random() < critTotal(critChance(h), h.ac ? acCritAdd(h, m, skill) : 0, dot ? 0 : runeCritAdd(h, m, skill, !skill && !side)) : false;
   if (crit) dmg *= critMul(h) + (h.ac ? acCdmgAdd(h, skill) : 0) + runeCdmgAdd(h, m, skill);
   dmg = Math.max(1, Math.round(flat ? raw : dmg));
@@ -2212,6 +2215,7 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   if (h && !dot && !side && m.type === "dummy") bloodSeqHit(bloodJobEngine, g, h, m, !!skill);   // BLOOD-001 압축기 순서(평타 → 큰 기술 → 평타)
   if (h && !dot && !side && m.type === "dummy") gamblerDummyHit(gamblerEngine, g, h, m);   // Gambler 002 주사위 기계 복구 — 허수아비에 박힌 주사위
   if (h && !dot && procOff === 0) advOnHit(advEngine, g, h, m, !skill, side);   // 전직 패시브 · 시험
+  if (h && !dot && !side && !flat && procOff === 0) xmasMobHit(xmasEngine, g, h, m, !!skill);   // 산타 장신구 — 눈밭 · 선물 상자
   if (h && h.ac) acAfterHit(g, h, m, dmg, skill, dot, side, crit);   // 강화 카드 — 흡혈 · 셈 · 확률 효과
   if (h && !dot && !side && !flat && procOff === 0) runeAfterHit(h, m, skill, !skill, crit);   // 룬 상호작용 — 치명타 · 연타 셈
   if (h && skill && !dot && !side && !flat && procOff === 0 && (m.boss || isWorldBoss(m) || isGuildBoss(m))) runeStar(g, h, m, dmg);   // 별 배달부의 룬
@@ -2502,6 +2506,7 @@ function hurtHero(g, h, raw, source, kind) {
     if(source?.boss)raw*=COMBAT_RULES.bossDamage*(defended?COMBAT_RULES.defendedBossDamage:1);
     dmg = raw * (h.guard > 0 ? 0.5 : 1) * armorTakeMul(h) * advTakeMul(h) * kitsuneTake(h);   // Kitsune 009 — 현신 발동 중 −50%   // 갑옷 — 받는 피해 감소(위기 때 더) · 엘프는 더 받는다
     dmg*=worldTurtleTake(h);
+    if (h.xg) dmg *= xmasCoatTake(xmasEngine, g, h, source);   // 산타 장신구 4세트(결투) — 눈사람 외투
     const pierce=source?.exec?null:worldTurtlePierce(source?.hero);
     dmg = worldArmorAbsorb(h, dmg, pierce);
     dmg = skillTake(g, h, dmg, source, pierce);             // 철벽 · 성광 반격 · 마나 보호막 · 수호자의 맹세 · 직업 기본 감소
@@ -3380,7 +3385,7 @@ function packSkillState(h) {
   return [w ? r1(w.wcd) : 0, w ? w.emb : 0, w ? w.star : 0, c ? c.st + 1 : 0, c ? r1(c.t) : 0, c ? r1(c.el) : 0,
     jb ? r1(jb.iron) : 0, jb ? Math.round(jb.sh) : 0, jb ? r1(jb.shT) : 0,
     w ? w.zap || 0 : 0, w ? w.mark || 0 : 0, w ? w.aim || 0 : 0,
-    q ? r1(q.stun) : 0, q ? r1(q.air) : 0, q ? r1(q.root) : 0, q ? r1(q.slow) : 0, q ? q.slowAmt || 0 : 0, q ? r1(q.brand) : 0, w?.world || null, w?.storm ? structuredClone(w.storm) : null, c?.cast ? structuredClone(c.cast) : null, w?.zapCast ? structuredClone(w.zapCast) : null, w?.void ? structuredClone(w.void) : null, w?.blood ? structuredClone(w.blood) : null];
+    q ? r1(q.stun) : 0, q ? r1(q.air) : 0, q ? r1(q.root) : 0, q ? r1(q.slow) : 0, q ? q.slowAmt || 0 : 0, q ? r1(q.brand) : 0, w?.world || null, w?.storm ? structuredClone(w.storm) : null, c?.cast ? structuredClone(c.cast) : null, w?.zapCast ? structuredClone(w.zapCast) : null, w?.void ? structuredClone(w.void) : null, w?.blood ? structuredClone(w.blood) : null, w?.xmas ? structuredClone(w.xmas) : null];
 }
 function applySkillState(h, a) {
   a = restoreCasts(structuredClone(a));           // 같은 시전의 직격·독·표식·지연탄은 복원 뒤에도 한도를 공유한다
@@ -3388,7 +3393,8 @@ function applySkillState(h, a) {
   wsOf(h).world = a[18] || null;
   wsOf(h).storm = a[19] || null;
   wsOf(h).void = a[22] || null;                   // 공허 무기(11월 4일) — 줄 끝에만 더했다
-  wsOf(h).blood = a[23] || null;                  // 크림슨 레퀴엠(11월 13일) — 혈흔 · 혈계 추격 진행. 줄 끝에만 더했다
+  wsOf(h).blood = a[23] || null;
+  wsOf(h).xmas = a[24] || null;                   // 크리스마스 무기(12월 13일) — 줄 끝에만 더했다                  // 크림슨 레퀴엠(11월 13일) — 혈흔 · 혈계 추격 진행. 줄 끝에만 더했다
   const w = wsOf(h), jb = jbOf(h);
   let cst, ct, cel;
   [w.wcd, w.emb, w.star, cst, ct, cel, jb.iron, jb.sh, jb.shT, w.zap, w.mark, w.aim] = v;
@@ -3536,6 +3542,8 @@ function tickWeapon(g, h, dt) {
   }
   tickWorldWeapon(worldEngine, g, h, dt);
   tickStormWeapon(stormEngine, g, h, dt);
+  tickXmasWeapon(xmasEngine, g, h, dt);           // 크리스마스 무기 6종
+  if (g.test || h.xg) xmasTick(xmasEngine, g, h, dt);   // 산타 장신구 세트
   tickVoidWeapon(voidEngine, g, h, dt);
   tickBloodWeapon(bloodEngine, g, h, dt);          // 크림슨 레퀴엠 — 혈흔 · 혈계 추격
   if (jb) {
@@ -3644,14 +3652,14 @@ export function rpgTrain(g, pi, req) {
   if (!h || !h.loaded || !req) return false;
   if (req.op === "xmas") {                        // 트리 꾸미기 · 크리스마스 펫(christmas.js)
     if (!g.test || trading(h) || h.down > 0 || typeof req.act !== "string") return false;
-    const r = xmasInput(h, req);
+    const r = xmasInput(h, req, Math.random, (sp) => ({ u: h.bag.n++, t: sp.t, r: specialTier(sp), g: sp.g, p: specialPrice(sp), sp: sp.id }));
     if (r.msg) sys(g, pi, r.msg);
     if (!r.ok) return false;
     if (r.title && !h.titles.includes(r.title)) {   // 별 — 한정 칭호
       h.titles.push(r.title); h.title = r.title; refreshHp(h);
       fx(g, h.map, { kind: "call", x: h.x, y: h.y - 120, text: `칭호 「${titleName(r.title)}」`, color: "#e9d39a", t: 1.4, life: 1.4, snd: "clear", who: pi });
     }
-    if (r.loot) lootShow(g, pi, "트리 꾸미기 보상", r.msg, r.loot);
+    if (r.loot) lootShow(g, pi, req.act === "wpnBuy" ? "크리스마스 무기" : "트리 꾸미기 보상", r.msg, r.loot);
     if (req.act.startsWith("pet")) refreshHp(h);   // 펫 능력치에 최대 체력이 있다
     return true;
   }
@@ -3888,6 +3896,12 @@ function pullMob(g, o, x, y, px) {
   keepIn(o, MAPS[o.map], 20);
 }
 const voidEngine = { ...stormEngine, pull: pullMob };
+// 크리스마스 장비(xmasGear.js) — 세트 효과와 무기 6종. allies: 나와 같은 파티원 · duelFoes: 결투 상대만
+const xmasEngine = { ...stormEngine, arc: arcFoes, isPvp, ccHero, ccAny, say, later, newCast, noProc, shield: (h, amt, dur) => advEngine.shield(h, amt, dur),
+  duelFoes: (g, h, x, y, r) => (isPvp(h.map) ? nearFoes(g, h, x, y, r) : []),
+  allies: (g, h, x, y, r) => g.heroes.filter((o) => o && o.loaded && o.map === h.map && o.down <= 0 && (o === h || (h.pty && o.pty === h.pty)) && dist(x, y, o.x, o.y) <= r),
+  mob: (g, id) => g.mobs.find((m) => m.id === id && !m.dead),
+  cdCut: (h, k) => { h.sk = (h.sk || 0) * (1 - k); if (h.scd) for (const id in h.scd) h.scd[id] *= 1 - k; if (h.ws) h.ws.wcd = (h.ws.wcd || 0) * (1 - k); } };
 const bloodEngine = { ...stormEngine };             // 크림슨 레퀴엠 — 혈계 추격(bloodGunCombat.js)
 /* 히든 직업 BLOOD-001(bloodJob.js) — fight: 싸울 수 없는 곳이면 까닭(빈 글이면 된다) · blocks: 훈련장의 막힌 칸은 허수아비 자리라 빼서 탄이 허수아비를 맞힌다 */
 const bloodJobEngine = { ...stormEngine, questHit: (g,h,m,k,t) => rqSkillHit(requiemEngine,g,h,m,k,t), near: (g, h, x, y, r) => foesNear(g, h, x, y, r), say, sys,
@@ -3970,6 +3984,7 @@ export function rpgWeaponSkill(g, pi) {
   if (isPvp(map) && h.dph !== 2) return say(g, map, h.x, h.y - 90, "곧 시작합니다", "#d9c9a6");
   const w = wsOf(h), S = W.skill;
   if (w.cmb && w.cmb.sp === sp) return withCast(h, w.cmb.cast, () => comboNext(g, h, sp, S, w, w.cmb));
+  if (xmasRecast(xmasEngine, g, h, sp)) return;   // 잔월귀섬 — 1초 안에 다시 누르면 되돌아온다
   if (w.wcd > 0) return say(g, map, h.x, h.y - 90, `${W.name} ${Math.ceil(w.wcd)}초`, "#f0dcb4");
   newCast(h);                                     // 결투 스킬 피해 한도 — 연계 전체가 스킬 한 번
   h.cast.weapon = true; h.cast.sid = "wpn";
@@ -3977,6 +3992,7 @@ export function rpgWeaponSkill(g, pi) {
   if (castBloodWeapon(bloodEngine, g, h, sp)) return;
   if (castVoidWeapon(voidEngine, g, h, sp)) return;
   if (castStormWeapon(stormEngine, g, h, sp)) return;
+  if (castXmasWeapon(xmasEngine, g, h, sp)) return;   // 크리스마스 무기(xmasGear.js)
   if (castWorldWeapon(worldEngine, g, h, sp)) return;
   const el = elemOf(h);
   if (sp === "frost") {                           // 빙판길 — 앞에 빙판을 깐다
@@ -6026,7 +6042,8 @@ export function rpgStep(g, dt) {
 
   stepHeroes(g, dt); setFxBy(-1);
   tickLater(g, dt);                               // 잇달아 나가는 스킬(연사 · 화염베기 · 유성)
-  tickZones(g, dt); setFxBy(-1);                  // 빙판길 · 잔화
+  tickZones(g, dt); setFxBy(-1);
+  xmasZones(xmasEngine, g, dt);                  // 산타 장신구 빙판 · 눈밭                  // 빙판길 · 잔화
   tickMissiles(g, dt); setFxBy(-1);               // 날아가는 무기 스킬(구체 · 화살)
   tickRifts(g, dt);                               // 은하 지팡이 균열
   keepDummies(g);                                 // 훈련장 허수아비
@@ -6119,7 +6136,7 @@ export function rpgPack(g) {
           t3:TITLES.reduce((bits, t, i) => (i >= TITLE_BITS * 2 && h.titles.includes(t.id) ? bits | (1 << (i - TITLE_BITS * 2)) : bits), 0),   // 63번째 칭호부터(11월 9일)
           al:lookBits(h.bag, Date.now()),
           ga:h.gath ? [h.gath.i, r1(h.gath.t)] : 0,
-          oa:accWorn(h.bag),sk:skinWornIdx(h),pe:(h.bag&&h.bag.pt&&h.bag.pt.e)||0},   // pe 데리고 다니는 크리스마스 펫(차례+1, christmas.js)   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
+          oa:accWorn(h.bag),sk:skinWornIdx(h),pe:(h.bag&&h.bag.pt&&h.bag.pt.e)||0,xc:xmasPack(h)},   // pe 데리고 다니는 크리스마스 펫(차례+1, christmas.js)   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
         h.dest ? [Math.round(h.dest.x), Math.round(h.dest.y)] : 0,
         packBloodJob(h),
         packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0, packWm(h), packWmq(h), (h.map === ICE_FISHING_MAP.id && h.fsh) || 0, packKs(h), packKq(h)] // 75 — Kitsune 009 획득 루트(kqQuest.js, 아니면 0) · 74 — Kitsune 009(kitsuneJob.js packKs → h.ksv, 아니면 0) · 73 — 얼음 낚시 찌 [x, y, 입질](테스트 서버, 아니면 0) · 72 — Weapon Master 008 획득 루트(wmQuest.js, 아니면 0) · 71 — Weapon Master 008(weaponmasterJob.js packWm → h.wmv, 아니면 0) · 70 — 룬 조건 이동 속도(rune.js runeTick, 몫) · 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
@@ -6161,7 +6178,7 @@ export function rpgApply(g, s) {
     const map = MAP_IDS[row[10]] || "plaza";
     let h = g.heroes[pi];
     if (!h) { h = g.heroes[pi] = makeHero(pi, g.looks[pi], map); h.x = row[0]; h.y = row[1]; }
-    if(row[54]){const extra=row[54];h.duelTeam=extra.team;h.duelSize=extra.size;h.duelColor=extra.color??-1;h.duelPotions=extra.potions;h.tauntBy=extra.tauntBy;h.tauntT=extra.tauntT;h.empower=extra.empower;h.wear=extra.wear||null;h.hideGear=cleanHideGear(extra.hideGear);h.duelInv=extra.inv?structuredClone(extra.inv):null;h.alook=Number(extra.al)||0;h.t3=Number(extra.t3)||0;h.oxw=Number(extra.oa)||0;h.skv=Number(extra.sk)||0;h.pev=Number(extra.pe)||0;h.gath=Array.isArray(extra.ga)&&HERBS[extra.ga[0]]?{i:extra.ga[0],t:Number(extra.ga[1])||0,x:h.x,y:h.y,at:Date.now()}:null;}
+    if(row[54]){const extra=row[54];h.duelTeam=extra.team;h.duelSize=extra.size;h.duelColor=extra.color??-1;h.duelPotions=extra.potions;h.tauntBy=extra.tauntBy;h.tauntT=extra.tauntT;h.empower=extra.empower;h.wear=extra.wear||null;h.hideGear=cleanHideGear(extra.hideGear);h.duelInv=extra.inv?structuredClone(extra.inv):null;h.alook=Number(extra.al)||0;h.t3=Number(extra.t3)||0;h.oxw=Number(extra.oa)||0;h.skv=Number(extra.sk)||0;h.pev=Number(extra.pe)||0;h.xgv=Array.isArray(extra.xc)?extra.xc:0;h.gath=Array.isArray(extra.ga)&&HERBS[extra.ga[0]]?{i:extra.ga[0],t:Number(extra.ga[1])||0,x:h.x,y:h.y,at:Date.now()}:null;}
     h.rqRun = row[59] || null;
     applyBloodJob(h, row[56]);                     // BLOOD-001 — 혈량 · 직업 레벨 · 차징 · 내 혈흔(화면 값 h.bdv)
     applyGambler(h, row[57]);                      // Gambler 002 — 칩 · 직업 레벨 · 대기 · 보호막(화면 값 h.gmv)

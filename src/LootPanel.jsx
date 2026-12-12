@@ -13,6 +13,7 @@ import { RuneIcon, RuneDefs } from "./RunePanel.jsx";
 import { RUNES } from "./game/runeData.js";
 import { XMAS_ITEMS } from "./game/santaBossData.js";
 import { XMAS_ACCS, xmasAccArt } from "./game/christmasData.js";
+import { XMAS_WEAPONS } from "./game/xmasGearData.js";
 import { POTION_ICON_SHEET, POTION_ICONS, potionIconOf, iconStyle } from "./game/skillIconData.js";
 
 const won = (n) => Number(n || 0).toLocaleString("ko-KR");
@@ -29,7 +30,7 @@ function cell(x) {
     return { name: p ? p.name : x.id, ico: <b className="rpg-ico" style={iconStyle(POTION_ICON_SHEET, POTION_ICONS[potionIconOf(x.id)])} /> };
   }
   if (x.k === "weapon") {
-    const w = WORLD_BOSS_WEAPONS.find((q) => q.id === x.id);
+    const w = WORLD_BOSS_WEAPONS.find((q) => q.id === x.id) || XMAS_WEAPONS.find((q) => q.id === x.id);
     const art = w ? specialArt(w) : null;
     return { name: w ? w.name : x.id, ico: art ? <EquipmentArt src={art} /> : <b className="rpg-ico" style={iconStyle(POTION_ICON_SHEET, POTION_ICONS.weapon)} /> };
   }

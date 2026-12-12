@@ -1,5 +1,6 @@
 import {COMBAT_RULES} from './combatRules.js';
 import { STORM_SKILLS } from './stormWeaponData.js';
+import { XMAS_SKILLS } from './xmasGearData.js';   // 크리스마스 무기 6종(테스트 서버, 12월 13일)
 import { VOID_SKILLS } from './voidWeaponData.js';
 import { BLOOD_SKILLS } from './bloodGunData.js';
 import { WORLD_WEAPON_SKILLS } from "./worldEquipmentData.js";
@@ -43,6 +44,7 @@ export const JOB_KEYS = { 5: "R", 6: "F", 7: "G" };    // 상점 설명에 보�
 /* 전설 무기 스킬 — 특별 무기 id 로 찾는다. passive 는 무기를 든 동안 늘, skill 은 wskill 키로 쓴다 */
 export const WEAPON_SKILLS = {
   ...STORM_SKILLS,
+  ...XMAS_SKILLS,
   ...VOID_SKILLS,
   ...BLOOD_SKILLS,   // 크림슨 레퀴엠 혈계 추격(11월 13일)
   ...WORLD_WEAPON_SKILLS,

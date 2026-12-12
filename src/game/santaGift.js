@@ -7,7 +7,7 @@ import { addOx } from "./onyxSource.js";
 import { POTION } from "./shopData.js";
 import { XMAS_MAX, XMAS_ITEMS } from "./santaBossData.js";
 import { worldBossIdentity } from "./worldBossData.js";
-import { cleanXt, cleanPt, cleanXa, grantXmasAcc } from "./christmas.js";
+import { cleanXt, cleanPt, cleanXa, cleanXw, grantXmasAcc } from "./christmas.js";
 
 export const giftSlot = (clock) => Math.floor(clock / G.every);
 export const giftNextAt = (clock) => (giftSlot(clock) + 1) * G.every;
@@ -57,7 +57,8 @@ export function cleanXmas(d, b) {
   }
   const xg = cleanXg(d.xg);
   if (xg) b.xg = xg;
-  const xa = cleanXa(d.xa, d.xm && d.xm.acc); if (xa) b.xa = xa;   // 산타 장신구(옛 보관함 xm.acc 는 여기로 옮긴다)
+  const xa = cleanXa(d.xa, d.xm && d.xm.acc); if (xa) b.xa = xa;
+  const xw = cleanXw(d.xw, xa); if (xw) b.xw = xw;   // 단 산타 장신구 비트   // 산타 장신구(옛 보관함 xm.acc 는 여기로 옮긴다)
   const xt = cleanXt(d.xt); if (xt) b.xt = xt;     // 트리 꾸미기(christmas.js)
   const pt = cleanPt(d.pt); if (pt) b.pt = pt;     // 크리스마스 펫
 }

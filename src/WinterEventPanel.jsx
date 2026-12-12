@@ -1,3 +1,4 @@
+import { XMAS_WEAPONS, XMAS_SKILLS, XMAS_WEAPON_PRICE } from "./game/xmasGearData.js";
 import { useEffect, useRef, useState } from "react";
 import { OnyxIcon } from "./ShopPanel.jsx";
 import { Coin } from "./ui/icons.jsx";
@@ -88,6 +89,35 @@ function TreeBox({ bag, onXmas }) {
 }
 
 // 크리스마스 펫 — 네 마리 카드
+/* 크리스마스 무기 6종 — 크리스마스 양말로 산다(xmasGearData.js, 테스트 서버) */
+function WeaponBox({ bag, admin, onXmas }) {
+  const socks = bag.xs || 0, own = new Set((bag.w || []).map((w) => w.sp));
+  return (
+    <div className="winter-pets winter-weapons">
+      <p className="winter-santa-pouch">크리스마스 양말 {won(socks)} · 한 자루에 {XMAS_WEAPON_PRICE}개 · 거래할 수 있습니다</p>
+      <ul>
+        {XMAS_WEAPONS.map((w) => {
+          const S = XMAS_SKILLS[w.id], has = own.has(w.id);
+          return (
+            <li key={w.id}>
+              <img className="winter-weapon-art" src={`/assets/game/rpg/weapons/${w.art}.webp`} alt="" />
+              <div>
+                <strong>{w.name}</strong>
+                <small>{WEAPON_TYPE_NAME[w.t]} · {w.stat === "int" ? "마법력" : "물리력"} +{w.amt} · {S.name} {S.skill.cd}초</small>
+                <small className="winter-pet-sub">{S.skill.note}</small>
+                <div className="winter-pet-btns">
+                  <button type="button" disabled={has || (!admin && socks < XMAS_WEAPON_PRICE)} onClick={() => onXmas({ act: "wpnBuy", id: w.id })}>{has ? "가지고 있음" : `양말 ${XMAS_WEAPON_PRICE}개로 사기`}</button>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+const WEAPON_TYPE_NAME = { staff: "지팡이", great: "대검", sword: "검", bow: "활", tome: "마도서" };
+
 function PetBox({ bag, coins, admin, onXmas }) {
   const pt = bag.pt || { o: 0, e: 0, l: [], s: [] }, xm = bag.xm || {}, socks = bag.xs || 0;
   const a = XMAS_PET.art;
@@ -180,6 +210,7 @@ export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, w
                 </div>
               )}
               {selected.id === "tree" && TEST_MODE && bag && onXmas && <TreeBox bag={bag} onXmas={onXmas} />}
+              {selected.id === "fishing" && TEST_MODE && bag && onXmas && <WeaponBox bag={bag} admin={wallet?.admin} onXmas={onXmas} />}
               {selected.id === "pets" && TEST_MODE && bag && onXmas && <PetBox bag={bag} coins={coins} admin={wallet?.admin} onXmas={onXmas} />}
               <details className="winter-album-help">
                 <summary>참여 방법</summary>

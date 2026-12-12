@@ -5,6 +5,8 @@ import { XMAS_TREE as T, XMAS_PETS as P, XMAS_PET as PET, XMAS_ARMOR, XMAS_ACCS,
 import { RUNE_SUBS } from "./runeData.js";
 import { rollSub } from "./rune.js";
 import { armorCap, ARMOR_SLOTS } from "./armorData.js";
+import { XMAS_WEAPONS, XMAS_WEAPON_PRICE } from "./xmasGearData.js";
+import { weaponCap } from "./shopData.js";
 
 const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
 const won = (n) => n.toLocaleString("ko-KR");
@@ -28,6 +30,7 @@ export function cleanPt(d) {
 }
 
 // 산타 장신구 가방 bag.xa — 차례마다 가진 수. 옛 이벤트 보관함 개수(xm.acc)는 차례대로 나눠 옮긴다
+export const cleanXw = (w, xa) => (xa ? int(w, 0, (1 << XMAS_ACCS.length) - 1) & xa.reduce((m, n, i) => (n > 0 ? m | (1 << i) : m), 0) : 0);
 export function cleanXa(d, oldAcc = 0) {
   const xa = XMAS_ACCS.map((_, i) => int(Array.isArray(d) ? d[i] : 0, 0, XMAS_ACC_MAX));
   for (let i = 0; i < int(oldAcc, 0, XMAS_ACC_MAX); i++) xa[i % xa.length] = Math.min(XMAS_ACC_MAX, xa[i % xa.length] + 1);
@@ -59,7 +62,7 @@ export function petAdd(bag, s) {
 }
 
 /* ── 입력 — 돌려주는 값 { ok, msg, loot } ── */
-export function xmasInput(h, req, rnd = Math.random) {
+export function xmasInput(h, req, rnd = Math.random, mkWeapon = null) {   // mkWeapon(sp) — 가방에 넣을 무기 한 자루(rpg.js 가 준다 · shop.js 를 여기서 부르면 서로 물린다)
   const b = h.bag, xm = b.xm || (b.xm = {});
   const bump = () => { b.v += 1; };
   if (req.act === "hang") {                       // 트리에 장식 하나
@@ -86,6 +89,24 @@ export function xmasInput(h, req, rnd = Math.random) {
     xm.star -= 1; t.s = 1; b.xt = t;
     bump();
     return { ok: true, msg: "트리에 별을 달았습니다", title: T.title };
+  }
+  if (req.act === "accWear") {                    // 산타 장신구 달기 · 빼기 — 세트 효과는 단 종류 수(xmasGear.js)
+    const i = XMAS_ACCS.findIndex((a) => a.id === req.id);
+    if (i < 0 || !((b.xa || [])[i] > 0)) return { ok: false, msg: "가지고 있지 않은 장신구입니다" };
+    b.xw = (b.xw || 0) ^ (1 << i); bump();
+    return { ok: true, msg: `${XMAS_ACCS[i].name}을 ${b.xw & (1 << i) ? "달았습니다" : "뺐습니다"}` };
+  }
+  if (req.act === "wpnBuy") {                     // 크리스마스 무기 — 양말로 산다(같은 무기는 한 자루만)
+    const sp = XMAS_WEAPONS.find((w) => w.id === req.id);
+    if (!sp) return { ok: false, msg: "" };
+    if ((b.w || []).some((w) => w.sp === sp.id)) return { ok: false, msg: "이미 가진 무기입니다" };
+    if (!mkWeapon) return { ok: false, msg: "" };
+    if ((b.w || []).length >= weaponCap(h)) return { ok: false, msg: "무기 가방이 가득 찼습니다" };
+    if (!h.admin && (b.xs || 0) < XMAS_WEAPON_PRICE) return { ok: false, msg: `크리스마스 양말이 모자랍니다(${XMAS_WEAPON_PRICE}개)` };
+    if (!h.admin) b.xs -= XMAS_WEAPON_PRICE;
+    b.w.push(mkWeapon(sp));
+    bump();
+    return { ok: true, msg: `${sp.name}을 샀습니다`, loot: [{ k: "weapon", id: sp.id, n: 1 }] };
   }
   const k = P.findIndex((q) => q.id === req.id);
   const pt = b.pt || { o: 0, e: 0, l: P.map(() => 0), s: P.map(() => []) };

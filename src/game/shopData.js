@@ -1,5 +1,6 @@
 import { pz, pzA } from "./plazaLayout.js";   // 광장 새 배치(11월 28일) — 테스트 서버 먼저
 import { STORM_WEAPONS } from './stormWeaponData.js';
+import { XMAS_WEAPONS } from './xmasGearData.js';   // 크리스마스 무기 6종 — 양말로만 산다(hold)
 import { WORLD_WEAPONS, VOID_WEAPONS, TURTLE_WEAPONS } from "./worldEquipmentData.js";
 import { BLOOD_GUN_ITEM } from "./bloodGunData.js";
 import { WY_WEAPON_ITEM } from "./wyvernData.js";
@@ -82,6 +83,7 @@ export const SPECIAL = { mul: 1.25, price: 1.5 };
 // amt 가 있으면 올리는 양을 셈하지 않고 그 값으로 둔다(전설 무기 스킬 기획 값). 무기 스킬은 skillData.js WEAPON_SKILLS
 export const SPECIALS = [
   ...STORM_WEAPONS,
+  ...XMAS_WEAPONS,
   { id: "clockwork", name: "태엽검", t: "sword", lv: 10, g: 3, stat: "str", art: "clockwork" },
   { id: "forest", name: "숲의 검", t: "sword", lv: 20, g: 3, stat: "hp", art: "forest" },
   { id: "coral", name: "산호검", t: "sword", lv: 30, g: 3, stat: "int", art: "coral" },

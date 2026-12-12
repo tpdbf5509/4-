@@ -150,3 +150,6 @@
 .winter-pets button:disabled { opacity: 0.4; cursor: default; }
 .winter-pet-btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .winter-pet-note { margin: 0; font-size: 11px; opacity: 0.7; }
+.winter-weapon-art { flex: 0 0 48px; width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; }   /* 크리스마스 무기 */
+.winter-weapons li { background: rgba(12, 28, 32, 0.88); }   /* 배경 그림 위에서도 읽히게 */
+.winter-weapons .winter-santa-pouch { background: rgba(12, 28, 32, 0.7); padding: 4px 8px; border-radius: 6px; }

@@ -101,7 +101,8 @@ import { HERBS_BY_MAP } from "./alchemyData.js";
 import { herbUp, herbNear } from "./alchemy.js";
 import { drawHerb, drawHerbLabel, drawGatherBar } from "./alchemyArt.js";
 import { drawGift, drawGiftLabel, drawGiftOpen, giftNear } from "./santaGiftArt.js";
-import { petOf, petSpot, drawPet } from "./christmasArt.js";   // 크리스마스 펫(테스트 서버)   // 산타 선물 상자(테스트 서버)
+import { petOf, petSpot, drawPet } from "./christmasArt.js";
+import { xmasCoatOn, drawXmasCoat, XMAS_CAP } from "./xmasGearArt.js";   // 눈사람 외투(산타 장신구 4세트 결투)   // 크리스마스 펫(테스트 서버)   // 산타 선물 상자(테스트 서버)
 
 /* 캐릭터 그림은 시트 배율 그대로 줄인다 — 방향마다 그림 크기가 달라도 키가 같게 보인다.
    원본 시트에서 캐릭터 키는 대략 280px 이고, 그림 아래에 6px 여백이 있다. */
@@ -142,6 +143,7 @@ const dualSpec = sp => sp?.dual ? AZURE_HELD : DUAL_HELD;
 const WEAPON_GRIP = {
   // 생성 원화의 손잡이 → 끝. 활줄은 왼쪽에 놓인다.
   storm_staff: [63,98,64,12], violet_bow: [73,64,45,10], azure_dual: [64,99,64,8],
+  xmas_staff: [40,86,94,22], xmas_great: [104,16,3,124], xmas_katana: [102,18,9,125], xmas_xbow: [34,88,100,24], xmas_tome: [62,110,66,10], xmas_bow: [60,64,110,5],   // 크리스마스 무기(12월 13일)
   dragon_dual: [26, 104, 109, 15], dragon_staff: [64, 100, 65, 16], dragon_bow: [66, 67, 60, 12],
   serpent_sword: [24, 108, 108, 20], serpent_staff: [62, 100, 62, 15], serpent_bow: [62, 64, 75, 14],
   machine_sword: [25, 105, 100, 20], machine_staff: [62, 100, 62, 15], machine_bow: [63, 64, 76, 14],
@@ -156,7 +158,7 @@ const WEAPON_GRIP = {
   thunder_bow: [56, 64, 10, 8], lava_bow: [71, 64, 23, 8], shadow_bow: [66, 56, 22, 10], star_bow: [66, 60, 16, 12], gold_bow: [71, 52, 12, 12],
 };
 // 활 그림에서 활줄이 놓인 쪽 — 손잡이 → 위쪽 끝을 보고 왼쪽(-1) · 오른쪽(1). 손에 든 쪽과 다르면 뒤집어 활줄이 몸 쪽을 향하게 한다
-const BOW_STRING = { violet_bow: -1, thunder_bow: -1, lava_bow: 1, shadow_bow: 1, star_bow: -1, gold_bow: -1, dragon_bow: 1, serpent_bow: 1, machine_bow: 1, void_bow: 1, turtle_bow: -1 };
+const BOW_STRING = { violet_bow: -1, thunder_bow: -1, lava_bow: 1, shadow_bow: 1, star_bow: -1, gold_bow: -1, dragon_bow: 1, serpent_bow: 1, machine_bow: 1, void_bow: 1, turtle_bow: -1, xmas_bow: 1, xmas_xbow: 1 };
 /* 마법사는 특별 지팡이, 궁수는 특별 활을 장착하면 원래 무기를 지운 그림(<보기>-bare.webp, tools/bare-holders.py)에 그 무기를 손에 들려 그린다.
    HOLDER_HAND: 직업 · 성별 · 보기마다 손 [x, y]와 무기 방향(도, 손 → 지팡이 머리 · 활 위쪽 끝)과 그 길이(px) — 원래 그림 크기 기준.
    무기가 몸에 가려 보이지 않는 보기(마법사 옆 · 뒤 등)는 원래 그림을 그대로 쓴다 */
@@ -2871,7 +2873,7 @@ function follow(g, M) {
    ① 프레임 간격(평균)이 slow ms 를 넘으면 알갱이 · 마디를 low 몫만 그리고, fast 아래로 내려오면 되돌린다(skillArt.js setFxQuality)
    ② 같은 종류 스킬 연출은 최근 cap 개만 그린다(덜어낼 때는 그 절반) ③ 화면 밖 연출은 그리지 않는다 */
 const FX_LOD = { slow: 24, fast: 18, low: 0.5, ease: 0.1,
-  cap: {sk_blood_charge:4,sk_blood_shot:4,sk_blood_hit:14,sk_blood_seek:4,sk_blood_res:8,sk_blood_boom:6,sk_blood_hold:4,sk_blood_set:6,sk_blood_pool:8,sk_void_set:6,sk_void_slash:6,sk_void_rain:6,sk_void_hole:4,sk_void_slash_pas:6,sk_void_arrow_pas:8,sk_void_grav_pas:8,sk_storm_staff:6,sk_storm_bow:10,sk_storm_dash:8,sk_storm_finish:8,sk_guild_hit:12, sk_raid_hit:16,sk_raid_break:4, sk_wb_turtle_anchor:4, sk_wb_turtle_column:8, sk_wb_turtle_pressure:6, sk_wb_turtle_arrow:5, sk_wb_turtle_split:5, sk_wb_dragon_flight: 10, sk_wb_dragon_hit: 12, sk_wb_dual_spin: 10, sk_wb_dual_dash: 10, sk_wb_cross: 10, sk_wb_impact: 12, sk_wb_lightning: 12, sk_wb_volley: 14, sk_wb_meteor: 12, sk_fireslash: 6, sk_blaze: 4, sk_fury: 4, sk_fury_hit: 10, sk_missile: 14, sk_icespike: 2, sk_halo: 3, sk_flamer: 3, sk_meteor: 10, sk_tornado: 3, ...SKILL_PX_CAP, ...BLOOD_JOB_CAP, ...GAMBLER_CAP, ...ENGINEER_CAP, ...NECRO_CAP, ...ILLUSION_CAP , ...WYVERN_CAP, ...LEVIATHAN_CAP, ...WEAPONMASTER_CAP, ...KITSUNE_CAP } };
+  cap: {sk_blood_charge:4,sk_blood_shot:4,sk_blood_hit:14,sk_blood_seek:4,sk_blood_res:8,sk_blood_boom:6,sk_blood_hold:4,sk_blood_set:6,sk_blood_pool:8,sk_void_set:6,sk_void_slash:6,sk_void_rain:6,sk_void_hole:4,sk_void_slash_pas:6,sk_void_arrow_pas:8,sk_void_grav_pas:8,sk_storm_staff:6,sk_storm_bow:10,sk_storm_dash:8,sk_storm_finish:8,sk_guild_hit:12, sk_raid_hit:16,sk_raid_break:4, sk_wb_turtle_anchor:4, sk_wb_turtle_column:8, sk_wb_turtle_pressure:6, sk_wb_turtle_arrow:5, sk_wb_turtle_split:5, sk_wb_dragon_flight: 10, sk_wb_dragon_hit: 12, sk_wb_dual_spin: 10, sk_wb_dual_dash: 10, sk_wb_cross: 10, sk_wb_impact: 12, sk_wb_lightning: 12, sk_wb_volley: 14, sk_wb_meteor: 12, sk_fireslash: 6, sk_blaze: 4, sk_fury: 4, sk_fury_hit: 10, sk_missile: 14, sk_icespike: 2, sk_halo: 3, sk_flamer: 3, sk_meteor: 10, sk_tornado: 3, ...SKILL_PX_CAP, ...BLOOD_JOB_CAP, ...GAMBLER_CAP, ...ENGINEER_CAP, ...NECRO_CAP, ...ILLUSION_CAP , ...WYVERN_CAP, ...LEVIATHAN_CAP, ...WEAPONMASTER_CAP, ...KITSUNE_CAP, ...XMAS_CAP } };
 const lod = { at: 0, ms: 16, q: 1 };
 /* 사람이 많은 화면 — 월드보스처럼 한 맵에 모이면 손님 기기마다 남의 연출을 모두 그려 휴대폰에서 초당 화면이 반으로 떨어졌다.
    (실측: 월드보스 무기 연출 하나가 휴대폰 속도에서 3~5ms. 남의 것이 스무 개 넘게 겹친다)
@@ -3208,6 +3210,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.nc) drawNecroShadowOf(ctx, o.own, o.nc, time, o.own === me);   // 내린 이름은 주인 화면에만
     else if (o.wyUnit) drawWyvernUnit(ctx, o.wyUnit, time, RPG.squash, crowd ? Math.min(lod.q, CROWD.q) : lod.q);
   });
+  g.heroes.forEach((h) => { if (h && h.map === M.id && xmasCoatOn(h)) drawXmasCoat(ctx, h, time); });   // 눈사람 외투
   if (M.id === "plaza" && PLAZA_NEW) drawPlazaNight(ctx, M);   // 새 광장 낮과 밤 — 땅 · 사람 위, 연출 · 말풍선 · 알림 아래
   if (winter) drawMapSnow(ctx, cam, VW, VH, performance.now() / 1000, lowFx || lod.q < 1);
   if (me && me.map === M.id) { const hn = herbNear(g, me); if (hn && !me.gath) drawHerbLabel(ctx, hn); }

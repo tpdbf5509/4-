@@ -3371,7 +3371,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           )}
           {loot && <LootPanel loot={loot} onClose={() => setLoot(null)} />}
           {me && bagOpen && (
-            <BagPanel h={me.self} send={sendShop} note={note} tab0={bagTab} book0={bookPick} onClose={() => { setBagOpen(false); setBagTab("weapon"); setBookPick(null); }}
+            <BagPanel h={me.self} send={sendShop} note={note} tab0={bagTab} book0={bookPick} onXmas={(req) => act("train", { op: "xmas", ...req })} onClose={() => { setBagOpen(false); setBagTab("weapon"); setBookPick(null); }}
               myName={selfName.current} onRename={room && room.viaServer && acctRef.current && !TEST_MODE ? renameChar : null} />
           )}
           {me && questOpen && (

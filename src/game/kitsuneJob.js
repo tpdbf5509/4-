@@ -13,8 +13,9 @@ import { KITSUNE as KS, KITSUNE_ID, KITSUNE_NAME, KS_FOX as FX, ksTier, ksCost, 
 const TEXT = "#DDF2FF", DIM = "#c9d6d0", WARN = "#f0dcb4", BLUE = "#9fdcff";
 
 // 이 직업인가 — 가방 값으로만 본다. KITSUNE.live 가 false 면 격자 연습장 맵에서만 켜진다
-export const kitsuneOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.active === KITSUNE_ID && h.bag.hj.jobs && h.bag.hj.jobs[KITSUNE_ID] && (KS.live || h.map === "sandbox"));
-export const kitsuneLook = (h) => kitsuneOn(h);
+export const kitsuneOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.active === KITSUNE_ID && h.bag.hj.jobs && h.bag.hj.jobs[KITSUNE_ID] && (KS.live || h.kst || h.map === "sandbox" || (h.bag.hj.trial && h.map === "kq_arena")));   // kq_arena — 획득 루트 제단 시험(빌린 기술)
+// 12월 12일 — 테스트 서버(h.kst, rpg.js 영웅 틱이 g.test 로 세운다)에서도 켜진다. 손님 화면은 스냅샷 값(h.ksv, 영웅 줄 74)으로 본다
+export const kitsuneLook = (h) => !!(h && (h.ksv || kitsuneOn(h)));
 
 /* ── 저장 칸 { lv, xp, tr } — 레비아탄과 같은 꼴 ── */
 const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.floor(Number(v) || 0)));
@@ -150,17 +151,20 @@ function strike(E, g, h, src, o, mul, opt = {}) {
   if (k === 0) m *= 1 + TF.fire * trL(h, 0);               // 요화
   if (k === 1) m *= 1 + TF.kill * trL(h, 1);               // 살기
   if (src.k === "jaw" || src.k === "ult") m *= 1 + TF.sky * trL(h, 2);   // 천호 — 천호아 · 청월종언
+  let tag = "";
   if (opt.back !== undefined && behind(E, h, o, opt.back)) {
     m *= 1 + BK.bonus + TF.back * trL(h, 1);
     E.fx(g, src.map, { kind: "sk_ks_back", x: o.x, y: o.y, pi: h.pi, t: 0.45, life: 0.45 });
+    tag = "back";
   }
-  hit(E, g, h, src, o, src.base * m);
+  hit(E, g, h, src, o, src.base * m, tag);
   if (opt.mark && !(src.seen ||= new Set()).has(o)) { src.seen.add(o); addMark(h, o, opt.mark); }
   if (opt.fin) burstMarks(E, g, h, src, o);
 }
-const hit = (E, g, h, src, o, dmg) => {
-  const prev = h.cast; h.cast = src.cast;
-  try { (src.basic ? E.basic : E.strike)(g, h, o, dmg); } finally { h.cast = prev; }
+// h.ksTag — 맞히는 동안 어떤 기술 · 배후 · 요인 폭발 · 현신인지(획득 루트 제단 시험 kqQuest.js kqMobHit 이 읽는다)
+const hit = (E, g, h, src, o, dmg, tag = "") => {
+  const prev = h.cast; h.cast = src.cast; h.ksTag = { k: src.k, tag, aw: src.aw };
+  try { (src.basic ? E.basic : E.strike)(g, h, o, dmg); } finally { h.cast = prev; h.ksTag = null; }
   if (!src.tx && o.type !== "dummy" && kitsuneOn(h)) { src.tx = 1; trainXp(E, g, h, KS_TRAIN_OF[src.k]); }   // 허수아비는 연마를 주지 않는다
 };
 const makeSrc = (E, h, k, sid) => ({ cast: E.cast(h, sid || "ks"), base: E.base(h), map: h.map, k, atk: atkMul(st(h)), aw: st(h).aw > 0 });
@@ -179,7 +183,7 @@ function burstMarks(E, g, h, src, o) {
   if (!m || m.n < MK.max || m.cd > 0 || !E.alive(g, h, o, src.map)) return 0;
   const extra = m.n * MK.per * src.atk * (1 + TF.burst * trL(h, 0));
   m.n = 0; m.cd = MK.gap;
-  hit(E, g, h, src, o, src.base * extra);
+  hit(E, g, h, src, o, src.base * extra, "burst");
   E.fx(g, src.map, { kind: "sk_ks_burst", x: o.x, y: o.y, r: MK.splashR, full: 1, pi: h.pi, t: 1.1, life: 1.1, snd: "lvCallBurst" });
   gain(h, FX.gain.burst);
   for (const q of foes(E, g, h, o.x, o.y, MK.splashR, src.map)) if (q !== o) hit(E, g, h, src, q, src.base * extra * MK.splash);
@@ -663,16 +667,44 @@ export function kitsuneSpd(h) {
 // 받는 피해 배율 — 현신 발동 중 −50%
 export const kitsuneTake = (h) => (h && h.ks && kitsuneOn(h) && h.ks.awCast > 0 ? 0.5 : 1);
 // 그림만 띄우는 높이(낙월참 도약 · 청월종언 떠오름) — rpgArt 가 몸을 위로 올린다
-export const kitsuneAir = (h) => (h && h.ks && kitsuneOn(h) ? h.ks.air || 0 : 0);
+export const kitsuneAir = (h) => (h && h.ks && kitsuneOn(h) ? h.ks.air || 0 : (h && !h.ks && h.ksv ? h.ksv.air || 0 : 0));
 
 /* ── 화면 값 ── */
 export function kitsuneView(h) {
+  if (h && !h.ks && h.ksv) return h.ksv;               // 전용 서버 · 손님 화면 — 스냅샷 값(영웅 줄 74)
   if (!h || !kitsuneOn(h)) return null;
   const s = h.ks, J = cleanKsJob(jobOf(h)), fox = s ? s.fox : FX.start, aw = !!(s && s.aw > 0), tier = ksTier(fox);
   return { lv: J.lv, xp: J.xp, tr: J.tr, fox, tails: aw || (s && s.awCast > 0) ? 9 : tier.tails, tier, aw: s ? s.aw : 0, awMax: s ? s.awDur : 0, awCast: s ? s.awCast : 0,
     awEnd: s ? s.awEnd : 0, combo: s && s.calm < CL.reset ? s.combo : 0, cd: s ? { ...s.cd } : { ...NO_CD }, low: s ? s.low : 0,
-    moon: s && s.moon ? s.moon.t : 0, ctr: s && s.ctr ? { t: s.ctr.t, win: s.ctr.win, ok: !!s.ctr.ok } : null,
+    moon: s && s.moon ? s.moon.t : 0, ctr: s && s.ctr ? { t: s.ctr.t, win: s.ctr.win, ok: !!s.ctr.ok, okT: s.ctr.ok ? s.ctr.ok.T : 0 } : null,
     sw: s && s.sw ? { ...s.sw } : null, spin: !!(s && s.lock > 0), air: s ? s.air : 0,
     cost: Object.fromEntries(Object.keys(KS_SKILLS).map((k) => [k, s ? costOf(h, k) : ksCost(KS_SKILLS[k].cost, J.lv, k)])),
     cdMax: Object.fromEntries(Object.keys(KS_SKILLS).map((k) => [k, KS_SKILLS[k].cd])) };
+}
+
+// 끄기 — 직업 레벨 · 연마는 남긴다(다시 켜면 이어서)
+export function dropKitsune(h) {
+  if (!h.bag || !h.bag.hj || h.bag.hj.active !== KITSUNE_ID) return;
+  h.bag.hj = { ...h.bag.hj, active: "" };
+  dropState(h); h.ksv = null;
+  h.bag.v = (h.bag.v || 0) + 1;
+}
+
+/* ── 스냅샷 — 영웅 줄 74(12월 12일 테스트 서버). 칸은 뒤에만 더한다:
+   [직업 레벨, 경험치, 연마, 요력, 현신 남음, 현신 길이, 현신 발동, 현신 뒤, 연타, 대기(KS_ORDER 차례), 획득 감소, 귀환, 반격 [t, 창, 됨, 된 시각], 휘두름, 회전, 높이, 소모(KS_ORDER 차례)] */
+const KS_ORDER = Object.keys(KS_SKILLS);
+const r1 = (v) => Math.round((v || 0) * 10) / 10;
+export function packKs(h) {
+  if (!h || h.ksv || !kitsuneOn(h)) return 0;
+  const v = kitsuneView(h);
+  return [v.lv, v.xp, v.tr, Math.round(v.fox), r1(v.aw), r1(v.awMax), r1(v.awCast), r1(v.awEnd), v.combo, KS_ORDER.map((k) => r1(v.cd[k])), r1(v.low), r1(v.moon),
+    v.ctr ? [r1(v.ctr.t), r1(v.ctr.win), v.ctr.ok ? 1 : 0, r1(v.ctr.okT)] : 0, v.sw ? [r1(v.sw.t), v.sw.side, r1(v.sw.dur)] : 0, v.spin ? 1 : 0, Math.round(v.air), KS_ORDER.map((k) => v.cost[k])];
+}
+export function applyKs(h, a) {
+  if (!Array.isArray(a)) { h.ksv = null; return; }
+  const fox = +a[3] || 0, aw = +a[4] || 0, awCast = +a[6] || 0, tier = ksTier(fox), cd = a[9] || [], cost = a[16] || [], C = a[12];
+  h.ksv = { lv: +a[0] || 1, xp: +a[1] || 0, tr: Array.isArray(a[2]) ? a[2] : [[0, 0], [0, 0], [0, 0]], fox, tails: aw > 0 || awCast > 0 ? 9 : tier.tails, tier,
+    aw, awMax: +a[5] || 0, awCast, awEnd: +a[7] || 0, combo: +a[8] || 0, cd: Object.fromEntries(KS_ORDER.map((k, i) => [k, +cd[i] || 0])), low: +a[10] || 0, moon: +a[11] || 0,
+    ctr: Array.isArray(C) ? { t: +C[0] || 0, win: +C[1] || 0, ok: !!C[2], okT: +C[3] || 0 } : null, sw: Array.isArray(a[13]) ? { t: +a[13][0] || 0, side: +a[13][1] || 0, dur: +a[13][2] || 0.3 } : null, spin: !!a[14], air: +a[15] || 0,
+    cost: Object.fromEntries(KS_ORDER.map((k, i) => [k, +cost[i] || 0])), cdMax: Object.fromEntries(KS_ORDER.map((k) => [k, KS_SKILLS[k].cd])) };
 }

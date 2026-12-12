@@ -93,6 +93,9 @@ import { WMQ_STAGES } from "./game/wmQuestData.js";
 import LeviQuestPanel from "./LeviQuestPanel.jsx";   // Leviathan 007 획득 루트 조사 창(12월 5일)
 import { lqSpotNear, lqSpotLine, lqView } from "./game/leviQuest.js";
 import { LQ_STAGES, LQ_ESCAPE } from "./game/leviQuestData.js";
+import KqQuestPanel from "./KqQuestPanel.jsx";   // Kitsune 009 획득 루트 조사 창(12월 12일)
+import { kqSpotNear, kqSpotLine, kqView } from "./game/kqQuest.js";
+import { KQ_STAGES, KQ_TRIAL, KQ_LINES } from "./game/kqQuestData.js";
 import { wqSpotNear, wqSpotLine, wqView, WQ_STAGE_LIST } from "./game/wyvernQuest.js";
 import { WQ_TRIAL, WQ_BOOK } from "./game/wyvernQuestData.js";
 import { IL_SKILLS, IL_CARD, IL_SLOTS, ILLUSION_NAME } from "./game/illusionData.js";
@@ -106,6 +109,9 @@ import { leviathanView } from "./game/leviathanJob.js";   // 히든 직업 Levia
 import { LeviathanBar } from "./LeviathanHud.jsx";
 import { WeaponmasterBar, WeaponmasterMenu } from "./WeaponmasterHud.jsx";   // 히든 직업 Weapon Master 008(12월 11일 테스트 서버)
 import { weaponmasterView } from "./game/weaponmasterJob.js";
+import { kitsuneView } from "./game/kitsuneJob.js";   // 히든 직업 Kitsune 009(12월 12일 테스트 서버)
+import { KITSUNE_NAME, KS_SLOTS } from "./game/kitsuneData.js";
+import { KitsuneBar } from "./KitsuneHud.jsx";
 import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT } from "./game/weaponmasterData.js";
 import { necroView } from "./game/necroJob.js";   // 히든 직업 Necromancer 004(11월 20일 실제 게임에 이음)
 import { NECRO_NAME, NC_SLOTS, NC_SKILLS, NC_SCYTHE } from "./game/necroData.js";
@@ -289,6 +295,9 @@ const LV_FIRST = LV_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a)
 const LV_BY_ACT = Object.fromEntries(LV_SLOTS.map((q) => [q.act, q.s]));
 // Weapon Master 008 — 슬롯 1~8 은 기존 행동 키(weaponmasterData.js WM_KEYS), 무기 메뉴는 전직 키
 const WM_FIRST = [...WM_KEYS, WM_MENU_ACT].filter((a) => BLOOD_ACTS.includes(a));
+// Kitsune 009 — 기존 행동 키를 빌린다(kitsuneData.js KS_SLOTS, 연습장과 같다)
+const KS_FIRST = KS_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
+const KS_BY_ACT = Object.fromEntries(KS_SLOTS.map((q) => [q.act, q.s]));
 // Necromancer 004 획득 루트 시험 — 시험 기술 · 그림자 명령을 기존 행동 키에 잠시 얹는다(시험 밖에서는 원래 키)
 const NQ_KEY_SKILL = { fire: "strike", dash: "dash", use1: "shield", use2: "decoy" };
 const NQ_KEY_CMD = { use5: "call", skill: "gather", adv: "guard", wskill: "attack" };
@@ -873,6 +882,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const wmMenuRef = useRef(() => {});
   wmMenuRef.current = () => setWmOpen((o) => !o);
   const [wmqOpen, setWmqOpen] = useState(null);       // Weapon Master 008 획득 루트 조사 창 — 자리 id(습격 장면은 "amb")
+  const [kqOpen, setKqOpen] = useState(null);       // Kitsune 009 획득 루트 조사 창 — 자리 id(장면은 "ghost" · "won")
   const [lqOpen, setLqOpen] = useState(null);       // Leviathan 007 획득 루트 조사 창 — 자리 id
   const [iqOpen, setIqOpen] = useState(null);       // Illusionist 005 획득 루트 조사 창 — 자리 id
   const [nqOpen, setNqOpen] = useState(null);       // Necromancer 004 획득 루트 조사 창 — 자리 id
@@ -972,7 +982,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     setMenu(false); setStatOpen(false); setShopOpen(null); setBagOpen(false);
     setEventOpen(false); setFishingShop(false);
     setTitleOpen(false); setCodexOpen(false); setPartyOpen(false); setKeysOpen(false); setInqOpen(false); setWaitKey(null); setHonorOpen(false); setReqOpen(null); setQuestOpen(false); setGiftOpen(null);
-    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setWmqOpen(null); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);
+    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setKqOpen(null); setWmqOpen(null); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);
   }, []);
   const toggleWin = useCallback((open, set) => { closeAll(); setNote(null); if (!open) set(true); }, [closeAll]);
   // 이야기 연출 미리보기 — 장면의 대화 상대(없으면 단서 대상)로 대화 창을 열고, 실제 장면처럼 카메라를 잠깐 옮긴다
@@ -1126,7 +1136,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => { raceRef.current = raceOpen; }, [raceOpen]);
   // 창이 하나라도 열려 있거나 채팅 중이면 마우스 이동을 무시한다(onMoveDown)
   const anyWin = menu || statOpen || !!shopOpen || bagOpen || titleOpen || codexOpen || partyOpen || keysOpen || inqOpen || honorOpen || !!reqOpen || questOpen
-    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || bbsOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || !!wmqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey || eventOpen || fishingShop;
+    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || bbsOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || !!kqOpen || !!wmqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey || eventOpen || fishingShop;
   useEffect(() => { winOpenRef.current = anyWin; }, [anyWin]);
 
   // 전체 화면 — 브라우저 전체 화면으로 게임 판을 펼친다(지원하지 않는 기기 · 아이폰 사파리는 줄을 숨긴다)
@@ -1209,6 +1219,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (wms) { closeAll(); setWmqOpen(wms.id); return; }
       const ls = !npc0 && h && lqSpotNear(h);         // Leviathan 007 획득 루트 — 조사 자리(도면 · 로웬 · 숨은 맵). 사서에 붙은 단추는 말풍선에서 연다
       if (ls) { closeAll(); setLqOpen(ls.id); return; }
+      const kqs = !npc0 && h && kqSpotNear(h);         // Kitsune 009 획득 루트 — 조사 자리(석등 · 숨은 맵). 소은 · 서하에 붙은 단추는 말풍선에서 연다
+      if (kqs) { closeAll(); setKqOpen(kqs.id); return; }
       if (!npc) return;
       if (npc.shelf) { closeAll(); setLibOpen(npc.shelf); return; }   // 에르덴 도서관 책장 — 대화 대신 책장 화면
       if (npc.village) {
@@ -1530,8 +1542,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     const isIl = () => !!illusionView(G.current.heroes[mySeat]);   // Illusionist 005 — 손님은 스냅샷 h.ilv
     const isWy = () => !!wyvernView(G.current.heroes[mySeat]);   // Wyvern Knight 006 — 손님은 스냅샷 h.wyv
     const isWm = () => !!weaponmasterView(G.current.heroes[mySeat]);   // Weapon Master 008 — 손님은 스냅샷 h.wmv
+    const isKs = () => !!kitsuneView(G.current.heroes[mySeat]);   // Kitsune 009 — 손님은 스냅샷 h.ksv
     const isLv = () => !!leviathanView(G.current.heroes[mySeat]);   // Leviathan 007 — 손님은 스냅샷 h.levv
-    const kmap = () => keyMap(bindsRef.current, nqTr() || iqTr() || wqTr() || lqTr() ? [] : isEn() ? EN_FIRST : isNc() ? NC_FIRST : isIl() ? IL_FIRST : isWy() ? WY_FIRST : isLv() ? LV_FIRST : isWm() ? WM_FIRST : isGm() ? GM_FIRST : isBlood() ? BLOOD_ACTS : []);
+    const kmap = () => keyMap(bindsRef.current, nqTr() || iqTr() || wqTr() || lqTr() ? [] : isEn() ? EN_FIRST : isNc() ? NC_FIRST : isIl() ? IL_FIRST : isWy() ? WY_FIRST : isLv() ? LV_FIRST : isWm() ? WM_FIRST : isKs() ? KS_FIRST : isGm() ? GM_FIRST : isBlood() ? BLOOD_ACTS : []);
     const BLOOD_OFF = /^(use\d|adv|advUlt|healMode)$/;
     const GM_OFF = /^(use\d|adv|advUlt|healMode|skill|wskill|b[A-Z]\w*)$/;   // 일반 스킬 칸 · 큰 기술 · 전직 · 무기 스킬 · 혈 행동은 쓰지 않는다
     function pressAct(a) {
@@ -1568,6 +1581,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       }
       if (isLv()) {
         if (LV_BY_ACT[a]) return void act("hidden", { op: "use", s: LV_BY_ACT[a] });
+        if (GM_OFF.test(a)) return;
+      }
+      if (isKs()) {                                 // Kitsune 009 — 평타 · 대쉬와 전용 스킬만(SHIFT 쌍월귀환)
+        if (KS_BY_ACT[a]) return void act("hidden", { op: "use", s: KS_BY_ACT[a] });
         if (GM_OFF.test(a)) return;
       }
       if (isWm()) {                                 // Weapon Master 008 — 슬롯 명령 1~8 · 무기 메뉴 · 평타 · 대쉬 · 말걸기
@@ -1633,6 +1650,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (isWy() && (WY_BY_ACT[a] || GM_OFF.test(a))) return;
       if (isLv() && (LV_BY_ACT[a] || GM_OFF.test(a))) return;
       if (isWm() && (WM_KEYS.includes(a) || a === WM_MENU_ACT || GM_OFF.test(a))) return;
+      if (isKs() && (KS_BY_ACT[a] || GM_OFF.test(a))) return;
       if (isGm() && (GM_BY_ACT[a] || GM_OFF.test(a))) return;
       if (isEn() && (EN_BY_ACT[a] || GM_OFF.test(a))) return;
       if (a === "skill" && isBlood()) a = "bField";
@@ -2103,17 +2121,20 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           wqv: wqView(me),
           lqSpot: (() => { const s = lqSpotNear(me, true); return s ? { id: s.id, name: s.name, npc: s.npc || "", line: lqSpotLine(me, s) } : null; })(),   // Leviathan 007 획득 루트 조사 자리(사서 단추 포함)
           lqv: lqView(me),
+          kqSpot: (() => { const s = kqSpotNear(me, true); return s ? { id: s.id, name: s.name, npc: s.npc || "", line: kqSpotLine(me, s) } : null; })(),   // Kitsune 009 획득 루트 조사 자리(소은 · 서하 단추 포함)
+          kqv: kqView(me),
           wmqSpot: (() => { const s = wmqSpotNear(me); return s ? { id: s.id, name: s.name, line: wmqSpotLine(me, s) } : null; })(),   // Weapon Master 008 획득 루트 조사 자리
           wmqv: wmqView(me),
           il: illusionView(me),                     // 히든 직업 Illusionist 005 — 트릭 · 스킬
           wy: wyvernView(me),                       // 히든 직업 Wyvern Knight 006 — 용혈 · 스킬
+          ksj: kitsuneView(me),                     // 히든 직업 Kitsune 009 — 요력 · 스킬
           wmj: weaponmasterView(me),                // 히든 직업 Weapon Master 008 — 슬롯 · 손에 든 무기
           lvj: leviathanView(me),                   // 히든 직업 Leviathan 007 — 수압 · 스킬(me.lv 는 캐릭터 레벨이라 다른 이름)
           nc: necroView(me),                        // 히든 직업 Necromancer 004 — 영혼 · 스킬 · 명부
-          wsk: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) ? null : weaponHud(me),   // Gambler 002 는 무기 스킬 · 전직 스킬 칸이 없다
-          adv: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) ? null : advHud(me),      // 전직 스킬 칸
+          wsk: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) ? null : weaponHud(me),   // Gambler 002 는 무기 스킬 · 전직 스킬 칸이 없다
+          adv: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) ? null : advHud(me),      // 전직 스킬 칸
           gm: gamblerHud(gamblerView(me)),          // 히든 직업 Gambler 002 — 베팅 칩 · 전용 스킬(해금 시험 중에도)
-          blood: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) ? null : bloodHud(bloodView(me)),   // 히든 직업 BLOOD-001 — 혈량 게이지 · 적혈탄 · 혈량 전환(Gambler 002 시험 중에는 숨긴다)
+          blood: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) ? null : bloodHud(bloodView(me)),   // 히든 직업 BLOOD-001 — 혈량 게이지 · 적혈탄 · 혈량 전환(Gambler 002 시험 중에는 숨긴다)
           wb:worldBossView(g,me),guild:guildView(g,me),
           gift: giftNear(g, me), gifts: g.gifts ? { n: g.gifts.n ?? g.gifts.l.length } : null,   // 산타 선물 상자 — 곁의 상자 · 이 서버에 남은 수
           race: raceView(g, me),                    // 몹 레이스 — 모집 · 내 체력 · 순위(race.js)
@@ -2240,7 +2261,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     if (engineerView(G.current.heroes[pi])) return ENGINEER_NAME;
     if (illusionView(G.current.heroes[pi])) return ILLUSION_NAME;   // 히든 직업 Illusionist 005
     if (wyvernView(G.current.heroes[pi])) return WYVERN_NAME;   // 히든 직업 Wyvern Knight 006
-    if (weaponmasterView(G.current.heroes[pi])) return WEAPONMASTER_NAME;   // 히든 직업 Weapon Master 008
+    if (weaponmasterView(G.current.heroes[pi])) return WEAPONMASTER_NAME;
+    if (kitsuneView(G.current.heroes[pi])) return KITSUNE_NAME;   // 히든 직업 Kitsune 009   // 히든 직업 Weapon Master 008
     if (leviathanView(G.current.heroes[pi])) return LEVIATHAN_NAME;   // 히든 직업 Leviathan 007
     if (necroView(G.current.heroes[pi])) return NECRO_NAME;   // 히든 직업 Necromancer 004   // 히든 직업 Engineer 003   // 히든 직업 Gambler 002 — 직업 이름을 바꿔 보인다
     if (bloodView(G.current.heroes[pi])) return BLOOD_NAME;   // 히든 직업 BLOOD-001 — 직업 이름을 바꿔 보인다(11월 15일 사용자 요청)
@@ -2248,7 +2270,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   };
 
   // 스킬 · 물약 칸 — 넓은 화면(SIDE_MQ)은 판 오른쪽 rpg-side 에, 아니면 예전처럼 판 안 아래에 둔다
-  const hidJob = !!(me && (me.gm || me.en || me.nc || me.il || me.wy || me.lvj || me.wmj));   // 히든 직업 — 일반 스킬 · 무기 스킬 · 전직 스킬 입력을 판정이 버리니 칸도 숨긴다(rpgInput.js)
+  const hidJob = !!(me && (me.gm || me.en || me.nc || me.il || me.wy || me.lvj || me.wmj || me.ksj));   // 히든 직업 — 일반 스킬 · 무기 스킬 · 전직 스킬 입력을 판정이 버리니 칸도 숨긴다(rpgInput.js)
   const hidStat = (
     me && !shopOpen && !bagOpen && (me.nc || me.en || me.il || me.wy || me.lvj || me.wmj) && <div className="rpg-hid-stat">{/* 전력 · 영혼 · 명부 줄 — 정보창에서 스킬 탭으로(11월 21일) */}
       {me.il && <IllusionBar part="stat" v={me.il} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
@@ -2339,6 +2361,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         <GamblerButtons v={me.gm} touch={touch} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })}
           onFire={() => act("fire", true)} onFireUp={() => act("fire", false)} />
         {me.il && <IllusionBar part="skills" v={me.il} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
+        {me.ksj && <KitsuneBar v={me.ksj} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.wmj && <WeaponmasterBar part="skills" v={me.wmj} keyOf={(a) => keyOf(binds, a)} onUse={(i) => act("hidden", { op: "use", s: i })} onHand={(i) => act("hidden", { op: "hand", s: i })} onMenu={() => wmMenuRef.current()}
           onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.lvj && <LeviathanBar part="skills" v={me.lvj} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
@@ -2798,6 +2821,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   <HiddenStat id="wyvern" v={wyvernView(G.current.heroes[mySeat])} />
                   <HiddenStat id="leviathan" v={leviathanView(G.current.heroes[mySeat])} />
                   <HiddenStat id="weaponmaster" v={weaponmasterView(G.current.heroes[mySeat])} />
+                  <HiddenStat id="kitsune" v={kitsuneView(G.current.heroes[mySeat])} />
                   <div className="rpg-stat-foot">
                     <button type="button" className="btn-main" disabled={planned <= 0} onClick={applyStats}>
                       적용하기{planned > 0 ? ` (${planned})` : ""}
@@ -2874,6 +2898,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me?.wmj && wmOpen && <WeaponmasterMenu v={me.wmj} keyOf={(a) => keyOf(binds, a)} onClose={() => setWmOpen(false)}
           onHand={(i) => act("hidden", { op: "hand", s: i })} onSlots={(list) => act("hidden", { op: "slots", list })} onShow={(on) => act("hidden", { op: "show", v: on ? 1 : 0 })} />}   {/* 무기 메뉴 — 기술 칸 줄 밖, 다른 창과 같은 자리(12월 11일 사용자) */}
           {me && !wmqOpen && ["amb", "bye"].includes(me.wmqv?.sc?.k) && <WmQuestPanel key={me.wmqv.sc.k} spotId={me.wmqv.sc.k} getHero={() => G.current.heroes[mySeat]} onAct={() => {}} onClose={() => act("wmq", { op: "ack" })} />}
+          {me && kqOpen && <KqQuestPanel key={kqOpen} spotId={kqOpen} getHero={() => G.current.heroes[mySeat]}
+            onAct={(id, v) => act("kq", { op: "act", id, v })} onClose={() => { if (kqOpen === "ghost" || kqOpen === "won") act("kq", { op: "ack" }); setKqOpen(null); }} />}
+          {me && !kqOpen && ["ghost", "won"].includes(me.kqv?.sc?.k) && <KqQuestPanel key={me.kqv.sc.k} spotId={me.kqv.sc.k} getHero={() => G.current.heroes[mySeat]} onAct={() => {}} onClose={() => act("kq", { op: "ack" })} />}
           {me && lqOpen && <LeviQuestPanel key={lqOpen} spotId={lqOpen} tick={me.lqv} getHero={() => G.current.heroes[mySeat]}
             onAct={(id, v) => act("lq", { op: "act", id, v })} onClose={() => setLqOpen(null)} />}
           {me && iqOpen && <IllusionQuestPanel key={iqOpen} spotId={iqOpen} tick={me.iqv} getHero={() => G.current.heroes[mySeat]}
@@ -3448,6 +3475,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               {me.iqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setIqOpen(me.iqSpot.id); }}>{me.iqSpot.line[1]}</button>}
               {me.wqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setWqOpen(me.wqSpot.id); }}>{me.wqSpot.line[1]}</button>}
               {me.lqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setLqOpen(me.lqSpot.id); }}>{me.lqSpot.line[1]}</button>}
+              {me.kqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setKqOpen(me.kqSpot.id); }}>{me.kqSpot.line[1]}</button>}
             </div>
           )}
           {me?.eqSpot && !me.eqSpot.npc && !me.near && !eqOpen && (
@@ -3494,6 +3522,21 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </button>
             </div>
           )}
+          {me?.kqSpot && !me.kqSpot.npc && !me.near && !kqOpen && (
+            <div className="rpg-talk">
+              <span className="rpg-talk-who">{me.kqSpot.name}</span>
+              <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => act("talk")}>
+                {me.kqSpot.line[1]}{!touch && keyOf(binds, "talk") && <kbd>{keyOf(binds, "talk")}</kbd>}
+              </button>
+            </div>
+          )}
+          {me?.kqv?.tr && (() => { const t = me.kqv.tr, A = KQ_TRIAL.acts[t.i];   // Kitsune 009 청월의 제단 — 막 · 불씨 · 할 일
+            return (
+            <div className="eq-hud nq-hud lq-hud" role="status" aria-live="polite">
+              <b>{`${t.i + 1}막 · ${A.name}`}</b>
+              <span>불씨 <span className="lq-hp">{"●".repeat(Math.max(0, t.life))}{"○".repeat(Math.max(0, KQ_TRIAL.life - t.life))}</span></span>
+              <span>{KQ_LINES.acts[t.i].split(". ").slice(1).join(". ")}{t.open > 0 ? " — 지금 친다" : ""}</span>
+            </div>); })()}
           {me?.lqv?.tr && (() => { const t = me.lqv.tr, E = LQ_ESCAPE; const k = !touch && keyOf(binds, "use5") && <kbd>{keyOf(binds, "use5")}</kbd>;   // Leviathan 007 붕괴 탈출 — 시험 체력 · 구간 · 임시 수압 · R
             const part = ["붕괴 수로", "상어 통로", "고래 수역", "마지막 수문"][t.cp];
             return (
@@ -3714,6 +3757,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                     <span className="rpg-test-spots">
                       {LQ_STAGES.map((q, i) => (
                         <button key={q.name} type="button" className="rpg-win-btn" onClick={() => act("train", { op: "lq", n: i })}>{q.name}</button>
+                      ))}
+                    </span>
+                  </div>
+                  <div className="rpg-test-go">
+                    <span className="rpg-test-go-head">키츠네 「꺼진 청월의 아홉 번째 문」 <em>앞 단계는 끝낸 것으로 하고 그 단계 자리에 섭니다 · 퍼즐과 시험은 직접 풉니다</em></span>
+                    <span className="rpg-test-spots">
+                      {KQ_STAGES.map((q, i) => (
+                        <button key={q.name} type="button" className="rpg-win-btn" onClick={() => act("train", { op: "kq", n: i })}>{q.name}</button>
                       ))}
                     </span>
                   </div>

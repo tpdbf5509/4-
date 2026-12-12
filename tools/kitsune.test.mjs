@@ -7,7 +7,7 @@ import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandbox
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { KITSUNE, KS_SLOTS, KS_FOX, ksTier, ksCost, KS_MARK, KS_RANGE, KS_SPIN, KS_GATE, KS_ULT, KS_JAW, KS_AWAKEN, KS_THREAD, KS_DROP } from '../src/game/kitsuneData.js';
-import { unlockKitsune, kitsuneOn, kitsuneView, kitsuneSpd } from '../src/game/kitsuneJob.js';
+import { unlockKitsune, kitsuneOn, kitsuneView, kitsuneSpd, packKs, applyKs } from '../src/game/kitsuneJob.js';
 import { KS_PFX } from '../src/game/kitsunePxData.js';
 import { hiddenRange } from '../src/game/hiddenFamilyData.js';
 
@@ -34,7 +34,10 @@ test('연습장에서만 켜진다 · 히든 계열 · 사거리 160 · 키(명�
   assert.equal(KITSUNE.live, false);
   const g = world(), h = g.heroes[0];
   assert.ok(kitsuneOn(h)); assert.equal(hiddenOf(h), 'kitsune'); assert.equal(hiddenRange('kitsune'), 160); assert.equal(KS_RANGE, 160);
-  h.map = 'plaza'; assert.ok(!kitsuneOn(h));
+  h.map = 'plaza'; h.kst = 0; assert.ok(!kitsuneOn(h));
+  h.kst = 1; assert.ok(kitsuneOn(h), '테스트 서버(h.kst)에서는 켜진다(12월 12일)');
+  const v = {}; applyKs(v, JSON.parse(JSON.stringify(packKs(h)))); assert.equal(kitsuneView(v).lv, kitsuneView(h).lv, '스냅샷 줄 74 로 손님 화면이 같은 값을 본다');
+  assert.equal(kitsuneView(v).fox, Math.round(kitsuneView(h).fox));
   assert.deepEqual(KS_SLOTS.map((q) => q.s), ['crescent', 'thread', 'drop', 'spin', 'counter', 'moon', 'awaken', 'jaw', 'gate', 'ult']);
   assert.deepEqual(KS_SLOTS.map((q) => q.act), ['use1', 'use2', 'bSmash', 'bSword', 'use5', 'skill', 'adv', 'bWave', 'bHook', 'bShot']);
 });

@@ -22,6 +22,9 @@ put('003', cut(`${A}engineer-quest/e003.webp`, 1152, 384, 0, 0, 384));
 const GEN = {카르돈: 0, 발테른: 1, 세리온: 2, 라에딘: 3, 오르벤: 4, 모르켄: 5, 에레보스: 6, 왕: 7, '왕의 잔영': 7};
 Object.entries(GEN).forEach(([n, i]) => put(n, cut(`${A}necro-quest/generals.webp`, 1536, 768, (i % 4) * 384, Math.floor(i / 4) * 384, 384)));
 ['길손', '상인', '관객'].forEach((n, i) => put(n, cut(`${A}illusion-quest/people.webp`, 1536, 512, i * 512 + 136, 176, 240)));
+// Kitsune 009 획득 루트 — 청하(금 간 가면, 되찾은 얼굴은 KqQuestPanel 이 고른다) · 그림자 셋(옆모습 시트에서 머리 쪽)
+put('청하', cut(`${A}kq-quest/chungha_face.webp`, 1024, 512, 0, 0, 512));
+['여우의 잔영', '아홉 꼬리의 잔영', '잊힌 여우 그림자'].forEach((n, i) => put(n, cut(`${A}kq-quest/foes.webp`, 1536, 512, i * 512 + 200, 40, 300)));
 
 const find = (name) => (name ? FACES[name] || FACES[name.split(' ').at(-1)] : null);
 

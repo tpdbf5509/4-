@@ -44,6 +44,7 @@ import { cleanNu } from "./necroQuest.js";   // Necromancer 004 획득 루트 �
 import { cleanIu } from "./illusionQuest.js";
 import { cleanWu, cleanAu } from "./wyvernQuest.js";   // Wyvern Knight 006 획득 루트 진행(11월 23일)   // Illusionist 005 획득 루트 진행(11월 23일)
 import { cleanWk } from "./wmQuest.js";
+import { cleanKq } from "./kqQuest.js";   // Kitsune 009 획득 루트(12월 12일)
 import { cleanLu } from "./leviQuest.js";   // Leviathan 007 획득 루트 진행(12월 5일)
 import { cleanRq } from "./requiemData.js";
 import { cleanBu } from "./bloodUnlock.js";
@@ -309,6 +310,8 @@ export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(admi
   if (wqu) b.wu = wqu;
   const wku = cleanWk(d.wk);
   if (wku) b.wk = wku;                            // Weapon Master 008 획득 루트 — 깃발 · 남은 한 자루(wmQuest.js)
+  const kqu = cleanKq(d.kq);
+  if (kqu) b.kq = kqu;                            // Kitsune 009 획득 루트 — 깃발(kqQuest.js)
   const lqu = cleanLu(d.lu);
   if (lqu) b.lu = lqu;                            // Leviathan 007 획득 루트 — 깃발 · 탈출 체크포인트(leviQuest.js)                            // Wyvern Knight 006 획득 루트 — 깃발 · 봉화대 통풍구(wyvernQuest.js)
   const aqu = cleanAu(d.au);

@@ -263,10 +263,10 @@ function spin(ctx, f, t, sq, g) {
 }
 // R 반명살 — 앞쪽 구미호 눈 · 손끝 불씨(자세 동안) / 안 맞으면 반월 참격 / 반격 순간 크게 할퀸다
 function eye(ctx, f, t, sq, g) {
-  const h = heroOf(g, f); if (!h || !h.ks || !h.ks.ctr) return;
-  const C = h.ks.ctr, ok = !!C.ok, x = h.x + f.ax * 46, y = h.y - 46 + f.ay * 20 * sq;
+  const v = kitsuneView(heroOf(g, f)), h = heroOf(g, f); if (!v || !v.ctr) return;   // 손님 화면은 스냅샷 값(h.ksv)
+  const C = v.ctr, ok = !!C.ok, x = h.x + f.ax * 46, y = h.y - 46 + f.ay * 20 * sq;
   pfx(ctx, "ks_eye", 0, x, y, 1.6, { op: null, fr: ok ? 1 : 0, a: ok ? 1 : 0.6 + Math.sin(t * 18) * 0.2, fx: f.ax < 0 });
-  if (ok) glow(ctx, x, y, 60, CORE, 0.8 * (1 - clamp((C.t - C.ok.T) / 0.2)));
+  if (ok) glow(ctx, x, y, 60, CORE, 0.8 * (1 - clamp((C.t - C.okT) / 0.2)));
   else { glow(ctx, x, y, 28, BLUE, 0.45); wisp(ctx, t, h.x + f.ax * 22, h.y - 20 - (t * 40) % 20, 0.45, { a: 0.8 }); }
 }
 const cslash = (ctx, f, t, sq) => { const x = f.x + f.ax * f.r * 0.45, y = f.y - 30 + f.ay * f.r * 0.45 * sq; pfx(ctx, "ks_slash", t + 0.05, x, y, f.r / 50, { ...aimOpt(f.ax, f.ay, sq), mid: true }); glow(ctx, x, y, f.r * 0.5, BLUE, 0.6 * (1 - t / f.life)); };
@@ -299,7 +299,7 @@ function moon(ctx, f, t, sq, g) {
     if (f.back) pfx(ctx, "ks_slash", t, f.x1 - ux * 40, f.y1 - 30 - uy * 40 * sq, 2.2, { ...aimOpt(ux, uy, sq), mid: true });
   }
   if (!f.back) {                                                         // 출발점 귀환 문양 — 3초(판정 쪽 토큰이 사라지면 같이 사라진다)
-    const h = heroOf(g, f), on = h && h.ks && h.ks.moon;
+    const v = kitsuneView(heroOf(g, f)), on = v && v.moon > 0;
     if (on) pfx(ctx, "ks_mark", 0, f.x, f.y - 6, 0.9, { op: null, fr: 0, a: 0.45 + Math.sin(t * 6) * 0.1 });
   }
 }

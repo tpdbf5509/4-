@@ -46,6 +46,8 @@ import { wqInput, tickWq, packWq, applyWq, wqStage } from './wyvernQuest.js';
 import { LQ_MAPS, LQ_EXITS, LQ_BLOCKS, LQ_MAP_NEED } from './leviQuestData.js';
 import { WMQ_MAPS, WMQ_MAP_NEED, WMQ_HUT } from './wmQuestData.js';
 import { wmqInput, tickWmq, packWmq, applyWmq, wmqStage, wmqHas, wmqOn } from './wmQuest.js';
+import { KQ_MAPS, KQ_MAP_NEED, KQ_TRIAL } from './kqQuestData.js';   // Kitsune 009 획득 루트 「꺼진 청월의 아홉 번째 문」(12월 12일 테스트 서버)
+import { kqInput, tickKq, packKq, applyKq, kqStage, kqHas, kqOn, kqMobHit, kqInTrial } from './kqQuest.js';
 import { lqInput, tickLq, packLq, applyLq, lqStage, lqHas, lqOn } from './leviQuest.js';
 import { heroWeekHonor } from './honorData.js';   // 결투 주간 명예 — 남의 화면의 「이기면 +N」(11월 30일)
 import { HIDDEN_FAMILY, hiddenRange } from "./hiddenFamilyData.js";   // 히든 계열 · 전용 사거리(11월 20일)
@@ -55,7 +57,7 @@ import { wyvernInput, wyvernBasic, tickWyvernJob, wyvernDown, wyvernFill, wyvern
 import { WY_CLAW } from './wyvernData.js';
 import { leviathanInput, leviathanBasic, tickLeviathan, leviathanDown, leviathanOn, leviathanLook, leviathanDodge, leviathanGuard, leviathanKill, leviathanRaidKill, leviathanFill, leviathanSpd, packLeviathan, applyLeviathan } from './leviathanJob.js';   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)
 import { LV_SLASH } from './leviathanData.js';
-import { kitsuneInput, kitsuneBasic, tickKitsune, kitsuneDown, kitsuneOn, kitsuneLook, kitsuneGuard, kitsuneTake, kitsuneKill, kitsuneFill, kitsuneSpd } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만)
+import { kitsuneInput, kitsuneBasic, tickKitsune, kitsuneDown, kitsuneOn, kitsuneLook, kitsuneGuard, kitsuneTake, kitsuneKill, kitsuneFill, kitsuneSpd, packKs, applyKs } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만)
 import { weaponmasterInput, weaponmasterBasic, tickWeaponmaster, weaponmasterDown, weaponmasterOn, weaponmasterLook, weaponmasterGuard, weaponmasterKill, weaponmasterRaidKill, packWm, applyWm } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(12월 6일 — 격자 연습장에만)
 import { illusionInput, illusionBasic, tickIllusion, illusionDown, illusionFill, illusionKill, illusionRaidKill, illusionOn, illusionLook, packIllusion, applyIllusion } from './illusionJob.js';   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
 import { IL_CARD } from './illusionData.js';
@@ -554,6 +556,8 @@ MAPS[ICE_FISHING_MAP.id] = {
 MAP_IDS.push(ICE_FISHING_MAP.id);
 // Weapon Master 008 획득 루트 — 노인의 오두막(12월 12일 v7). 맵 차례는 뒤에만 — 얼음 낚시터 다음
 { const m = WMQ_HUT; MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: true, story: 1, wmq: 1, spawn: m.spawn, gates: [], blocks: [], walk: m.walk, npcs: [] }; MAP_IDS.push(m.id); }
+/* Kitsune 009 획득 루트(kqQuestData.js, 12월 12일) — 숨은 전용 맵 7곳(문은 조사 단추로 오간다). 제단(kq_arena)만 싸운다. 맵 차례는 뒤에만 — 오두막 다음 */
+KQ_MAPS.forEach((m) => { MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: !m.fight, story: 1, kq: 1, spawn: m.spawn, gates: [], blocks: [], walk: m.walk, npcs: [] }; MAP_IDS.push(m.id); });
 { const q = WILD_VILLAGE_GATE; MAPS[VILLAGE.id].gates.push({ x: q.x, y: q.y, r: q.r, to: q.to, at: MAPS[q.to].spawn, label: q.label, villageGate: 1, libGate: 'way', wild: 1 }); }
 MAPS[HIGH.from].gates.push({ x: MAPS[HIGH.from].w - 90, y: 920, r: 64, to: HIGH_MAPS[0].id, at: [260, 920], label: highLabel(HIGH_MAPS[0]), high: 1, highEnter: 1 });
 // 지금 보이는 문 — 열리지 않은 high 문은 빼고(그림 · 흙길 · 문 판정이 같이 쓴다)
@@ -1215,7 +1219,7 @@ export function heroRecord(h, base, look, g) {
    시간 칸은 2분마다 바뀌어, 가만히 있는 사람도 2분에 한 번만 저장된다(room.js saveOne 은 칸만 본다) */
 export const BACK = { slot: 120000, recent: 2 };   // 시간 칸 길이(밀리초) · 몇 칸 전까지 되살리나
 const backSlot = () => Math.floor(Date.now() / BACK.slot);
-const backOk = (M) => !!M && !M.sandbox && !!(M.zone || M.village || M.train || M.lq || M.wmq || (M.story && (M.chapter || M.wild || M.library)));   // lq — 레비아탄 루트 맵(탈출 중이면 leviQuest.js startEscape 가 체크포인트로 옮긴다)
+const backOk = (M) => !!M && !M.sandbox && !!(M.zone || M.village || M.train || M.lq || M.wmq || M.kq || (M.story && (M.chapter || M.wild || M.library)));   // lq — 레비아탄 루트 맵(탈출 중이면 leviQuest.js startEscape 가 체크포인트로 옮긴다)
 // 홈 버튼으로 직접 나간 사람(h.homeOut, room.js drop)은 자리를 남기지 않는다 — 다시 들어오면 광장(12월 5일 사용자). 끊김 · 새로 고침은 그대로 제자리
 function backAt(h) {
   if (h.homeOut) return 0;
@@ -1226,7 +1230,8 @@ function backAt(h) {
 function backTo(h, at) {
   if (!Array.isArray(at) || at.length < 4) return;
   const M = MAPS[at[0]];
-  if (M && M.wmq && !(wmqOn(h) && wmqHas(h, WMQ_MAP_NEED[M.id]))) return;   // 웨폰마스터 루트 맵은 그 문을 지난 사람만
+  if (M && M.wmq && !(wmqOn(h) && wmqHas(h, WMQ_MAP_NEED[M.id]))) return;
+  if (M && M.kq && !(kqOn(h) && kqHas(h, KQ_MAP_NEED[M.id]))) return;   // 키츠네 루트 맵도   // 웨폰마스터 루트 맵은 그 문을 지난 사람만
   if (M && M.lq && !(lqOn(h) && lqHas(h, LQ_MAP_NEED[M.id]))) return;   // 레비아탄 루트 맵은 그 문을 지난 사람만(닫혀 있으면 광장)
   if (!backOk(M) || !(backSlot() - Number(at[3]) <= BACK.recent && backSlot() - Number(at[3]) >= 0)) return;
   const x = Number(at[1]), y = Number(at[2]);
@@ -2165,7 +2170,8 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   if (!m || m.dead) return 0;
   const h = g.heroes[pi];
   if (m.rq && (!h || m.own !== pi || m.rqOwner !== h.who || m.map !== h.map || m.rq !== "boss")) return 0;
-  if (m.eq) return eqMobHit(eqEngine, g, h, m, raw);   // Engineer 003 최종 시험 몹 — 시험 주인만 · 배율 없이(engineerQuest.js)
+  if (m.eq) return eqMobHit(eqEngine, g, h, m, raw);
+  if (m.kq) return kqMobHit(eqEngine, g, h, m, raw);   // Kitsune 009 제단 시험 보스 — 시험 주인만 · 막마다 규칙(kqQuest.js)   // Engineer 003 최종 시험 몹 — 시험 주인만 · 배율 없이(engineerQuest.js)
   const flat = flatOn;
   if(isWorldBoss(m)&&(!h?.loaded||h.map!==m.map||g.wb?.active?.mob!==m.id))return 0;
   if (dot && h && !flat) raw *= worldDotMul(h);
@@ -3087,7 +3093,7 @@ const focKey = (m, foe) => (foe ? `h${foe.pi}` : m ? `m${m.id}` : "");
 // 노릴 것 — 결투장이면 상대, 아니면 몹
 function foesNear(g, h, x, y, r, n) {
   if (isPvp(h.map)) return nearFoes(g, h, x, y, r);
-  const mobs = nearMobs(g, h.map, x, y, r, n).filter(m => (!m.rq || (m.own === h.pi && m.rqOwner === h.who)) && (!m.eq || m.own === h.pi));
+  const mobs = nearMobs(g, h.map, x, y, r, n).filter(m => (!m.rq || (m.own === h.pi && m.rqOwner === h.who)) && (!m.eq || m.own === h.pi) && (!m.kq || m.own === h.pi));
   const foes = fieldFoes(g, h, x, y, r);              // 사냥터 PvP — PvP 를 켠 사람도 함께 노린다
   if (!foes.length) return mobs;
   return [...mobs, ...foes].sort((a, b) => dist(x, y, a.x, a.y) - dist(x, y, b.x, b.y)).slice(0, n);
@@ -3574,6 +3580,7 @@ const trnOf = (h) => h.trn || (h.trn = { nocd: 0, stack: 0, god: 0, skip: 0, tot
 function keepDummies(g) {
   g.mobs = g.mobs.filter(m => !m.rq || (g.heroes[m.own]?.who === m.rqOwner && g.heroes[m.own]?.map === m.map));
   g.mobs = g.mobs.filter(m => !m.eq || (g.heroes[m.own]?.who === m.eqOwner && g.heroes[m.own]?.map === m.map && eqInTrial(g.heroes[m.own])));   // Engineer 003 시험 몹도
+  g.mobs = g.mobs.filter(m => !m.kq || (g.heroes[m.own]?.who === m.kqOwner && g.heroes[m.own]?.map === m.map && kqInTrial(g.heroes[m.own])));   // Kitsune 009 제단 보스도
   // BLOOD-001 연구시설 시험 표적 — 시험하던 사람이 없으면 치운다(접속이 끊긴 경우)
   if (g.mobs.some((m) => m.map === BLOOD_LAB.id && !g.heroes[m.own]?.bt)) g.mobs = g.mobs.filter((m) => m.map !== BLOOD_LAB.id || g.heroes[m.own]?.bt);
   if (g.mobs.some((m) => m.map === GM_CASINO.id && !g.heroes[m.own]?.gt)) g.mobs = g.mobs.filter((m) => m.map !== GM_CASINO.id || g.heroes[m.own]?.gt);   // Gambler 002 시험 표적도
@@ -3718,7 +3725,8 @@ export function rpgTrain(g, pi, req) {
   if (req.op === "go") return testGo(g, h, req.map);
   if (req.op === "nq") return testNq(g, h, req.n);   // Necromancer 004 획득 루트 — 여섯 장군 시험 앞으로(테스트 서버만)
   if (req.op === "wq") return testWq(g, h, req.n);   // Wyvern Knight 006 획득 루트 — 장마다 바로 가기(테스트 서버만)
-  if (req.op === "wmq") return testWmq(g, h, req.n);   // Weapon Master 008 획득 루트 — 단계마다 바로 가기(테스트 서버만)
+  if (req.op === "wmq") return testWmq(g, h, req.n);
+  if (req.op === "kq") return testKq(g, h, req.n);   // Kitsune 009 획득 루트 — 단계마다 바로 가기(테스트 서버만)   // Weapon Master 008 획득 루트 — 단계마다 바로 가기(테스트 서버만)
   if (req.op === "lq") return testLq(g, h, req.n);   // Leviathan 007 획득 루트 — 단계마다 바로 가기(테스트 서버만)
   if (req.op === "iq") return testIq(g, h, req.n);   // Illusionist 005 획득 루트 — 장마다 바로 가기(테스트 서버만)
   if (h.map !== "train" && !g.test) return false;  // 테스트 서버는 어느 맵에서나
@@ -3770,6 +3778,11 @@ function testIq(g, h, n) {
 function testWq(g, h, n) {
   if (!g.test || trading(h) || (h.dvs ?? -1) >= 0 || runOf(g, h) || MAPS[h.map].dungeon || MAPS[h.map].pvp || MAPS[h.map].race) return false;
   wqStage(h, n); h.wyt = 1;
+  return true;
+}
+function testKq(g, h, n) {
+  if (!g.test || trading(h) || (h.dvs ?? -1) >= 0 || runOf(g, h) || MAPS[h.map].dungeon || MAPS[h.map].pvp || MAPS[h.map].race) return false;
+  kqStage(h, n); h.kqt = 1;
   return true;
 }
 function testWmq(g, h, n) {
@@ -3902,7 +3915,7 @@ const gamblerEngine = { ...bloodJobEngine,
 /* 히든 직업 Engineer 003(engineerJob.js, 11월 17일 — 격자 연습장에만). 기준 피해 · 시전 객체는 Gambler 002 와 같다.
    keep: 맵 안으로 · open: 막힌 곳(분수 · 가게 · 나무)이 아닌가 — 터렛 자리 · 수호자 걸음 */
 const engineerEngine = { ...gamblerEngine,
-  base: (h) => (eqInTrial(h) ? EQ_TRIAL.base : gamblerEngine.base(h)),   // 획득 루트 최종 시험 — 레벨 · 장비와 관계없이 같은 기준 피해
+  base: (h) => (eqInTrial(h) ? EQ_TRIAL.base : kqInTrial(h) ? KQ_TRIAL.base : gamblerEngine.base(h)),   // Kitsune 009 제단 시험도   // 획득 루트 최종 시험 — 레벨 · 장비와 관계없이 같은 기준 피해
   keep: (o, map) => keepIn(o, MAPS[map], 20),
   stop: (h) => { stopMove(h); h.hold = []; h.dash = 0; },   // 하이퍼 레일 캐논 — 쏘는 동안 제자리
   open: (x, y, map) => !(MAPS[map]?.train ? [] : MAPS[map]?.blocks || []).some((b) => Math.hypot(x - b.x, (y - b.y) / RPG.squash) < b.r + 16) };
@@ -3916,7 +3929,8 @@ export const rpgEq = (g, pi, req) => eqInput(eqEngine, g, pi, req);   // 입력 
 const nqEngine = { ...eqEngine, bagRoom: advEngine.bagRoom, gear: advEngine.gear };
 export const rpgNq = (g, pi, req) => nqInput(nqEngine, g, pi, req);   // 입력 kind "nq"
 export const rpgIq = (g, pi, req) => iqInput(eqEngine, g, pi, req);   // 입력 kind "iq" — Illusionist 005 획득 루트(illusionQuest.js)
-export const rpgWmq = (g, pi, req) => wmqInput(eqEngine, g, pi, req);   // 입력 kind "wmq" — Weapon Master 008 획득 루트(wmQuest.js)
+export const rpgWmq = (g, pi, req) => wmqInput(eqEngine, g, pi, req);
+export const rpgKq = (g, pi, req) => kqInput(eqEngine, g, pi, req);   // 입력 kind "kq" — Kitsune 009 획득 루트(kqQuest.js)   // 입력 kind "wmq" — Weapon Master 008 획득 루트(wmQuest.js)
 export const rpgLq = (g, pi, req) => lqInput(eqEngine, g, pi, req);   // 입력 kind "lq" — Leviathan 007 획득 루트(leviQuest.js)
 export const rpgWq = (g, pi, req) => wqInput(nqEngine, g, pi, req);   // nqEngine — 아르카디온 획득에서 무기 한 자루(bagRoom · gear)   // 입력 kind "wq" — Wyvern Knight 006 획득 루트(wyvernQuest.js)
 /* 히든 직업 Necromancer 004(necroJob.js, 11월 17일 — 격자 연습장에만). 기준 피해 · 시전 객체는 Gambler 002 와 같다.
@@ -4402,11 +4416,13 @@ function stepHeroes(g, dt) {
     tickNq(nqEngine, g, h, cdt);                   // Necromancer 004 획득 루트 — 의식 · 미믹 · 빛 띠 · 시험 · 계승
     tickIq(eqEngine, g, h, cdt);                   // Illusionist 005 획득 루트 — 최종 시험(테스트 서버 표시 h.ilt)
     tickWq(nqEngine, g, h, cdt);                   // Wyvern Knight 006 획득 루트 — 세 시련 · 결투(테스트 서버 표시 h.wyt)
+    tickKq(eqEngine, g, h, cdt);                   // Kitsune 009 획득 루트
     tickWmq(eqEngine, g, h, cdt);                  // Weapon Master 008 획득 루트
     tickLq(eqEngine, g, h, cdt);                   // Leviathan 007 획득 루트 — 퍼즐 · 붕괴 탈출 · 해금(테스트 서버 표시 h.lvt)
     tickNecro(necroEngine, g, h, cdt);             // Necromancer 004 — 영혼 · 그림자 · 예약 타격 · 영역
     tickWyvernJob(wyvernEngine, g, h, cdt);        // Wyvern Knight 006 — 용혈 · 와이번 · 예약 타격 · 변신
     tickLeviathan(leviathanEngine, g, h, cdt);     // Leviathan 007 — 대기 · 연타 · 스킬 진행 · 회피
+    h.kst = g.test ? 1 : 0;                       // Kitsune 009 — 테스트 서버에서만 켜진다(12월 12일, 실제 게임은 KITSUNE.live)
     tickKitsune(leviathanEngine, g, h, cdt);       // Kitsune 009 — 요력 · 요인 · 기술 진행 · 현신
     h.wmt = g.test ? 1 : 0;                       // Weapon Master 008 — 테스트 서버에서만 켜진다(12월 11일, 실제 게임은 WEAPONMASTER.live)
     tickWeaponmaster(leviathanEngine, g, h, cdt);  // Weapon Master 008 — 무기별 대기 · 날아간 무기 · 기술 진행(엔진은 레비아탄과 같다)
@@ -5313,6 +5329,7 @@ function stepDgBoss(g, m, dt) {
 
 function stepMob(g, m, dt) {
   if (m.rq) { if (!m.dead && m.rq === "boss") tickRqBoss(requiemEngine, g, m, dt); return; }
+  if (m.kq) return;                                // Kitsune 009 제단 시험 보스 — kqQuest.js tickTrial 이 움직인다
   if (m.eq) return;                                // Engineer 003 시험 몹 — 시험(engineerQuest.js tickTrial)이 움직인다
   if(isGuildBoss(m)){m.freeze=0;m.stun=0;m.bind=0;m.kbT=0;tickMob(g,m,dt);return;}
   if(isWorldBoss(m)){m.freeze=0;m.stun=0;m.bind=0;m.kbT=0;tickMob(g,m,dt);return;}
@@ -6104,7 +6121,7 @@ export function rpgPack(g) {
           oa:accWorn(h.bag),sk:skinWornIdx(h),pe:(h.bag&&h.bag.pt&&h.bag.pt.e)||0},   // pe 데리고 다니는 크리스마스 펫(차례+1, christmas.js)   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
         h.dest ? [Math.round(h.dest.x), Math.round(h.dest.y)] : 0,
         packBloodJob(h),
-        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0, packWm(h), packWmq(h), (h.map === ICE_FISHING_MAP.id && h.fsh) || 0] // 73 — 얼음 낚시 찌 [x, y, 입질](테스트 서버, 아니면 0) · 72 — Weapon Master 008 획득 루트(wmQuest.js, 아니면 0) · 71 — Weapon Master 008(weaponmasterJob.js packWm → h.wmv, 아니면 0) · 70 — 룬 조건 이동 속도(rune.js runeTick, 몫) · 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
+        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0, packWm(h), packWmq(h), (h.map === ICE_FISHING_MAP.id && h.fsh) || 0, packKs(h), packKq(h)] // 75 — Kitsune 009 획득 루트(kqQuest.js, 아니면 0) · 74 — Kitsune 009(kitsuneJob.js packKs → h.ksv, 아니면 0) · 73 — 얼음 낚시 찌 [x, y, 입질](테스트 서버, 아니면 0) · 72 — Weapon Master 008 획득 루트(wmQuest.js, 아니면 0) · 71 — Weapon Master 008(weaponmasterJob.js packWm → h.wmv, 아니면 0) · 70 — 룬 조건 이동 속도(rune.js runeTick, 몫) · 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
       : 0)),
     b: packBags(g),
     hb: packHerbs(g),                             // 채집한 약초 자리 — { 번호: 다시 나기까지 초 }(alchemy.js)
@@ -6121,7 +6138,7 @@ export function rpgPack(g) {
       m.ax < 0 ? 1 : 0, m.moving ? 1 : 0, MOB_TYPES.indexOf(m.type), m.lv, m.boss, m.bite > 0 ? 1 : 0, m.pose || 0, m.warnR || 0,
       // 보스는 체력을 그대로도 싣는다 — 손님 체력바가 1% 단위로 끊기지 않게
       m.boss ? Math.max(0, Math.ceil(m.hp)) : 0, m.boss ? m.max : 0, r1(m.taunt||0),m.tgt, m.elite ? 1 : 0,   // 18 정예(심연의 탑)
-      m.hshT > 0 || m.hbar > 0 || m.hbuffT > 0 || m.hform || m.hmode || m.hact || m.hph ? highFlags(m) : 0, m.rq ? [m.rq,m.own,m.rqOwner,m.rqPhase||0,m.rqShield||0,m.rqStun||0,m.rqCd||0,m.rqWarn] : 0, m.eq ? [m.eq, m.own] : 0]),   // 21 Engineer 003 시험 몹 [종류, 주인 자리]   // 19 800~1200 몹 상태(방패 · 방어막 · 강화 · 형태 · 단계)
+      m.hshT > 0 || m.hbar > 0 || m.hbuffT > 0 || m.hform || m.hmode || m.hact || m.hph ? highFlags(m) : 0, m.rq ? [m.rq,m.own,m.rqOwner,m.rqPhase||0,m.rqShield||0,m.rqStun||0,m.rqCd||0,m.rqWarn] : 0, m.eq ? [m.eq, m.own] : 0, m.kq ? [m.kq, m.own, m.kqf || 0] : 0]),   // 22 Kitsune 009 제단 보스 [막, 주인 자리, 상태 비트]   // 21 Engineer 003 시험 몹 [종류, 주인 자리]   // 19 800~1200 몹 상태(방패 · 방어막 · 강화 · 형태 · 단계)
     // 던전 — [던전 차례, 칸, 남은 초, 무리 차례, 단계, 돌아가기까지 남은 초]
     d: g.runs.map((r) => [DUNGEONS.findIndex((q) => q.id === r.id), r.slot, Math.ceil(r.t), r.wave, RUN_PHASES.indexOf(r.phase), r1(r.end),r.hpScale||1]),
     // 심연의 탑 — [칸, 층, 남은 초, 단계, 돌아가기 · 다음 층까지 남은 초, 파티 배율, 이번 도전 최고 층]. 필드는 뒤에만 더한다
@@ -6156,6 +6173,8 @@ export function rpgApply(g, s) {
     applyWm(h, row[71]);                           // Weapon Master 008 — 슬롯 · 대기 · 날아감 · 재입력(화면 값 h.wmv)
     applyLeviathan(h, row[69]);                    // Leviathan 007 — 수압 · 대기 · 연계 · 회피(화면 값 h.levv)
     applyWmq(h, row[72]);
+    applyKs(h, row[74]);
+    applyKq(h, row[75]);                           // Kitsune 009 획득 루트 — 화면 값 h.kqv                           // Kitsune 009 — 요력 · 대기 · 반격 · 현신(화면 값 h.ksv)
     h.fsh = Array.isArray(row[73]) ? row[73] : 0;  // 얼음 낚시 찌 — 남의 화면에 줄을 그린다                          // Weapon Master 008 획득 루트 — 화면 값 h.wmqv
     applyLq(h, row[68]);                           // Leviathan 007 획득 루트 — 테스트 서버 표시 · 결과 · 퍼즐 · 탈출(화면 값 h.lqv)
     applyWq(h, row[66]);                           // Wyvern Knight 006 획득 루트 — 테스트 서버 표시 · 결과 · 시련(화면 값 h.wqv)
@@ -6260,7 +6279,7 @@ export function rpgApply(g, s) {
     g.aruns = s.ab.map(([slot, f, t, ph, end, hpScale = 1, best = 0]) => (MAPS[abyssMap(slot)]
       ? { slot, map: abyssMap(slot), f, t, phase: ABYSS_PHASES[ph] || "go", end, hpScale, best } : null)).filter(Boolean);
   }
-  s.m.forEach(([id, mi, x, y, pct, flags, flip, moving, ti, lv, boss, bite, pose, warnR, bhp, bmax, taunt=0, target=-1, elite=0, hs=0, rq=0, eq=0]) => {
+  s.m.forEach(([id, mi, x, y, pct, flags, flip, moving, ti, lv, boss, bite, pose, warnR, bhp, bmax, taunt=0, target=-1, elite=0, hs=0, rq=0, eq=0, kq=0]) => {
     seen.add(id);
     let m = g.mobs.find((q) => q.id === id);
     if (!m) {
@@ -6276,6 +6295,7 @@ export function rpgApply(g, s) {
     m.taunt=taunt;m.tgt=target;
     if (rq) [m.rq,m.own,m.rqOwner,m.rqPhase,m.rqShield,m.rqStun,m.rqCd,m.rqWarn] = rq; else delete m.rq;
     if (eq) [m.eq, m.own] = eq; else delete m.eq;
+    if (kq) [m.kq, m.own, m.kqf] = kq; else delete m.kq;
     m.pose = pose || 0; m.warnR = warnR || 0;
     m.tx = x; m.ty = y;
     if (Math.hypot(x - m.x, y - m.y) > 160) { m.x = x; m.y = y; }

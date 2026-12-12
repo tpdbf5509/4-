@@ -13,6 +13,8 @@ import { LV_JOB, LEVIATHAN_NAME, LEVIATHAN_TITLE, LEVIATHAN_COLORS, LV_TRAIN_NAM
 import { lvJobNeed, lvTrainNeed } from "./game/leviathanJob.js";
 import { WM_JOB, WEAPONMASTER_NAME, WEAPONMASTER_TITLE, WM_COLORS, WM_TRAIN_NAMES } from "./game/weaponmasterData.js";
 import { wmJobNeed, wmTrainNeed } from "./game/weaponmasterJob.js";
+import { KS_JOB, KITSUNE_NAME, KITSUNE_TITLE, KITSUNE_COLORS, KS_TRAIN_NAMES } from "./game/kitsuneData.js";
+import { ksJobNeed, ksTrainNeed } from "./game/kitsuneJob.js";
 
 // 직업마다: 수치 묶음 · 이름 · 연마 이름 · 필요 경험치 · 합계 색 셋(기본 · 75 · 130 — 이름과 점 색) · 150 효과 이름 · 머리 글자색 · 막대 색
 const JOBS = {
@@ -34,6 +36,9 @@ const JOBS = {
   // Weapon Master 008(12월 12일) — 연마 합계 효과 없음(tint 없음), 연마는 검 · 활 · 지팡이 셋
   weaponmaster: { D: WM_JOB, name: WEAPONMASTER_NAME, title: WEAPONMASTER_TITLE, trains: WM_TRAIN_NAMES, jobNeed: wmJobNeed, trainNeed: wmTrainNeed,
     head: WM_COLORS.silver, bar: WM_COLORS.steel },
+  // Kitsune 009(12월 12일 테스트 서버) — 연마 합계 효과 없음(tint 없음)
+  kitsune: { D: KS_JOB, name: KITSUNE_NAME, title: KITSUNE_TITLE, trains: KS_TRAIN_NAMES, jobNeed: ksJobNeed, trainNeed: ksTrainNeed,
+    head: KITSUNE_COLORS.claw, bar: KITSUNE_COLORS.fire },
 };
 
 const fmt = (n) => Math.round(n).toLocaleString("ko-KR");

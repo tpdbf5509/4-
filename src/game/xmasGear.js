@@ -122,15 +122,6 @@ function hit(E, g, h, c, o, mul, once) {
 const fxOf = (E, g, h, c, kind, extra) => E.fx(g, c.map, { kind, x: c.x, y: c.y, ax: c.ax, ay: c.ay, ox: c.ox, oy: c.oy, pi: h.pi, ...extra });
 const pt = (c, along, side, sq) => [c.ox + c.ax * along - c.ay * side, c.oy + (c.ay * along + c.ax * side) * sq];
 
-export function xmasRecast(E, g, h, sp) {        // 잔월귀섬 — 1초 안에 다시 누르면 되돌아온다(대기 시간과 상관없이)
-  const c = h.ws && h.ws.xmas;
-  if (!c || c.id !== "xmas_katana" || c.ph !== "wait" || sp !== c.id) return false;
-  const S = SK.xmas_katana.skill;
-  c.ph = "back"; c.t2 = 0; c.lx = h.x; c.ly = h.y; c.hits = [];
-  E.move(h, { x: c.ox, y: c.oy }, S.dash);
-  fxOf(E, g, h, c, "sk_xg_katana", { x: h.x, y: h.y, tx: c.ox, ty: c.oy, back: 1, t: S.life, life: S.life, snd: "slash" });
-  return true;
-}
 export function castXmasWeapon(E, g, h, id) {
   const W = SK[id]; if (!W) return false;
   if (h.ws.xmas && h.ws.xmas.id === id) return true;
@@ -150,10 +141,11 @@ export function castXmasWeapon(E, g, h, id) {
     fxOf(E, g, h, c, "sk_xg_crown", { r: S.r, cr: S.crownR, half: S.half, delay: S.delay, t: S.life, life: S.life, snd: "boom" });
     g.shake = Math.max(g.shake || 0, 0.25);
   } else if (id === "xmas_katana") {
-    const [x, y] = E.end(h, ax, ay, S.dist);
+    const [o] = E.near(g, h, h.x, h.y, S.dist);  // 겨눈 쪽 가장 가까운 적 — 없으면 dist 끝까지
+    const [x, y] = o ? [o.x - Math.sign(o.x - h.x || 1) * 30, o.y] : E.end(h, ax, ay, S.dist);
     c.ph = "go"; c.lx = h.x; c.ly = h.y; c.t2 = 0;
     E.move(h, { x, y }, S.dash);
-    fxOf(E, g, h, c, "sk_xg_katana", { tx: x, ty: y, t: S.life, life: S.life, snd: "slash" });
+    fxOf(E, g, h, c, "sk_xg_sled", { tx: x, ty: y, dash: S.dash, t: S.dash + 0.1, life: S.dash + 0.1, snd: "dash" });
   } else if (id === "xmas_xbow") {
     const L = E.lineFrom(g, h, h.x, h.y, ax, ay, S.len, S.width);
     const o = L.sort((a, b) => ((a.x - h.x) * ax + (a.y - h.y) / E.squash * ay) - ((b.x - h.x) * ax + (b.y - h.y) / E.squash * ay))[0];
@@ -185,13 +177,20 @@ export function tickXmasWeapon(E, g, h, dt) {
     if (c.ev === 0 && c.t >= S.delay) { c.ev = 1; E.near(g, h, c.x, c.y, S.crownR).forEach((o) => hit(E, g, h, c, o, S.mul2)); g.shake = Math.max(g.shake || 0, 0.3); }
     if (c.t >= S.life) stop(h);
   } else if (c.id === "xmas_katana") {
-    if (c.ph === "go" || c.ph === "back") {
+    if (c.ph === "go") {                         // 설매 돌진 — 지나는 길의 적을 한 번씩
       c.t2 += dt;
       const dx = h.x - c.lx, dy = (h.y - c.ly) / E.squash, len = Math.hypot(dx, dy);
-      if (len > 0.5) E.lineFrom(g, h, c.lx, c.ly, dx / len, dy / len, len, S.width).forEach((o) => hit(E, g, h, c, o, c.ph === "go" ? S.mul : S.mul2, true));
+      if (len > 0.5) E.lineFrom(g, h, c.lx, c.ly, dx / len, dy / len, len, S.width).forEach((o) => hit(E, g, h, c, o, S.mul, true));
       c.lx = h.x; c.ly = h.y;
-      if (c.t2 >= S.dash && !(h.dash > 0)) { if (c.ph === "go") { c.ph = "wait"; c.t2 = 0; } else stop(h); }
-    } else if (c.ph === "wait" && (c.t2 += dt) >= S.win) stop(h);
+      if (c.t2 >= S.dash && !(h.dash > 0)) {
+        c.ph = "cut"; c.t2 = 0; c.ev = 0; c.x = h.x; c.y = h.y;
+        fxOf(E, g, h, c, "sk_xg_katana", { r: S.r, n: S.cuts, gap: S.gap, t: S.life, life: S.life, snd: "slash" });
+      }
+    } else if (c.ph === "cut") {                 // 설야 잔영 — gap 초마다 한 방향씩 여덟 번
+      c.t2 += dt;
+      while (c.ev < S.cuts && c.t2 >= c.ev * S.gap) { c.ev++; E.near(g, h, c.x, c.y, S.r).forEach((o) => hit(E, g, h, c, o, S.mulCut)); }
+      if (c.ev >= S.cuts && c.t2 >= S.cuts * S.gap + 0.2) stop(h);
+    }
   } else if (c.id === "xmas_xbow") {
     if (c.ev === 0 && c.t >= S.flight) {
       c.ev = 1;
@@ -240,4 +239,4 @@ export function tickXmasWeapon(E, g, h, dt) {
     if (c.t >= S.life) stop(h);
   }
 }
-export const xmasBusy = (h) => !!(h && h.ws && h.ws.xmas && h.ws.xmas.id === "xmas_katana" && (h.ws.xmas.ph === "go" || h.ws.xmas.ph === "back"));
+export const xmasBusy = (h) => !!(h && h.ws && h.ws.xmas && h.ws.xmas.id === "xmas_katana" && h.ws.xmas.ph !== "cut");

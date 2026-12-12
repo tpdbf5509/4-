@@ -24,7 +24,7 @@ function flake(ctx, x, y, s, col, a, rot = 0) {     // 여섯 갈래 눈송이 �
 const where = (g, f) => { const h = f.follow != null && g && g.heroes ? g.heroes[f.follow] : null; return h && !(h.down > 0) ? [h.x, h.y] : [f.x, f.y]; };
 
 export const XMAS_GROUND = ["sk_xg_ice", "sk_xg_snow", "sk_xg_ward"];
-export const XMAS_CAP = { sk_xg_ice: 6, sk_xg_snow: 8, sk_xg_gift: 4, sk_xg_frost: 8, sk_xg_freeze: 6, sk_xg_flower: 6, sk_xg_crown: 6, sk_xg_katana: 8, sk_xg_bolt: 8, sk_xg_ward: 4, sk_xg_deer: 8, sk_xg_coat_break: 4, sk_xg_coat_on: 4, sk_xg_star_shield: 8 };
+export const XMAS_CAP = { sk_xg_ice: 6, sk_xg_snow: 8, sk_xg_gift: 4, sk_xg_frost: 8, sk_xg_freeze: 6, sk_xg_flower: 6, sk_xg_crown: 6, sk_xg_katana: 8, sk_xg_sled: 8, sk_xg_bolt: 8, sk_xg_ward: 4, sk_xg_deer: 8, sk_xg_coat_break: 4, sk_xg_coat_on: 4, sk_xg_star_shield: 8 };
 
 let warmed = false;
 export function drawXmasFx(ctx, f, p, sq, g, q = 1, time = 0) {
@@ -108,13 +108,46 @@ export function drawXmasFx(ctx, f, p, sq, g, q = 1, time = 0) {
     case "sk_xg_star_shield": { const [x, y] = where(g, f); if (drawXmasSetPx(ctx, f, t, sq, x, y)) break; ell(ctx, x, y - 28, 32, 1, "rgba(255,241,176,0.12)", 1 - p, C.star, 2); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + p * 3; px(ctx, x + Math.cos(a) * 32, y - 28 + Math.sin(a) * 32, 3, C.star, 1 - p); } break; }
     case "sk_xg_flower": if (!drawXmasPx(ctx, f, t, sq)) flower(ctx, f, t, sq, time); break;
     case "sk_xg_crown": if (!drawXmasPx(ctx, f, t, sq)) crown(ctx, f, t, sq); break;
-    case "sk_xg_katana": if (!drawXmasPx(ctx, f, t, sq)) katana(ctx, f, p, sq); break;
+    case "sk_xg_katana": if (!drawXmasPx(ctx, f, t, sq)) katana(ctx, f, t, sq); break;
+    case "sk_xg_sled": sled(ctx, f, t, sq); break;
     case "sk_xg_bolt": if (!drawXmasPx(ctx, f, t, sq)) bolt(ctx, f, t, sq); break;
     case "sk_xg_ward": if (!drawXmasPx(ctx, f, t, sq)) ward(ctx, f, t, sq, time); break;
     case "sk_xg_deer": if (!drawXmasPx(ctx, f, t, sq)) deer(ctx, f, t, sq); break;
   }
   ctx.restore();
+  ctx.save(); snowfall(ctx, f, t, p, sq, g, time); ctx.restore();   // 크리스마스 연출 공통 — 눈꽃이 흩날린다(12월 13일 사용자)
   return true;
+}
+// 눈꽃 흩날림 — 연출 자리 둘레로 여섯 갈래 눈꽃 도트가 돌며 내려앉는다. 크기는 연출 반경을 따른다
+function snowfall(ctx, f, t, p, sq, g, time) {
+  let [x, y] = where(g, f);
+  if (f.kind === "sk_xg_deer") { x = f.ox + f.ax * f.len * 0.5; y = f.oy + f.ay * f.len * 0.5 * sq; }
+  if (f.kind === "sk_xg_sled") { const u = clamp(t / f.dash); x = f.x + (f.tx - f.x) * u; y = f.y + (f.ty - f.y) * u; }
+  const r = Math.min(220, Math.max(50, f.r || f.cr || 90)), a = (p < 0.15 ? p / 0.15 : 1) * (1 - clamp((p - 0.7) / 0.3));
+  const n = nq(f.kind === "sk_xg_frost" || f.kind === "sk_xg_star_shield" || f.kind === "sk_xg_coat_on" ? 4 : 10);
+  for (let i = 0; i < n; i++) {
+    const s0 = rnd(i, 21), an = s0 * TAU + time * (0.6 + rnd(i, 22)), d = r * (0.35 + 0.7 * rnd(i, 23));
+    const fall = ((t * 30 + rnd(i, 24) * 60) % 60) - 30;
+    flake(ctx, x + Math.cos(an) * d, y - 40 + Math.sin(an) * d * sq * 0.6 + fall, i % 3 ? 1.5 : 2.5, i % 2 ? "#ffffff" : C.ice, 0.85 * a, time * 1.5 + i);
+  }
+}
+function sled(ctx, f, t, sq) {                  // 설매 — 코드로 찍은 도트 썰매. 캐릭터 발밑을 따라 미끄러지고 뒤로 눈보라
+  const u = clamp(t / f.dash), x = f.x + (f.tx - f.x) * u, y = f.y + (f.ty - f.y) * u, dir = f.tx < f.x ? -1 : 1;
+  const a = 1 - clamp((t - f.dash) / 0.1);
+  for (let i = 0; i < nq(14); i++) {             // 뒤로 튀는 눈가루
+    const k = rnd(i, 31), bx = x - dir * (30 + 70 * k), by = y + 4 - 20 * rnd(i, 32) * k;
+    px(ctx, bx, by, i % 3 ? 2 : 4, i % 2 ? C.snow : C.ice, (1 - k) * a);
+  }
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(dir * 2, 2); ctx.globalAlpha = a;
+  const R = (c, x0, y0, w, h) => { ctx.fillStyle = c; ctx.fillRect(x0, y0, w, h); };
+  R("#8a5a2e", -22, -2, 40, 2);  R("#8a5a2e", 18, -6, 2, 4); R("#8a5a2e", 20, -8, 2, 2);   // 나무 날
+  R("#f2cf6a", -22, 0, 42, 1);                                                             // 금빛 날 끝
+  R("#6b3d1f", -16, -5, 2, 3); R("#6b3d1f", 8, -5, 2, 3);                                   // 받침
+  R("#b8323a", -20, -14, 32, 9); R("#d84a4a", -20, -14, 32, 3);                             // 빨간 몸통
+  R("#b8323a", -22, -20, 4, 9); R("#d84a4a", -22, -20, 4, 2);                               // 등받이
+  R("#f2cf6a", -20, -9, 32, 1); R("#f2cf6a", 10, -14, 2, 9);                                // 금 테두리
+  R("#eef6ff", -18, -16, 6, 2); R("#4f9a62", -6, -17, 6, 3); R("#f2cf6a", -4, -18, 2, 1);    // 눈 · 초록 선물
+  ctx.restore();
 }
 function gift(ctx, x, y, k, rot, a = 1, open = false) {    // 빨간 상자 · 금빛 리본(도트)
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k); ctx.globalAlpha = a;
@@ -159,14 +192,13 @@ function crown(ctx, f, t, sq) {                 // 빙관 붕락 — 부채꼴 �
   }
   if (fall > 0) for (let i = 0; i < nq(16); i++) { const g2 = rnd(i, 4) * TAU, d = f.cr * fall * rnd(i, 6); px(ctx, f.x + Math.cos(g2) * d, f.y + Math.sin(g2) * d * sq - 20 * (1 - fall), 4, C.core, a); }
 }
-function katana(ctx, f, p, sq) {                // 잔월귀섬 — 초승달 궤적
-  const a = 1 - p, x0 = f.x, y0 = f.y, x1 = f.tx, y1 = f.ty;
-  ctx.globalAlpha = a; ctx.strokeStyle = f.back ? "#d7ccff" : C.ice; ctx.lineWidth = 10 * a + 2; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(x0, y0 - 30); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 - 60, x1, y1 - 30); ctx.stroke();
-  ctx.strokeStyle = C.core; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(x0, y0 - 30); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 - 60, x1, y1 - 30); ctx.stroke();
-  for (let i = 0; i < nq(10); i++) { const u = i / 9; px(ctx, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - 30 - Math.sin(u * Math.PI) * 30 + (rnd(i, 2) - 0.5) * 16, 3, C.core, a); }
-  ell(ctx, x1, y1 - 70, 14, 1, null, a, "#fff7d8", 3);  // 달
+function katana(ctx, f, t, sq) {                // 설야 잔영 — 둘레 여덟 방향 달빛 베기(시트가 없을 때)
+  for (let i = 0; i < f.n; i++) {
+    const u = (t - i * f.gap) / 0.25; if (u < 0 || u >= 1) continue;
+    const an = (i / f.n) * TAU, a = 1 - u;
+    ctx.globalAlpha = a; ctx.strokeStyle = i % 2 ? "#d7ccff" : C.ice; ctx.lineWidth = 8 * a + 2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.ellipse(f.x, f.y - 20, f.r * 0.7, f.r * 0.7 * sq, 0, an - 0.5, an + 0.5); ctx.stroke();
+  }
 }
 function bolt(ctx, f, t, sq) {                  // 설록 쇄빙탄 — 얼음 볼트 · 뒤로 터짐
   const u = clamp(t / f.fl), x = f.ox + f.ax * f.along * u, y = f.oy + f.ay * f.along * u * sq - 26;

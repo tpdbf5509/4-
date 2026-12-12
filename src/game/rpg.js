@@ -23,7 +23,7 @@ import {isGuildBoss,guildInput,guildHit,guildKilled,guildRestore,tickGuild} from
 import { WORLD_BOSS, WORLD_BOSSES, EVENT_BOSSES } from "./worldBossData.js";
 import {newWorldBossState,isWorldBoss,worldBossInput,worldBossHit,worldBossKilled,worldBossRestore,tickWorldBoss} from "./worldBoss.js";
 import { castStormWeapon, tickStormWeapon, releaseStormWeapon, stormBusy } from './stormWeaponCombat.js';
-import { xmasTick, xmasZones, xmasMobTake, xmasMobHit, xmasFoeHit, xmasCoatTake, xmasAspdMul, xmasPack, xmasRecast, castXmasWeapon, tickXmasWeapon, xmasBusy } from './xmasGear.js';   // 크리스마스 장신구 세트 · 무기 6종(테스트 서버, 12월 13일)
+import { xmasTick, xmasZones, xmasMobTake, xmasMobHit, xmasFoeHit, xmasCoatTake, xmasAspdMul, xmasPack, castXmasWeapon, tickXmasWeapon, xmasBusy } from './xmasGear.js';   // 크리스마스 장신구 세트 · 무기 6종(테스트 서버, 12월 13일)
 import { castVoidWeapon, tickVoidWeapon, voidOnKill, voidOnAttack, voidOnHit } from './voidWeaponCombat.js';   // 공허의 관측자 무기 셋(11월 4일)
 import { RQ, RQ_MAPS, rqMap } from './requiemData.js';
 import { rqInput, rqTalk, rqSkillHit, rqDamage, rqKilled, tickRq, tickRqBoss, packRq } from './requiem.js';
@@ -3984,7 +3984,6 @@ export function rpgWeaponSkill(g, pi) {
   if (isPvp(map) && h.dph !== 2) return say(g, map, h.x, h.y - 90, "곧 시작합니다", "#d9c9a6");
   const w = wsOf(h), S = W.skill;
   if (w.cmb && w.cmb.sp === sp) return withCast(h, w.cmb.cast, () => comboNext(g, h, sp, S, w, w.cmb));
-  if (xmasRecast(xmasEngine, g, h, sp)) return;   // 잔월귀섬 — 1초 안에 다시 누르면 되돌아온다
   if (w.wcd > 0) return say(g, map, h.x, h.y - 90, `${W.name} ${Math.ceil(w.wcd)}초`, "#f0dcb4");
   newCast(h);                                     // 결투 스킬 피해 한도 — 연계 전체가 스킬 한 번
   h.cast.weapon = true; h.cast.sid = "wpn";

@@ -69,14 +69,18 @@ function crown(ctx, f, t, sq) {
   xmas(ctx, "crown", t, f.x, f.y);
   return true;
 }
-// 서리달 카타나 잔월귀섬 — 돌진 길에 달빛 베기(되돌아올 때는 라벤더)
+// 서리달 카타나 설야 잔영 — 도착한 자리 둘레 여덟 방향으로 차례로 달빛 베기
 function katana(ctx, f, t, sq) {
-  const name = f.back ? "xg_cut2" : "xg_cut";
-  if (!ready(name)) return false;
-  if (t >= L.cut.play) { xmas(ctx, "katana", t, f.tx, f.ty); return true; }
-  const dx = f.tx - f.x, dy = f.ty - f.y, d = Math.hypot(dx, dy / sq) || 1, a = aim(dx / d, dy / sq / d, sq);
-  cell(ctx, name, once(SH[name], t / L.cut.play), (f.x + f.tx) / 2, (f.y + f.ty) / 2, fit(L.cut, d / 2), 1, a.rot, a.sx);
-  xmas(ctx, "katana", t, f.tx, f.ty);
+  if (!ready("xg_cut", "xg_cut2")) return false;
+  const k = fit(L.cut, f.r * 0.6);
+  for (let i = 0; i < f.n; i++) {
+    const u = (t - i * f.gap) / L.cut.play; if (u < 0 || u >= 1) continue;
+    const an = (i / f.n) * Math.PI * 2, d = f.r * 0.45;
+    const x = f.x + Math.cos(an) * d, y = f.y + Math.sin(an) * d * sq, a = aim(Math.cos(an), Math.sin(an), sq);
+    const name = i % 2 ? "xg_cut2" : "xg_cut";
+    cell(ctx, name, once(SH[name], u), x, y, k, 1, a.rot, a.sx);
+  }
+  xmas(ctx, "katana", t, f.x, f.y);
   return true;
 }
 // 설록 석궁 설록 쇄빙탄 — 날아가 박히고 delay 뒤 깨져 터진다

@@ -92,7 +92,7 @@ for(const id of Object.keys(SK)) test(`${SK[id].name} — 피해가 들어가고
   const {g,h,m}=setup(id);h.x=m.x-(id==='xmas_great'?60:id==='xmas_katana'?150:200);
   rpgWeaponSkill(g,0);assert(h.ws.xmas,'시작');
   const row=rpgPack(g),g2=makeWorld();g2.mySeat=1;rpgApply(g2,row);assert.equal(g2.heroes[0].ws.xmas.id,id,'스냅샷');
-  if(id==='xmas_katana'){run(g,.3);assert.equal(h.ws.xmas.ph,'wait');const x=h.x;rpgWeaponSkill(g,0);run(g,.4);assert(h.x<x-100,'되돌아왔다');}
+  if(id==='xmas_katana'){run(g,.35);assert.equal(h.ws.xmas.ph,'cut');assert(Math.abs(h.x-m.x)<80,'적에게 돌진');}
   run(g,SK[id].skill.life+.3);assert(dmg(h)>0,'피해');assert.equal(h.ws.xmas,null);
   assert(h.ws.wcd>0);
 });

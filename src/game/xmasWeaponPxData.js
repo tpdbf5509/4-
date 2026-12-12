@@ -41,7 +41,7 @@ export const XMAS_PX_LOOK = {
   close: { fit: 120, kMax: 3, lead: 0.42, tail: 0.28 }, // 닫힘 — 닫히는 순간(close) lead 초 전부터(가운데 번쩍임이 그때)
   cleave: { k: 3.2, play: 0.42 },                    // 내려치기 — 겨눈 쪽으로 돌려 그린다
   spikes: { fit: 90, kMax: 2.2, play: 0.92 },        // 왕관 — 시트 칸의 82% 쯤에서 깨진다(= 무너지는 delay 0.6초)
-  cut: { fit: 80, kMax: 4, play: 0.36 },             // 카타나 — 돌진 거리에 맞춘다
+  cut: { fit: 80, kMax: 2.4, play: 0.3 },            // 카타나 — 베기 한 번(r 에 맞춘다)
   lance: { k: 2.6, spin: 0.4 },                      // 볼트
   shatter: { k: 3, play: 0.4 },                      // 볼트 터짐
   ward: { fit: 85, kMax: 4, spin: 4 },               // 결계 — r 에 맞춘다
@@ -51,7 +51,7 @@ export const XMAS_PX_LOOK = {
   // 크리스마스 장식 번쩍임 — 무기마다 [시작 초, 도는 초, 크기, 위로 띄움]. 판정 시각에 맞췄다
   xmas: {
     flowerOpen: [0.3, 0.5, 1.7, 30], flowerClose: [0.88, 0.42, 2.6, 30],
-    crown: [0.58, 0.6, 2.6, 0], katana: [0.04, 0.46, 1.9, 0], bolt: [0.74, 0.36, 2.2, 0],
+    crown: [0.58, 0.6, 2.6, 0], katana: [0.42, 0.46, 2.4, 0], bolt: [0.74, 0.36, 2.2, 0],
     ward: [3.96, 0.44, 2.8, 0], deer: [0.38, 0.6, 2.2, 0],
   },
   // 산타 장신구 세트

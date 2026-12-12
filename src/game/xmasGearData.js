@@ -38,9 +38,11 @@ export const XMAS_SKILLS = {
   xmas_great: { name: "빙관 붕락", role: "부채꼴 내려치기 · 얼음 왕관",
     skill: { note: "꽂힌 자리에 얼음 왕관이 솟고 0.6초 뒤 안쪽이 무너지며 한 번 더 친다",
       cd: 19, r: 210, half: 0.9, mul: 1.4, ahead: 150, crownR: 110, delay: 0.6, mul2: 1.8, life: 1.2 } },
-  xmas_katana: { name: "잔월귀섬", role: "돌진 베기 · 되돌아오기",
-    skill: { note: "1초 안에 한 번 더 누르면 출발점으로 되돌아오며 한 번 더 벤다 · 돌진 중에도 피해를 받는다",
-      cd: 16, dist: 280, dash: 0.2, width: 60, mul: 1.0, win: 1.0, mul2: 1.3, life: 0.5 } },
+  // 설야 잔영(12월 13일 사용자 — 잔월귀섬을 바꿈). 설매를 타고 겨눈 쪽 가장 가까운 적에게 돌진 → 도착하면 둘레 8방향 베기
+  // 정한 값: 재사용 16초는 그대로 · 합 배율 2.4(돌진 0.4 + 베기 0.25 × 8, 예전 1.0 + 1.3 = 2.3 과 비슷하게)
+  xmas_katana: { name: "설야 잔영", role: "설매 돌진 · 8방 베기",
+    skill: { note: "겨눈 쪽 가장 가까운 적에게 달려가 둘레를 여덟 번 벤다 · 돌진 중에도 피해를 받는다",
+      cd: 16, dist: 340, dash: 0.28, width: 60, mul: 0.4, r: 170, cuts: 8, gap: 0.06, mulCut: 0.25, life: 0.9 } },
   xmas_xbow: { name: "설록 쇄빙탄", role: "박히는 얼음 볼트 · 뒤로 터짐",
     skill: { note: "처음 맞은 적에게 박힌 뒤 0.5초 뒤 표적과 그 뒤쪽 적에게 터진다",
       cd: 13, len: 620, width: 34, flight: 0.25, mul: 1.6, delay: 0.5, back: 260, backW: 70, mul2: 1.0, life: 1.1 } },

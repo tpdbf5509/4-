@@ -14,11 +14,11 @@ function img(src) {
 // y 가운데(머리 꼭대기에서 내려온 키 몫) · w 너비(키 몫) · sx 옆을 볼 때 앞(+)/뒤(−)로 옮김(그림 너비 몫)
 // front · side · back — 그 방향에서 몸 앞(1) · 몸 뒤(−1) · 안 그림(0)
 const SPOT = {
-  sleigh: { y: 0.97, w: 0.78, sx: 0, front: -1, side: -1, back: -1, bob: 0 },
-  sack: { y: 0.5, w: 0.34, sx: -0.2, dx: 0.17, front: -1, side: -1, back: 1, bob: 1 },
-  cape: { y: 0.47, w: 0.4, sx: -0.02, front: 1, side: 1, back: 1, bob: 1 },
-  beard: { y: 0.37, w: 0.16, sx: 0.16, front: 1, side: 1, back: 0, bob: 1 },
-  hat: { y: 0.14, w: 0.38, sx: -0.02, front: 1, side: 1, back: 1, bob: 1, rot: 0.12 },
+  sleigh: { y: 0.95, w: 0.98, sx: 0, front: -1, side: -1, back: -1, bob: 0 },
+  sack: { y: 0.48, w: 0.43, sx: -0.2, dx: 0.17, front: -1, side: -1, back: 1, bob: 1 },
+  cape: { y: 0.47, w: 0.5, sx: -0.02, front: 1, side: 1, back: 1, bob: 1 },
+  beard: { y: 0.4, w: 0.2, sx: 0.16, front: 1, side: 1, back: 0, bob: 1 },
+  hat: { y: 0.09, w: 0.53, sx: -0.02, front: 1, side: 1, back: 1, bob: 1, rot: 0.12 },
 };
 const ORDER = ["sleigh", "sack", "cape", "beard", "hat"];   // 앞 층에서 그리는 차례(아래 것부터)
 const BIT = Object.fromEntries(XMAS_ACCS.map((a, i) => [a.id, 1 << i]));

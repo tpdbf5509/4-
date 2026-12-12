@@ -2044,6 +2044,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         setMapLoad((v) => ({ name: MAPS[lm.map]?.name || "", ...loadInfo(lm.map, MAPS[lm.map]), tip: randomTip(v?.tip), p: 0, out: false }));
       }
       const L = loadRef.current;
+      sfx.musicSync(lm?.map, !!(L && !L.end));   // 테스트 서버 광장 겨울곡 — 낮밤이 바뀌면 곡을 갈아 낀다
       if (L && !L.end) {
         loadStep(L, now);
         if (L.end) {

@@ -3,6 +3,8 @@
    브라우저 규칙상 처음 누르는 키·클릭에서 깨어난다.
    ──────────────────────────────────────────────────────────── */
 
+import { TEST_MODE } from "../net/testMode.js";
+import { plazaLight } from "./plazaLightData.js";
 
 let ac = null;
 let master = null;
@@ -51,10 +53,31 @@ export function musicTo(k, sec = 0.3) {
 /* 맵마다 다른 배경음악 — 에르덴 마을은 마을 곡, 도서관은 도서관 곡, 나머지는 광장 곡.
    맵을 옮길 때 곡이 달라지면 가림막 시작에 페이드 아웃, 가림막이 걷힐 때 페이드 인한다(RpgView). */
 const TRACKS = { plaza: "/assets/audio/bakery-morning.mp3", village: "/assets/audio/village-morn.mp3", library: "/assets/audio/morning-library.mp3" };
+// 겨울 테마곡(12월 12일, 테스트 서버 ?test 에서만) — 광장은 낮밤(plazaLightData.js)을 따라 곡이 바뀌고, 에르덴 마을 · 얼음 낚시터는 각자 곡
+const WINTER = { "w-plaza-day": "/assets/audio/winter-plaza-day.mp3", "w-plaza-night": "/assets/audio/winter-plaza-night.mp3", "w-village": "/assets/audio/winter-village.mp3", "w-fishing": "/assets/audio/winter-fishing.mp3" };
+Object.assign(TRACKS, WINTER);
+const WINTER_NIGHT_AT = 0.5;   // 밤 세기가 이만큼 넘으면 밤 곡(노을 한가운데에서 바뀐다)
 const VILLAGE_MAPS = new Set(["dawnwood", "dew-forest", "lantern-forest", "scree-forest", "luen", "frost-peak", "blade-ridge"]);   // 별이슬숲은 마을 곡을 잇는다
 const LIBRARY_MAPS = new Set(["erden-library", "erden-library-2", "luen-library", "luen-library-2"]);   // 1 · 2층은 같은 곡이라 오가도 끊기지 않는다
 export const MUSIC_FADE = { out: 0.8, in: 1.5 };   // 페이드 아웃 · 인 시간(초)
-export function trackOfMap(map) { return LIBRARY_MAPS.has(map) ? "library" : VILLAGE_MAPS.has(map) ? "village" : "plaza"; }
+export function trackOfMap(map) {
+  if (TEST_MODE) {
+    if (map === "ice-fishing") return "w-fishing";
+    if (map === "plaza") return plazaLight().k >= WINTER_NIGHT_AT ? "w-plaza-night" : "w-plaza-day";
+    if (VILLAGE_MAPS.has(map)) return "w-village";
+  }
+  return LIBRARY_MAPS.has(map) ? "library" : VILLAGE_MAPS.has(map) ? "village" : "plaza";
+}
+// 광장에 머무는 동안 낮밤이 바뀌면 곡을 갈아 끼운다 — 서서히 끄고 켠다. 화면 틀마다 불러도 된다
+let swapping = false;
+export function musicSync(map, loading) {
+  if (!TEST_MODE || !rpgMusic || swapping || loading || map !== "plaza") return;
+  const want = trackOfMap(map);
+  if (rpgMusic.track === want) return;
+  swapping = true;
+  musicFadeOut(1.2);
+  setTimeout(() => { swapping = false; if (rpgMusic) musicFadeIn(trackOfMap(map)); }, 1300);
+}
 let rpgMusic = null;   // { el, fade, play, track } — 방송 중인 배경음악
 function fadeTo(k, sec) {
   const m = rpgMusic;
@@ -781,4 +804,4 @@ export function play(name) {
   }
 }
 
-export default { unlock, play, shot, isMuted, setMuted, setLevel, startRpgMusic, musicTo, musicFadeOut, musicFadeIn, trackOfMap };
+export default { unlock, play, shot, isMuted, setMuted, setLevel, startRpgMusic, musicTo, musicFadeOut, musicFadeIn, musicSync, trackOfMap };

@@ -1,9 +1,36 @@
 /* ── Weapon Master 008 획득 루트 「산에 남은 검」 그림(12월 11일) — 임시 도형 그림 ─────────────
    Codex 그림(유품 검 · 맵 바닥 · 소품 시트)이 오기 전의 자리표시다. 판정과 상관없다 — 내 화면(me)의 진행만 그린다.
-   바닥은 story/ground/wm_*.webp(storyArt.js drawStoryBackdrop, 없으면 어두운 격자). */
+   바닥은 story/ground/wm_*.webp(storyArt.js drawStoryBackdrop, 없으면 어두운 격자).
+   12월 12일: 조사 자리 소품 · 노인 · 수호자에 Codex 임시 그림을 얹었다 — story/places/wm-temp/<id>.webp(512칸 · 발밑 256,496).
+   정식 그림이 오면 이 폴더 파일만 바꾸면 된다. 그림을 못 불러오면 아래 도형 그림을 그린다. */
 import { textUp } from "./bodyScale.js";
 import { WMQ_SPOTS, wmqSpotMap } from './wmQuestData.js';
 import { wmqSpotShown, wmqHas, wmqOn } from './wmQuest.js';
+import { STORY_ART, storyArtPath } from './storyData.js';
+
+// 임시 그림 — 자리 id(없으면 종류 k)로 고른다. 값: [그림 id, 그릴 크기(512칸 한 장의 화면 크기)]
+const TEMP_ART = {
+  elder: ['elder', 86], rodern: ['rodern', 86], relic: ['relic', 190], 'stone-door': ['stone-door', 190],
+  rack: ['rack', 200], pick: ['rack', 200], chain: ['chain', 130], clasp: ['clasp', 170], glyph: ['glyph', 120],
+  panel: ['panel', 170], desk: ['desk', 140], guard: ['guard', 280], door: [null, 40], pass: [null, 40],   // 드나드는 길은 바닥 그림에 이미 있어 이름표만 둔다
+};
+const tempImgs = new Map();
+function tempArt(id) {
+  if (typeof Image === 'undefined') return null;
+  if (!tempImgs.has(id)) { const im = new Image(); tempImgs.set(id, im); im.onerror = () => tempImgs.set(id, null); im.src = storyArtPath('places', `wm-temp/${id}`); }
+  const im = tempImgs.get(id);
+  return im?.complete && im.naturalWidth ? im : null;
+}
+// 그림이 있으면 그리고 머리 위 높이를 돌려준다. 없으면 0
+function drawTemp(ctx, s, x, y) {
+  const t = TEMP_ART[s.id] || TEMP_ART[s.act.k]; if (!t) return 0;
+  if (!t[0]) return t[1];
+  const im = tempArt(t[0]); if (!im) return 0;
+  const size = t[1], k = size / STORY_ART.size;
+  ctx.save(); ctx.fillStyle = 'rgba(20,18,12,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 1, size * 0.22, size * 0.06, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.drawImage(im, x - STORY_ART.feet[0] * k, y - STORY_ART.feet[1] * k, size, size);
+  return size * 0.92;
+}
 
 const SQ = 0.78;
 const C = { ink: 'rgba(26,22,18,.88)', line: 'rgba(212,190,140,.55)', text: '#f0e6cf', iron: '#7c8088', wood: '#7a5c3c', stone: '#8d8a80', gold: '#d9c48a' };
@@ -32,7 +59,12 @@ export function wmqSpotsOn(me, mapId) {
 export function drawWmqSpot(ctx, me, s, time, near) {
   const [x, y] = s.at, k = s.act.k;
   let top = 90;
-  if (k === 'elder' || k === 'rodern') {            // 노인 — 낡은 겉옷 · 지팡이(임시)
+  const relicX = k === 'relic' ? x - 80 : x;   // 바위 검은 노인 왼쪽에 둔다(자리 at 은 노인과 같다)
+  const art = drawTemp(ctx, s, relicX, k === 'relic' ? y + 20 : y);
+  if (art) {
+    top = k === 'relic' ? art - 20 : art;
+    if (k === 'relic') glow(ctx, relicX, y, 60, '210,200,150', 0.12 + Math.sin(time * 1.6) * 0.05);
+  } else if (k === 'elder' || k === 'rodern') {            // 노인 — 낡은 겉옷 · 지팡이(임시)
     disc(ctx, x, y + 1, 18, 'rgba(20,18,12,.3)'); block(ctx, x, y, 28, 52, k === 'rodern' ? '#5e6a74' : '#6a5a46'); disc(ctx, x, y - 62, 12, '#d9b896'); disc(ctx, x, y - 70, 13, '#cfcfc8', 0.9); top = 100;
   } else if (k === 'relic') {                       // 바위에 박힌 검(임시)
     block(ctx, x - 80, y + 20, 60, 36, C.stone); ctx.save(); ctx.fillStyle = '#b8bcc4'; ctx.fillRect(x - 84, y - 90, 8, 80); ctx.fillStyle = C.wood; ctx.fillRect(x - 96, y - 20, 32, 6); ctx.restore(); glow(ctx, x - 80, y, 60, '210,200,150', 0.18 + Math.sin(time * 1.6) * 0.05); top = 110;

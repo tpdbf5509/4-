@@ -142,3 +142,12 @@ test('구미의 내실 — 부적 결합 → 계승하면 직업이 켜진다 ·
   rpgApply(g2, structuredClone(snap));
   assert.equal(g2.heroes[0].kqt, 1);
 });
+
+test('제단 시험 중 스냅샷 — 손님 화면에 보스가 실린다(허수아비 몸 보스 표시로 적용이 멈추던 문제)', () => {
+  const g = world(), h = g.heroes[0];
+  kqStage(h, 6); run(g, 0.1);
+  act(g, 'altar'); run(g, 3);
+  const g2 = makeWorld(); g2.mySeat = 0;
+  rpgApply(g2, structuredClone(rpgPack(g)));
+  assert.equal(g2.mobs.filter((m) => m.kq).length, 1);
+});

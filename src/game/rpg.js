@@ -817,8 +817,9 @@ const MOB_TYPES = ["rabbit", "wolf", "boar", "gorilla", "goblin", "orc", "ogre",
   ...HIGH_IDS, ...HIGH_ELITE_IDS, ...HIGH_SUMMON_IDS, 'world_turtle', 'rn_crystal', 'rn_shatter', 'rn_weak', 'rn_gale', 'rn_bulwark', 'world_santa'];   // 산타 보스(12월 11일)   // 룬 던전(12월 11일)   // 스냅샷 차례 — 새 몹은 맨 뒤에 붙여 기존 몹 번호를 보존한다(800~1200 일반 · 정예 · 소환물).
 // 스냅샷 차례 목록 — 시험(tools/high.test.mjs)이 예전 차례가 그대로인지 견준다
 export const SNAP_ORDER = { maps: MAP_IDS, mobs: MOB_TYPES };
-export const mobName = (m) => (m.boss ? MOB[m.type].boss.name : MOB[m.type].name);
-export const mobSize = (type, lv, boss) => (boss ? MOB[type].boss.size : MOB[type].size(lv));
+// 보스 모습이 없는 몹(제단 보스로 쓰는 허수아비 몸 등)은 보스 표시가 있어도 보통 모습 — 없으면 손님 스냅샷 적용이 통째로 멈췄다(12월 12일)
+export const mobName = (m) => (m.boss && MOB[m.type].boss ? MOB[m.type].boss.name : MOB[m.type].name);
+export const mobSize = (type, lv, boss) => (boss && MOB[type].boss ? MOB[type].boss.size : MOB[type].size(lv));
 
 /* 무리 — 맵마다 나오는 몹과 수. 한 마리가 죽으면 respawn 초 뒤에 한 마리가 새로 나온다. */
 export const SPAWNS = [

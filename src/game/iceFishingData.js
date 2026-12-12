@@ -9,6 +9,7 @@ export const ICE_FISHING_MAP = {
   returnAt: [1340, 655],
   exit: { x: 1030, y: 825, r: 38 },
   pool: { x: 580, y: 524, r: 225 },
+  shop: { x: 1075, y: 668 },   // 낚시 상점 NPC — 오른쪽 나무통 앞(정한 자리)
   castRange: 385,
   moveCancel: 24,
   flightMs: 420,

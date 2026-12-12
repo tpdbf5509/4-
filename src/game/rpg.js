@@ -551,7 +551,7 @@ WMQ_MAPS.forEach((m) => {
 MAPS[ICE_FISHING_MAP.id] = {
   id: ICE_FISHING_MAP.id, name: ICE_FISHING_MAP.name, w: ICE_FISHING_MAP.w, h: ICE_FISHING_MAP.h,
   top: ICE_FISHING_MAP.top, spawn: ICE_FISHING_MAP.spawn, safe: true, iceFishing: true,
-  blocks: [ICE_FISHING_MAP.pool], npcs: [],
+  blocks: [ICE_FISHING_MAP.pool], npcs: [{ id: "fish-shop", fishShop: true, name: "낚시 상점", ...ICE_FISHING_MAP.shop }],   // 낚시 상점(12월 13일 사용자) — 화면이 창을 연다
   gates: [{ ...ICE_FISHING_MAP.exit, to: "plaza", at: ICE_FISHING_MAP.returnAt, label: "광장" }],
 };
 MAP_IDS.push(ICE_FISHING_MAP.id);
@@ -1833,7 +1833,7 @@ export function rpgTalk(g, pi) {
   if (h && h.loaded && bloodSpotTalk(bloodJobEngine, g, h)) return;   // BLOOD-001 단서 조사 자리(bloodUnlock.js)
   if (h && h.loaded && gamblerSpotTalk(gamblerEngine, g, h)) return;   // Gambler 002 단서 조사 자리(gamblerUnlock.js)
   const npc = npcNear(h);
-  if (!h || !npc || h.down > 0 || npc.shop || npc.board || npc.req || npc.dungeon || npc.worldBoss || npc.guild || npc.guildDoor || npc.guildRaidDoor || npc.adv || npc.market || npc.abyss || npc.race || npc.eventMaster || npc.village || npc.bbs) return;   // 상점 · 순위판 · 의뢰는 화면에서 창을 연다
+  if (!h || !npc || h.down > 0 || npc.shop || npc.board || npc.req || npc.dungeon || npc.worldBoss || npc.guild || npc.guildDoor || npc.guildRaidDoor || npc.adv || npc.market || npc.abyss || npc.race || npc.eventMaster || npc.fishShop || npc.village || npc.bbs) return;   // 상점 · 순위판 · 의뢰는 화면에서 창을 연다
   if (npc.id === QUEST_NPC) { meetNpc(h, QUEST_NPC); bloodHunterTalk(bloodJobEngine, g, h, npc); }
   if (!h.quest.on) {
     h.quest = { on: true, n: 0, coinOnly:h.lv>QUEST.lv };

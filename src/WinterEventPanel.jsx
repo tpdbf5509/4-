@@ -1,7 +1,6 @@
-import { XMAS_WEAPONS, XMAS_SKILLS, XMAS_WEAPON_PRICE, XMAS_ORN_PRICE, XMAS_TITLE_PRICE } from "./game/xmasGearData.js";
-import { TITLES, titleUp, titleUpText } from "./game/socialData.js";
+import { SockLine, OrnShop, PetShop, ShopList } from "./XmasShop.jsx";
 import { useEffect, useRef, useState } from "react";
-import { OnyxIcon } from "./ShopPanel.jsx";
+import { OnyxIcon, Tabs } from "./ShopPanel.jsx";
 import { Coin } from "./ui/icons.jsx";
 import { TEST_MODE } from "./net/testMode.js";
 import "./ui/winter-event.css";
@@ -24,19 +23,19 @@ const EVENTS = [
     rewards: [["🐟", "물고기"], ["onyx", "오닉스"], ["🧦", "양말"], ["⭐", "트리 별"]],
   },
   {
-    id: "tree", icon: "🎄", name: "크리스마스 트리 꾸미기",
+    id: "tree", icon: "🎄", shop: 1, name: "크리스마스 트리 꾸미기",
     intro: "트리에 장식을 달고, 꼭대기에 별을 올려 완성해 보세요.",
     details: "선물 상자와 산타 보스에서 얻은 트리 장식을 하나씩 답니다. 장식 5·10·15·20개를 달면 영웅 등급 투구, 신발, 바지, 갑옷을 차례로 받습니다. 별은 장식 개수에 들지 않습니다. 얼음 낚시 어부에게 물고기 100마리를 기부하면 트리 별을 받습니다. 장식 20개를 단 뒤 별을 달면 한정 칭호 「성탄의 별지기」를 받습니다.",
     rewards: [["🛡️", "영웅 방어구"], ["🏅", "한정 칭호"]],
   },
   {
-    id: "pets", icon: "🦌", name: "크리스마스 펫",
+    id: "pets", icon: "🦌", shop: 1, name: "크리스마스 펫",
     intro: "아기 루돌프와 아기 산타, 아기 트리, 아기 눈송이, 아기 눈사람 가운데 함께할 펫을 골라 보세요.",
     details: "펫은 크리스마스 양말로 데려옵니다. 데리고 다니는 펫 하나의 능력치만 적용됩니다. 본 능력치는 진저쿠키를 먹여 올립니다. 부가 능력치 두 줄은 코인으로 한 줄씩 다시 뽑을 수 있습니다. 결투장에서는 펫 능력치가 꺼집니다.",
     rewards: [["🍪", "진저쿠키"], ["🧦", "크리스마스 양말"]],
   },
   {
-    id: "boss", icon: "🎅", name: "산타 보스 처치",
+    id: "boss", icon: "🎅", shop: 1, name: "산타 보스 처치",
     intro: "동료들과 함께 산타 보스에 도전하세요.",
     details: "산타 보스는 2시간마다 등장합니다. 보상 미끼는 얼음 낚시터에 들어가면 낚시 미끼로 옮겨집니다. 오닉스 20개 또는 크리스마스 양말 50개로 바로 소환할 수도 있습니다. 선물 폭탄과 눈덩이를 피하며 싸우세요. 체력이 절반 아래로 내려가면 썰매 돌진과 눈보라가 더해집니다. 등장 중에는 아래 버튼으로 바로 갈 수 있습니다. 한정 룬은 룰렛으로 장난꾸러기의 룬과 별 배달부의 룬 가운데 하나가 나옵니다.",
     rewards: [["💠", "한정 룬"], ["🔔", "산타 장신구"], ["onyx", "오닉스"], ["bait", "미끼"], ["ornament", "트리 장식"], ["🍪", "진저쿠키"]],
@@ -91,70 +90,6 @@ function TreeBox({ bag, onXmas }) {
 
 // 크리스마스 펫 — 네 마리 카드
 /* 크리스마스 무기 6종 — 크리스마스 양말로 산다(xmasGearData.js, 테스트 서버) */
-/* 양말 상점 — 트리 장식 · 크리스마스 칭호 셋(테스트 서버) */
-function SockShop({ bag, titles, admin, onXmas }) {
-  const socks = bag.xs || 0, orn = (bag.xm || {}).orn || 0, own = new Set(titles || []);
-  const can = (n) => admin || socks >= n;
-  return (
-    <div className="winter-pets winter-weapons">
-      <p className="winter-santa-pouch">양말 상점 · 크리스마스 양말 {won(socks)} · 보유 트리 장식 {orn}</p>
-      <ul>
-        <li>
-          <div>
-            <strong>트리 장식</strong>
-            <small>하나에 양말 {XMAS_ORN_PRICE}개 · 트리 꾸미기에 씁니다</small>
-            <div className="winter-pet-btns">
-              <button type="button" disabled={!can(XMAS_ORN_PRICE)} onClick={() => onXmas({ act: "ornBuy", n: 1 })}>1개 사기</button>
-              <button type="button" disabled={!can(XMAS_ORN_PRICE * 5)} onClick={() => onXmas({ act: "ornBuy", n: 5 })}>5개 사기</button>
-            </div>
-          </div>
-        </li>
-        {TITLES.filter((t) => t.xs).map((t) => {
-          const has = own.has(t.id);
-          return (
-            <li key={t.id}>
-              <div>
-                <strong>칭호 「{t.name}」</strong>
-                <small>{titleUpText(titleUp(t))}</small>
-                <div className="winter-pet-btns">
-                  <button type="button" disabled={has || !can(XMAS_TITLE_PRICE)} onClick={() => onXmas({ act: "titleBuy", id: t.id })}>{has ? "가지고 있음" : `양말 ${XMAS_TITLE_PRICE}개로 사기`}</button>
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function WeaponBox({ bag, admin, onXmas }) {
-  const socks = bag.xs || 0, own = new Set((bag.w || []).map((w) => w.sp));
-  return (
-    <div className="winter-pets winter-weapons">
-      <p className="winter-santa-pouch">크리스마스 양말 {won(socks)} · 한 자루에 {XMAS_WEAPON_PRICE}개 · 거래할 수 있습니다</p>
-      <ul>
-        {XMAS_WEAPONS.map((w) => {
-          const S = XMAS_SKILLS[w.id], has = own.has(w.id);
-          return (
-            <li key={w.id}>
-              <img className="winter-weapon-art" src={`/assets/game/rpg/weapons/${w.art}.webp`} alt="" />
-              <div>
-                <strong>{w.name}</strong>
-                <small>{WEAPON_TYPE_NAME[w.t]} · {w.stat === "int" ? "마법력" : "물리력"} +{w.amt} · {S.name} {S.skill.cd}초</small>
-                <small className="winter-pet-sub">{S.skill.note}</small>
-                <div className="winter-pet-btns">
-                  <button type="button" disabled={has || (!admin && socks < XMAS_WEAPON_PRICE)} onClick={() => onXmas({ act: "wpnBuy", id: w.id })}>{has ? "가지고 있음" : `양말 ${XMAS_WEAPON_PRICE}개로 사기`}</button>
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-const WEAPON_TYPE_NAME = { staff: "지팡이", great: "대검", sword: "검", bow: "활", tome: "마도서" };
 
 function PetBox({ bag, coins, admin, onXmas }) {
   const pt = bag.pt || { o: 0, e: 0, l: [], s: [] }, xm = bag.xm || {}, socks = bag.xs || 0;
@@ -178,7 +113,7 @@ function PetBox({ bag, coins, admin, onXmas }) {
                 ))}
                 <div className="winter-pet-btns">
                   {!has
-                    ? <button type="button" disabled={!admin && socks < XMAS_PET.price} onClick={() => onXmas({ act: "petBuy", id: p.id })}>양말 {XMAS_PET.price}개로 데려오기</button>
+                    ? <small>상점 탭에서 데려옵니다</small>
                     : <>
                       <button type="button" onClick={() => onXmas({ act: "petOn", id: p.id })}>{on ? "쉬게 하기" : "데리고 다니기"}</button>
                       <button type="button" disabled={lv >= XMAS_PET.max || (!admin && (xm.ginger || 0) < petFeedCost(lv))}
@@ -195,9 +130,11 @@ function PetBox({ bag, coins, admin, onXmas }) {
   );
 }
 
-export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, wallet, onSummon, gifts, bag, coins, titles, onXmas }) {
+export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, wallet, onSummon, gifts, bag, coins, onXmas }) {
   const dialog = useRef(null);
   const [selected, setSelected] = useState(EVENTS[0]);
+  const [tab, setTab] = useState("info");                 // 배너 안 탭 — 안내 · 상점(shop 이 있는 배너만)
+  const shopTab = TEST_MODE && selected.shop && tab === "shop";
 
   useEffect(() => {
     const panel = dialog.current;
@@ -217,7 +154,7 @@ export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, w
         <div className="winter-album-layout">
           <nav className="winter-album-nav" aria-label="겨울 이벤트 선택">
             {EVENTS.map((event) => (
-              <button key={event.id} type="button" aria-pressed={selected.id === event.id} onClick={() => setSelected(event)}>
+              <button key={event.id} type="button" aria-pressed={selected.id === event.id} onClick={() => { setSelected(event); setTab("info"); }}>
                 <span aria-hidden="true">{event.icon}</span> {event.name}
               </button>
             ))}
@@ -230,43 +167,51 @@ export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, w
                 ? <span className={`winter-album-status winter-santa-status${santa.on ? " on" : ""}`} aria-live="polite">{santaLine(santa)}</span>
                 : <span className="winter-album-status">이벤트 미리보기</span>}
               <h3 id="winter-event-title">{selected.name}</h3>
-              <p>{selected.intro}</p>
-              <h4>획득 가능 보상</h4>
-              <ul className="winter-album-rewards">
-                {selected.rewards.map(([icon, label]) => (
-                  <li key={label}><span className="winter-reward-icon" aria-hidden="true"><RewardIcon icon={icon} /></span>{label}</li>
-                ))}
-              </ul>
-              {selected.id === "boss" && wallet?.xm && Object.keys(XMAS_ITEMS).some((k) => wallet.xm[k] > 0) &&
-                <p className="winter-santa-pouch">이벤트 보관함 · {Object.entries(XMAS_ITEMS).filter(([k]) => wallet.xm[k] > 0).map(([k, it]) => `${it.name} ${wallet.xm[k]}`).join(" · ")}<small>트리 장식은 트리 꾸미기에, 진저쿠키는 펫 강화에 씁니다. 산타 장신구는 가방 장신구 탭에 모입니다.</small></p>}
-              {selected.id === "gifts" && TEST_MODE && gifts && (
-                <div className="winter-gift-progress">
-                  <p>오늘 연 상자 <b>{gifts.n}</b> / {SANTA_GIFT.dayMax} · 누적 <b>{gifts.t}</b>개</p>
-                  <ol>{SANTA_GIFT.marks.map((need, i) => (
-                    <li key={need} className={gifts.m & (1 << i) ? "got" : gifts.t >= need ? "on" : ""}>{need}개<small>{gifts.m & (1 << i) ? "받음" : `오닉스 ${SANTA_GIFT.markOnyx}`}</small></li>
-                  ))}</ol>
-                </div>
-              )}
-              {selected.id === "tree" && TEST_MODE && bag && onXmas && <TreeBox bag={bag} onXmas={onXmas} />}
-              {selected.id === "fishing" && TEST_MODE && bag && onXmas && <SockShop bag={bag} titles={titles} admin={wallet?.admin} onXmas={onXmas} />}
-              {selected.id === "fishing" && TEST_MODE && bag && onXmas && <WeaponBox bag={bag} admin={wallet?.admin} onXmas={onXmas} />}
-              {selected.id === "pets" && TEST_MODE && bag && onXmas && <PetBox bag={bag} coins={coins} admin={wallet?.admin} onXmas={onXmas} />}
-              <details className="winter-album-help">
-                <summary>참여 방법</summary>
-                <p>{selected.details}</p>
-              </details>
-              {TEST_MODE && onFishing && selected.id === "fishing" &&
-                <button type="button" className="winter-fishing-entry" onClick={onFishing}>얼음 낚시터로 이동</button>}
-              {TEST_MODE && onSanta && santa?.on && selected.id === "boss" &&
-                <button type="button" className="winter-fishing-entry" onClick={onSanta}>산타보스 잡으러 가기</button>}
-              {TEST_MODE && onSummon && santa && !santa.on && !santa.busy && selected.id === "boss" && wallet && (
-                <div className="winter-santa-summon">
-                  {[["onyx", "오닉스"], ["socks", "크리스마스 양말"]].map(([pay, label]) => (
-                    <button key={pay} type="button" className="winter-fishing-entry" disabled={!wallet.admin && wallet[pay] < SANTA.summon[pay]}
-                      onClick={() => onSummon(pay)}>{label} {SANTA.summon[pay]}개로 소환 <small>(보유 {wallet.admin ? "무제한" : wallet[pay].toLocaleString("ko-KR")})</small></button>
+              {TEST_MODE && selected.shop && <Tabs tabs={[["info", "안내"], ["shop", "상점"]]} on={tab} set={setTab} />}
+              {!shopTab && <>
+                <p>{selected.intro}</p>
+                <h4>획득 가능 보상</h4>
+                <ul className="winter-album-rewards">
+                  {selected.rewards.map(([icon, label]) => (
+                    <li key={label}><span className="winter-reward-icon" aria-hidden="true"><RewardIcon icon={icon} /></span>{label}</li>
                   ))}
-                </div>
-              )}
+                </ul>
+                {selected.id === "boss" && wallet?.xm && Object.keys(XMAS_ITEMS).some((k) => wallet.xm[k] > 0) &&
+                  <p className="winter-santa-pouch">이벤트 보관함 · {Object.entries(XMAS_ITEMS).filter(([k]) => wallet.xm[k] > 0).map(([k, it]) => `${it.name} ${wallet.xm[k]}`).join(" · ")}<small>트리 장식은 트리 꾸미기에, 진저쿠키는 펫 강화에 씁니다. 산타 장신구는 가방 장신구 탭에 모입니다.</small></p>}
+                {selected.id === "gifts" && TEST_MODE && gifts && (
+                  <div className="winter-gift-progress">
+                    <p>오늘 연 상자 <b>{gifts.n}</b> / {SANTA_GIFT.dayMax} · 누적 <b>{gifts.t}</b>개</p>
+                    <ol>{SANTA_GIFT.marks.map((need, i) => (
+                      <li key={need} className={gifts.m & (1 << i) ? "got" : gifts.t >= need ? "on" : ""}>{need}개<small>{gifts.m & (1 << i) ? "받음" : `오닉스 ${SANTA_GIFT.markOnyx}`}</small></li>
+                    ))}</ol>
+                  </div>
+                )}
+                {selected.id === "tree" && TEST_MODE && bag && onXmas && <TreeBox bag={bag} onXmas={onXmas} />}
+                {selected.id === "fishing" && TEST_MODE && <p className="winter-santa-pouch">낚시 상점은 얼음 낚시터 안에 있습니다.<small>미끼와 물고기 교환, 양말로 사는 트리 장식 · 칭호 · 크리스마스 무기를 그곳에서 삽니다.</small></p>}
+                {selected.id === "pets" && TEST_MODE && bag && onXmas && <PetBox bag={bag} coins={coins} admin={wallet?.admin} onXmas={onXmas} />}
+                <details className="winter-album-help">
+                  <summary>참여 방법</summary>
+                  <p>{selected.details}</p>
+                </details>
+                {TEST_MODE && onFishing && selected.id === "fishing" &&
+                  <button type="button" className="winter-fishing-entry" onClick={onFishing}>얼음 낚시터로 이동</button>}
+                {TEST_MODE && onSanta && santa?.on && selected.id === "boss" &&
+                  <button type="button" className="winter-fishing-entry" onClick={onSanta}>산타보스 잡으러 가기</button>}
+              </>}
+              {shopTab && bag && onXmas && <div className="winter-shop">
+                <SockLine bag={bag} admin={wallet?.admin} />
+                {selected.id === "tree" && <ShopList><OrnShop bag={bag} admin={wallet?.admin} onXmas={onXmas} /></ShopList>}
+                {selected.id === "pets" && <ShopList><PetShop bag={bag} admin={wallet?.admin} onXmas={onXmas} /></ShopList>}
+                {selected.id === "boss" && <h4>산타 보스 바로 소환</h4>}
+                {selected.id === "boss" && onSummon && santa && wallet && (santa.on || santa.busy ? <p className="winter-santa-pouch">산타 보스가 나와 있는 동안은 소환할 수 없습니다</p> : (
+                  <div className="winter-santa-summon">
+                    {[["onyx", "오닉스"], ["socks", "크리스마스 양말"]].map(([pay, label]) => (
+                      <button key={pay} type="button" className="winter-fishing-entry" disabled={!wallet.admin && wallet[pay] < SANTA.summon[pay]}
+                        onClick={() => onSummon(pay)}>{label} {SANTA.summon[pay]}개로 소환 <small>(보유 {wallet.admin ? "무제한" : wallet[pay].toLocaleString("ko-KR")})</small></button>
+                    ))}
+                  </div>
+                ))}
+              </div>}
             </div>
           </section>
         </div>

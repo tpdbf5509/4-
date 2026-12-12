@@ -1233,6 +1233,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       }
       if (npc.board) { closeAll(); setHonorOpen(true); loadRank(); return; }   // 명예 순위판 — 창만 연다
       if (npc.eventMaster) { closeAll(); setEventOpen(true); return; }
+      if (npc.fishShop) { closeAll(); setFishingShop(true); return; }   // 얼음 낚시터 낚시 상점
       if (npc.req) { closeAll(); setReqOpen(npc.req); return; }                // 의뢰 NPC — 창을 열고, 받기 · 완료는 창에서 보낸다
       if(npc.guildDoor){guildDoorRef.current?.();return;}          // 광장의 길드 문
       if(npc.guild){closeAll();setGuildOpen("hall");return;}         // 길드 광장의 여신 조각상
@@ -3201,15 +3202,16 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             } : null} santa={santa} onSanta={() => { closeAll(); clearDirs(); act("wb", { op: "enter", santa: 1 }); }}
               wallet={{ onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, xm: me.self?.bag?.xm, admin: me.admin }}
               gifts={{ left: me.gifts ? me.gifts.n : null, next: giftNextAt(Date.now()) - Date.now(), ...giftView(me.self?.bag) }}
-              bag={me.self?.bag} coins={me.coins} titles={me.titles} onXmas={(req) => act("train", { op: "xmas", ...req })}
+              bag={me.self?.bag} coins={me.coins} onXmas={(req) => act("train", { op: "xmas", ...req })}
               onSummon={(pay) => act("wb", { op: "santaSummon", pay })} />;
           })()}
           {fishing && me?.self.map === ICE_FISHING_MAP.id && <>
             <IceFishingHud state={fishing} dispatch={dispatchFishing} getTime={getFishingTime} touch={touch}
-              shopOpen={fishingShop} onShop={() => { closeAll(); setFishingShop(true); }}
+              shopOpen={fishingShop}
               onLeave={() => { dispatchFishing({ type: "cancel" }); act("train", { op: "iceFishing", leave: true }); }} />
             {fishingShop && <IceFishingPanel state={fishing} dispatch={fishingDo} onClose={() => setFishingShop(false)}
-              wallet={{ coins: me.coins, onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, admin: me.admin }} />}
+              wallet={{ coins: me.coins, onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, admin: me.admin }}
+              bag={me.self?.bag} titles={me.titles} onXmas={(req) => act("train", { op: "xmas", ...req })} />}
             {fishingCatch && !fishingShop && <IceFishingCatch item={fishingCatch} onDone={endFishingCatch} />}
           </>}
           {me && reqOpen && REQ_BY_NPC[reqOpen] && (() => {
@@ -3865,6 +3867,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </button>
             </div>
           )}
+          {me?.near?.fishShop && !fishingShop && (
+            <div className="rpg-talk">
+              <span className="rpg-talk-who">낚시 상점</span>
+              <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => act("talk")}>
+                상점 보기{!touch && keyOf(binds, "talk") && <kbd>{keyOf(binds, "talk")}</kbd>}
+              </button>
+            </div>
+          )}
           {me?.near?.eventMaster && !eventOpen && (
             <div className="rpg-talk">
               <span className="rpg-talk-who">이벤트 마스터</span>
@@ -3918,7 +3928,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </button>
             </div>
           )}
-          {me && !nearShopNpc && !(me.near && (me.near.board || me.near.req || me.near.dungeon || me.near.train || me.near.worldBoss || me.near.guild || me.near.guildDoor || me.near.guildRaidDoor || me.near.adv || me.near.deep || me.near.abyss || me.near.market || me.near.race || me.near.eventMaster || me.near.village || me.near.bbs)) && (talk || me.near) && (
+          {me && !nearShopNpc && !(me.near && (me.near.board || me.near.req || me.near.dungeon || me.near.train || me.near.worldBoss || me.near.guild || me.near.guildDoor || me.near.guildRaidDoor || me.near.adv || me.near.deep || me.near.abyss || me.near.market || me.near.race || me.near.eventMaster || me.near.fishShop || me.near.village || me.near.bbs)) && (talk || me.near) && (
             <div className="rpg-talk">
               <span className="rpg-talk-who">사냥꾼</span>
               <span className="rpg-talk-line">

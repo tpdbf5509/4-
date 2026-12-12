@@ -1173,7 +1173,7 @@ function drawNpc(ctx, g, n, time, winter) {
   if (n.board) return drawHonorBoard(ctx, n, time);
   if (n.market) return drawMarketBoard(ctx, n, time);
   if (n.req) return drawReqNpc(ctx, g, n, time);
-  if (n.dungeon || n.eventMaster) return drawDungeonNpc(ctx, n, time);
+  if (n.dungeon || n.eventMaster || n.fishShop) return drawDungeonNpc(ctx, n, time);
   if (n.adv) return drawAdvNpc(ctx, g, n, time, roundRect, shadow);   // 광장 전직 교관(advArt.js)
   const { x, y } = n;
   const me = g.mySeat >= 0 ? g.heroes[g.mySeat] : null;
@@ -2286,7 +2286,7 @@ function drawDungeonNpc(ctx, n, time) {
   shadow(ctx, x, y + 2, 17, 5, 0.3);
   ctx.save();
   ctx.translate(x, y + bob);
-  if (!drawPlazaNpc(ctx, n.eventMaster ? "req-collector" : n.id, 0, 0)) {
+  if (!drawPlazaNpc(ctx, n.eventMaster ? "req-collector" : n.fishShop ? "shop-junk" : n.id, 0, 0)) {
     ctx.fillStyle = "#5e4a52"; ctx.strokeStyle = "rgba(30,20,12,0.7)"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(-11, -38); ctx.lineTo(11, -38); ctx.lineTo(15, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#3a2c1c"; ctx.fillRect(-8, -2, 6, 3); ctx.fillRect(2, -2, 6, 3);
@@ -2306,7 +2306,7 @@ function drawDungeonNpc(ctx, n, time) {
   const jump = Math.abs(Math.sin(time * 3)) * -4;
   ctx.font = "22px 'Do Hyeon', sans-serif";
   ctx.lineWidth = 5; ctx.strokeStyle = "rgba(40,26,10,0.9)";
-  const marker = n.eventMaster ? "★" : "⚔";
+  const marker = n.eventMaster ? "★" : n.fishShop ? "◆" : "⚔";
   ctx.strokeText(marker, x, y - 86 + jump);
   ctx.fillStyle = "#f0b28a"; ctx.fillText(marker, x, y - 86 + jump);
   ctx.font = "12px 'Do Hyeon', sans-serif";

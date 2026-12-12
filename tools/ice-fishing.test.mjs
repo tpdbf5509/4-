@@ -165,3 +165,11 @@ test("찌 자리는 판정이 확인해 손님 화면에도 실어 보낸다", (
   rpgApply(guest, rpgPack(g));
   assert.equal(guest.heroes[0].fsh, 0);
 });
+
+test('얼음 낚시터 안에 낚시 상점 NPC 가 있고 말 걸기 판정은 화면에 맡긴다', async () => {
+  const { MAPS } = await import('../src/game/rpg.js');
+  const { ICE_FISHING_MAP: M } = await import('../src/game/iceFishingData.js');
+  const n = MAPS[M.id].npcs.find((q) => q.fishShop);
+  assert.ok(n, '낚시 상점');
+  assert.ok(Math.hypot(n.x - M.pool.x, n.y - M.pool.y) > M.pool.r + 60, '물웅덩이 밖');
+});

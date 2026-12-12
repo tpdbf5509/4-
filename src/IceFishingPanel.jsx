@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { reelBeat } from "./game/iceFishing.js";
 import { FISH, FISHING, FISHING_LOOT, FISH_TIERS } from "./game/iceFishingData.js";
 import { Coin } from "./ui/icons.jsx";
-import { OnyxIcon } from "./ShopPanel.jsx";
+import { OnyxIcon, Tabs } from "./ShopPanel.jsx";
+import { SockLine, OrnShop, TitleShop, WeaponShop, ShopList } from "./XmasShop.jsx";
 import "./ui/ice-fishing.css";
 
 const ART = "/assets/game/rpg/ice-fishing/";
@@ -19,7 +20,7 @@ function CatchIcon({ item }) {
   return <FishingArt id={item.id} />;
 }
 
-export function IceFishingHud({ state, dispatch, getTime, onShop, onLeave, touch, shopOpen }) {
+export function IceFishingHud({ state, dispatch, getTime, onLeave, touch, shopOpen }) {
   const { cast, result } = state;
   const gauge = useRef(null);
   const [readyAt, setReadyAt] = useState(null);
@@ -58,7 +59,6 @@ export function IceFishingHud({ state, dispatch, getTime, onShop, onLeave, touch
       <div className="ice-fishing-hud-head">
         <strong>얼음 낚시터</strong>
         <span><FishingArt id="bait" />미끼 {state.bait}개</span>
-        <button type="button" className="btn-ghost" disabled={!!cast} onClick={onShop}>미끼·바구니</button>
         <button type="button" className="btn-ghost" onClick={onLeave}>광장으로</button>
       </div>
       <div className="ice-fishing-status" role="status">
@@ -68,7 +68,7 @@ export function IceFishingHud({ state, dispatch, getTime, onShop, onLeave, touch
             : result?.missed ? "입질을 놓쳤습니다."
               : result?.moved ? "이동해서 낚싯대를 거뒀습니다."
                 : result?.item ? `${result.item.name} 획득!`
-                  : state.bait ? `원형 물웅덩이를 ${touch ? "터치" : "클릭"}해 찌를 던지세요.` : "미끼·바구니에서 미끼를 먼저 사세요."}
+                  : state.bait ? `원형 물웅덩이를 ${touch ? "터치" : "클릭"}해 찌를 던지세요.` : "오른쪽 낚시 상점에서 미끼를 먼저 사세요."}
       </div>
       {cast && <div className="ice-fishing-controls">
         <div className="ice-fishing-bar" ref={gauge} aria-hidden="true">
@@ -85,17 +85,27 @@ export function IceFishingHud({ state, dispatch, getTime, onShop, onLeave, touch
   );
 }
 
-export default function IceFishingPanel({ state, dispatch, onClose, wallet }) {
+/* 낚시 상점 — 얼음 낚시터 안 상점 NPC(rpg.js fishShop)에게 말을 걸면 열린다. 미끼 · 바구니와 양말 상점 두 탭 */
+export default function IceFishingPanel({ state, dispatch, onClose, wallet, bag, titles, onXmas }) {
+  const [tab, setTab] = useState("bait");
   const can = (cur) => wallet.admin || wallet[cur] >= FISHING.baitPrices[cur];
   const shown = (n) => (wallet.admin ? "무제한" : Number(n || 0).toLocaleString("ko-KR"));
   const nextMark = FISHING.donationMarks.find((mark) => mark > state.donated);
   return (
-    <section className="shop ice-fishing" role="dialog" aria-label="어부의 상점">
+    <section className="shop ice-fishing" role="dialog" aria-label="낚시 상점">
       <header className="shop-top">
-        <div className="shop-title"><b>어부의 상점</b><span>미끼와 바구니는 이번 접속 동안만 남습니다</span></div>
-        <button type="button" className="shop-x" aria-label="어부의 상점 닫기" onClick={onClose}>×</button>
+        <div className="shop-title"><b>낚시 상점</b><span>미끼와 바구니는 이번 접속 동안만 남습니다</span></div>
+        <button type="button" className="shop-x" aria-label="낚시 상점 닫기" onClick={onClose}>×</button>
       </header>
-      <div className="shop-body ice-fishing-body">
+      {bag && onXmas && <Tabs tabs={[["bait", "미끼 · 바구니"], ["sock", "양말 상점"]]} on={tab} set={setTab} />}
+      {tab === "sock" && bag && onXmas ? <div className="shop-body ice-fishing-body">
+        <SockLine bag={bag} admin={wallet.admin} />
+        <ShopList>
+          <OrnShop bag={bag} admin={wallet.admin} onXmas={onXmas} />
+          <TitleShop bag={bag} titles={titles} admin={wallet.admin} onXmas={onXmas} />
+          <WeaponShop bag={bag} admin={wallet.admin} onXmas={onXmas} />
+        </ShopList>
+      </div> : <div className="shop-body ice-fishing-body">
         <div className="ice-fishing-wallet" aria-label="테스트 재화">
           <span><Coin />{shown(wallet.coins)}</span>
           <span><OnyxIcon />{shown(wallet.onyx)}</span>
@@ -128,7 +138,7 @@ export default function IceFishingPanel({ state, dispatch, onClose, wallet }) {
         {FISHING_LOOT.filter((item) => state.extras[item.id]).map((item) => (
           <div className="ice-fishing-extra" key={item.id}><CatchIcon item={item} /><span>{item.name} ×{state.extras[item.id]}</span></div>
         ))}
-      </div>
+      </div>}
     </section>
   );
 }

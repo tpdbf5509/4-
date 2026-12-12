@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeWorld,rpgSyncSeats,rpgJoin,rpgStep,rpgWeaponSkill,rpgTrain,rpgFire,rpgDuel,rpgPack,rpgApply,RPG} from '../src/game/rpg.js';
-import {XMAS_SET as XS,XMAS_SKILLS as SK,XMAS_WEAPONS,XMAS_WEAPON_PRICE} from '../src/game/xmasGearData.js';
+import {XMAS_SET as XS,XMAS_SKILLS as SK,XMAS_WEAPONS,XMAS_WEAPON_PRICE,XMAS_ORN_PRICE,XMAS_TITLE_PRICE} from '../src/game/xmasGearData.js';
 import {xmasSetN} from '../src/game/xmasGear.js';
 import {specialTier,cleanBag} from '../src/game/shop.js';
 import {DUEL} from '../src/game/duelBalance.js';
@@ -40,6 +40,16 @@ test('양말 500개로 무기를 사고 한 자루만 가진다',()=>{
   assert(rpgTrain(g,0,{op:'xmas',act:'wpnBuy',id:'xmas_bow'}));assert.equal(h.bag.xs,0);assert(h.bag.w.some(w=>w.sp==='xmas_bow'));
   h.bag.xs=XMAS_WEAPON_PRICE;assert.equal(rpgTrain(g,0,{op:'xmas',act:'wpnBuy',id:'xmas_bow'}),false);
   assert.equal(rpgTrain(g,0,{op:'xmas',act:'wpnBuy',id:'xmas_staff'}),true);assert.equal(h.bag.xs,0);
+});
+test('양말 상점 — 트리 장식 50개 · 칭호 100개, 칭호는 한 번만',()=>{
+  const {g,h}=setup();h.bag.xs=XMAS_ORN_PRICE*5+XMAS_TITLE_PRICE;h.bag.xm={};
+  assert(rpgTrain(g,0,{op:'xmas',act:'ornBuy',n:5}));assert.equal(h.bag.xm.orn,5);assert.equal(h.bag.xs,XMAS_TITLE_PRICE);
+  assert.equal(rpgTrain(g,0,{op:'xmas',act:'ornBuy',n:3}),false,'양말 모자람');
+  assert(rpgTrain(g,0,{op:'xmas',act:'titleBuy',id:'xmas_snow'}));assert.equal(h.bag.xs,0);assert(h.titles.includes('xmas_snow'));
+  h.bag.xs=XMAS_TITLE_PRICE;assert.equal(rpgTrain(g,0,{op:'xmas',act:'titleBuy',id:'xmas_snow'}),false,'이미 가짐');assert.equal(h.bag.xs,XMAS_TITLE_PRICE);
+  assert.equal(rpgTrain(g,0,{op:'xmas',act:'titleBuy',id:'abyss_title_conqueror'}),false,'양말 칭호만');
+  const p=rpgPack(g),g2=makeWorld();rpgApply(g2,p);assert(g2.heroes[0].titles.includes('xmas_snow'),'스냅샷');
+  g.test=false;assert.equal(rpgTrain(g,0,{op:'xmas',act:'titleBuy',id:'xmas_gift'}),false,'테스트 서버만');
 });
 test('2세트(사냥) — 스킬이 맞으면 눈밭 하나, 위 몬스터는 피해 +8% · 플레이어 회복',()=>{
   const {g,h,m}=setup('xmas_great');wear(h,2);h.x=m.x-60;

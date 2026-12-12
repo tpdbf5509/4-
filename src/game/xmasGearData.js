@@ -18,6 +18,9 @@ export const XMAS_SET = {
 
 // 무기 — 기본 능력치는 뇌조 무기와 같은 100레벨 · 전설 · 260(정한 값). 크리스마스 양말로 산다(md 「비싸게」 — 값은 정한 값)
 export const XMAS_WEAPON_PRICE = 500;
+export const XMAS_ORN_PRICE = 50;                  // 트리 장식 하나 — 양말 50개(12월 13일 사용자)
+export const XMAS_ORN_BUY_MAX = 20;                // 한 번에 살 수 있는 장식 수(정한 값 — 트리 장식 칸 수)
+export const XMAS_TITLE_PRICE = 100;               // 크리스마스 칭호 하나 — 양말 100개(12월 13일 사용자)
 export const XMAS_WEAPONS = [
   { id: "xmas_staff", name: "눈꽃 지팡이", t: "staff", stat: "int" },
   { id: "xmas_great", name: "빙관대검", t: "great", stat: "str" },

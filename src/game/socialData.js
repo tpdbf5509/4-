@@ -87,6 +87,11 @@ export const TITLES = [
   ...OX_TITLES,
   // 12월 12일 크리스마스 트리 꾸미기(테스트 서버) — 장식 20개 뒤 별을 달면 받는 한정 칭호. 조건으로 얻지 않는다(christmas.js 가 준다)
   { id: "xmas_star", name: "성탄의 별지기", need: { xstar: 1 }, up: { hp: 2 } },
+  // 12월 13일 크리스마스 양말 상점(테스트 서버) — 얼음 낚시 칸에서 양말로 사는 칭호 셋(값 xmasGearData.js XMAS_TITLE_PRICE). 조건으로 얻지 않는다(xs · christmas.js 가 준다)
+  // 이름 · 능력치는 정한 값 — 별지기와 같은 중간 2점씩, 셋이 다른 능력치
+  { id: "xmas_snow", name: "첫눈의 기사", xs: 1, need: { xsock: 1 }, up: { atk: 2 } },
+  { id: "xmas_sleigh", name: "썰매 길잡이", xs: 1, need: { xsock: 1 }, up: { crit: 2 } },
+  { id: "xmas_gift", name: "선물 배달꾼", xs: 1, need: { xsock: 1 }, up: { cdmg: 2 } },
 ];
 /* 칭호 능력치 보너스 — 얻은 칭호마다 up 을 스탯 값에 더한다(찍은 포인트와 별개 · 스탯 창에 초록 몫, shop.js extraStat).
    up 은 스탯 포인트로 센 양 — 쉬운 칭호 1점 · 중간 2점 · 어려운 3점 · 가장 어려운 4점. 11월 1일 사용자 요청으로 처음 넣음.
@@ -147,6 +152,7 @@ export const NEED_NAME = {
   ...Object.fromEntries(HIGH_MAPS.flatMap((d) => [[d.id, d.mob.name], [eliteId(d.id), d.elite.name]])),
   ...CODEX_NEED_NAME,
   xstar: "트리에 별 달기",
+  xsock: "크리스마스 양말로 사기",
 };
 
 /* 파티 — 같은 맵에 있는 파티원이 몹을 잡으면 나도 그 경험치의 share 만큼 받는다(그 몹을 친 사람은 모두 경험치 · 코인을 다 받는다).

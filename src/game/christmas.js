@@ -5,7 +5,8 @@ import { XMAS_TREE as T, XMAS_PETS as P, XMAS_PET as PET, XMAS_ARMOR, XMAS_ACCS,
 import { RUNE_SUBS } from "./runeData.js";
 import { rollSub } from "./rune.js";
 import { armorCap, ARMOR_SLOTS } from "./armorData.js";
-import { XMAS_WEAPONS, XMAS_WEAPON_PRICE } from "./xmasGearData.js";
+import { XMAS_WEAPONS, XMAS_WEAPON_PRICE, XMAS_ORN_PRICE, XMAS_ORN_BUY_MAX, XMAS_TITLE_PRICE } from "./xmasGearData.js";
+import { TITLES } from "./socialData.js";
 import { weaponCap } from "./shopData.js";
 
 const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
@@ -107,6 +108,24 @@ export function xmasInput(h, req, rnd = Math.random, mkWeapon = null) {   // mkW
     b.w.push(mkWeapon(sp));
     bump();
     return { ok: true, msg: `${sp.name}을 샀습니다`, loot: [{ k: "weapon", id: sp.id, n: 1 }] };
+  }
+  if (req.act === "ornBuy") {                     // 트리 장식 — 양말로 산다(n 개, 한 번에 XMAS_ORN_BUY_MAX 까지)
+    const n = Math.max(1, Math.min(XMAS_ORN_BUY_MAX, Math.floor(Number(req.n) || 1)));
+    const cost = n * XMAS_ORN_PRICE;
+    if ((xm.orn || 0) + n > XMAS_ACC_MAX) return { ok: false, msg: "트리 장식을 더 가질 수 없습니다" };
+    if (!h.admin && (b.xs || 0) < cost) return { ok: false, msg: `크리스마스 양말이 모자랍니다(${cost}개)` };
+    if (!h.admin) b.xs -= cost;
+    xm.orn = (xm.orn || 0) + n; bump();
+    return { ok: true, msg: `트리 장식 ${n}개를 샀습니다` };
+  }
+  if (req.act === "titleBuy") {                   // 크리스마스 칭호 — 양말로 산다(socialData.js 의 xs 칭호)
+    const t = TITLES.find((q) => q.xs && q.id === req.id);
+    if (!t) return { ok: false, msg: "" };
+    if ((h.titles || []).includes(t.id)) return { ok: false, msg: "이미 가진 칭호입니다" };
+    if (!h.admin && (b.xs || 0) < XMAS_TITLE_PRICE) return { ok: false, msg: `크리스마스 양말이 모자랍니다(${XMAS_TITLE_PRICE}개)` };
+    if (!h.admin) b.xs -= XMAS_TITLE_PRICE;
+    bump();
+    return { ok: true, msg: `칭호 「${t.name}」을 샀습니다`, title: t.id };
   }
   const k = P.findIndex((q) => q.id === req.id);
   const pt = b.pt || { o: 0, e: 0, l: P.map(() => 0), s: P.map(() => []) };

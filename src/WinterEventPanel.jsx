@@ -1,4 +1,5 @@
-import { XMAS_WEAPONS, XMAS_SKILLS, XMAS_WEAPON_PRICE } from "./game/xmasGearData.js";
+import { XMAS_WEAPONS, XMAS_SKILLS, XMAS_WEAPON_PRICE, XMAS_ORN_PRICE, XMAS_TITLE_PRICE } from "./game/xmasGearData.js";
+import { TITLES, titleUp, titleUpText } from "./game/socialData.js";
 import { useEffect, useRef, useState } from "react";
 import { OnyxIcon } from "./ShopPanel.jsx";
 import { Coin } from "./ui/icons.jsx";
@@ -90,6 +91,43 @@ function TreeBox({ bag, onXmas }) {
 
 // 크리스마스 펫 — 네 마리 카드
 /* 크리스마스 무기 6종 — 크리스마스 양말로 산다(xmasGearData.js, 테스트 서버) */
+/* 양말 상점 — 트리 장식 · 크리스마스 칭호 셋(테스트 서버) */
+function SockShop({ bag, titles, admin, onXmas }) {
+  const socks = bag.xs || 0, orn = (bag.xm || {}).orn || 0, own = new Set(titles || []);
+  const can = (n) => admin || socks >= n;
+  return (
+    <div className="winter-pets winter-weapons">
+      <p className="winter-santa-pouch">양말 상점 · 크리스마스 양말 {won(socks)} · 보유 트리 장식 {orn}</p>
+      <ul>
+        <li>
+          <div>
+            <strong>트리 장식</strong>
+            <small>하나에 양말 {XMAS_ORN_PRICE}개 · 트리 꾸미기에 씁니다</small>
+            <div className="winter-pet-btns">
+              <button type="button" disabled={!can(XMAS_ORN_PRICE)} onClick={() => onXmas({ act: "ornBuy", n: 1 })}>1개 사기</button>
+              <button type="button" disabled={!can(XMAS_ORN_PRICE * 5)} onClick={() => onXmas({ act: "ornBuy", n: 5 })}>5개 사기</button>
+            </div>
+          </div>
+        </li>
+        {TITLES.filter((t) => t.xs).map((t) => {
+          const has = own.has(t.id);
+          return (
+            <li key={t.id}>
+              <div>
+                <strong>칭호 「{t.name}」</strong>
+                <small>{titleUpText(titleUp(t))}</small>
+                <div className="winter-pet-btns">
+                  <button type="button" disabled={has || !can(XMAS_TITLE_PRICE)} onClick={() => onXmas({ act: "titleBuy", id: t.id })}>{has ? "가지고 있음" : `양말 ${XMAS_TITLE_PRICE}개로 사기`}</button>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function WeaponBox({ bag, admin, onXmas }) {
   const socks = bag.xs || 0, own = new Set((bag.w || []).map((w) => w.sp));
   return (
@@ -157,7 +195,7 @@ function PetBox({ bag, coins, admin, onXmas }) {
   );
 }
 
-export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, wallet, onSummon, gifts, bag, coins, onXmas }) {
+export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, wallet, onSummon, gifts, bag, coins, titles, onXmas }) {
   const dialog = useRef(null);
   const [selected, setSelected] = useState(EVENTS[0]);
 
@@ -210,6 +248,7 @@ export default function WinterEventPanel({ onClose, onFishing, santa, onSanta, w
                 </div>
               )}
               {selected.id === "tree" && TEST_MODE && bag && onXmas && <TreeBox bag={bag} onXmas={onXmas} />}
+              {selected.id === "fishing" && TEST_MODE && bag && onXmas && <SockShop bag={bag} titles={titles} admin={wallet?.admin} onXmas={onXmas} />}
               {selected.id === "fishing" && TEST_MODE && bag && onXmas && <WeaponBox bag={bag} admin={wallet?.admin} onXmas={onXmas} />}
               {selected.id === "pets" && TEST_MODE && bag && onXmas && <PetBox bag={bag} coins={coins} admin={wallet?.admin} onXmas={onXmas} />}
               <details className="winter-album-help">

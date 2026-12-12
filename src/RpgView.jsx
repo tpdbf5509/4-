@@ -187,6 +187,7 @@ function advHud(me) {
   const U = c.ultimate, ult = U ? { name: U.name, cd: a.ucd || 0, max: U.cd, stack: a.gi && a.gi.t > 0 ? (a.gi.pet ? "펫 · 광장" : `체력 ${Math.round((a.gi.hp / a.gi.mhp) * 100)}% · ${Math.ceil(a.gi.t)}초`) : `${U.life}초 · 피해 ${Math.round(U.share * 100)}% 대신 맞음` } : undefined;   // 소환술사 궁극기 칸
   return { id: c.id, name: c.active.name, cd: a.cd || 0, max: c.active.cd, stack, heal: c.id === "healer" ? !!me.healMode : undefined, ult };
 }
+import { XMAS_TITLE_PRICE } from "./game/xmasGearData.js";
 import { TITLES, NEED_NAME, PARTY, CHAT, TITLE_UP, titleUp, titleUpText, titleUpSum } from "./game/socialData.js";
 import { EMOJI, EMOJI_TOKEN, emojiParts } from "./game/emojiData.js";
 import { ONYX, oxOf } from "./game/onyxData.js";            // 황금 진열장 상점 재화(11월 27일)
@@ -2870,7 +2871,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                       : `${NEED_NAME[k]} ${Math.min(needNow(me, k), n).toLocaleString("ko-KR")}/${n.toLocaleString("ko-KR")}`)).join(" · ");
                     return (
                       <div key={t.id} className={`rpg-win-row ${has ? "" : "locked"} ${on ? "on" : ""}`}>
-                        <span className="rpg-stat-name"><b>{t.name} <small>{titleUpText(titleUp(t))}</small></b><em>{t.secret ? "숨은 칭호" : t.ox && !has ? `황금 진열장 상점 · ${t.ox.toLocaleString("ko-KR")} 오닉스` : has && !titleMet(me, t) ? "얻음" : prog}</em></span>
+                        <span className="rpg-stat-name"><b>{t.name} <small>{titleUpText(titleUp(t))}</small></b><em>{t.secret ? "숨은 칭호" : t.ox && !has ? `황금 진열장 상점 · ${t.ox.toLocaleString("ko-KR")} 오닉스` : t.xs && !has ? `얼음 낚시 이벤트 · 양말 ${XMAS_TITLE_PRICE}개` : has && !titleMet(me, t) ? "얻음" : prog}</em></span>
                         {has
                           ? <button type="button" className="rpg-win-btn" onClick={() => act("title", on ? "" : t.id)}>{on ? "떼기" : "달기"}</button>
                           : <span className="rpg-win-tag">잠김</span>}
@@ -3200,7 +3201,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             } : null} santa={santa} onSanta={() => { closeAll(); clearDirs(); act("wb", { op: "enter", santa: 1 }); }}
               wallet={{ onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, xm: me.self?.bag?.xm, admin: me.admin }}
               gifts={{ left: me.gifts ? me.gifts.n : null, next: giftNextAt(Date.now()) - Date.now(), ...giftView(me.self?.bag) }}
-              bag={me.self?.bag} coins={me.coins} onXmas={(req) => act("train", { op: "xmas", ...req })}
+              bag={me.self?.bag} coins={me.coins} titles={me.titles} onXmas={(req) => act("train", { op: "xmas", ...req })}
               onSummon={(pay) => act("wb", { op: "santaSummon", pay })} />;
           })()}
           {fishing && me?.self.map === ICE_FISHING_MAP.id && <>

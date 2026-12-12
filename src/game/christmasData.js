@@ -48,3 +48,5 @@ export const XMAS_ACCS = [
 ];
 export const XMAS_ACC_MAX = 9999;                 // 한 종류 최대 개수(정한 값)
 export const xmasAccArt = (id) => `/assets/game/rpg/xmas/acc-${id}.webp`;
+// 단 산타 장신구 비트 — 가진 것만(겉모습 그리기 · 스냅샷 extra.xa)
+export const cleanXwBits = (bag) => (bag && bag.xw ? bag.xw & (bag.xa || []).reduce((m, n, i) => (n > 0 ? m | (1 << i) : m), 0) : 0);

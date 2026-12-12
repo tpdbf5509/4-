@@ -17,7 +17,7 @@ import {
 } from "./shopData.js";
 import { MATERIALS, MAT_BY_ID, matMax, ENHANCE, enhRate, enhDown } from "./itemData.js";
 // rpg.js 와 서로 불러 쓴다 — 아래 이름들은 함수 안에서만 쓴다(불러오는 순서에 기대지 않게)
-import { STATS, statValue, statSpent, noStats, refreshHp, fx, dist, MAPS, ELEMS, ELEM_BY_ID, hasElem, hasEye, highOn, hiddenOf } from "./rpg.js";
+import { STATS, statValue, statSpent, noStats, maxStats, statCap, refreshHp, fx, dist, MAPS, ELEMS, ELEM_BY_ID, hasElem, hasEye, highOn, hiddenOf } from "./rpg.js";
 import { isRuneDg } from "./dungeonData.js";
 import { cleanRn } from "./rune.js";   // 룬 던전 — 물약을 못 쓰고 효과도 멈춘다
 import { DEEP } from "./deepData.js";
@@ -927,9 +927,9 @@ export function rpgShop(g, pi, req) {
       msg = `원소가 ${jo(ELEM_BY_ID[el].name, "으로", "로")} 바뀌었습니다`;
     } else {
       const back = statSpent(h.st);
-      h.st = noStats();
+      h.st = h.admin ? maxStats(statCap(g)) : noStats();   // 관리자는 스탯이 늘 최대 — 비우지 않고 바로 다시 채운다(12월 13일 「스탯 초기화 했더니 풀 스탯이 사라졌어」)
       hpChanged(h, false);
-      msg = `스탯 포인트 ${back}개를 돌려받았습니다`;
+      msg = h.admin ? "관리자는 스탯이 늘 최대입니다" : `스탯 포인트 ${back}개를 돌려받았습니다`;
     }
     if (great) {
       fx(g, h.map, { kind: "call", x: h.x, y: h.y - 110, text: "대성공! 효과 2배", color: "#ffd873", t: 1.1, life: 1.1, snd: "crit", who: pi });

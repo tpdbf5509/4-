@@ -45,6 +45,7 @@ import { KITSUNE_NAME, KS_JOB } from "./kitsuneData.js";
 import { GAMBLER, GAMBLER_ID, GAMBLER_NAME } from "./gamblerData.js";
 import { MATERIALS } from "./itemData.js";
 import { ARMOR_SLOTS, ARMOR_GRADES, armorCap } from "./armorData.js";
+import { XMAS_ARMOR, XMAS_ACCS, XMAS_TREE } from "./christmasData.js";
 
 export const ADMIN_CMD = {
   max: 80,               // 명령 한 줄 길이
@@ -56,6 +57,7 @@ const HELP = [
   "/지급 <이름> <물품> [개수] — 물약 · 재료 · 특별 무기 · 방어구(예: 전설 투구) · 워프권 · 방지권",
   "/전체지급 <물품> [개수] — 물약 · 재료 하나를 모든 캐릭터에게 한 번씩(1~99개). 접속 중인 이 서버 사람은 바로, 나머지는 다음에 불러올 때 받음",
   "/관리자스킨 <이름> [끄기 | 켜기] — 관리자 외형을 끄고 직업 · 히든 직업 · 옷장 스킨을 보기(말없이 쓰면 바꿈)",
+  "/전부 <이름> — 특별 무기 · 방어구를 종류마다 하나씩 모두(이미 가진 것은 건너뜀). 테스트 서버는 크리스마스 무기 · 산타 방어구 · 산타 장신구도",
   "/돈 <이름> <금액> — 코인 주기(빼려면 -금액)",
   "/소환 <이름> — 그 사람을 내 자리로",
   "/이동 <장소> — 1부 이야기 맵으로(이름 없이 쓰면 목록)",
@@ -146,6 +148,35 @@ function changeJob(g, t, pick) {
   if (g.out) g.out.push({ k: "relook", who: t.pi, job: pick.job });
 }
 const bump = (h) => { h.bag.v += 1; };
+/* /전부 — 무기 · 방어구를 종류마다 한 개씩 넣는다(12월 13일 사용자 「관리자에 장비랑 무기 전부 넣어줘」).
+   이미 가진 것은 건너뛰어 여러 번 써도 쌓이지 않는다. 히든 직업 전용 무기(hj)는 직업 명령어로 받는다.
+   크리스마스 무기 · 산타 방어구 · 산타 장신구는 테스트 서버 전용 기능이라 g.test 일 때만 준다. [넣은 무기, 방어구, 장신구, 칸이 모자라 못 넣은 수] */
+export function giveAllGear(g, t) {
+  const b = t.bag;
+  if (!b.a) b.a = [];
+  let w = 0, a = 0, x = 0, full = 0;
+  SPECIALS.filter((sp) => !sp.hj && (g.test || !sp.xmas)).forEach((sp) => {
+    if (b.w.some((q) => q.sp === sp.id)) return;
+    if (b.w.length >= weaponCap(t)) { full++; return; }
+    b.w.push({ u: b.n++, t: sp.t, r: specialTier(sp), g: sp.g, p: specialPrice(sp), sp: sp.id }); w++;
+  });
+  const armors = [
+    ...ARMOR_GRADES.flatMap((gr) => ARMOR_SLOTS.map((sl) => ({ s: sl.id, g: gr.id }))),
+    ...WORLD_SETS.flatMap((set) => ARMOR_SLOTS.map((sl) => ({ s: sl.id, g: 3, set: set.id }))),
+    ...(g.test ? ARMOR_SLOTS.map((sl) => ({ s: sl.id, g: XMAS_TREE.armorGrade, set: XMAS_ARMOR.set })) : []),
+  ];
+  armors.forEach((q) => {
+    if (b.a.some((o) => o.s === q.s && o.g === q.g && (o.set || "") === (q.set || ""))) return;
+    if (b.a.length >= armorCap(t)) { full++; return; }
+    b.a.push({ u: b.n++, ...q }); a++;
+  });
+  if (g.test) {
+    const xa = b.xa || (b.xa = XMAS_ACCS.map(() => 0));
+    XMAS_ACCS.forEach((_, i) => { if (!(xa[i] > 0)) { xa[i] = 1; x++; } });
+  }
+  if (w || a || x) bump(t);
+  return [w, a, x, full];
+}
 
 /* 방장이 판정한다 — 입력 kind "cmd", dir 은 명령 한 줄 */
 export function rpgAdminCmd(g, pi, text) {
@@ -173,6 +204,20 @@ export function rpgAdminCmd(g, pi, text) {
     bump(t);
     say(`${who(g, ti)}님에게 ${it.name} ${put}개를 주었습니다.`);
     if (ti !== pi) sys(g, ti, `관리자가 ${it.name} ${put}개를 주었습니다.`);
+    return true;
+  }
+
+  if (cmd === "전부") {
+    const [ti, rest] = takeName(g, pi, words);
+    if (ti < 0 || rest.length) return void say("그 이름의 사람이 이 서버에 없습니다. 예) /전부 나");
+    const t = g.heroes[ti];
+    if (trading(t)) return void say("그 사람은 거래 중입니다. 거래가 끝난 뒤 다시 해 주세요.");
+    if (!t.loaded || !t.bag) return void say("그 사람의 기록을 아직 불러오는 중입니다.");
+    const [w, a, x, full] = giveAllGear(g, t);
+    const got = `무기 ${w}개 · 방어구 ${a}개${g.test ? ` · 산타 장신구 ${x}개` : ""}`;
+    if (w + a + x === 0 && !full) return void say(`${who(g, ti)}님은 이미 모두 가지고 있습니다.`);
+    say(`${who(g, ti)}님에게 ${got}를 주었습니다.${full ? ` 가방이 가득 차 ${full}개는 넣지 못했습니다.` : ""}`);
+    if (ti !== pi && w + a + x) sys(g, ti, `관리자가 ${got}를 주었습니다.`);
     return true;
   }
 

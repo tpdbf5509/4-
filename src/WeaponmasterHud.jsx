@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { WEAPONMASTER_NAME, WEAPONMASTER_TITLE, WM_TRAIN_NAMES, WM_BY_ID, WM_BASIC, WM_KEYS, WM_MENU_ACT, wmSkillName, wmSkillCd } from "./game/weaponmasterData.js";
+import { WEAPONMASTER_NAME, WEAPONMASTER_TITLE, WM_BY_ID, WM_BASIC, WM_KEYS, WM_MENU_ACT, wmSkillName, wmSkillCd } from "./game/weaponmasterData.js";
 import { wmIconStyle } from "./game/weaponmasterArt.js";
 
 /* Weapon Master 008 칸(12월 6일 — 격자 연습장에만). 틀은 다른 히든 직업 칸(.gm-bar)과 같다.
@@ -36,12 +36,11 @@ export function WeaponmasterBar({ v, keyOf: key, onUse, onHand, onMenu, onFire, 
   return (
     <div className="gm-bar wm-bar">
       <div className="gm-top">
-        <span className="gm-name">{WEAPONMASTER_NAME} <em>{WEAPONMASTER_TITLE} · 직업 레벨 {v.lv || 1}</em></span>
+        <span className="gm-name">{WEAPONMASTER_NAME} <em>{WEAPONMASTER_TITLE}</em></span>
         <button type="button" className="wm-menu-btn" onClick={onMenu}>무기 메뉴{key(WM_MENU_ACT) && <kbd>{key(WM_MENU_ACT)}</kbd>}</button>
       </div>
       {part !== "stat" && skills}
-      <p className="gm-notes wm-train">{WM_TRAIN_NAMES.map((n, i) => `${n} ${(v.tr?.[i] || [0])[0]}`).join(" · ")}</p>
-      <p className="gm-notes">손에 든 무기 {handW?.name} · 평타 {basic.name}{v.next >= 0 ? ` · ${WM_BY_ID[v.slots[v.next]]?.name} 돌아오면 든다` : ""}{v.fight ? " · 전투 중" : ""}
+      <p className="gm-notes">손에 든 무기 {handW?.name}{v.next >= 0 ? ` · ${WM_BY_ID[v.slots[v.next]]?.name} 돌아오면 든다` : ""}{v.fight ? " · 전투 중" : ""}
         {handW?.id === "aw_flame" ? ` · 불똥 ${v.emb}` : ""}{v.buff > 0 ? ` · 멸계의 연격 ${Math.ceil(v.buff)}초` : ""}{v.win > 0 ? " · 반격! 같은 키 대검 낙하 · 평타 검기" : ""}{v.pierce ? ` · 관통 표식 ${v.pierce}` : ""}{v.re ? ` · 같은 키로 ${v.re === 2 && handW?.id === "aw_lava_bow" ? "강화 화살" : `${v.re}단계`}` : ""}</p>
     </div>
   );

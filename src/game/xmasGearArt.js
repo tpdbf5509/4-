@@ -118,23 +118,57 @@ export function drawXmasFx(ctx, f, p, sq, g, q = 1, time = 0) {
   ctx.save(); snowfall(ctx, f, t, p, sq, g, time); ctx.restore();   // 크리스마스 연출 공통 — 눈꽃이 흩날린다(12월 13일 사용자)
   return true;
 }
-// 눈꽃 흩날림 — 연출 자리 둘레로 여섯 갈래 눈꽃 도트가 돌며 내려앉는다. 크기는 연출 반경을 따른다
+// 눈꽃 흩날림 — 연출 자리 둘레를 큰 눈꽃 · 작은 눈송이 · 별빛 · 얼음 파편 · 장식 구슬로 꽉 채운다(12월 13일 사용자 「크게 · 밀도감」)
+// 색은 서리빛 중심, 빨강 · 금빛 구슬은 포인트로만. 판정과 상관없다
+const SNOW = { big: 10, small: 26, spark: 14, shard: 10, orb: 4, bigS: 6, smallS: 2.5 };   // 연출 하나당 알갱이 수 · 눈꽃 크기(가지 한 칸 px)
 function snowfall(ctx, f, t, p, sq, g, time) {
   let [x, y] = where(g, f);
   if (f.kind === "sk_xg_deer") { x = f.ox + f.ax * f.len * 0.5; y = f.oy + f.ay * f.len * 0.5 * sq; }
   if (f.kind === "sk_xg_sled") { const u = clamp(t / f.dash); x = f.x + (f.tx - f.x) * u; y = f.y + (f.ty - f.y) * u; }
-  const r = Math.min(220, Math.max(50, f.r || f.cr || 90)), a = (p < 0.15 ? p / 0.15 : 1) * (1 - clamp((p - 0.7) / 0.3));
-  const n = nq(f.kind === "sk_xg_frost" || f.kind === "sk_xg_star_shield" || f.kind === "sk_xg_coat_on" ? 4 : 10);
-  for (let i = 0; i < n; i++) {
-    const s0 = rnd(i, 21), an = s0 * TAU + time * (0.6 + rnd(i, 22)), d = r * (0.35 + 0.7 * rnd(i, 23));
-    const fall = ((t * 30 + rnd(i, 24) * 60) % 60) - 30;
-    flake(ctx, x + Math.cos(an) * d, y - 40 + Math.sin(an) * d * sq * 0.6 + fall, i % 3 ? 1.5 : 2.5, i % 2 ? "#ffffff" : C.ice, 0.85 * a, time * 1.5 + i);
+  const small = f.kind === "sk_xg_frost" || f.kind === "sk_xg_star_shield" || f.kind === "sk_xg_coat_on" || f.kind === "sk_xg_sled";
+  const r = Math.min(260, Math.max(small ? 60 : 110, (f.r || f.cr || 120) * 1.1)), k = small ? 0.45 : 1;
+  const a = (p < 0.12 ? p / 0.12 : 1) * (1 - clamp((p - 0.7) / 0.3));
+  const spot = (i, s, sp) => {                   // 둘레를 돌며 위에서 내려앉는 자리
+    const an = rnd(i, s) * TAU + time * sp * (rnd(i, s + 1) - 0.5), d = r * Math.sqrt(rnd(i, s + 2));
+    const fall = ((t * 40 + rnd(i, s + 3) * 90) % 90) - 45;
+    return [x + Math.cos(an) * d, y - 40 + Math.sin(an) * d * sq * 0.7 + fall];
+  };
+  for (let i = 0; i < nq(SNOW.shard * k); i++) {          // 얼음 파편 — 길쭉한 마름모
+    const [sx, sy] = spot(i, 51, 1.2), L = 6 + 6 * rnd(i, 55);
+    ctx.globalAlpha = 0.7 * a; ctx.fillStyle = i % 2 ? C.ice : C.deep;
+    ctx.beginPath(); ctx.moveTo(sx, sy - L); ctx.lineTo(sx + 3, sy); ctx.lineTo(sx, sy + L * 0.5); ctx.lineTo(sx - 3, sy); ctx.closePath(); ctx.fill();
   }
+  for (let i = 0; i < nq(SNOW.small * k); i++) { const [sx, sy] = spot(i, 61, 0.8); flake(ctx, sx, sy, SNOW.smallS, i % 3 ? "#ffffff" : C.ice, 0.8 * a, time * 2 + i); }
+  for (let i = 0; i < nq(SNOW.big * k); i++) {             // 큰 눈꽃 — 은은한 빛 + 여섯 갈래
+    const [sx, sy] = spot(i, 21, 0.5), s = SNOW.bigS * (0.8 + 0.5 * rnd(i, 25));
+    bigFlake(ctx, sx, sy, s * 3.2, i % 2 ? "#ffffff" : C.ice, 0.95 * a, time * 1.2 + i);
+  }
+  for (let i = 0; i < nq(SNOW.spark * k); i++) {           // 별빛 반짝임 — 십자
+    const [sx, sy] = spot(i, 71, 1.5), tw = 0.5 + 0.5 * Math.sin(time * 9 + i * 1.7), L = 3 + 5 * tw;
+    px(ctx, sx, sy, 2, "#ffffff", a * tw); ctx.fillRect(sx - L, sy - 1, L * 2, 2); ctx.fillRect(sx - 1, sy - L, 2, L * 2);
+  }
+  for (let i = 0; i < nq(SNOW.orb * k); i++) {             // 장식 구슬 — 포인트
+    const [sx, sy] = spot(i, 81, 0.6);
+    px(ctx, sx, sy, 6, i % 2 ? C.red : C.gold, 0.9 * a); px(ctx, sx - 1, sy - 1, 2, "#ffffff", 0.9 * a);
+  }
+}
+function bigFlake(ctx, x, y, L, col, a, rot) {   // 큰 눈꽃 — 굵은 여섯 갈래 + 가지
+  ctx.globalAlpha = a * 0.35; ctx.strokeStyle = C.deep; ctx.lineWidth = 5; ctx.lineCap = "square";
+  const arms = (w) => { ctx.lineWidth = w; ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const an = rot + (i / 6) * TAU, c = Math.cos(an), s = Math.sin(an);
+      ctx.moveTo(x, y); ctx.lineTo(x + c * L, y + s * L);
+      const bx = x + c * L * 0.55, by = y + s * L * 0.55, b = L * 0.3;
+      ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(an + 0.8) * b, by + Math.sin(an + 0.8) * b);
+      ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(an - 0.8) * b, by + Math.sin(an - 0.8) * b);
+    } ctx.stroke(); };
+  arms(5); ctx.globalAlpha = a; ctx.strokeStyle = col; arms(2);
+  px(ctx, x, y, 4, C.core, a);
 }
 function sled(ctx, f, t, sq) {                  // 설매 — 코드로 찍은 도트 썰매. 캐릭터 발밑을 따라 미끄러지고 뒤로 눈보라
   const u = clamp(t / f.dash), x = f.x + (f.tx - f.x) * u, y = f.y + (f.ty - f.y) * u, dir = f.tx < f.x ? -1 : 1;
   const a = 1 - clamp((t - f.dash) / 0.1);
-  for (let i = 0; i < nq(14); i++) {             // 뒤로 튀는 눈가루
+  for (let i = 0; i < nq(32); i++) {             // 뒤로 튀는 눈가루
     const k = rnd(i, 31), bx = x - dir * (30 + 70 * k), by = y + 4 - 20 * rnd(i, 32) * k;
     px(ctx, bx, by, i % 3 ? 2 : 4, i % 2 ? C.snow : C.ice, (1 - k) * a);
   }

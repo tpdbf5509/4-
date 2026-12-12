@@ -444,13 +444,10 @@ export function drawKitsuneFx(ctx, f, p, sq, g, _time, quality = 1) {
 let SPOT = { x: 0, y: 0, k: 1 };
 const lit = (x, y, k = 1) => { SPOT = { x, y, k }; };   // 움직이는 연출이 지금 빛 자리와 세기를 알린다(y 는 땅 높이)
 
-/* 스킬 아이콘 — 연출 시트의 한 칸을 칸 크기에 맞춰 보인다(따로 그린 아이콘 없음) */
-const ICON = { fire: ["ks_claw", 4], crescent: ["ks_slash", 3], thread: ["ks_eye", 1], drop: ["ks_paw", 0], spin: ["ks_spin", 6], counter: ["ks_eye", 0],
-  moon: ["ks_line", 4], awaken: ["ks_awhead", 0], jaw: ["ks_jaw", 0], gate: ["ks_gate", 5], ult: ["ks_eclipse", 0] };
+// 스킬 아이콘(12월 12일 사용자 "스킬 이미지 도트 형식으로") — 직접 찍은 도트 24×24 한 줄(design/effects/kitsune/icons.py). 칸 차례는 그 파일 CELLS 와 같다
+const ICON = ["fire", "crescent", "thread", "drop", "spin", "counter", "moon", "awaken", "jaw", "gate", "ult"], ICON_W = 24;
 export function kitsuneIconStyle(s, size = 48) {
-  const [name, i] = ICON[s] || ICON.fire, T = PFX[name], k = size / Math.max(T.w, T.h);
-  const rows = Math.ceil(T.n / T.cols);
-  return { width: size, height: size, backgroundColor: "rgba(10,23,63,0.85)", backgroundImage: `url(${KS_SRC}px/${name}.webp)`,
-    backgroundSize: `${T.w * T.cols * k}px ${T.h * rows * k}px`, backgroundRepeat: "no-repeat", imageRendering: "pixelated", borderRadius: 4,
-    backgroundPosition: `${-(i % T.cols) * T.w * k + (size - T.w * k) / 2}px ${-Math.floor(i / T.cols) * T.h * k + (size - T.h * k) / 2}px` };
+  const i = Math.max(0, ICON.indexOf(s)), k = size / ICON_W;
+  return { width: size, height: size, backgroundImage: `url(${KS_SRC}px/ks_icons.webp)`, backgroundSize: `${ICON_W * ICON.length * k}px ${size}px`,
+    backgroundPosition: `${-i * size}px 0`, backgroundRepeat: "no-repeat", imageRendering: "pixelated", borderRadius: 4 };
 }

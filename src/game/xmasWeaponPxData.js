@@ -18,8 +18,10 @@ export const XMAS_PX_SHEETS = {
   xg_shatter: { w: 178, h: 94, cols: 3, n: 12, cx: 49, cy: 74 },         // ice/ice-shatter — 박힌 자리가 깨져 터짐
   xg_ward: { w: 114, h: 85, cols: 4, n: 16, cx: 57, cy: 65, loop: 1 },   // arcane/rune-circle(성야빛) — 성야의 결계
   xg_stars: { w: 171, h: 152, cols: 4, n: 14, cx: 97, cy: 132 },         // arcane/star-fall(성야빛) — 결계가 닫힐 때
-  xg_arrow: { w: 81, h: 15, cols: 2, n: 6, cx: 79, cy: 7, loop: 1 },     // projectiles/arrow(극야빛) — 순록뿔 장궁 화살
   xg_split: { w: 118, h: 74, cols: 3, n: 8, cx: 28, cy: 61 },            // impacts/hit-spark — 두 갈래로 갈라지는 자리
+  // 12월 13일 2차 — 새로 그린 pixelfx 이펙트(design/effects/pixelfx/xmas-weapon/new-fx)
+  xg_deer: { w: 75, h: 62, cols: 3, n: 8, cx: 43, cy: 59, loop: 1 },     // critters/reindeer-dash — 순록뿔 장궁 달리는 순록(발밑 기준)
+  xg_xmas: { w: 151, h: 87, cols: 4, n: 16, cx: 79, cy: 73 },            // holy/xmas-burst — 장식 구슬 · 눈송이 · 리본 번쩍임(무기 6종 공통 포인트)
   // 산타 장신구 세트(12월 13일) — xmas-set/ 폴더
   xs_ice: { w: 255, h: 101, cols: 3, n: 16, cx: 125, cy: 88 },           // ice/frost-nova — 2세트(결투) 빙판 둘레 얼음 결정
   xs_snow: { w: 220, h: 116, cols: 3, n: 16, cx: 110, cy: 85 },          // holy/heal-aoe(눈빛) — 2세트(사냥) 눈밭 · 회복
@@ -35,17 +37,23 @@ export const XMAS_PX_SHEETS = {
 /* 그리는 크기 · 시각 — k 고정 배수, fit 범위 지름에 맞출 때 시트 1배 지름(k = 2r / fit, kMax 넘지 않게)
    play 한 번짜리 시트를 몇 초에 다 돌리는지, spin 반복 시트를 몇 초에 한 바퀴 돌리는지 */
 export const XMAS_PX_LOOK = {
-  flower: { fit: 90, kMax: 3.4, play: 0.95 },        // 펼침 — r 에 맞춘다
-  close: { fit: 150, kMax: 2.4, lead: 0.42, tail: 0.28 }, // 닫힘 — 닫히는 순간(close) lead 초 전부터(가운데 번쩍임이 그때)
-  cleave: { k: 2.4, play: 0.42 },                    // 내려치기 — 겨눈 쪽으로 돌려 그린다
-  spikes: { fit: 120, kMax: 1.6, play: 0.92 },       // 왕관 — 시트 칸의 82% 쯤에서 깨진다(= 무너지는 delay 0.6초)
-  cut: { fit: 110, kMax: 3, play: 0.36 },            // 카타나 — 돌진 거리에 맞춘다
-  lance: { k: 1.8, spin: 0.4 },                      // 볼트
-  shatter: { k: 2.2, play: 0.4 },                    // 볼트 터짐
-  ward: { fit: 100, kMax: 3.6, spin: 4 },            // 결계 — r 에 맞춘다
-  stars: { fit: 150, kMax: 2.4, lead: 0.4, play: 0.8 }, // 닫힐 때 별 — dur 보다 lead 초 앞서 떨어지기 시작
-  arrow: { k: 2.4, spin: 0.6 },                      // 화살
-  split: { k: 1.8, play: 0.3 },                      // 갈라짐
+  flower: { fit: 80, kMax: 4, play: 0.95 },        // 펼침 — r 에 맞춘다
+  close: { fit: 120, kMax: 3, lead: 0.42, tail: 0.28 }, // 닫힘 — 닫히는 순간(close) lead 초 전부터(가운데 번쩍임이 그때)
+  cleave: { k: 3.2, play: 0.42 },                    // 내려치기 — 겨눈 쪽으로 돌려 그린다
+  spikes: { fit: 90, kMax: 2.2, play: 0.92 },        // 왕관 — 시트 칸의 82% 쯤에서 깨진다(= 무너지는 delay 0.6초)
+  cut: { fit: 80, kMax: 4, play: 0.36 },             // 카타나 — 돌진 거리에 맞춘다
+  lance: { k: 2.6, spin: 0.4 },                      // 볼트
+  shatter: { k: 3, play: 0.4 },                      // 볼트 터짐
+  ward: { fit: 85, kMax: 4, spin: 4 },               // 결계 — r 에 맞춘다
+  stars: { fit: 120, kMax: 3, lead: 0.4, play: 0.8 }, // 닫힐 때 별 — dur 보다 lead 초 앞서 떨어지기 시작
+  deer: { k: 2.7, spin: 0.48, k2: 2.2 },             // 달리는 순록(k2 갈라진 둘)
+  split: { k: 2.4, play: 0.3 },                      // 갈라짐
+  // 크리스마스 장식 번쩍임 — 무기마다 [시작 초, 도는 초, 크기, 위로 띄움]. 판정 시각에 맞췄다
+  xmas: {
+    flowerOpen: [0.3, 0.5, 1.7, 30], flowerClose: [0.88, 0.42, 2.6, 30],
+    crown: [0.58, 0.6, 2.6, 0], katana: [0.04, 0.46, 1.9, 0], bolt: [0.74, 0.36, 2.2, 0],
+    ward: [3.96, 0.44, 2.8, 0], deer: [0.38, 0.6, 2.2, 0],
+  },
   // 산타 장신구 세트
   ice: { fit: 150, kMax: 1.6 },                      // 빙판 — r 에 맞추고 지속 시간 동안 한 번 돌린다
   snow: { fit: 200, kMax: 1.8 },                     // 눈밭

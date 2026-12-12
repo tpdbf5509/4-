@@ -29,6 +29,9 @@ const LIST = [
   { name: "xg_stars", id: "arcane/star-fall", from: 0, to: 1.6, n: 14, opts: { palette: N8, seed: 13 } },
   // 순록뿔 장궁 극야의 사슴길 — 극야 화살(반복) · 갈라지는 자리의 불꽃
   { name: "xg_arrow", id: "projectiles/arrow", from: 0, to: 0.6, n: 6, loop: 1, opts: { palette: ["#3d3a6e", "#8f86c8", "#d6ebf6", "#f4fbff"], wood: ["#2a2418", "#5a4a32", "#9a8258", "#d8c49a"], steel: ["#223350", "#4f78a6", "#a8cce4", "#f4fbff"], wind: "#a8cce4", seed: 3 } },
+  // 12월 13일 2차 — 새로 그린 이펙트(new-fx/ 를 pixelfx src/fx 에 넣고 index.js 에 이어 단다): 달리는 순록 · 크리스마스 장식 번쩍임
+  { name: "xg_deer", id: "critters/reindeer-dash", from: 0, to: 0.48, n: 8, loop: 1, opts: { seed: 1 } },
+  { name: "xg_xmas", id: "holy/xmas-burst", from: 0, to: 1.25, n: 16, opts: { seed: 2 } },
   { name: "xg_split", id: "impacts/hit-spark", from: 0, to: 0.7, n: 8, opts: { palette: ["#223350", "#4f78a6", "#78a6cc", "#a8cce4", "#d6ebf6", "#efe2b8", "#f4fbff"], height: 20, aim: 0, seed: 4 } },
 ];
 const man = {};

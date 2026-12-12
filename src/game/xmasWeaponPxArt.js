@@ -35,6 +35,13 @@ function cell(ctx, name, i, x, y, k, alpha = 1, rot = 0, sx = 1, sy = 1) {
 // 겨눈 쪽 — 왼쪽이면 좌우를 뒤집고 각도는 그대로 둔다(그림이 거꾸로 서지 않게)
 const aim = (ax, ay, sq) => { const left = ax < 0; return { sx: left ? -1 : 1, rot: Math.atan2(ay * sq, Math.abs(ax)) * (left ? -1 : 1) }; };
 
+// 크리스마스 장식 번쩍임 — [시작, 도는 시간, 크기, 띄움] 동안만
+function xmas(ctx, key, t, x, y) {
+  const [t0, play, k, lift] = L.xmas[key], u = (t - t0) / play;
+  if (u < 0 || u >= 1 || !sheet("xg_xmas")) return;
+  cell(ctx, "xg_xmas", once(SH.xg_xmas, u), x, y - lift, k);
+}
+
 // 눈꽃 지팡이 육화개화 — 펼침(눈꽃 퍼짐) · 닫힘(안으로 감겨 번쩍)
 function flower(ctx, f, t) {
   if (!ready("xg_flower", "xg_close")) return false;
@@ -46,6 +53,7 @@ function flower(ctx, f, t) {
     cell(ctx, "xg_close", once(SH.xg_close, b / (C.lead + C.tail)), f.x, f.y - 20, fit(C, f.r), 1, 0, 1, 0.8);
     ctx.globalCompositeOperation = "source-over";
   }
+  xmas(ctx, "flowerOpen", t, f.x, f.y); xmas(ctx, "flowerClose", t, f.x, f.y);
   return true;
 }
 // 빙관대검 빙관 붕락 — 부채꼴 내려치기 · 얼음 왕관이 솟았다 무너진다
@@ -58,14 +66,17 @@ function crown(ctx, f, t, sq) {
     cell(ctx, "xg_spikes", i, f.x - 6, f.y, k, 1, 0, 1);
     cell(ctx, "xg_spikes", i, f.x + 6, f.y, k, 1, 0, -1);
   }
+  xmas(ctx, "crown", t, f.x, f.y);
   return true;
 }
 // 서리달 카타나 잔월귀섬 — 돌진 길에 달빛 베기(되돌아올 때는 라벤더)
 function katana(ctx, f, t, sq) {
   const name = f.back ? "xg_cut2" : "xg_cut";
-  if (!ready(name) || t >= L.cut.play) return ready(name);
+  if (!ready(name)) return false;
+  if (t >= L.cut.play) { xmas(ctx, "katana", t, f.tx, f.ty); return true; }
   const dx = f.tx - f.x, dy = f.ty - f.y, d = Math.hypot(dx, dy / sq) || 1, a = aim(dx / d, dy / sq / d, sq);
   cell(ctx, name, once(SH[name], t / L.cut.play), (f.x + f.tx) / 2, (f.y + f.ty) / 2, fit(L.cut, d / 2), 1, a.rot, a.sx);
+  xmas(ctx, "katana", t, f.tx, f.ty);
   return true;
 }
 // 설록 석궁 설록 쇄빙탄 — 날아가 박히고 delay 뒤 깨져 터진다
@@ -75,6 +86,7 @@ function bolt(ctx, f, t, sq) {
   const rot = Math.atan2(f.ay * sq, f.ax), boom = f.fl + f.delay;
   if (t < boom) cell(ctx, "xg_lance", loop(SH.xg_lance, t, L.lance.spin), x, y, L.lance.k, t < f.fl ? 1 : 0.85, rot);
   else if (t - boom < L.shatter.play) cell(ctx, "xg_shatter", once(SH.xg_shatter, (t - boom) / L.shatter.play), f.x, f.y, L.shatter.k, 1, 0, f.ax < 0 ? -1 : 1);
+  xmas(ctx, "bolt", t, f.x, f.y);
   return true;
 }
 // 성야 마도서 성야의 결계 — 바닥 마법진(반복) · 닫힐 때 별이 쏟아진다
@@ -84,21 +96,37 @@ function ward(ctx, f, t) {
   cell(ctx, "xg_ward", loop(SH.xg_ward, t, W.spin), f.x, f.y, fit(W, f.r), a);
   const b = t - (f.dur - St.lead);
   if (b >= 0 && b < St.play) cell(ctx, "xg_stars", once(SH.xg_stars, b / St.play), f.x, f.y, fit(St, f.r), 1);
+  xmas(ctx, "ward", t, f.x, f.y);
   return true;
 }
-// 순록뿔 장궁 극야의 사슴길 — 관통 화살 · 끝에서 두 갈래
+// 순록뿔 장궁 극야의 사슴길 — 큰 순록이 길을 달려 나가고, 끝에서 두 마리로 갈라져 달린다(서리빛 발자국 길)
+function trail(ctx, x0, y0, x1, y1, a) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+  ctx.globalAlpha = 0.35 * a; ctx.strokeStyle = "#78a6cc"; ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.globalAlpha = 0.6 * a; ctx.strokeStyle = "#d6ebf6"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.restore();
+}
+function runner(ctx, x, y, bx, by, sq, k, t, alpha) {
+  const a = aim(bx, by, sq);
+  cell(ctx, "xg_deer", loop(SH.xg_deer, t, L.deer.spin), x, y, k, alpha, a.rot * 0.5, a.sx);
+}
 function deer(ctx, f, t, sq) {
-  if (!ready("xg_arrow", "xg_split")) return false;
-  const go = clamp(t / f.fl) * f.len, ex = f.ox + f.ax * go, ey = f.oy + f.ay * go * sq - 28;
-  const A = L.arrow, fade = 1 - clamp((t - f.fl - f.fl2) / 0.2);
-  if (t < f.fl) { cell(ctx, "xg_arrow", loop(SH.xg_arrow, t, A.spin), ex, ey, A.k, 1, Math.atan2(f.ay * sq, f.ax)); return true; }
+  if (!ready("xg_deer")) return false;
+  const go = clamp(t / f.fl) * f.len, ex = f.ox + f.ax * go, ey = f.oy + f.ay * go * sq;
+  const fade = 1 - clamp((t - f.fl - f.fl2) / 0.25);
+  trail(ctx, f.ox, f.oy - 6, ex, ey - 6, fade);
+  if (t < f.fl) { runner(ctx, ex, ey, f.ax, f.ay, sq, L.deer.k, t, 1); return true; }
   const k2 = clamp((t - f.fl) / f.fl2) * f.len2;
   [-f.split, f.split].forEach((s) => {
     const cs = Math.cos(s), sn = Math.sin(s), bx = f.ax * cs - f.ay * sn, by = f.ay * cs + f.ax * sn;
-    cell(ctx, "xg_arrow", loop(SH.xg_arrow, t, A.spin), ex + bx * k2, ey + by * k2 * sq, A.k, fade, Math.atan2(by * sq, bx));
+    const x2 = ex + bx * k2, y2 = ey + by * k2 * sq;
+    trail(ctx, ex, ey - 6, x2, y2 - 6, fade);
+    runner(ctx, x2, y2, bx, by, sq, L.deer.k2, t, fade);
   });
   const s = t - f.fl;
-  if (s < L.split.play) cell(ctx, "xg_split", once(SH.xg_split, s / L.split.play), ex, ey + 28, L.split.k, 1, 0, f.ax < 0 ? -1 : 1);
+  if (s < L.split.play && sheet("xg_split")) cell(ctx, "xg_split", once(SH.xg_split, s / L.split.play), ex, ey, L.split.k, 1, 0, f.ax < 0 ? -1 : 1);
+  xmas(ctx, "deer", t, ex, ey);
   return true;
 }
 /* ── 산타 장신구 세트 ── 판정은 xmasGear.js. (x, y) 는 따라가는 사람 자리(부른 쪽이 넘긴다) */

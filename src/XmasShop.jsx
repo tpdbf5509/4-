@@ -4,6 +4,7 @@ import { XMAS_WEAPONS, XMAS_SKILLS, XMAS_WEAPON_PRICE, XMAS_ORN_PRICE, XMAS_TITL
 import { XMAS_PETS, XMAS_PET } from "./game/christmasData.js";
 import { TITLES, titleUp, titleUpText } from "./game/socialData.js";
 import "./ui/winter-event.css";
+import MoreInfo from "./ui/MoreInfo.jsx";
 
 const won = (n) => (n || 0).toLocaleString("ko-KR");
 const WEAPON_TYPE_NAME = { staff: "지팡이", great: "대검", sword: "검", bow: "활", tome: "마도서" };
@@ -59,9 +60,15 @@ export function WeaponShop({ bag, admin, onXmas }) {
         <img className="winter-weapon-art" src={`/assets/game/rpg/weapons/${w.art}.webp`} alt="" />
         <div>
           <strong>{w.name}</strong>
-          <small>{WEAPON_TYPE_NAME[w.t]} · {w.stat === "int" ? "마법력" : "물리력"} +{w.amt} · {S.name} {S.skill.cd}초</small>
-          <small className="winter-pet-sub">{S.skill.note}</small>
+          <small>{WEAPON_TYPE_NAME[w.t]} · {w.stat === "int" ? "마법력" : "물리력"} +{w.amt}</small>
+          <small>{S.name} · 재사용 {S.skill.cd}초</small>
           <div className="winter-pet-btns">
+            <MoreInfo title={w.name}>
+              <p>{WEAPON_TYPE_NAME[w.t]} · {w.lv || 100}레벨 · {w.stat === "int" ? "마법력" : "물리력"} +{w.amt}</p>
+              <p className="on"><b>{S.name}</b> <small>재사용 {S.skill.cd}초</small></p>
+              <p>{S.skill.note}</p>
+              <p><small>거래할 수 있습니다</small></p>
+            </MoreInfo>
             <button type="button" disabled={has || (!admin && socks < XMAS_WEAPON_PRICE)} onClick={() => onXmas({ act: "wpnBuy", id: w.id })}>{has ? "가지고 있음" : `양말 ${XMAS_WEAPON_PRICE}개로 사기`}</button>
           </div>
         </div>

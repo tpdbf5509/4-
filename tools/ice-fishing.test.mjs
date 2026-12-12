@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { biteWait, fishingPreview, inFishingWater, makeFishingPreview, reelBeat, rollCatch, withinCastRange } from "../src/game/iceFishing.js";
 import { FISH, FISHING, FISH_TIERS, ICE_FISHING_MAP } from "../src/game/iceFishingData.js";
-import { makeWorld, RPG, rpgApply, rpgJoin, rpgMove, rpgPack, rpgSyncSeats, rpgTrain, testSpots } from "../src/game/rpg.js";
+import { makeWorld, MAPS, RPG, rpgApply, rpgJoin, rpgMove, rpgPack, rpgSyncSeats, rpgTrain, testSpots } from "../src/game/rpg.js";
+import { isWinterMap } from "../src/game/plazaSnowArt.js";
 
 function land(state, item) {
   state = fishingPreview(state, { type: "cast", now: 0, wait: biteWait(0), catch: item });
@@ -14,13 +15,19 @@ function land(state, item) {
   return state;
 }
 
-test("입질 대기는 5~120초이고 10초가 지나면 초당 입질 확률이 높아진다", () => {
-  assert.equal(biteWait(0), 5000);
-  assert.equal(biteWait(1), 120000);
-  assert.equal(biteWait(0.09), 11000);
-  assert.equal(biteWait(0.11), 11000);
+test("입질 대기는 1~30초이고 10초가 지나면 초당 입질 확률이 높아진다", () => {
+  assert.equal(biteWait(0), 1000);
+  assert.equal(biteWait(1 - Number.EPSILON), 30000);
+  assert.equal(biteWait(0.14), 10000);
+  assert.equal(biteWait(0.16), 11000);
   const rolls = [0.19, 0.35, 0.6, 0.92].map(biteWait);
   assert.deepEqual(rolls, [...rolls].sort((a, b) => a - b));
+});
+
+test("얼음 낚시터에서는 광장과 같은 눈발을 사용한다", () => {
+  assert.ok(isWinterMap(MAPS[ICE_FISHING_MAP.id]));
+  assert.ok(isWinterMap(MAPS.plaza));
+  assert.equal(isWinterMap(MAPS.field), false);
 });
 
 test("미끼는 두 재화로 사고, 시작할 때만 하나를 사용한다", () => {
@@ -46,7 +53,7 @@ test("등급별 2~7회 타이밍을 통과해야 한 마리만 받는다", () =>
     assert.equal(state.cast, null);
     assert.equal(fishingPreview(state, { type: "reel", now: 50000 }), state);
     const exchanged = fishingPreview(state, { type: "exchange", id: item.id });
-    assert.equal(exchanged.socks, tier.socks);
+    assert.equal(exchanged.basket[item.id], 0);
     assert.equal(fishingPreview(exchanged, { type: "donate", id: item.id }), exchanged);
   }
 });
@@ -133,6 +140,12 @@ test("미끼값 · 낚은 코인 · 기부 오닉스는 캐릭터 지갑에서 �
   assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "armor" }), false);
   assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "donate" }), true);
   assert.equal(h.bag.ox, FISHING.donationOnyx);
+  let socks = 0;
+  for (const [tier, fish] of FISH_TIERS.entries()) {
+    assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "socks", tier }), true);
+    socks += fish.socks;
+    assert.equal(h.bag.xs, socks);
+  }
 });
 
 test("찌 자리는 판정이 확인해 손님 화면에도 실어 보낸다", () => {

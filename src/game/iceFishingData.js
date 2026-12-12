@@ -20,9 +20,9 @@ export const FISHING = {
   socksMax: 1000000,   // 크리스마스 양말 지갑 최대(bag.xs) — 정한 값
   startCoins: 500,
   startOnyx: 5,
-  minWait: 5,
+  minWait: 1,
   rampAfter: 10,
-  maxWait: 120,
+  maxWait: 30, // 오래 입질이 없어도 30초에는 한 번 온다.
   biteChance: 0.015,
   laterBiteChance: 0.03,
   biteRamp: 0.002,

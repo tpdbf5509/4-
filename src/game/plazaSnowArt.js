@@ -2,7 +2,7 @@
 const OUTDOOR_STORY = new Set(["convoy", "relay", "mine", "ruin-north", "ruin-east", "ruin-south", "ruin-west"]);
 
 export function isWinterMap(map) {
-  return !map.zone && (map.id === "plaza" || !!(map.village || map.wild || map.race || map.guildHall)
+  return !map.zone && (map.id === "plaza" || !!(map.village || map.wild || map.race || map.guildHall || map.iceFishing)
     || map.id === "arena" || OUTDOOR_STORY.has(map.id));
 }
 

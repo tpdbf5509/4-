@@ -4124,3 +4124,16 @@ button.forge-stage:disabled { cursor: default; }
   background: url(/assets/game/rpg/boss/santa-bar.webp) center / 100% 100% no-repeat;
 }
 .rpg-wb-bar.santa .rpg-dg-boss span, .rpg-wb-bar.santa .rpg-dg-boss b { position: relative; top: -22px; }
+
+/* Kitsune 009 획득 루트 대화 — 다른 대화보다 높고 크게(12월 12일 사용자 「대화 창이 너무 낮다 · 초상이 너무 작다」) */
+.shop.village-panel.talk.kq-panel { min-height: 24vh; padding-top: 56px; display: flex; flex-direction: column; justify-content: center;
+  background: linear-gradient(to bottom, rgba(14, 18, 30, 0), rgba(20, 15, 10, 0.86) 56px, rgba(20, 15, 10, 0.95)); }
+.kq-panel .village-dialogue-line { font-size: 19px; min-height: 72px; }
+.kq-panel .village-portrait { width: clamp(150px, 30vw, 380px); height: min(34vw, 40vh, 440px); left: 2vw; }
+.kq-panel .eq-contract { justify-items: center; text-align: center; padding: 8px 20px 16px; }
+.kq-panel .eq-contract .shop-btn { padding: 8px 26px; font-size: 15px; }
+@media (max-height: 520px), (max-width: 640px) {
+  .shop.village-panel.talk.kq-panel { min-height: 30vh; padding-top: 34px; }
+  .kq-panel .village-dialogue-line { font-size: 15px; min-height: 52px; }
+  .kq-panel .village-portrait { width: 150px; height: 170px; left: 6px; }
+}

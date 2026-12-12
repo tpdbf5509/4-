@@ -3,7 +3,7 @@
    판정과 상관없다 — 내 화면(me)의 진행(kqView · kqHas)만 그린다. 그림을 못 불러오면 코드 도형으로 대신한다.
    장면은 대화만 나오지 않게 맵에서 움직인다: 숲길 불씨가 앞서 날며 석등을 켜고 · 다리 위 여우불 · 실이 끊기고 · 달이 떠오르고 · 회랑 등이 켜지고 · 부적이 가면으로 날아간다. */
 import { textUp } from './bodyScale.js';
-import { KQ_SPOTS, KQ_PATH, KQ_BRIDGE, KQ_PILLARS, KQ_POND, KQ_HALL, KQ_SANCTUM, KQ_TRIAL as TR, kqSpotMap } from './kqQuestData.js';
+import { KQ_CUE, KQ_SPOTS, KQ_PATH, KQ_BRIDGE, KQ_PILLARS, KQ_POND, KQ_HALL, KQ_SANCTUM, KQ_TRIAL as TR, kqSpotMap } from './kqQuestData.js';
 import { kqSpotShown, kqHas, kqOn, kqView } from './kqQuest.js';
 
 const SQ = 0.78, CW = 512, FEET = 488 / 512, BASE = '/assets/game/rpg/kq-quest/';
@@ -120,15 +120,61 @@ export function drawKqSpot(ctx, me, s, time) {
   if (k !== 'chungha' || !kqHas(me, 'claim')) label(ctx, s.name, x, y - top - 10);
 }
 
-// 청하 — 결합 전에는 앉아 가면을 안고 · 결합 장면부터 선다 · 계승 뒤에는 사라지고 가면만
+// 대사에 맞춘 연출 단계 — 조사 창이 지금 줄을 알려 준다(KQ_CUE). 내 화면만, 판정과 상관없다
+const cue = { p: '', at: 0 };
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+export function kqCueLine(line) { const p = KQ_CUE[line]; if (p && p !== cue.p) { cue.p = p; cue.at = now(); } }
+export function kqCueEnd() { cue.p = ''; }
+const JOIN = ['hold', 'rise', 'meet', 'mask'], CLAIM = ['hand', 'drop', 'orbit', 'tail', 'fade', 'gone'];
+const ease = (p) => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); };
+
+// 청하 — 결합 전에는 앉아 가면을 안고 · 가면이 메워지면 선다 · 계승하며 옅어지고 가면만 남는다
 function drawChungha(ctx, me, x, y, time) {
-  const v = kqView(me), sc = v && v.sc, claim = kqHas(me, 'claim');
-  if (claim && !(sc && sc.k === 'claim')) { cell(ctx, 'props', 7, KQ_SANCTUM.mask[0], KQ_SANCTUM.mask[1], 70, false, 0.7, [0, 0.5]); glow(ctx, KQ_SANCTUM.mask[0], KQ_SANCTUM.mask[1] - 20, 60, '200,235,255', 0.25, 1); return 60; }
-  const stand = kqHas(me, 'join'), fade = claim && sc ? Math.max(0, 1 - sc.t / 4) : 1;
+  img('props');   // 장면에 쓸 부적 그림을 미리 불러 둔다
+  const claim = kqHas(me, 'claim'), inClaim = CLAIM.includes(cue.p), tp = now() - cue.at;
+  const gone = claim && (!inClaim || cue.p === 'gone');
+  if (gone) { cell(ctx, 'props', 7, KQ_SANCTUM.mask[0], KQ_SANCTUM.mask[1], 70, false, 0.7, [0, 0.5]); glow(ctx, KQ_SANCTUM.mask[0], KQ_SANCTUM.mask[1] - 20, 60, '200,235,255', 0.25, 1); return 60; }
+  const stand = kqHas(me, 'join') && !(JOIN.includes(cue.p) && cue.p !== 'mask');
+  const fade = cue.p === 'fade' ? Math.max(0, 1 - tp / 3.5) : 1;
+  const bright = inClaim ? 0.45 : cue.p === 'mask' ? 0.35 + Math.max(0, 1 - tp / 2) * 0.4 : 0.25;
   const a = (0.82 + Math.sin(time * 1.3) * 0.08) * fade;   // 투명하게 바래 간다
-  glow(ctx, x, y - 140, 200, '160,220,255', 0.25 * fade, 1);
+  glow(ctx, x, y - 140, 200 + (inClaim ? 40 : 0), '160,220,255', bright * fade, 1);
   if (!cell(ctx, 'chungha', stand ? 1 : 0, x, y, stand ? 320 : 300, false, a)) glow(ctx, x, y - 120, 80, '224,248,255', a, 1);
+  if (cue.p === 'fade') for (let i = 0; i < 10; i++) { const k = (i / 10) * Math.PI * 2 + time; foxfire(ctx, x + Math.cos(k) * 120, y - 150 - ((tp * 60 + i * 30) % 220), 6, time + i, 0.6 * (1 - fade * 0.5)); }   // 흩어지는 빛
   return stand ? 300 : 200;
+}
+
+// 내실 장면 — 결합: 부적 두 쪽이 손에서 떠올라 맞물리고 가면으로 · 계승: 꼬리 불빛 아홉이 내 둘레를 돌다 등 뒤로 감긴다
+function drawSanctumScene(ctx, me, time) {
+  const [mx, my] = KQ_SANCTUM.mask, [cx, cy] = KQ_SANCTUM.chungha, tp = now() - cue.at;
+  const hx = me.x, hy = me.y - 70, midX = (hx * 2 + cx) / 3, midY = me.y - 175;   // 맞물리는 자리 — 내 머리 위, 청하 쪽으로 조금
+  const half = (x, y, top, a = 1) => cell(ctx, 'props', 7, x, y + (top ? 40 : 0), 90, false, a, top ? [0, 0.5] : [0.5, 1]);
+  if (cue.p === 'hold') { const b = Math.sin(time * 3) * 3; half(hx - 30, hy - 20 + b, true); half(hx + 30, hy - 60 + b, false); glow(ctx, hx, hy - 20, 70, '200,235,255', 0.25, 1); }
+  else if (cue.p === 'rise') {
+    const e = ease(tp / 2.2), x = hx + (midX - hx) * e, y = hy + (midY - hy) * e, gap = 60 - e * 20, b = Math.sin(time * 2) * 5;
+    half(x - gap, y - 20 + b, true); half(x + gap, y - 60 - b, false); glow(ctx, x, y - 20, 90, '200,235,255', 0.3, 1);
+  } else if (cue.p === 'meet') {
+    const e = ease(tp / 1.2), gap = 40 * (1 - e);
+    half(midX - gap, midY - 20, true); half(midX + gap, midY - 60 + gap * 0.5, false);
+    if (e >= 1) glow(ctx, midX, midY - 20, 120 + Math.sin(time * 4) * 20, '230,248,255', 0.55, 1);
+    if (tp > 1.1 && tp < 2.4) glow(ctx, midX, midY - 20, 500 * (tp - 1.1), '200,235,255', 0.45 * (2.4 - tp), 1);   // 맞물리는 순간 번지는 달빛
+  } else if (cue.p === 'mask') {
+    const e = ease(tp / 1.3), x = midX + (mx - midX) * e, y = midY + (my - 150 - midY) * e;
+    if (e < 1) { half(x, y - 20, true, 1 - e * 0.3); half(x, y - 60, false, 1 - e * 0.3); }
+    if (tp > 1.1 && tp < 3) glow(ctx, mx, my - 150, 320 * (tp - 1.1), '230,248,255', 0.5 * (3 - tp) / 1.9, 1);   // 가면의 금이 메워지는 빛
+  } else if (cue.p === 'drop' || cue.p === 'orbit' || cue.p === 'tail') {
+    for (let i = 0; i < 9; i++) {
+      const a0 = (i / 9) * Math.PI * 2, from = [cx + Math.cos(-Math.PI / 2 + (i - 4) * 0.32) * 150, cy - 150 + Math.sin(-Math.PI / 2 + (i - 4) * 0.32) * 120];
+      const orb = (k) => [me.x + Math.cos(a0 + time * 1.4) * 110 * k, me.y - 50 + Math.sin(a0 + time * 1.4) * 110 * SQ * k];
+      let p;
+      if (cue.p === 'drop') { const e = ease((tp - i * 0.18) / 1.6), o = orb(1); p = [from[0] + (o[0] - from[0]) * e, from[1] + (o[1] - from[1]) * e - Math.sin(e * Math.PI) * 60]; }
+      else if (cue.p === 'orbit') p = orb(1);
+      else { const e = ease(tp / 1.6); p = orb(1 - e); p[1] -= e * 20; }
+      foxfire(ctx, p[0], p[1], 9, time + i, cue.p === 'tail' ? 1 - ease((tp - 1.2) / 0.8) * 0.8 : 1);
+    }
+    if (cue.p === 'tail' && tp > 1.2 && tp < 2.6) glow(ctx, me.x, me.y - 60, 260 * (tp - 1.2), '80,170,255', 0.6 * (2.6 - tp), 1);
+    glow(ctx, me.x, me.y - 50, 150, '80,170,255', 0.25, 1);
+  }
 }
 
 /* ── 땅 층 — 맵 장식(사람 아래) ── */
@@ -176,24 +222,11 @@ export function drawKqGround(ctx, me, M, time) {
     KQ_HALL.lamps.forEach(([x, y], i) => { if (i < n) foxfire(ctx, x, y - 60, 12, time + i, 0.9); });
   }
   if (M.id === 'kq_arena' && v && v.tr && !(kqHas(me, 'won'))) glow(ctx, TR.bossAt[0], TR.bossAt[1], 300, '20,40,100', 0.25);
-  if (M.id === 'kq_sanctum' && v && v.sc) drawSanctumScene(ctx, me, v.sc, time);
 }
 
-// 내실 장면 — 결합: 부적 두 쪽이 내 손에서 떠올라 가면으로 · 계승: 푸른 불꽃이 내 둘레를 감는다
-function drawSanctumScene(ctx, me, sc, time) {
-  const [mx, my] = KQ_SANCTUM.mask, t = sc.t;
-  if (sc.k === 'join') {
-    const p = Math.min(1, t / 3), e = p * p * (3 - 2 * p), lift = Math.sin(p * Math.PI) * 120;
-    const sx = me.x, sy = me.y - 80, x = sx + (mx - sx) * e, y = sy + (my - 140 - sy) * e - lift;
-    const gap = (1 - Math.min(1, t / 2.6)) * 40;
-    if (t < 3.6) { cell(ctx, 'props', 7, x, y - gap + 60, 90, false, 1, [0, 0.5]); cell(ctx, 'props', 7, x, y + gap + 20, 90, false, 1, [0.5, 1]); }
-    glow(ctx, x, y, 80 + 40 * Math.sin(time * 6), '200,235,255', 0.35, 1);
-    if (t > 2.8 && t < 4.4) glow(ctx, mx, my - 140, 260 * (t - 2.8), '230,248,255', 0.5 * (4.4 - t), 1);   // 가면의 금이 메워지는 빛
-  } else if (sc.k === 'claim') {
-    const p = Math.min(1, t / 3);
-    for (let i = 0; i < 9; i++) { const a = time * 3 + (i / 9) * Math.PI * 2, r = 90 * (1 - p * 0.6); foxfire(ctx, me.x + Math.cos(a) * r, me.y - 40 + Math.sin(a) * r * SQ - p * 30, 7, time + i, 1 - p * 0.4); }
-    glow(ctx, me.x, me.y - 60, 140, '80,170,255', 0.4 * (1 - p * 0.5), 1);
-  }
+/* ── 사람 위 층 — 내실 장면(부적 · 불빛은 사람과 청하 앞에 보여야 한다) ── */
+export function drawKqOver(ctx, me, M, time) {
+  if (me && me.map === M.id && M.id === 'kq_sanctum' && cue.p) drawSanctumScene(ctx, me, time);
 }
 
 /* ── 그림자 보스 — 막마다 다른 그림 · 갈수록 어둡게. kqf: 1 자세 깨짐 · 2 결계 · 4 감싸는 자세 ── */

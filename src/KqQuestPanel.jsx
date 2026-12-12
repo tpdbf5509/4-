@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { kqSpotById, kqSpotIndex, kqHas, kqView } from './game/kqQuest.js';
 import { KQ_LINES as L, KQ_PILLARS } from './game/kqQuestData.js';
-import { KQ_FACE } from './game/kqQuestArt.js';
+import { KQ_FACE, kqCueLine, kqCueEnd } from './game/kqQuestArt.js';
 import { hiddenTakenMsg } from './game/hiddenUnique.js';
 import TalkFace, { talkFace } from './TalkFace.jsx';
 
@@ -62,7 +62,7 @@ export default function KqQuestPanel({ spotId, getHero, onAct, onClose }) {
     if (k === 'altar') return read(L.altar, 'altar');
     if (k === 'chungha') {
       if (has('claim')) return read(L.done);
-      if (has('join')) return read([L.join[3]], 'contract');
+      if (has('join')) return read(L.joinAgain, 'contract');
       return send(undefined, (c) => (c === 1 ? read([...L.chungha, ...L.join], 'contract') : c === 6 ? read(L.done) : read(L.chunghaNeed)));
     }
     onClose();
@@ -77,6 +77,9 @@ export default function KqQuestPanel({ spotId, getHero, onAct, onClose }) {
     if (f) f(R[1], R[3]); else read([]);
   });
   useEffect(() => { box.current?.focus(); }, [mode, at]);
+  // 지금 보이는 대사에 맞춰 내실에서 부적 · 꼬리 불빛이 움직인다(그림만 — kqQuestArt.js)
+  useEffect(() => { if (mode === 'read' && lines[at]) kqCueLine(lines[at]); }, [mode, lines, at]);
+  useEffect(() => () => kqCueEnd(), []);
 
   const next = () => {
     if (mode !== 'read') return;

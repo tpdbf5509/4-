@@ -39,7 +39,7 @@ import { wmqSpotsOn, drawWmqSpot } from './wmQuestArt.js';
 import { wmqSceneCam } from './wmQuestScene.js';   // Weapon Master 008 획득 루트
 import { wmqElderCam } from './wmQuestElder.js';   // 은둔 노인 장면(12월 12일 v7) — 대사에 맞춰 카메라를 옮긴다
 import { wmqSpotNear, wmqHas } from './wmQuest.js';
-import { kqSpotsOn, drawKqSpot, drawKqGround, drawKqMob, drawKqFx } from './kqQuestArt.js';   // Kitsune 009 획득 루트
+import { kqSpotsOn, drawKqSpot, drawKqGround, drawKqOver, drawKqMob, drawKqFx } from './kqQuestArt.js';   // Kitsune 009 획득 루트
 import { lqSpotNear } from './leviQuest.js';   // Wyvern Knight 006 획득 루트
 import { wqSpotNear, wqView } from './wyvernQuest.js';
 import { AQ } from './wyvernQuestData.js';   // 아르카디온 획득 — 칼등 정상 장면 카메라
@@ -3218,6 +3218,7 @@ export function drawRpg(ctx, g, bgs) {
   drawBloodMarks(ctx, g, M, time, inView);        // 크림슨 레퀴엠 — 몹 몸의 혈흔 균열 · 머리 위 방울과 숫자
   drawBloodSpots(ctx, M, BLOOD_SPOTS, time, 0, (s) => !!me && spotShown(me, s));        // BLOOD-001 단서 자리(핏자국 · 압축기 · 금속판 · 수문)
   if (me && me.map === M.id) drawBloodJobMarks(ctx, g, M, bloodView(me), time, inView, angelTintOf(me) || undefined);   // BLOOD-001 — 내가 남긴 혈흔만(새벽별의 천사 옷이면 금빛)
+  drawKqOver(ctx, me, M, time);                         // Kitsune 009 획득 루트 — 내실 계승 장면(부적 · 꼬리 불빛)
   drawKitsuneMarks(ctx, g, M, time);                    // Kitsune 009 — 대상 머리 위 요인(푸른 여우불 1~5)
   drawStoryMarks(ctx, me, M, time);                     // 메인 이야기 — 지금 말 걸 대상 머리 위 느낌표(storyArt.js)
   if (M.dungeon) drawDungeonDark(ctx, me, cam);

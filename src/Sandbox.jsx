@@ -13,6 +13,7 @@ import { HIDDEN_FAMILY, hiddenRange } from "./game/hiddenFamilyData.js";   // �
 import { drawRpg } from "./game/rpgArt.js";
 import { GIFT, RESET } from "./game/itemData.js";
 import { SPECIALS, SKILLS, JOB_FAMILY, WEAPON_FAMILY } from "./game/shopData.js";
+import { isXmasWeapon } from "./game/xmasGearData.js";   // 크리스마스 무기 — 히든 직업도 든다
 import { ADV_CLASSES, ADV_MASTERY } from "./game/advData.js";
 import { BLOOD, BLOOD_NAME } from "./game/bloodJobData.js";
 import { unlockBlood, bloodView, stableCap } from "./game/bloodJob.js";
@@ -134,7 +135,7 @@ function spreadStats(job, lv, cap) {
 }
 
 // 직업에 맞는 무기 — 같은 묶음(검 · 활 · 지팡이)만. BLOOD-001 은 크림슨 레퀴엠만 · Wyvern Knight 006 은 아르카디온만(11월 18일). 히든 직업 전용 무기(hj)는 그 직업에만
-const weaponsFor = (job, blood, wy, nc) => SPECIALS.filter((w) => (nc ? w.id === NC_WEAPON_ITEM.id : wy ? w.id === WY_WEAPON_ITEM.id : blood ? w.id === "blood_gun" : !w.hj && WEAPON_FAMILY[w.t] === JOB_FAMILY[job]));
+const weaponsFor = (job, blood, wy, nc, bare) => SPECIALS.filter((w) => w.xmas || (!bare && (nc ? w.id === NC_WEAPON_ITEM.id : wy ? w.id === WY_WEAPON_ITEM.id : blood ? w.id === "blood_gun" : !w.hj && WEAPON_FAMILY[w.t] === JOB_FAMILY[job])));   // 크리스마스 무기는 모든 직업 · 히든 직업이 든다(12월 13일). bare — 무기를 들지 않는 히든 직업
 const jobSkills = (job) => SKILLS.filter((s) => s.use && s.job === job);
 const genSkills = () => SKILLS.filter((s) => s.use && !s.job);
 
@@ -165,7 +166,8 @@ function sandboxWorld(c) {
   const s = {};
   SKILLS.forEach((k) => { if (!k.job || k.job === c.job) s[k.id] = k.gold.length; });   // 이 직업이 배울 수 있는 스킬은 모두 최고 레벨
   const wy = c.adv === "wyvern";
-  const w = !gambler && (!necro || wy || c.adv === "necro") && c.weapon && weaponsFor(c.job, blood, wy, c.adv === "necro").find((q) => q.id === c.weapon);   // Necromancer 004 는 그림자 낫만   // Gambler 002 는 무기를 들지 않는다 · Wyvern Knight 006 은 아르카디온만
+  const xw = c.weapon && SPECIALS.find((q) => q.id === c.weapon && q.xmas);   // 크리스마스 무기 — 히든 직업도 든다(12월 13일)
+  const w = xw || (!gambler && (!necro || wy || c.adv === "necro") && c.weapon && weaponsFor(c.job, blood, wy, c.adv === "necro").find((q) => q.id === c.weapon));   // Necromancer 004 는 그림자 낫만   // Gambler 002 는 무기를 들지 않는다 · Wyvern Knight 006 은 아르카디온만
   const lv = Math.max(1, Math.min(LV_TOP, Math.floor(c.lv) || 1));
   rpgJoin(g, 0, {
     name: look.name, ts: 1, lv, gift: GIFT.id, rs: RESET.id, auto: 1,
@@ -224,6 +226,7 @@ function sandboxWorld(c) {
     if (c.ncGrade > 0) necroFillRoster(h, c.ncGrade, (t) => mobName({ type: t }));
     refreshHp(h, true);
   }
+  if (xw) h.bag.e = 1;                            // 히든 직업을 켜면 무기를 내려놓는다 — 크리스마스 무기는 다시 든다
   [h.x, h.y] = SANDBOX.spawn;
   h.gateCd = 1;
   rpgTrain(g, 0, { op: "god" });                  // 처음엔 무적만 켠다
@@ -322,7 +325,7 @@ export default function Sandbox() {
   skToggle.current = () => { if (!skJob) return; setNcOpen(false); setKeysOpen(false); setSkOpen((o) => !o); };
   const magic = hasElem(cfg.job);
   const advs = ADV_CLASSES.filter((q) => q.job === cfg.job);
-  const weapons = useMemo(() => weaponsFor(cfg.job, blood, wyvern, necro), [cfg.job, blood, wyvern, necro]);
+  const weapons = useMemo(() => weaponsFor(cfg.job, blood, wyvern, necro, hidden && !wyvern && !necro), [cfg.job, blood, wyvern, necro, hidden]);
 
   // 직업이 바뀌면 그 직업에 없는 전직 · 무기 · 직업 스킬을 비운다
   const pickJob = (job) => setCfg((c) => ({
@@ -404,6 +407,7 @@ export default function Sandbox() {
     const kmap = () => keyMap(binds, isBlood() ? BLOOD_ACTS : isGm() ? GM_FIRST : isEn() ? EN_FIRST : isNc() ? NC_FIRST : isIl() ? IL_FIRST : isWy() ? WY_FIRST : isLv() ? LV_FIRST : isWm() ? WM_FIRST : isKs() ? KS_FIRST : []);
     const A = (k, d) => actRef.current(k, d);
     const press = (a) => {
+      if (a === "wskill" && !isGm() && isXmasWeapon(heldSpecial(G.current?.heroes[0] || {}))) return void A("wskill", true);   // 크리스마스 무기 — 히든 직업도 무기 스킬 키(도박꾼은 도파민 키라 뺀다)
       if (isGm() || isEn()) {                      // Gambler 002 · Engineer 003 — 평타 · 대쉬와 전용 스킬 일곱만
         const by = isEn() ? EN_BY_ACT : GM_BY_ACT;
         if (a === "fire") A("fire", true); else if (a === "dash") A("dash"); else if (by[a]) A("hidden", { op: "use", s: by[a] });
@@ -854,9 +858,9 @@ export default function Sandbox() {
                 <button type="button" className={`jt-chip ${cfg.stats === "spread" ? "on" : ""}`} aria-pressed={cfg.stats === "spread"} onClick={() => set({ stats: "spread" })}>레벨만큼 나눔</button>
                 <button type="button" className={`jt-chip ${cfg.stats === "max" ? "on" : ""}`} aria-pressed={cfg.stats === "max"} onClick={() => set({ stats: "max" })}>스탯 최대</button>
               </div>
-              {(!hidden || wyvern || necro) && <label className="sb-row">무기
+              {<label className="sb-row">무기
                 <select value={cfg.weapon} onChange={(e) => set({ weapon: e.target.value })}>
-                  {!blood && <option value="">{wyvern ? "맨손(아르카디온 기술을 못 씀)" : necro ? "맨손" : "맨손(기본 무기)"}</option>}
+                  {!blood && <option value="">{wyvern ? "맨손(아르카디온 기술을 못 씀)" : necro || hidden ? "맨손" : "맨손(기본 무기)"}</option>}
                   {weapons.map((w) => <option key={w.id} value={w.id}>{w.name}{w.hold ? " · 미공개" : ""}</option>)}
                 </select>
               </label>}

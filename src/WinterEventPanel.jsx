@@ -2,7 +2,7 @@ import { SockLine, OrnShop, PetShop, ShopList } from "./XmasShop.jsx";
 import { useEffect, useRef, useState } from "react";
 import { OnyxIcon, Tabs } from "./ShopPanel.jsx";
 import { Coin } from "./ui/icons.jsx";
-import { TEST_MODE } from "./net/testMode.js";
+import { XMAS_SHOW as TEST_MODE } from "./game/xmasLive.js";   // 크리스마스 이벤트 스위치(테스트 서버 전용 → 실제 게임, 12월 13일)
 import "./ui/winter-event.css";
 import { SANTA, XMAS_ITEMS } from "./game/santaBossData.js";
 import { SANTA_GIFT } from "./game/santaGiftData.js";

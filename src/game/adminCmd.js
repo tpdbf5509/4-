@@ -1,4 +1,5 @@
 import { WORLD_SETS, worldArmorName } from "./worldEquipmentData.js";
+import { xmasOn } from "./xmasLive.js";
 import { trading } from "./tradeData.js";
 /* ── RPG 관리자 명령어 — 채팅 칸에 "/" 로 시작해 쓴다(방장만 판정) ─────────────
    /도움                       명령어 목록
@@ -155,7 +156,7 @@ export function giveAllGear(g, t) {
   const b = t.bag;
   if (!b.a) b.a = [];
   let w = 0, a = 0, x = 0, full = 0;
-  SPECIALS.filter((sp) => !sp.hj && (g.test || !sp.xmas)).forEach((sp) => {
+  SPECIALS.filter((sp) => !sp.hj && (xmasOn(g) || !sp.xmas)).forEach((sp) => {
     if (b.w.some((q) => q.sp === sp.id)) return;
     if (b.w.length >= weaponCap(t)) { full++; return; }
     b.w.push({ u: b.n++, t: sp.t, r: specialTier(sp), g: sp.g, p: specialPrice(sp), sp: sp.id }); w++;
@@ -163,7 +164,7 @@ export function giveAllGear(g, t) {
   const armors = [
     ...ARMOR_GRADES.flatMap((gr) => ARMOR_SLOTS.map((sl) => ({ s: sl.id, g: gr.id }))),
     ...WORLD_SETS.flatMap((set) => ARMOR_SLOTS.map((sl) => ({ s: sl.id, g: 3, set: set.id }))),
-    ...(g.test ? ARMOR_SLOTS.map((sl) => ({ s: sl.id, g: XMAS_TREE.armorGrade, set: XMAS_ARMOR.set })) : []),
+    ...(xmasOn(g) ? ARMOR_SLOTS.map((sl) => ({ s: sl.id, g: XMAS_TREE.armorGrade, set: XMAS_ARMOR.set })) : []),
   ];
   armors.forEach((q) => {
     if (b.a.some((o) => o.s === q.s && o.g === q.g && (o.set || "") === (q.set || ""))) return;

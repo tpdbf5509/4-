@@ -1,4 +1,5 @@
 import { TEST_MODE } from "../net/testMode.js";
+import { xmasOn, XMAS_SHOW } from "./xmasLive.js";   // 크리스마스 이벤트 스위치(테스트 서버 전용 → 실제 게임)
 import { FISHING, FISHING_LOOT, FISH_TIERS, ICE_FISHING_MAP } from "./iceFishingData.js";
 import { SANTA_GIFT } from "./santaGiftData.js";
 import { giftTick, giftOpen } from "./santaGift.js";   // 산타 선물 상자(테스트 서버)
@@ -203,7 +204,7 @@ export const MAPS = {
       ...SHOPS.map((sh) => ({ id: `shop-${sh.id}`, shop: sh.id, name: sh.name, keeper: sh.keeper, x: sh.x, y: sh.y })),
       { id: "honor", board: 1, name: "명예 순위", keeper: "명예의 전당", x: HONOR_BOARD.x, y: HONOR_BOARD.y },
       ...REQ_NPCS.map((n) => ({ id: `req-${n.id}`, req: n.id, name: n.name, x: n.x, y: n.y })),
-      ...(TEST_MODE ? [{ id: "event-master", eventMaster: true, name: "이벤트 마스터", ...ICE_FISHING_MAP.entrance }] : []),
+      ...(XMAS_SHOW ? [{ id: "event-master", eventMaster: true, name: "이벤트 마스터", ...ICE_FISHING_MAP.entrance }] : []),
       { id: "dungeon", dungeon: 1, name: "던전 관리인", x: DUNGEON.npc.x, y: DUNGEON.npc.y },   // 던전 입장 창(dungeonData.js)
       {id:'worldboss',worldBoss:1,name:'월드보스 성역',x:WORLD_BOSS.portal.x,y:WORLD_BOSS.portal.y},
       {id:'guilddoor',guildDoor:1,name:'길드 문',...GUILD_HALL.door},   // 길드가 있으면 길드 광장, 없으면 길드 찾기(guildData.js GUILD_HALL)
@@ -3548,7 +3549,7 @@ function tickWeapon(g, h, dt) {
   tickWorldWeapon(worldEngine, g, h, dt);
   tickStormWeapon(stormEngine, g, h, dt);
   tickXmasWeapon(xmasEngine, g, h, dt);           // 크리스마스 무기 6종
-  if (g.test || h.xg) xmasTick(xmasEngine, g, h, dt);   // 산타 장신구 세트
+  if (xmasOn(g) || h.xg) xmasTick(xmasEngine, g, h, dt);   // 산타 장신구 세트
   tickVoidWeapon(voidEngine, g, h, dt);
   tickBloodWeapon(bloodEngine, g, h, dt);          // 크림슨 레퀴엠 — 혈흔 · 혈계 추격
   if (jb) {
@@ -3656,7 +3657,7 @@ export function rpgTrain(g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req) return false;
   if (req.op === "xmas") {                        // 트리 꾸미기 · 크리스마스 펫(christmas.js)
-    if (!g.test || trading(h) || h.down > 0 || typeof req.act !== "string") return false;
+    if (!xmasOn(g) || trading(h) || h.down > 0 || typeof req.act !== "string") return false;
     const r = xmasInput(h, req, Math.random, (sp) => ({ u: h.bag.n++, t: sp.t, r: specialTier(sp), g: sp.g, p: specialPrice(sp), sp: sp.id }));
     if (r.msg) sys(g, pi, r.msg);
     if (!r.ok) return false;
@@ -3677,7 +3678,7 @@ export function rpgTrain(g, pi, req) {
     return true;
   }
   if (req.op === "iceFishing") {
-    if (!g.test || h.down > 0 || trading(h)) return false;
+    if (!xmasOn(g) || h.down > 0 || trading(h)) return false;
     const fishing = ICE_FISHING_MAP;
     if (req.bait) {   // 미끼 사기 — 캐릭터의 진짜 코인 · 오닉스에서 뺀다(12월 11일 사용자). 관리자는 무제한
       const cur = req.bait, price = FISHING.baitPrices[cur];

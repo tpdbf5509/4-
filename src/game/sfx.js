@@ -4,6 +4,7 @@
    ──────────────────────────────────────────────────────────── */
 
 import { TEST_MODE } from "../net/testMode.js";
+import { XMAS_SHOW } from "./xmasLive.js";
 import { plazaLight } from "./plazaLightData.js";
 
 let ac = null;
@@ -61,7 +62,7 @@ const VILLAGE_MAPS = new Set(["dawnwood", "dew-forest", "lantern-forest", "scree
 const LIBRARY_MAPS = new Set(["erden-library", "erden-library-2", "luen-library", "luen-library-2"]);   // 1 · 2층은 같은 곡이라 오가도 끊기지 않는다
 export const MUSIC_FADE = { out: 0.8, in: 1.5 };   // 페이드 아웃 · 인 시간(초)
 export function trackOfMap(map) {
-  if (TEST_MODE) {
+  if (XMAS_SHOW) {
     if (map === "ice-fishing") return "w-fishing";
     if (map === "plaza") return plazaLight().k >= WINTER_NIGHT_AT ? "w-plaza-night" : "w-plaza-day";
     if (VILLAGE_MAPS.has(map)) return "w-village";
@@ -71,7 +72,7 @@ export function trackOfMap(map) {
 // 광장에 머무는 동안 낮밤이 바뀌면 곡을 갈아 끼운다 — 서서히 끄고 켠다. 화면 틀마다 불러도 된다
 let swapping = false;
 export function musicSync(map, loading) {
-  if (!TEST_MODE || !rpgMusic || swapping || loading || map !== "plaza") return;
+  if (!XMAS_SHOW || !rpgMusic || swapping || loading || map !== "plaza") return;
   const want = trackOfMap(map);
   if (rpgMusic.track === want) return;
   swapping = true;

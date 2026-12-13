@@ -2,6 +2,7 @@
    상자 상태 g.gifts = { s 시간 칸, seq, l [{ id, m 맵, x, y, v 그림 0~2 }] } 는 판정하는 쪽(전용 서버)만 바꾸고 손님은 스냅샷(gb)으로 받는다.
    한 사람 기록은 가방 bag.xg = { d 한국 날짜, n 오늘 연 수, t 누적, m 받은 누적 보상 비트 }. 수치는 santaGiftData.js */
 import { SANTA_GIFT as G, SANTA_GIFT_REWARDS as R } from "./santaGiftData.js";
+import { xmasOn } from "./xmasLive.js";
 import { todayKey } from "./shop.js";
 import { addOx } from "./onyxSource.js";
 import { POTION } from "./shopData.js";
@@ -31,7 +32,7 @@ export function giftPlace(g, slot, places, rng = Math.random) {
    테스트 방은 캐릭터를 저장하지 않아 다시 들어오면 bag.xg 가 비므로, 방 메모리 g.giftLog[캐릭터 이름] 에서 되살린다
    shortcut: 방(DO)이 새로 뜨면 g.giftLog 도 사라진다 — 실제 게임에 넣을 때는 저장되는 bag.xg 만 쓰면 된다 */
 export function giftTick(g, clock, places, rng) {
-  if (!g.test) { if (g.gifts) g.gifts = null; return; }
+  if (!xmasOn(g)) { if (g.gifts) g.gifts = null; return; }
   const s = giftSlot(clock);
   if (!g.gifts || g.gifts.s !== s) giftPlace(g, s, places(), rng);
   if (g.giftLog) g.heroes.forEach((h) => {
@@ -63,6 +64,15 @@ export function cleanXmas(d, b) {
   const pt = cleanPt(d.pt); if (pt) b.pt = pt;     // 크리스마스 펫
 }
 
+// 화면 저장 · 계정 만들기로는 크리스마스 재화 · 진행을 만들 수 없다 — 장부에 있던 값 그대로 둔다(전용 서버만 적는다, protectKq 와 같은 꼴).
+// 실제 게임에 열 때를 대비해 12월 13일에 미리 걸어 둠(xmasLive.js)
+const XMAS_KEYS = ["xs", "xm", "xg", "xt", "pt", "xa", "xw"];
+export function protectXmas(data, old) {
+  if (!data || typeof data !== "object" || !data.bag || typeof data.bag !== "object") return data;
+  const bag = { ...data.bag }, ob = (old && old.bag) || {};
+  XMAS_KEYS.forEach((k) => { if (ob[k] !== undefined) bag[k] = ob[k]; else delete bag[k]; });
+  return { ...data, bag };
+}
 // 한 사람 기록 — 날짜가 바뀌면 오늘 수만 0
 export function giftView(bag, day = todayKey()) {
   const x = (bag && bag.xg) || {};
@@ -80,7 +90,7 @@ export function rollGift(rng = Math.random) {
 
 /* 열기 — 돌려주는 값 { ok, msg, loot [보상 창 물품] }. server 가 아니면 오닉스는 주지 않는다(산타 보스와 같다) */
 export function giftOpen(g, h, id, { server, now = Date.now(), rng = Math.random } = {}) {
-  if (!g.test || !g.gifts || !h || !h.bag || h.down > 0) return { ok: false, msg: "" };
+  if (!xmasOn(g) || !g.gifts || !h || !h.bag || h.down > 0) return { ok: false, msg: "" };
   const q = g.gifts.l.find((b) => b.id === id);
   if (!q || q.m !== h.map) return { ok: false, msg: "이미 누군가 연 상자입니다" };
   if (Math.hypot(q.x - h.x, q.y - h.y) > G.reach + 20) return { ok: false, msg: "상자에 더 가까이 가세요" };

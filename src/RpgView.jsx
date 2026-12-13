@@ -189,6 +189,7 @@ function advHud(me) {
   return { id: c.id, name: c.active.name, cd: a.cd || 0, max: c.active.cd, stack, heal: c.id === "healer" ? !!me.healMode : undefined, ult };
 }
 import { XMAS_TITLE_PRICE, isXmasWeapon } from "./game/xmasGearData.js";
+import { XMAS_SHOW } from "./game/xmasLive.js";   // 크리스마스 이벤트 스위치
 import { TITLES, NEED_NAME, PARTY, CHAT, TITLE_UP, titleUp, titleUpText, titleUpSum } from "./game/socialData.js";
 import { EMOJI, EMOJI_TOKEN, emojiParts } from "./game/emojiData.js";
 import { ONYX, oxOf } from "./game/onyxData.js";            // 황금 진열장 상점 재화(11월 27일)
@@ -830,7 +831,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [honorOpen, setHonorOpen] = useState(false); // 명예 순위 창
   const [questArea, setQuestArea] = useState("field");
   const [eventOpen, setEventOpen] = useState(false);
-  const [fishing, dispatchFishing] = useReducer(fishingPreview, TEST_MODE, (test) => test ? makeFishingPreview() : null);
+  const [fishing, dispatchFishing] = useReducer(fishingPreview, XMAS_SHOW, (test) => test ? makeFishingPreview() : null);
   const [fishingShop, setFishingShop] = useState(false);
   const fishingCast = useRef(null);
   const fishingClock = useRef(0);
@@ -3682,7 +3683,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             );
           })()}
           {/* 테스트 모드(?test) — 초당 피해 칸 · 도구 창. 일반 주소에서는 그리지 않는다 */}
-          {TEST_MODE && me && me.self.map !== ICE_FISHING_MAP.id && (
+          {XMAS_SHOW && me && me.self.map !== ICE_FISHING_MAP.id && (
             <div className="rpg-test-hud">
               <b>테스트 서버</b>
               <span>초당 피해 <em>{((me.trn && me.trn.dps) || 0).toLocaleString("ko-KR")}</em></span>

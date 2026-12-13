@@ -1,4 +1,5 @@
 /* 서버별 보스. 방장만 판정하며 진행·기여·미지급 결과를 통째로 스냅샷에 싣는다. */
+import { xmasOn } from "./xmasLive.js";   // 산타 보스 — 크리스마스 이벤트 스위치
 import {WORLD_BOSS as C,WORLD_BOSSES,WORLD_BOSS_BY_ID,WORLD_BOSS_BY_TYPE,WORLD_BOSS_PATTERNS,worldBossIdentity,WORLD_BOSS_WEAPONS,worldBossWeapons} from './worldBossData.js';
 import {WORLD_SET_BY_ID} from './worldEquipmentData.js';
 import {POTION,POTIONS,weaponCap} from './shopData.js';
@@ -109,7 +110,7 @@ export function worldBossInput(E,g,pi,req){
   if(!worldBossPortalNear(h)&&!santaGo){notify(E,g,h,'월드보스 포탈 가까이 이동해 주세요','','bad');return false;}
   if(req.op==='santaSummon'){   // 산타 보스 소환 — 테스트 서버 이벤트 마스터 창에서(오닉스 또는 크리스마스 양말 bag.xs)
     const price=SANTA.summon[req.pay];
-    if(!g.test||!price)return false;
+    if(!xmasOn(g)||!price)return false;
     if(w.active){notify(E,g,h,'이미 월드보스가 출현해 있습니다','','bad');return false;}
     const have=req.pay==='onyx'?oxOf(h.bag):(h.bag.xs||0);
     if(!h.admin&&have<price){notify(E,g,h,`소환에는 ${req.pay==='onyx'?'오닉스':'크리스마스 양말'} ${price}개가 필요합니다`,'','bad');return false;}
@@ -283,7 +284,7 @@ export function tickWorldBoss(E,g,dt){
       const B=WORLD_BOSSES[(hour+offset)%WORLD_BOSSES.length];spawn(E,g,B.id,`${g.wbServer||'RPG'}:hour:${hour}`,(hour*C.period)+C.duration);
     }
   }
-  if(g.test)santaSchedule(w,(key,expires)=>spawn(E,g,'santa',`${g.wbServer||'RPG'}:${key}`,expires));   // 산타 보스 — 테스트 서버만 2시간마다
+  if(xmasOn(g))santaSchedule(w,(key,expires)=>spawn(E,g,'santa',`${g.wbServer||'RPG'}:${key}`,expires));   // 산타 보스 — 테스트 서버만 2시간마다
   applyResults(E,g);w.results=w.results.filter(r=>r.rewards.some(r=>!r.applied));
   const a=w.active;if(!a)return;
   if(a.phase!=='fight'){

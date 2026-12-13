@@ -2,6 +2,7 @@
    방장(전용 서버)만 판정한다. 무기 스킬 진행은 h.ws.xmas(스냅샷 줄 46 끝), 세트 상태는 h.xg, 빙판 · 눈밭은 g.xz.
    E 는 rpg.js 의 xmasEngine — 피해 · 대상 찾기 · 이동 · 상태 이상을 그대로 빌려 쓴다. */
 import { XMAS_SET as XS, XMAS_SKILLS as SK } from "./xmasGearData.js";
+import { xmasOn } from "./xmasLive.js";
 import { XMAS_ARMOR } from "./christmasData.js";
 import { worldSetCount } from "./armor.js";
 const SQ = 0.78;                                  // 땅 비율(rpg.js RPG.squash 와 같다)
@@ -9,7 +10,7 @@ const SQ = 0.78;                                  // 땅 비율(rpg.js RPG.squas
 /* ── 산타 방어구 세트(12월 13일 사용자 정정 — 장신구가 아니라 산타 방어구 2 · 4부위) ── */
 // 입은 산타 방어구 부위 수. 테스트 서버에서만 켠다(정한 해석)
 export function xmasSetN(g, h) {
-  if (!g || !g.test || !h || !h.bag) return 0;
+  if (!xmasOn(g) || !h || !h.bag) return 0;
   return worldSetCount(h, XMAS_ARMOR.set);
 }
 const xg = (h) => h.xg || (h.xg = { n: 0, cd2: 0, coat: 0, coatCd: 0, aspdT: 0, gCd: 0, fr: 0 });

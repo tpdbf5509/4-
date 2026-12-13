@@ -1,4 +1,5 @@
 import { TEST_MODE } from "../net/testMode.js";
+import { XMAS_SHOW } from "./xmasLive.js";   // 겨울 꾸밈 — 크리스마스 이벤트 스위치
 import { drawIceFishingLine, drawIceFishingScenery, paintIceFishingGround } from "./iceFishingArt.js";
 import { isWinterMap, winterMapGround, drawMapSnow, drawWinterStall } from "./plazaSnowArt.js";
 import { emojiParts } from "./emojiData.js";
@@ -317,6 +318,49 @@ function heldWeapon(h, view) {
   return { body, hand, wpn, grip, len: wpn ? HELD_LEN * (HELD_TYPE[sp.t] || 1) : BASIC_LEN,
     left: view === "turn" || view === "side" };
 }
+// 크리스마스 무기를 든 히든 직업(12월 13일 사용자 「손에 그려지게」) — 히든 외형 그림(<보기>-bare)의 손 자리에 무기를 쥐여 준다.
+// 손 자리는 그림 크기에 대한 비율 [x, y]. front 는 왼쪽을 보는 그림(turn 과 같은 그림) 기준 왼쪽 손 — 오른쪽을 볼 때(front)는 좌우로 뒤집어 쓴다.
+// side 는 왼쪽을 보는 옆모습의 앞 손, back 은 뒷모습 오른쪽 손. 세 번째 값 1 은 「front 도 뒤집지 않는다」(카드를 든 손을 피함). 값은 그림을 보고 맞춘 정한 값
+const XMAS_HID_HAND = {
+  "blood-m": { front: [0.24, 0.6], side: [0.1, 0.47], back: [0.86, 0.55] },
+  "blood-f": { front: [0.27, 0.55], side: [0.45, 0.58], back: [0.8, 0.55] },
+  "gambler-m": { front: [0.13, 0.6], side: [0.55, 0.58], back: [0.86, 0.57] },
+  "gambler-f": { front: [0.13, 0.6], side: [0.5, 0.56], back: [0.84, 0.56] },
+  "engineer-m": { front: [0.12, 0.5], side: [0.5, 0.5], back: [0.86, 0.5] },
+  "necro-m": { front: [0.17, 0.6], side: [0.5, 0.6], back: [0.82, 0.56] },
+  "necro-f": { front: [0.3, 0.56], side: [0.45, 0.55], back: [0.74, 0.55] },
+  "illusion-m": { front: [0.82, 0.57, 1], side: [0.5, 0.57], back: [0.78, 0.57] },
+  "illusion-f": { front: [0.22, 0.5], side: [0.5, 0.5], back: [0.8, 0.5] },
+  "wyvern-m": { front: [0.2, 0.6], side: [0.45, 0.6], back: [0.87, 0.58] },
+  "wyvern-f": { front: [0.16, 0.57], side: [0.42, 0.55], back: [0.85, 0.57] },
+  "leviathan-m": { front: [0.13, 0.6], side: [0.5, 0.57], back: [0.87, 0.55] },
+  "leviathan-f": { front: [0.15, 0.55], side: [0.5, 0.55], back: [0.85, 0.55] },
+  "weaponmaster-m": { front: [0.17, 0.6], side: [0.42, 0.6], back: [0.86, 0.56] },
+  "weaponmaster-f": { front: [0.2, 0.57], side: [0.4, 0.58], back: [0.82, 0.56] },
+  "kitsune-m": { front: [0.15, 0.62], side: [0.5, 0.6], back: [0.88, 0.6] },
+  "kitsune-f": { front: [0.15, 0.58], side: [0.32, 0.6], back: [0.85, 0.58] },
+};
+// 무기 각도(도, 왼쪽 손 기준) — 검 · 대검은 아래 바깥으로, 지팡이 · 마도서 · 활 · 석궁은 위로 세워 든다. 길이는 화면 px(정한 값)
+const XMAS_HID_POSE = {
+  blade: { front: 124, side: 134, back: 59, len: 30 },
+  up: { front: -128, side: -155, back: -55, len: 20 },   // 얼굴을 가리지 않게 바깥으로 눕힌다
+};
+function hiddenXmasHeld(h, view, body) {
+  const sp = SPECIAL_BY_ID[heldSpecial(h)];
+  if (!sp || !sp.xmas || !body) return null;
+  const m = /\/rpg\/([a-z]+)-([mf])\//.exec(advArtPath(h, "front") || "");
+  const T = m && (XMAS_HID_HAND[`${m[1]}-${m[2]}`] || XMAS_HID_HAND[`${m[1]}-m`]);
+  const grip = WEAPON_GRIP[sp.art], wpn = T && grip && weaponImg(sp);
+  if (!wpn) return null;                            // 못 불러오면 맨손 그대로
+  const P = sp.t === "sword" || sp.t === "great" ? XMAS_HID_POSE.blade : XMAS_HID_POSE.up;
+  const k = view === "turn" ? "front" : view;
+  let [fx, fy, keep] = T[k] || T.front, deg = P[k];
+  if (view === "front" && !keep) { fx = 1 - fx; deg = 180 - deg; }   // 오른쪽을 보면 반대 손
+  if (view === "front" && keep && fx > 0.5) deg = 180 - deg;
+  if (view === "turn" && keep && fx > 0.5) deg = 180 - deg;
+  const onLeft = fx < 0.5, mirror = !!BOW_STRING[sp.art] && (onLeft ? 1 : -1) !== BOW_STRING[sp.art];
+  return { body, hand: [fx * body.naturalWidth, fy * body.naturalHeight, deg], wpn, grip, len: P.len * (HELD_TYPE[sp.t] || 1), still: true, mirror, left: onLeft };
+}
 // 무기 숨기기 — 무기를 지운 그림(<보기>-bare.webp)으로 빈손을 그린다. 지운 그림이 없는 보기는 null(원래 그림 그대로)
 function bareHands(h, view, advIm) {
   const body = advIm ? artImg(advArtPath(h, `${view}-bare`)) : (h.job === "warrior" || HOLDER[h.job]) ? heroImg(h, `${view}-bare`) : null;
@@ -427,7 +471,7 @@ export function warmRpgArt() {
   rpgWarm = 1;
   ["plaza", "field", "lamp", "bench", "hunter", "rabbit", "rabbit-frozen", ...(PLAZA_NEW && SCREEN_FX.on ? ["plaza-props"] : [])].forEach((n) => mapImg(rpgFile(n)));
   sprite("rpg/fountain"); sprite("rpg/gate");
-  if (TEST_MODE) artImg(rpgFile("plaza-christmas-tree"));
+  if (XMAS_SHOW) artImg(rpgFile("plaza-christmas-tree"));
 }
 
 /* ── 바탕 — 맵마다 한 번만 그려 둔다 ───────────────────────── */
@@ -2542,7 +2586,8 @@ function drawHero(ctx, g, h, time) {
   const hide = h.hideGear || 0;                     // 장비 외형 숨기기(rpg.js HIDE_GEAR) — 겉모습만, 능력치는 그대로
   const sk = skinOf(h);                              // 입은 스킨(skinData.js) — 옷까지 그린 그림
   const adminGun = !(hide & HIDE_GEAR.weapon) && adminLook(h) && !sk && heldSpecial(h) === "blood_gun" ? bloodGunHeld(h, view) : null;   // 관리자 스킨도 레퀴엠은 손에 쥔다
-  const held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
+  let held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
+  if (advIm && !(hide & HIDE_GEAR.weapon) && !adminLook(h) && !sk && (held ? held.none : hiddenOf(h) || h.bdv)) held = hiddenXmasHeld(h, view, held ? held.body : artImg(advArtPath(h, `${view}-bare`))) || held;   // 히든 직업 — 크리스마스 무기를 손에(12월 13일)
   let im = held ? held.body : advIm || heroImg(h, view) || heroImg(h, "front");
   // 히든 직업 BLOOD-001 여성 · Gambler 002 · Engineer 003 남녀 · Necromancer 004 남녀 — 걸을 때는 걷는 그림 4장(walk-<보기>-<0~3>.webp, tools/cut-blood-f.py · cut-gambler-char.py)을 걸음에 맞춰 바꾼다. 서 있을 때는 기본 그림. 아래로 갈 때(turn)는 앞 그림. 못 불러오면 기본 그림 그대로
   if (!down && advIm && h.anim && h.anim.walk >= 0.05 && /\/(admin-skin|skins\/[a-z-]+|blood-f|gambler-[mf]|engineer-[mf]|necro-[mf]|wyvern-[mf]|illusion-[mf]|leviathan-[mf]|weaponmaster-[mf]|kitsune-[mf])\//.test(advIm.src)) {
@@ -3010,7 +3055,7 @@ export function drawRpg(ctx, g, bgs) {
   execSeer = me && me.advClass === "assassin" && me.down <= 0 ? me : null;   // 처형 눈금은 암살자 화면에만
   const M = MAPS[me ? me.map : "plaza"];
   const cam = follow(g, M);
-  const winter = TEST_MODE && isWinterMap(M);
+  const winter = XMAS_SHOW && isWinterMap(M);
   const ground = (image) => winter ? winterMapGround(image) : image;
   if (wyvernImpactCovers(g, lowFx)) return void drawWyvernImpact(ctx, g, W, H, cam, lowFx);   // 종언의 용성 정지 장면이 화면을 다 덮는 동안은 세계를 그리지 않는다
   ctx.save();

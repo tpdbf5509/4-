@@ -3,7 +3,7 @@ import { FISHING, FISHING_LOOT, FISH_TIERS, ICE_FISHING_MAP } from "./iceFishing
 import { SANTA_GIFT } from "./santaGiftData.js";
 import { giftTick, giftOpen } from "./santaGift.js";   // 산타 선물 상자(테스트 서버)
 import { xmasInput } from "./christmas.js";   // 트리 꾸미기 · 크리스마스 펫(테스트 서버)
-import { XMAS_TREE } from "./christmasData.js";
+import { XMAS_TREE, XMAS_ACC_MAX } from "./christmasData.js";
 import { inFishingWater, withinCastRange } from "./iceFishing.js";
 import { mapSpeed } from "./bodyScale.js";   // 건물 안 걷기 속도(11월 19일 사용자)
 import { pz, pzA, PLAZA_NEW } from "./plazaLayout.js";   // 광장 새 배치(11월 28일) — 테스트 서버 먼저
@@ -3720,8 +3720,19 @@ export function rpgTrain(g, pi, req) {
         h.bag.xs = Math.min(FISHING.socksMax, (h.bag.xs || 0) + tier.socks); h.bag.v += 1;
         return true;
       }
-      const loot = FISHING_LOOT.find((q) => q.id === req.prize && q.coins);
+      const loot = FISHING_LOOT.find((q) => q.id === req.prize);
       if (!loot) return false;
+      if (loot.armor) {   // 일반 갑옷 — 방어구 가방이 가득이면 받지 못한다
+        if ((h.bag.a || []).length >= armorCap(h)) { sys(g, pi, "방어구 가방이 가득 차 갑옷을 받지 못했습니다."); return false; }
+        (h.bag.a || (h.bag.a = [])).push({ u: h.bag.n++, s: loot.armor.s, g: loot.armor.g }); h.bag.v += 1;
+        return true;
+      }
+      if (loot.orn) {   // 트리 장식 — 트리 꾸미기 재고(christmas.js 와 같은 bag.xm.orn)
+        const xm = h.bag.xm || (h.bag.xm = {});
+        xm.orn = Math.min(XMAS_ACC_MAX, (xm.orn || 0) + loot.orn); h.bag.v += 1;
+        return true;
+      }
+      if (!loot.coins) return false;
       h.coins += loot.coins;
       return true;
     }

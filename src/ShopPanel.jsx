@@ -149,7 +149,7 @@ function WeaponItem({ w, tag, desc, price, acts, dim }) {
   return (
     <Item art={weaponArt(w)} dim={dim} price={price} acts={acts}
       name={weaponName(w)}
-      meta={<span className="shop-meta"><Grade g={w.g} /><span>Lv {WEAPON_TIERS[w.r]}</span>{sp && <span>특별</span>}{tag && <span className="shop-tag">{tag}</span>}</span>}
+      meta={<span className="shop-meta"><Grade g={w.g} /><span>Lv {WEAPON_TIERS[w.r]}</span>{sp && !sp.xmas && <span>특별</span>}{sp?.xmas && <span className="shop-tag">한정판</span>}{tag && <span className="shop-tag">{tag}</span>}</span>}
       desc={<>{desc || weaponLine(w)}{sp && WEAPON_SKILLS[sp.id] && <span className="shop-need">{weaponSkillLine(sp.id)}</span>}</>} />
   );
 }
@@ -182,7 +182,7 @@ function armorText(sl, g) {
 function ArmorItem({ a, n = 1, tag, price, acts, desc }) {
   return (
     <Item art={armorArt(a.s, a.g, a.set)} name={armorName(a.s, a.g, a.set)}
-      meta={<span className="shop-meta"><span className={`shop-grade ${ARMOR_GRADE_CLS[a.g]}`}>{ARMOR_GRADES[a.g].name}</span>{n > 1 && <span>× {n}</span>}{tag && <span className="shop-tag">{tag}</span>}{armorNoTrade(a) && <span>거래 불가</span>}</span>}
+      meta={<span className="shop-meta"><span className={`shop-grade ${ARMOR_GRADE_CLS[a.g]}`}>{ARMOR_GRADES[a.g].name}</span>{n > 1 && <span>× {n}</span>}{tag && <span className="shop-tag">{tag}</span>}{a.set === XMAS_ARMOR.set && <span className="shop-tag">한정판</span>}{armorNoTrade(a) && <span>거래 불가</span>}</span>}
       desc={desc || <>{armorText(a.s, a.g)}{WORLD_SET_BY_ID[a.set] && <span className="shop-need">{WORLD_SET_BY_ID[a.set].name} 세트 · 2세트: {WORLD_SET_BY_ID[a.set].two} · 4세트: {WORLD_SET_BY_ID[a.set].four}</span>}</>} price={price} acts={acts} />
   );
 }

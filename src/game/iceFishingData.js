@@ -60,8 +60,8 @@ export const FISH = [
 ].map(([id, name, tier]) => ({ id, name, tier: FISH_TIERS[tier], kind: "fish" }));
 
 export const FISHING_LOOT = [
-  { id: "armor", name: "일반 갑옷", icon: "armor", weight: 4 },
+  { id: "armor", name: "일반 갑옷", icon: "armor", armor: { s: "body", g: 0 }, weight: 4 },   // 초급 갑옷 한 벌을 방어구 가방에(12월 13일 사용자 「실제 지급」, 등급은 정한 값)
   { id: "coin-1", name: "코인 1개", icon: "coin", coins: 1, weight: 8 },
   { id: "coin-5", name: "코인 5개", icon: "coin", coins: 5, weight: 5 },
-  { id: "ornament", name: "트리 장식 1개", icon: "ornament", weight: 3 },
+  { id: "ornament", name: "트리 장식 1개", icon: "ornament", orn: 1, weight: 3 },   // 트리 장식 재고 bag.xm.orn 에
 ];

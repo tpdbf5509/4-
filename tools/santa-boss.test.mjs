@@ -96,7 +96,8 @@ test('물고기를 양말로 바꾸면 캐릭터 지갑(bag.xs)에 등급만큼 
 test('보상표 확률 — 굴린 값이 표와 맞는다',async()=>{
   const {rollSantaReward}=await import('../src/game/santaBoss.js');
   assert.deepEqual(rollSantaReward(()=>0),{coins:0,ox:5,items:[{k:'xmas',id:'bait',n:3},{k:'xmas',id:'orn',n:1},{k:'xmas',id:'ginger',n:1},{k:'xmas',id:'acc',n:1},{k:'xmas',id:'rune',n:1}]});
-  const r=rollSantaReward(()=>.99);assert.equal(r.ox,0);assert.deepEqual(r.items,[{k:'xmas',id:'bait',n:20}]);
+  const r=rollSantaReward(()=>.99);assert.equal(r.ox,5);   // 오닉스 5개 확정(12월 13일 사용자)
+  assert.deepEqual(r.items,[{k:'xmas',id:'bait',n:20}]);
   let rune=0,acc=0;const N=20000;for(let i=0;i<N;i++){const x=rollSantaReward();if(x.items.some(q=>q.id==='rune'))rune++;if(x.items.some(q=>q.id==='acc'))acc++;}
   assert(Math.abs(rune/N-.01)<.005);assert(Math.abs(acc/N-.05)<.01);
 });

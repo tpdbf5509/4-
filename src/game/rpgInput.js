@@ -10,12 +10,13 @@ import { wyvernOn } from './wyvernJob.js';
 import { leviathanOn } from './leviathanJob.js';
 import { waBusy } from './wmAwaken.js';   // 웨폰마스터 각성 시험(12월 13일 테스트 서버)
 import { kitsuneOn } from './kitsuneJob.js';   // Kitsune 009(12월 12일 테스트 서버)   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)   // 히든 직업 Wyvern Knight 006(11월 17일 — 격자 연습장에만)
-import { illusionOn } from './illusionJob.js';   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
+import { illusionOn } from './illusionJob.js';
+import { isXmasWeapon } from './xmasGearData.js';   // 크리스마스 무기 — 히든 직업도 무기 스킬을 쓴다(12월 13일 사용자)   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
 /* ── 받은 입력을 규칙에 넘긴다 — 방장 화면(RpgView.jsx)과 전용 서버(server/)가 같은 것을 쓴다 ──
    d = { cls: 자리, kind, dir, q, aim: 선택적인 스킬 방향, pt: 선택적인 포인터 자리 }. 늦게 도착한 옛 누름 · 뗌 · 이동(hold · mv · fire)은 버린다(freshInput) */
 import {
   rpgHold, rpgMove, rpgSkill, rpgWeaponSkill, rpgWeaponRelease, rpgWeaponAim, rpgTalk, rpgFire, rpgAuto, rpgPvp, rpgHideGear, rpgStat, rpgUseSkill, rpgDash, rpgParty, rpgTitle,
-  rpgRequiem, rpgWorldBoss, rpgGuild, rpgAdv, rpgDeep, rpgAbyss, rpgRace, rpgDuel, rpgBlock, rpgRequest, rpgQuest, rpgDungeon, rpgTrain, rpgHerb, rpgBloodJob, rpgBloodBreak, rpgHidden, rpgEq, rpgNq, rpgIq, rpgWq, rpgLq, rpgWmq, rpgKq, rpgRune, runeHalted, freshInput, setFxBy,
+  rpgRequiem, rpgWorldBoss, rpgGuild, rpgAdv, rpgDeep, rpgAbyss, rpgRace, rpgDuel, rpgBlock, rpgRequest, rpgQuest, rpgDungeon, rpgTrain, rpgHerb, rpgBloodJob, rpgBloodBreak, rpgHidden, rpgEq, rpgNq, rpgIq, rpgWq, rpgLq, rpgWmq, rpgKq, rpgRune, runeHalted, freshInput, setFxBy, heldSpecial,
 } from "./rpg.js";
 import { rpgShop } from "./shop.js";
 import { rpgAdminCmd } from "./adminCmd.js";
@@ -75,7 +76,9 @@ export function rpgInput(g, d) {
   // BLOOD-001 — 일반 스킬 칸 · 큰 기술 · 전직 스킬은 쓰지 않는다(큰 기술 키는 화면이 혈역 증폭으로 바꿔 보낸다, 11월 14일 사용자 결정)
   if (bloodOn(g.heroes[d.cls]) && (d.kind === "skill" || d.kind === "use" || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
   // Gambler 002 · Engineer 003 · Necromancer 004 · Illusionist 005 · Wyvern Knight 006 — 무기 · 일반 스킬 칸 · 큰 기술 · 전직 스킬 · 무기 스킬을 쓰지 않는다(전용 기본 공격과 스킬만, 사용자 기획)
-  if ((gamblerOn(g.heroes[d.cls]) || engineerOn(g.heroes[d.cls]) || necroOn(g.heroes[d.cls]) || illusionOn(g.heroes[d.cls]) || wyvernOn(g.heroes[d.cls]) || leviathanOn(g.heroes[d.cls]) || kitsuneOn(g.heroes[d.cls])) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
+  // 단 크리스마스 무기를 들었으면 무기 스킬(wskill · wcharge)은 받는다(12월 13일 사용자)
+  const xw = (d.kind === 'wskill' || d.kind === 'wcharge') && isXmasWeapon(heldSpecial(g.heroes[d.cls]));
+  if (!xw && (gamblerOn(g.heroes[d.cls]) || engineerOn(g.heroes[d.cls]) || necroOn(g.heroes[d.cls]) || illusionOn(g.heroes[d.cls]) || wyvernOn(g.heroes[d.cls]) || leviathanOn(g.heroes[d.cls]) || kitsuneOn(g.heroes[d.cls])) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
   // 공포(레비아탄 종말의 해일, 12월 5일) — 걷기 · 평타 · 대쉬는 되고 스킬 · 큰 기술 · 전직 · 무기 · 히든 직업 스킬은 막힌다
   if (g.heroes[d.cls].cc?.fear > 0 && (['skill', 'use', 'wskill', 'wcharge', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)) || (d.kind === "hidden" && d.dir?.op === "use"))) return;
   if (runeHalted(g.heroes[d.cls].map) && HALT_BLOCK.has(d.kind)) return;   // 룬 보스 각성 시간 정지 — 공격 · 이동 입력을 받지 않는다

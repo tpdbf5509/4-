@@ -9,7 +9,8 @@ import { tradeError } from './useTrade.js';
 
 export const label = (x) => x.k === 'w' ? weaponName(x.item) : x.k === 'a' ? armorName(x.item.s, x.item.g, x.item.set)
   : x.k === 'p' ? POTION_BY_ID[x.u]?.name || x.u : x.k === 'm' ? MATERIALS.find((m) => m.id === x.u)?.name || x.u
-    : x.k === 'wp' ? '워프권' : '하락 방지권';
+    : x.k === 'wp' ? '워프권' : x.k === 'xs' ? '크리스마스 양말' : '하락 방지권';
+const XS_TRADE_MAX = 9999;   // 한 번에 올리는 양말 수 — 장부 거래 수량 칸(네 자리)과 같다
 const identity = (x) => `${x.k}:${x.u || ''}`;
 // 내장 이미지 생성 도구로 만든 6×6 물품 그림. 칸 차례는 생성 기록과 함께 보존한다.
 const ATLAS = '/assets/game/rpg/items/trade-icons.webp';
@@ -76,6 +77,7 @@ function TradeDialog({ api, self, tab, setTab }) {
     ...Object.entries(b.p).filter(([, n]) => n > 0).map(([u, max]) => ({ k: 'p', u, max })),
     ...Object.entries(b.m).filter(([, n]) => n > 0).map(([u, max]) => ({ k: 'm', u, max })),
     ...(b.wp ? [{ k: 'wp', u: '', max: b.wp }] : []), ...(b.gd ? [{ k: 'gd', u: '', max: b.gd }] : []),
+    ...(b.xs > 0 ? [{ k: 'xs', u: '', max: Math.min(b.xs, XS_TRADE_MAX) }] : []),   // 크리스마스 양말 — 거래 가능(12월 13일 사용자)
   ] : [];
   const items = mine.items.map((x) => quantities[identity(x)] === undefined ? x : { ...x, n: Number(quantities[identity(x)]) });
   const validCoins = /^[0-9]{1,12}$/.test(coins) && Number(coins) <= (self?.coins || 0);

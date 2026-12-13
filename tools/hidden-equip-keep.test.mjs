@@ -43,3 +43,27 @@ test('와이번 나이트가 다른 무기를 들고 있었다면 내려놓는�
   const h = hero(); unlockWyvern(h, { lv: 30 }); h.bag.w.push({ u: 9, t: 'sword', r: 0, g: 0, p: 0 }); h.bag.e = 9;
   assert.equal(reload(h.bag).e, 0);
 });
+
+// 크리스마스 무기 — 모든 히든 직업이 들고 무기 스킬을 쓴다(12월 13일 사용자)
+test('크리스마스 무기 — 히든 직업도 장착 · 다시 접속해도 그대로 · 무기 스킬 입력을 받는다', async () => {
+  const { whyEquip } = await import('../src/game/shop.js');
+  const { XMAS_WEAPONS } = await import('../src/game/xmasGearData.js');
+  const { rpgInput } = await import('../src/game/rpgInput.js');
+  const { unlockEngineer } = await import('../src/game/engineerJob.js');
+  for (const unlock of [unlockGambler, unlockEngineer, (h) => unlockNecro(h, { lv: 30 }), (h) => unlockWyvern(h, { lv: 30 }), unlockBlood]) {
+    const h = hero(); unlock(h); const u = give(h, XMAS_WEAPONS[0]); h.bag.e = 0;
+    assert.deepEqual(whyEquip(h, u), []);
+    h.bag.e = u;
+    assert.equal(reload(h.bag).e, u);
+  }
+  // 무기 스킬 입력 — 도박꾼이 크리스마스 무기를 들면 판정이 버리지 않는다. 다른 무기면 그대로 버린다
+  const g = makeWorld(); g.out = []; g.test = 1; g.wb.lastHour = Infinity;
+  rpgSyncSeats(g, [{ id: 'w1', name: '시험둘', hero: { name: '시험둘', job: 'warrior', gender: 'm' } }]);
+  rpgJoin(g, 0, { name: '시험둘', rs: RESET.id, gift: GIFT.id, lv: 250, ts: 0, coins: 1000, stats: { str: 100, int: 40, hp: 100 }, bag: { oc: 1, n: 2, w: [] } });
+  rpgStep(g, .01);
+  const h = g.heroes[0]; unlockGambler(h); give(h, XMAS_WEAPONS[1]);   // 빙관대검
+  const { MAPS } = await import('../src/game/rpg.js');
+  h.map = 'field'; assert.ok(!MAPS.field.safe);
+  rpgInput(g, { cls: 0, kind: 'wskill', dir: true, q: 1 });
+  assert.equal(h.ws?.xmas?.id, XMAS_WEAPONS[1].id);
+});

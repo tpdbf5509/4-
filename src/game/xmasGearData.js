@@ -29,6 +29,9 @@ export const XMAS_WEAPONS = [
   { id: "xmas_tome", name: "성야 마도서", t: "tome", stat: "int" },
   { id: "xmas_bow", name: "순록뿔 장궁", t: "bow", stat: "str" },
 ].map((w) => ({ ...w, lv: 100, g: 4, amt: 260, art: w.id, hold: 1, xmas: 1 }));   // hold — 상점 · 특가 · 상자에서 빼고 양말로만
+// 크리스마스 무기인가(특별 무기 id) — 히든 직업도 이 무기만은 들고 무기 스킬을 쓴다(12월 13일 사용자 「모든 히든 직업도 크리스마스 무기는 사용 가능」)
+const XMAS_WEAPON_IDS = new Set(XMAS_WEAPONS.map((w) => w.id));
+export const isXmasWeapon = (sp) => XMAS_WEAPON_IDS.has(sp);
 
 // 무기 전용 스킬 — 배율 · 재사용은 명세, 거리 · 반경 · 시간은 정한 값(순록뿔 장궁 재사용은 명세에 없어 정한 값)
 export const XMAS_SKILLS = {

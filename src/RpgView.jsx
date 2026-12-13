@@ -188,7 +188,7 @@ function advHud(me) {
   const U = c.ultimate, ult = U ? { name: U.name, cd: a.ucd || 0, max: U.cd, stack: a.gi && a.gi.t > 0 ? (a.gi.pet ? "펫 · 광장" : `체력 ${Math.round((a.gi.hp / a.gi.mhp) * 100)}% · ${Math.ceil(a.gi.t)}초`) : `${U.life}초 · 피해 ${Math.round(U.share * 100)}% 대신 맞음` } : undefined;   // 소환술사 궁극기 칸
   return { id: c.id, name: c.active.name, cd: a.cd || 0, max: c.active.cd, stack, heal: c.id === "healer" ? !!me.healMode : undefined, ult };
 }
-import { XMAS_TITLE_PRICE } from "./game/xmasGearData.js";
+import { XMAS_TITLE_PRICE, isXmasWeapon } from "./game/xmasGearData.js";
 import { TITLES, NEED_NAME, PARTY, CHAT, TITLE_UP, titleUp, titleUpText, titleUpSum } from "./game/socialData.js";
 import { EMOJI, EMOJI_TOKEN, emojiParts } from "./game/emojiData.js";
 import { ONYX, oxOf } from "./game/onyxData.js";            // 황금 진열장 상점 재화(11월 27일)
@@ -844,8 +844,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => {   // 낚싯대를 거두면(낚음 · 놓침 · 이동 · 나가기) 남의 화면에서도 찌를 지운다
     if (!fishing?.cast && fishLine.current) { fishLine.current = 0; act("train", { op: "iceFishing", line: 0 }); }
   }, [fishing?.cast]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {   // 낚은 코인은 캐릭터 지갑으로(판정이 표에서 값을 다시 읽는다)
-    if (fishingResult?.item?.coins) act("train", { op: "iceFishing", prize: fishingResult.item.id });
+  useEffect(() => {   // 낚은 코인 · 일반 갑옷 · 트리 장식은 캐릭터에게(판정이 표에서 값을 다시 읽는다)
+    if (fishingResult?.item && fishingResult.item.kind !== "fish") act("train", { op: "iceFishing", prize: fishingResult.item.id });
   }, [fishingResult]);   // eslint-disable-line react-hooks/exhaustive-deps
   // 산타 보스 보상 미끼(이벤트 보관함 bag.xm.bait) — 얼음 낚시터에 들어오면 낚시 미끼로 옮긴다. 판정이 보관함을 비운 뒤에 다시 보낸다
   const santaBait = fishing && hud?.self?.map === ICE_FISHING_MAP.id ? hud?.self?.bag?.xm?.bait || 0 : 0;
@@ -1571,6 +1571,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         if (NQ_KEY_CMD[a] && NQ_TRIALS[tr.id]?.cmd) return void act("nq", { op: "cmd", c: NQ_KEY_CMD[a] });
         if (GM_OFF.test(a) || a === "fire" || a === "dash") return;
       }
+      // 크리스마스 무기를 든 히든 직업 — 무기 스킬 키는 크리스마스 무기 스킬로(12월 13일 사용자). 도박꾼은 그 키가 도파민이라 화면 단추로만
+      if (a === "wskill" && !isGm() && isXmasWeapon(heldSpecial(G.current.heroes[mySeat] || {}))) { chargeRef.current = false; lastWaim.current = null; return void act("wskill", true); }
       if (isNc()) {
         if (NC_BY_ACT[a]) return void act("hidden", { op: "use", s: NC_BY_ACT[a] });
         if (GM_OFF.test(a)) return;
@@ -2135,7 +2137,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           wmj: weaponmasterView(me),                // 히든 직업 Weapon Master 008 — 슬롯 · 손에 든 무기
           lvj: leviathanView(me),                   // 히든 직업 Leviathan 007 — 수압 · 스킬(me.lv 는 캐릭터 레벨이라 다른 이름)
           nc: necroView(me),                        // 히든 직업 Necromancer 004 — 영혼 · 스킬 · 명부
-          wsk: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) ? null : weaponHud(me),   // Gambler 002 는 무기 스킬 · 전직 스킬 칸이 없다
+          wsk: (gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me)) && !isXmasWeapon(heldSpecial(me)) ? null : weaponHud(me),   // 크리스마스 무기는 히든 직업도 칸을 보인다   // Gambler 002 는 무기 스킬 · 전직 스킬 칸이 없다
           adv: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) ? null : advHud(me),      // 전직 스킬 칸
           gm: gamblerHud(gamblerView(me)),          // 히든 직업 Gambler 002 — 베팅 칩 · 전용 스킬(해금 시험 중에도)
           blood: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) ? null : bloodHud(bloodView(me)),   // 히든 직업 BLOOD-001 — 혈량 게이지 · 적혈탄 · 혈량 전환(Gambler 002 시험 중에는 숨긴다)
@@ -2328,7 +2330,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             </button>
           </>);
         })()}
-        {me.wsk && !hidJob && (
+        {me.wsk && (!hidJob || isXmasWeapon(heldSpecial(G.current.heroes[mySeat] || {}))) && (
           <button type="button" className={`rpg-skill wsk ${me.wsk.cd > 0 ? "cool" : ""}`}
             onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); const sp = heldSpecial(G.current.heroes[mySeat] || {}); chargeRef.current = sp === "blood_gun"; lastWaim.current = null; act(HOLD_WSK.has(sp) ? "wcharge" : "wskill", true); }}
             onPointerUp={() => { chargeRef.current = false; act("wcharge", false); }}

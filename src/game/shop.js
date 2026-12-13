@@ -34,6 +34,7 @@ import { cleanBd, bloodOn, dropBlood, bloodWeaponOk } from "./bloodJob.js";
 import { gamblerOn, dropGambler, cleanHj } from "./gamblerJob.js";
 import { engineerOn } from "./engineerJob.js";
 import { necroOn, ncWeaponOk } from "./necroJob.js";
+import { isXmasWeapon } from "./xmasGearData.js";   // 크리스마스 무기 — 히든 직업도 든다
 import { wyvernOn, wyWeaponOk } from "./wyvernJob.js";
 import { WY_WEAPON_ITEM } from "./wyvernData.js";
 import { NC_WEAPON_ITEM } from "./necroData.js";
@@ -230,7 +231,7 @@ export function dealOf(lv, day = todayKey()) {
    ld 는 저장된 기록을 실었는지 — 싣기 전의 빈 가방으로 기록을 덮지 않게 한다 */
 export const newBag = () => ({ w: [], e: 0, a: [], ae: {}, p: {}, qs: [], s: {}, m: {}, wp: 0, gd: 0, nt: 0, day: { d: "", box: 0, dice: 0, slot: 0, deal: 0, junk: 0, race: 0 }, n: 1, bx: 0, v: 0, ld: 0, oc: 0, ks: { job: "", g: ["", ""] } });
 // 히든 직업이 지금 든 무기를 그대로 두나 — 전용 무기를 드는 직업만(네크로맨서 · 와이번). 나머지는 맨손
-const hjWeaponKept = (active, w) => !!w && ((active === "necromancer" && ncWeaponOk(w)) || (active === "wyvern" && wyWeaponOk(w)));
+const hjWeaponKept = (active, w) => !!w && (isXmasWeapon(w.sp) || (active === "necromancer" && ncWeaponOk(w)) || (active === "wyvern" && wyWeaponOk(w)));   // 크리스마스 무기는 모든 히든 직업이 든다(12월 13일)
 export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(adminBagMax)까지 싣는다
   const b = newBag();
   if (!d || typeof d !== "object") return b;
@@ -295,7 +296,7 @@ export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(admi
   if (d.ab) b.ab = cleanAb(d.ab);                 // 심연의 탑 보상 기록 — 교환 횟수 · 돌파 보상 · 상자 보관함 · 외형(abyssReward.js)
   const bd = cleanBd(d.bd);
   if (bd) b.bd = bd;                              // 히든 직업 BLOOD-001 — 해금 · 직업 레벨 · 연마 · 혈량(bloodJob.js)
-  if (bd && bd.on && !bloodWeaponOk(equipped(b))) b.e = 0;   // BLOOD-001 은 크림슨 레퀴엠만(11월 16일 사용자) — 예전에 든 다른 무기는 내려놓는다
+  if (bd && bd.on && !bloodWeaponOk(equipped(b)) && !isXmasWeapon(equipped(b)?.sp)) b.e = 0;   // BLOOD-001 은 크림슨 레퀴엠만(11월 16일 사용자) — 예전에 든 다른 무기는 내려놓는다
   const hj = cleanHj(d.hj, !!(bd && bd.on));
   if (hj) b.hj = hj;                              // 히든 직업 Gambler 002 · Engineer 003 — 켜짐 · 직업 레벨 · 연마(gamblerJob.js). BLOOD-001 과 둘 다 켜진 기록은 이쪽을 끈다
   if (hj && hj.active && !hjWeaponKept(hj.active, equipped(b))) b.e = 0;   // 무기를 들지 않는 직업은 들고 있던 것을 내려놓는다(가방에는 남는다). 전용 무기를 드는 직업(그림자 낫 · 아르카디온)은 그것만 그대로 — 다시 접속해도 장착이 풀리지 않게(11월 28일 사용자)
@@ -437,6 +438,7 @@ export function whyEquip(h, u) {
   const w = h.bag.w.find((q) => q.u === u);
   if (!w) out.push("가방에 없는 무기입니다");
   else if (h.lv < WEAPON_TIERS[w.r] && !(w.sp === NC_WEAPON_ITEM.id && necroOn(h))) out.push(`레벨 ${WEAPON_TIERS[w.r]} 필요 (지금 ${h.lv})`);   // 그림자 낫은 계승자의 직업 도구라 레벨과 관계없이 든다(11월 20일 — 1레벨 계승자도 평타를 쓰게, 정한 해석)
+  else if (isXmasWeapon(w.sp)) return out;          // 크리스마스 무기 — 히든 직업도 든다(12월 13일 사용자). 레벨만 본다
   else if (w.sp === "blood_gun" && (!bloodOn(h) || h.bag.bd.trial)) out.push("BLOOD-001 전용 무기입니다");
   else if (bloodOn(h) && !bloodWeaponOk(w)) out.push("BLOOD-001 은 크림슨 레퀴엠만 들 수 있습니다");
   else if (gamblerOn(h)) out.push("Gambler 002 는 무기를 들 수 없습니다");

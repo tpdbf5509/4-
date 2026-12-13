@@ -187,3 +187,15 @@ test('관리 화면 거래 탭은 거래를 최근 순으로 읽는다', async (
   assert.equal(r.list[0].state, 'invite');
   assert.deepEqual(r.list[0].accepted, [false, false]);
 });
+
+// 크리스마스 양말 — 거래 가능(12월 13일 사용자). 가방 숫자 bag.xs 로 오간다
+test('크리스마스 양말 — 올리기 · 교환 · 가진 수보다 많으면 거절', async () => {
+  const { tradeOffer, tradeExchange } = await import('../server/src/ledger-trade.js');
+  const a = { coins: 0, bag: { w: [], a: [], n: 1, v: 1, xs: 600 } }, b = { coins: 0, bag: { w: [], a: [], n: 1, v: 1 } };
+  const out = tradeOffer(a, { coins: '0', items: [{ k: 'xs', n: '500' }] });
+  assert.deepEqual(out.items, [{ k: 'xs', u: '', n: 500 }]);
+  assert.throws(() => tradeOffer(a, { coins: '0', items: [{ k: 'xs', n: '601' }] }), /trade_item/);
+  const none = { coins: 0, items: [] };
+  assert.equal(tradeExchange(a, out, none).bag.xs, 100);
+  assert.equal(tradeExchange(b, none, out).bag.xs, 500);
+});

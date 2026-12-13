@@ -5,6 +5,7 @@ import { rpgKey, sha256, jeq, isObj, txt, iso } from "./ledger-util.js";
 import { bagExtra } from "../../src/game/junkData.js";
 import { matMax } from "../../src/game/itemData.js";
 import { armorNoTrade } from "../../src/game/armorData.js";
+import { FISHING } from "../../src/game/iceFishingData.js";   // 크리스마스 양말 지갑 최대(bag.xs) — 양말은 거래 가능(12월 13일 사용자)
 import { weaponNoTrade } from "../../src/game/wmAwakenData.js";   // 크림슨 레퀴엠 · 웨폰마스터 각성품(12월 13일)   // 산타 방어구는 거래 · 장터 불가(크리스마스 md)
 
 export const TRADE_MS = 3 * 60 * 1000;          // 거래 한 건의 제한 시간(tradeData.js TRADE.lockMs 와 같은 3분)
@@ -14,15 +15,16 @@ const BAG_MAX = 30;                             // 받는 사람의 무기 · �
 const STACK_MAX = { p: 99, gd: 99 };            // 개수 물품의 한 칸 최대(나머지는 999)
 const STACK_DEFAULT = 999;
 // 재료는 종류마다 — 심연의 파편 · 탑의 인장은 99,999(itemData.js matMax, 11월 9일)
-const stackMax = (k, u) => (k === "m" ? matMax(u) : STACK_MAX[k] || STACK_DEFAULT);
+const stackMax = (k, u) => (k === "m" ? matMax(u) : k === "xs" ? FISHING.socksMax : STACK_MAX[k] || STACK_DEFAULT);
 const EMPTY = [{ coins: 0, items: [] }, { coins: 0, items: [] }];
-const KINDS = ["w", "a", "p", "m", "wp", "gd"];  // 무기 · 방어구 · 물약 · 재료 · 워프권 · 하락 방지권
+const KINDS = ["w", "a", "p", "m", "wp", "gd", "xs"];  // 무기 · 방어구 · 물약 · 재료 · 워프권 · 하락 방지권 · 크리스마스 양말
+const COUNT_KINDS = ["wp", "gd", "xs"];          // 가방에 숫자 하나로 있는 물품 — bag[k]
 
 const fail = (m) => { throw new Error(m); };
 const bagOf = (d) => (d && isObj(d.bag) ? d.bag : {});
 const intOf = (v) => { const n = Number(txt(v)); return Number.isSafeInteger(n) ? n : 0; };
 // 개수 물품이 가방에 있는 수 — 물약 · 재료는 bag[k][u], 워프권 · 방지권은 bag[k]
-const held = (b, k, u) => (k === "wp" || k === "gd" ? intOf(b[k]) : isObj(b[k]) ? intOf(b[k][u]) : 0);
+const held = (b, k, u) => (COUNT_KINDS.includes(k) ? intOf(b[k]) : isObj(b[k]) ? intOf(b[k][u]) : 0);
 
 // 선택 항목은 저장된 실제 물품으로 바꾼다. 장착품 · 중복 · 음수 · 없는 수량은 거절한다
 export function tradeOffer(data, offer) {
@@ -61,7 +63,7 @@ export function tradeExchange(data, out, inn) {
   if (coins < 0 || coins > 999999999999) fail("trade_funds");
   for (const x of out.items) {
     if (x.k === "w" || x.k === "a") b[x.k] = (Array.isArray(b[x.k]) ? b[x.k] : []).filter((v) => txt(v.u) !== x.u);
-    else if (x.k === "wp" || x.k === "gd") b[x.k] = intOf(b[x.k]) - x.n;
+    else if (COUNT_KINDS.includes(x.k)) b[x.k] = intOf(b[x.k]) - x.n;
     else if (isObj(b[x.k])) b[x.k][x.u] = intOf(b[x.k][x.u]) - x.n;
   }
   const all = (Array.isArray(b.w) ? b.w : []).concat(Array.isArray(b.a) ? b.a : []);
@@ -76,7 +78,7 @@ export function tradeExchange(data, out, inn) {
     } else {
       const n = held(b, x.k, x.u) + x.n;
       if (n > stackMax(x.k, x.u)) fail("trade_capacity");
-      if (x.k === "wp" || x.k === "gd") b[x.k] = n;
+      if (COUNT_KINDS.includes(x.k)) b[x.k] = n;
       else { if (!isObj(b[x.k])) b[x.k] = {}; b[x.k][x.u] = n; }
     }
   }

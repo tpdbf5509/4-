@@ -137,7 +137,14 @@ test("미끼값 · 낚은 코인 · 기부 오닉스는 캐릭터 지갑에서 �
   assert.equal(rpgTrain(g, 0, { op: "iceFishing", bait: "onyx" }), false);
   assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "coin-5" }), true);
   assert.equal(h.coins, 55);
-  assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "armor" }), false);
+  // 일반 갑옷 · 트리 장식은 실제로 들어간다(12월 13일 사용자)
+  const a0 = (h.bag.a || []).length;
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "armor" }), true);
+  assert.equal(h.bag.a.length, a0 + 1);
+  assert.deepEqual([h.bag.a.at(-1).s, h.bag.a.at(-1).g, h.bag.a.at(-1).set], ["body", 0, undefined]);
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "ornament" }), true);
+  assert.equal(h.bag.xm.orn, 1);
+  assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "nope" }), false);
   assert.equal(rpgTrain(g, 0, { op: "iceFishing", prize: "donate" }), true);
   assert.equal(h.bag.ox, FISHING.donationOnyx);
   let socks = 0;

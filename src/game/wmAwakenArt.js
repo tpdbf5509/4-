@@ -1,4 +1,5 @@
 /* ── Weapon Master 008 전설 무기 각성 시험장 그림(12월 13일) — 코드 도형 임시 그림 ─────────────
+   12월 13일: 바닥 story/ground/wm_forge.webp · 장치는 Codex 임시 그림 story/places/wa-temp(WA_ART). 그림을 못 불러오면 도형 그림.
    판정과 상관없다. 내 화면(me)의 시험 값(wmqView(me).aw, 영웅 줄 72 여섯째)만 그린다.
    바닥(drawWaFloor) — 홈 · 심지 · 빙판 · 구덩이 · 벽 · 짧게 남는 기술 그림. 선 물건(waActors) — 쇠추 · 종 · 석상 · 과녁 · 기둥 …(앞뒤 차례로 섞인다).
    shortcut: 연출은 1px 선과 둥근 빛 위주의 임시 그림 — 사용자가 시험을 확인하면 pixelfx 시트 · Codex 그림으로 바꾼다 */
@@ -6,6 +7,7 @@ import { textUp } from './bodyScale.js';
 import { WA_TRIALS, WA_MAP, WA_COLOR, WA_FIRE, waName } from './wmAwakenData.js';
 import { wmqView } from './wmQuest.js';
 import { SPECIALS } from './shopData.js';
+import { STORY_ART, storyArtPath } from './storyData.js';
 
 const SQ = 0.78;
 const C = { ink: 'rgba(26,22,18,.88)', line: 'rgba(212,190,140,.55)', text: '#f0e6cf', iron: '#6e737c', ironD: '#3e4248', wood: '#7a5c3c', stone: '#7d7a72', gold: '#d9c48a', dim: 'rgba(240,230,207,.35)' };
@@ -154,9 +156,54 @@ export function waActors(me) {
   }
   return out;
 }
+
+/* Codex 임시 그림(12월 13일) — story/places/wa-temp/<id>.webp(512칸 · 발밑 256,496). 상태(켜짐 · 내려앉음 · 팔 듦)는 그림을 바꾸거나 빛을 얹는다.
+   값: [켜지기 전 그림, 켜진 뒤 그림(없으면 같은 그림), 화면 크기(512칸 한 장)]. 그림을 못 불러오면 아래 도형 그림을 그린다 */
+const WA_ART = {
+  weight: ['weight', null, 120], brazier: ['brazier', null, 120], dummy: ['dummy', null, 160], bell: ['bell', null, 190], cart: ['cart', null, 150],
+  stake: ['stake', 'stake-down', 150], statue: ['statue', 'statue-up', 280], door: ['door', 'door-open', 180], target: ['target', null, 130],
+  pole: ['pole', null, 170], device: ['device', null, 130], ball: ['ball', null, 170], switch: ['switch', null, 160], altar: ['altar', null, 120], fire: ['fire', null, 300],
+};
+const waImgs = new Map();
+export function waImg(id) {
+  if (typeof Image === 'undefined' || !id) return null;
+  if (!waImgs.has(id)) { const im = new Image(); waImgs.set(id, im); im.onerror = () => waImgs.set(id, null); im.src = storyArtPath('places', `wa-temp/${id}`); }
+  const im = waImgs.get(id);
+  return im?.complete && im.naturalWidth ? im : null;
+}
+// 발밑(x, y)에 그림 한 장 — 그렸으면 true
+export function drawWaImg(ctx, id, x, y, size) {
+  const im = waImg(id); if (!im) return false;
+  const k = size / STORY_ART.size;
+  ctx.drawImage(im, x - STORY_ART.feet[0] * k, y - STORY_ART.feet[1] * k, size, size);
+  return true;
+}
+function drawWaArt(ctx, o, x, y, time) {
+  const A = WA_ART[o.k]; if (!A) return false;
+  const on = o.k === 'statue' ? o.up : o.on;
+  let size = A[2];
+  if (o.k === 'target' && o.pole) size = 220;            // 높은 과녁 — 긴 기둥
+  const dy = o.k === 'dummy' && o.up ? -46 : 0;           // 떠오른 표적
+  if (!drawWaImg(ctx, (on && A[1]) || A[0], x, y + dy, size)) return false;
+  switch (o.k) {   // 켜짐 빛
+    case 'weight': case 'cart': case 'stake': if (o.on) glow(ctx, x, y - 10, 60, '160,224,176', 0.35); break;
+    case 'brazier': if (o.on || o.half) { glow(ctx, x, y - 70, o.on ? 80 : 40, '240,150,80', o.on ? 0.6 : 0.3); ell(ctx, x, y - 72 - Math.sin(time * 9) * 3, o.on ? 16 : 8, '#f6b06a'); } break;
+    case 'bell': if (o.on) glow(ctx, x, y - 70, 70, '190,150,240', 0.45); break;
+    case 'statue': if (o.up) glow(ctx, x + 20, y - 250, 60, '240,170,120', 0.45); break;
+    case 'target': if (o.on) { const h0 = (o.pole ? 220 : 130) * 0.52; ell(ctx, x, y - h0, 30, null, WA_COLOR.ok); glow(ctx, x, y - h0, 50, '160,224,176', 0.35); } break;
+    case 'pole': if (o.ch) { glow(ctx, x, y - 125, 50, '150,200,255', 0.6); ell(ctx, x, y - 128, 9, '#dff0ff'); } if (o.on) glow(ctx, x, y - 60, 60, '150,200,255', 0.3); break;
+    case 'device': glow(ctx, x, y - 70, o.on ? 50 : 20, o.on ? '190,225,255' : '120,130,140', o.on ? 0.6 : 0.15); break;
+    case 'ball': if (o.on) ell(ctx, x, y - 60, 44 + Math.sin(time * 6) * 4, null, '#cdb8ff'); glow(ctx, x, y - 60, 60, '170,140,240', o.on ? 0.4 : 0.15); break;
+    case 'switch': if (o.on) glow(ctx, x, y - 30, 60, '160,224,176', 0.4); break;
+    case 'altar': glow(ctx, x, y - 50, o.on ? 70 : 30, '250,235,180', o.on ? 0.5 : 0.12); break;
+    default: break;
+  }
+  return true;
+}
 export function drawWaActor(ctx, o, time) {
   const [x, y] = o.at;
   ell(ctx, x, y + 1, 22, 'rgba(15,12,10,.3)');
+  if (drawWaArt(ctx, o, x, y, time)) { if (o.name) label(ctx, o.name, x, y + 26); return; }
   switch (o.k) {
     case 'weight': box(ctx, x, y + 6, 46, 40, o.on ? '#8fa8b8' : C.iron); seg(ctx, x - 14, y - 28, x + 14, y - 28, '#2a2c30', 2); if (o.on) glow(ctx, x, y, 50, '160,224,176', 0.3); break;
     case 'brazier': box(ctx, x, y, 56, 34, C.stone); box(ctx, x, y - 34, 70, 10, '#5a5650');
@@ -178,7 +225,7 @@ export function drawWaActor(ctx, o, time) {
     case 'target': { const h0 = o.pole ? 160 : 70; seg(ctx, x, y, x, y - h0, C.wood, 3); ell(ctx, x, y - h0, 24, o.on ? '#9fe0b0' : '#d8c8a0', '#4a3a2a'); ell(ctx, x, y - h0, 12, '#a85a4a'); ell(ctx, x, y - h0, 4, '#f0e6cf'); break; }
     case 'pole': box(ctx, x, y, 22, 130, o.on ? '#8fa8c8' : C.iron); if (o.ch) { glow(ctx, x, y - 130, 50, '150,200,255', 0.6); ell(ctx, x, y - 134, 10, '#dff0ff'); } if (o.on) glow(ctx, x, y - 60, 60, '150,200,255', 0.2); break;
     case 'device': box(ctx, x, y, 70, 60, o.on ? '#8fb8e0' : C.ironD); ell(ctx, x, y - 70, 10, o.on ? '#dff0ff' : '#5a5e66'); break;
-    case 'ball': glow(ctx, x, y - 40, 60, '170,140,240', o.on ? 0.5 : 0.25); ell(ctx, x, y - 40, 30, '#4a3a6a', o.on ? '#e0d0ff' : 'rgba(200,180,240,.5)'); if (o.on) ell(ctx, x, y - 40, 44 + Math.sin(time * 6) * 4, null, '#cdb8ff'); break;
+    case 'ball': glow(ctx, x, y - 40, 60, '170,140,240', o.on ? 0.5 : 0.25); ell(ctx, x, y - 40, 30, '#4a3a6a', o.on ? '#e0d0ff' : 'rgba(200,180,240,.5)'); if (o.on) ell(ctx, x, y - 60, 44 + Math.sin(time * 6) * 4, null, '#cdb8ff'); break;
     case 'switch': box(ctx, x, y, 60, 80, o.on ? '#9fe0b0' : '#5a5e66'); seg(ctx, x, y - 80, x + 18, y - 110, '#2a2c30', 4); break;
     case 'altar': box(ctx, x, y, 80, 46, o.on ? '#e8dcb0' : '#9a9384'); if (o.on) glow(ctx, x, y - 50, 70, '250,235,180', 0.5); else glow(ctx, x, y - 50, 30, '250,235,180', 0.12); break;
     default: break;

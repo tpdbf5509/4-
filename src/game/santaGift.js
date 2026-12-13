@@ -3,6 +3,7 @@
    한 사람 기록은 가방 bag.xg = { d 한국 날짜, n 오늘 연 수, t 누적, m 받은 누적 보상 비트 }. 수치는 santaGiftData.js */
 import { SANTA_GIFT as G, SANTA_GIFT_REWARDS as R } from "./santaGiftData.js";
 import { xmasOn } from "./xmasLive.js";
+import { cleanFs } from "./iceFishing.js";
 import { todayKey } from "./shop.js";
 import { addOx } from "./onyxSource.js";
 import { POTION } from "./shopData.js";
@@ -62,11 +63,12 @@ export function cleanXmas(d, b) {
   const xw = cleanXw(d.xw, xa); if (xw) b.xw = xw;   // 단 산타 장신구 비트   // 산타 장신구(옛 보관함 xm.acc 는 여기로 옮긴다)
   const xt = cleanXt(d.xt); if (xt) b.xt = xt;     // 트리 꾸미기(christmas.js)
   const pt = cleanPt(d.pt); if (pt) b.pt = pt;     // 크리스마스 펫
+  const fs = cleanFs(d.fs); if (fs) b.fs = fs;     // 얼음 낚시 미끼 · 바구니 · 기부 수(iceFishing.js, 12월 13일 서버 판정)
 }
 
 // 화면 저장 · 계정 만들기로는 크리스마스 재화 · 진행을 만들 수 없다 — 장부에 있던 값 그대로 둔다(전용 서버만 적는다, protectKq 와 같은 꼴).
 // 실제 게임에 열 때를 대비해 12월 13일에 미리 걸어 둠(xmasLive.js)
-const XMAS_KEYS = ["xs", "xm", "xg", "xt", "pt", "xa", "xw"];
+const XMAS_KEYS = ["xs", "xm", "xg", "xt", "pt", "xa", "xw", "fs"];
 export function protectXmas(data, old) {
   if (!data || typeof data !== "object" || !data.bag || typeof data.bag !== "object") return data;
   const bag = { ...data.bag }, ob = (old && old.bag) || {};

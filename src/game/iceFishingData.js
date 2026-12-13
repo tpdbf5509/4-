@@ -29,6 +29,8 @@ export const FISHING = {
   biteRamp: 0.002,
   beatMs: 1800,
   settleMs: 350, // 성공 뒤 연타로 다음 입력을 소모하지 않게 쉬는 시간
+  reelEarly: 60,   // 판정이 받아 주는 낚아채기 시간 창 — 빨리 온 쪽 여유(ms, 정한 값)
+  reelLate: 120000, // 늦게 온 쪽 여유 — 왕복 지연 · 숨은 탭(화면 시계는 숨은 동안 멈춘다, ms, 정한 값)
   donationMarks: [10, 20, 30, 40, 50, 60, 80, 90, 100],
   donationOnyx: 10,
 };

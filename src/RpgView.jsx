@@ -1,8 +1,8 @@
 import WinterEventPanel from "./WinterEventPanel.jsx";
 import { santaNextAt } from "./game/santaBoss.js";
 import IceFishingPanel, { IceFishingCatch, IceFishingHud } from "./IceFishingPanel.jsx";
-import { biteWait, fishingPreview, inFishingWater, makeFishingPreview, reelBeat, rollCatch, withinCastRange } from "./game/iceFishing.js";
-import { FISH, FISH_TIERS, FISHING, ICE_FISHING_MAP } from "./game/iceFishingData.js";
+import { CATCHES, fishingPreview, inFishingWater, makeFishingPreview, reelBeat, withinCastRange } from "./game/iceFishing.js";
+import { FISHING, ICE_FISHING_MAP } from "./game/iceFishingData.js";
 import { shownMapName } from "./game/hiddenPlace.js";
 import VillagePanel from './VillagePanel.jsx';
 import { STORY_FX } from './game/storyLines.js';
@@ -126,7 +126,6 @@ import { herbNear } from "./game/alchemy.js";
 import { giftNear } from "./game/santaGiftArt.js";   // 산타 선물 상자(테스트 서버)
 import { SANTA_GIFT } from "./game/santaGiftData.js";
 import { giftView, giftNextAt } from "./game/santaGift.js";
-import { XMAS_TREE } from "./game/christmasData.js";   // 트리 꾸미기 · 크리스마스 펫(테스트 서버)
 import { HERBS_BY_MAP, GATHER } from "./game/alchemyData.js";
 import { POTION } from "./game/shopData.js";
 import { WEAPON_SKILLS } from "./game/skillData.js";
@@ -845,19 +844,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => {   // 낚싯대를 거두면(낚음 · 놓침 · 이동 · 나가기) 남의 화면에서도 찌를 지운다
     if (!fishing?.cast && fishLine.current) { fishLine.current = 0; act("train", { op: "iceFishing", line: 0 }); }
   }, [fishing?.cast]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {   // 낚은 코인 · 일반 갑옷 · 트리 장식은 캐릭터에게(판정이 표에서 값을 다시 읽는다)
-    if (fishingResult?.item && fishingResult.item.kind !== "fish") act("train", { op: "iceFishing", prize: fishingResult.item.id });
+  useEffect(() => {   // 낚아채기 결과를 판정에 — 낚았으면 { reel: 차례 }, 놓치거나 움직였으면 0. 넣는 것은 판정(iceFishing.js fishReel)
+    if (fishingResult?.item) act("train", { op: "iceFishing", reel: fishingResult.q });
+    else if (fishingResult) act("train", { op: "iceFishing", reel: 0 });
   }, [fishingResult]);   // eslint-disable-line react-hooks/exhaustive-deps
-  // 산타 보스 보상 미끼(이벤트 보관함 bag.xm.bait) — 얼음 낚시터에 들어오면 낚시 미끼로 옮긴다. 판정이 보관함을 비운 뒤에 다시 보낸다
-  const santaBait = fishing && hud?.self?.map === ICE_FISHING_MAP.id ? hud?.self?.bag?.xm?.bait || 0 : 0;
-  const santaBaitSent = useRef(0);
-  useEffect(() => {
-    if (!santaBait) { santaBaitSent.current = 0; return; }
-    if (santaBaitSent.current) return;
-    santaBaitSent.current = santaBait;
-    act("train", { op: "iceFishing", takeBait: santaBait });
-    dispatchFishing({ type: "gain", n: santaBait });
-  }, [santaBait]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // 미끼 · 바구니 · 기부 수는 판정 쪽 가방(bag.fs)에서 — 화면은 놀이 상태(찌 · 박자 · 결과)만 둔다(12월 13일 서버 판정)
+  const fishFs = hud?.self?.bag?.fs;
+  const fishView = fishing && { ...fishing, bait: hud?.self?.admin ? 999 : fishFs?.b || 0, basket: fishFs?.k || {}, donated: fishFs?.d || 0, star: !!hud?.self?.bag?.xt?.g };
+  const fishSeen = useRef(0);   // 마지막으로 받은 던지기 차례(찌 h.fsh[3])
   const [reqOpen, setReqOpen] = useState(null);      // 열어 둔 의뢰 NPC id
   const [loot, setLoot] = useState(null);            // 「아이템 획득」 창 — 판정이 보낸 내 보상(rpg.js lootShow)
   const [questOpen, setQuestOpen] = useState(false); // 내 화면의 의뢰 · 퀘스트 목록 — NPC 곁에 가지 않아도 연다
@@ -1334,16 +1328,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       const have = a.currency === "coins" ? h?.coins : oxOf(h?.bag);
       if (!h || !price || (!h.admin && have < price)) return;
       act("train", { op: "iceFishing", bait: a.currency });
-    }
-    if (a.type === "exchange" && fishing.basket[a.id]) {   // 양말은 캐릭터 지갑(bag.xs) — 산타 보스 소환에 쓴다
-      const fish = FISH.find((q) => q.id === a.id);
-      if (fish) act("train", { op: "iceFishing", prize: "socks", tier: FISH_TIERS.indexOf(fish.tier) });
-    }
-    if (a.type === "donate" && fishing.basket[a.id] && FISHING.donationMarks.includes(fishing.donated + 1)) {
-      act("train", { op: "iceFishing", prize: "donate" });
-      if (fishing.donated + 1 === XMAS_TREE.starDonate) act("train", { op: "iceFishing", prize: "star" });   // 트리 별(트리 꾸미기)
-    }
-    dispatchFishing(a);
+    } else if (a.type === "exchange") act("train", { op: "iceFishing", sell: a.id });   // 물고기 → 크리스마스 양말(판정이 바구니에서 뺀다)
+    else if (a.type === "donate") act("train", { op: "iceFishing", donate: a.id });   // 기부 · 마릿수 보상 · 트리 별은 판정이 센다
+    else dispatchFishing(a);
   };
   const fishAt = (e) => {
     if (e.ctrlKey || winOpenRef.current || (loadRef.current && !loadRef.current.end)) return;
@@ -1354,7 +1341,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       dispatchFishing({ type: "reel", now });
       return;
     }
-    if (!fishing.bait) {
+    if (!fishView.bait) {
       closeAll(); setFishingShop(true);
       return;
     }
@@ -1363,9 +1350,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       return;
     }
     clearDirs(); act("mv", { stop: true });
-    fishLine.current = 1; act("train", { op: "iceFishing", line: { x: spot.x, y: spot.y, b: 0 } });   // 남의 화면에도 찌를 그린다
-    dispatchFishing({ type: "cast", now, spot, origin: { x: h.x, y: h.y },
-      wait: biteWait(Math.random()), catch: rollCatch() });
+    act("train", { op: "iceFishing", cast: { x: spot.x, y: spot.y } });   // 미끼 · 입질 · 낚을 것은 판정이 정한다 — 찌 h.fsh 가 오면 놀이를 시작한다
   };
   // 같은 점을 또 보내지 않는다 — 가는 중에 같은 곳을 다시 눌러도 메시지를 아낀다
   const sendMove = (w) => {
@@ -2030,7 +2015,12 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       const wbMe = g.heroes[mySeat];
       tickWbIntro(g, !!wbMe && wbMe.map === loadMap && !(loadRef.current && !loadRef.current.end), sfx.play);
       tickBwIntro(g, wbMe, !!wbMe && wbMe.map === loadMap && !(loadRef.current && !loadRef.current.end), sfx.play, sfx.musicTo);   // 침몰 방파제 입장 연출(화면에만)
-      if (TEST_MODE) {
+      if (XMAS_SHOW) {
+        const f = wbMe?.map === ICE_FISHING_MAP.id ? wbMe.fsh : 0;
+        if (Array.isArray(f) && f[3] && f[3] !== fishSeen.current && CATCHES[f[5]]) {   // 판정이 던지기를 받았다 — 그 값으로 놀이 시작
+          fishSeen.current = f[3]; fishLine.current = 1;
+          dispatchFishing({ type: "cast", now: fishingClock.current, wait: f[4], catch: CATCHES[f[5]], q: f[3], spot: { x: f[0], y: f[1] }, origin: { x: wbMe.x, y: wbMe.y } });
+        }
         const cast = fishingCast.current;
         g.fishingLine = null;
         if (cast && wbMe?.map === ICE_FISHING_MAP.id && wbMe.down <= 0) {
@@ -3211,10 +3201,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               onSummon={(pay) => act("wb", { op: "santaSummon", pay })} />;
           })()}
           {fishing && me?.self.map === ICE_FISHING_MAP.id && <>
-            <IceFishingHud state={fishing} dispatch={dispatchFishing} getTime={getFishingTime} touch={touch}
+            <IceFishingHud state={fishView} dispatch={dispatchFishing} getTime={getFishingTime} touch={touch}
               shopOpen={fishingShop}
               onLeave={() => { dispatchFishing({ type: "cancel" }); act("train", { op: "iceFishing", leave: true }); }} />
-            {fishingShop && <IceFishingPanel state={fishing} dispatch={fishingDo} onClose={() => setFishingShop(false)}
+            {fishingShop && <IceFishingPanel state={fishView} dispatch={fishingDo} onClose={() => setFishingShop(false)}
               wallet={{ coins: me.coins, onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, admin: me.admin }}
               bag={me.self?.bag} titles={me.titles} onXmas={(req) => act("train", { op: "xmas", ...req })} />}
             {fishingCatch && !fishingShop && <IceFishingCatch item={fishingCatch} onDone={endFishingCatch} />}

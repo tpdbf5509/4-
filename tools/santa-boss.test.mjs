@@ -90,8 +90,12 @@ test('오닉스 20개 또는 양말 50개로 소환하고, 모자라거나 이�
 test('물고기를 양말로 바꾸면 캐릭터 지갑(bag.xs)에 등급만큼 쌓인다',async()=>{
   const {rpgTrain}=await import('../src/game/rpg.js');const {ICE_FISHING_MAP,FISH_TIERS}=await import('../src/game/iceFishingData.js');
   const g=setup();const h=g.heroes[0];h.map=ICE_FISHING_MAP.id;
-  assert.equal(rpgTrain(g,0,{op:'iceFishing',prize:'socks',tier:4}),true);assert.equal(h.bag.xs,FISH_TIERS[4].socks);
-  assert.equal(rpgTrain(g,0,{op:'iceFishing',prize:'socks',tier:99}),false);
+  const {FISH}=await import('../src/game/iceFishingData.js');const f=FISH.find(x=>x.tier===FISH_TIERS[4]);
+  h.bag.fs={b:0,k:{[f.id]:1},d:0};
+  assert.equal(rpgTrain(g,0,{op:'iceFishing',sell:f.id}),true);assert.equal(h.bag.xs,FISH_TIERS[4].socks);
+  assert.equal(rpgTrain(g,0,{op:'iceFishing',sell:f.id}),false);   // 바구니에 없으면 못 바꾼다
+  assert.equal(rpgTrain(g,0,{op:'iceFishing',prize:'socks',tier:4}),false);   // 옛 화면 요청은 막는다
+  assert.equal(h.bag.xs,FISH_TIERS[4].socks);
 });
 test('보상표 확률 — 굴린 값이 표와 맞는다',async()=>{
   const {rollSantaReward}=await import('../src/game/santaBoss.js');
@@ -101,13 +105,11 @@ test('보상표 확률 — 굴린 값이 표와 맞는다',async()=>{
   let rune=0,acc=0;const N=20000;for(let i=0;i<N;i++){const x=rollSantaReward();if(x.items.some(q=>q.id==='rune'))rune++;if(x.items.some(q=>q.id==='acc'))acc++;}
   assert(Math.abs(rune/N-.01)<.005);assert(Math.abs(acc/N-.05)<.01);
 });
-test('미끼 보상은 낚시터에서 한 번만 꺼낸다',async()=>{
-  const {rpgTrain}=await import('../src/game/rpg.js');const {ICE_FISHING_MAP}=await import('../src/game/iceFishingData.js');
+test('미끼 보상은 낚시터에 들어갈 때 낚시 미끼(bag.fs.b)로 한 번만 옮긴다',async()=>{
+  const {rpgTrain}=await import('../src/game/rpg.js');
   const g=setup();const h=g.heroes[0];h.bag.xm={bait:7};
-  assert.equal(rpgTrain(g,0,{op:'iceFishing',takeBait:7}),false);   // 낚시터 밖
-  h.map=ICE_FISHING_MAP.id;assert.equal(rpgTrain(g,0,{op:'iceFishing',takeBait:9}),false);
-  assert.equal(rpgTrain(g,0,{op:'iceFishing',takeBait:7}),true);assert.equal(h.bag.xm.bait,0);
-  assert.equal(rpgTrain(g,0,{op:'iceFishing',takeBait:7}),false);
+  assert.equal(rpgTrain(g,0,{op:'iceFishing',takeBait:7}),false);   // 옛 화면 요청은 막는다
+  assert.equal(h.bag.xm.bait,7);
 });
 test('크리스마스 한정 룬 — 룰렛으로 둘 중 하나가 룬 가방에, 가방이 차면 보관함에',async()=>{
   const {grantSantaRunes,giveXmas}=await import('../src/game/santaBoss.js');

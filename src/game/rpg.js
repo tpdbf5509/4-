@@ -1,6 +1,7 @@
 import { TEST_MODE } from "../net/testMode.js";
 import { xmasOn, XMAS_SHOW } from "./xmasLive.js";   // 크리스마스 이벤트 스위치(테스트 서버 전용 → 실제 게임)
 import { FISHING, FISHING_LOOT, FISH_TIERS, ICE_FISHING_MAP } from "./iceFishingData.js";
+import { fishCast, fishReel, fsOf, takeFish } from "./iceFishing.js";   // 얼음 낚시 서버 판정(12월 13일)
 import { SANTA_GIFT } from "./santaGiftData.js";
 import { giftTick, giftOpen } from "./santaGift.js";   // 산타 선물 상자(테스트 서버)
 import { xmasInput } from "./christmas.js";   // 트리 꾸미기 · 크리스마스 펫(테스트 서버)
@@ -3680,61 +3681,61 @@ export function rpgTrain(g, pi, req) {
   if (req.op === "iceFishing") {
     if (!xmasOn(g) || h.down > 0 || trading(h)) return false;
     const fishing = ICE_FISHING_MAP;
-    if (req.bait) {   // 미끼 사기 — 캐릭터의 진짜 코인 · 오닉스에서 뺀다(12월 11일 사용자). 관리자는 무제한
+    if (req.bait) {   // 미끼 사기 — 캐릭터의 진짜 코인 · 오닉스에서 빼고 미끼는 가방 bag.fs.b 에(12월 13일 서버 판정). 관리자는 무제한
       const cur = req.bait, price = FISHING.baitPrices[cur];
       if (h.map !== fishing.id || !price || (cur !== "coins" && cur !== "onyx")) return false;
       if (h.admin) return true;
       if (cur === "coins") { if (h.coins < price) return false; h.coins -= price; }
       else { if (oxOf(h.bag) < price) return false; h.bag.ox = oxOf(h.bag) - price; if (!h.bag.ox) delete h.bag.ox; }
+      const fs = fsOf(h.bag); fs.b = Math.min(999999, fs.b + FISHING.baitPack);
       h.bag.v += 1;
       return true;
     }
-    if ("line" in req) {   // 찌 · 줄 — 남의 화면에도 그린다(12월 11일 사용자). [x, y, 입질 0/1], 거두면 0
-      const L = req.line;
+    if (req.cast) {   // 던지기 — 판정이 미끼를 쓰고 입질 · 낚을 것을 굴린다(iceFishing.js fishCast)
       if (h.map !== fishing.id) return false;
-      if (!L) { h.fsh = 0; return true; }
-      const x = Number(L.x), y = Number(L.y);
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !inFishingWater({ x, y }, RPG.squash) || !withinCastRange(h, { x, y }, RPG.squash)) return false;
-      h.fsh = [Math.round(x), Math.round(y), L.b ? 1 : 0];
+      const x = Number(req.cast.x), y = Number(req.cast.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+      const why = fishCast(h, { x, y }, Date.now(), RPG.squash);
+      if (why) { say(g, h.map, h.x, h.y - 90, why, "#f0dcb4"); return false; }
+      stopMove(h);
       return true;
     }
-    if (req.takeBait) {   // 산타 보스 보상 미끼를 낚시 미끼로 — 이벤트 보관함(bag.xm.bait)을 비운다. 낚시 미끼는 아직 화면 쪽에 둔다
-      const have = (h.bag.xm && h.bag.xm.bait) || 0;
-      if (h.map !== fishing.id || !have || req.takeBait !== have) return false;
-      h.bag.xm.bait = 0; h.bag.v += 1;
-      return true;
-    }
-    if (req.prize) {   // 낚은 코인 · 기부 보상 오닉스 — 값은 표에서 다시 읽는다
-      // shortcut: 낚시 판정은 아직 화면에서 굴려 서버가 확인하지 못한다, 실제 게임에 넣을 때 판정을 서버로 옮긴다
+    if ("reel" in req) {   // 낚아채기 — 0 이면 놓침. 낚은 것은 판정이 넣는다
       if (h.map !== fishing.id) return false;
-      if (req.prize === "donate") { addOx(h.bag, FISHING.donationOnyx); h.bag.v += 1; return true; }
-      if (req.prize === "star") {   // 기부 100마리 — 트리 별 한 번(christmasData.js). 기부 수는 아직 화면이 센다
-        const t = h.bag.xt || (h.bag.xt = { o: 0, s: 0, g: 0 });
-        if (t.g) return false;
-        t.g = 1; const xm = h.bag.xm || (h.bag.xm = {}); xm.star = (xm.star || 0) + 1; h.bag.v += 1;
-        lootShow(g, pi, "어부의 선물", `물고기 ${XMAS_TREE.starDonate}마리 기부`, [{ k: "xmas", id: "star", n: 1 }]);
-        return true;
-      }
-      if (req.prize === "socks") {   // 물고기를 크리스마스 양말로 — 캐릭터 지갑 bag.xs(산타 보스 소환에 쓴다, 12월 11일). 등급 표에서 다시 읽는다
-        const tier = FISH_TIERS[req.tier];
-        if (!tier) return false;
-        h.bag.xs = Math.min(FISHING.socksMax, (h.bag.xs || 0) + tier.socks); h.bag.v += 1;
-        return true;
-      }
-      const loot = FISHING_LOOT.find((q) => q.id === req.prize);
-      if (!loot) return false;
-      if (loot.armor) {   // 일반 갑옷 — 방어구 가방이 가득이면 받지 못한다
+      const item = req.reel ? fishReel(h, Math.floor(Number(req.reel) || 0), Date.now(), RPG.squash) : (h.fc = null);
+      if (h.fsh) h.fsh = 0;
+      if (!item) return false;
+      if (item.kind === "fish") { const fs = fsOf(h.bag); fs.k[item.id] = Math.min(999999, (fs.k[item.id] || 0) + 1); }
+      else if (item.armor) {   // 일반 갑옷 — 방어구 가방이 가득이면 받지 못한다
         if ((h.bag.a || []).length >= armorCap(h)) { sys(g, pi, "방어구 가방이 가득 차 갑옷을 받지 못했습니다."); return false; }
-        (h.bag.a || (h.bag.a = [])).push({ u: h.bag.n++, s: loot.armor.s, g: loot.armor.g }); h.bag.v += 1;
-        return true;
+        (h.bag.a || (h.bag.a = [])).push({ u: h.bag.n++, s: item.armor.s, g: item.armor.g });
+      } else if (item.orn) { const xm = h.bag.xm || (h.bag.xm = {}); xm.orn = Math.min(XMAS_ACC_MAX, (xm.orn || 0) + item.orn); }   // 트리 장식 재고(christmas.js 와 같은 bag.xm.orn)
+      else if (item.coins) h.coins += item.coins;
+      h.bag.v += 1;
+      return true;
+    }
+    if ("line" in req) {   // 찌 입질 — 남의 화면 찌를 흔든다(자리는 던질 때 판정이 정했다). 0 이면 찌만 지운다
+      if (h.map !== fishing.id) return false;
+      if (!req.line) { h.fsh = 0; return true; }
+      if (!h.fc || !Array.isArray(h.fsh)) return false;
+      h.fsh = [...h.fsh]; h.fsh[2] = req.line.b ? 1 : 0;
+      return true;
+    }
+    if (req.sell || req.donate) {   // 물고기를 양말로 바꾸기 · 어부에게 기부 — 바구니(bag.fs.k)는 판정이 센다
+      if (h.map !== fishing.id) return false;
+      const fish = takeFish(h, String(req.sell || req.donate));
+      if (!fish) return false;
+      if (req.sell) h.bag.xs = Math.min(FISHING.socksMax, (h.bag.xs || 0) + fish.tier.socks);   // 크리스마스 양말 bag.xs
+      else {
+        const fs = fsOf(h.bag); fs.d += 1;
+        if (FISHING.donationMarks.includes(fs.d)) addOx(h.bag, FISHING.donationOnyx);   // 기부 마릿수 보상 오닉스
+        const t = h.bag.xt || (h.bag.xt = { o: 0, s: 0, g: 0 });
+        if (fs.d >= XMAS_TREE.starDonate && !t.g) {   // 기부 100마리 — 트리 별 한 번(christmasData.js)
+          t.g = 1; const xm = h.bag.xm || (h.bag.xm = {}); xm.star = (xm.star || 0) + 1;
+          lootShow(g, pi, "어부의 선물", `물고기 ${XMAS_TREE.starDonate}마리 기부`, [{ k: "xmas", id: "star", n: 1 }]);
+        }
       }
-      if (loot.orn) {   // 트리 장식 — 트리 꾸미기 재고(christmas.js 와 같은 bag.xm.orn)
-        const xm = h.bag.xm || (h.bag.xm = {});
-        xm.orn = Math.min(XMAS_ACC_MAX, (xm.orn || 0) + loot.orn); h.bag.v += 1;
-        return true;
-      }
-      if (!loot.coins) return false;
-      h.coins += loot.coins;
+      h.bag.v += 1;
       return true;
     }
     if (req.leave === true) {
@@ -3744,8 +3745,10 @@ export function rpgTrain(g, pi, req) {
       const { x, y } = fishing.entrance;
       if (h.map !== "plaza" || dist(h.x, h.y, x, y) > RPG.talkR) return false;
       h.map = fishing.id; [h.x, h.y] = fishing.spawn;
+      const xm = h.bag.xm;   // 산타 보스 보상 미끼(이벤트 보관함) — 낚시터에 들어오면 낚시 미끼로 옮긴다
+      if (xm && xm.bait > 0) { const fs = fsOf(h.bag); fs.b = Math.min(999999, fs.b + xm.bait); xm.bait = 0; h.bag.v += 1; }
     }
-    stopMove(h); h.hold = []; h.dash = 0; h.fire = 0; h.fireQ = 0; h.gateCd = 1.5; h.fsh = 0;
+    stopMove(h); h.hold = []; h.dash = 0; h.fire = 0; h.fireQ = 0; h.gateCd = 1.5; h.fsh = 0; h.fc = null;
     return true;
   }
   if (req.op === "go") return testGo(g, h, req.map);

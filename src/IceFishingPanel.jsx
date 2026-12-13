@@ -94,7 +94,7 @@ export default function IceFishingPanel({ state, dispatch, onClose, wallet, bag,
   return (
     <section className="shop ice-fishing" role="dialog" aria-label="낚시 상점">
       <header className="shop-top">
-        <div className="shop-title"><b>낚시 상점</b><span>미끼와 바구니는 이번 접속 동안만 남습니다</span></div>
+        <div className="shop-title"><b>낚시 상점</b><span>미끼와 바구니는 캐릭터에 저장됩니다</span></div>
         <button type="button" className="shop-x" aria-label="낚시 상점 닫기" onClick={onClose}>×</button>
       </header>
       {bag && onXmas && <Tabs tabs={[["bait", "미끼 · 바구니"], ["sock", "양말 상점"]]} on={tab} set={setTab} />}

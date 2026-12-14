@@ -21,6 +21,7 @@ export const XMAS_WEAPON_PRICE = 500;
 export const XMAS_ORN_PRICE = 50;                  // 트리 장식 하나 — 양말 50개(12월 13일 사용자)
 export const XMAS_ORN_BUY_MAX = 20;                // 한 번에 살 수 있는 장식 수(정한 값 — 트리 장식 칸 수)
 export const XMAS_TITLE_PRICE = 100;               // 크리스마스 칭호 하나 — 양말 100개(12월 13일 사용자)
+export const XMAS_SKIN_PRICE = 400;                // 히든 직업 크리스마스 스킨 한 벌 — 양말 400개(12월 14일 정한 값, 무기 500 · 펫 300 사이)
 export const XMAS_WEAPONS = [
   { id: "xmas_staff", name: "눈꽃 지팡이", t: "staff", stat: "int" },
   { id: "xmas_great", name: "빙관대검", t: "great", stat: "str" },

@@ -1,6 +1,8 @@
 /* 크리스마스 양말로 사는 물건(테스트 서버) — 이벤트 창 배너의 「상점」 탭과 얼음 낚시터 낚시 상점이 함께 쓴다.
    값은 xmasGearData.js · christmasData.js 한 곳, 판정은 christmas.js xmasInput */
-import { XMAS_WEAPONS, XMAS_SKILLS, XMAS_WEAPON_PRICE, XMAS_ORN_PRICE, XMAS_TITLE_PRICE } from "./game/xmasGearData.js";
+import { XMAS_WEAPONS, XMAS_SKILLS, XMAS_WEAPON_PRICE, XMAS_ORN_PRICE, XMAS_TITLE_PRICE, XMAS_SKIN_PRICE } from "./game/xmasGearData.js";
+import { SKINS, skinOwned, skinSeen, skinFits, skinArtPath } from "./game/skinData.js";
+import { hiddenOf } from "./game/rpg.js";
 import { XMAS_PETS, XMAS_PET } from "./game/christmasData.js";
 import { TITLES, titleUp, titleUpText } from "./game/socialData.js";
 import "./ui/winter-event.css";
@@ -70,6 +72,28 @@ export function WeaponShop({ bag, admin, onXmas }) {
               <p><small>거래할 수 있습니다</small></p>
             </MoreInfo>
             <button type="button" disabled={has || (!admin && socks < XMAS_WEAPON_PRICE)} onClick={() => onXmas({ act: "wpnBuy", id: w.id })}>{has ? "가지고 있음" : `양말 ${XMAS_WEAPON_PRICE}개로 사기`}</button>
+          </div>
+        </div>
+      </li>
+    );
+  });
+}
+
+// 히든 직업 크리스마스 스킨 — 양말 400개(skinData.js 의 xs 스킨). 켜진 히든 직업의 옷만 보인다(관리자는 모두). 입기 · 벗기는 황금 진열장 옷장
+export function SkinShop({ hero, admin, onXmas }) {
+  if (!hero || !hero.bag) return null;
+  const socks = hero.bag.xs || 0, hid = hiddenOf(hero);
+  return SKINS.filter((s) => s.xs && skinSeen(hero, s, hid)).map((s) => {
+    const has = skinOwned(hero, s.id), fit = skinFits(hero, s);
+    return (
+      <li key={s.id}>
+        <img className="winter-weapon-art" src={skinArtPath(s, hero, "front")} alt="" />
+        <div>
+          <strong>스킨 「{s.name}」</strong>
+          <small>{s.note}</small>
+          <small>여성 캐릭터만 입습니다 · 옷장에서 갈아입습니다</small>
+          <div className="winter-pet-btns">
+            <button type="button" disabled={has || !fit || (!admin && socks < XMAS_SKIN_PRICE)} onClick={() => onXmas({ act: "skinBuy", id: s.id })}>{has ? "가지고 있음" : !fit ? "여성 전용" : `양말 ${XMAS_SKIN_PRICE}개로 사기`}</button>
           </div>
         </div>
       </li>

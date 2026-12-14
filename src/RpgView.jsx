@@ -3206,7 +3206,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               onLeave={() => { dispatchFishing({ type: "cancel" }); act("train", { op: "iceFishing", leave: true }); }} />
             {fishingShop && <IceFishingPanel state={fishView} dispatch={fishingDo} onClose={() => setFishingShop(false)}
               wallet={{ coins: me.coins, onyx: oxOf(me.self?.bag), socks: me.self?.bag?.xs || 0, admin: me.admin }}
-              bag={me.self?.bag} titles={me.titles} onXmas={(req) => act("train", { op: "xmas", ...req })} />}
+              bag={me.self?.bag} titles={me.titles} hero={me.self} onXmas={(req) => act("train", { op: "xmas", ...req })} />}
             {fishingCatch && !fishingShop && <IceFishingCatch item={fishingCatch} onDone={endFishingCatch} />}
           </>}
           {me && reqOpen && REQ_BY_NPC[reqOpen] && (() => {

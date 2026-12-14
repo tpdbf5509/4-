@@ -5,7 +5,8 @@ import { XMAS_TREE as T, XMAS_PETS as P, XMAS_PET as PET, XMAS_ARMOR, XMAS_ACCS,
 import { RUNE_SUBS } from "./runeData.js";
 import { rollSub } from "./rune.js";
 import { armorCap, ARMOR_SLOTS } from "./armorData.js";
-import { XMAS_WEAPONS, XMAS_WEAPON_PRICE, XMAS_ORN_PRICE, XMAS_ORN_BUY_MAX, XMAS_TITLE_PRICE } from "./xmasGearData.js";
+import { XMAS_WEAPONS, XMAS_WEAPON_PRICE, XMAS_ORN_PRICE, XMAS_ORN_BUY_MAX, XMAS_TITLE_PRICE, XMAS_SKIN_PRICE } from "./xmasGearData.js";
+import { SKIN_BY_ID, SKIN_BIT, skinBits, skinOwned, skinSeen, skinFits, skinGenderText } from "./skinData.js";
 import { TITLES } from "./socialData.js";
 import { weaponCap } from "./shopData.js";
 
@@ -63,7 +64,7 @@ export function petAdd(bag, s) {
 }
 
 /* ── 입력 — 돌려주는 값 { ok, msg, loot } ── */
-export function xmasInput(h, req, rnd = Math.random, mkWeapon = null) {   // mkWeapon(sp) — 가방에 넣을 무기 한 자루(rpg.js 가 준다 · shop.js 를 여기서 부르면 서로 물린다)
+export function xmasInput(h, req, rnd = Math.random, mkWeapon = null, hidden = "") {   // mkWeapon(sp) — 가방에 넣을 무기 한 자루(rpg.js 가 준다 · shop.js 를 여기서 부르면 서로 물린다) · hidden — 켜진 히든 직업 id(rpg.js hiddenOf)
   const b = h.bag, xm = b.xm || (b.xm = {});
   const bump = () => { b.v += 1; };
   if (req.act === "hang") {                       // 트리에 장식 하나
@@ -117,6 +118,18 @@ export function xmasInput(h, req, rnd = Math.random, mkWeapon = null) {   // mkW
     if (!h.admin) b.xs -= cost;
     xm.orn = (xm.orn || 0) + n; bump();
     return { ok: true, msg: `트리 장식 ${n}개를 샀습니다` };
+  }
+  if (req.act === "skinBuy") {                   // 히든 직업 크리스마스 스킨 — 양말로 산다(skinData.js 의 xs 스킨). 그 직업이 켜진 사람만(관리자는 늘)
+    const k = SKIN_BY_ID[req.id];
+    if (!k || !k.xs || !skinSeen(h, k, hidden)) return { ok: false, msg: "살 수 없는 스킨입니다" };
+    if (skinOwned(h, k.id)) return { ok: false, msg: "이미 가진 스킨입니다" };
+    if (!skinFits(h, k)) return { ok: false, msg: skinGenderText(k) };
+    if (!h.admin && (b.xs || 0) < XMAS_SKIN_PRICE) return { ok: false, msg: `크리스마스 양말이 모자랍니다(${XMAS_SKIN_PRICE}개)` };
+    if (!h.admin) b.xs -= XMAS_SKIN_PRICE;
+    b.sk = skinBits(b) + SKIN_BIT[k.id];
+    b.sw = k.i + 1;                               // 산 스킨은 바로 입는다(황금 진열장과 같다)
+    bump();
+    return { ok: true, msg: `스킨 「${k.name}」을 샀습니다. 바로 입었습니다` };
   }
   if (req.act === "titleBuy") {                   // 크리스마스 칭호 — 양말로 산다(socialData.js 의 xs 칭호)
     const t = TITLES.find((q) => q.xs && q.id === req.id);

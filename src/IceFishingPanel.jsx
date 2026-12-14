@@ -3,7 +3,7 @@ import { reelBeat } from "./game/iceFishing.js";
 import { FISH, FISHING, FISHING_LOOT, FISH_TIERS } from "./game/iceFishingData.js";
 import { Coin } from "./ui/icons.jsx";
 import { OnyxIcon, Tabs } from "./ShopPanel.jsx";
-import { SockLine, OrnShop, TitleShop, WeaponShop, ShopList } from "./XmasShop.jsx";
+import { SockLine, OrnShop, TitleShop, WeaponShop, SkinShop, ShopList } from "./XmasShop.jsx";
 import "./ui/ice-fishing.css";
 
 const ART = "/assets/game/rpg/ice-fishing/";
@@ -86,7 +86,7 @@ export function IceFishingHud({ state, dispatch, getTime, onLeave, touch, shopOp
 }
 
 /* 낚시 상점 — 얼음 낚시터 안 상점 NPC(rpg.js fishShop)에게 말을 걸면 열린다. 미끼 · 바구니와 양말 상점 두 탭 */
-export default function IceFishingPanel({ state, dispatch, onClose, wallet, bag, titles, onXmas }) {
+export default function IceFishingPanel({ state, dispatch, onClose, wallet, bag, titles, hero, onXmas }) {
   const [tab, setTab] = useState("bait");
   const can = (cur) => wallet.admin || wallet[cur] >= FISHING.baitPrices[cur];
   const shown = (n) => (wallet.admin ? "무제한" : Number(n || 0).toLocaleString("ko-KR"));
@@ -104,6 +104,7 @@ export default function IceFishingPanel({ state, dispatch, onClose, wallet, bag,
           <OrnShop bag={bag} admin={wallet.admin} onXmas={onXmas} />
           <TitleShop bag={bag} titles={titles} admin={wallet.admin} onXmas={onXmas} />
           <WeaponShop bag={bag} admin={wallet.admin} onXmas={onXmas} />
+          <SkinShop hero={hero} admin={wallet.admin} onXmas={onXmas} />
         </ShopList>
       </div> : <div className="shop-body ice-fishing-body">
         <div className="ice-fishing-wallet" aria-label="테스트 재화">

@@ -876,7 +876,7 @@ const skinIco = (h, s) => ({ backgroundImage: `url("${skinArtPath(s, h, "front",
 const skinTag = (s) => (s.job === "" ? "일반" : s.job === "admin" ? "관리자 전용" : "전용");
 function SkinList({ h, send, closet, pick, setPick }) {
   const hid = hiddenOf(h), worn = skinWornIdx(h);
-  const list = SKINS.map((s, i) => ({ s, i })).filter(({ s }) => skinSeen(h, s, hid) && (!closet || skinOwned(h, s.id)));
+  const list = SKINS.map((s, i) => ({ s, i })).filter(({ s }) => skinSeen(h, s, hid) && (closet ? skinOwned(h, s.id) : !s.xs));   // 크리스마스 스킨(xs)은 양말 상점에서 팔고 옷장에만 보인다
   if (!list.length) return <p className="shop-note">{closet ? "아직 산 스킨이 없습니다. 스킨 탭에서 고를 수 있습니다." : "지금 살 수 있는 스킨이 없습니다."}</p>;
   return list.map(({ s, i }) => {
     const has = skinOwned(h, s.id), on = worn === i + 1;
@@ -902,7 +902,7 @@ function OnyxShop({ h, send, setPv }) {
     <>
       <DrinkAsk h={h} p={ask} send={send} onClose={() => setAsk(null)} />
       <Tabs on={tab} set={setTab} tabs={[["acc", "장신구", OX_ACC.length], ["title", "칭호", OX_TITLES.length], ["good", "특수 제품", OX_GOODS.length],
-        ["skin", "스킨", SKINS.filter((k) => skinSeen(h, k, hiddenOf(h))).length], ["closet", "옷장", SKINS.filter((k) => skinSeen(h, k, hiddenOf(h)) && skinOwned(h, k.id)).length]]} />
+        ["skin", "스킨", SKINS.filter((k) => skinSeen(h, k, hiddenOf(h)) && !k.xs).length], ["closet", "옷장", SKINS.filter((k) => skinSeen(h, k, hiddenOf(h)) && skinOwned(h, k.id)).length]]} />
       <p className="shop-note">{tab === "skin" || tab === "closet" ? "스킨은 겉모습만 바꿉니다. 한 벌만 입고 옷장에서 바꿔 입습니다." : `${ONYX.name}는 도박장 랜덤 상자에서 나옵니다. 장신구는 겉모습만 바꾸고 여러 개를 함께 달 수 있습니다.`}</p>
       {tab === "acc" && <OnyxAccList h={h} send={send} shop />}
       {(tab === "skin" || tab === "closet") && <SkinList h={h} send={send} closet={tab === "closet"} pick={pick} setPick={setPick} />}

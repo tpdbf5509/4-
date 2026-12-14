@@ -3659,7 +3659,7 @@ export function rpgTrain(g, pi, req) {
   if (!h || !h.loaded || !req) return false;
   if (req.op === "xmas") {                        // 트리 꾸미기 · 크리스마스 펫(christmas.js)
     if (!xmasOn(g) || trading(h) || h.down > 0 || typeof req.act !== "string") return false;
-    const r = xmasInput(h, req, Math.random, (sp) => ({ u: h.bag.n++, t: sp.t, r: specialTier(sp), g: sp.g, p: specialPrice(sp), sp: sp.id }));
+    const r = xmasInput(h, req, Math.random, (sp) => ({ u: h.bag.n++, t: sp.t, r: specialTier(sp), g: sp.g, p: specialPrice(sp), sp: sp.id }), hiddenOf(h));
     if (r.msg) sys(g, pi, r.msg);
     if (!r.ok) return false;
     if (r.title && !h.titles.includes(r.title)) {   // 별 — 한정 칭호

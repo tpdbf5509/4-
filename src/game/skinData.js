@@ -32,6 +32,18 @@ export const SKINS = [
   // 12월 9일 사용자 그림(Kitsune 009 교복 · 흰머리, 여성만) — 키츠네 전용 옷 두 벌(사용자 결정). 가격 · 이름 · 설명은 정한 값
   { id: "ks_school", name: "여우 교복", job: "kitsune", ox: 360, dir: "ks-school", g: "f", note: "키츠네 전용. 남색 교복 니트에 흰 루즈삭스 차림입니다." },
   { id: "ks_white", name: "백은의 여우", job: "kitsune", ox: 360, dir: "ks-white", g: "f", note: "키츠네 전용. 은빛 긴 머리에 푸른 예복 차림입니다." },
+  // 12월 14일 사용자 그림(히든 직업마다 크리스마스 한 벌, 모두 여성) — xs: 크리스마스 양말로 사는 스킨(christmas.js skinBuy · 값 xmasGearData.js XMAS_SKIN_PRICE).
+  // 황금 진열장에서는 팔지 않고(ox 0) 옷장에서 입는다. 이름 · 설명은 정한 값. 걷기 시트가 없어 걷는 그림은 서기 그림을 들썩인다(tools/cut-xmas-skins.py)
+  { id: "bl_xmas", name: "눈꽃 성야", job: "blood", ox: 0, xs: 1, dir: "xm-blood", g: "f", note: "BLOOD-001 전용 크리스마스 옷. 은빛 긴 머리에 붉은 산타 드레스 차림입니다." },
+  { id: "gm_xmas", name: "행운의 산타", job: "gambler", ox: 0, xs: 1, dir: "xm-gambler", g: "f", note: "도박꾼 전용 크리스마스 옷. 네잎클로버 머리핀에 붉은 산타 드레스 차림입니다." },
+  { id: "gm_tree", name: "걸어 다니는 트리", job: "gambler", ox: 0, xs: 1, dir: "xm-gtree", g: "f", note: "도박꾼 전용 크리스마스 옷. 별을 얹은 트리 탈을 통째로 뒤집어씁니다." },
+  { id: "en_xmas", name: "겨울 공방의 산타", job: "engineer", ox: 0, xs: 1, dir: "xm-engineer", g: "f", note: "엔지니어 전용 크리스마스 옷. 산타 모자에 어깨를 드러낸 붉은 드레스 차림입니다." },
+  { id: "nc_xmas", name: "성야의 흑묘", job: "necromancer", ox: 0, xs: 1, dir: "xm-necro", g: "f", note: "네크로맨서 전용 크리스마스 옷. 보랏빛 왕관과 붉은 고양이 귀 차림입니다." },
+  { id: "il_xmas", name: "종소리 마술사", job: "illusionist", ox: 0, xs: 1, dir: "xm-illusion", g: "f", note: "마술사 전용 크리스마스 옷. 종을 단 산타 모자와 체크 목도리 차림입니다." },
+  { id: "wy_xmas", name: "은빛 성야", job: "wyvern", ox: 0, xs: 1, dir: "xm-wyvern", g: "f", note: "와이번 나이트 전용 크리스마스 옷. 은빛 머리에 붉은 리본 귀 장식 차림입니다." },
+  { id: "lv_xmas", name: "사과 토끼 요정", job: "leviathan", ox: 0, xs: 1, dir: "xm-leviathan", g: "f", note: "레비아탄 전용 크리스마스 옷. 붉은 토끼 귀와 사과 장식 차림입니다." },
+  { id: "wm_xmas", name: "금방울 순록", job: "weaponmaster", ox: 0, xs: 1, dir: "xm-weapon", g: "f", note: "웨폰마스터 전용 크리스마스 옷. 순록 뿔 머리띠와 금방울 장식 차림입니다." },
+  { id: "ks_xmas", name: "산타 여우", job: "kitsune", ox: 0, xs: 1, dir: "xm-kitsune", g: "f", note: "키츠네 전용 크리스마스 옷. 여우 귀 위에 산타 모자를 쓴 차림입니다." },
 ];
 export const SKIN_BY_ID = Object.fromEntries(SKINS.map((s, i) => [s.id, { ...s, i }]));
 export const SKIN_BIT = Object.fromEntries(SKINS.map((s, i) => [s.id, 2 ** i]));

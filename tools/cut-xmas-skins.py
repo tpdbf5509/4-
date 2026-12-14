@@ -25,7 +25,7 @@ BOB = (0, 3, 0, 3)   # 걷는 그림 4장의 들썩임(px, 발이 뜨는 만큼)
 XMAS = [
     ("xm-blood-f", "xm-blood", "blood-f"),
     ("xm-gambler-f", "xm-gambler", "gambler-f"),
-    ("xm-gtree-f", "xm-gambler-tree", "gambler-f"),
+    ("xm-gtree-f", "xm-gambler-tree", "gambler-f", 18),   # 12월 14일 사용자 새 그림(JPEG) — 검정 바탕에 잡티가 있어 문턱을 올린다
     ("xm-engineer-f", "xm-engineer", "engineer-f"),
     ("xm-necro-f", "xm-necro", "necro-f"),
     ("xm-illusion-f", "xm-illusion", "illusion-f"),
@@ -35,29 +35,29 @@ XMAS = [
     ("xm-kitsune-f", "xm-kitsune", "kitsune-f"),
 ]
 
-def unblack(rgb):
+def unblack(rgb, dark=DARK):
     """검정 바탕 → 투명. 가장자리에서 이어진 아주 어두운 점만 바탕으로 본다(검은 머리카락은 남는다)"""
     a = rgb.astype(np.float32)
     hi = a.max(2)
-    lab, _ = ndimage.label(hi <= DARK)
+    lab, _ = ndimage.label(hi <= dark)
     border = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])
     bg = np.isin(lab, border[border > 0])
     alpha = np.where(bg, 0.0, 1.0)
     near = ndimage.binary_dilation(bg, iterations=2) & ~bg
-    soft = np.clip((hi - DARK) / (EDGE - DARK), 0, 1)
+    soft = np.clip((hi - dark) / (EDGE - dark), 0, 1)
     alpha = np.where(near, np.minimum(alpha, soft), alpha)
     return np.dstack([a, alpha * 255]).astype(np.uint8)
 
-def load(name):
+def load(name, dark=DARK):
     im = Image.open(os.path.join(SRC, name + "-stand.webp"))
     a = np.asarray(im.convert("RGBA")).copy()
     if (a[..., 3] == 0).mean() > 0.3: return a                  # 이미 투명 바탕
     rgb = a[..., :3]
-    return cs.unwhite(rgb) if rgb[:8, :8].mean() > 200 else unblack(rgb)
+    return cs.unwhite(rgb) if rgb[:8, :8].mean() > 200 else unblack(rgb, dark)
 
-def cut(out, src, job_dir):
+def cut(out, src, job_dir, dark=DARK):
     d = os.path.join(cs.OUT, out)
-    st = load(src)
+    st = load(src, dark)
     front, back, side, _ = [cs.trim(b) for _, b in cs.blobs(st, 4)]
     s = cs.ref_h(job_dir) / front.size[1]
     for v, cr in {"front": front, "back": back, "side": side, "turn": front}.items():

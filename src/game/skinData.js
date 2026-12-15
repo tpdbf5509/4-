@@ -33,7 +33,7 @@ export const SKINS = [
   { id: "ks_school", name: "여우 교복", job: "kitsune", ox: 360, dir: "ks-school", g: "f", note: "키츠네 전용. 남색 교복 니트에 흰 루즈삭스 차림입니다." },
   { id: "ks_white", name: "백은의 여우", job: "kitsune", ox: 360, dir: "ks-white", g: "f", note: "키츠네 전용. 은빛 긴 머리에 푸른 예복 차림입니다." },
   // 12월 14일 사용자 그림(히든 직업마다 크리스마스 한 벌, 모두 여성) — xs: 크리스마스 양말로 사는 스킨(christmas.js skinBuy · 값 xmasGearData.js XMAS_SKIN_PRICE).
-  // 황금 진열장에서는 팔지 않고(ox 0) 옷장에서 입는다. 이름 · 설명은 정한 값. 걷기 시트가 없어 걷는 그림은 서기 그림을 들썩인다(tools/cut-xmas-skins.py)
+  // 황금 진열장에서는 팔지 않고(ox 0) 옷장에서 입는다. 이름 · 설명은 정한 값. 걷는 그림은 12월 15일 사용자 걷기 시트로 자른다. 시트가 없는 걸어 다니는 트리만 서기 그림을 들썩인다(tools/cut-xmas-skins.py)
   { id: "bl_xmas", name: "눈꽃 성야", job: "blood", ox: 0, xs: 1, dir: "xm-blood", g: "f", note: "BLOOD-001 전용 크리스마스 옷. 은빛 긴 머리에 붉은 산타 드레스 차림입니다." },
   { id: "gm_xmas", name: "행운의 산타", job: "gambler", ox: 0, xs: 1, dir: "xm-gambler", g: "f", note: "도박꾼 전용 크리스마스 옷. 네잎클로버 머리핀에 붉은 산타 드레스 차림입니다." },
   { id: "gm_tree", name: "걸어 다니는 트리", job: "gambler", ox: 0, xs: 1, dir: "xm-gtree", g: "f", note: "도박꾼 전용 크리스마스 옷. 별을 얹은 트리 탈을 통째로 뒤집어씁니다." },

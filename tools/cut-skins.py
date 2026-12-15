@@ -131,21 +131,13 @@ HIDDEN = [
     ("ks-white-f", "ks-white", "kitsune-f", 2),     # Kitsune 009 흰머리(12월 9일) — 같은 시트 배치
 ]
 
-def cut_hidden(out, src, job_dir, side_row=3):
-    d = os.path.join(OUT, out)
-    st = load(src + "-stand")
-    front, back, side, _ = [trim(b) for _, b in blobs(st, 4)]
-    stand = {"front": front, "back": back, "side": side, "turn": front}
-    s = ref_h(job_dir) / front.size[1]
-    for v, cr in stand.items():
-        o = place(cr, s, body_x(cr))
-        save(o, d, f"{v}.webp")
-        save(o, d, f"{v}-bare.webp")
-    wk = load(src + "-walk")
+def cut_walk(wk, stand, s, d, rows):
+    """걷기 시트(4 × 4) → walk-<앞 · 뒤 · 옆>-0~3. rows = (앞, 뒤, 왼쪽으로 걷는 옆) 줄 번호. stand 는 서기 그림(줄이기 전), s 는 서기 줄임 비율"""
+    wk = wk.copy()
     wk[..., 3] = np.where(wk[..., 3] < HALO, 0, wk[..., 3])
     H, W = wk.shape[:2]
     ch, cw = H // 4, W // 4
-    for r, v in ((0, "front"), (1, "back"), (side_row, "side")):   # 옛 시트들은 셋째 줄이 오른쪽, 넷째 줄이 왼쪽으로 걷는다(얼굴 자리로 확인)
+    for r, v in zip(rows, ("front", "back", "side")):
         row = wk[r * ch:(r + 1) * ch]
         frames = blobs(row, 4)
         rel = [(sl[0].start, sl[0].stop, sl[1].start - c * cw, sl[1].stop - c * cw) for c, (sl, _) in enumerate(frames)]
@@ -162,6 +154,18 @@ def cut_hidden(out, src, job_dir, side_row=3):
         half = max(max(a, cr.size[0] - a) for a, cr in zip(ax, crs)) * sw
         for c, (a, cr) in enumerate(zip(ax, crs)):
             save(place_at(cr, sw, a, half), d, f"walk-{v}-{c}.webp")
+
+def cut_hidden(out, src, job_dir, side_row=3):
+    d = os.path.join(OUT, out)
+    st = load(src + "-stand")
+    front, back, side, _ = [trim(b) for _, b in blobs(st, 4)]
+    stand = {"front": front, "back": back, "side": side, "turn": front}
+    s = ref_h(job_dir) / front.size[1]
+    for v, cr in stand.items():
+        o = place(cr, s, body_x(cr))
+        save(o, d, f"{v}.webp")
+        save(o, d, f"{v}-bare.webp")
+    cut_walk(load(src + "-walk"), stand, s, d, (0, 1, side_row))   # 옛 시트들은 셋째 줄이 오른쪽, 넷째 줄이 왼쪽으로 걷는다(얼굴 자리로 확인)
     print("hidden", out)
 
 # 일반 스킨 — base-sheet 에서 바탕 그림이 잘린 자리(상자 위 · 왼쪽, 판 안 dy · dx). tools 로 맞춰 찾은 값(겹침 1.0)

@@ -3,8 +3,9 @@
   python3 tools/cut-xmas-skins.py        # public/assets/characters/rpg/skins/xm-*-f/ 를 만든다
 
 원본 design/skins/xmas/<이름>-stand.webp: 한 줄 4명 = 앞 · 뒤 · 옆(왼쪽을 본다) · 옆(오른쪽). 바탕은 검정 · 흰색 · 투명이 섞여 있다.
-걷기 시트가 없어 걷는 그림 4장은 서기 그림을 살짝 들썩이게 만든다.
-shortcut: 걷기 시트가 오면 cut-skins.py HIDDEN 표로 옮겨 진짜 걷는 그림으로 바꾼다.
+걷기 시트 <이름>-walk.webp(12월 15일 사용자 그림, 4 × 4): 줄 = 앞 · 왼쪽으로 걷는 옆 · 오른쪽 · 뒤(아홉 장 모두 얼굴 자리로 확인).
+cut-skins.py cut_walk 로 자른다(프레임을 윗몸 윤곽으로 겹쳐 맞추고 발 기준선을 맞춘다).
+걷기 시트가 없는 스킨(지금은 걸어 다니는 트리)은 서기 그림을 살짝 들썩이게 만든다.
 키 · 자르기 규칙은 cut-skins.py 와 같다(그 직업 여성 그림 키에 맞춘다).
 """
 import os, importlib.util
@@ -48,8 +49,13 @@ def unblack(rgb, dark=DARK):
     alpha = np.where(near, np.minimum(alpha, soft), alpha)
     return np.dstack([a, alpha * 255]).astype(np.uint8)
 
-def load(name, dark=DARK):
-    im = Image.open(os.path.join(SRC, name + "-stand.webp"))
+WALK_ROWS = (0, 3, 1)   # 걷기 시트 줄 — 앞 · 뒤 · 왼쪽으로 걷는 옆
+# 이 시트들은 뒤로 걷는 마지막 장(오른쪽 아래 칸) 몸 위에 반투명 별 표식이 찍혀 있다 — 거의 같은 자세인 둘째 장으로 바꾼다
+# shortcut: 표식만 지우지 않고 장을 통째로 바꿨다. 표식 없는 시트가 오면 이 목록에서 뺀다
+STAR_BACK3 = {"xm-gambler", "xm-engineer", "xm-necro", "xm-leviathan", "xm-weaponmaster", "xm-kitsune"}
+
+def load(name, dark=DARK, kind="stand"):
+    im = Image.open(os.path.join(SRC, f"{name}-{kind}.webp"))
     a = np.asarray(im.convert("RGBA")).copy()
     if (a[..., 3] == 0).mean() > 0.3: return a                  # 이미 투명 바탕
     rgb = a[..., :3]
@@ -60,11 +66,16 @@ def cut(out, src, job_dir, dark=DARK):
     st = load(src, dark)
     front, back, side, _ = [cs.trim(b) for _, b in cs.blobs(st, 4)]
     s = cs.ref_h(job_dir) / front.size[1]
-    for v, cr in {"front": front, "back": back, "side": side, "turn": front}.items():
+    stand = {"front": front, "back": back, "side": side, "turn": front}
+    walk = os.path.exists(os.path.join(SRC, src + "-walk.webp"))
+    if walk:
+        cs.cut_walk(load(src, dark, "walk"), stand, s, d, WALK_ROWS)
+        if src in STAR_BACK3: Image.open(os.path.join(d, "walk-back-1.webp")).save(os.path.join(d, "walk-back-3.webp"), quality=90, alpha_quality=100, method=4)
+    for v, cr in stand.items():
         o = cs.place(cr, s, cs.body_x(cr))
         cs.save(o, d, f"{v}.webp")
         cs.save(o, d, f"{v}-bare.webp")
-        if v == "turn": continue
+        if v == "turn" or walk: continue
         for k, up in enumerate(BOB):                              # 걷기 — 판 아래를 늘려 몸을 띄운다
             w = Image.new("RGBA", (o.size[0], o.size[1] + up), (0, 0, 0, 0))
             w.alpha_composite(o, (0, 0))

@@ -15,6 +15,8 @@ const KIND_C = { sword: WA_COLOR.sword, bow: WA_COLOR.bow, staff: WA_COLOR.staff
 const SP_NAME = Object.fromEntries(SPECIALS.map((s) => [s.id, s.name]));
 
 export const waView = (me) => (me && me.map === WA_MAP.id ? wmqView(me)?.aw || null : null);
+// 12월 15일 사용자 「각 무기에 맞는 배경으로」 — 시험 중인 무기의 바닥 story/ground/wm_forge_<무기>.webp(Codex). 고르기 전 · 다른 맵은 맵 바닥
+export const waGround = (me, M) => { const sp = M.id === WA_MAP.id && waView(me)?.sp; return sp ? `${WA_MAP.id}_${sp}` : M.id; };
 
 /* ── 바닥 그리기 도구 ── */
 function ell(ctx, x, y, r, fill, stroke, a = 1) {

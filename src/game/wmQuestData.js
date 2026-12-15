@@ -1,13 +1,13 @@
 /* ── 히든 직업 Weapon Master 008 획득 루트 「산에 남은 검」 — 맵 · 조사 자리 · 대사 · 시험 수치 한 곳(12월 11일) ─────────────
    사용자 기획서 웨폰마스터 008 최종 기획서 v9 · 획득 루트 기획서 v5(프로젝트 notes/)를 따른다. 규칙은 wmQuest.js, 그림은 wmQuestArt.js, 창은 WmQuestPanel.jsx.
-   히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 공개: WMQ_ROUTE.live = false — 테스트 서버(?test, g.test)에서만 열린다.
+   히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 공개: 12월 15일 실제 게임(WMQ_ROUTE.live = true). false 로 되돌리면 테스트 서버(?test, g.test)에서만 열린다.
    "정한 값"은 기획서가 비워 둔 곳을 내가 정한 값이다(구성은 아래 상수 한 곳). 은둔 노인 = 7대 웨폰마스터 로데른(정체를 밝힌 뒤에 이름표가 바뀐다). */
 
 import { WA_MAP, WA_FIRE, WA_EXIT, WA_SMITH, WA_SMITH_BACK } from './wmAwakenData.js';
 const VILLAGE_ID = 'dawnwood';   // 에르덴 마을(villageData.js VILLAGE.id)
 export { WA_MAP };
 
-export const WMQ_ROUTE = { live: false };   // 12월 11일 사용자 「테스트 서버에 먼저」 — true 로 바꾸면 실제 게임에도 열린다(wmQuest.js wmqOn)
+export const WMQ_ROUTE = { live: true };    // 12월 15일 사용자 「실제게임에 적용」(12월 11일엔 테스트 서버에 먼저). false 면 테스트 서버에서만(wmQuest.js wmqOn)
 
 /* 깃발 — 저장 값(bag.wk.f)이라 뒤에만 더한다 */
 export const WMQ_FLAGS = [

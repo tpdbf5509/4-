@@ -30,12 +30,11 @@ const hits = (g) => trainView(g, g.heroes[0]).hits;
 const count = (g, fn, sec) => { const h0 = hits(g); fn(); run(g, sec); return hits(g) - h0; };
 const awaken = (g) => { fox(g, 100); g.heroes[0].ks.cd.awaken = 0; cast(g, 'awaken'); run(g, KS_AWAKEN.cast + 0.1); };
 
-test('연습장에서만 켜진다 · 히든 계열 · 사거리 160 · 키(명세서 v2.0 표)', () => {
-  assert.equal(KITSUNE.live, false);
+test('실제 게임에서 켜진다(12월 15일) · 히든 계열 · 사거리 160 · 키(명세서 v2.0 표)', () => {
+  assert.equal(KITSUNE.live, true);
   const g = world(), h = g.heroes[0];
   assert.ok(kitsuneOn(h)); assert.equal(hiddenOf(h), 'kitsune'); assert.equal(hiddenRange('kitsune'), 160); assert.equal(KS_RANGE, 160);
-  h.map = 'plaza'; h.kst = 0; assert.ok(!kitsuneOn(h));
-  h.kst = 1; assert.ok(kitsuneOn(h), '테스트 서버(h.kst)에서는 켜진다(12월 12일)');
+  h.map = 'plaza'; h.kst = 0; assert.ok(kitsuneOn(h), '실제 게임 광장에서도 켜진다(12월 15일)');
   const v = {}; applyKs(v, JSON.parse(JSON.stringify(packKs(h)))); assert.equal(kitsuneView(v).lv, kitsuneView(h).lv, '스냅샷 줄 74 로 손님 화면이 같은 값을 본다');
   assert.equal(kitsuneView(v).fox, Math.round(kitsuneView(h).fox));
   assert.deepEqual(KS_SLOTS.map((q) => q.s), ['crescent', 'thread', 'drop', 'spin', 'counter', 'moon', 'awaken', 'jaw', 'gate', 'ult']);

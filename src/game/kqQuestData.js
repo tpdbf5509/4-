@@ -1,12 +1,12 @@
 /* ── 히든 직업 Kitsune 009 획득 루트 「꺼진 청월의 아홉 번째 문」 — 맵 · 조사 자리 · 대사 · 시험 수치 한 곳(12월 12일) ─────────────
    사용자 「최종 기획서 v1.0」 인물 정리 + 프로젝트 notes/키츠네009-획득루트-기획안-v2.md. 규칙은 kqQuest.js, 그림은 kqQuestArt.js, 창은 KqQuestPanel.jsx.
-   히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 공개: KQ_ROUTE.live = false — 테스트 서버(?test, g.test)에서만 열린다.
+   히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 공개: 12월 15일 실제 게임(KQ_ROUTE.live = true). false 로 되돌리면 테스트 서버(?test, g.test)에서만 열린다.
    "정한 값"은 기획서가 비워 둔 곳을 내가 정한 값이다(모두 이 파일 상수). */
 
 import { VILLAGE_NPCS } from './villageData.js';
 import { LUEN_LIBRARY_MAPS } from './wildsData.js';
 
-export const KQ_ROUTE = { live: false };   // 12월 12일 사용자 「테스트 서버에만」 — true 로 바꾸면 실제 게임에도 열린다(kqQuest.js kqOn)
+export const KQ_ROUTE = { live: true };    // 12월 15일 사용자 「실제게임에 적용」(12월 12일엔 테스트 서버에만). false 면 테스트 서버에서만(kqQuest.js kqOn)
 
 /* 깃발 — 저장 값(bag.kq.f)이라 뒤에만 더한다(24개씩 칸을 나눈다) */
 export const KQ_FLAGS = [

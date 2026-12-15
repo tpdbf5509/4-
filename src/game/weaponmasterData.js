@@ -1,6 +1,6 @@
 /* ── 히든 직업 Weapon Master 008(웨폰마스터) — 수치는 모두 여기 한 곳(12월 6일, 최종 기획서 v8 · 계승 무기 스킬표 · 전설 무기 각성 통합 기획서) ─────────────
    규칙은 weaponmasterJob.js, 그림은 weaponmasterArt.js, 시트 규격은 weaponmasterPxData.js.
-   12월 6일 격자 연습장(?sandbox)에만 — 획득 루트 · 유일 계승 · 대장장이 시험 · 각성 퍼즐은 아직 없다(WEAPONMASTER.live = false).
+   12월 15일 실제 게임(WEAPONMASTER.live) — 획득 루트 「산에 남은 검」 계승 · 유일 규칙 · 각성 시험 · 스냅샷 영웅 줄 71 · 72 · 관리자 /웨폰마스터. 대장장이 시험은 아직 없다.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. */
 
 export const WEAPONMASTER_NAME = "Weapon Master 008";
@@ -8,7 +8,7 @@ export const WEAPONMASTER_TITLE = "웨폰마스터";
 export const WEAPONMASTER_ID = "weaponmaster";
 
 export const WEAPONMASTER = {
-  live: false,       // false 면 격자 연습장에서만 켜진다
+  live: true,        // 12월 15일 사용자 「실제게임에 키츠네랑 웨폰마스터 적용해줘」. false 면 연습장 · 테스트 서버에서만
   slotMax: 8,        // 기획서 5장 — 손에 든 한 자루까지 8개
   sandboxSlotMax: 16, // 격자 연습장은 무기 16종을 모두 넣어 본다(12월 7일 사용자 「연습장에서는 무기 전부 다 넣어줘」) — 9번부터는 키 없이 칸을 눌러 쓴다
   fight: 5,          // 전투 상태 — 마지막으로 치거나 맞은 뒤 이 초 동안은 슬롯 편집을 막는다(정한 값)

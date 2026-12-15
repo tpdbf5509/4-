@@ -329,3 +329,15 @@ test('연마 — 손에 든 검 평타가 몹에 맞으면 검 연마에 쌓인�
   assert.ok(weaponmasterView(h).tr[0][1] > 0);
   assert.equal(weaponmasterView(h).tr[1][1], 0);
 });
+
+// 직업 레벨 · 연마 효과(12월 15일) — 피해 배율 · 대기 줄임
+import { wmDmgMul, wmCdCut, WM_JOB as WJ } from "../src/game/weaponmasterData.js";
+test("직업 레벨 · 연마 효과 — 피해 배율과 연마 25 · 50 대기", () => {
+  const J = { lv: 200, tr: [[50, 0], [25, 0], [0, 0]] };
+  assert.ok(Math.abs(wmDmgMul(J, "sword") - (1 + 200 * WJ.fx.lvDmg) * (1 + 50 * WJ.fx.trDmg)) < 1e-9);
+  assert.ok(Math.abs(wmDmgMul(J, "staff") - (1 + 200 * WJ.fx.lvDmg)) < 1e-9);
+  assert.equal(wmCdCut(J, "sword"), 0.2);
+  assert.equal(wmCdCut(J, "bow"), 0.1);
+  assert.equal(wmCdCut(J, "staff"), 0);
+  assert.ok(Math.abs(wmDmgMul({ lv: 1, tr: [] }, "bow") - (1 + WJ.fx.lvDmg)) < 1e-9);   // 이상한 연마 값은 0
+});

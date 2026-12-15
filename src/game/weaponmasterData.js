@@ -132,11 +132,22 @@ export const WM_MENU_ACT = "adv";
 /* ── 직업 레벨 · 연마(12월 11일 사용자 「직업 레벨과 연마 레벨 만들어줘 · 연마는 검 활 지팡이」) ─────────────
    경험치 · 연마 오름 폭은 레비아탄(LV_JOB)과 같은 공통 값(정한 값). 직업 레벨은 몹 처치로, 연마는 그 종류 무기의 평타 · 기술이
    몹 · 사람에게 맞으면 시전당 +10(허수아비 제외). 각성 무기도 종류(검 · 활 · 지팡이)를 따른다.
-   shortcut: 레벨 · 연마 효과(기술 해금 · 피해)는 아직 없다 — 사용자가 정하면 이 표 옆에 더한다 */
+   효과(12월 15일 사용자 「웨폰마스터의 직업레벨 연마효과 만들자」 — 기획서에 값이 없어 정한 값, fx):
+     직업 레벨마다 모든 무기 피해 +0.1%(200 → +20%) · 연마 레벨마다 그 종류 무기 피해 +0.6%(50 → +30%) ·
+     연마 25 · 50 에 그 종류 무기 기술 대기 −10% · −20%. 기술을 잠그지 않는다(무기마다 기술이 달라 해금 표가 맞지 않는다) */
 export const WM_JOB = {
   maxLv: 200,
   xp: { base: 10, per: 1, mob: 1, boss: 10, raid: 20, perMin: 120 },
   train: { max: 50, base: 100, per: 20, cast: 10 },
+  fx: { lvDmg: 0.001, trDmg: 0.006, cd: [[25, 0.1], [50, 0.2]] },
 };
 export const WM_TRAIN_KINDS = ["sword", "bow", "staff"];
 export const WM_TRAIN_NAMES = ["검 연마", "활 연마", "지팡이 연마"];
+
+/* 직업 레벨 · 연마 효과(12월 15일) — J = { lv, tr: [[연마 레벨, 경험치] × 3] }, kind = sword · bow · staff.
+   판정(weaponmasterJob.js strike · slotCommand)과 화면(HiddenStat · 스킬 설명 창)이 같은 식을 쓴다 */
+const trLv = (J, kind) => { const q = J && Array.isArray(J.tr) && J.tr[WM_TRAIN_KINDS.indexOf(kind)]; return (q && +q[0]) || 0; };
+export const wmLvDmg = (J) => Math.max(0, Math.min(WM_JOB.maxLv, (J && +J.lv) || 1)) * WM_JOB.fx.lvDmg;
+export const wmTrDmg = (J, kind) => trLv(J, kind) * WM_JOB.fx.trDmg;
+export const wmDmgMul = (J, kind) => (1 + wmLvDmg(J)) * (1 + wmTrDmg(J, kind));
+export const wmCdCut = (J, kind) => { const l = trLv(J, kind); let c = 0; for (const [at, v] of WM_JOB.fx.cd) if (l >= at) c = v; return c; };

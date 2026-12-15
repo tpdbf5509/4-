@@ -155,11 +155,10 @@ export function worldBossKilled(E,g,m){
   const a=g.wb.active;if(!a||a.mob!==m.id||a.phase!=='fight')return;
   a.phase='clear';a.hp=0;a.end=C.endWait;a.attack=null;a.pools=[];a.stun=0;a.breakPending=false;
   E.fx?.(g,C.map,{kind:'sk_raid_end',...(a.id==='turtle'?{tone:'turtle'}:{}),x:m.x,y:m.y,t:WB_PX_LOOK.fall.life,life:WB_PX_LOOK.fall.life,kick:.3,snd:'clear'}); // 토벌 빛기둥(worldBossPxArt.js)
-  if(a.id==='turtle'){
-    for(const h of g.heroes){
-      if(h?.loaded&&h.map===C.map&&h.rec&&a.contrib.some(c=>c.name===worldBossIdentity(g,h)&&c.damage>0))
-        h.rec.world_turtle=(h.rec.world_turtle||0)+1;
-    }
+  // 도감 — 피해를 넣은 사람만 센다(12월 15일, 바다거북만 세던 것을 모든 월드보스로)
+  for(const h of g.heroes){
+    if(h?.loaded&&h.map===C.map&&h.rec&&a.contrib.some(c=>c.name===worldBossIdentity(g,h)&&c.damage>0))
+      h.rec[m.type]=(h.rec[m.type]||0)+1;
   }
   const total=a.contrib.reduce((s,c)=>s+c.damage,0);
   const rewards=a.contrib.filter(c=>c.damage>total*C.contribution).map(c=>({name:c.name,...(a.id==='santa'?rollSantaReward():rollWorldBossReward(a.id)),applied:false}));

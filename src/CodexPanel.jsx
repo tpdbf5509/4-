@@ -1,7 +1,7 @@
 /* RPG 도감 · 업적 창 — 칭호 · 파티 창과 같은 틀(.rpg-stat .rpg-win)에 상점 탭(.shop-tabs)을 쓴다.
    수치 · 목록은 game/codexData.js, 보상 규칙은 game/rpg.js awardAchieves */
 import { useEffect, useRef, useState } from "react";
-import { CODEX_GROUPS, CODEX_IDS, CODEX_STARS, ACHIEVES, CODEX_BOSS_IDS, dexCount, starsOf } from "./game/codexData.js";
+import { CODEX_GROUPS, CODEX_STARS, ACHIEVES, CODEX_BOSS_IDS, dexCount, starsOf } from "./game/codexData.js";
 import { TITLE_BY_ID, NEED_NAME } from "./game/socialData.js";
 import { MOB, MAPS, SPAWNS, needNow, achMet, achGot, highOn } from "./game/rpg.js";
 import { TEST_MODE } from "./net/testMode.js";
@@ -20,6 +20,8 @@ function whereOf(id) {
   if (dg.length) return dg.length > 1 ? `${dg[0].name.split(" · ")[0]} ${dg.length}곳` : dg[0].name;
   if (id === "skeleton") return "모르가스가 부르는 졸개";
   if (id.startsWith("guild_")) return "길드 토벌";
+  if (id === "world_santa") return "크리스마스 월드보스";
+  if (id.startsWith("world_")) return "월드보스 토벌";
   return "";
 }
 
@@ -96,7 +98,8 @@ function AchieveTab({ me }) {
 
 export default function CodexPanel({ me, onClose }) {
   const [tab, setTab] = useState("codex");
-  const found = dexCount(me.rec);
+  const shown = CODEX_GROUPS.filter(SHOW).flatMap((gr) => gr.mobs);   // 보이는 무리 모두(업적 셈 CODEX_IDS 와 따로)
+  const found = dexCount(me.rec, 1, shown);
   const done = ACHIEVES.filter((a) => achGot(me, a)).length;
   return (
     <>
@@ -105,7 +108,7 @@ export default function CodexPanel({ me, onClose }) {
         <div className="rpg-stat-head">
           <b>도감 · 업적</b>
           {tab === "codex"
-            ? <span>모은 도감 <em>{found}</em> / {CODEX_IDS.length}</span>
+            ? <span>모은 도감 <em>{found}</em> / {shown.length}</span>
             : <span>이룬 업적 <em>{done}</em> / {ACHIEVES.length}</span>}
         </div>
         <div className="shop-tabs" role="tablist">

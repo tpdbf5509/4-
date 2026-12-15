@@ -79,6 +79,7 @@ test('실제 무기 스킬 피해가 월드보스 기여도에 집계되고 보�
  const g=setup();rpgWorldBoss(g,0,{op:'summon',id:'dragon'});rpgWorldBoss(g,0,{op:'enter'});
  const a=g.wb.active,m=g.mobs.find(m=>m.id===a.mob),h=g.heroes[0];m.hp=m.max=a.hp=a.max=1000;h.x=m.x-130;h.y=m.y;h.look=[1,0];h.dir=1;
  rpgWeaponSkill(g,0);advance(g,2);assert.equal(a.phase,'clear');assert(a.contrib[0].damage===1000);assert(h.coins>=400000-C.fee+C.coins[0]);assert(h.bag.m.heart>=10);assert(h.bag.wbDone.includes(a.key));
+ assert.equal(h.rec.world_dragon,1);assert.equal(g.heroes[1].rec.world_dragon||0,0);   // 도감 — 피해를 넣은 사람만(12월 15일)
  const before=h.coins;advance(g,1);assert.equal(h.coins,before);
 });
 test('기여도 정확히 10%는 제외하고 10% 초과만 지급하며 과잉 피해는 집계하지 않는다',()=>{

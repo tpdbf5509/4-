@@ -6,6 +6,8 @@
 
 import { GUARD_IDS } from "./abyssData.js";
 import { HIGH_IDS, HIGH_ELITE_IDS } from "./highData.js";
+// 월드보스 도감 차례 — 산타 보스는 이벤트 보스라 맨 뒤
+export const WORLD_BOSS_IDS = ["world_dragon", "world_serpent", "world_machine", "world_thunderbird", "world_void", "world_turtle", "world_santa"];
 
 // 도감 — 무리마다 몹 차례. id 는 기록(REC_IDS) 열쇠다. 허수아비(dummy)는 넣지 않는다
 export const CODEX_GROUPS = [
@@ -18,10 +20,13 @@ export const CODEX_GROUPS = [
   // 800~1200 — 일반 8 · 정예 8. high 무리는 열렸을 때만 보이고(CodexPanel), 업적 셈(dex · dex100)에는 넣지 않는다 —
   // 넣으면 이미 만든 "모두 100마리" 같은 업적 조건이 기존 캐릭터에게 갑자기 멀어진다
   { id: "high", name: "최초의 명령 너머", note: "800~1200레벨 · 일반과 정예", mobs: [...HIGH_IDS, ...HIGH_ELITE_IDS], high: 1 },
+  // 12월 15일 — 빠져 있던 룬 던전 보스 넷과 월드보스. high 처럼 업적 셈에는 넣지 않는다(noAch) — 이미 받은 업적 조건이 멀어지지 않게
+  { id: "rune", name: "룬 던전", note: "룬 던전 보스", mobs: ["rn_shatter", "rn_weak", "rn_gale", "rn_bulwark"], boss: 1, noAch: 1 },
+  { id: "world", name: "월드보스", note: "토벌에 피해를 넣으면 기록", mobs: WORLD_BOSS_IDS, boss: 1, noAch: 1 },
 ];
-export const CODEX_IDS = CODEX_GROUPS.filter((c) => !c.high).flatMap((c) => c.mobs);
+export const CODEX_IDS = CODEX_GROUPS.filter((c) => !c.high && !c.noAch).flatMap((c) => c.mobs);
 // 사냥터 몹(던전 · 길드 보스는 빼고) — "모두 100마리" 업적에 쓴다
-export const CODEX_FIELD_IDS = CODEX_GROUPS.filter((c) => !c.boss && !c.high).flatMap((c) => c.mobs);
+export const CODEX_FIELD_IDS = CODEX_GROUPS.filter((c) => !c.boss && !c.high && !c.noAch).flatMap((c) => c.mobs);
 
 // 도감 별 — 잡은 수가 이만큼이면 별 하나씩. 처음 한 마리를 잡으면 도감에 모습이 드러난다
 export const CODEX_STARS = [1, 100, 1000];
@@ -34,7 +39,7 @@ export const starsOf = (n) => CODEX_STARS.filter((s) => n >= s).length;
    dex 도감에 드러난 몹 수 · dex100 100마리 넘게 잡은 사냥터 몹 수 · dgboss 던전 보스 다섯을 모두 잡았는지(종류 수) · gboss 길드 보스 종류 수 */
 const DG_BOSSES = ["gramor", "argas", "morgas", "barkanon", "serka"];
 const GUILD_BOSS_IDS = ["guild_slime", "guild_siren", "guild_phoenix"];
-export const CODEX_BOSS_IDS = [...DG_BOSSES, ...GUILD_BOSS_IDS, ...GUARD_IDS];   // 보스 모습으로 그리는 몹
+export const CODEX_BOSS_IDS = [...DG_BOSSES, ...GUILD_BOSS_IDS, ...GUARD_IDS, "rn_shatter", "rn_weak", "rn_gale", "rn_bulwark", ...WORLD_BOSS_IDS];   // 보스 모습으로 그리는 몹
 export const CODEX_NEED = {
   dex: (rec) => dexCount(rec),
   dex100: (rec) => dexCount(rec, 100, CODEX_FIELD_IDS),

@@ -77,6 +77,29 @@ def place(cr, s, cx):
     o.alpha_composite(cr.resize((w, h), Image.LANCZOS), (PAD + max(dx, 0), PAD))
     return o
 
+def align_dx(ref, im, top=0.5, R=80):
+    """im 을 몇 px 옮기면 ref 와 윗몸 윤곽이 가장 잘 겹치나 — 돌려주는 값만큼 ref 쪽 좌표가 im 에서 왼쪽에 있다"""
+    a = np.asarray(ref)[..., 3] > 128
+    b = np.asarray(im)[..., 3] > 128
+    h = int(min(a.shape[0], b.shape[0]) * top)
+    a, b = a[:h], b[:h]
+    W = max(a.shape[1], b.shape[1]) + 2 * R
+    A = np.zeros((h, W), bool); A[:, R:R + a.shape[1]] = a
+    best = (-1, 0)
+    for dx in range(-R, R + 1):
+        B = np.zeros((h, W), bool); B[:, R + dx:R + dx + b.shape[1]] = b
+        iou = (A & B).sum() / max(1, (A | B).sum())
+        if iou > best[0]: best = (iou, dx)
+    return best[1]
+
+def place_at(cr, s, cx, half):
+    """줄여서 cx(줄이기 전 좌표)가 그림 가로 한가운데에 오게 둔다 — 게임은 그림 가운데를 발 자리에 둔다. half 로 네 장 판 너비를 같게"""
+    w, h = max(1, round(cr.size[0] * s)), max(1, round(cr.size[1] * s))
+    W = int(np.ceil(half)) * 2 + PAD * 2
+    o = Image.new("RGBA", (W, h + PAD * 2), (0, 0, 0, 0))
+    o.alpha_composite(cr.resize((w, h), Image.LANCZOS), (round(W / 2 - cx * s), PAD))
+    return o
+
 def ref_h(job_dir):
     a = np.asarray(Image.open(os.path.join(CH, job_dir, "front.webp")).convert("RGBA"))[..., 3]
     ys = np.where(a.max(1) > 100)[0]
@@ -128,13 +151,17 @@ def cut_hidden(out, src, job_dir, side_row=3):
         rel = [(sl[0].start, sl[0].stop, sl[1].start - c * cw, sl[1].stop - c * cw) for c, (sl, _) in enumerate(frames)]
         y0 = min(t[0] for t in rel)
         y1 = max(np.where(b[..., 3].max(1) >= 128)[0].max() + 1 for _, b in frames)
-        x0, x1 = max(0, min(t[2] for t in rel)), min(cw, max(t[3] for t in rel))
         tall = np.median([t[1] - t[0] for t in rel])
         sw = stand[v].size[1] * s / tall
-        crs = [Image.fromarray(np.ascontiguousarray(b[y0:y1, c * cw + x0:c * cw + x1]), "RGBA") for c, (_, b) in enumerate(frames)]
-        cx = np.mean([body_x(cr) for cr in crs])
-        for c, cr in enumerate(crs):
-            save(place(cr, sw, cx), d, f"walk-{v}-{c}.webp")
+        # 프레임마다 제 덩어리만 잘라 윗몸(머리 · 몸통) 윤곽을 첫 장에 겹쳐 맞춘다 — 시트 칸 간격이 고르지 않아도 몸이 좌우로 미끄러지지 않는다(12월 15일 키츠네 교복 흔들림)
+        crs = []
+        for sl, b in frames:
+            xs = np.where(b[y0:y1, :, 3].max(0) > 0)[0]
+            crs.append(Image.fromarray(np.ascontiguousarray(b[y0:y1, xs.min():xs.max() + 1]), "RGBA"))
+        ax = [body_x(crs[0])] + [body_x(crs[0]) - align_dx(crs[0], cr) for cr in crs[1:]]
+        half = max(max(a, cr.size[0] - a) for a, cr in zip(ax, crs)) * sw
+        for c, (a, cr) in enumerate(zip(ax, crs)):
+            save(place_at(cr, sw, a, half), d, f"walk-{v}-{c}.webp")
     print("hidden", out)
 
 # 일반 스킨 — base-sheet 에서 바탕 그림이 잘린 자리(상자 위 · 왼쪽, 판 안 dy · dx). tools 로 맞춰 찾은 값(겹침 1.0)

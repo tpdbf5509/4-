@@ -3673,7 +3673,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             );
           })()}
           {/* 테스트 모드(?test) — 초당 피해 칸 · 도구 창. 일반 주소에서는 그리지 않는다 */}
-          {XMAS_SHOW && me && me.self.map !== ICE_FISHING_MAP.id && (
+          {TEST_MODE && me && me.self.map !== ICE_FISHING_MAP.id && (
             <div className="rpg-test-hud">
               <b>테스트 서버</b>
               <span>초당 피해 <em>{((me.trn && me.trn.dps) || 0).toLocaleString("ko-KR")}</em></span>

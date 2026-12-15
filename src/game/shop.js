@@ -22,7 +22,7 @@ import { STATS, statValue, statSpent, noStats, maxStats, statCap, refreshHp, fx,
 import { isRuneDg } from "./dungeonData.js";
 import { cleanRn } from "./rune.js";   // 룬 던전 — 물약을 못 쓰고 효과도 멈춘다
 import { DEEP } from "./deepData.js";
-import { HIGH } from "./highData.js";
+import { highEnterLv } from "./highData.js";
 import { advOf } from "./advance.js";
 import { ARMOR_SLOTS, ARMOR_GRADES, armorName, armorCap } from "./armorData.js";
 import { cleanArmor, wornArmor } from "./armor.js";
@@ -478,7 +478,7 @@ export function whyWarp(h, to, open = false) {
     if (h.lv < DEEP.lv && !h.admin) out.push(`레벨 ${DEEP.lv} 필요 (지금 ${h.lv})`);
     if (!hasEye(h)) out.push("계몽의 눈이 있어야 갈 수 있습니다");
   }
-  if (MAPS[to].high && h.lv < HIGH.enterLv && !h.admin) out.push(`레벨 ${HIGH.enterLv} 필요 (지금 ${h.lv})`);   // 800~1200 — 레벨 800 부터(계몽의 눈도)
+  if (MAPS[to].high && h.lv < highEnterLv(to) && !h.admin) out.push(`레벨 ${highEnterLv(to)} 필요 (지금 ${h.lv})`);   // 800~1200 은 800 · 크리스마스 1200~1600 은 1200 부터(계몽의 눈도)
   if (!(h.bag.wp > 0)) out.push("지역 워프권이 없습니다");
   return out;
 }

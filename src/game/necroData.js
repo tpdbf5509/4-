@@ -80,6 +80,9 @@ export const NC_KIND_OF = {
   hi_plant: "caster", hi_device: "archer", hi_drone: "archer", hi_echo: "assassin", hi_sclone: "assassin",
   world_dragon: "giant", world_serpent: "giant", world_machine: "giant", world_thunderbird: "archer", world_void: "caster", world_turtle: "giant",
   rn_crystal: "caster", rn_shatter: "giant", rn_weak: "caster", rn_gale: "assassin", rn_bulwark: "knight",   // 룬 던전(12월 11일, 정한 값)
+  // 1200~1600 크리스마스(12월 15일, 정한 값)
+  xf_gift: "knight", xf_sled: "assassin", xf_toy: "assassin", xf_ginger: "knight", xf_snowman: "caster", xf_pine: "giant", xf_candy: "knight", xf_bell: "knight",
+  xf_gift_elite: "giant", xf_sled_elite: "assassin", xf_toy_elite: "caster", xf_ginger_elite: "knight", xf_snowman_elite: "archer", xf_pine_elite: "archer", xf_candy_elite: "caster", xf_bell_elite: "caster",
 };
 
 /* 기본 공격 — 그림자 낫(11월 17일 사용자: "네크로맨서 평타 없애고 근거리 무기 낫으로 바꾸자" — 흑영탄을 뺐다).

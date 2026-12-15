@@ -382,6 +382,60 @@ const DECOR = {
     ctx.beginPath(); ctx.arc(0, 0, r * 1.15, 0, TAU); ctx.lineWidth = 1; ctx.stroke();
     ctx.restore();
   },
+  // ── 1200~1600 크리스마스(12월 15일) ──
+  snowdrift(ctx, x, y, d, rnd) {              // 쌓인 눈 더미 — 흰 덩어리 · 푸른 그늘
+    const w = 50 + rnd() * 90;
+    ctx.fillStyle = rgba(d.c[1], 0.55); blob(ctx, x + 4, y + 4, w, w * 0.32, rnd, 8); ctx.fill();
+    ctx.fillStyle = rgba(d.c[0], 0.92); blob(ctx, x, y, w, w * 0.3, rnd, 8); ctx.fill();
+  },
+  lights(ctx, x, y, d, rnd) {                 // 땅에 늘어진 전구 줄
+    const len = 140 + rnd() * 140, sag = 10 + rnd() * 16;
+    ctx.strokeStyle = "rgba(40,50,40,0.6)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + len / 2, y + sag * 2, x + len, y); ctx.stroke();
+    for (let k = 1; k < 9; k++) {
+      const t = k / 9, px = x + len * t, py = y + 4 * sag * t * (1 - t);
+      const col = d.c[k % d.c.length];
+      ctx.fillStyle = rgba(col, 0.25); ctx.beginPath(); ctx.arc(px, py + 3, 6, 0, TAU); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(px, py + 3, 2.2, 3, 0, 0, TAU); ctx.fill();
+    }
+  },
+  bauble(ctx, x, y, d, rnd) {                 // 굴러떨어진 장식 구슬 — 깨진 것도
+    const r = 5 + rnd() * 5, col = pick(rnd, d.c);
+    lowShadow(ctx, x, y + r * 0.7, r, r * 0.35, 0.22);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.3, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#c8b070"; ctx.fillRect(x - 2, y - r - 2, 4, 3);
+  },
+  cookie(ctx, x, y, d, rnd) {                 // 부서진 과자 조각
+    ctx.fillStyle = pick(rnd, d.c); blob(ctx, x, y, 6 + rnd() * 8, 4 + rnd() * 4, rnd, 6); ctx.fill();
+  },
+  gift(ctx, x, y, d, rnd) {                   // 버려진 선물 상자 — 리본 · 찢긴 포장
+    const w = 12 + rnd() * 12, h = 10 + rnd() * 12, col = pick(rnd, d.c);
+    lowShadow(ctx, x, y, w * 1.1, w * 0.35);
+    ctx.fillStyle = col; ctx.fillRect(x - w, y - h * 2, w * 2, h * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(x + w * 0.4, y - h * 2, w * 0.6, h * 2);
+    ctx.fillStyle = "#f0d080"; ctx.fillRect(x - 2, y - h * 2, 4, h * 2); ctx.fillRect(x - w, y - h - 2, w * 2, 4);
+    if (rnd() < 0.4) { ctx.fillStyle = "rgba(30,10,12,0.8)"; ctx.fillRect(x - w + 2, y - h * 2, w * 2 - 4, 3); }   // 열린 뚜껑 틈
+  },
+  cane(ctx, x, y, d, rnd) {                   // 땅에 꽂힌 사탕 지팡이
+    const h = 26 + rnd() * 34;
+    lowShadow(ctx, x, y, 8, 3);
+    ctx.lineCap = "round"; ctx.lineWidth = 6; ctx.strokeStyle = d.c[0];
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.arc(x + 7, y - h, 7, Math.PI, 0); ctx.stroke();
+    ctx.setLineDash([4, 5]); ctx.strokeStyle = d.c[1];
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.arc(x + 7, y - h, 7, Math.PI, 0); ctx.stroke(); ctx.setLineDash([]);
+  },
+  xpine(ctx, x, y, d, rnd) {                  // 눈 덮인 작은 전나무 — 구슬 몇 개
+    const s = 0.7 + rnd() * 0.8;
+    lowShadow(ctx, x, y, 20 * s, 6 * s);
+    ctx.fillStyle = "#5a3a26"; ctx.fillRect(x - 3 * s, y - 10 * s, 6 * s, 10 * s);
+    [[0, 26], [14, 20], [26, 14]].forEach(([o, w]) => {
+      const by = y - 8 * s - o * s;
+      ctx.fillStyle = d.c[0]; ctx.beginPath(); ctx.moveTo(x - w * s, by); ctx.lineTo(x + w * s, by); ctx.lineTo(x, by - 22 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(244,248,252,0.85)"; ctx.beginPath(); ctx.moveTo(x - w * 0.5 * s, by - 11 * s); ctx.lineTo(x + w * 0.5 * s, by - 11 * s); ctx.lineTo(x, by - 22 * s); ctx.closePath(); ctx.fill();
+    });
+    if (d.c[1]) for (let k = 0; k < 3; k++) { ctx.fillStyle = pick(rnd, d.c.slice(1)); ctx.beginPath(); ctx.arc(x + (rnd() - 0.5) * 22 * s, y - (14 + rnd() * 34) * s, 2.2 * s, 0, TAU); ctx.fill(); }
+  },
   cable(ctx, x, y, d, rnd) {                  // 늘어진 굵은 전선
     const len = 120 + rnd() * 160;
     ctx.strokeStyle = rgba(d.c, 0.85); ctx.lineWidth = 3.5; ctx.lineCap = "round";
@@ -390,7 +444,7 @@ const DECOR = {
 };
 // 땅 위에 깔리는 것부터 — 세워진 것(돌 · 묘비 · 수정 · 산호)은 위에서 아래 차례로 그려 앞뒤가 맞게
 const FLAT = new Set(["patch", "moss", "pool", "mud", "tiles", "rune", "ripple", "scorch", "lava", "crack", "web", "root", "fog",
-  "panel", "circuit", "gear", "clockface", "rift", "eyeglyph", "cable"]);
+  "panel", "circuit", "gear", "clockface", "rift", "eyeglyph", "cable", "snowdrift", "lights", "bauble", "cookie"]);
 
 /* ── 위쪽 뒤 풍경 ───────────────────── */
 function backForest(ctx, TW, top, b, rnd) {
@@ -408,6 +462,7 @@ function backForest(ctx, TW, top, b, rnd) {
         ctx.stroke();
       } else if (rnd() < b.pine) {
         ctx.beginPath(); ctx.moveTo(x, y - 62 * s); ctx.lineTo(x + 17 * s, y); ctx.lineTo(x - 17 * s, y); ctx.closePath(); ctx.fill();
+        if (b.snow) { ctx.fillStyle = "rgba(240,246,252,0.85)"; ctx.beginPath(); ctx.moveTo(x, y - 62 * s); ctx.lineTo(x + 7 * s, y - 38 * s); ctx.lineTo(x - 7 * s, y - 38 * s); ctx.closePath(); ctx.fill(); ctx.fillStyle = row.c; }   // 눈 쌓인 끝(크리스마스)
       } else {
         ctx.beginPath(); ctx.arc(x, y - 30 * s, 22 * s, 0, TAU); ctx.arc(x - 14 * s, y - 16 * s, 16 * s, 0, TAU); ctx.arc(x + 14 * s, y - 16 * s, 16 * s, 0, TAU); ctx.fill();
       }
@@ -482,6 +537,7 @@ function backCity(ctx, TW, top, b, rnd) {
     for (let x = -20; x < TW + 40;) {
       const w = wmin + rnd() * (wmax - wmin), h = top * (lo + rnd() * (hi - lo));
       ctx.fillStyle = c; ctx.fillRect(x, top - h, w, h + 2);
+      if (b.snow) { ctx.fillStyle = "rgba(240,246,252,0.8)"; ctx.fillRect(x - 2, top - h - 4, w + 4, 6); ctx.fillStyle = c; }   // 지붕에 쌓인 눈(크리스마스)
       if (lit) for (let wy = top - h + 10; wy < top - 12; wy += 16) for (let wx = x + 6; wx < x + w - 8; wx += 12) if (rnd() < lit) { ctx.fillStyle = rgba(b.win || "#e8d8a0", 0.35 + rnd() * 0.4); ctx.fillRect(wx, wy, 5, 7); }
       if (b.stack && rnd() < b.stack) { ctx.fillStyle = c; ctx.fillRect(x + w * 0.6, top - h - 40, 12, 40); }
       if (b.dome && rnd() < b.dome) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + w / 2, top - h, w * 0.42, Math.PI, 0); ctx.fill(); }

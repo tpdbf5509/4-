@@ -20,6 +20,7 @@ export const TEST_GROUPS = [
   { name: "마을 · 광장", pick: (m) => !m.zone && !m.story },
   { name: "사냥터 1~400", pick: (m) => !!m.zone && !m.deep },
   { name: "사냥터 400~800", pick: (m) => !!m.zone && !!m.deep && !m.high },
-  { name: "사냥터 800~1200", pick: (m) => !!m.zone && !!m.high },
+  { name: "사냥터 800~1200", pick: (m) => !!m.zone && !!m.high && !m.xmasField },
+  { name: "사냥터 1200~1600", pick: (m) => !!m.zone && !!m.xmasField },   // 크리스마스(12월 15일)
   { name: "이야기 장소", pick: (m) => !!m.story },
 ];

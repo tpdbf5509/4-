@@ -87,7 +87,7 @@ import {
   drawFx, drawBanner, fxWarmUp, FX_ART, mapImg, mapImgFailed,
   sprite, drawSprite, ANIM_T, SR, CR, DR, drawTreeArt, drawTree,
 } from "./art.js";
-import { DUEL, RPG, MAPS, QUEST, MOB, SPAWNS, mobSize, dist, heroAttackRange, elemOf, heroArtPath, advArtPath, mobName, titleName, heldSpecial, adminLook, skinOf, hiddenOf, whyReqDone, fieldPvpMap, HIDE_GEAR, gatesOf, highOn, abyssLookOf, haltFx } from "./rpg.js";
+import { DUEL, RPG, MAPS, QUEST, MOB, SPAWNS, mobSize, dist, heroAttackRange, elemOf, heroArtPath, advArtPath, mobName, titleName, heldSpecial, adminLook, skinOf, hiddenOf, whyReqDone, fieldPvpMap, HIDE_GEAR, gatesOf, highOn, abyssLookOf, haltFx, LV_TOP } from "./rpg.js";
 import { SANDBOX } from "./sandboxData.js";   // 격자 연습장 바닥
 import { REQ_BY_NPC, REQUESTS } from "./requestData.js";
 import { DG_LOOKS, DUNGEON } from "./dungeonData.js";
@@ -1168,7 +1168,7 @@ function drawShopStallShape(ctx, c) {
 /* 계몽의 문(deepData.js) — 생성한 문 그림(DEEP_DOOR_ART) · 문 안쪽이 숨 쉬듯 빛나고 이름판 · 안내 글. 그림을 못 불러오면 길드 문과 같은 돌 아치 */
 function drawDeepDoor(ctx, g, n, time) {
   const me = g.heroes[g.mySeat], eye = me && (me.admin || (me.bag && me.bag.m && me.bag.m[DEEP.eye] > 0));
-  const sub = eye ? (highOn(g) ? "400~1200레벨 사냥터" : "400~800레벨 사냥터") : "계몽의 눈 필요", door = artImg(DEEP_DOOR_ART.src);
+  const sub = eye ? (highOn(g) ? `400~${LV_TOP}레벨 사냥터` : "400~800레벨 사냥터") : "계몽의 눈 필요", door = artImg(DEEP_DOOR_ART.src);
   if (door) {
     const A = DEEP_DOOR_ART, H = A.h, W = (H * door.naturalWidth) / door.naturalHeight, top = n.y - H * A.foot;
     shadow(ctx, n.x, n.y + 4, W * 0.46, 14, 0.3);
@@ -3264,7 +3264,7 @@ export function drawRpg(ctx, g, bgs) {
   });
   g.heroes.forEach((h) => { if (h && h.map === M.id && xmasCoatOn(h)) drawXmasCoat(ctx, h, time); });   // 눈사람 외투
   if (M.id === "plaza" && PLAZA_NEW) drawPlazaNight(ctx, M);   // 새 광장 낮과 밤 — 땅 · 사람 위, 연출 · 말풍선 · 알림 아래
-  if (winter) drawMapSnow(ctx, cam, VW, VH, performance.now() / 1000, lowFx || lod.q < 1);
+  if (winter || M.xmasField) drawMapSnow(ctx, cam, VW, VH, performance.now() / 1000, lowFx || lod.q < 1);   // 1200~1600 크리스마스 사냥터는 이벤트와 상관없이 늘 눈이 내린다
   if (me && me.map === M.id) { const hn = herbNear(g, me); if (hn && !me.gath) drawHerbLabel(ctx, hn); }
   if (gNear) drawGiftLabel(ctx, gNear);   // 곁의 채집물 이름
   g.heroes.forEach((h) => { if (h && h.map === M.id && h.gath) drawGatherBar(ctx, h); });                  // 채집 진행 막대

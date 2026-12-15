@@ -89,14 +89,15 @@ test('12. 심연의 탑 층 몹 · 월드보스 · 길드 보스 그대로', () 
 
 test('레벨 · 스탯 상한 — 실제 게임에 열었다(11월 8일): 모든 서버 1200. 닫으면 일반 서버는 800', () => {
   assert.equal(HIGH.live, true, '실제 게임에 열었다');
-  assert.equal(LV_MAX, 1200); assert.equal(STAT_MAX, 1200);
-  assert.equal(LV_TOP, 1200); assert.equal(STAT_TOP, 1200);
-  assert.equal(lvCap({}), 1200); assert.equal(statCap({}), 1200);
+  // 12월 15일 — 1200 → 1600(크리스마스 사냥터, tools/xmas-field.test.mjs)
+  assert.equal(LV_MAX, 1600); assert.equal(STAT_MAX, 1600);
+  assert.equal(LV_TOP, 1600); assert.equal(STAT_TOP, 1600);
+  assert.equal(lvCap({}), 1600); assert.equal(statCap({}), 1600);
   closed(() => {
-    assert.equal(lvCap({}), 800); assert.equal(lvCap({ test: 1 }), 1200); assert.equal(lvCap({ high: true }), 1200);
-    assert.equal(statCap({}), 800); assert.equal(statCap({ test: 1 }), 1200);
+    assert.equal(lvCap({}), 800); assert.equal(lvCap({ test: 1 }), 1600); assert.equal(lvCap({ high: true }), 1600);
+    assert.equal(statCap({}), 800); assert.equal(statCap({ test: 1 }), 1600);
   });
-  assert.equal(statEarned(800), 2000); assert.equal(statEarned(1200), 3200); assert.equal(statEarned(1000), 2600);
+  assert.equal(statEarned(800), 2000); assert.equal(statEarned(1200), 3200); assert.equal(statEarned(1000), 2600); assert.equal(statEarned(1600), 4400);
 });
 
 test('1 · 2. 800레벨 캐릭터 — 테스트 서버에서 0 XP 부터 801 · 1000 · 1200 으로 자라고 1200 에서 멈춘다. 일반 서버는 800 그대로', () => {
@@ -130,16 +131,19 @@ test('1 · 2. 800레벨 캐릭터 — 테스트 서버에서 0 XP 부터 801 · 
   assert.equal(h.lv, 1000);
   h.lv = 1199; h.xp = needXp(1199) - 1; onMap(h, 'origin_command');
   killNear(g, h, (q) => q.type === 'origin_command' && !q.boss);
-  assert.equal(h.lv, 1200); assert.equal(h.xp, 0);
-  killNear(g, h, (q) => q.type === 'origin_command' && !q.boss);
-  assert.equal(h.lv, 1200, '1200 을 넘지 않는다'); assert.equal(h.xp, 0, '1200 에서는 경험치가 쌓이지 않는다');
-  // 스탯 — 한 스탯 1200 까지, 합은 받은 포인트까지
-  assert(rpgStat(g, 0, { str: 400 }), '800 → 1200');
-  assert.equal(h.st.str, 1200);
-  assert.equal(rpgStat(g, 0, { str: 1 }), false, '1200 을 넘지 못한다');
-  const left = statEarned(1200) - Object.values(h.st).reduce((a, b) => a + b, 0);
+  assert.equal(h.lv, 1200); assert(h.xp >= 0);
+  h.lv = 1599; h.xp = needXp(1599) - 1; onMap(h, 'xf_bell');
+  killNear(g, h, (q) => q.type === 'xf_bell' && !q.boss);
+  assert.equal(h.lv, 1600); assert.equal(h.xp, 0);
+  killNear(g, h, (q) => q.type === 'xf_bell' && !q.boss);
+  assert.equal(h.lv, 1600, '1600 을 넘지 않는다'); assert.equal(h.xp, 0, '1600 에서는 경험치가 쌓이지 않는다');
+  // 스탯 — 한 스탯 1600 까지, 합은 받은 포인트까지
+  assert(rpgStat(g, 0, { str: 800 }), '800 → 1600');
+  assert.equal(h.st.str, 1600);
+  assert.equal(rpgStat(g, 0, { str: 1 }), false, '1600 을 넘지 못한다');
+  const left = statEarned(1600) - Object.values(h.st).reduce((a, b) => a + b, 0);
   assert.equal(rpgStat(g, 0, { int: left + 1 }), false, '받은 포인트를 넘지 못한다');
-  assert(rpgStat(g, 0, { int: left }));
+  assert(rpgStat(g, 0, { int: 1200, hp: left - 1200 }), "남은 포인트를 모두 찍는다(한 스탯 1600 안에서)");
   // 일반 서버에서는 한 스탯 800 을 넘지 못한다
   closed(() => { const l2 = world([{ lv: 800, stats: { str: 800 } }], false); assert.equal(rpgStat(l2, 0, { str: 1 }), false); });
   { const l3 = world([{ lv: 800, stats: { str: 800 } }], false); assert(rpgStat(l3, 0, { str: 1 }), '열린 뒤 일반 서버는 800 을 넘는다'); }
@@ -147,8 +151,8 @@ test('1 · 2. 800레벨 캐릭터 — 테스트 서버에서 0 XP 부터 801 · 
 
 test('관리자 — 테스트 서버 1200레벨 · 스탯 모두 1200, 일반 서버는 800', () => {
   const t = world([{ admin: 1 }]).heroes[0], l = world([{ admin: 1 }], false).heroes[0];
-  assert.equal(t.lv, 1200); assert(Object.values(t.st).every((v) => v === 1200));
-  assert.equal(l.lv, 1200, '열린 뒤 일반 서버도 1200'); assert(Object.values(l.st).every((v) => v === 1200));
+  assert.equal(t.lv, 1600); assert(Object.values(t.st).every((v) => v === 1600));
+  assert.equal(l.lv, 1600, '열린 뒤 일반 서버도 1600'); assert(Object.values(l.st).every((v) => v === 1600));
   closed(() => { const c = world([{ admin: 1 }], false).heroes[0]; assert.equal(c.lv, 800); assert(Object.values(c.st).every((v) => v === 800)); });
 });
 
@@ -164,7 +168,7 @@ test('11. 저장 기록 → 다시 들어오기 — 레벨 · 경험치 · 스�
 });
 
 test('3 · 7. 새 사냥터 8곳 — 타락한 천궁 오른쪽에서 이어지고 왕복 · 마지막은 광장 귀환. 일반 서버에서는 문이 없다', () => {
-  assert.equal(HIGH_MAPS.length, 8);
+  assert.equal(HIGH_MAPS.length, 16, '800~1200 8곳 + 크리스마스 8곳(12월 15일)');
   const fallenGate = MAPS.fallen.gates.find((q) => q.high);
   assert.equal(fallenGate.to, 'scrapyard');
   assert.equal(gatesOf({}, MAPS.fallen).some((q) => q.high), true, '열린 뒤 일반 서버에도 보인다');
@@ -176,7 +180,7 @@ test('3 · 7. 새 사냥터 8곳 — 타락한 천궁 오른쪽에서 이어지�
     rpgStep(g, 0.05);
     return h.map;
   };
-  const g = world([{ lv: 800 }]), h = g.heroes[0]; godOn(h);
+  const g = world([{ lv: 1200 }]), h = g.heroes[0]; godOn(h);
   assert.equal(pass(g, h, 'fallen', 'scrapyard'), 'scrapyard');
   HIGH_MAPS.forEach((d, i) => {
     const next = HIGH_MAPS[i + 1];
@@ -184,7 +188,7 @@ test('3 · 7. 새 사냥터 8곳 — 타락한 천궁 오른쪽에서 이어지�
     assert(MAPS[d.id].gates[0].label && MAPS[d.id].high);
   });
   assert.equal(pass(g, h, 'scrapyard', 'fallen'), 'fallen', '첫 지역 왼쪽은 타락한 천궁');
-  assert.equal(pass(g, h, 'origin_command', 'plaza'), 'plaza', '마지막 지역 오른쪽은 광장');
+  assert.equal(pass(g, h, 'xf_bell', 'plaza'), 'plaza', '마지막 지역(검은 성탄의 종탑) 오른쪽은 광장');
   assert.match(MAPS.fallen.gates.find((q) => q.high).label, /800~850레벨/, '권장 레벨 표시');
   // 일반 서버 — 타락한 천궁 오른쪽 끝에 가도 넘어가지 않는다
   closed(() => { const live = world([{ lv: 800 }], false), lh = live.heroes[0]; assert.equal(pass(live, lh, 'fallen', 'scrapyard'), 'fallen'); });
@@ -196,7 +200,7 @@ test('3 · 7. 새 사냥터 8곳 — 타락한 천궁 오른쪽에서 이어지�
 });
 
 test('3. 지역 워프권 — 목록 끝에 8곳, 테스트 서버(열림)에서만 · 800레벨 · 계몽의 눈', () => {
-  assert.deepEqual(WARP.maps.slice(-8), HIGH_IDS);
+  assert.deepEqual(WARP.maps.slice(-16), HIGH_IDS);
   const g = world([{ lv: 800, m: { [DEEP.eye]: 1 } }, { lv: 790, m: { [DEEP.eye]: 1 } }]);
   const [a, b] = g.heroes; a.bag.wp = 3; b.bag.wp = 3;
   assert.deepEqual(whyWarp(a, 'scrapyard', false), ['갈 수 없는 지역입니다']);
@@ -242,7 +246,7 @@ test('4 · 5 · 6 · 7 · 8. 지역마다 일반 22 · 정예 2 · 보스 2 — 
 });
 
 test('6 · 9 · 10. 보스 처치 — 재료(DROP_ROLL) · 기록 · 도감. 정예는 보스 재료 없음', () => {
-  const g = world([{ lv: 1200 }]), h = g.heroes[0]; godOn(h);
+  const g = world([{ lv: 1600 }]), h = g.heroes[0]; godOn(h);
   HIGH_MAPS.forEach((d) => {
     onMap(h, d.id);
     const before = h.bag.m[d.drop] || 0, rb = h.rec[d.id] || 0;
@@ -257,11 +261,11 @@ test('6 · 9 · 10. 보스 처치 — 재료(DROP_ROLL) · 기록 · 도감. 정
     assert.equal(h.rec[eliteId(d.id)], er + 1, '정예는 따로 센다');
   });
   HIGH_MATS.forEach((m) => { assert(MAT_BY_ID[m.id]); assert.equal(DROPS[HIGH_MAPS.find((d) => d.drop === m.id).id].roll, 1); });
-  assert.deepEqual(HIGH_MATS.map((m) => m.sell), [14000, 15500, 17000, 18500, 20000, 22000, 24000, 26000]);
+  assert.deepEqual(HIGH_MATS.map((m) => m.sell), [14000, 15500, 17000, 18500, 20000, 22000, 24000, 26000, 28000, 30000, 32000, 34000, 36000, 38000, 40000, 42000]);
   assert.equal(new Set(MATERIALS.map((m) => m.id)).size, MATERIALS.length, '재료 id 겹침 없음');
   assert.equal(MAT_MAX, 999);
   [...HIGH_IDS, ...HIGH_ELITE_IDS].forEach((id) => { assert(REC_IDS.includes(id)); assert(NEED_NAME[id], id); });
-  assert(CODEX_GROUPS.some((c) => c.high && c.mobs.length === 16));
+  assert.equal(CODEX_GROUPS.filter((c) => c.high && c.mobs.length === 16).length, 2, '800~1200 · 크리스마스 무리');
   assert(!CODEX_IDS.some((id) => HIGH_IDS.includes(id)) && !CODEX_FIELD_IDS.some((id) => HIGH_ELITE_IDS.includes(id)), '업적 셈은 그대로');
 });
 

@@ -6,7 +6,7 @@
    스냅샷은 이 목록의 차례로 칭호를 싣는다 — 새 칭호는 맨 뒤에만 더하고, 차례를 바꾸거나 지우지 않는다(30개까지). */
 import { CODEX_IDS, CODEX_FIELD_IDS, CODEX_NEED_NAME } from "./codexData.js";
 import { GUARD_IDS, GUARDIANS } from "./abyssData.js";
-import { HIGH_MAPS, HIGH_IDS, HIGH_ELITE_IDS, eliteId } from "./highData.js";
+import { HIGH_MAPS, HIGH_IDS_1200, HIGH_ELITE_IDS_1200, XMAS_IDS, XMAS_ELITE_IDS, eliteId } from "./highData.js";
 import { OX_TITLES } from "./onyxData.js";
 
 export const TITLES = [
@@ -136,11 +136,12 @@ export const REC_IDS = ["rabbit", "wolf", "boar", "boss", "quest", "party", "gor
   // 심연의 탑 — atop 가장 높이 깬 층 · awk 주간 상위 10에 든 주 · awin 주간 1위 · atb · aking 교환으로 받은 칭호(1) · 수호자 6종 잡은 수
   "atop", "awk", "awin", "atb", "aking", ...GUARD_IDS,
   "story",   // story — 메인 이야기 30장을 마쳤으면 1
-  ...HIGH_IDS, ...HIGH_ELITE_IDS,   // 800~1200레벨 일반 · 정예 잡은 수(highData.js). 소환물은 보상 · 기록이 없다
+  ...HIGH_IDS_1200, ...HIGH_ELITE_IDS_1200,   // 800~1200레벨 일반 · 정예 잡은 수(highData.js). 소환물은 보상 · 기록이 없다
   "abeyond", "aconq",
   "alch", "world_turtle",
   "rn_crystal", "rn_shatter", "rn_weak", "rn_gale", "rn_bulwark",
-  "world_dragon", "world_serpent", "world_machine", "world_thunderbird", "world_void", "world_santa"];   // 12월 15일 — 월드보스 도감(바다거북만 세던 것을 모두로)   // 룬 던전(12월 11일) — 마력 결정 · 보스 넷 잡은 수   // 11월 9일 — 물약 제작 레벨 50을 이뤘으면 1(칭호 「마스터 연금술사」)   // 11월 9일 — 칭호 「탑을 넘어선 자」 교환 · 「심연의 정복자」 60층 최초 돌파(1)
+  "world_dragon", "world_serpent", "world_machine", "world_thunderbird", "world_void", "world_santa",
+  ...XMAS_IDS, ...XMAS_ELITE_IDS];   // 12월 15일 — 1200~1600 크리스마스 일반 · 정예 잡은 수   // 12월 15일 — 월드보스 도감(바다거북만 세던 것을 모두로)   // 룬 던전(12월 11일) — 마력 결정 · 보스 넷 잡은 수   // 11월 9일 — 물약 제작 레벨 50을 이뤘으면 1(칭호 「마스터 연금술사」)   // 11월 9일 — 칭호 「탑을 넘어선 자」 교환 · 「심연의 정복자」 60층 최초 돌파(1)
 // 조건 이름 — 칭호 창에 "토끼 37/100" 처럼 보인다
 export const NEED_NAME = {
   lv: "레벨", coins: "코인", rabbit: "토끼", wolf: "늑대", boar: "멧돼지", boss: "보스", quest: "퀘스트", party: "파티 사냥", gorilla: "고릴라", pvp: "결투 승리",

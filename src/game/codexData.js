@@ -5,7 +5,7 @@
    숨은 칭호(TITLES[].secret)는 여기에 적지 않는다 — 얻기 전에는 어디에도 보이지 않아야 한다. */
 
 import { GUARD_IDS } from "./abyssData.js";
-import { HIGH_IDS, HIGH_ELITE_IDS } from "./highData.js";
+import { HIGH_IDS_1200, HIGH_ELITE_IDS_1200, XMAS_IDS, XMAS_ELITE_IDS } from "./highData.js";
 // 월드보스 도감 차례 — 산타 보스는 이벤트 보스라 맨 뒤
 export const WORLD_BOSS_IDS = ["world_dragon", "world_serpent", "world_machine", "world_thunderbird", "world_void", "world_turtle", "world_santa"];
 
@@ -19,7 +19,9 @@ export const CODEX_GROUPS = [
   { id: "abyss", name: "심연의 탑", note: "10층마다 나오는 수호자", mobs: GUARD_IDS, boss: 1 },
   // 800~1200 — 일반 8 · 정예 8. high 무리는 열렸을 때만 보이고(CodexPanel), 업적 셈(dex · dex100)에는 넣지 않는다 —
   // 넣으면 이미 만든 "모두 100마리" 같은 업적 조건이 기존 캐릭터에게 갑자기 멀어진다
-  { id: "high", name: "최초의 명령 너머", note: "800~1200레벨 · 일반과 정예", mobs: [...HIGH_IDS, ...HIGH_ELITE_IDS], high: 1 },
+  { id: "high", name: "최초의 명령 너머", note: "800~1200레벨 · 일반과 정예", mobs: [...HIGH_IDS_1200, ...HIGH_ELITE_IDS_1200], high: 1 },
+  // 12월 15일 — 1200~1600 크리스마스 사냥터. high 와 같이 업적 셈에는 넣지 않는다
+  { id: "xmas", name: "검은 성탄", note: "1200~1600레벨 · 일반과 정예", mobs: [...XMAS_IDS, ...XMAS_ELITE_IDS], high: 1 },
   // 12월 15일 — 빠져 있던 룬 던전 보스 넷과 월드보스. high 처럼 업적 셈에는 넣지 않는다(noAch) — 이미 받은 업적 조건이 멀어지지 않게
   { id: "rune", name: "룬 던전", note: "룬 던전 보스", mobs: ["rn_shatter", "rn_weak", "rn_gale", "rn_bulwark"], boss: 1, noAch: 1 },
   { id: "world", name: "월드보스", note: "토벌에 피해를 넣으면 기록", mobs: WORLD_BOSS_IDS, boss: 1, noAch: 1 },

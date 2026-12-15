@@ -13,10 +13,11 @@
 export const highOn = (g) => !!(HIGH.live || (g && (g.test || g.high)));
 export const HIGH = {
   live: true,            // 실제 게임에 열었나(11월 8일 사용자 확인 뒤 연다) — false 면 테스트 서버에서만(rpg.js highOn)
-  lv: 1200, stat: 1200,  // 연 뒤의 최고 레벨 · 스탯 하나의 상한
+  lv: 1600, stat: 1600,  // 연 뒤의 최고 레벨 · 스탯 하나의 상한 — 1200 → 1600(12월 15일 사용자 「1600렙까지 확장 · 스텟도 포함」, 크리스마스 사냥터 XMAS_MAPS)
   liveLv: 800, liveStat: 800,   // 열기 전 일반 서버의 최고 레벨 · 스탯 상한(지금 값 그대로)
   from: "fallen",        // 이 맵 오른쪽 문에서 첫 지역으로 이어진다
   enterLv: 800,          // 타락한 천궁 → 첫 지역 문 · 워프로 들어가는 레벨(관리자는 통과). 기존 사냥터는 막지 않는다
+  xmasLv: 1200,          // 최초의 명령실 → 크리스마스 첫 지역 문 · 워프로 들어가는 레벨(12월 15일, 정한 값)
 };
 
 /* 지역 8곳 — lv [시작, 끝], w 맵 폭.
@@ -25,7 +26,7 @@ export const HIGH = {
    elite: 이름 · 몸 크기(같은 레벨 일반 몹 크기에 곱한다) — 세기는 HIGH_ELITE.
    boss: hp 그대로 · dmg 는 FAR_EASE.dmg 를 곱하기 전. xp · coin 은 400~800 보스가 늘던 폭을 이어 정한 초안(요청에 값이 없었다).
    drop 은 보스가 떨구는 재료 id */
-export const HIGH_MAPS = [
+const HIGH_MAPS_1200 = [
   { id: "scrapyard", name: "폐기된 병기 공장", lv: [800, 850], w: 7000,
     mob: { name: "잔해 수거자", rad: 26, hp: [150000, 160000], dmg: [7050, 7800], xp: 11.5, coin: 5.0, size: [1.3, 1.42] },
     elite: { name: "과부하 집행기", size: 1.3 },
@@ -59,10 +60,57 @@ export const HIGH_MAPS = [
     elite: { name: "절대 명령체", size: 1.3 },
     boss: { name: "최초의 수호기계 알파", lv: 1190, hp: 4000000, dmg: 17000, xp: 426000, coin: 324000, size: 1.95 }, drop: "origin_core" },
 ];
+
+/* ── 1200~1600레벨 크리스마스 사냥터 8곳(12월 15일 사용자 「1600렙 확장 · 크리스마스 테마 · 선물 상자 · 무서운 루돌프 · 엘프 · 산타는 넣지 마」) ──
+   최초의 명령실 오른쪽 문에서 이어진다. 틀 · 판정 · 그림 방식은 800~1200 과 같다(같은 HIGH_MAPS 로 돈다).
+   수치는 기획서가 없어 800~1200 곡선을 이어 정한 값 — 체력 지역마다 +1만 · 공격 +1,500 · 경험치 배수 +0.5 · 코인 +0.2 ·
+   보스 체력 +30만 · 보스 경험치 · 코인 약 +10%씩. 이 구간은 XMAS_LIVE(이벤트 스위치)와 상관없이 늘 열린다 */
+export const XMAS_MAPS = [
+  { id: "xf_gift", name: "버려진 선물 창고", lv: [1200, 1250], w: 7800,
+    mob: { name: "이빨 난 선물 상자", rad: 24, hp: [230000, 240000], dmg: [15500, 17000], xp: 15.5, coin: 6.6, size: [1.2, 1.32] },
+    elite: { name: "리본 묶인 미믹", size: 1.3 },
+    boss: { name: "거대 미믹 상자 판도라", lv: 1240, hp: 4300000, dmg: 18700, xp: 470000, coin: 358000, size: 1.95 }, drop: "xf_ribbon" },
+  { id: "xf_sled", name: "핏빛 썰매길", lv: [1250, 1300], w: 7800,
+    mob: { name: "붉은 눈의 루돌프", rad: 28, hp: [240000, 250000], dmg: [17000, 18500], xp: 16.0, coin: 6.8, size: [1.35, 1.47] },
+    elite: { name: "뿔 꺾인 루돌프", size: 1.3 },
+    boss: { name: "광폭한 루돌프 크림슨", lv: 1290, hp: 4600000, dmg: 20400, xp: 518000, coin: 395000, size: 1.95 }, drop: "xf_antler" },
+  { id: "xf_toy", name: "광기의 장난감 공방", lv: [1300, 1350], w: 7800,
+    mob: { name: "크리스마스 엘프", rad: 20, hp: [250000, 260000], dmg: [18500, 20000], xp: 16.5, coin: 7.0, size: [1.15, 1.27] },
+    elite: { name: "공방 감독 엘프", size: 1.3 },
+    boss: { name: "엘프 공방장 징글", lv: 1340, hp: 4900000, dmg: 22000, xp: 570000, coin: 435000, size: 1.95 }, drop: "xf_key" },
+  { id: "xf_ginger", name: "진저브레드 골목", lv: [1350, 1400], w: 7800,
+    mob: { name: "진저브레드 맨", rad: 22, hp: [260000, 270000], dmg: [20000, 21500], xp: 17.0, coin: 7.2, size: [1.2, 1.32] },
+    elite: { name: "설탕 갑옷 쿠키 기사", size: 1.3 },
+    boss: { name: "구운 거인 진저골렘", lv: 1390, hp: 5200000, dmg: 23700, xp: 627000, coin: 480000, size: 1.95 }, drop: "xf_icing" },
+  { id: "xf_snowman", name: "울부짖는 눈사람 언덕", lv: [1400, 1450], w: 7800,
+    mob: { name: "눈사람 파수꾼", rad: 26, hp: [270000, 280000], dmg: [21500, 23000], xp: 17.5, coin: 7.4, size: [1.35, 1.47] },
+    elite: { name: "고드름 눈사람", size: 1.3 },
+    boss: { name: "눈보라 거인 블리자드", lv: 1440, hp: 5500000, dmg: 25300, xp: 690000, coin: 528000, size: 1.95 }, drop: "xf_snowcore" },
+  { id: "xf_pine", name: "꺼지지 않는 트리 숲", lv: [1450, 1500], w: 7800,
+    mob: { name: "살아난 크리스마스 트리", rad: 26, hp: [280000, 290000], dmg: [23000, 24500], xp: 18.0, coin: 7.6, size: [1.4, 1.52] },
+    elite: { name: "전구 감긴 트리", size: 1.3 },
+    boss: { name: "천 년 전나무 이그드라", lv: 1490, hp: 5800000, dmg: 27000, xp: 760000, coin: 580000, size: 1.95 }, drop: "xf_topstar" },
+  { id: "xf_candy", name: "사탕 지팡이 동굴", lv: [1500, 1550], w: 7800,
+    mob: { name: "사탕 지팡이 골렘", rad: 26, hp: [290000, 300000], dmg: [24500, 26000], xp: 18.5, coin: 7.8, size: [1.3, 1.42] },
+    elite: { name: "박하 사탕 정령", size: 1.3 },
+    boss: { name: "녹아내린 사탕 여왕", lv: 1540, hp: 6100000, dmg: 28600, xp: 836000, coin: 638000, size: 1.95 }, drop: "xf_sugar" },
+  { id: "xf_bell", name: "검은 성탄의 종탑", lv: [1550, 1600], w: 7800,
+    mob: { name: "호두까기 병정", rad: 24, hp: [300000, 310000], dmg: [26000, 27500], xp: 19.0, coin: 8.0, size: [1.3, 1.42] },
+    elite: { name: "종지기 망령", size: 1.3 },
+    boss: { name: "크람푸스", lv: 1590, hp: 6400000, dmg: 30300, xp: 920000, coin: 700000, size: 2.05 }, drop: "xf_chain" },
+];
+// 지역 전체 — 판정 · 그림 · 수치는 16곳을 함께 본다. 스냅샷 차례(맵 · 몹 · 기록)는 800~1200 자리에 _1200, 크리스마스는 맨 끝에 XMAS_ 를 붙인다
+export const HIGH_MAPS = [...HIGH_MAPS_1200, ...XMAS_MAPS];
+export const HIGH_IDS_1200 = HIGH_MAPS_1200.map((d) => d.id);
+export const XMAS_IDS = XMAS_MAPS.map((d) => d.id);
 export const HIGH_IDS = HIGH_MAPS.map((d) => d.id);
 export const HIGH_BY_ID = Object.fromEntries(HIGH_MAPS.map((d) => [d.id, d]));
 export const eliteId = (id) => `${id}_elite`;          // 정예 몹 종류 — 일반 몹과 따로 세고(기록 · 도감) 따로 그린다
 export const HIGH_ELITE_IDS = HIGH_IDS.map(eliteId);
+export const HIGH_ELITE_IDS_1200 = HIGH_IDS_1200.map(eliteId);
+export const XMAS_ELITE_IDS = XMAS_IDS.map(eliteId);
+// 이 지역에 들어가는 레벨 — 첫 지역 문 · 워프가 본다(관리자 통과)
+export const highEnterLv = (id) => (XMAS_IDS.includes(id) ? HIGH.xmasLv : HIGH.enterLv);
 
 // 무리 — 맵마다 일반 n · 정예 eliteN · 보스 bossN, 다시 나오는 초. 일반 · 보스는 400~800 사냥터(DEEP_SPAWN)와 같다
 export const HIGH_SPAWN = { n: 22, respawn: 4.5, eliteN: 2, eliteRespawn: 20, bossN: 2, bossRespawn: 30 };
@@ -81,6 +129,15 @@ export const HIGH_BRUTE = {
   forbidden_lab: { aggro: 580, walk: 210, punchCd: 1, slamRange: 0, call: 320, leash: 1700 },
   observer_hall: { aggro: 640, walk: 220, punchCd: 0.9, slamRange: 0, call: 340, leash: 1800 },
   origin_command: { aggro: 660, walk: 235, punchCd: 0.85, slamRange: 0, call: 360, leash: 1800 },
+  // 1200~1600 크리스마스 — 800~1200 끝 값 둘레에서 몹 성격대로(정한 값)
+  xf_gift: { aggro: 560, walk: 200, punchCd: 0.9, slamRange: 0, call: 320, leash: 1800 },
+  xf_sled: { aggro: 700, walk: 290, punchCd: 0.8, slamRange: 0, call: 380, leash: 1900 },
+  xf_toy: { aggro: 640, walk: 260, punchCd: 0.75, slamRange: 0, call: 360, leash: 1800 },
+  xf_ginger: { aggro: 640, walk: 270, punchCd: 0.8, slamRange: 0, call: 360, leash: 1800 },
+  xf_snowman: { aggro: 600, walk: 190, punchCd: 1, slamRange: 0, call: 320, leash: 1800 },
+  xf_pine: { aggro: 600, walk: 180, punchCd: 1, slamRange: 0, call: 340, leash: 1800 },
+  xf_candy: { aggro: 640, walk: 220, punchCd: 0.9, slamRange: 0, call: 360, leash: 1900 },
+  xf_bell: { aggro: 680, walk: 240, punchCd: 0.85, slamRange: 0, call: 380, leash: 1900 },
 };
 
 /* 기술 — 몹 하나가 쓰는 차례 목록. 대기(cd)가 끝나고 거리(range · min) 안이면 앞에서부터 하나를 쓴다. 뜻은 highCombat.js 맨 위.
@@ -199,6 +256,116 @@ export const HIGH_MOVES = {
       phaseAt: [0.75, 0.5, 0.25],
     },
   },
+  // ── 1200~1600 크리스마스(12월 15일, 정한 값) — 부하는 그 지역 일반 몹을 부른다(침묵의 기계도시와 같은 방식)
+  // 9. 버려진 선물 창고 — 상자는 뛰어 덮치고, 미믹은 쓰러질 때 「깜짝 선물」 폭발. 판도라는 상자 부르기 · 선물 폭탄 · 뚜껑 강타
+  xf_gift: {
+    mob: [{ k: "leap", range: 440, min: 140, warn: 0.8, cd: 4.5, mul: 1.5, r: 100 }],
+    elite: [{ k: "leap", range: 480, min: 120, warn: 0.7, cd: 4, mul: 1.6, r: 120 }],
+    eliteDeath: { k: "blast", r: 180, warn: 1.1, mul: 2.2 },
+    boss: [
+      { k: "summon", type: "xf_gift", n: 2, cap: 4, hp: 0.05, life: 26, cd: 13, range: 720 },
+      C({ n: 4, warn: 1.1, r: 120, mul: 1.9, cd: 6, range: 740 }),
+      { k: "ring", range: 320, warn: 1, cd: 7, mul: 2, r: 280, inner: 0 },
+    ],
+  },
+  // 10. 핏빛 썰매길 — 루돌프는 돌진하고 체력이 줄수록 사나워진다. 크림슨은 붉은 코 광선 · 썰매 돌진 · 발굽 짓밟기
+  xf_sled: {
+    mob: [{ k: "dash", range: 480, min: 140, warn: 0.65, cd: 4.5, mul: 1.5, len: 420, w: 76, speed: 1100 }],
+    passive: { rage: 0.4 },
+    elite: [{ k: "dash", range: 520, min: 120, warn: 0.6, cd: 4, mul: 1.6, len: 480, w: 90, speed: 1150 },
+      { k: "ring", range: 240, warn: 0.9, cd: 6, mul: 1.7, r: 200, inner: 0 }],
+    boss: [
+      { k: "laser", range: 720, warn: 1.1, cd: 6, mul: 1.9, len: 720, w: 80, n: 1, spread: 0 },
+      { k: "dash", range: 620, min: 160, warn: 0.8, cd: 8, mul: 1.8, len: 600, w: 120, speed: 1200 },
+      { k: "ring", range: 340, warn: 1.2, cd: 9, mul: 2.1, r: 320, inner: 0 },
+    ],
+  },
+  // 11. 광기의 장난감 공방 — 엘프는 장난감 폭탄을 던지고, 감독 엘프는 엘프를 부른다. 징글은 엘프 부르기 · 톱날 회전 · 폭탄 비
+  xf_toy: {
+    mob: [C({ warn: 1, r: 95, mul: 1.5, cd: 4, range: 520 })],
+    elite: [{ k: "summon", type: "xf_toy", n: 2, cap: 2, hp: 0.25, life: 16, cd: 12, range: 520 },
+      C({ n: 2, warn: 0.95, r: 100, mul: 1.6, cd: 4, range: 540 })],
+    boss: [
+      { k: "summon", type: "xf_toy", n: 3, cap: 5, hp: 0.04, life: 24, cd: 12, range: 740 },
+      { k: "sweep", range: 720, warn: 0.9, cd: 9, mul: 1.8, n: 4, arc: 0.55, len: 520, step: 0.45 },
+      C({ n: 5, warn: 1.1, r: 110, mul: 1.8, cd: 6, range: 740, waves: 2, gap: 0.7 }),
+    ],
+  },
+  // 12. 진저브레드 골목 — 진저브레드 맨은 순간 뛰어들고, 쿠키 기사는 크게 벤다. 진저골렘은 휩쓸기 · 땅 울림 · 뛰어 찍기
+  xf_ginger: {
+    mob: [{ k: "blink", range: 500, min: 170, near: 90, warn: 0.7, cd: 5, mul: 1.5, r: 100 }],
+    elite: [{ k: "slash", range: 260, warn: 0.8, cd: 4.5, mul: 1.8, r: 230, arc: 1.2 }],
+    boss: [
+      { k: "slash", range: 320, warn: 0.9, cd: 5, mul: 1.9, r: 280, arc: 1.4 },
+      { k: "ring", range: 560, warn: 1.8, cd: 10, mul: 2.2, r: 420, inner: 0 },
+      { k: "leap", range: 600, min: 160, warn: 0.95, cd: 7, mul: 1.9, r: 160 },
+    ],
+  },
+  // 13. 울부짖는 눈사람 언덕 — 눈사람은 눈덩이를 던지고, 고드름 눈사람은 고드름을 곧게 쏜다. 블리자드는 얼음 갑옷 · 얼음 균열 · 눈사태
+  xf_snowman: {
+    mob: [C({ warn: 1.2, r: 100, mul: 1.5, cd: 4.5, range: 540 })],
+    elite: [{ k: "laser", range: 540, min: 100, warn: 0.85, cd: 4.5, mul: 1.7, len: 520, w: 64, n: 3, spread: 0.35 }],
+    boss: [
+      { k: "barrier", amt: 0.06, t: 8, cd: 18, range: 720 },
+      { k: "rift", range: 720, warn: 1, cd: 7, mul: 1.7, n: 4, len: 420, w: 70, life: 2.4 },
+      { k: "ring", range: 560, warn: 1.8, cd: 11, mul: 2.2, r: 420, inner: 0 },
+    ],
+  },
+  // 14. 꺼지지 않는 트리 숲 — 트리는 지나온 자리를 치고, 전구 트리는 쓰러지면 둘레 몹을 강화. 이그드라는 묘목 부르기 · 회복 구역 · 전구 줄
+  xf_pine: {
+    mob: [C({ at: "past", back: 1, warn: 1, r: 100, mul: 1.6, cd: 4.5 })],
+    elite: [{ k: "trail", range: 560, warn: 0.9, cd: 6, mul: 1.6, r: 90, n: 5, gap: 0.18, span: 1.6 }],
+    eliteDeath: { k: "empower", r: 420, t: 8, mul: 1.25 },
+    boss: [
+      { k: "summon", type: "xf_pine", n: 2, cap: 4, hp: 0.04, life: 26, cd: 14, range: 720 },
+      { k: "zone", r: 220, life: 7, heal: 0.012, cd: 16, range: 720 },
+      { k: "trail", range: 720, warn: 0.9, cd: 8, mul: 1.8, r: 100, n: 6, gap: 0.16, span: 1.8 },
+    ],
+  },
+  // 15. 사탕 지팡이 동굴 — 골렘은 지팡이로 휘두르고, 박하 정령은 위치를 되감는다. 사탕 여왕은 절반에서 녹아 형태가 바뀐다
+  xf_candy: {
+    mob: [{ k: "slash", range: 230, warn: 0.8, cd: 4.5, mul: 1.6, r: 190, arc: 1.1 }],
+    elite: [{ k: "rewind", range: 520, warn: 1.2, cd: 7, back: 1.2, r: 120, mul: 1.9, boom: 0.9 }],
+    boss: {
+      forms: [
+        [{ k: "slash", range: 300, warn: 0.9, cd: 5, mul: 1.9, r: 260, arc: 1.4 },
+          C({ at: "predict", ahead: 1, n: 3, warn: 1.1, r: 115, mul: 1.8, cd: 6, range: 740 }),
+          { k: "shield", cd: 14, t: 4, cut: 0.7, range: 720 }],
+        [{ k: "zone", r: 220, life: 7, heal: 0.012, cd: 16, range: 720 },
+          C({ n: 5, warn: 1.1, r: 120, mul: 1.9, cd: 5, range: 760 }),
+          { k: "rift", range: 720, warn: 1, cd: 8, mul: 1.7, n: 4, len: 420, w: 70, life: 2.4 }],
+      ],
+      formAt: 0.5,
+    },
+  },
+  // 16. 검은 성탄의 종탑 — 병정은 근접 ↔ 원거리, 종지기 망령은 둘레 몹을 강화. 크람푸스는 4단계
+  xf_bell: {
+    mob: [{ k: "dash", range: 420, min: 140, warn: 0.7, cd: 5, mul: 1.4, len: 360, w: 70, speed: 950, only: 0 },
+      C({ warn: 0.95, r: 95, mul: 1.5, cd: 3.8, only: 1, range: 560 })],
+    passive: { switch: 7, keep: 320 },
+    elite: [{ k: "ring", range: 300, warn: 1, cd: 5, mul: 1.8, r: 240, inner: 0 },
+      C({ n: 2, warn: 1, r: 105, mul: 1.6, cd: 5, range: 560 })],
+    elitePassive: { aura: { r: 380, mul: 1.2 } },
+    boss: {
+      // 크람푸스 — 체력 100~75% · 75~50% · 50~25% · 25~0%
+      phases: [
+        [{ k: "slash", range: 320, warn: 0.9, cd: 5, mul: 1.9, r: 280, arc: 1.4 },
+          { k: "dash", range: 580, min: 160, warn: 0.85, cd: 6, mul: 1.7, len: 560, w: 110, speed: 1050 }],
+        [{ k: "trail", range: 740, warn: 0.9, cd: 7, mul: 1.8, r: 100, n: 6, gap: 0.16, span: 1.8 },
+          C({ n: 4, warn: 1.1, r: 120, mul: 1.9, cd: 5, range: 760, waves: 2, gap: 0.8 })],
+        [{ k: "summon", type: "xf_bell", n: 2, cap: 4, hp: 0.03, life: 26, cd: 12, range: 760 },
+          { k: "rift", range: 740, warn: 1, cd: 8, mul: 1.8, n: 4, len: 440, w: 72, life: 2.4 },
+          { k: "ring", range: 560, warn: 1.8, cd: 9, mul: 2.2, r: 420, inner: 0 }],
+        [{ k: "combo", range: 760, cd: 7, list: [
+          { k: "dash", warn: 0.75, mul: 1.7, len: 520, w: 110, speed: 1100 },
+          { k: "ring", warn: 0.9, mul: 1.9, r: 260, inner: 0 },
+          C({ n: 4, warn: 1, r: 120, mul: 1.8 })] },
+          { k: "summon", type: "xf_bell", n: 2, cap: 4, hp: 0.03, life: 26, cd: 14, range: 760 },
+          { k: "ring", range: 560, warn: 1.7, cd: 10, mul: 2.3, r: 440, inner: 0 }],
+      ],
+      phaseAt: [0.75, 0.5, 0.25],
+    },
+  },
 };
 
 /* 소환물 — 보스 · 정예가 부르는 것. 보상(경험치 · 코인 · 기록)이 없고 다시 나오지 않는다. 부른 몹이 쓰러지면 함께 사라진다.
@@ -223,6 +390,15 @@ export const HIGH_MATS = [
   { id: "omega_cell", name: "원형 세포핵", color: "#e8a0b0", sell: 22000, note: "원형 생명체 오메가가 떨군다" },
   { id: "observer_record", name: "관측 기록 파편", color: "#e8e0c0", sell: 24000, note: "제7관측자 세라프가 떨군다" },
   { id: "origin_core", name: "최초의 명령 코어", color: "#f0b8a0", sell: 26000, note: "최초의 수호기계 알파가 떨군다" },
+  // 1200~1600 크리스마스 보스 재료(12월 15일) — 되팔기 값은 2,000씩 이어 정한 값
+  { id: "xf_ribbon", name: "저주받은 금빛 리본", color: "#e8c878", sell: 28000, note: "거대 미믹 상자 판도라가 떨군다" },
+  { id: "xf_antler", name: "핏빛 사슴뿔", color: "#c88a80", sell: 30000, note: "광폭한 루돌프 크림슨이 떨군다" },
+  { id: "xf_key", name: "징글의 태엽 열쇠", color: "#d8c090", sell: 32000, note: "엘프 공방장 징글이 떨군다" },
+  { id: "xf_icing", name: "굳은 설탕 장식", color: "#f0e0d0", sell: 34000, note: "구운 거인 진저골렘이 떨군다" },
+  { id: "xf_snowcore", name: "녹지 않는 눈 결정", color: "#cfe4f0", sell: 36000, note: "눈보라 거인 블리자드가 떨군다" },
+  { id: "xf_topstar", name: "빛바랜 트리 꼭대기 별", color: "#f0dca0", sell: 38000, note: "천 년 전나무 이그드라가 떨군다" },
+  { id: "xf_sugar", name: "끈적한 사탕 결정", color: "#f0b8c4", sell: 40000, note: "녹아내린 사탕 여왕이 떨군다" },
+  { id: "xf_chain", name: "크람푸스의 쇠사슬", color: "#a8a0a8", sell: 42000, note: "크람푸스가 떨군다" },
 ];
 
 // 보스가 기술을 쓸 때 머리 위에 띄우는 이름 — 지역 id → 기술 kind → 글
@@ -236,6 +412,15 @@ export const HIGH_CALLS = {
   observer_hall: { circle: "위치 예측 폭격", ring: "광역 심판", trail: "경로 추적" },
   origin_command: { ring: "근접 강타", dash: "돌진", circle: "에너지 포격", laser: "에너지 포격", summon: "소형 기계 병기", clone: "분신", combo: "최후 명령",
     p1: "에너지 포격 모드", p2: "제조 모드", p3: "최후 명령 — 모든 기능 해방" },
+  xf_gift: { summon: "상자 깨우기", circle: "선물 폭탄", ring: "뚜껑 강타" },
+  xf_sled: { laser: "붉은 코 광선", dash: "썰매 돌진", ring: "발굽 짓밟기" },
+  xf_toy: { summon: "엘프 호출", sweep: "톱날 회전", circle: "장난감 폭탄 비" },
+  xf_ginger: { slash: "반죽 휩쓸기", ring: "오븐 열기", leap: "뛰어 찍기" },
+  xf_snowman: { barrier: "얼음 갑옷", rift: "얼음 균열", ring: "눈사태" },
+  xf_pine: { summon: "묘목 깨우기", zone: "수액 샘", trail: "전구 줄" },
+  xf_candy: { slash: "지팡이 휘두르기", circle: "사탕 비", shield: "설탕 껍질", zone: "녹은 사탕 웅덩이", rift: "끈적한 틈", form: "녹아내림" },
+  xf_bell: { slash: "쇠사슬 채찍", dash: "뿔 돌진", trail: "발자국 추적", circle: "검은 종소리", summon: "병정 행진", rift: "지옥 틈", ring: "종탑 울림", combo: "검은 성탄",
+    p1: "검은 종이 울린다", p2: "병정들이여 나와라", p3: "착한 아이는 없다" },
 };
 
 /* 그림 — rpg/high/<지역>-mobs.webp(1536×512, 3열 × 1행, 칸 512: 일반 · 정예 · 보스) · rpg/high/summons.webp(1280×256, 5열, 칸 256)
@@ -253,6 +438,15 @@ export const HIGH_ART = {
     forbidden_lab: { shape: "clone", c: ["#c8c0c4", "#8f868c", "#f0a8b8"] },
     observer_hall: { shape: "wraith", c: ["#e6dcc6", "#b0a68e", "#f0dca0"] },
     origin_command: { shape: "soldier", c: ["#6e6c78", "#4a4852", "#f0a890"] },
+    // 1200~1600 크리스마스 — 코드 그림 전용 꼴(xmasMobArt.js). 그림 파일이 오기 전 임시
+    xf_gift: { shape: "gift", c: ["#b85c5c", "#7e3a3e", "#f0d080"], code: 1 },
+    xf_sled: { shape: "reindeer", c: ["#7a5a46", "#4e3a2e", "#ff4a3a"], code: 1 },
+    xf_toy: { shape: "elf", c: ["#4e8a5a", "#2f5a3a", "#e05a50"], code: 1 },
+    xf_ginger: { shape: "ginger", c: ["#b07a4a", "#7e5230", "#f4ece0"], code: 1 },
+    xf_snowman: { shape: "snowman", c: ["#eef2f6", "#a8b8c8", "#4a8ad0"], code: 1 },
+    xf_pine: { shape: "xtree", c: ["#3f6e4e", "#284a34", "#f0c860"], code: 1 },
+    xf_candy: { shape: "candy", c: ["#f2eeee", "#d04a58", "#8ad0b0"], code: 1 },
+    xf_bell: { shape: "nutcracker", c: ["#9a3a40", "#2e2a30", "#e8c070"], code: 1 },
   },
   sumLook: { hi_plant: "#9fd8b0", hi_device: "#bfe8c8", hi_drone: "#f0a890", hi_echo: "#f0a890", hi_sclone: "#9fd8c8" },
 };

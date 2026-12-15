@@ -430,4 +430,116 @@ export const FIELD_LOOKS = {
     ],
     path: ["#4f4d57", "#73717b"],
   },
+  // ── 1200~1600 크리스마스(12월 15일) — 눈 덮인 바닥이 바탕. 그림 파일 없이 코드로만 그린다(정한 값)
+  // 버려진 선물 창고 — 눈 덮인 창고 마당 · 찢긴 선물 상자 더미
+  xf_gift: {
+    seed: 130, ground: ["#d9dfe4", "#e8edf1", "#bfc8d0"],
+    tex: { k: "speck", c: "#f6f8fa", n: 900 },
+    back: { k: "city", c: ["#c4ccd6", "#8a7a74", "#6a5a56"], lit: 0.14, win: "#f0d080", snow: 1 },
+    edge: { k: "bush", c: ["#c8d2dc", "#eef2f6"] },
+    decor: [
+      { k: "snowdrift", n: 24, c: ["#f4f7fa", "#b8c6d4"] },
+      { k: "gift", n: 40, c: ["#b85c5c", "#5c8a6a", "#6a7ab0", "#c8a060"] },
+      { k: "bauble", n: 30, c: ["#c85a5a", "#e8c070", "#6a9ac8"] },
+      { k: "lights", n: 6, c: ["#e05a50", "#f0c860", "#6ab0e0", "#80c890"] },
+    ],
+    path: ["#b8c2cc", "#d4dce4"],
+  },
+  // 핏빛 썰매길 — 썰매 자국 · 붉게 물든 눈 · 앙상한 숲
+  xf_sled: {
+    seed: 131, ground: ["#d6dbe0", "#e6eaee", "#bcc4cc"],
+    tex: { k: "grain", c: "#f2f4f6", n: 700 },
+    back: { k: "forest", c: ["#b8c2cc", "#7e8a94", "#5a646e"], pine: 0.5, dead: 0.4, snow: 1 },
+    edge: { k: "bush", c: ["#c4ccd4", "#eef2f6"] },
+    decor: [
+      { k: "snowdrift", n: 26, c: ["#f4f7fa", "#b8c6d4"] },
+      { k: "pool", n: 10, c: "#a85a5a" },
+      { k: "crack", n: 30, c: "#9aa4ae" },
+      { k: "xpine", n: 26, c: ["#4a6a56"] },
+    ],
+    path: ["#a8a0a0", "#cfd0d4"],
+  },
+  // 광기의 장난감 공방 — 눈 덮인 공방 거리 · 톱니 · 흩어진 장난감
+  xf_toy: {
+    seed: 132, ground: ["#d8dde2", "#e8ecef", "#bcc5cd"],
+    tex: { k: "speck", c: "#f6f8fa", n: 800 },
+    back: { k: "city", c: ["#c0c8d2", "#6e7a6a", "#4e5a4c"], lit: 0.3, win: "#f0c860", stack: 0.4, snow: 1 },
+    edge: { k: "bush", c: ["#c8d0d8", "#eef2f6"] },
+    decor: [
+      { k: "snowdrift", n: 20, c: ["#f4f7fa", "#b8c6d4"] },
+      { k: "gear", n: 20, c: "#b8a070" },
+      { k: "gift", n: 22, c: ["#5c8a6a", "#b85c5c", "#c8a060"] },
+      { k: "lights", n: 8, c: ["#e05a50", "#f0c860", "#80c890"] },
+    ],
+    path: ["#b4bcc4", "#d2d8de"],
+  },
+  // 진저브레드 골목 — 과자 부스러기 · 사탕 지팡이 울타리 · 과자 집 지붕
+  xf_ginger: {
+    seed: 133, ground: ["#dcdcdc", "#ecebe8", "#c4c2be"],
+    tex: { k: "speck", c: "#c8a080", n: 700 },
+    back: { k: "city", c: ["#c8c4c0", "#9a6a46", "#7a5236"], lit: 0.2, win: "#f0dca8", dome: 0.3, snow: 1 },
+    edge: { k: "bush", c: ["#c8c8c8", "#f2f2f0"] },
+    decor: [
+      { k: "snowdrift", n: 20, c: ["#f6f6f4", "#c0c4c8"] },
+      { k: "cookie", n: 80, c: ["#b07a4a", "#c89060", "#8a5a34"] },
+      { k: "cane", n: 26, c: ["#f2eeee", "#d04a58"] },
+      { k: "bauble", n: 16, c: ["#d84a50", "#80c890", "#f0c860"] },
+    ],
+    path: ["#b09070", "#d0c0b0"],
+  },
+  // 울부짖는 눈사람 언덕 — 깊은 눈 · 얼음 조각 · 눈 덮인 바위
+  xf_snowman: {
+    seed: 134, ground: ["#e2e8ee", "#f0f4f7", "#c4d0dc"],
+    tex: { k: "speck", c: "#ffffff", n: 1000 },
+    back: { k: "cliff", c: ["#c8d6e4", "#a8b8c8", "#e8eef4"], strata: 0 },
+    edge: { k: "bush", c: ["#c8d4e0", "#f2f6f8"] },
+    decor: [
+      { k: "snowdrift", n: 40, c: ["#f6f9fb", "#b0c2d4"] },
+      { k: "crystal", n: 20, c: ["#bfe0f4", "#eef6fc"] },
+      { k: "stone", n: 14, c: ["#8a96a2", "#e8eef4"] },
+    ],
+    path: ["#b8c6d4", "#d8e2ea"],
+  },
+  // 꺼지지 않는 트리 숲 — 꾸민 전나무 숲 · 전구 줄
+  xf_pine: {
+    seed: 135, ground: ["#d4dcd8", "#e4eae6", "#b8c4be"],
+    tex: { k: "blade", c: "#eef2f0", n: 1200 },
+    back: { k: "forest", c: ["#b0c0b8", "#4e6e5a", "#36503f"], pine: 1, dense: 1, snow: 1 },
+    edge: { k: "bush", c: ["#3f5e4a", "#e8eeea"] },
+    decor: [
+      { k: "snowdrift", n: 18, c: ["#f4f7f6", "#b4c4bc"] },
+      { k: "xpine", n: 60, c: ["#3f6e4e", "#e05a50", "#f0c860", "#6ab0e0"] },
+      { k: "lights", n: 12, c: ["#e05a50", "#f0c860", "#6ab0e0", "#e8a0d0"] },
+      { k: "bauble", n: 24, c: ["#c85a5a", "#e8c070", "#6a9ac8"] },
+    ],
+    path: ["#a8b4ae", "#ccd6d0"],
+  },
+  // 사탕 지팡이 동굴 — 분홍빛 얼음 바닥 · 사탕 기둥
+  xf_candy: {
+    seed: 136, ground: ["#e6dce0", "#f2eaee", "#ccbcc4"],
+    tex: { k: "grain", c: "#f8f2f4", n: 700 },
+    back: { k: "cliff", c: ["#d8c4cc", "#b88a98", "#f0e4e8"], strata: 1 },
+    edge: { k: "bush", c: ["#d8c4cc", "#f6eef2"] },
+    decor: [
+      { k: "cane", n: 50, c: ["#f2eeee", "#d04a58"] },
+      { k: "pool", n: 10, c: "#e8a0b4" },
+      { k: "crystal", n: 18, c: ["#8ad0b0", "#f0e8ee"] },
+      { k: "cookie", n: 30, c: ["#e8a0b4", "#8ad0b0", "#f0f0e8"] },
+    ],
+    path: ["#c8aab4", "#e4d4da"],
+  },
+  // 검은 성탄의 종탑 — 어두운 눈 · 종탑 · 쇠사슬 자국
+  xf_bell: {
+    seed: 137, ground: ["#b8bcc4", "#c8ccd2", "#9aa0aa"],
+    tex: { k: "speck", c: "#e8eaee", n: 800 },
+    back: { k: "city", c: ["#7e8290", "#4a4852", "#36343c"], tower: 1, lit: 0.12, win: "#e8c070", snow: 1, void: ["#2a2630", "#c84a4a"] },
+    edge: { k: "rock", c: ["#5a5860", "#d8dce2"] },
+    decor: [
+      { k: "snowdrift", n: 18, c: ["#dfe3e8", "#8e96a2"] },
+      { k: "crack", n: 30, c: "#6a6e78" },
+      { k: "rune", n: 10, c: "#e8a070" },
+      { k: "bauble", n: 14, c: ["#4a4852", "#9a3a40", "#e8c070"] },
+    ],
+    path: ["#8e929c", "#b0b4bc"],
+  },
 };

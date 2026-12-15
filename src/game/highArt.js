@@ -3,18 +3,21 @@
    상태 겉모습(강철 방패 · 방어막 · 강화 · 형태 B · 도약 · 알파 단계)은 스냅샷의 m.hs 비트로 손님도 같게 본다(highCombat.js highFlags). */
 import { HIGH_ART, HIGH_IDS, HIGH_ELITE_IDS, HIGH_SUMMON_IDS } from "./highData.js";
 import { mapImg } from "./art.js";
+import { XMAS_SHAPES } from "./xmasMobArt.js";
 
 const TAU = Math.PI * 2;
 const ROOT = "/assets/game/rpg";
 const REGION = Object.fromEntries([...HIGH_IDS.map((id) => [id, id]), ...HIGH_ELITE_IDS.map((id, i) => [id, HIGH_IDS[i]])]);
 const mobSheet = (id) => mapImg(`${ROOT}/${HIGH_ART.dir}/${id}-mobs.webp`);
 const sumSheet = () => mapImg(`${ROOT}/${HIGH_ART.dir}/summons.webp`);
-export const highBackImg = (id) => (REGION[id] ? mapImg(`${ROOT}/${HIGH_ART.dir}/${id}-back.webp`) : null);
+// code 표시 지역(1200~1600 크리스마스)은 그림 파일이 아직 없다 — 불러오지 않고 코드 그림 · 코드 풍경만
+const codeOnly = (reg) => !!(HIGH_ART.look[reg] && HIGH_ART.look[reg].code);
+export const highBackImg = (id) => (REGION[id] && !codeOnly(id) ? mapImg(`${ROOT}/${HIGH_ART.dir}/${id}-back.webp`) : null);
 export const isHighArt = (type) => !!REGION[type] || HIGH_SUMMON_IDS.includes(type);
 export const highElite = (m) => HIGH_ELITE_IDS.includes(m.type);
 // 미리 불러 두기 — 맵에 들어가기 전에 시트를 요청해 맵 불러오기 화면이 기다리게 한다
 export function warmHighArt(mapId) {
-  if (!REGION[mapId]) return;
+  if (!REGION[mapId] || codeOnly(mapId)) return;
   mobSheet(mapId); sumSheet(); highBackImg(mapId);
 }
 
@@ -102,7 +105,7 @@ function drawCode(ctx, m, ph) {
   }
   const L = HIGH_ART.look[REGION[m.type]];
   if (!L) return;
-  SHAPES[L.shape](ctx, L.c, m.boss ? 2 : highElite(m) ? 1 : 0, ph, m.moving);
+  (SHAPES[L.shape] || XMAS_SHAPES[L.shape])(ctx, L.c, m.boss ? 2 : highElite(m) ? 1 : 0, ph, m.moving);
 }
 
 // 그림 한 칸 — 발밑이 (0,0). 못 그렸으면 거짓
@@ -114,6 +117,7 @@ function drawSheet(ctx, m) {
     ctx.drawImage(im, i * C, 0, C, C, -h / 2, -h * HIGH_ART.sumFeet, h, h);
     return true;
   }
+  if (codeOnly(REGION[m.type])) return false;
   const im = mobSheet(REGION[m.type]); if (!im) return false;
   const i = m.boss ? 2 : highElite(m) ? 1 : 0, C = HIGH_ART.mobCell, h = HIGH_ART.mobH;
   ctx.drawImage(im, i * C, 0, C, C, -h / 2, -h * HIGH_ART.mobFeet, h, h);

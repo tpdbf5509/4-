@@ -10,7 +10,7 @@ import sfx from "./game/sfx.js";
 import { STATS, statValue, MAPS, JOB_BY_ID, ELEMS, ELEM_BY_ID, highOn, hiddenOf, jobOf } from "./game/rpg.js";
 import { SKINS, skinOwned, skinSeen, skinWornIdx, skinArtPath } from "./game/skinData.js";
 import SkinPreview from "./SkinPreview.jsx";
-import { HIGH, HIGH_BY_ID } from "./game/highData.js";
+import { HIGH_BY_ID, highEnterLv } from "./game/highData.js";
 import { TEST_MODE } from "./net/testMode.js";
 import { XMAS_ACCS, XMAS_ARMOR, xmasAccArt } from "./game/christmasData.js";
 import MoreInfo from "./ui/MoreInfo.jsx";
@@ -805,7 +805,7 @@ function JunkShop({ h, send }) {
 // 지역의 레벨 — 그 지역으로 가는 문 이름("늑대 사냥터 · 10~20레벨")에서 읽는다
 const warpHint = (id) => {
   const hi = HIGH_BY_ID[id];
-  if (hi) return `${hi.lv[0]}~${hi.lv[1]}레벨 · ${HIGH.enterLv}레벨부터 · 계몽의 눈 필요`;
+  if (hi) return `${hi.lv[0]}~${hi.lv[1]}레벨 · ${highEnterLv(id)}레벨부터 · 계몽의 눈 필요`;
   const deep = DEEP_MAPS.find((d) => d.id === id);
   if (deep) return `${deep.lv[0]}~${deep.lv[1]}레벨 · 계몽의 눈 필요`;
   const gate = Object.values(MAPS).flatMap((M) => M.gates).find((q) => q.to === id && q.label.includes("레벨"));

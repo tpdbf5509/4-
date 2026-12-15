@@ -40,9 +40,9 @@ import { WYVERN, WYVERN_ID, WYVERN_NAME, WY_WEAPON_ITEM } from "./wyvernData.js"
 import { unlockLeviathan, dropLeviathan, leviathanOn } from "./leviathanJob.js";   // Leviathan 007(12월 6일 실제 게임)
 import { LEVIATHAN, LEVIATHAN_ID, LEVIATHAN_NAME, LV_JOB } from "./leviathanData.js";
 import { unlockWeaponmaster, dropWeaponmaster, WM_ALL } from "./weaponmasterJob.js";   // Weapon Master 008(12월 11일 테스트 서버)
-import { WEAPONMASTER_NAME, WM_JOB } from "./weaponmasterData.js";
+import { WEAPONMASTER, WEAPONMASTER_NAME, WM_JOB } from "./weaponmasterData.js";
 import { unlockKitsune, dropKitsune } from "./kitsuneJob.js";   // Kitsune 009(12월 12일 테스트 서버)
-import { KITSUNE_NAME, KS_JOB } from "./kitsuneData.js";
+import { KITSUNE, KITSUNE_NAME, KS_JOB } from "./kitsuneData.js";
 import { GAMBLER, GAMBLER_ID, GAMBLER_NAME } from "./gamblerData.js";
 import { MATERIALS } from "./itemData.js";
 import { ARMOR_SLOTS, ARMOR_GRADES, armorCap } from "./armorData.js";
@@ -544,7 +544,7 @@ export function rpgAdminCmd(g, pi, text) {
     return true;
   }
 
-  if ((cmd === "웨폰마스터" || cmd === "weaponmaster") && g.test) {   // 히든 직업 Weapon Master 008 — 획득 루트를 거치지 않고 켠다(12월 11일, 테스트 서버만)
+  if ((cmd === "웨폰마스터" || cmd === "weaponmaster") && (WEAPONMASTER.live || g.test)) {   // 히든 직업 Weapon Master 008 — 획득 루트를 거치지 않고 켠다(12월 11일 테스트 서버, 12월 15일 실제 게임)
     const tw = words.length >= 2 && words[words.length - 2] === "연마" && /^[0-9]{1,2}$/.test(words[words.length - 1]) ? Math.min(WM_JOB.train.max, Number(words[words.length - 1])) : -1;   // 12월 11일 — 연마 셋을 한꺼번에
     if (tw >= 0) words.splice(-2, 2);
     const last = tw >= 0 ? "" : words[words.length - 1] || "", off = last === "끄기", all = last === "전부", lv = /^[0-9]{1,3}$/.test(last) ? Math.min(WM_JOB.maxLv, Number(last)) : 0;
@@ -555,6 +555,7 @@ export function rpgAdminCmd(g, pi, text) {
     if (!t.loaded || !t.bag) return void say("그 사람의 기록을 아직 불러오는 중입니다.");
     if (trading(t)) return void say("그 사람은 거래 중입니다.");
     if ((t.dvs ?? -1) >= 0) return void say(`${who(g, ti)}님이 결투 중이라 바꿀 수 없습니다.`);
+    if (t.bag.hj && t.bag.hj.trial) return void say(`${who(g, ti)}님이 해금 시험 중입니다. 시험이 끝난 뒤 다시 해 주세요.`);
     if (off) { dropWeaponmaster(t); bump(t); return void say(`${who(g, ti)}님의 ${WEAPONMASTER_NAME} 를 껐습니다.`); }
     t.wmt = 1;
     unlockWeaponmaster(t, { ...(all ? { own: WM_ALL, slots: WM_ALL.slice(0, 8) } : {}), ...(lv ? { lv } : {}), ...(tw >= 0 ? { tr: [[tw, 0], [tw, 0], [tw, 0]] } : {}) });
@@ -565,7 +566,7 @@ export function rpgAdminCmd(g, pi, text) {
     return true;
   }
 
-  if ((cmd === "키츠네" || cmd === "kitsune") && g.test) {   // 히든 직업 Kitsune 009 — 획득 루트를 거치지 않고 켠다(12월 12일, 테스트 서버만 — /웨폰마스터 와 같은 꼴)
+  if ((cmd === "키츠네" || cmd === "kitsune") && (KITSUNE.live || g.test)) {   // 히든 직업 Kitsune 009 — 획득 루트를 거치지 않고 켠다(12월 12일 테스트 서버, 12월 15일 실제 게임 — /웨폰마스터 와 같은 꼴)
     const tw = words.length >= 2 && words[words.length - 2] === "연마" && /^[0-9]{1,2}$/.test(words[words.length - 1]) ? Math.min(KS_JOB.train.max, Number(words[words.length - 1])) : -1;
     if (tw >= 0) words.splice(-2, 2);
     const last = tw >= 0 ? "" : words[words.length - 1] || "", off = last === "끄기", lv = /^[0-9]{1,3}$/.test(last) ? Math.min(KS_JOB.maxLv, Number(last)) : 0;
@@ -576,6 +577,7 @@ export function rpgAdminCmd(g, pi, text) {
     if (!t.loaded || !t.bag) return void say("그 사람의 기록을 아직 불러오는 중입니다.");
     if (trading(t)) return void say("그 사람은 거래 중입니다.");
     if ((t.dvs ?? -1) >= 0) return void say(`${who(g, ti)}님이 결투 중이라 바꿀 수 없습니다.`);
+    if (t.bag.hj && t.bag.hj.trial) return void say(`${who(g, ti)}님이 해금 시험 중입니다. 시험이 끝난 뒤 다시 해 주세요.`);
     if (off) { dropKitsune(t); bump(t); return void say(`${who(g, ti)}님의 ${KITSUNE_NAME} 를 껐습니다.`); }
     t.kst = 1;
     unlockKitsune(t, { ...(lv ? { lv } : {}), ...(tw >= 0 ? { tr: [[tw, 0], [tw, 0], [tw, 0]] } : {}) });

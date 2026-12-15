@@ -1,6 +1,6 @@
 /* ── 히든 직업 Kitsune 009(키츠네) — 수치는 모두 여기 한 곳(12월 7일, 사용자 「Kitsune 009 전투 기획 및 구현 지침서 1.0」) ─────────────
    규칙은 kitsuneJob.js(방장 · 전용 서버 판정 꼴), 그림은 kitsuneArt.js, 시트 규격은 kitsunePxData.js.
-   지금은 격자 연습장에만(KITSUNE.live false) — 획득 루트 · 유일 계승 · 저장 · 스냅샷 · 관리자 명령어는 아직 없다(지침서 9.3).
+   12월 15일 실제 게임(KITSUNE.live) — 획득 루트 「꺼진 청월의 아홉 번째 문」 계승 · 유일 규칙 · 저장 bag.hj · 스냅샷 영웅 줄 74 · 관리자 /키츠네.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다.
    지침서가 「제안」으로 둔 값은 그대로 쓴다. 정한 해석은 notes/키츠네009-정한-값.md · docs/작업-상세-기록.md 끝 장. */
 
@@ -12,7 +12,7 @@ export const KITSUNE_ID = "kitsune";
 export const KITSUNE_COLORS = { core: "#E0F8FF", claw: "#63D9FF", fire: "#2685FF", rim: "#1746BE", shade: "#0A173F", text: "#DDF2FF", warn: "#f0dcb4" };
 
 export const KITSUNE = {
-  live: false,              // 획득 루트가 정해지기 전에는 연습장(sandbox 맵)에서만 켜진다(지침서 9.3)
+  live: true,               // 12월 15일 사용자 「실제게임에 키츠네랑 웨폰마스터 적용해줘」. false 면 연습장 · 테스트 서버에서만
 };
 
 /* 피해 — 지침서 「피해 100% = 직업 기준 공격력 1배」. 다른 히든 직업과 같은 자리: 100% = 기준 피해 × 2.0(레비아탄 LV_BASE_MUL 과 같다) */

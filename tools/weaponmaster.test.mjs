@@ -24,12 +24,12 @@ const world = () => {
 const hid = (g, dir, pt) => { const h = g.heroes[0]; if (pt) h.inputPt = pt; rpgInput(g, { cls: 0, kind: 'hidden', dir, pt }); };
 const ahead = (g, ...cols) => { const h = g.heroes[0]; sandboxDummies(g, h.map, cols.map((d) => [h.x + d, h.y])); return g.mobs.filter((m) => m.type === 'dummy' && m.map === h.map); };
 
-test('연습장에서만 켜진다 · 히든 계열 · 무기 16종', () => {
+test('실제 게임에서 켜진다(12월 15일) · 히든 계열 · 무기 16종', () => {
   const g = world(), h = g.heroes[0];
-  assert.equal(WEAPONMASTER.live, false);
+  assert.equal(WEAPONMASTER.live, true);
   assert.ok(weaponmasterOn(h)); assert.equal(hiddenOf(h), 'weaponmaster');
   assert.equal(hiddenRange('weaponmaster'), WM_BASIC.bow.range);
-  h.map = 'plaza'; h.wmt = 0; assert.ok(!weaponmasterOn(h)); h.wmt = 1; assert.ok(weaponmasterOn(h)); h.wmt = 0; h.map = SANDBOX.id;   // 12월 11일 — 테스트 서버 표시(h.wmt)가 서면 어느 맵에서나
+  h.map = 'plaza'; h.wmt = 0; assert.ok(weaponmasterOn(h)); h.map = SANDBOX.id;   // 12월 15일 — 실제 게임 어느 맵에서나
   assert.equal(WM_WEAPONS.length, 16);
   for (const w of WM_WEAPONS) assert.ok(fs.existsSync(`public/assets/game/rpg/effects/hidden-jobs/weaponmaster/weapons/${w.id}.webp`), w.id);
   for (const k of Object.keys(WM_PFX)) assert.ok(fs.existsSync(`public/assets/game/rpg/effects/hidden-jobs/weaponmaster/px/${k}.webp`), k);

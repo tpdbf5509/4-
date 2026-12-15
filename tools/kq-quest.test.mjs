@@ -5,7 +5,7 @@ import { rpgInput } from '../src/game/rpgInput.js';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgPack, rpgApply } from '../src/game/rpg.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { kqHas, kqStage, kqSpotById, protectKq, cleanKq, kqInTrial, kqMobHit, kqSpotNear } from '../src/game/kqQuest.js';
-import { KQ_PILLARS, KQ_RITE, KQ_BRIDGE, KQ_POND, KQ_TRIAL } from '../src/game/kqQuestData.js';
+import { KQ_ROUTE, KQ_PILLARS, KQ_RITE, KQ_BRIDGE, KQ_POND, KQ_TRIAL } from '../src/game/kqQuestData.js';
 import { kitsuneOn } from '../src/game/kitsuneJob.js';
 
 const run = (g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) rpgStep(g, 1 / 60); };
@@ -28,11 +28,12 @@ test('저장 값 정리 · 화면 저장으로 진행을 만들 수 없다', () 
   assert.deepEqual(protectKq({ bag: {} }, { bag: { kq: { f: [5] } } }).bag.kq, { f: [5] });
 });
 
-test('실제 게임에서는 열리지 않는다', () => {
+test('실제 게임에서도 열린다(12월 15일)', () => {
   const g = world(0), h = g.heroes[0];
+  assert.equal(KQ_ROUTE.live, true);
   act(g, 'stone');
-  assert.equal(kqSpotNear(h), null);
-  assert.ok(!h.kqRun || h.kqRun.R[1] === 0);
+  assert.ok(kqSpotNear(h));
+  assert.ok(h.kqRun && h.kqRun.R[1] !== 0);
 });
 
 test('석등 의식 — 등 뒤 · 기다림 · 예 두 번', () => {

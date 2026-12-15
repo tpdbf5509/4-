@@ -4468,9 +4468,9 @@ function stepHeroes(g, dt) {
     tickNecro(necroEngine, g, h, cdt);             // Necromancer 004 — 영혼 · 그림자 · 예약 타격 · 영역
     tickWyvernJob(wyvernEngine, g, h, cdt);        // Wyvern Knight 006 — 용혈 · 와이번 · 예약 타격 · 변신
     tickLeviathan(leviathanEngine, g, h, cdt);     // Leviathan 007 — 대기 · 연타 · 스킬 진행 · 회피
-    h.kst = g.test ? 1 : 0;                       // Kitsune 009 — 테스트 서버에서만 켜진다(12월 12일, 실제 게임은 KITSUNE.live)
+    h.kst = g.test ? 1 : 0;                       // Kitsune 009 — 테스트 서버 표시(12월 12일). 12월 15일부터 실제 게임은 KITSUNE.live 로 켜진다
     tickKitsune(leviathanEngine, g, h, cdt);       // Kitsune 009 — 요력 · 요인 · 기술 진행 · 현신
-    h.wmt = g.test ? 1 : 0;                       // Weapon Master 008 — 테스트 서버에서만 켜진다(12월 11일, 실제 게임은 WEAPONMASTER.live)
+    h.wmt = g.test ? 1 : 0;                       // Weapon Master 008 — 테스트 서버 표시(12월 11일). 12월 15일부터 실제 게임은 WEAPONMASTER.live 로 켜진다
     tickWeaponmaster(leviathanEngine, g, h, cdt);  // Weapon Master 008 — 무기별 대기 · 날아간 무기 · 기술 진행(엔진은 레비아탄과 같다)
     tickIllusion(illusionEngine, g, h, cdt);       // Illusionist 005 — 트릭 · 카드 · 스킬 진행 · 잔상 · 거울 집
     if (h.admin && h.coins < ADMIN.coins) h.coins = ADMIN.coins;   // 관리자는 쓴 만큼 바로 다시 찬다

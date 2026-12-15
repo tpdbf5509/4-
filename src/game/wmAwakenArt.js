@@ -14,6 +14,8 @@ const C = { ink: 'rgba(26,22,18,.88)', line: 'rgba(212,190,140,.55)', text: '#f0
 const KIND_C = { sword: WA_COLOR.sword, bow: WA_COLOR.bow, staff: WA_COLOR.staff };
 const SP_NAME = Object.fromEntries(SPECIALS.map((s) => [s.id, s.name]));
 
+// 무기별 바닥(12월 15일 사용자 「각 무기에 맞는 배경으로」, Codex) — story/ground/wa_<무기 id>.webp. 시험 전 · 그림이 없으면 wm_forge
+export const waGround = (me) => { const a = waView(me); return a && a.sp && WA_TRIALS[a.sp] ? `wa_${a.sp}` : null; };
 export const waView = (me) => (me && me.map === WA_MAP.id ? wmqView(me)?.aw || null : null);
 
 /* ── 바닥 그리기 도구 ── */

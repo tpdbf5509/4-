@@ -62,6 +62,7 @@ import { spotNear, spotLine } from "./game/bloodUnlock.js";   // BLOOD-001 단�
 import { gamblerView } from "./game/gamblerJob.js";
 import SkillInfoPanel from "./SkillInfoPanel.jsx";   // 스킬 설명 창(11월 17일 — 격자 연습장 창을 실제 게임에)
 import { gameSkillInfo } from "./game/gameSkillInfo.js";
+import { kitsuneIconStyle } from "./game/kitsuneArt.js";   // 키츠네 스킬 설명 창 아이콘(12월 15일)
 import { gamblerIconStyle } from "./game/gamblerArt.js";
 import { GAMBLER_ICON } from "./game/gamblerPxData.js";            // 히든 직업 Gambler 002(11월 16일)
 import { gmSpotNear, gmSpotLine } from "./game/gamblerUnlock.js";
@@ -2835,13 +2836,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me && skOpen && (() => {   // 스킬 설명 창 — 내 지금 직업(일반 · 전직 · BLOOD-001 · Gambler 002). 엔지니어 · 네크로맨서는 연습장 전용이라 gameSkillInfo 가 만들지 않는다
             const r = gameSkillInfo(G.current.heroes[mySeat]);
             if (!r) return null;
-            const gm = r.info.id === "gambler", bl = r.info.id === "blood", en = r.info.id === "engineer";
+            const gm = r.info.id === "gambler", bl = r.info.id === "blood", en = r.info.id === "engineer", ks = r.info.id === "kitsune";
             const kOf = (a) => (touch ? "" : keyOf(binds, a) || (a === "bField" ? keyOf(binds, "skill") : ""));
             return (
               <>
                 <div className="rpg-menu-back" onClick={() => setSkOpen(false)} />
                 <SkillInfoPanel info={r.info} lv={r.lv} keyOf={kOf} onClose={() => setSkOpen(false)}
-                  icon={gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : en ? (s) => engineerSkillIcon(s, 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
+                  icon={gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : ks ? (s) => kitsuneIconStyle(s, 40) : en ? (s) => engineerSkillIcon(s, 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
               </>
             );
           })()}

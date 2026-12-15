@@ -11,7 +11,7 @@ import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WYVERN_COLORS, WY_TRAIN_NAMES } from
 import { wyJobNeed, wyTrainNeed } from "./game/wyvernJob.js";
 import { LV_JOB, LEVIATHAN_NAME, LEVIATHAN_TITLE, LEVIATHAN_COLORS, LV_TRAIN_NAMES } from "./game/leviathanData.js";
 import { lvJobNeed, lvTrainNeed } from "./game/leviathanJob.js";
-import { WM_JOB, WEAPONMASTER_NAME, WEAPONMASTER_TITLE, WM_COLORS, WM_TRAIN_NAMES } from "./game/weaponmasterData.js";
+import { WM_JOB, WEAPONMASTER_NAME, WEAPONMASTER_TITLE, WM_COLORS, WM_TRAIN_NAMES, WM_TRAIN_KINDS, wmLvDmg, wmTrDmg, wmCdCut } from "./game/weaponmasterData.js";
 import { wmJobNeed, wmTrainNeed } from "./game/weaponmasterJob.js";
 import { KS_JOB, KITSUNE_NAME, KITSUNE_TITLE, KITSUNE_COLORS, KS_TRAIN_NAMES } from "./game/kitsuneData.js";
 import { ksJobNeed, ksTrainNeed } from "./game/kitsuneJob.js";
@@ -33,14 +33,19 @@ const JOBS = {
   // Leviathan 007(12월 7일) — 연마 합계 효과가 없어 합계 색 줄은 그리지 않는다(tint 없음). 연마는 스킬 해금 조건
   leviathan: { D: LV_JOB, name: LEVIATHAN_NAME, title: LEVIATHAN_TITLE, trains: LV_TRAIN_NAMES, jobNeed: lvJobNeed, trainNeed: lvTrainNeed,
     head: LEVIATHAN_COLORS.eye, bar: LEVIATHAN_COLORS.wave },
-  // Weapon Master 008(12월 12일) — 연마 합계 효과 없음(tint 없음), 연마는 검 · 활 · 지팡이 셋
+  // Weapon Master 008(12월 12일) — 연마 합계 효과 없음(tint 없음), 연마는 검 · 활 · 지팡이 셋. 12월 15일 효과 줄(eff) — 직업 레벨 · 연마마다
   weaponmaster: { D: WM_JOB, name: WEAPONMASTER_NAME, title: WEAPONMASTER_TITLE, trains: WM_TRAIN_NAMES, jobNeed: wmJobNeed, trainNeed: wmTrainNeed,
-    head: WM_COLORS.silver, bar: WM_COLORS.steel },
+    head: WM_COLORS.silver, bar: WM_COLORS.steel,
+    eff: (v) => [`모든 무기 피해 +${pc(wmLvDmg(v))}`, ...WM_TRAIN_KINDS.map((k, i) => {
+      const c = wmCdCut(v, k);
+      return `${WM_TRAIN_NAMES[i].replace(" 연마", "")} 피해 +${pc(wmTrDmg(v, k))}${c ? ` · 대기 −${pc(c)}` : ""}`;
+    })] },
   // Kitsune 009(12월 12일 테스트 서버) — 연마 합계 효과 없음(tint 없음)
   kitsune: { D: KS_JOB, name: KITSUNE_NAME, title: KITSUNE_TITLE, trains: KS_TRAIN_NAMES, jobNeed: ksJobNeed, trainNeed: ksTrainNeed,
     head: KITSUNE_COLORS.claw, bar: KITSUNE_COLORS.fire },
 };
 
+const pc = (v) => `${Math.round(v * 1000) / 10}%`;
 const fmt = (n) => Math.round(n).toLocaleString("ko-KR");
 
 export function HiddenStat({ id, v }) {
@@ -71,6 +76,7 @@ export function HiddenStat({ id, v }) {
           );
         })}
       </div>
+      {C.eff && <p className="rpg-blood-stat-tint">{C.eff(v).join(" · ")}</p>}
       {C.tint && <p className="rpg-blood-stat-tint">
         <i style={{ background: C.tint[step][1] }} />
         연마 합계 <em>{sum}</em> · {C.tint[step][0]}

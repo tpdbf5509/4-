@@ -40,7 +40,7 @@ import { wmqSpotsOn, drawWmqSpot } from './wmQuestArt.js';
 import { wmqSceneCam } from './wmQuestScene.js';   // Weapon Master 008 획득 루트
 import { wmqElderCam } from './wmQuestElder.js';   // 은둔 노인 장면(12월 12일 v7) — 대사에 맞춰 카메라를 옮긴다
 import { wmqSpotNear, wmqHas } from './wmQuest.js';
-import { drawWaFloor } from './wmAwakenArt.js';
+import { drawWaFloor, waGround } from './wmAwakenArt.js';
 import { WA_MAP } from './wmAwakenData.js';
 import { kqSpotsOn, drawKqSpot, drawKqGround, drawKqOver, drawKqMob, drawKqFx } from './kqQuestArt.js';   // Kitsune 009 획득 루트
 import { lqSpotNear } from './leviQuest.js';   // Wyvern Knight 006 획득 루트
@@ -3089,7 +3089,7 @@ export function drawRpg(ctx, g, bgs) {
     if (bg) ctx.drawImage(bg, -cam.x, -cam.y);
   } else if (M.grid) drawGridFloor(ctx, M, cam, VW, VH);      // 격자 연습장(?sandbox) — 칸 단위 바닥
   else if (M.story) {                                       // 1부 이야기 맵 — 바닥 그림 파일이 있으면 그 그림, 없으면 코드 바닥(storyArt.js)
-    if (!drawStoryBackdrop(ctx, M, cam, VW, VH, ground)) {
+    if (!drawStoryBackdrop(ctx, M, cam, VW, VH, ground, M.id === WA_MAP.id ? waGround(me) : null)) {
       const bg = bigBg(`vg:${M.id}`, () => {const c=document.createElement('canvas');c.width=M.w;c.height=M.h;paintStory(c.getContext('2d'),M);return c;});
       if (bg) ctx.drawImage(ground(bg), cam.x, cam.y, VW, VH, 0, 0, VW, VH);
       else { ctx.fillStyle='#5f6460';ctx.fillRect(0,0,VW,VH); }

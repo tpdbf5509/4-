@@ -13,7 +13,7 @@
    E(엔진, rpg.js weaponmasterEngine = leviathanEngine): keep · stop · pull · kbTime 등 */
 import { faceAim } from './faceDir.js';
 import { WEAPONMASTER as WM, WEAPONMASTER_ID, WM_BASIC, WM_WEAPONS, WM_BY_ID, WM_SKILLS, WM_SEVER as SV, WM_BRAND as BR, WM_TRINITY as TR,
-  WM_START, WM_COLORS as C, WM_AW as AW, wmSkillCd, wmSkillName, WM_JOB as JB, WM_TRAIN_KINDS, WM_TRAIN_NAMES, WEAPONMASTER_NAME } from "./weaponmasterData.js";
+  WM_START, WM_COLORS as C, WM_AW as AW, wmSkillCd, wmSkillName, WM_JOB as JB, WM_TRAIN_KINDS, WM_TRAIN_NAMES, WEAPONMASTER_NAME, wmDmgMul, wmCdCut } from "./weaponmasterData.js";
 
 const ALL = WM_WEAPONS.map((w) => w.id);
 
@@ -118,7 +118,8 @@ function aimDir(E, g, h, range) {
 /* 한 대 — src = { cast, base, basic, map } */
 function strike(E, g, h, src, o, mul) {
   const prev = h.cast; h.cast = src.cast;
-  try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul); } finally { h.cast = prev; }
+  const up = src.kind && weaponmasterOn(h) ? wmDmgMul(jobOf(h), src.kind) : 1;   // 직업 레벨 · 연마 효과(12월 15일)
+  try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul * up); } finally { h.cast = prev; }
   if (o.type !== "dummy") st(h).fightAt = st(h).clk;   // 허수아비를 치는 것은 전투로 치지 않는다(연습장에서 슬롯을 바꿔 보게 — 정한 값)
   if (src.kind && !src.tx && o.type !== "dummy" && weaponmasterOn(h)) { src.tx = 1; trainXp(E, g, h, WM_TRAIN_KINDS.indexOf(src.kind)); }   // 연마 — 시전당 한 번
 }
@@ -234,7 +235,7 @@ function slotCommand(E, g, h, i) {
   if (s.away[i] > 0) { no(E, g, h, `${w.name} — 돌아오는 중`); return; }
   if (!w.sk && !AW[w.id]) { no(E, g, h, `${w.skName} — 각성 기술은 다음 단계에서 열린다`, C.warn); return; }
   if (blocked(E, g, h, w)) return;
-  s.cd[w.id] = wmSkillCd(w);
+  s.cd[w.id] = wmSkillCd(w) * (1 - wmCdCut(jobOf(h), w.kind));   // 연마 25 · 50 — 대기 줄임(12월 15일)
   call(E, g, h, wmSkillName(w), w.color);
   KIND = w.kind;
   try {
@@ -468,7 +469,7 @@ function awShadow(E, g, h, i, w, hand) {
   const A = AW.aw_shadow, s = st(h);
   if (hand) {                                         // 손 — 10초 지속, 대기는 지속이 끝난 뒤부터(기존 규칙)
     s.buff = { id: w.id, t: A.dur, n: 0, src: makeSrc(E, h, "aw_shadow") };   // 결투 한 번 시전 한도는 10초 전체가 함께 쓴다
-    s.cd[w.id] = A.dur + A.cd;
+    s.cd[w.id] = A.dur + A.cd * (1 - wmCdCut(jobOf(h), w.kind));
     E.fx(g, h.map, { kind: "sk_wm_shbuff", x: h.x, y: h.y, pi: h.pi, t: 0.9, life: 0.9, snd: "enCharge" });
     return;
   }

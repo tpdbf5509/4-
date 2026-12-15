@@ -6,6 +6,8 @@ import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_P
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW, LV_JOB, LV_TRAIN_NAMES, LV_UNLOCK, lvLock, lvUnlockText } from "./leviathanData.js";
+import { KITSUNE_NAME, KITSUNE_TITLE, KS_BASE_MUL, KS_FOX, KS_MARK, KS_BACK, KS_CLAW, KS_CRESCENT, KS_THREAD, KS_DROP, KS_SPIN, KS_COUNTER, KS_MOON, KS_AWAKEN, KS_JAW, KS_GATE, KS_ULT,
+  KS_SLOTS, KS_JOB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX } from "./kitsuneData.js";
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -269,12 +271,66 @@ function leviathan() {
   };
 }
 
+/* Kitsune 009(12월 15일 사용자 「키츠네 스킬 설명창 만들자」) — 레비아탄 창과 같은 꼴. 피해는 명세서 % 그대로(100% = 기준 피해 × 2.0).
+   현신 값(aw)은 「현신 중」 한 줄로 붙인다. 숫자는 모두 kitsuneData.js 상수에서 */
+function kitsune() {
+  const P = (m) => `${Math.round((m / KS_BASE_MUL) * 100)}%`, pc = (v) => `${Math.round(v * 1000) / 10}%`;
+  const T = KS_TRAIN_NAMES, of = (i) => Object.keys(KS_TRAIN_OF).filter((k) => KS_TRAIN_OF[k] === i)
+    .map((k) => (k === "claw" ? "평타" : { crescent: KS_CRESCENT, thread: KS_THREAD, drop: KS_DROP, spin: KS_SPIN, counter: KS_COUNTER, moon: KS_MOON, awaken: KS_AWAKEN, jaw: KS_JAW, gate: KS_GATE, ult: KS_ULT }[k].name)).join(" · ");
+  const F = KS_TRAIN_FX, cut = KS_FOX.cut;
+  const aw = (t) => `현신 중 — ${t}`;
+  const D = {
+    crescent: { desc: [`참격 ${KS_CRESCENT.n.length}줄을 부채꼴로 날립니다. 요력을 쓰지 않고 맞히면 요력 +${KS_FOX.gain.crescent}.`, aw(`참격 ${KS_CRESCENT.aw.n.length}줄 · 길이 ${KS_CRESCENT.aw.len}`)],
+      stats: [["범위", `${KS_CRESCENT.len} × ${KS_CRESCENT.w}`], ["피해", `${P(KS_CRESCENT.mul)} × ${KS_CRESCENT.n.length}줄`]] },
+    thread: { desc: ["겨눈 자리에 실을 걸어 둘레를 묶은 뒤 한 번에 끊습니다. 가운데일수록 피해가 큽니다.", aw(`반지름 ${KS_THREAD.aw.r} · 두 번 끊음`)],
+      stats: [["사거리", KS_THREAD.reach], ["범위", `반지름 ${KS_THREAD.r} · 가운데 ${KS_THREAD.core}`], ["피해", `${P(KS_THREAD.cuts[0].max)} → 둘레 ${P(KS_THREAD.cuts[0].min)}`]] },
+    drop: { desc: ["겨눈 자리로 낮게 뛰어 내리찍고 땅이 갈라집니다.", aw(`반지름 ${KS_DROP.aw.r} · 착지 ${P(KS_DROP.aw.mul)} · 균열 ${KS_DROP.aw.crack.n.length}줄`)],
+      stats: [["사거리", KS_DROP.reach], ["착지", `반지름 ${KS_DROP.r} · ${P(KS_DROP.mul)}`], ["균열", `${KS_DROP.crack.n.length}줄 · ${KS_DROP.crack.len} × ${KS_DROP.crack.w} · ${P(KS_DROP.crack.mul)}`]] },
+    spin: { desc: [`${KS_SPIN.dur}초 동안 둘레를 할퀴고 마지막에 크게 벱니다.`, aw(`반지름 ${KS_SPIN.aw.r} · ${KS_SPIN.aw.n}번 · 마지막 ${P(KS_SPIN.aw.fin.mul)}`)],
+      stats: [["범위", `반지름 ${KS_SPIN.r}`], ["피해", `${P(KS_SPIN.mul)} × ${KS_SPIN.n} + 마지막 ${P(KS_SPIN.fin.mul)}`]] },
+    counter: { desc: [`${KS_COUNTER.win}초 동안 받아칠 자세를 잡습니다. 막지 못하면 앞을 벱니다.`, `공격을 받아 내면 상대 뒤로 돌아가 벱니다(요력 +${KS_COUNTER.ok.fox}).`, aw(`자세 ${KS_COUNTER.aw.win}초 · 앞발 ${P(KS_COUNTER.aw.paw.mul)} 추가`)],
+      stats: [["베기", `반지름 ${KS_COUNTER.slash.r} · ${KS_COUNTER.slash.arc}° · ${P(KS_COUNTER.slash.mul)}`], ["받아친 뒤", `${P(KS_COUNTER.ok.mul)} · 거리 ${KS_COUNTER.ok.far}`]] },
+    moon: { desc: [`앞으로 달려가며 벱니다. ${KS_MOON.keep}초 안에 다시 누르면 처음 자리로 돌아오며 한 번 더 벱니다.`, aw(`갈 때 ${P(KS_MOON.aw.go.mul)} · 올 때 ${P(KS_MOON.aw.back.mul)}`)],
+      stats: [["거리", `${KS_MOON.go.len} × ${KS_MOON.go.w}`], ["피해", `갈 때 ${P(KS_MOON.go.mul)} · 올 때 ${P(KS_MOON.back.mul)}`]] },
+    awaken: { ult: 1, desc: [`요력 ${KS_AWAKEN.cost}를 모두 써서 ${KS_AWAKEN.dur}초 동안 아홉 꼬리 여우로 변합니다.`, `현신 중 공격 +${pc(KS_AWAKEN.atk)} · 이동 +${pc(KS_AWAKEN.spd)} · 다른 스킬 대기 ×${KS_AWAKEN.cdMul} · 평타 ${KS_CLAW.awake.length}연격.`, `끝난 뒤 ${KS_FOX.after.dur}초 동안 요력 획득 ×${KS_FOX.after.mul}.`],
+      stats: [["시전", `${KS_AWAKEN.cast}초`]] },
+    jaw: { desc: ["겨눈 자리를 불꽃 여우 머리가 물어뜯고 터집니다.", aw(`${KS_JAW.aw.bites.length}번 물기 · 반지름 ${KS_JAW.aw.r}`)],
+      stats: [["사거리", KS_JAW.reach], ["범위", `반지름 ${KS_JAW.r}`], ["피해", `물기 ${P(KS_JAW.bites[0].mul)} + 폭발 ${P(KS_JAW.boom.mul)}`]] },
+    gate: { desc: [`앞쪽에 문 ${KS_GATE.at.length}개를 세우고 차례로 엽니다. 마지막 문이 크게 터집니다.`, `문을 세울 거리가 ${KS_GATE.min}보다 좁으면 쓸 수 없습니다.`, aw(`길이 ${KS_GATE.aw.len} · 폭 ${KS_GATE.aw.w} · 마지막 ${P(KS_GATE.aw.last.mul)}`)],
+      stats: [["범위", `${KS_GATE.len} × ${KS_GATE.w}`], ["피해", `${P(KS_GATE.mul)} × ${KS_GATE.open.length} + 마지막 ${P(KS_GATE.last.mul)}`]] },
+    ult: { ult: 1, desc: ["주위가 어두워지고 푸른 달빛이 연달아 터진 뒤 큰 폭발이 일어납니다. 폭발 전까지 몬스터가 느려집니다.", aw(`반지름 ${KS_ULT.aw.r} · 폭발 ${P(KS_ULT.aw.boom.mul)}`)],
+      stats: [["범위", `반지름 ${KS_ULT.r}`], ["피해", `${P(KS_ULT.mul)} × ${KS_ULT.bursts.length} + 폭발 ${P(KS_ULT.boom.mul)}`], ["둔화", pc(KS_ULT.slow)]] },
+  };
+  const SK = { crescent: KS_CRESCENT, thread: KS_THREAD, drop: KS_DROP, spin: KS_SPIN, counter: KS_COUNTER, moon: KS_MOON, awaken: KS_AWAKEN, jaw: KS_JAW, gate: KS_GATE, ult: KS_ULT };
+  return {
+    id: "kitsune", name: KITSUNE_NAME, title: KITSUNE_TITLE, res: "요력", trainNames: T,
+    rules: [
+      `요력은 0에서 시작하고 저절로 차지 않습니다. 평타 · 귀화참 적중 · 요인 폭발 · 몬스터 처치로 찹니다(최대 ${KS_FOX.max}).`,
+      `요력 ${KS_FOX.tiers.filter((q) => q.at > 0).reverse().map((q) => `${q.at}이면 꼬리 ${q.tails}${q.spd ? ` · 이동 +${pc(q.spd)}` : ""}${q.atk ? ` · 공격 +${pc(q.atk)}` : ""}`).join(", ")}.`,
+      `직업 레벨 ${cut.step}마다 스킬 요력 소모가 ${pc(cut.per)}씩 줄어듭니다(최대 ${pc(cut.max)}). 구미현신은 줄지 않습니다.`,
+      `요인 — 스킬이 맞으면 대상에 쌓입니다(최대 ${KS_MARK.max} · ${KS_MARK.life}초). ${KS_MARK.max}중첩이면 마지막 적중에서 폭발합니다(중첩당 ${P(KS_MARK.per)} · 같은 대상 ${KS_MARK.gap}초 간격).`,
+      `배후 타격 — 상대 등 뒤에서 친 평타와 살기 계열 근접 베기는 피해 +${pc(KS_BACK.bonus)}.`,
+      `직업 레벨은 몬스터를 잡으면 오릅니다(최대 ${KS_JOB.maxLv}). 연마는 그 갈래 스킬이 맞으면 시전마다 오릅니다(각 최대 ${KS_JOB.train.max}). 허수아비는 연마를 주지 않습니다.`,
+      `${T[0]} — ${of(0)}. ${T[1]} — ${of(1)}. ${T[2]} — ${of(2)}.`,
+      `연마 효과 — ${T[0]} 레벨마다 피해 +${pc(F.fire)} · 요인 폭발 +${pc(F.burst)}. ${T[1]} 레벨마다 피해 +${pc(F.kill)} · 배후 보너스 +${pc(F.back)}. ${T[2]} 레벨마다 천호아 · 청월종언 피해 +${pc(F.sky)} · 요력 획득 +${pc(F.fox)} · 현신 +${F.awake}초.`,
+      "무기를 들 수 없습니다.",
+    ],
+    basic: { s: "fire", act: "fire", name: KS_CLAW.name, lv: 1,
+      desc: [`${KS_CLAW.hits.length}타 연속 할퀴기입니다. ${KS_CLAW.reset}초 넘게 끊기면 1타로 돌아갑니다.`, `현신 중에는 ${KS_CLAW.awake.length}타(${KS_CLAW.awake.map((q) => P(q.mul)).join(" → ")}).`],
+      stats: [["피해", KS_CLAW.hits.map((q) => P(q.mul)).join(" → ")], ["요력", KS_CLAW.hits.map((q) => `+${q.fox}`).join(" · ")], ["반지름", KS_CLAW.hits.map((q) => q.r).join(" · ")]] },
+    skills: KS_SLOTS.map((q) => {
+      const S = SK[q.s], d = D[q.s];
+      return { ...q, name: S.name, lv: S.lv, ult: d.ult, desc: d.desc, stats: [["요력", String(S.cost)], ["대기", `${S.cd}초`], ...d.stats] };
+    }),
+  };
+}
+
 /* 레비아탄 잠금(12월 7일) — 직업 레벨에 연마 조건이 붙어 카드마다 lock · lvText 를 직접 싣는다. J = { lv, tr } */
 export const withLvLocks = (info, J) => ({ ...info, skills: info.skills.map((q) => {
   const lock = lvLock(J, q.s);
   return { ...q, lock: !!lock, lvText: lock ? `${lvUnlockText(q.s)}에 열림` : lvUnlockText(q.s) };
 }) });
 
-const MAKERS = { gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan };
+const MAKERS = { gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan, kitsune };
 export const HIDDEN_SKILL_JOBS = Object.keys(MAKERS);
 export const hiddenSkillInfo = (id) => (MAKERS[id] ? MAKERS[id]() : null);

@@ -7,6 +7,7 @@ import {xmasSetN} from '../src/game/xmasGear.js';
 import {specialTier,cleanBag} from '../src/game/shop.js';
 import {DUEL} from '../src/game/duelBalance.js';
 import {RESET,GIFT} from '../src/game/itemData.js';
+import { XMAS_LIVE } from '../src/game/xmasLive.js';   // 12월 15일 실제 게임에 열림 — 일반 방도 스위치를 따른다
 const run=(g,t)=>{for(let n=0;n<Math.round(t/.01);n++)rpgStep(g,.01);};
 const JOB={staff:'mage',tome:'mage',bow:'archer'};
 function setup(id='xmas_staff',{test=true}={}){
@@ -29,7 +30,7 @@ test('세트 수는 입은 산타 방어구 부위만 세고 테스트 서버에
   h.bag.xw=31;h.bag.xa=[1,1,1,1,1];assert.equal(xmasSetN(g,h),2,'장신구는 세지 않는다');
   const b=cleanBag({a:[{u:5,s:'head',g:2,set:'santa'}],ae:{head:5}});assert.equal(b.a[0].g,3,'예전 영웅 산타 방어구는 전설로');assert.equal(b.ae.head,5);
   wear(h,4);
-  g.test=false;assert.equal(xmasSetN(g,h),0);
+  g.test=false;if(!XMAS_LIVE)assert.equal(xmasSetN(g,h),0);
 });
 test('장신구 달기 · 빼기 입력과 저장 다듬기',()=>{
   const {g,h}=setup();h.bag.xa=[1,0,2,0,0];
@@ -53,7 +54,7 @@ test('양말 상점 — 트리 장식 50개 · 칭호 100개, 칭호는 한 번�
   h.bag.xs=XMAS_TITLE_PRICE;assert.equal(rpgTrain(g,0,{op:'xmas',act:'titleBuy',id:'xmas_snow'}),false,'이미 가짐');assert.equal(h.bag.xs,XMAS_TITLE_PRICE);
   assert.equal(rpgTrain(g,0,{op:'xmas',act:'titleBuy',id:'abyss_title_conqueror'}),false,'양말 칭호만');
   const p=rpgPack(g),g2=makeWorld();rpgApply(g2,p);assert(g2.heroes[0].titles.includes('xmas_snow'),'스냅샷');
-  g.test=false;assert.equal(rpgTrain(g,0,{op:'xmas',act:'titleBuy',id:'xmas_gift'}),false,'테스트 서버만');
+  g.test=false;assert.equal(rpgTrain(g,0,{op:'xmas',act:'titleBuy',id:'xmas_gift'}),XMAS_LIVE,'스위치를 따른다');
 });
 test('2세트(사냥) — 스킬이 맞으면 눈밭 하나, 위 몬스터는 피해 +8% · 플레이어 회복',()=>{
   const {g,h,m}=setup('xmas_great');wear(h,2);h.x=m.x-60;

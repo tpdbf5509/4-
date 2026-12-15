@@ -4,6 +4,7 @@ import { biteWait, fishingPreview, inFishingWater, makeFishingPreview, reelBeat,
 import { FISH, FISHING, FISH_TIERS, ICE_FISHING_MAP } from "../src/game/iceFishingData.js";
 import { makeWorld, MAPS, RPG, rpgApply, rpgJoin, rpgMove, rpgPack, rpgSyncSeats, rpgTrain, testSpots } from "../src/game/rpg.js";
 import { isWinterMap } from "../src/game/plazaSnowArt.js";
+import { XMAS_LIVE } from '../src/game/xmasLive.js';   // 12월 15일 실제 게임에 열림 — 일반 방도 스위치를 따른다
 
 function land(state, item) {
   state = fishingPreview(state, { type: "cast", now: 0, wait: biteWait(0), catch: item, q: 7 });
@@ -131,7 +132,8 @@ test("테스트 방의 이벤트 마스터 앞에서만 낚시터로 이동하�
   rpgJoin(g, 0, { name: "낚시", lv: 1 }, "fish-test");
   const h = g.heroes[0], enter = { op: "iceFishing" };
   Object.assign(h, entrance);
-  assert.equal(rpgTrain(g, 0, enter), false);
+  assert.equal(rpgTrain(g, 0, enter), XMAS_LIVE);
+  h.map = "plaza";   // 실제 게임에 열렸으면 방금 들어갔다 — 광장으로 되돌려 이어 본다
   g.test = true;
   h.x -= RPG.talkR + 1;
   assert.equal(rpgTrain(g, 0, enter), false);

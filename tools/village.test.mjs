@@ -4,6 +4,7 @@ import {makeWorld,rpgSyncSeats,rpgJoin,rpgStep,rpgPack,rpgApply,rpgMove,rpgTalk,
 import {VILLAGE as V,VILLAGE_NPCS,VILLAGE_SIGHTS,VILLAGE_DIALOGUES,VILLAGE_BUILDINGS} from '../src/game/villageData.js';
 import {pickNpc,npcStopPoint} from '../src/game/mouseMove.js';
 import {RESET,GIFT} from '../src/game/itemData.js';
+import { XMAS_SHOW } from '../src/game/xmasLive.js';
 const world=()=>{const g=makeWorld();g.mySeat=0;rpgSyncSeats(g,[{id:'village-test',name:'마을시험',hero:{name:'마을시험',job:'warrior',gender:'m'}}]);rpgJoin(g,0,{name:'마을시험',lv:30,rs:RESET.id,gift:GIFT.id,stats:{},bag:{oc:1,w:[],n:1}},'village-test');return g;};
 const step=(g,n)=>{for(let i=0;i<n;i++)rpgStep(g,1/30);};
 const distance=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/RPG.squash);
@@ -12,7 +13,7 @@ test('새 안전 맵은 스냅샷 목록 끝에 추가하고 기존 광장 NPC�
  assert.equal(mapIdx(V.id),mapIdx('race')+1);
  assert.equal(mapIdx('plaza'),0);assert.equal(mapIdx('field'),1);assert.equal(mapIdx('arena'),5);
  assert.ok(MAPS[V.id].safe);assert.equal(fieldPvpMap(V.id),false);assert.equal(fieldPvpMap('field'),true);
- assert.equal(MAPS.plaza.npcs.length,21);   // 11월 27일 황금 진열장 상점 하나 더함assert.equal(MAPS.plaza.npcs.find(n=>n.board).x,HONOR_BOARD.x);
+ assert.equal(MAPS.plaza.npcs.length,21+(XMAS_SHOW?1:0));   // 11월 27일 황금 진열장 상점 하나 더함assert.equal(MAPS.plaza.npcs.find(n=>n.board).x,HONOR_BOARD.x);
  assert.ok(Math.abs(HONOR_BOARD.x-V.gate.x)>150);   // 마을 문을 가리지 않는다(광장 새 배치는 오른쪽)
  assert.ok(!MAPS.plaza.blocks.some(b=>b.x===V.gate.x&&b.y===252));
  assert.equal(npcNear({map:'plaza',x:HONOR_BOARD.x,y:HONOR_BOARD.y+50})?.id,'honor');

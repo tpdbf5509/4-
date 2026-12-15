@@ -6,6 +6,7 @@ import { rpgInput } from '../src/game/rpgInput.js';
 import { cleanBag } from '../src/game/shop.js';
 import { SPECIALS } from '../src/game/shopData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
+import { XMAS_LIVE } from '../src/game/xmasLive.js';   // 12월 15일 실제 게임에 열림 — 일반 방도 스위치를 따른다
 
 function setup(test, admin = 1) {
   const g = makeWorld(); g.out = []; g.wb.lastHour = Infinity; g.test = test;
@@ -30,11 +31,11 @@ test('테스트 서버 — 히든 전용을 뺀 무기 모두 · 방어구 · �
   assert.equal(b.w.length, want); assert.equal(b.a.length, n);
 });
 
-test('실제 게임 — 크리스마스 무기 · 산타 방어구는 주지 않는다 · 관리자만', () => {
+test('실제 게임 — 크리스마스 무기 · 산타 방어구는 스위치(XMAS_LIVE)를 따른다 · 관리자만', () => {
   const { g, h } = setup(0);
   rpgInput(g, { cls: 0, kind: 'cmd', dir: '/전부 나' });
-  assert.ok(!h.bag.w.some((w) => /^xmas_/.test(w.sp)));
-  assert.ok(!h.bag.a.some((a) => a.set === 'santa'));
+  assert.equal(h.bag.w.some((w) => /^xmas_/.test(w.sp)), XMAS_LIVE);
+  assert.equal(h.bag.a.some((a) => a.set === 'santa'), XMAS_LIVE);
   const o = setup(0, 0);
   rpgInput(o.g, { cls: 0, kind: 'cmd', dir: '/전부 나' });
   assert.equal(o.h.bag.w.length, 0);

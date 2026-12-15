@@ -8,6 +8,7 @@ import {santaSlot,santaNextAt} from '../src/game/santaBoss.js';
 import {worldBossKilled} from '../src/game/worldBoss.js';
 import {RESET,GIFT} from '../src/game/itemData.js';
 import {oxOf} from '../src/game/onyxData.js';
+import { XMAS_LIVE } from '../src/game/xmasLive.js';   // 12월 15일 실제 게임에 열림 — 일반 방도 스위치를 따른다
 const seats=Array.from({length:2},(_,i)=>({id:`sb${i}`,name:`산타${i}`,hero:{name:`산타${i}`,job:'archer',elem:'frost',gender:'m'}}));
 // 산타 칸이 막 시작한 때로 시계를 맞춘다
 function setup(test=true){
@@ -25,7 +26,7 @@ function spawned(test=true){
   const g=setup(test);const clock=g.wb.clock;Date.now=()=>clock;step(g,.02);return g;
 }
 test('테스트 서버에서만 2시간 칸마다 나오고, 이벤트 마스터 단추로 광장에서 들어간다',()=>{
-  assert.equal(spawned(false).wb.active,null);
+  assert.equal(spawned(false).wb.active?.id??null,XMAS_LIVE?'santa':null);
   const g=spawned();assert.equal(g.wb.active?.id,'santa');
   assert(santaNextAt(g.wb.clock)-g.wb.clock>SANTA.every-5000);
   const h=g.heroes[0];h.map='plaza';
@@ -85,7 +86,7 @@ test('오닉스 20개 또는 양말 50개로 소환하고, 모자라거나 이�
   h.bag.xs=60;assert.equal(rpgWorldBoss(g,0,{op:'santaSummon',pay:'socks'}),false);assert.equal(h.bag.xs,60);
   g.wb.active=null;g.mobs=g.mobs.filter(m=>m.type!=='world_santa');
   assert.equal(rpgWorldBoss(g,0,{op:'santaSummon',pay:'socks'}),true);assert.equal(h.bag.xs,10);
-  assert.equal(setup(false).heroes[0]&&(()=>{const g2=setup(false),h2=g2.heroes[0];h2.map='plaza';h2.bag.ox=50;return rpgWorldBoss(g2,0,{op:'santaSummon',pay:'onyx'});})(),false);
+  assert.equal(setup(false).heroes[0]&&(()=>{const g2=setup(false),h2=g2.heroes[0];h2.map='plaza';h2.bag.ox=50;return rpgWorldBoss(g2,0,{op:'santaSummon',pay:'onyx'});})(),XMAS_LIVE);
 });
 test('물고기를 양말로 바꾸면 캐릭터 지갑(bag.xs)에 등급만큼 쌓인다',async()=>{
   const {rpgTrain}=await import('../src/game/rpg.js');const {ICE_FISHING_MAP,FISH_TIERS}=await import('../src/game/iceFishingData.js');

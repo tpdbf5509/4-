@@ -7,6 +7,7 @@ import {giftSlot,rollGift,giftView,cleanXg} from '../src/game/santaGift.js';
 import {cleanBag} from '../src/game/shop.js';
 import {RESET,GIFT} from '../src/game/itemData.js';
 import {oxOf} from '../src/game/onyxData.js';
+import { XMAS_LIVE } from '../src/game/xmasLive.js';   // 12월 15일 실제 게임에 열림 — 일반 방도 스위치를 따른다
 const seats=Array.from({length:2},(_,i)=>({id:`gf${i}`,name:`선물${i}`,hero:{name:`선물${i}`,job:'archer',elem:'frost',gender:'m'}}));
 const realNow=Date.now;
 test.afterEach(()=>{Date.now=realNow;});
@@ -17,7 +18,7 @@ function setup(t=true){
 }
 const at=(g,pi,q)=>{const h=g.heroes[pi];h.map=q.m;h.x=q.x;h.y=q.y;return h;};
 test('테스트 서버에만 100개 · 매시 새로 놓는다 · 막힌 곳 · 던전 밖',()=>{
-  assert(!setup(false).gifts);
+  assert.equal(!!setup(false).gifts, XMAS_LIVE);
   const g=setup();assert.equal(g.gifts.l.length,G.count);
   g.gifts.l.forEach(q=>{const M=MAPS[q.m];assert(M&&!M.dungeon&&!M.pvp&&!M.worldBoss,q.m);assert(q.x>=0&&q.x<=M.w&&q.y>=M.top&&q.y<=M.h);
     M.blocks.forEach(b=>assert(Math.hypot(q.x-b.x,(q.y-b.y)/.78)>=b.r+30,`${q.m} 막힌 곳`));});

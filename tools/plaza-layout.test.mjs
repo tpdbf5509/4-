@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { XMAS_SHOW } from '../src/game/xmasLive.js';
 
 const ids = (flag) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e',
   `globalThis.__PLAZA_NEW__=${flag};const {MAPS}=await import('./src/game/rpg.js');console.log(JSON.stringify({n:MAPS.plaza.npcs.map(n=>n.id),g:MAPS.plaza.gates.map(g=>g.to)}))`], { encoding: 'utf8' }).trim().split('\n').pop());
@@ -23,7 +24,7 @@ const inside = (x, y, c) => Math.hypot(x - c.x, (y - c.y) / RPG.squash) < c.r;
 test('새 배치가 켜지고 NPC · 문 차례는 지금 배치와 같다', () => {
   assert.equal(PLAZA_NEW, true);
   assert.deepEqual(ids(true), ids(false));
-  assert.equal(M.npcs.length, 21);
+  assert.equal(M.npcs.length, 21 + (XMAS_SHOW ? 1 : 0));   // 크리스마스 이벤트 마스터(12월 15일 실제 게임)
   assert.deepEqual(M.gates.find((g) => g.to === 'field') && [M.gates[0].x, M.gates[0].y], [1700, 780]);
 });
 

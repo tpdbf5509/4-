@@ -151,7 +151,7 @@ function changeJob(g, t, pick) {
 const bump = (h) => { h.bag.v += 1; };
 /* /전부 — 무기 · 방어구를 종류마다 한 개씩 넣는다(12월 13일 사용자 「관리자에 장비랑 무기 전부 넣어줘」).
    이미 가진 것은 건너뛰어 여러 번 써도 쌓이지 않는다. 히든 직업 전용 무기(hj)는 직업 명령어로 받는다.
-   크리스마스 무기 · 산타 방어구 · 산타 장신구는 테스트 서버 전용 기능이라 g.test 일 때만 준다. [넣은 무기, 방어구, 장신구, 칸이 모자라 못 넣은 수] */
+   크리스마스 무기 · 산타 방어구 · 산타 장신구는 크리스마스 이벤트가 열렸을 때(xmasOn)만 준다. [넣은 무기, 방어구, 장신구, 칸이 모자라 못 넣은 수] */
 export function giveAllGear(g, t) {
   const b = t.bag;
   if (!b.a) b.a = [];
@@ -171,7 +171,7 @@ export function giveAllGear(g, t) {
     if (b.a.length >= armorCap(t)) { full++; return; }
     b.a.push({ u: b.n++, ...q }); a++;
   });
-  if (g.test) {
+  if (xmasOn(g)) {
     const xa = b.xa || (b.xa = XMAS_ACCS.map(() => 0));
     XMAS_ACCS.forEach((_, i) => { if (!(xa[i] > 0)) { xa[i] = 1; x++; } });
   }
@@ -215,7 +215,7 @@ export function rpgAdminCmd(g, pi, text) {
     if (trading(t)) return void say("그 사람은 거래 중입니다. 거래가 끝난 뒤 다시 해 주세요.");
     if (!t.loaded || !t.bag) return void say("그 사람의 기록을 아직 불러오는 중입니다.");
     const [w, a, x, full] = giveAllGear(g, t);
-    const got = `무기 ${w}개 · 방어구 ${a}개${g.test ? ` · 산타 장신구 ${x}개` : ""}`;
+    const got = `무기 ${w}개 · 방어구 ${a}개${xmasOn(g) ? ` · 산타 장신구 ${x}개` : ""}`;
     if (w + a + x === 0 && !full) return void say(`${who(g, ti)}님은 이미 모두 가지고 있습니다.`);
     say(`${who(g, ti)}님에게 ${got}를 주었습니다.${full ? ` 가방이 가득 차 ${full}개는 넣지 못했습니다.` : ""}`);
     if (ti !== pi && w + a + x) sys(g, ti, `관리자가 ${got}를 주었습니다.`);

@@ -6,6 +6,7 @@ import {XMAS_TREE as T,XMAS_PET as PET,petFeedCost,petVal} from '../src/game/chr
 import {runeSum,runeAtkMul} from '../src/game/rune.js';
 import {cleanBag} from '../src/game/shop.js';
 import {RESET,GIFT} from '../src/game/itemData.js';
+import { XMAS_LIVE } from '../src/game/xmasLive.js';   // 12월 15일 실제 게임에 열림 — 일반 방도 스위치를 따른다
 const seats=[{id:'xm0',name:'성탄0',hero:{name:'성탄0',job:'archer',elem:'frost',gender:'m'}},{id:'xm1',name:'성탄1',hero:{name:'성탄1',job:'archer',elem:'frost',gender:'m'}}];
 function setup(t=true){
   const g=makeWorld();g.mySeat=0;g.test=t;g.server=true;g.out=[];
@@ -13,7 +14,7 @@ function setup(t=true){
   rpgStep(g,.02);return g;
 }
 const x=(g,req,pi=0)=>rpgTrain(g,pi,{op:'xmas',...req});
-test('테스트 서버에서만 연다',()=>{const g=setup(false);g.heroes[0].bag.xm={orn:5};assert.equal(x(g,{act:'hang'}),false);});
+test('테스트 서버에서만 연다',()=>{const g=setup(false);g.heroes[0].bag.xm={orn:5};assert.equal(x(g,{act:'hang'}),XMAS_LIVE);});
 test('장식 5 · 10 · 15 · 20개에 투구 · 신발 · 바지 · 갑옷, 별은 20개 뒤 칭호',()=>{
   const g=setup(),h=g.heroes[0];h.bag.xm={orn:21,star:1};
   assert.equal(x(g,{act:'star'}),false,'20개 전에는 별 못 단다');

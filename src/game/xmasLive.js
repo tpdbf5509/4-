@@ -4,6 +4,6 @@
    남은 걸림돌 · 확인 목록은 docs/크리스마스-실제-적용-준비.md */
 import { TEST_MODE } from "../net/testMode.js";
 
-export const XMAS_LIVE = false;
+export const XMAS_LIVE = true;    // 12월 15일 사용자 「업데이트 실제 게임에 적용하자」 — 실제 게임에 열었다
 export const xmasOn = (g) => !!(g && (g.test || XMAS_LIVE));   // 판정(방장 · 전용 서버) — 이 방에서 이벤트가 열렸나
 export const XMAS_SHOW = TEST_MODE || XMAS_LIVE;                // 화면 — 이벤트 마스터 · 창 · 겨울 꾸밈을 보이나

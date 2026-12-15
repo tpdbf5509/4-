@@ -54,7 +54,15 @@
 .ice-fishing-shop img { width: 34px !important; height: 34px !important; }
 .ice-fishing-fish img { width: 38px !important; height: 38px !important; }
 .ice-fishing-body p { font-size: 12px !important; color: #cbbd9b; }
-.rpg-page.touch .shop.ice-fishing { right: 8px; top: 92px; }
+.rpg-page.touch .shop.ice-fishing { right: 8px; top: 8px; width: min(340px, calc(100% - 16px)); max-height: calc(100% - 16px); }
+/* 휴대폰 가로 화면(높이가 낮음) — 창을 위로 올려 높이를 다 쓰고 안쪽만 스크롤한다 */
+@media (max-height: 560px) {
+  .shop.ice-fishing { top: 8px; max-height: calc(100% - 16px); }
+  .ice-fishing .shop-body { min-height: 0; flex: 1 1 auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .ice-fishing .shop-top { padding: 6px 10px; }
+  .ice-fishing .shop-title span { display: none; }
+  .ice-fishing-wallet { padding-block: 4px; }
+}
 .ice-fishing .shop-top { flex-wrap: wrap; }
 .ice-fishing .shop-h { margin: 4px 0 2px; font-size: 15px; }
 .ice-fishing-body { display: grid; gap: 10px; }

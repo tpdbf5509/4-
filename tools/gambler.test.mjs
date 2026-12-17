@@ -93,7 +93,15 @@ test('풀 베팅 — 칩 7개에서 다음 공격 스킬의 첫 적중에 추가
   near(HP - m.hp, U * CH.mul); assert.equal(gamblerView(h).chips, GM.chips);
 });
 
-test('운명의 눈 — 눈마다 ×5 · 7 · 10 · 13 · 16 · 24 · 반경 100 · 0.28초에 한 번 · 대기 8초(행운 25 → 6초)', () => {
+test('도박꾼 스킬 8개 대기 15% 감소 · 평타 간격 유지', () => {
+  const { h } = setup();
+  assert.deepEqual(gamblerView(h).cdMax, {
+    veil: 13.6, dice: 6.8, rain: 10.2, dd: 17, table: 29.75, edge: 46.75, jack: 80.75, dopa: 25.5,
+  });
+  assert.equal(CH.gap, 0.5);
+});
+
+test('운명의 눈 — 눈마다 ×5 · 7 · 10 · 13 · 16 · 24 · 반경 100 · 0.28초에 한 번 · 대기 6.8초(행운 25 → 5.1초)', () => {
   assert.deepEqual(DC.muls, [5, 7, 10, 13, 16, 24]);
   DC.muls.forEach((mul, i) => {
     const { g, h } = setup();
@@ -105,10 +113,10 @@ test('운명의 눈 — 눈마다 ×5 · 7 · 10 · 13 · 16 · 24 · 반경 100
     near(HP - a.hp, U * mul, 0.02, `눈 ${i + 1}`); near(HP - b.hp, U * mul);
     assert.equal(c.hp, HP, '반경 밖');
   });
-  assert.equal(diceCd(cleanGmJob({ lv: 200, tr: [[0, 0], [0, 0], [25, 0]] })), 6);
-  assert.equal(diceCd(cleanGmJob({ lv: 200 })), 8);
+  assert.equal(diceCd(cleanGmJob({ lv: 200, tr: [[0, 0], [0, 0], [25, 0]] })), 5.1);
+  assert.equal(diceCd(cleanGmJob({ lv: 200 })), 6.8);
   const { g, h } = setup(); use(g, 'dice'); step(g, .01);
-  near(gamblerView(h).cd.dice, 8, 0.02);
+  near(gamblerView(h).cd.dice, DC.cd, 0.02);
 });
 
 test('불운 보정 — 실패(눈 1~2 · 777 낮은 결과) 3번 연속이면 다음은 최고 · 행운 50 이면 2번 · 최고가 나오면 0', () => {
@@ -336,7 +344,7 @@ test('도파민(11월 27일 사용자 표) — 확률 합 100% · 결과마다 �
     if (r.flat) assert.equal(got, r.flat, `${r.name} — 고정 피해 그대로`);
     else if (r.mul) near(got, U * CH.mul * r.mul, .02, `${r.name} — 기본 공격 피해의 ${r.mul * 100}%`);
     else assert.equal(got, 0, '꽝 — 피해 없음');
-    assert.equal(gamblerView(h).cd.dopa > DP.cd - 2, true, '대기 30초');
+    assert.equal(gamblerView(h).cd.dopa > DP.cd - 2, true, '대기 25.5초');
   });
   const { g, h } = setup(1);
   use(g, 'dopa', [h.x + 200, h.y]); run(g, .1);

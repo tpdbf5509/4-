@@ -50,7 +50,7 @@ import { engineerLook } from './engineerJob.js';   // 히든 직업 Engineer 003
 import { ENGINEER_CAP, engineerUnits, drawEngineerUnit, drawEngineerVisor } from './engineerArt.js';
 import { gamblerLook } from './gamblerJob.js';   // 히든 직업 Gambler 002 — 무기 그림을 들지 않는다   // 크림슨 레퀴엠 혈흔 표식(11월 13일)
 import { WYVERN_CAP, wyvernUnitOf, drawWyvernUnit, drawWyvernHero, wyvernAir, drawWyvernImpact, wyvernImpactCovers } from './wyvernArt.js';   // Wyvern Knight 006 — 와이번 · 반룡 날개 · 공중 높이
-import { drawSlash } from "./sandboxSlashArt.js";
+import { drawSlash, slashFrame } from "./sandboxSlashArt.js";
 import { wyvernLook } from './wyvernJob.js';
 import { necroLook, ncArmed } from './necroJob.js';
 import { illusionLook } from './illusionJob.js';   // 히든 직업 Illusionist 005 — 무기 그림을 들지 않는다
@@ -2910,7 +2910,7 @@ function follow(g, M) {
   // 이야기 장면을 막 열었으면 잠깐 나와 상대 사이를 본다(RpgView talk — storyLines.js STORY_FX.focus)
   const rp2 = haltFx(g, M.id);   // 룬 보스 각성 — 시간이 멈춘 동안 카메라가 보스를 비춘다(끝나면 내 자리로 돌아온다)
   const fc = rp2 ? { x: rp2.x, y: rp2.y, lift: -0.08 } : g.camFocus && g.camFocus.map === M.id && performance.now() < g.camFocus.until ? g.camFocus : null;
-  const at = fc || me;
+  const at = fc || (me && slashFrame(me, g.t)?.point) || me;
   const lead = hunt && !fc ? hunt.len * LV_HUNT.camera.lead * framing : 0;
   const tx = at ? at.x - vw / 2 + (hunt ? hunt.ax * lead : 0) : (M.w - vw) / 2;
   const ty = at ? at.y - vh / 2 - 20 / z + (fc ? vh * fc.lift : 0) + (hunt ? hunt.ay * lead * RPG.squash : 0) : (M.h - vh) / 2;
@@ -3222,7 +3222,10 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.h && !leviathanDodge(o.h)) {
       const ride = M.race ? drawRaceMount(ctx, g, o.h, time) : 0;   // 몹 레이스 — 탈것을 먼저 그리고 그 위에 올라탄다
       if (ride) { ctx.save(); ctx.translate(0, -ride); }
+      const dash = slashFrame(o.h, time)?.point;
+      if (dash) { ctx.save(); ctx.translate(dash.x - o.h.x, dash.y - o.h.y); }
       drawHero(ctx, g, o.h, time); drawHeroSkill(ctx, o.h, time); drawAdvHero(ctx, o.h, time);
+      if (dash) ctx.restore();
       if (M.iceFishing && o.h === me && g.fishingLine) drawIceFishingLine(ctx, o.h, g.fishingLine, mapImg);
       else if (M.iceFishing && o.h !== me && o.h.fsh) {   // 남의 찌 · 줄 — 판정이 실은 자리(영웅 줄 73)
         const [x, y, bite] = o.h.fsh;

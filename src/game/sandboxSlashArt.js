@@ -125,13 +125,104 @@ function guide(c, h, q, t, sq) {
   c.restore();
 }
 // 같은 입자가 프레임마다 이어지도록 위치와 수명을 번호에서 정한다.
-const noise = (i) => {
+const hash = (i) => {
   const n = Math.sin(i * 127.1 + 31.7) * 43758.5453;
   return n - Math.floor(n);
 };
+const seeds = Float64Array.from({length: 4096}, (_, i) => hash(i));
+const noise = i => seeds[i] ?? hash(i);
 const fire = ["#ad1b12", "#e42b0d", "#ff5609", "#ff8910", "#ffc52e", "#ffef81", "#fffddd"];
 const nq = (n, k) => Math.ceil(n * k);
 
+// 작은 입자마다 캔버스 경로를 채우는 대신 도트 격자의 각 줄에 색을 바로 쓴다.
+// 스프라이트를 그릴 때만 캔버스에 돌려주어 불꽃과 용의 겹치는 순서를 지킨다.
+const colors = new Map(fire.map(color => {
+  const rgb = parseInt(color.slice(1), 16);
+  return [color, new Uint32Array(new Uint8Array([rgb >> 16, rgb >> 8, rgb, 255]).buffer)[0]];
+}));
+class FirePixels {
+  constructor(c) {
+    this.c = c;
+    this.sync();
+    this.reset();
+  }
+  sync() { const {a,b,c,d,e,f} = this.c.getTransform(); this.m = {a,b,c,d,e,f}; }
+  reset(empty = false) {
+    const {width, height} = this.c.canvas;
+    if (empty && this.img?.width === width && this.img.height === height) {
+      this.data.fill(0);
+    } else {
+      this.img = this.c.getImageData(0, 0, width, height);
+      this.data = new Uint32Array(this.img.data.buffer);
+    }
+    if (this.left?.length !== height) {
+      this.left = new Int32Array(height);
+      this.right = new Int32Array(height);
+    }
+    this.left.fill(width);
+    this.right.fill(0);
+  }
+  flush() { this.c.putImageData(this.img, 0, 0); }
+  moveTo(x,y) {
+    this.x0 = this.x = x;
+    this.y0 = this.y = y;
+    this.lo = this.img.height;
+    this.hi = 0;
+  }
+  beginPath() {}
+  lineTo(x,y) {
+    const m = this.m;
+    let ax = this.x*m.a + this.y*m.c + m.e, ay = this.x*m.b + this.y*m.d + m.f;
+    let bx = x*m.a + y*m.c + m.e, by = x*m.b + y*m.d + m.f;
+    this.x = x; this.y = y;
+    if (ay > by) {
+      const tx = ax, ty = ay;
+      ax = bx; ay = by; bx = tx; by = ty;
+    }
+    const start = Math.max(0, Math.round(ay)), end = Math.min(this.img.height, Math.round(by));
+    if (start >= end) return;
+    const slope = (bx-ax)/(by-ay);
+    this.lo = Math.min(this.lo, start);
+    this.hi = Math.max(this.hi, end);
+    let col = ax + (start+.5-ay)*slope;
+    for (let row=start;row<end;row++,col+=slope) {
+      const px = Math.round(col);
+      this.left[row] = Math.min(this.left[row],px);
+      this.right[row] = Math.max(this.right[row],px);
+    }
+  }
+  bezierCurveTo(a,b,c,d,x,y) {
+    const sx = this.x, sy = this.y;
+    for (let i=1;i<5;i++) {
+      const t=i/5, u=1-t;
+      this.lineTo(u*u*u*sx+3*u*t*(u*a+t*c)+t*t*t*x, u*u*u*sy+3*u*t*(u*b+t*d)+t*t*t*y);
+    }
+    this.lineTo(x,y);
+  }
+  quadraticCurveTo(a,b,x,y) {
+    const sx=this.x, sy=this.y;
+    this.lineTo((4*sx+4*a+x)/9,(4*sy+4*b+y)/9);
+    this.lineTo((sx+4*a+4*x)/9,(sy+4*b+4*y)/9);
+    this.lineTo(x,y);
+  }
+  fill() {
+    if (this.x !== this.x0 || this.y !== this.y0) this.lineTo(this.x0,this.y0);
+    const color = colors.get(this.fillStyle), w = this.img.width;
+    for (let row=this.lo;row<this.hi;row++) {
+      const a = Math.max(0,this.left[row]), b = Math.min(w,this.right[row]);
+      for (let i=row*w+a,end=row*w+b;i<end;i++) this.data[i]=color;
+      this.left[row]=w;
+      this.right[row]=0;
+    }
+  }
+}
+let brush;
+function particlePen(c, empty) {
+  if (!layer || c !== layer) return c;
+  if (!brush) brush = new FirePixels(c);
+  else { brush.sync(); brush.reset(empty); }
+  return brush;
+}
 // 한 조각 안에서도 뜨거운 부분은 바람이 불어오는 쪽에 붙인다. 끝으로 갈수록 갈라진다.
 function tongue(c, x, y, dx, dy, w, bend, heat) {
   const len = Math.hypot(dx, dy);
@@ -282,9 +373,9 @@ function eruption(c, x, y, age, k, seed, side) {
   sparks(c, x, y - height * 0.35, age - 0.07, k, seed + 411, 53, -1.12 + side * 0.44, 3.1);
   sparks(c, x, y, age, k, seed, 68, -1.35 + side * 0.38, 3.7);
 }
-function trail(c, q, sq) {
+function trail(c, q, sq, empty) {
   const t = q.t;
-  if (t > D.fade) return;
+  if (t >= D.fade) return;
   const dx = (q.ex ?? q.x) - q.x,
     dy = (q.ey ?? q.y) - q.y;
   const a = q.ex === undefined ? Math.atan2(Math.sin(q.angle) * sq, Math.cos(q.angle)) : Math.atan2(dy, dx);
@@ -295,13 +386,14 @@ function trail(c, q, sq) {
   c.translate(q.x, q.y);
   c.rotate(a);
   c.scale(1, side);
+  const pen = particlePen(c, empty);
   // 발동 순간 비산과 지면에 남은 불씨. 같은 지점에서 시작한 입자는 이동 거리와 무관하게 그 자리에 남는다.
-  sparks(c, 0, -20, t + 0.04, k, 71, 172, Math.PI, 4.5);
+  sparks(pen, 0, -20, t + 0.04, k, 71, 172, Math.PI, 4.5);
   if (t < D.launch) {
     const f = t / D.launch;
     for (let i = 0; i < 20; i++) {
       const v = noise(i) * TAU;
-      tongue(c, 0, -25, Math.cos(v) * (1 - f) * 102, Math.sin(v) * (1 - f) * 68, 7 * k, 16, 4);
+      tongue(pen, 0, -25, Math.cos(v) * (1 - f) * 102, Math.sin(v) * (1 - f) * 68, 7 * k, 16, 4);
     }
   }
   const endLen = t < D.land ? Math.max(1, q.len) : Math.max(1, len);
@@ -312,7 +404,7 @@ function trail(c, q, sq) {
     const y = (noise(s) - 0.5) * 19 * k + Math.sin(x * 0.046) * 6;
     const size = (0.4 + noise(s + 1)) * (age < 0.32 ? 1 : 0.48) * life * k;
     tongue(
-      c,
+      pen,
       x,
       y,
       -(25 + noise(s + 2) * 51) * size,
@@ -322,42 +414,51 @@ function trail(c, q, sq) {
       age < 0.45 ? 4 : 2,
     );
     const u = (noise(s + 4) + t * 1.8) % 1;
-    c.fillStyle = fire[2 + Math.floor(noise(s + 5) * 4)];
+    pen.fillStyle = fire[2 + Math.floor(noise(s + 5) * 4)];
     const px = x + u * 17,
       py = y - u * (27 + noise(s + 6) * 77);
-    c.beginPath();
-    c.moveTo(px, py);
-    c.lineTo(px + 5 * life, py - 10 * life);
-    c.lineTo(px + 3 * life, py);
-    c.fill();
+    pen.beginPath();
+    pen.moveTo(px, py);
+    pen.lineTo(px + 5 * life, py - 10 * life);
+    pen.lineTo(px + 3 * life, py);
+    pen.fill();
   }
   if (t >= D.launch && t < D.boom) {
     c.save();
     c.translate(len - 42, -38);
     c.scale(0.48 + k * 0.18, 0.48 + k * 0.18);
+    if (pen !== c) pen.flush();
     cell(c, "wy_wyvern", 4, 0, 0, 1, 1, 1);
     c.restore();
-    mane(c, t, len, k);
+    if (pen !== c) pen.reset();
+    mane(pen, t, len, k);
     if (q.joint) {
       c.save();
       c.translate(-34, 48);
       c.scale(0.63, 0.63);
-      mane(c, t + 0.035, len / 0.63, k);
+      if (pen !== c) pen.sync();
+      mane(pen, t + 0.035, len / 0.63, k);
       c.restore();
+      if (pen !== c) pen.sync();
     }
   }
   const hit = t - D.land;
   if (hit >= 0 && hit < 0.92) {
-    if (hit < 0.32) cell(c, "wy_arc", (hit / 0.32) * 7, len - 100, -35, 1 + q.p, 1, 0, false, -0.4);
-    sparks(c, len, -32, hit, k, 873, 206, -0.35, 4.9);
-    if (hit < 0.15) tongue(c, len + 66, -70, -len - 116, 80, 15 * (1 - hit / 0.15) * k, 19, 6);
+    if (hit < 0.32) {
+      if (pen !== c) pen.flush();
+      cell(c, "wy_arc", (hit / 0.32) * 7, len - 100, -35, 1 + q.p, 1, 0, false, -0.4);
+      if (pen !== c) pen.reset();
+    }
+    sparks(pen, len, -32, hit, k, 873, 206, -0.35, 4.9);
+    if (hit < 0.15) tongue(pen, len + 66, -70, -len - 116, 80, 15 * (1 - hit / 0.15) * k, 19, 6);
   }
   c.restore();
-  if (q.p !== 1) return;
+  if (pen !== c) pen.sync();
+  if (q.p !== 1 || t < D.boom || t > D.end + 1.067) return;
   for (let d = 0, i = 0; d < len - 28; i++, d += 39 + noise(i + 73) * 51) {
     const u = d / endLen;
     eruption(
-      c,
+      pen,
       q.x + dx * u,
       q.y + dy * u,
       t - D.boom - u * (D.end - D.boom),
@@ -368,9 +469,13 @@ function trail(c, q, sq) {
   }
   const age = t - D.end;
   if (age >= 0 && age < 1.067) {
-    if (age < 0.62) dragonSolid(c, q.ex, q.ey - 100 - age * 395, dx < 0, age);
-    eruption(c, q.ex, q.ey, age, 1.34, 87, side);
-    eruption(c, q.ex - side * 54, q.ey + 9, age - 0.067, 0.78, 127, -side);
+    if (age < 0.62) {
+      if (pen !== c) pen.flush();
+      dragonSolid(c, q.ex, q.ey - 100 - age * 395, dx < 0, age);
+      if (pen !== c) pen.reset();
+    }
+    eruption(pen, q.ex, q.ey, age, 1.34, 87, side);
+    eruption(pen, q.ex - side * 54, q.ey + 9, age - 0.067, 0.78, 127, -side);
   }
 }
 function dragonSolid(c, x, y, flip, age) {
@@ -397,36 +502,90 @@ function pixels(c) {
   layer.clearRect(0, 0, w, h);
   return layer;
 }
-function stamp(c, ctx) {
-  const { width, height } = ctx.canvas;
-  const image = ctx.getImageData(0, 0, width, height);
+function stamp(c, ctx, buffer, hero, cam, z) {
+  let { width, height } = ctx.canvas;
+  let x0 = 0, y0 = 0;
+  // 차징만 그릴 때는 용과 검이 있는 부분만 읽는다. 짝수 경계로 맞춰 디더링 무늬를 고정한다.
+  if (hero) {
+    const px = (hero.x-cam.x)*z/DOT, py = (hero.y-cam.y)*z/DOT;
+    const radius = Math.ceil(312*z/DOT)+2;
+    x0 = Math.max(0, Math.floor((px-radius)/2)*2);
+    y0 = Math.max(0, Math.floor((py-radius)/2)*2);
+    width = Math.min(width, Math.ceil(px+radius))-x0;
+    height = Math.min(height, Math.ceil(py+radius))-y0;
+    if (width <= 0 || height <= 0) return;
+  }
+  const image = buffer || ctx.getImageData(x0, y0, width, height);
   const bytes = image.data;
   for (let y = 0, i = 3; y < height; y++) {
     for (let x = 0; x < width; x++, i += 4) {
       if (bytes[i] && bytes[i] !== 255) bytes[i] = bytes[i] > threshold[(y & 1) * 2 + (x & 1)] ? 255 : 0;
     }
   }
-  ctx.putImageData(image, 0, 0);
+  ctx.putImageData(image, x0, y0);
   c.save();
   c.imageSmoothingEnabled = false;
-  c.drawImage(ctx.canvas, 0, 0, width * DOT, height * DOT);
+  c.drawImage(ctx.canvas, x0, y0, width, height, x0*DOT, y0*DOT, width*DOT, height*DOT);
   c.restore();
+}
+// 서버가 확정한 두 지점만 이어 그린다. 실제 좌표와 충돌 판정은 바꾸지 않는다.
+const frames = new WeakMap();
+export function slashFrame(h, time) {
+  const trails = h.wyv?.sbTrails;
+  if (!trails?.length || h.wy || h.down > 0) {
+    frames.delete(h);
+    return null;
+  }
+  let frame = frames.get(h);
+  if (frame?.source !== trails) {
+    const previous = frame?.trails;
+    const dt = frame ? Math.min(.032, Math.max(0, time - frame.time)) : 0;
+    const from = trails.map(f => {
+      const last = previous?.findLast(o => o.x === f.x && o.y === f.y && o.t <= f.t && f.t-o.t < .25);
+      return { t: last?.t ?? Math.max(0, f.t-.05), x: last?.ex ?? f.x, y: last?.ey ?? f.y };
+    });
+    frame = {source:trails, from, start:time-dt, trails:trails.map(f => ({...f}))};
+    frames.set(h,frame);
+  }
+  if (time === frame.time) return frame;
+  frame.time = time;
+  for (let i=0;i<trails.length;i++) {
+    const f = trails[i], a = frame.from[i], v = frame.trails[i];
+    const u = Math.max(0, Math.min(1,(time-frame.start)/Math.max(.016,Math.min(.065,f.t-a.t))));
+    v.t = a.t + (f.t-a.t)*u;
+    if (f.ex != null) {
+      v.ex = a.x + (f.ex-a.x)*u;
+      v.ey = a.y + (f.ey-a.y)*u;
+    }
+  }
+  const tip = frame.trails.at(-1);
+  frame.point = tip.t < D.land && h.wyv.sbSlash?.charging === false ?
+    {x:tip.ex ?? tip.x, y:tip.ey ?? tip.y} : null;
+  return frame;
 }
 export function drawSlash(c, g, h, t, sq) {
   const state = h.wy || h.wyv;
   const q = state?.sbSlash;
-  const trails = g.sbTrails || state?.sbTrails;
-  if (!q?.charging && !trails?.some(f => f.t < D.fade)) return;
+  const trails = g.sbTrails || slashFrame(h, t)?.trails || state?.sbTrails;
+  const active = trails?.some(f => f.t < D.fade);
+  if (!q?.charging && !active) return;
   const z = g.cam.z || 1;
   const fx = pixels(c);
   const pen = fx || c;
   pen.save();
   pen.scale(z / (fx ? DOT : 1), z / (fx ? DOT : 1));
   pen.translate(-g.cam.x, -g.cam.y);
-  for (const f of trails || []) trail(pen, f, sq);
+  let buffer = null;
+  for (const f of trails || []) {
+    if (f.t >= D.fade) continue;
+    if (buffer) brush.flush();
+    trail(pen, f, sq, !buffer);
+    if (fx) buffer = brush.img;
+  }
+  if (buffer && q?.charging) { brush.flush(); buffer = null; }
   if (q?.charging) charge(pen, h, q, t);
   pen.restore();
-  if (fx) stamp(c, fx);
+  if (fx) stamp(c, fx, buffer, active ? null : h, g.cam, z);
   if (q?.charging && (g.mySeat == null || g.heroes[g.mySeat] === h)) {
     c.save();
     c.scale(z, z);

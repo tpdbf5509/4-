@@ -117,3 +117,27 @@ test("훈련장 스택 가득·쿨타임 끄기 상태에서 이동 입력 없�
   sync();
   assert.equal(wyvernSpd(me),1);
 });
+
+test("20Hz 돌진 위치 사이를 화면에서만 이어 그리고 서버의 끝점을 지나지 않는다", async () => {
+  const { slashFrame } = await import("../src/game/sandboxSlashArt.js");
+  const h = {x:120, y:60, wyv:{sbSlash:{charging:false}}};
+  const receive = (t, ex) => {
+    h.wyv.sbTrails = [{x:0,y:0,t,ex,ey:ex/2}];
+  };
+  receive(.1, 20);
+  slashFrame(h, 1);
+  slashFrame(h, 1.05);
+  receive(.15, 120);
+  const a = slashFrame(h, 1.066).point.x;
+  const b = slashFrame(h, 1.082).point.x;
+  const c = slashFrame(h, 1.1).point.x;
+  assert.ok(20 < a && a < b && b < c && c <= 120);
+  assert.equal(slashFrame(h,1.2).point.x,120);
+  assert.equal(h.x,120);
+  assert.equal(h.wyv.sbTrails[0].ex,120);
+  receive(.35, 240);
+  slashFrame(h,1.25);
+  assert.equal(slashFrame(h,1.35).point,null);
+  h.wyv.sbTrails = [];
+  assert.equal(slashFrame(h,1.4),null);
+});

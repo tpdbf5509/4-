@@ -103,9 +103,9 @@ import { WQ_TRIAL, WQ_BOOK } from "./game/wyvernQuestData.js";
 import { IL_SKILLS, IL_CARD, IL_SLOTS, ILLUSION_NAME } from "./game/illusionData.js";
 import { illusionView } from "./game/illusionJob.js";   // 히든 직업 Illusionist 005(11월 23일 실제 게임에 이음)
 import { IllusionBar } from "./IllusionHud.jsx";
-import { WY_SLOTS, WY_SKILLS, WY_CLAW, WYVERN_NAME } from "./game/wyvernData.js";
+import { SLASH, WY_SLOTS, WY_KEYS, WYVERN_NAME } from "./game/wyvernData.js";
 import { wyvernView } from "./game/wyvernJob.js";   // 히든 직업 Wyvern Knight 006(11월 24일 실제 게임에 이음 — 관리자 명령어)
-import { WyvernBar } from "./WyvernHud.jsx";
+import { WyvernBar, SlashButton, wySkillIcon } from "./WyvernHud.jsx";
 import { LEVIATHAN_NAME, LV_SLOTS, LV_SKILLS, LV_SLASH } from "./game/leviathanData.js";
 import { leviathanView } from "./game/leviathanJob.js";   // 히든 직업 Leviathan 007(12월 6일 실제 게임 — 획득 루트 계승)
 import { LeviathanBar } from "./LeviathanHud.jsx";
@@ -698,6 +698,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   // 스킬이 마우스 방향을 따라가기 — 켜면 스킬이 마우스 포인터 쪽으로 나가고, 크림슨 레퀴엠은 차징하는 동안 몸과 겨눔이 포인터를 따라간다. 이 기기에만 저장
   const [skillFollow, setSkillFollow] = useState(() => { try { return localStorage.getItem("flg:skillFollow") !== "0"; } catch { return true; } });
   const skillFollowRef = useRef(skillFollow);
+  const slashSource = useRef(null);
   const chargeRef = useRef(false);                  // 크림슨 레퀴엠 차징 키를 누르고 있는 동안
   const lastWaim = useRef(null);
   useEffect(() => {
@@ -1271,6 +1272,17 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
 
   useEffect(() => { actRef.current = act; }, [act]);
 
+  const slashAction = useCallback((phase, source = "key") => {
+    if (phase === "start") {
+      if (slashSource.current != null) return;
+      slashSource.current = source;
+    } else {
+      if (slashSource.current == null || (phase !== "cancelAll" && slashSource.current !== source)) return;
+      slashSource.current = null;
+    }
+    act("hidden", { op: "use", s: "slash", phase: phase === "cancelAll" ? "cancel" : phase });
+  }, [act]);
+
   // 엔지니어 평타를 누른 채 포인터가 움직이면 조준을 다시 보낸다(0.05초마다 · 12px 넘게 움직였을 때만 — 12월 4일 사용자 "포인터를 정확히 따라가게", 예전 0.1초 · 40px)
   useEffect(() => {
     let last = null;
@@ -1290,11 +1302,12 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     let last = null;
     const id = setInterval(() => {
       const g = G.current, h = g.heroes[mySeat], v = h && engineerView(h);
-      if (!v || !v.hr || v.hr.end || !skillFollowRef.current) { last = null; return; }
+      const slash = (h?.wy || h?.wyv)?.sbSlash?.charging;
+      if ((!slash && (!v || !v.hr || v.hr.end)) || !skillFollowRef.current) { last = null; return; }
       const p = pointerSkillPt(h, g.cam, skillPointer.current);
       if (!p || (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 20)) return;
       last = p;
-      actRef.current?.("hidden", { op: "aim" });
+      actRef.current?.("hidden", slash ? { op: "aim", s: "slash" } : { op: "aim" });
     }, 80);
     return () => clearInterval(id);
   }, [mySeat]);
@@ -1315,7 +1328,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   /* 마우스 오른쪽 클릭 이동 — 땅을 누르면 그곳으로 걷고, 누른 채 끌면 따라간다. NPC · 포탈을 누르면 곁으로 가서 말을 건다.
      창이 열려 있거나 채팅 중이거나 방향키로 걷는 중에는 쓰지 않는다. 터치는 조이스틱으로 이동한다 */
   const moveButton = (e) => e.pointerType !== "touch" && (e.button === 2 || (e.button === 0 && e.ctrlKey));   // 오른쪽 버튼(맥은 Ctrl+클릭)
-  const moveBlocked = () => !isMouseMode(moveModeRef.current) || winOpenRef.current;   // 키보드 방식에서는 오른쪽 클릭 이동을 듣지 않는다
+  const moveBlocked = () => slashSource.current != null || !isMouseMode(moveModeRef.current) || winOpenRef.current;   // 키보드 방식에서는 오른쪽 클릭 이동을 듣지 않는다
   const worldAt = (e) => {
     const g = G.current, h = g.heroes[mySeat];
     if (!h || !g.cam || g.cam.map !== h.map) return null;
@@ -1569,6 +1582,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         if (GM_OFF.test(a)) return;
       }
       if (isWy()) {
+        if (a === SLASH.act) return slashAction("start");
         if (WY_BY_ACT[a]) return void act("hidden", { op: "use", s: WY_BY_ACT[a] });
         if (GM_OFF.test(a)) return;
       }
@@ -1635,6 +1649,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       else if (a === "skills") toggleWin(skOpen, setSkOpen);   // 스킬 설명 창 — 입력 칸에서는 onKey 가 먼저 거른다
     }
     function releaseAct(a) {
+      if (a === SLASH.act && slashSource.current === "key") return slashAction("release");
       if (nqTr() && (NQ_KEY_SKILL[a] || NQ_KEY_CMD[a] || GM_OFF.test(a))) { if (MOVE_ACTS[a]) releaseDir(MOVE_ACTS[a]); return; }
       if (wqTr() && (a === "fire" || GM_OFF.test(a))) { if (MOVE_ACTS[a]) releaseDir(MOVE_ACTS[a]); return; }
       if (iqTr() && (IQ_KEY_SKILL[a] || GM_OFF.test(a))) { if (MOVE_ACTS[a]) releaseDir(MOVE_ACTS[a]); return; }
@@ -1682,6 +1697,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       return { code, a, side };
     }
     function onMouseDown(e) {
+      if (e.button === 2 && slashSource.current != null) return slashAction("cancelAll");
       const m = mouseAct(e);
       if (!m) return;
       e.preventDefault();                           // 휠 클릭 자동 스크롤 · 옆 버튼 페이지 이동을 막는다
@@ -1704,7 +1720,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     window.addEventListener("mousedown", onMouseDown);
     window.addEventListener("mouseup", onMouseUp);
     window.addEventListener("auxclick", onAux);
-    const onBlur = () => { chargeRef.current = false; skillPointer.current=null; dragRef.current=null; mouseHeld.current.clear(); clearDirs(); act("fire", false); act("wcharge", "cancel"); act("blood", { op: "cancel", s: "shot" }); };
+    const onBlur = () => { slashAction("cancelAll"); chargeRef.current = false; skillPointer.current=null; dragRef.current=null; mouseHeld.current.clear(); clearDirs(); act("fire", false); act("wcharge", "cancel"); act("blood", { op: "cancel", s: "shot" }); };
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("keydown", onKey);
@@ -1714,7 +1730,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       window.removeEventListener("auxclick", onAux);
       window.removeEventListener("blur", onBlur);
     };
-  }, [act, mySeat, pressDir, releaseDir, clearDirs, openChat, toggleWin, waitKey, eventOpen, fishingShop, statOpen, bagOpen, titleOpen, partyOpen, skOpen]);
+  }, [act, slashAction, mySeat, pressDir, releaseDir, clearDirs, openChat, toggleWin, waitKey, eventOpen, fishingShop, statOpen, bagOpen, titleOpen, partyOpen, skOpen]);
 
   // 키 설정 창 — 고른 칸에 다음으로 누른 키나 마우스 버튼을 넣는다. Esc 는 그만두기, Backspace · Delete 는 비우기
   useEffect(() => {
@@ -2364,7 +2380,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         {me.wmj && <WeaponmasterBar part="skills" v={me.wmj} keyOf={(a) => keyOf(binds, a)} onUse={(i) => act("hidden", { op: "use", s: i })} onHand={(i) => act("hidden", { op: "hand", s: i })} onMenu={() => wmMenuRef.current()}
           onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.lvj && <LeviathanBar part="skills" v={me.lvj} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
-        {me.wy && <WyvernBar part="skills" v={me.wy} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
+        {me.wy && <WyvernBar part="skills" v={me.wy} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }}>
+          <SlashButton v={me.wy} hotkey={touch ? "" : keyOf(binds, SLASH.act)} onSlash={slashAction} />
+        </WyvernBar>}
         {me.nc && <NecroBar part="skills" v={me.nc} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.en && <EngineerBar part="skills" v={me.en} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.adv && me.adv.ult && !me.blood && !hidJob && (
@@ -2842,7 +2860,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               <>
                 <div className="rpg-menu-back" onClick={() => setSkOpen(false)} />
                 <SkillInfoPanel info={r.info} lv={r.lv} keyOf={kOf} onClose={() => setSkOpen(false)}
-                  icon={gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : ks ? (s) => kitsuneIconStyle(s, 40) : en ? (s) => engineerSkillIcon(s, 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
+                  icon={r.info.id === "wyvern" ? (s) => wySkillIcon(s, 40) : gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : ks ? (s) => kitsuneIconStyle(s, 40) : en ? (s) => engineerSkillIcon(s, 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
               </>
             );
           })()}
@@ -2997,7 +3015,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {keysOpen && (() => {
             const kh = G.current.heroes[mySeat];
             const adv = kh && ADV_BY_ID[kh.advClass];
-            const who = kh ? { blood: !!bloodView(kh), gambler: !!gamblerView(kh), adv: adv && adv.job === kh.job ? adv.id : "", hidden: engineerView(kh) ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name } : necroView(kh) ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusionView(kh) ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name } : wyvernView(kh) ? { slots: WY_SLOTS, skills: WY_SKILLS, fire: WY_CLAW.name } : leviathanView(kh) ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : undefined } : null;   // Engineer 003 — 빌린 행동 키
+            const who = kh ? { blood: !!bloodView(kh), gambler: !!gamblerView(kh), adv: adv && adv.job === kh.job ? adv.id : "", hidden: engineerView(kh) ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name } : necroView(kh) ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusionView(kh) ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name } : wyvernView(kh) ? WY_KEYS : leviathanView(kh) ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : undefined } : null;   // Engineer 003 — 빌린 행동 키
             const layout = keyLayout(binds, who, keysAll);
             const off = offCount(who);
             const bad = layout.flatMap((sec) => sec.rows).filter((r) => r.on && (r.conflict.length || r.empty)).length;

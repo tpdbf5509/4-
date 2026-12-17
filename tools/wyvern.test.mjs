@@ -58,7 +58,7 @@ test('스냅샷 줄 65 — 손님 화면이 용혈 · 대기 · 와이번 · 해
   const { g, h } = setup(200, [0, 0, 0], 'field');
   h.x = 1500; h.y = 700; run(g, .1); full(h); use(g, 'contract'); run(g, .5);
   const snap = rpgPack(g), row = snap.h[0];
-  assert.equal(row.length, 67); assert.ok(Array.isArray(row[65]));
+  assert.equal(row.length, 76); assert.ok(Array.isArray(row[65]));
   const guest = makeWorld(); rpgApply(guest, snap);
   const q = guest.heroes[0], v = wyvernView(q), hv = wyvernView(h);
   assert.ok(q.wyv && wyvernLook(q));

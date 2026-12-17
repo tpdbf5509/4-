@@ -4,7 +4,7 @@
 import { GAMBLER, GAMBLER_NAME, GAMBLER_TITLE, GM_SLOTS, GM_TRAIN_NAMES, GM_CHIP, GM_BET, GM_LUCK, GM_VEIL, GM_DICE, GM_RAIN, GM_DD, GM_TABLE, GM_EDGE, GM_JACK, GM_DOPA } from "./gamblerData.js";
 import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_PULSE, EN_TURRET, EN_DRONE, EN_MAGNET, EN_RAIL, EN_MECH, EN_OC, EN_ORBIT, EN_TWIN, EN_MARK, EN_BLAST, EN_SWARM, EN_HYPER, EN_HYPER_FOLD_HITS } from "./engineerData.js";
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
-import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
+import { SLASH, WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW, LV_JOB, LV_TRAIN_NAMES, LV_UNLOCK, lvLock, lvUnlockText } from "./leviathanData.js";
 import { KITSUNE_NAME, KITSUNE_TITLE, KS_BASE_MUL, KS_FOX, KS_MARK, KS_BACK, KS_CLAW, KS_CRESCENT, KS_THREAD, KS_DROP, KS_SPIN, KS_COUNTER, KS_MOON, KS_AWAKEN, KS_JAW, KS_GATE, KS_ULT,
   KS_SLOTS, KS_JOB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX } from "./kitsuneData.js";
@@ -334,3 +334,13 @@ export const withLvLocks = (info, J) => ({ ...info, skills: info.skills.map((q) 
 const MAKERS = { gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan, kitsune };
 export const HIDDEN_SKILL_JOBS = Object.keys(MAKERS);
 export const hiddenSkillInfo = (id) => (MAKERS[id] ? MAKERS[id]() : null);
+
+export function slashInfo(sync) {
+    return {
+      s: "slash", act: SLASH.act, name: SLASH.name, lock: !sync, lvText: "총 연마 150",
+      desc: ["누르고 있다가 떼면 조준한 적을 관통합니다. 최대 충전 후에도 계속 유지됩니다.",
+        "차징 중 이동속도 −90%, 받는 피해 −30%. 우클릭으로 취소하면 소모한 용혈의 80%를 돌려받습니다.",
+        "역린 해방 중에는 용혈 소모 없이 5초 충전, 이동속도 −70%, 받는 피해 −45%. 와이번 동행 시 피해 ×30 추가, 폭 20% 증가."],
+      stats: [["대기",`${SLASH.cd}초`],["용혈",`${SLASH.cost} 고정`],["충전",`${SLASH.normal.max}초`],["피해","×15~180"],["완전 충전","폭발 ×40 + 작열 ×4씩 5회"]],
+    };
+}

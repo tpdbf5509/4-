@@ -50,6 +50,7 @@ import { engineerLook } from './engineerJob.js';   // 히든 직업 Engineer 003
 import { ENGINEER_CAP, engineerUnits, drawEngineerUnit, drawEngineerVisor } from './engineerArt.js';
 import { gamblerLook } from './gamblerJob.js';   // 히든 직업 Gambler 002 — 무기 그림을 들지 않는다   // 크림슨 레퀴엠 혈흔 표식(11월 13일)
 import { WYVERN_CAP, wyvernUnitOf, drawWyvernUnit, drawWyvernHero, wyvernAir, drawWyvernImpact, wyvernImpactCovers } from './wyvernArt.js';   // Wyvern Knight 006 — 와이번 · 반룡 날개 · 공중 높이
+import { drawSlash } from "./sandboxSlashArt.js";
 import { wyvernLook } from './wyvernJob.js';
 import { necroLook, ncArmed } from './necroJob.js';
 import { illusionLook } from './illusionJob.js';   // 히든 직업 Illusionist 005 — 무기 그림을 들지 않는다
@@ -3303,6 +3304,9 @@ export function drawRpg(ctx, g, bgs) {
     });
   }
   ctx.restore();
+  if (M.id !== "sandbox") for (const h of g.heroes) {
+    if (h?.map === M.id && (h.wy || h.wyv) && h.down <= 0) drawSlash(ctx, g, h, time, RPG.squash);
+  }
   drawStormScreenFlash(ctx,g,W,H);
   drawRuneAwakenScreen(ctx, g, W, H);   // 룬 던전 2페이즈 — 화면 번쩍임 · 큰 문구
   drawWyvernImpact(ctx, g, W, H, cam, lowFx);   // 종언의 용성 마지막 폭발 정지 장면(wyvernArt.js, 그리기만)

@@ -1,4 +1,4 @@
-import { WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_SKILLS, WY_CLAW, WY_BLOOD, wyCost } from "./game/wyvernData.js";
+import { SLASH, WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_SKILLS, WY_CLAW, WY_BLOOD, wyCost } from "./game/wyvernData.js";
 import { wyLock } from "./game/wyvernJob.js";
 import { wyvernIconStyle } from "./game/wyvernArt.js";
 import { WYVERN_ICON } from "./game/wyvernPxData.js";
@@ -49,5 +49,72 @@ export function WyvernBar({ v, keyOf: key, onUse, onFire, part, children, hint }
       {part !== "stat" && skills}
       <p className="gm-notes">{notes.join(" · ")}{hint && <> · {hint}</>}</p>
     </div>
+  );
+}
+
+// 염룡일섬 24칸 도트 아이콘. 스킬판과 설명 창에서 같이 쓴다.
+// 한 칸이 한 픽셀. 불꽃이 검등 쪽으로만 뻗도록 칼날과 불씨를 따로 찍는다.
+const slashPixels = [
+  "........................",
+  "........................",
+  "...................rrw..",
+  ".............r....roww..",
+  ".......o....ro...royw...",
+  "......r....ro...royw....",
+  "..........roo..roywwr...",
+  "....r.....ryo.roywwr..r.",
+  "....ro...royoroywwr..o..",
+  "....ro..royooywwwr.rr...",
+  "...roo.royooywwwrroo....",
+  "...ryoroyooywwwroyy.....",
+  "...roooygoywwwroyor..o..",
+  "....rgggywwwrooyor......",
+  "..r..bgggwwrooyrr...r...",
+  ".....dbgggrooorr..ro....",
+  ".....sdbggggrrr.........",
+  "....sgs.dbggg..r........",
+  "...sgs...dbgg...o.......",
+  "..rgs......db...........",
+  "..ggr...................",
+  "..rb....................",
+  "........................",
+  "........................",
+];
+const slashColors = { r: "#ab2931", o: "#f25521", y: "#ffa83b", w: "#fff2b5", g: "#e9b269", b: "#944535", d: "#160d17", s: "#713640" };
+const slashIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
+  <defs><pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse"><path fill="#2d131a" d="M0 0h4v4H0z"/><path fill="#491c25" d="M0 0h2v2H0zM2 2h2v2H2z"/></pattern></defs>
+  <rect width="24" height="24" fill="#5a202a"/><rect x="1" y="1" width="22" height="22" fill="url(#p)"/>
+  ${Object.entries(slashColors).map(([id, color]) => {
+    const path = slashPixels.map((row, y) => [...row].map((ch, x) => ch === id ? `M${x} ${y}h1v1h-1z` : "").join("")).join("");
+    return `<path fill="${color}" d="${path}"/>`;
+  }).join("")}
+</svg>`);
+export const wySkillIcon = (s, size) => s === "slash"
+  ? { width: size, height: size, backgroundImage: `url("data:image/svg+xml,${slashIcon}")`, backgroundSize: "cover", imageRendering: "pixelated" }
+  : wyvernIconStyle(WYVERN_ICON[s], size);
+
+export function SlashButton({ v, hotkey, onSlash }) {
+  const cd = v.cd.slash || 0;
+  const wait = !v.charge && (cd > 0 || (v.aw <= 0 && v.blood < SLASH.cost));
+  const name = v.aw > 0 ? "진·염룡일섬" : SLASH.name;
+  return (
+    <button type="button" className={`gm-skill ${!v.sync ? "lock" : wait ? "wait" : ""}`}
+      aria-label={name} title={v.sync ? `${name} · 길게 눌렀다 떼기` : "총 연마 150 필요"} disabled={!v.sync}
+      style={{ touchAction: "none", userSelect: "none", WebkitTouchCallout: "none", borderColor: v.charge ? "#ffad48" : undefined }}
+      onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        onSlash("start", e.pointerId);
+      }}
+      onPointerUp={(e) => onSlash("release", e.pointerId)}
+      onLostPointerCapture={(e) => onSlash("cancel", e.pointerId)}>
+      <span className="gm-ico" style={wySkillIcon("slash", 48)}>
+        {cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}
+      </span>
+      <span className="gm-label">{v.charge || name}</span>
+      {hotkey && <kbd>{hotkey}</kbd>}
+    </button>
   );
 }

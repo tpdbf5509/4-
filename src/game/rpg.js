@@ -1606,7 +1606,7 @@ function say(g, map, x, y, text, color) {
 /* ── 조작 ──────────────────────────────────────────────── */
 // 손님의 누름 · 뗌(hold · fire)은 마지막 상태만 뜻이 있다 — 늦게 도착한 옛 것(번호가 작은 것)은 버린다.
 // 번호가 없으면(옛 버전 손님) 그대로 받는다. 대쉬 · 스킬 같은 한 번짜리 입력은 버리지 않는다
-const FRESH_SLOT = { hold: "hold", mv: "hold", fire: "fire", wcharge: "wcharge", waim: "waim", rgo: "rgo", blood: "blood" };   // blood — BLOOD-001 누름 · 뗌(늦게 온 옛 누름이 뗀 뒤에 차징을 다시 켜지 않게)   // rgo 레이스 질주 누름 · 뗌   // 마우스 이동(mv)은 누름(hold)과 번호 칸을 같이 쓴다 — 둘 다 "마지막 걷는 뜻"이다
+const FRESH_SLOT = { wySlash: "wySlash", hold: "hold", mv: "hold", fire: "fire", wcharge: "wcharge", waim: "waim", rgo: "rgo", blood: "blood" };   // blood — BLOOD-001 누름 · 뗌(늦게 온 옛 누름이 뗀 뒤에 차징을 다시 켜지 않게)   // rgo 레이스 질주 누름 · 뗌   // 마우스 이동(mv)은 누름(hold)과 번호 칸을 같이 쓴다 — 둘 다 "마지막 걷는 뜻"이다
 export function freshInput(h, kind, q, now) {
   const slot = Object.prototype.hasOwnProperty.call(FRESH_SLOT, kind) ? FRESH_SLOT[kind] : null;
   if (!slot || !q) return true;
@@ -2932,6 +2932,7 @@ function dashStep(h, dt) {
   keepIn(h, MAPS[h.map], 20);
 }
 export function rpgDash(g, pi, aim) {
+  if (g.heroes[pi]?.wy?.sbSlash) return;
   if(g.heroes[pi]?.tauntT>0)return;
   const h = g.heroes[pi];
   if (!h || !h.loaded || h.down > 0 || stormBusy(h) || (MAPS[h.map] && MAPS[h.map].race)) return;

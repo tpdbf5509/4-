@@ -6,6 +6,8 @@
    싸우는 동안의 상태 h.wy — 용혈 · 대기 · 와이번 하나 · 예약 타격 · 변신 · 용린. 저장하지 않는다(연습장 전용이라 스냅샷 줄도 아직 없다).
    고도는 따로 Z 축 없이 s.air(오르는 높이 — 그림에서만 위로 띄운다)로만 둔다. 실제 자리는 땅의 x · y 하나다.
    E(엔진, rpg.js wyvernEngine): engineerEngine 것 + stop(걷기 멈춤) */
+import { beginSlash, advanceSlash } from "./wyvernSlash.js";
+import { SLASH } from "./wyvernData.js";
 import { faceAim } from './faceDir.js';
 import { WYVERN as WV, WYVERN_ID, WYVERN_NAME, WYVERN_TINT, WY_TRAIN_NAMES, WY_BLOOD as BL, WY_CLAW as CL, WY_CONTRACT as CT, WY_ROAR as RO,
   WY_DIVE as DV, WY_SCALE as SC, WY_SKY as SK, WY_AWAKE as AW, WY_ULT as UL, WY_ASSAULT as AS, WY_ARCADION as AR, WY_SKILLS, WY_WEAPON_ITEM, wyCost } from "./wyvernData.js";
@@ -203,7 +205,7 @@ const hold = (E, h, t) => { E.stop(h); h.dvx = 0; h.dvy = 0; h.dash = Math.max(h
 /* ── 기본 공격 — 용조격 ───────────────────────────────
    s.claws = [{ w 남은 예비 시간, ax, ay, cast, base, basic, map }] — 0.12초에 앞 부채꼴 한 번 */
 export function wyvernBasic(E, g, h, force) {
-  if (h?.wy?.sbSlash) return false;   // 격자 연습장 차징과 돌진 중에는 자동 평타도 쉰다
+  if (h?.wy?.sbSlash) return false;   // 염룡일섬 차징과 돌진 중에는 자동 평타도 쉰다
   if (!wyvernOn(h)) return false;
   const s = st(h), o = nearest(E, g, h, h.x, h.y, CL.reach + 20, h.map);
   if (!o && !force) return false;
@@ -585,6 +587,17 @@ const USE = { contract: contractUse, roar: roarUse, dive: diveUse, scale: scaleU
 export function wyvernInput(E, g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req || typeof req !== "object" || !wyvernOn(h)) return false;
+  const s = st(h);
+  if (req.s === "slash" && h.map !== "sandbox") {
+    const phase = req.op === "aim" ? "aim" : req.op === "use" ? req.phase : null;
+    if (!["start", "aim", "release", "cancel"].includes(phase)) return false;
+    if (phase === "start" && !wySync(jobOf(h))) { no(E, g, h, "총 연마 150 필요"); return false; }
+    const blocked = h.down > 0 || h.cc?.fear > 0 || E.fight(h) || (s.sbSlash && s.sbSlash.map !== h.map);
+    if (!blocked || s.sbSlash?.charging)
+      beginSlash(E, g, h, s, blocked ? "cancel" : phase, h.inputPt);
+    return false;
+  }
+  if (s.sbSlash) return false;
   if (req.op === "use" && Object.prototype.hasOwnProperty.call(USE, req.s)) USE[req.s](E, g, h);
   return false;
 }
@@ -595,6 +608,17 @@ export function tickWyvernJob(E, g, h, dt) {
   if (!wyvernOn(h)) { if (h.wy) h.wy = null; return; }
   const s = st(h);
   for (const k in s.cd) if (k !== "contract" || !s.u) s.cd[k] = Math.max(0, s.cd[k] - dt);
+  if (h.map !== "sandbox" && (s.sbSlash || s.sbTrails?.length)) {
+    if (h.down > 0 || E.fight(h) || (s.sbSlash && s.sbSlash.map !== h.map)) {
+      s.sbSlash = null;
+      s.sbTrails = [];
+    } else {
+      if (s.sbSlash?.charging && h.cc?.fear > 0) beginSlash(E, g, h, s, "cancel");
+      advanceSlash(E, g, h, s, dt, s.sbSlash?.pt, (snd) => {
+        E.fx(g, h.map, { kind: "wy_slash_sound", x: h.x, y: h.y, pi: h.pi, snd, life: 0.2, t: 0.2 });
+      }, wallCut);
+    }
+  }
   if (s.as2 > 0) { s.as2 = Math.max(0, s.as2 - dt); if (s.as2 <= 0) s.cd.assault = Math.max(s.cd.assault, AS.awake.cd - AS.awake.keep); }   // 두 번째 기회를 안 썼다 — 첫 사용부터 15초
   if (E.cdOff(g, h)) for (const k in s.cd) s.cd[k] = 0;
   if (s.sw) { s.sw.t += dt; if (s.sw.t >= s.sw.d) s.sw = null; }
@@ -616,7 +640,7 @@ export function tickWyvernJob(E, g, h, dt) {
 }
 // 쓰러졌다 — 용혈 0 · 와이번 · 변신 · 용린 · 예약 타격을 걷는다(기획안 "사망 시 0 · 와이번 정리")
 export function wyvernDown(E, g, h) {
-  if (h?.wy?.sbSlash) h.wy.sbSlash = null;
+  if (h?.wy) { h.wy.sbSlash = null; h.wy.sbTrails = []; }
   if (!wyvernOn(h) || !h.wy) return;
   const s = h.wy;
   endWyvern(E, g, h, s, "down");
@@ -648,36 +672,51 @@ const unitView = (u) => {
   return { x, y, hz: Math.round(hz), sit: Math.round((u.land || 0) * 100) / 100, t: r1(u.t), left: r1(Math.max(0, u.dur - u.t)), f: r1(Math.min(9, u.f)), fl: u.fl, dv: u.dv ? 1 : 0 };
 };
 const CD_KEYS = Object.keys(NO_CD);
-const CD_MAX = Object.fromEntries(CD_KEYS.map((k) => [k, WY_SKILLS[k].cd]));
+const chargeLabel = q => q?.charging ? (q.p === 1 ? "MAX" : "차징 중") : "";
+const CD_MAX = { ...Object.fromEntries(CD_KEYS.map((k) => [k, WY_SKILLS[k].cd])), slash: SLASH.cd };
 const TINT_IDS = WYVERN_TINT.map((t) => t.id);
 /* 스냅샷 영웅 줄 65(11월 24일 실제 게임) — 화면 값(wyvernView)을 줄로 줄인다. 아니면 0, 칸은 뒤에만 더한다 */
 export function packWyvern(h) {
   if (!wyvernOn(h)) return 0;
-  const v = wyvernView(h), u = v.u;
+  const v = wyvernView(h), u = v.u, q = h.wy?.sbSlash;
+  const trails = h.wy?.sbTrails?.filter(f => f.t < SLASH.fade) || [];
   return [v.blood, CD_KEYS.map((k) => r1(v.cd[k] || 0)),
     u ? [u.x, u.y, u.hz, u.sit, u.t, u.left, u.f, u.fl ? 1 : 0, u.dv] : 0,
     v.aw, v.awMax, v.sc ? [v.sc.left, v.sc.n] : 0, v.air,
     (v.sync ? 1 : 0) | (v.wing ? 2 : 0) | (v.arm ? 4 : 0), Math.max(0, TINT_IDS.indexOf(v.tint)),
-    v.sw ? [v.sw.k, v.sw.u, v.sw.ax, v.sw.ay] : 0, v.as2];   // 10 천공강습 두 번째 기회 남은 초(11월 28일)
+    v.sw ? [v.sw.k, v.sw.u, v.sw.ax, v.sw.ay] : 0, v.as2,
+    r1(v.cd.slash || 0),   // 11~13 염룡일섬 대기 · 차징 · 돌진 궤적. 대상 객체와 타격 기록은 보내지 않는다.
+    q?.charging ? [q.p, r2(q.held || 0), q.angle, Math.round(q.len), Math.round(q.width),
+      ...(q.target ? [Math.round(q.target.x), Math.round(q.target.y)] : [])] : 0,
+    trails.length ? trails.map(f => [r2(f.t), f.p, f.angle, Math.round(f.len), Math.round(f.x), Math.round(f.y),
+      f.joint ? 1 : 0, ...(f.ex == null ? [] : [Math.round(f.ex), Math.round(f.ey)])]) : 0];   // 10 천공강습 두 번째 기회 남은 초(11월 28일)
 }
 export function applyWyvern(h, a) {
   if (!Array.isArray(a)) { h.wyv = null; return; }
   const cd = Array.isArray(a[1]) ? a[1] : [], u = a[2], sc = a[5], sw = a[9], f = +a[7] || 0;
-  h.wyv = { blood: +a[0] || 0, max: WV.blood, cd: Object.fromEntries(CD_KEYS.map((k, i) => [k, +cd[i] || 0])), cdMax: CD_MAX,
+  const q = a[12];
+  h.wyv = {
+    sbSlash: Array.isArray(q) ? { charging: true, p: q[0], held: q[1], angle: q[2], len: q[3], width: q[4],
+      target: q.length > 5 ? { x: q[5], y: q[6] } : null } : null,
+    sbTrails: Array.isArray(a[13]) ? a[13].map(([t,p,angle,len,x,y,joint,ex,ey]) => ({t,p,angle,len,x,y,joint,ex,ey})) : [],
+    blood: +a[0] || 0, max: WV.blood, cd: Object.fromEntries(CD_KEYS.map((k, i) => [k, +cd[i] || 0])), cdMax: CD_MAX,
     u: Array.isArray(u) ? { x: +u[0] || 0, y: +u[1] || 0, hz: +u[2] || 0, sit: +u[3] || 0, t: +u[4] || 0, left: +u[5] || 0, f: +u[6] || 0, fl: u[7] ? 1 : 0, dv: u[8] ? 1 : 0 } : null,
     aw: +a[3] || 0, awMax: +a[4] || 0, sc: Array.isArray(sc) ? { left: +sc[0] || 0, n: +sc[1] || 0 } : null, air: +a[6] || 0,
     sync: !!(f & 1), wing: !!(f & 2), arm: f & 4 ? 1 : 0, tint: TINT_IDS[+a[8]] || "plain",
     sw: Array.isArray(sw) ? { k: sw[0], u: +sw[1] || 0, ax: +sw[2] || 0, ay: +sw[3] || 0 } : null, as2: +a[10] || 0 };
+  h.wyv.cd.slash = +a[11] || 0;
 }
 export function wyvernView(h) {
   if (h && !h.wy && h.wyv) {   // 전용 서버 · 손님 화면 — 스냅샷 값. 내 가방이 있으면 직업 레벨 · 연마를 붙인다
     const J = wyvernOn(h) ? jobOf(h) : null;
-    return { ...h.wyv, lv: J ? J.lv : 1, xp: J ? J.xp : 0, tr: J ? J.tr : [[0, 0], [0, 0], [0, 0]] };
+    const charge = chargeLabel(h.wyv.sbSlash);
+    return { ...h.wyv, charge, lv: J ? J.lv : 1, xp: J ? J.xp : 0, tr: J ? J.tr : [[0, 0], [0, 0], [0, 0]] };
   }
   if (!h || !wyvernOn(h)) return null;
   const J = jobOf(h), s = h.wy, sum = wyTrainSum(J);
-  return { blood: s ? s.blood : WV.bloodStart, max: WV.blood, lv: J.lv, xp: J.xp, tr: J.tr, cd: s ? { ...s.cd } : { ...NO_CD },
-    cdMax: Object.fromEntries(Object.keys(NO_CD).map((k) => [k, WY_SKILLS[k].cd])),
+  const charge = chargeLabel(s?.sbSlash);
+  return { charge, blood: s ? s.blood : WV.bloodStart, max: WV.blood, lv: J.lv, xp: J.xp, tr: J.tr, cd: s ? { ...s.cd } : { ...NO_CD },
+    cdMax: CD_MAX,
     u: s && s.u ? unitView(s.u) : null, aw: s ? r1(s.aw) : 0, awMax: s ? s.awMax : 0, sc: s && s.sc ? { left: r1(SC.dur - s.sc.t), n: SC.counters - s.sc.n } : null,
     air: Math.round(airOf(s)), sync: sum >= WV.sync, wing: sum >= WV.tint.wing, tint: wyvernTint(sum),
     as2: s ? r1(s.as2) : 0, arm: wyArmed(h) ? 1 : 0, sw: s && s.sw ? { k: s.sw.k, u: r2(Math.min(1, s.sw.t / s.sw.d)), ax: s.sw.ax, ay: s.sw.ay } : null };

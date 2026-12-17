@@ -81,12 +81,18 @@ export function rpgInput(g, d) {
   if (!xw && (gamblerOn(g.heroes[d.cls]) || engineerOn(g.heroes[d.cls]) || necroOn(g.heroes[d.cls]) || illusionOn(g.heroes[d.cls]) || wyvernOn(g.heroes[d.cls]) || leviathanOn(g.heroes[d.cls]) || kitsuneOn(g.heroes[d.cls])) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
   // 공포(레비아탄 종말의 해일, 12월 5일) — 걷기 · 평타 · 대쉬는 되고 스킬 · 큰 기술 · 전직 · 무기 · 히든 직업 스킬은 막힌다
   if (g.heroes[d.cls].cc?.fear > 0 && (['skill', 'use', 'wskill', 'wcharge', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)) || (d.kind === "hidden" && d.dir?.op === "use"))) return;
-  if (runeHalted(g.heroes[d.cls].map) && HALT_BLOCK.has(d.kind)) return;   // 룬 보스 각성 시간 정지 — 공격 · 이동 입력을 받지 않는다
+  const slash = d.kind === "hidden" && d.dir?.s === "slash" && d.dir.op === "use";
+  if (runeHalted(g.heroes[d.cls].map) && HALT_BLOCK.has(d.kind)) {
+    // 정지 중에 손을 떼도 충전 상태가 남지 않도록 공격 없이 취소한다.
+    if (slash && ["release", "cancel"].includes(d.dir.phase) && g.heroes[d.cls].wy?.sbSlash?.charging)
+      rpgHidden(g, d.cls, {op:"use", s:"slash", phase:"cancel"});
+    return;
+  }   // 룬 보스 각성 시간 정지 — 공격 · 이동 입력을 받지 않는다
   if(stormBusy(g.heroes[d.cls]) && ['skill','use','adv','dash','blood'].includes(d.kind))return;
   if (d.kind === 'dash' && engineerRooted(g.heroes[d.cls])) return;   // 하이퍼 레일 캐논을 쏘는 동안 제자리
   if (d.kind !== "trade" && !(d.kind==="guild"&&["sync","settled"].includes(d.dir?.op)) && trading(g.heroes[d.cls])) return;
   const act = Object.prototype.hasOwnProperty.call(ACTS, d.kind) ? ACTS[d.kind] : null;
-  if (!act || !freshInput(g.heroes[d.cls], d.kind, d.q, g.t)) return;
+  if (!act || !freshInput(g.heroes[d.cls], slash ? "wySlash" : d.kind, d.q, g.t)) return;
   const prev = setFxBy(d.cls);                     // 이 입력이 낸 스킬 연출의 주인
   const h = g.heroes[d.cls];
   const aimed = aimedSkillInput(d.kind, d.dir);

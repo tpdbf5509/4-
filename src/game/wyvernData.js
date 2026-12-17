@@ -147,3 +147,36 @@ export function wyCost(sk, lv = 0, awake = false) {
   if (m >= 1) return n;
   return Math.max(u, Math.round(n * m / u + 1e-9) * u);
 }
+
+export const SLASH = {
+  name: "염룡일섬",
+  act: "advUlt",
+  cost: 50,
+  cd: 45,
+  cancelCd: 5,
+  refund: 0.8,
+  normal: { max: 8, speed: 0.1, cut: 0.3 },
+  awake: { max: 5, speed: 0.3, cut: 0.45 },
+  // 일반 차징 1초 간격. 역린 해방은 같은 곡선을 5초로 줄인다.
+  power: [15, 20, 28, 40, 55, 75, 100, 130, 180],
+  width: [100, 120, 140, 160, 180, 200, 230, 260, 320],
+  reach: [250, 300, 350, 400, 450, 500, 550, 600, 750],
+  seek: 750,
+  cursor: 160,
+  pass: 100,
+  wing: 30,
+  wider: 1.2,
+  blast: 40,
+  burn: 4,
+  ticks: 5,
+  stun: 1.5,
+  pen: 0.3,
+  launch: 0.08,
+  land: 0.3,
+  boom: 0.4,
+  end: 0.85,
+  fade: 3,
+};
+
+// 차징 기술은 즉시 시전 목록과 구분하고 키 설정에서 함께 보여 준다.
+export const WY_KEYS = { slots: [...WY_SLOTS, {s:"slash", act:SLASH.act}], skills: {...WY_SKILLS, slash:SLASH}, fire:WY_CLAW.name };

@@ -1,6 +1,6 @@
-// 연습장 판에만 그리는 용염. 궤적은 실제 이동한 두 끝점, 기둥은 폭발 시각에 맞춘다.
+// 실제 전투와 연습장에서 함께 그리는 용염. 궤적은 실제 이동한 두 끝점, 기둥은 폭발 시각에 맞춘다.
 import { wyvernCell as cell } from "./wyvernArt.js";
-import { SLASH as D } from "./sandboxSlash.js";
+import { SLASH as D } from "./wyvernData.js";
 
 const TAU = Math.PI * 2;
 function ring(c, x, y, r, color, w = 2, end = TAU) {
@@ -59,7 +59,7 @@ function flame(c, r, phase, t, p, hot) {
 function charge(c, h, q, t) {
   const p = q.p,
     max = p === 1,
-    hot = h.wy.aw > 0;
+    hot = (h.wy || h.wyv).aw > 0;
   c.save();
   c.translate(h.x, h.y);
   // 완전 충전 직후 0.2초 동안 칼날로 모였다가 유지 궤도로 돌아간다.
@@ -413,19 +413,21 @@ function stamp(c, ctx) {
   c.restore();
 }
 export function drawSlash(c, g, h, t, sq) {
-  const q = h.wy?.sbSlash;
-  if (!q?.charging && !g.sbTrails?.some(f => f.t < D.fade)) return;
+  const state = h.wy || h.wyv;
+  const q = state?.sbSlash;
+  const trails = g.sbTrails || state?.sbTrails;
+  if (!q?.charging && !trails?.some(f => f.t < D.fade)) return;
   const z = g.cam.z || 1;
   const fx = pixels(c);
   const pen = fx || c;
   pen.save();
   pen.scale(z / (fx ? DOT : 1), z / (fx ? DOT : 1));
   pen.translate(-g.cam.x, -g.cam.y);
-  for (const f of g.sbTrails || []) trail(pen, f, sq);
+  for (const f of trails || []) trail(pen, f, sq);
   if (q?.charging) charge(pen, h, q, t);
   pen.restore();
   if (fx) stamp(c, fx);
-  if (q?.charging) {
+  if (q?.charging && (g.mySeat == null || g.heroes[g.mySeat] === h)) {
     c.save();
     c.scale(z, z);
     c.translate(-g.cam.x, -g.cam.y);

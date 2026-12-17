@@ -382,7 +382,7 @@ export function runeInput(h, req, rnd = Math.random) {
     if (!h.admin) { h.coins -= c.coin; h.bag.m[c.mat] -= c.n; if (h.bag.m[c.mat] <= 0) delete h.bag.m[c.mat]; }
     q.l += 1;
     let msg = `${runeName(q)} 강화 성공`;
-    if (RUNE.subAt.includes(q.l)) { q.s.push(rollSub(q.s.map((x) => x[0]), rnd)); msg += ` · 부가 능력치 「${RUNE_SUBS[q.s[q.s.length - 1][0]].name}」이 열렸습니다`; }
+    if (RUNE.subAt.includes(q.l)) { q.s.push(rollSub([], rnd)); msg += ` · 부가 능력치 「${RUNE_SUBS[q.s[q.s.length - 1][0]].name}」이 열렸습니다`; }
     bump();
     return { ok: true, msg, up: 1 };
   }
@@ -391,7 +391,7 @@ export function runeInput(h, req, rnd = Math.random) {
     if (!q || !(line >= 0 && line < q.s.length)) return { ok: false, msg: "다시 뽑을 줄이 없습니다" };
     if (!h.admin && h.coins < RUNE.reroll) return { ok: false, msg: `코인이 모자랍니다(${won(RUNE.reroll)}코인)` };
     if (!h.admin) h.coins -= RUNE.reroll;
-    q.s[line] = rollSub(q.s.filter((_, i) => i !== line).map((x) => x[0]), rnd);
+    q.s[line] = rollSub([], rnd);   // 룬은 다른 줄과 같은 능력치가 다시 나와도 된다(12월 17일 사용자)
     bump();
     return { ok: true, msg: `부가 능력치를 다시 뽑았습니다 — ${RUNE_SUBS[q.s[line][0]].name}` };
   }

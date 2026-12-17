@@ -203,6 +203,7 @@ const hold = (E, h, t) => { E.stop(h); h.dvx = 0; h.dvy = 0; h.dash = Math.max(h
 /* ── 기본 공격 — 용조격 ───────────────────────────────
    s.claws = [{ w 남은 예비 시간, ax, ay, cast, base, basic, map }] — 0.12초에 앞 부채꼴 한 번 */
 export function wyvernBasic(E, g, h, force) {
+  if (h?.wy?.sbSlash) return false;   // 격자 연습장 차징과 돌진 중에는 자동 평타도 쉰다
   if (!wyvernOn(h)) return false;
   const s = st(h), o = nearest(E, g, h, h.x, h.y, CL.reach + 20, h.map);
   if (!o && !force) return false;
@@ -403,6 +404,7 @@ function endScale(E, g, h, s) {
 }
 // 받는 피해 — rpg.js hurtHero 가 부른다. 사람에게 받은 피해(결투 · 사냥터 PvP)는 그대로
 export function wyvernTake(E, g, h, dmg, src) {
+  if (h?.wy?.sbSlash) dmg *= 1 - h.wy.sbSlash.cut;
   const s = h && h.wy, v = s && s.sc;
   if (!v || !(dmg > 0) || (src && src.hero)) return dmg;
   if (v.n < SC.counters && v.gap <= 0) {
@@ -480,7 +482,7 @@ function endAwake(E, g, h, s, quiet) {
   if (!quiet) E.fx(g, h.map, { kind: "sk_wy_scaleoff", x: h.x, y: h.y, big: 1, pi: h.pi, t: 0.5, life: 0.5 });
 }
 // 걷는 빠르기 배율 — rpg.js 걷기 식이 곱한다
-export const wyvernSpd = (h) => (h && h.wy && h.wy.aw > 0 && wyvernOn(h) ? 1 + AW.spd : 1);
+export const wyvernSpd = (h) => (h?.wy?.sbSlash?.speed ?? 1) * (h && h.wy && h.wy.aw > 0 && wyvernOn(h) ? 1 + AW.spd : 1);
 
 /* ── 종언의 용성 — 궁극기 ─────────────────────────── */
 function ultUse(E, g, h) {
@@ -614,6 +616,7 @@ export function tickWyvernJob(E, g, h, dt) {
 }
 // 쓰러졌다 — 용혈 0 · 와이번 · 변신 · 용린 · 예약 타격을 걷는다(기획안 "사망 시 0 · 와이번 정리")
 export function wyvernDown(E, g, h) {
+  if (h?.wy?.sbSlash) h.wy.sbSlash = null;
   if (!wyvernOn(h) || !h.wy) return;
   const s = h.wy;
   endWyvern(E, g, h, s, "down");

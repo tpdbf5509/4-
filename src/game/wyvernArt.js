@@ -45,6 +45,7 @@ let warmed = 0;
 export function warmWyvern() { if (warmed) return; warmed = 1; for (const k of Object.keys(SH)) sheet(k); }
 
 // 한 칸 — i 칸 · row 색 줄 · k 정수 배 · flip 좌우 · rot 회전(라디안) · flipY 위아래
+export { cell as wyvernCell };
 function cell(ctx, name, i, x, y, k = K, alpha = 1, row = 0, flip = false, rot = 0, flipY = false) {
   const T = SH[name], im = sheet(name); if (!im || alpha <= 0) return false;
   const j = clamp(i | 0, 0, T.n - 1), kk = Math.max(1, Math.round(k));
@@ -594,6 +595,15 @@ function drawArcadion(ctx, h, v, view, flip, ww, hh, top) {
   const lx = (H[0] - 0.5) * ww, ly = top + H[1] * hh, rest = (H[2] * Math.PI) / 180, row = v.aw > 0 ? 1 : 0;
   const sw = v.sw, S = sw && WY_SWING[sw.k];
   const fr = loop(4, 0.5), B = setOn(h) ? "wy_blade_sk" : "wy_blade";   // 무기 스킨(12월 1일)
+  if (h.wy?.sbSlash?.charging) {   // 연습장 — 검을 어깨 뒤로 당겨 불꽃을 모은다
+    const left = flip ? h.dir > 0 : h.dir < 0;
+    const angle = left ? -0.83 : Math.PI + 0.83;
+    cell(ctx, B, fr, lx, ly, 1, 1, row, false, angle);
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(angle); ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = "#ff681d"; ctx.shadowColor = "#ff3e00"; ctx.shadowBlur = 9;
+    ctx.fillRect(9, -2, 50 * h.wy.sbSlash.p, 4); ctx.restore();
+    return;
+  }
   if (!S) return void cell(ctx, B, fr, lx, ly, 1, 1, row, false, rest);
   const base = Math.atan2((sw.ay || 0) * 0.78, sw.ax || 1);
   const at = (q) => { const w = base + ((S[0] + (S[1] - S[0]) * ease3(clamp(q))) * Math.PI) / 180; return flip ? Math.PI - w : w; };

@@ -35,6 +35,8 @@ import NecroRosterPanel, { NecroNamer } from "./NecroRosterPanel.jsx";
 import { NecroBar } from "./NecroHud.jsx";   // Necromancer 004 칸 — 실제 게임(RpgView)과 같이 쓴다
 import { WYVERN, WYVERN_NAME, WY_SLOTS, WY_SKILLS, WY_CLAW, WY_TRAIN_NAMES, WY_WEAPON_ITEM } from "./game/wyvernData.js";   // 히든 직업 Wyvern Knight 006(11월 17일 — 연습장에만)
 import { unlockWyvern, wyvernView } from "./game/wyvernJob.js";
+import { SLASH, slashInput, stepSlash } from "./game/sandboxSlash.js";
+import { drawSlash } from "./game/sandboxSlashArt.js";
 import { WyvernBar } from "./WyvernHud.jsx";   // 11월 24일 실제 게임과 같이 쓰려고 옮겼다
 import { wyvernIconStyle } from "./game/wyvernArt.js";
 import { WYVERN_ICON } from "./game/wyvernPxData.js";
@@ -80,6 +82,8 @@ const EN_BY_ACT = Object.fromEntries(EN_KEY_SLOTS.map((q) => [q.act, q.s]));
 const NC_FIRST = NC_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const NC_BY_ACT = Object.fromEntries(NC_SLOTS.map((q) => [q.act, q.s]));
 // Wyvern Knight 006 — 같은 공통 칸 일곱 + F(천공강습) · X(아르카디온, wyvernData.js WY_SLOTS)
+const WY_PRACTICE = [...WY_SLOTS, { s: "slash", act: SLASH.act }];
+const WY_ACTIONS = { ...WY_SKILLS, slash: SLASH };
 const WY_FIRST = WY_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const WY_BY_ACT = Object.fromEntries(WY_SLOTS.map((q) => [q.act, q.s]));
 // Illusionist 005 — 같은 행동 키 칸을 빌린다(illusionData.js IL_SLOTS)
@@ -322,7 +326,17 @@ export default function Sandbox() {
   const blood = cfg.adv === "blood", engineer = cfg.adv === "engineer", gambler = cfg.adv === "gambler" || engineer, necro = cfg.adv === "necro", illusion = cfg.adv === "illusion", wyvern = cfg.adv === "wyvern", leviathan = cfg.adv === "leviathan", wmaster = cfg.adv === "weaponmaster", kitsune = cfg.adv === "kitsune";   // gambler — 무기 없는 히든 직업(002~) 공통 칸
   const hidden = gambler || necro || illusion || wyvern || leviathan || wmaster || kitsune;    // 무기 · 일반 스킬 칸이 없는 히든 직업
   const skJob = kitsune ? "kitsune" : leviathan ? "leviathan" : wyvern ? "wyvern" : engineer ? "engineer" : necro ? "necromancer" : illusion ? "illusionist" : gambler ? "gambler" : "";   // 스킬 설명 창을 쓰는 히든 직업
-  const skInfo = useMemo(() => hiddenSkillInfo(skJob), [skJob]);
+  const skInfo = useMemo(() => {
+    const info = hiddenSkillInfo(skJob);
+    if (skJob === "wyvern") info.skills.push({
+      s: "slash", act: SLASH.act, name: SLASH.name, lock: !hud?.wy?.sync, lvText: "총 연마 150",
+      desc: ["누르고 있다가 떼면 조준한 적을 관통합니다. 최대 충전 후에도 계속 유지됩니다.",
+        "차징 중 이동속도 −90%, 받는 피해 −30%. 우클릭으로 취소하면 소모한 용혈의 80%를 돌려받습니다.",
+        "역린 해방 중에는 용혈 소모 없이 5초 충전, 이동속도 −70%, 받는 피해 −45%. 와이번 동행 시 피해 ×30 추가, 폭 20% 증가."],
+      stats: [["대기",`${SLASH.cd}초`],["용혈",`${SLASH.cost} 고정`],["충전",`${SLASH.normal.max}초`],["피해","×15~180"],["완전 충전","폭발 ×40 + 작열 ×4씩 5회"]],
+    });
+    return info;
+  }, [skJob, hud?.wy?.sync]);
   skToggle.current = () => { if (!skJob) return; setNcOpen(false); setKeysOpen(false); setSkOpen((o) => !o); };
   const magic = hasElem(cfg.job);
   const advs = ADV_CLASSES.filter((q) => q.job === cfg.job);
@@ -356,6 +370,8 @@ export default function Sandbox() {
   const act = (kind, dir) => {
     const g = G.current, h = g && g.heroes[0];
     if (!h) return;
+    if (kind === "slash") return slashInput(g, dir.op, followRef.current ? pointerSkillPt(h, g.cam, pointer.current) : null, dir.source);
+    if (h.wy?.sbSlash && (kind === "hidden" || kind === "dash" || (kind === "fire" && dir))) return;
     const aim = aimedSkillInput(kind, dir) && (followRef.current || kind === "fire") ? pointerSkillAim(h, g.cam, pointer.current, RPG.squash) : null;
     let pt = (kind === "adv" || kind === "hidden" || (kind === "fire" && engineerView(h)) || (kind === "blood" && dir?.s === "wave")) && aim ? pointerSkillPt(h, g.cam, pointer.current) : null;
     if (kind === "fire" && pt) pt = engineerAimPt(g, h, pt, ENGINEER.lift, EN_PULSE.range, RPG.squash);   // 엔지니어 평타 — 화면에 그린 몸으로 짚은 몹을 찾는다(게임과 같게)   // 엔지니어 평타도 포인터 자리로(게임과 같게, 12월 4일)
@@ -363,7 +379,11 @@ export default function Sandbox() {
   };
   const actRef = useRef(act);
   actRef.current = act;
-  const tool = (op) => { const g = G.current; if (g) rpgTrain(g, 0, { op }); };
+  const tool = (op) => {
+    const g = G.current;
+    if (g) rpgTrain(g, 0, { op });
+    if (op === "heal" && g?.heroes[0]?.wy) g.heroes[0].wy.cd.slash = 0;
+  };
   // BLOOD-001 표시줄 단추 → 키와 같은 입력(눌림 · 뗌). 누르고 있는 칸(적혈탄 · 혈수 강타 · 혈역 증폭 · 평타 · 무기 스킬)만 뗌을 보낸다
   const bloodKey = (a, down) => {
     const S = { bVeil: "veil", bWave: "wave", bHook: "hook", bField: "field", bPierce: "pierce", bSea: "sea", bLegion: "legion", bOrigin: "origin", bAwake: "awake" };
@@ -427,7 +447,8 @@ export default function Sandbox() {
         if (a === "fire") A("fire", true); else if (a === "dash") A("dash"); else if (LV_BY_ACT[a]) A("hidden", { op: "use", s: LV_BY_ACT[a] });
         return;
       }
-      if (isWy()) {                                // Wyvern Knight 006 — 평타 · 대쉬와 전용 스킬 아홉만
+      if (isWy()) {
+        if (a === SLASH.act) return A("slash", { op: "start" });
         if (a === "fire") A("fire", true); else if (a === "dash") A("dash"); else if (WY_BY_ACT[a]) A("hidden", { op: "use", s: WY_BY_ACT[a] });
         return;
       }
@@ -462,6 +483,7 @@ export default function Sandbox() {
     };
     const release = (a) => {
       if (!a) return;
+      if (isWy() && a === SLASH.act) return A("slash", { op: "release" });
       if (isWy() || isLv() || isWm()) { if (a === "fire") A("fire", false); return; }   // Wyvern Knight 006 — 떼는 키는 평타만
       if (a === "skill" && isBlood()) a = "bField";
       if (a === "fire") A("fire", false);
@@ -498,7 +520,7 @@ export default function Sandbox() {
       if (a && !MOVE[a]) { e.preventDefault(); press(a); }
     };
     const onMUp = (e) => { if (e.pointerType !== "touch" && e.button !== 2) release(kmap()[mouseCode(e.button)]); };
-    const blur = () => { held.length = 0; A("hold", []); A("fire", false); };
+    const blur = () => { A("slash", { op: "cancel" }); held.length = 0; A("hold", []); A("fire", false); };
     // 크림슨 레퀴엠 차징 중 — 포인터 쪽이 바뀌면 다시 겨눈다
     let enLast = null;
     const aimT = setInterval(() => {
@@ -546,6 +568,7 @@ export default function Sandbox() {
     pointer.current = boardAt(e);
     if (e.pointerType !== "touch" && e.button !== 2) return;
     const g = G.current;
+    if (e.button === 2 && g?.heroes[0]?.wy?.sbSlash?.charging) return act("slash", { op: "cancel" });
     const pt = pointerSkillPt(g?.heroes[0], g?.cam, pointer.current);
     if (pt) act("mv", { x: pt[0], y: pt[1], m: SANDBOX.id });
   };
@@ -559,13 +582,19 @@ export default function Sandbox() {
     cvs.height = H * dpr;
     const bgs = {};
     let raf, last = performance.now(), hudAt = 0;
+    const slashSound = (id) => { if (!sfx.isMuted()) sfx.play(id); };
     const loop = (now) => {
       raf = requestAnimationFrame(loop);          // 먼저 다음 판을 잡는다 — 한 판에서 오류가 나도 연습장이 멈추지 않게
       const real = Math.max(0, (now - last) / 1000);
       last = now;
       const g = G.current;
       if (g) {
-        for (let left = Math.min(real, 0.25); left > 0; left -= STEP_MAX) rpgStep(g, Math.min(left, STEP_MAX));
+        for (let left = Math.min(real, 0.25); left > 0; left -= STEP_MAX) {
+          const dt = Math.min(left, STEP_MAX);
+          rpgStep(g, dt);
+          if (g.heroes[0]?.wy?.sbSlash || g.sbTrails?.length)
+            stepSlash(g, dt, followRef.current ? pointerSkillPt(g.heroes[0], g.cam, pointer.current) : null, slashSound);
+        }
         const h = g.heroes[0];
         if (h) {
           h.gateCd = 1;
@@ -594,6 +623,7 @@ export default function Sandbox() {
             ctx.fillStyle = "#f2e3c2"; ctx.fillText(t, x, y + 1);
           });
           ctx.textAlign = "start";
+          drawSlash(ctx, g, h, now / 1000, RPG.squash);
         }
         if (now - hudAt >= HUD_MS && h) {
           hudAt = now;
@@ -602,6 +632,8 @@ export default function Sandbox() {
           const gm = gamblerView(h), en = engineerView(h);
           const nc = necroView(h), il = illusionView(h), wy = wyvernView(h), lv = leviathanView(h), wm = weaponmasterView(h), ks = kitsuneView(h);
           const [cx, cy] = cellOf(h);
+          const slash = h.wy?.sbSlash;
+          if (wy && slash?.charging) wy.charge = slash.p === 1 ? "MAX" : slash.time.toFixed(1) + " / " + slash.max + "초";
           setHud({ en, il, wy, lv, wm, ks: ks && { ...ks, tier: { ...ks.tier } }, dps: t.dps || 0, tot: Math.round(t.tot || 0), hits: t.hits || 0, god: !!t.god, nocd: !!t.nocd, stack: !!t.stack,
             hp: Math.round(h.hp), max: Math.round(h.max), sk: h.sk || 0, cx, cy, blood: bv ? `${bv.b}/${bv.cap} ${bv.state}` : "", bl: bv, gm,
             nc: nc && { ...nc, sh: nc.sh.map((q) => ({ t: q.t, life: q.life })), traces: nc.traces.map((q) => q.id), roster: nc.roster.map((q) => ({ ...q })), party: nc.party.slice(), tr: nc.tr.map((q) => q.slice()) } });
@@ -621,7 +653,7 @@ export default function Sandbox() {
   // 키 설정 창이 보일 행동 — 고른 직업 그대로(히든 직업은 빌린 키 칸과 스킬 이름)
   const keyWho = {
     sandbox: true, blood,
-    hidden: kitsune ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : leviathan ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : wyvern ? { slots: WY_SLOTS, skills: WY_SKILLS, fire: WY_CLAW.name } : engineer ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name }
+    hidden: kitsune ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : leviathan ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : wyvern ? { slots: WY_PRACTICE, skills: WY_ACTIONS, fire: WY_CLAW.name } : engineer ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name }
       : necro ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusion ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name }
       : gambler ? { slots: GM_SLOTS, skills: GM_SKILLS, fire: GM_CHIP.name } : null,
     adv: !blood && ADV_CLASSES.some((q) => q.id === cfg.adv && q.job === cfg.job) ? cfg.adv : "",
@@ -693,6 +725,22 @@ export default function Sandbox() {
                 onDone={(name) => { const v = saveNcName(q.t, name); const h = G.current && G.current.heroes[0]; if (h) h.ncNames = v; act("hidden", { op: "name", t: q.t, n: name }); setNcRename(null); }}
                 onSkip={() => { if (ncRename) setNcRename(null); else act("hidden", { op: "name", skip: 1 }); }} />;
             })()}
+            {wyvern && hud?.wy && <div className="sb-pads jt-pads">
+              <button className={`jt-chip ${hud.wy.charge ? "on" : ""}`} type="button" disabled={!hud.wy.sync}
+                style={{ touchAction: "none", userSelect: "none" }}
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return;
+                  e.preventDefault();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  act("slash", { op: "start", source: e.pointerId });
+                }}
+                onPointerUp={(e) => act("slash", { op: "release", source: e.pointerId })}
+                onLostPointerCapture={(e) => { if (G.current?.heroes[0]?.wy?.sbSlash?.source === e.pointerId) act("slash", { op: "cancel" }); }}>
+                {key(SLASH.act)} {hud.wy.aw > 0 ? "진·염룡일섬" : SLASH.name} · {!hud.wy.sync ? "총 연마 150 필요" : hud.wy.charge ||
+                  (hud.wy.cd.slash > 0 ? Math.ceil(hud.wy.cd.slash) + "초" : "길게 누르기")}
+              </button>
+              <span>{hud.wy.charge ? "떼면 돌진 · 우클릭 취소" : hud.wy.aw > 0 ? "용혈 소모 없음 · 5초 충전" : hud.wy.blood < SLASH.cost ? "용혈 50 필요 · 스택 가득으로 충전" : "용혈 50 · 적을 조준하고 떼면 돌진"}</span>
+            </div>}
             {wyvern && hud && hud.wy && <WyvernBar v={hud.wy} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {wmaster && hud && hud.wm && <WeaponmasterBar v={hud.wm} keyOf={key} onUse={gmUse} onHand={(i) => act("hidden", { op: "hand", s: i })} onMenu={() => wmMenuRef.current()}
               onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
@@ -910,7 +958,7 @@ export default function Sandbox() {
                     {necro && NC_SLOTS.map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {NC_SKILLS[q.s].name}</li>)}
                     {kitsune && KS_SLOTS.map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {KS_SKILLS[q.s].name}{q.s === "moon" ? " · 3초 안에 다시 누르면 귀환" : ""}</li>)}
                     {leviathan && LV_SLOTS.map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {LV_SKILLS[q.s].name}</li>)}
-                    {wyvern && WY_SLOTS.map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {WY_SKILLS[q.s].name}</li>)}
+                    {wyvern && WY_PRACTICE.map((q) => <li key={q.s}><kbd>{key(q.act)}</kbd> {WY_ACTIONS[q.s].name}</li>)}
                   </>
                 )}
               </ul>

@@ -290,6 +290,49 @@ function GamblerBar({ v, keyOf: key, onUse, onFire }) {
   );
 }
 
+// 연습장 전용 24칸 도트 아이콘. 스킬판과 설명 창에서 같이 쓴다.
+const slashIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
+  <path fill="#32151b" d="M0 0h24v24H0z"/>
+  <path fill="#6d2227" d="M0 0h24v1H0zM0 23h24v1H0zM0 0h1v24H0zM23 0h1v24h-1z"/>
+  <path fill="#bf3021" d="M3 18l2-8 2 3 3-9 2 5 7-6-2 7 5-1-4 6-7 4-6 1z"/>
+  <path fill="#ff641a" d="M4 18l4-5-1 4 6-10-1 5 9-9-4 10 4-1-8 6-6 1z"/>
+  <path fill="#ffc34b" d="M6 18l9-12-3 7 10-10-4 8-10 8zM3 7h2v2H3zM16 18h2v2h-2zM6 4h1v2H6z"/>
+  <path fill="#fff3af" d="M7 16L22 2l-4 7-9 9z"/>
+  <path fill="#74342c" d="M3 20l5-5 2 2-5 5z"/>
+  <path fill="#ffc182" d="M4 13h3l5 5v3zM3 20h2v2H3z"/>
+</svg>`);
+const practiceIcon = (s, size) => s === "slash"
+  ? { width: size, height: size, backgroundImage: `url("data:image/svg+xml,${slashIcon}")`, backgroundSize: "cover" }
+  : wyvernIconStyle(WYVERN_ICON[s], size);
+
+function SlashButton({ v, hotkey, act, world }) {
+  const cd = v.cd.slash || 0;
+  const wait = !v.charge && (cd > 0 || (v.aw <= 0 && v.blood < SLASH.cost));
+  const name = v.aw > 0 ? "진·염룡일섬" : SLASH.name;
+  return (
+    <button type="button" className={`gm-skill ${!v.sync ? "lock" : wait ? "wait" : ""}`}
+      aria-label={name} title={v.sync ? `${name} · 길게 눌렀다 떼기` : "총 연마 150 필요"} disabled={!v.sync}
+      style={{ touchAction: "none", userSelect: "none", WebkitTouchCallout: "none", borderColor: v.charge ? "#ffad48" : undefined }}
+      onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        act("slash", { op: "start", source: e.pointerId });
+      }}
+      onPointerUp={(e) => act("slash", { op: "release", source: e.pointerId })}
+      onLostPointerCapture={(e) => {
+        if (world.current?.heroes[0]?.wy?.sbSlash?.source === e.pointerId) act("slash", { op: "cancel" });
+      }}>
+      <span className="gm-ico" style={practiceIcon("slash", 48)}>
+        {cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}
+      </span>
+      <span className="gm-label">{v.charge || name}</span>
+      {hotkey && <kbd>{hotkey}</kbd>}
+    </button>
+  );
+}
+
 export default function Sandbox() {
   const touch = useTouch();
   const [cfg, setCfg] = useState(DEFAULT);
@@ -712,7 +755,7 @@ export default function Sandbox() {
             {gambler && !engineer && hud && hud.gm && <GamblerBar v={hud.gm} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {skJob && skOpen && skInfo && <SkillInfoPanel info={leviathan && hud && hud.lv ? withLvLocks(skInfo, hud.lv) : skInfo} onClose={closeSk} keyOf={key}
               lv={(hud && (kitsune ? hud.ks : leviathan ? hud.lv : wyvern ? hud.wy : engineer ? hud.en : necro ? hud.nc : illusion ? hud.il : hud.gm) || {}).lv || 1}
-              icon={(s) => kitsune ? kitsuneIconStyle(s, 40) : leviathan ? leviathanIconStyle(s, 40) : wyvern ? wyvernIconStyle(WYVERN_ICON[s], 40) : engineer ? engineerSkillIcon(s, 40) : illusion ? illusionIconStyle(ILLUSION_ICON[s], 40) : necro ? necroIconStyle(NECRO_ICON[s], 40) : gamblerIconStyle(GAMBLER_ICON[s], 40)} />}
+              icon={(s) => kitsune ? kitsuneIconStyle(s, 40) : leviathan ? leviathanIconStyle(s, 40) : wyvern ? practiceIcon(s, 40) : engineer ? engineerSkillIcon(s, 40) : illusion ? illusionIconStyle(ILLUSION_ICON[s], 40) : necro ? necroIconStyle(NECRO_ICON[s], 40) : gamblerIconStyle(GAMBLER_ICON[s], 40)} />}
             {keysOpen && <SandboxKeys binds={binds} setBinds={setBinds} who={keyWho} onClose={closeKeys} onReset={() => setBinds(loadKeys())} />}
             {necro && ncOpen && hud && hud.nc && <NecroRosterPanel v={hud.nc} onClose={closeNc}
               onSummon={(t) => act("hidden", { op: "use", s: "summon", t })} onRecall={(t) => act("hidden", { op: "recall", t })}
@@ -725,23 +768,14 @@ export default function Sandbox() {
                 onDone={(name) => { const v = saveNcName(q.t, name); const h = G.current && G.current.heroes[0]; if (h) h.ncNames = v; act("hidden", { op: "name", t: q.t, n: name }); setNcRename(null); }}
                 onSkip={() => { if (ncRename) setNcRename(null); else act("hidden", { op: "name", skip: 1 }); }} />;
             })()}
-            {wyvern && hud?.wy && <div className="sb-pads jt-pads">
-              <button className={`jt-chip ${hud.wy.charge ? "on" : ""}`} type="button" disabled={!hud.wy.sync}
-                style={{ touchAction: "none", userSelect: "none" }}
-                onPointerDown={(e) => {
-                  if (e.button !== 0) return;
-                  e.preventDefault();
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  act("slash", { op: "start", source: e.pointerId });
-                }}
-                onPointerUp={(e) => act("slash", { op: "release", source: e.pointerId })}
-                onLostPointerCapture={(e) => { if (G.current?.heroes[0]?.wy?.sbSlash?.source === e.pointerId) act("slash", { op: "cancel" }); }}>
-                {key(SLASH.act)} {hud.wy.aw > 0 ? "진·염룡일섬" : SLASH.name} · {!hud.wy.sync ? "총 연마 150 필요" : hud.wy.charge ||
-                  (hud.wy.cd.slash > 0 ? Math.ceil(hud.wy.cd.slash) + "초" : "길게 누르기")}
-              </button>
-              <span>{hud.wy.charge ? "떼면 돌진 · 우클릭 취소" : hud.wy.aw > 0 ? "용혈 소모 없음 · 5초 충전" : hud.wy.blood < SLASH.cost ? "용혈 50 필요 · 스택 가득으로 충전" : "용혈 50 · 적을 조준하고 떼면 돌진"}</span>
-            </div>}
-            {wyvern && hud && hud.wy && <WyvernBar v={hud.wy} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
+            {wyvern && hud?.wy && (
+              <WyvernBar v={hud.wy} keyOf={key} onUse={gmUse}
+                onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }}
+                hint={!hud.wy.sync ? "염룡일섬은 총 연마 150 필요" : hud.wy.charge ? "떼면 돌진 · 우클릭 취소" :
+                  hud.wy.aw <= 0 && hud.wy.blood < SLASH.cost ? "용혈 50 필요 · 스택 가득으로 충전" : "염룡일섬을 길게 눌렀다 떼면 돌진"}>
+                <SlashButton v={hud.wy} hotkey={key(SLASH.act)} act={act} world={G} />
+              </WyvernBar>
+            )}
             {wmaster && hud && hud.wm && <WeaponmasterBar v={hud.wm} keyOf={key} onUse={gmUse} onHand={(i) => act("hidden", { op: "hand", s: i })} onMenu={() => wmMenuRef.current()}
               onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {wmaster && wmOpen && hud && hud.wm && <WeaponmasterMenu v={hud.wm} keyOf={key} onClose={() => setWmOpen(false)}

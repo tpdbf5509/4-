@@ -5,7 +5,7 @@ import { WYVERN_ICON } from "./game/wyvernPxData.js";
 
 /* 11월 24일 — 격자 연습장(Sandbox.jsx)에서 옮겼다. 실제 게임(RpgView.jsx)도 같은 칸을 쓴다 */
 /* Wyvern Knight 006 칸 — 용혈 줄 · 스킬 아홉(누르면 쓴다) · 상태. 그림은 직접 그린 도트 시트(wy_icons) */
-export function WyvernBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"(용혈 · 메모) · "skills"(스킬 칸만) · 없으면 둘 다(연습장)
+export function WyvernBar({ v, keyOf: key, onUse, onFire, part, children, hint }) {   // part: "stat"(용혈 · 메모) · "skills"(스킬 칸만) · 없으면 둘 다(연습장)
   const full = v.blood >= v.max;
   const notes = [
     v.u ? `와이번 ${Math.ceil(v.u.left)}초` : "와이번 없음",
@@ -33,6 +33,7 @@ export function WyvernBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "
           </button>
         );
       })}
+      {children}
     </div>
   );
   if (part === "skills") return <div className="gm-bar side">{skills}</div>;
@@ -46,7 +47,7 @@ export function WyvernBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "
         </span>
       </div>
       {part !== "stat" && skills}
-      <p className="gm-notes">{notes.join(" · ")}</p>
+      <p className="gm-notes">{notes.join(" · ")}{hint && <> · {hint}</>}</p>
     </div>
   );
 }

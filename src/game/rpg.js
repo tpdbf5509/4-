@@ -3990,7 +3990,7 @@ const necroEngine = { ...gamblerEngine,
   trace: (m) => !!m && !isHeroT(m) && !m.sum && !m.eq && m.type !== "dummy" && !!MOB[m.type],
   mobName, bounds: (map) => [MAPS[map]?.w || 2000, MAPS[map]?.h || 1400, MAPS[map]?.top || 0], stop: (h) => { stopMove(h); h.hold = []; h.dash = 0; } };
 /* 히든 직업 Wyvern Knight 006(wyvernJob.js, 11월 17일 — 격자 연습장에만). 기준 피해 · 시전 객체는 Gambler 002 와 같다. stop: 걷기 멈춤(급강하 · 돌진) */
-const wyvernEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold = []; } };
+export const wyvernEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold = []; } };
 /* 히든 직업 Illusionist 005(illusionJob.js, 11월 17일 — 격자 연습장에만). Engineer 003 엔진(keep · open)에 stop(걷기 멈춤 — 순간이동 뒤) · bounds(맵 크기) */
 const illusionEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold = []; }, bounds: necroEngine.bounds };
 // 입력 kind "hidden" — 켜진 히든 직업으로 보낸다(Gambler · Necromancer 입력은 제 직업이 아니면 받지 않는다)

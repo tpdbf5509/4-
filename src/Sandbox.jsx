@@ -291,18 +291,44 @@ function GamblerBar({ v, keyOf: key, onUse, onFire }) {
 }
 
 // 연습장 전용 24칸 도트 아이콘. 스킬판과 설명 창에서 같이 쓴다.
+// 한 칸이 한 픽셀. 불꽃이 검등 쪽으로만 뻗도록 칼날과 불씨를 따로 찍는다.
+const slashPixels = [
+  "........................",
+  "........................",
+  "...................rrw..",
+  ".............r....roww..",
+  ".......o....ro...royw...",
+  "......r....ro...royw....",
+  "..........roo..roywwr...",
+  "....r.....ryo.roywwr..r.",
+  "....ro...royoroywwr..o..",
+  "....ro..royooywwwr.rr...",
+  "...roo.royooywwwrroo....",
+  "...ryoroyooywwwroyy.....",
+  "...roooygoywwwroyor..o..",
+  "....rgggywwwrooyor......",
+  "..r..bgggwwrooyrr...r...",
+  ".....dbgggrooorr..ro....",
+  ".....sdbggggrrr.........",
+  "....sgs.dbggg..r........",
+  "...sgs...dbgg...o.......",
+  "..rgs......db...........",
+  "..ggr...................",
+  "..rb....................",
+  "........................",
+  "........................",
+];
+const slashColors = { r: "#ab2931", o: "#f25521", y: "#ffa83b", w: "#fff2b5", g: "#e9b269", b: "#944535", d: "#160d17", s: "#713640" };
 const slashIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
-  <path fill="#32151b" d="M0 0h24v24H0z"/>
-  <path fill="#6d2227" d="M0 0h24v1H0zM0 23h24v1H0zM0 0h1v24H0zM23 0h1v24h-1z"/>
-  <path fill="#bf3021" d="M3 18l2-8 2 3 3-9 2 5 7-6-2 7 5-1-4 6-7 4-6 1z"/>
-  <path fill="#ff641a" d="M4 18l4-5-1 4 6-10-1 5 9-9-4 10 4-1-8 6-6 1z"/>
-  <path fill="#ffc34b" d="M6 18l9-12-3 7 10-10-4 8-10 8zM3 7h2v2H3zM16 18h2v2h-2zM6 4h1v2H6z"/>
-  <path fill="#fff3af" d="M7 16L22 2l-4 7-9 9z"/>
-  <path fill="#74342c" d="M3 20l5-5 2 2-5 5z"/>
-  <path fill="#ffc182" d="M4 13h3l5 5v3zM3 20h2v2H3z"/>
+  <defs><pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse"><path fill="#2d131a" d="M0 0h4v4H0z"/><path fill="#491c25" d="M0 0h2v2H0zM2 2h2v2H2z"/></pattern></defs>
+  <rect width="24" height="24" fill="#5a202a"/><rect x="1" y="1" width="22" height="22" fill="url(#p)"/>
+  ${Object.entries(slashColors).map(([id, color]) => {
+    const path = slashPixels.map((row, y) => [...row].map((ch, x) => ch === id ? `M${x} ${y}h1v1h-1z` : "").join("")).join("");
+    return `<path fill="${color}" d="${path}"/>`;
+  }).join("")}
 </svg>`);
 const practiceIcon = (s, size) => s === "slash"
-  ? { width: size, height: size, backgroundImage: `url("data:image/svg+xml,${slashIcon}")`, backgroundSize: "cover" }
+  ? { width: size, height: size, backgroundImage: `url("data:image/svg+xml,${slashIcon}")`, backgroundSize: "cover", imageRendering: "pixelated" }
   : wyvernIconStyle(WYVERN_ICON[s], size);
 
 function SlashButton({ v, hotkey, act, world }) {

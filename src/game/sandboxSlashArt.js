@@ -56,10 +56,38 @@ function flame(c, r, phase, t, p, hot) {
   }
   c.restore();
 }
-function charge(c, h, q, t, sq) {
+function charge(c, h, q, t) {
   const p = q.p,
     max = p === 1,
     hot = h.wy.aw > 0;
+  c.save();
+  c.translate(h.x, h.y);
+  // 완전 충전 직후 0.2초 동안 칼날로 모였다가 유지 궤도로 돌아간다.
+  const squeeze = max ? Math.min(1, q.held / 0.2) : 0;
+  const r = max ? 115 + Math.sin(t * 5) * 5 - 75 * Math.sin(Math.PI * squeeze) : 43 + p * 114;
+  if (p > 0.5) {
+    const k = max ? 0.76 : 0.26 + p * 0.24;
+    dragon(c, -h.dir * 70, -94 + Math.sin(t * 4) * 7, k, h.dir < 0, t, max ? 0.85 : p - 0.5);
+  }
+  if (p > 0.3) cell(c, "wy_crack", 4, 0, 0, 1, p * 0.65);
+
+  c.lineCap = "round";
+  c.translate(0, -34);
+  for (let i = 0; i < 2; i++) flame(c, r + i * 9, t * (max ? 2.8 : 2 + 3 * p) + i * Math.PI, t, p, hot);
+  for (let i = 0; i < 12 + 36 * p; i++) {
+    const u = (i * 0.618 + t * 0.71) % 1,
+      a = i * 2.17 + u * 2;
+    const x = Math.cos(a) * r * (0.55 + u * 0.6),
+      y = 40 - u * r * 1.6 + Math.sin(a) * r * 0.27;
+    c.fillStyle = i % 3 ? "#ff7924" : "#fff1ad";
+    c.fillRect(x, y, 2, 2 + (1 - u) * 6);
+  }
+  c.translate(0, 34);
+  c.restore();
+}
+// 조준선과 글자는 도트 판을 거치지 않아 작은 화면에서도 잘 보인다.
+function guide(c, h, q, t, sq) {
+  const p = q.p, max = p === 1;
   c.save();
   c.translate(h.x, h.y);
   c.save();
@@ -84,27 +112,6 @@ function charge(c, h, q, t, sq) {
     c.lineTo(x, y - 71);
     c.fill();
   }
-  // 완전 충전 직후 0.2초 동안 칼날로 모였다가 유지 궤도로 돌아간다.
-  const squeeze = max ? Math.min(1, q.held / 0.2) : 0;
-  const r = max ? 115 + Math.sin(t * 5) * 5 - 75 * Math.sin(Math.PI * squeeze) : 43 + p * 114;
-  if (p > 0.5) {
-    const k = max ? 0.76 : 0.26 + p * 0.24;
-    dragon(c, -h.dir * 70, -94 + Math.sin(t * 4) * 7, k, h.dir < 0, t, max ? 0.85 : p - 0.5);
-  }
-  if (p > 0.3) cell(c, "wy_crack", 4, 0, 0, 1, p * 0.65);
-
-  c.lineCap = "round";
-  c.translate(0, -34);
-  for (let i = 0; i < 2; i++) flame(c, r + i * 9, t * (max ? 2.8 : 2 + 3 * p) + i * Math.PI, t, p, hot);
-  for (let i = 0; i < 12 + 36 * p; i++) {
-    const u = (i * 0.618 + t * 0.71) % 1,
-      a = i * 2.17 + u * 2;
-    const x = Math.cos(a) * r * (0.55 + u * 0.6),
-      y = 40 - u * r * 1.6 + Math.sin(a) * r * 0.27;
-    c.fillStyle = i % 3 ? "#ff7924" : "#fff1ad";
-    c.fillRect(x, y, 2, 2 + (1 - u) * 6);
-  }
-  c.translate(0, 34);
   ring(c, 0, 0, 47, "#291719", 6);
   ring(c, 0, 0, 47, max ? "#fff6af" : "#ff872a", 4, TAU * p);
   if (max) {
@@ -374,13 +381,55 @@ function dragonSolid(c, x, y, flip, age) {
   cell(c, "wy_wyvern", Math.floor(age * 9) % 4, 0, 0, 1, 1, 1, flip);
   c.restore();
 }
+// 불꽃만 3픽셀 격자에 그린다. 가장자리의 반투명 픽셀은 격자 무늬로 남기거나 제거한다.
+const DOT = 3;
+const threshold = [42, 150, 193, 87];
+let layer;
+function pixels(c) {
+  if (typeof document === "undefined") return null;
+  const scale = c.getTransform().a;
+  const w = Math.ceil(c.canvas.width / scale / DOT), h = Math.ceil(c.canvas.height / scale / DOT);
+  if (!layer) layer = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (layer.canvas.width !== w || layer.canvas.height !== h) {
+    layer.canvas.width = w;
+    layer.canvas.height = h;
+  }
+  layer.clearRect(0, 0, w, h);
+  return layer;
+}
+function stamp(c, ctx) {
+  const { width, height } = ctx.canvas;
+  const image = ctx.getImageData(0, 0, width, height);
+  const bytes = image.data;
+  for (let y = 0, i = 3; y < height; y++) {
+    for (let x = 0; x < width; x++, i += 4) {
+      if (bytes[i] && bytes[i] !== 255) bytes[i] = bytes[i] > threshold[(y & 1) * 2 + (x & 1)] ? 255 : 0;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  c.save();
+  c.imageSmoothingEnabled = false;
+  c.drawImage(ctx.canvas, 0, 0, width * DOT, height * DOT);
+  c.restore();
+}
 export function drawSlash(c, g, h, t, sq) {
   const q = h.wy?.sbSlash;
-  if (!q && !g.sbTrails?.length) return;
-  c.save();
-  c.scale(g.cam.z || 1, g.cam.z || 1);
-  c.translate(-g.cam.x, -g.cam.y);
-  for (const f of g.sbTrails || []) trail(c, f, sq);
-  if (q?.charging) charge(c, h, q, t, sq);
-  c.restore();
+  if (!q?.charging && !g.sbTrails?.some(f => f.t < D.fade)) return;
+  const z = g.cam.z || 1;
+  const fx = pixels(c);
+  const pen = fx || c;
+  pen.save();
+  pen.scale(z / (fx ? DOT : 1), z / (fx ? DOT : 1));
+  pen.translate(-g.cam.x, -g.cam.y);
+  for (const f of g.sbTrails || []) trail(pen, f, sq);
+  if (q?.charging) charge(pen, h, q, t);
+  pen.restore();
+  if (fx) stamp(c, fx);
+  if (q?.charging) {
+    c.save();
+    c.scale(z, z);
+    c.translate(-g.cam.x, -g.cam.y);
+    guide(c, h, q, t, sq);
+    c.restore();
+  }
 }

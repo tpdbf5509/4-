@@ -36,7 +36,10 @@ export function beginSlash(E, g, h, owner, op, pt, source = "key") {
   const s = h.wy;
   const q = s.sbSlash;
   if (op === "start") {
-    if (q || s.air || s.dashes.length || s.arcs.length || h.dash > 0 || E.locked(h)) return;
+    if (q) return;
+    if (s.air || s.dashes.length || s.arcs.length || h.dash > 0)
+      return say(E, g, h, "이동 기술이 끝난 뒤 사용하세요");
+    if (E.locked(h)) return say(E, g, h, "행동 불가 상태입니다");
     if (s.cd.slash > 0) return say(E, g, h, `염룡일섬 ${Math.ceil(s.cd.slash)}초`);
     const cost = s.aw > 0 ? 0 : D.cost;
     if (s.blood < cost) return say(E, g, h, owner === g ? "용혈 50 필요 · 스택 가득" : "용혈 50 필요");

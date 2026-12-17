@@ -6225,6 +6225,7 @@ export function rpgApply(g, s) {
     applyEngineer(h, row[58]);                     // Engineer 003 — 전력 · 과열 · 설치물(화면 값 h.env)
     applyEq(h, row[59 + 1]);                       // Engineer 003 획득 루트 — 결과 · 미믹 · 시험(화면 값 h.eqv)
     applyIllusion(h, row[63]);                     // Illusionist 005 — 트릭 · 대기 · 거울 집 · 연계(화면 값 h.ilv)
+    const wasSlashing = h.wyv?.sbSlash?.charging === false;
     applyWyvern(h, row[65]);                      // Wyvern Knight 006 — 용혈 · 대기 · 와이번 · 해방(화면 값 h.wyv)
     h.whv = row[67] || 0;                          // 결투 주간 명예(honorData.js heroWeekHonor)
     h.rnCs = Number(row[70]) || 0;                 // 룬 — 방장이 센 조건 이동 속도(걷기 예측이 같은 값을 쓴다)
@@ -6263,7 +6264,10 @@ export function rpgApply(g, s) {
     // 대쉬·돌진은 hold와 다른 입력이다. 아직 반영되지 않은 스냅샷은 아래 예측 대기 중에 보정하지 않는다.
     const then = sent !== undefined && !moved ? histAt(h, sent + row[43] / 1000) : null;
     if (mine && row.length > 43) h.syncOk = 1;      // 새 버전 방장 — 멈출 때 옛 방장 자리로 다가가지 않는다
-    if (moved) {
+    // 염룡일섬은 걷기 입력 번호가 없다. 정지 상태에서 출발해도 시전 종료까지 서버 위치를 따른다.
+    const slashMove = mine && (wasSlashing || h.wyv?.sbSlash?.charging === false);
+    if (moved || slashMove) {
+      if (slashMove) { h.predict = 0; h.dash = 0; if (!row[55]) stopMove(h); }
       h.x = row[0]; h.y = row[1]; h.hist = []; h.fixX = 0; h.fixY = 0;
     } else if (mine && h.predict > 0) {
       // hold 시각만으로는 대쉬·돌진의 도착 지연을 알 수 없다. 기존 0.6초 뒤에는 방장 보정을 다시 받는다.

@@ -85,3 +85,35 @@ test("연마 149와 안전 지대에서는 시작 불가, 취소와 맵 이동 �
   assert.ok(!h.wy.sbSlash);
   assert.equal(wyvernSpd(h),1);
 });
+
+test("훈련장 스택 가득·쿨타임 끄기 상태에서 이동 입력 없이도 내 화면이 돌진을 따라간다", () => {
+  const {g,h,input,run} = room();
+  const client = makeWorld();
+  client.mySeat = h.pi;
+  const sync = () => rpgApply(client, JSON.parse(JSON.stringify(rpgPack(g))));
+  for (const op of ["stack", "nocd"]) rpgInput(g, {cls:h.pi, kind:"train", dir:{op}});
+  run(1);
+  sync();
+  const me = client.heroes[h.pi];
+  assert.equal(me.x,700);
+  assert.ok(!client.ackHoldQ);
+  input("start");
+  run(10);
+  sync();
+  assert.equal(wyvernSpd(me),.1);
+  assert.equal(me.wyv.slashReady,true);
+  input("release");
+  for (let n=0;n<7;n++) {
+    run(1);
+    sync();
+    assert.equal(me.x,Math.round(h.x));
+    assert.equal(wyvernSpd(me),0);
+  }
+  assert.ok(me.x > 950);
+  assert.equal(h.trn.hits,1);
+  assert.equal(me.wyv.cd.slash,0);
+  assert.equal(me.wyv.blood,100);
+  run(15);
+  sync();
+  assert.equal(wyvernSpd(me),1);
+});

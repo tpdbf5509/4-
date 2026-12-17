@@ -1274,14 +1274,24 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
 
   const slashAction = useCallback((phase, source = "key") => {
     if (phase === "start") {
-      if (slashSource.current != null) return;
+      const h = G.current.heroes[mySeat], v = wyvernView(h);
+      const warn = name => setToast({ name, at: Date.now(), msg: 1 });
+      if (!v) return;
+      if (loadRef.current && !loadRef.current.end) return warn("맵을 불러오는 중입니다");
+      if (v.slashReady === false) return warn("접속한 서버에 염룡일섬이 아직 적용되지 않았습니다");
+      if (!v.sync) return warn("염룡일섬 · 총 연마 150 필요");
+      if (h.down > 0 || h.cc?.fear > 0) return warn("행동 불가 상태입니다");
+      if (trading(h)) return warn("거래 중에는 사용할 수 없습니다");
+      if (slashSource.current != null && v.charge) return;
+      if (!v.charge && v.cd.slash > 0) return warn("염룡일섬 · 재사용 대기 중");
+      if (!v.charge && v.aw <= 0 && v.blood < SLASH.cost) return warn("염룡일섬 · 용혈 50 필요");
       slashSource.current = source;
     } else {
       if (slashSource.current == null || (phase !== "cancelAll" && slashSource.current !== source)) return;
       slashSource.current = null;
     }
     act("hidden", { op: "use", s: "slash", phase: phase === "cancelAll" ? "cancel" : phase });
-  }, [act]);
+  }, [act, mySeat]);
 
   // 엔지니어 평타를 누른 채 포인터가 움직이면 조준을 다시 보낸다(0.05초마다 · 12px 넘게 움직였을 때만 — 12월 4일 사용자 "포인터를 정확히 따라가게", 예전 0.1초 · 40px)
   useEffect(() => {

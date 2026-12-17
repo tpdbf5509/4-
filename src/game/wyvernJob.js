@@ -484,7 +484,11 @@ function endAwake(E, g, h, s, quiet) {
   if (!quiet) E.fx(g, h.map, { kind: "sk_wy_scaleoff", x: h.x, y: h.y, big: 1, pi: h.pi, t: 0.5, life: 0.5 });
 }
 // 걷는 빠르기 배율 — rpg.js 걷기 식이 곱한다
-export const wyvernSpd = (h) => (h?.wy?.sbSlash?.speed ?? 1) * (h && h.wy && h.wy.aw > 0 && wyvernOn(h) ? 1 + AW.spd : 1);
+export function wyvernSpd(h) {
+  const s = h?.wy || h?.wyv;
+  if (!s) return 1;
+  return (s.sbSlash?.speed ?? 1) * (s.aw > 0 ? 1 + AW.spd : 1);
+}
 
 /* ── 종언의 용성 — 궁극기 ─────────────────────────── */
 function ultUse(E, g, h) {
@@ -592,7 +596,9 @@ export function wyvernInput(E, g, pi, req) {
     const phase = req.op === "aim" ? "aim" : req.op === "use" ? req.phase : null;
     if (!["start", "aim", "release", "cancel"].includes(phase)) return false;
     if (phase === "start" && !wySync(jobOf(h))) { no(E, g, h, "총 연마 150 필요"); return false; }
-    const blocked = h.down > 0 || h.cc?.fear > 0 || E.fight(h) || (s.sbSlash && s.sbSlash.map !== h.map);
+    const reason = E.fight(h);
+    if (phase === "start" && reason && reason !== "-") { no(E, g, h, reason); return false; }
+    const blocked = h.down > 0 || h.cc?.fear > 0 || reason || (s.sbSlash && s.sbSlash.map !== h.map);
     if (!blocked || s.sbSlash?.charging)
       beginSlash(E, g, h, s, blocked ? "cancel" : phase, h.inputPt);
     return false;
@@ -689,15 +695,17 @@ export function packWyvern(h) {
     q?.charging ? [q.p, r2(q.held || 0), q.angle, Math.round(q.len), Math.round(q.width),
       ...(q.target ? [Math.round(q.target.x), Math.round(q.target.y)] : [])] : 0,
     trails.length ? trails.map(f => [r2(f.t), f.p, f.angle, Math.round(f.len), Math.round(f.x), Math.round(f.y),
-      f.joint ? 1 : 0, ...(f.ex == null ? [] : [Math.round(f.ex), Math.round(f.ey)])]) : 0];   // 10 천공강습 두 번째 기회 남은 초(11월 28일)
+      f.joint ? 1 : 0, ...(f.ex == null ? [] : [Math.round(f.ex), Math.round(f.ey)])]) : 0,
+    q ? [q.speed, q.charging ? 0 : 1] : 0];   // 10 천공강습 두 번째 기회 남은 초(11월 28일)
 }
 export function applyWyvern(h, a) {
   if (!Array.isArray(a)) { h.wyv = null; return; }
   const cd = Array.isArray(a[1]) ? a[1] : [], u = a[2], sc = a[5], sw = a[9], f = +a[7] || 0;
-  const q = a[12];
+  const q = a[12], motion = a[14];
   h.wyv = {
-    sbSlash: Array.isArray(q) ? { charging: true, p: q[0], held: q[1], angle: q[2], len: q[3], width: q[4],
-      target: q.length > 5 ? { x: q[5], y: q[6] } : null } : null,
+    slashReady: a.length >= 14,
+    sbSlash: Array.isArray(q) ? { charging: true, speed: motion?.[0] ?? SLASH.normal.speed, p: q[0], held: q[1], angle: q[2], len: q[3], width: q[4],
+      target: q.length > 5 ? { x: q[5], y: q[6] } : null } : motion?.[1] ? { charging: false, speed: 0 } : null,
     sbTrails: Array.isArray(a[13]) ? a[13].map(([t,p,angle,len,x,y,joint,ex,ey]) => ({t,p,angle,len,x,y,joint,ex,ey})) : [],
     blood: +a[0] || 0, max: WV.blood, cd: Object.fromEntries(CD_KEYS.map((k, i) => [k, +cd[i] || 0])), cdMax: CD_MAX,
     u: Array.isArray(u) ? { x: +u[0] || 0, y: +u[1] || 0, hz: +u[2] || 0, sit: +u[3] || 0, t: +u[4] || 0, left: +u[5] || 0, f: +u[6] || 0, fl: u[7] ? 1 : 0, dv: u[8] ? 1 : 0 } : null,

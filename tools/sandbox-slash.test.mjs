@@ -132,3 +132,35 @@ test("일반 방 입력으로는 염룡일섬을 쓸 수 없다", async () => {
   assert.ok(!h.wy.sbSlash);
   assert.equal(h.wy.blood, 100);
 });
+
+test("돌진과 폭발은 불투명 단색 입자로 그리고 같은 시각의 위치를 유지한다", async () => {
+  const { drawSlash } = await import("../src/game/sandboxSlashArt.js");
+  const { g, h, input, run } = setup();
+  input("start");
+  run(160);
+  input("release");
+  run(6);
+  const frame = (t) => {
+    const marks = [];
+    const ctx = new Proxy({}, {
+      get: (_, key) => (...args) => {
+        assert.ok(args.every(Number.isFinite));
+        if (key === "moveTo") marks.push(args);
+      },
+      set: (_, key, value) => {
+        assert.equal(key, "fillStyle");
+        assert.match(value, /^#[a-f0-9]{6}$/i);
+        return true;
+      },
+    });
+    g.sbTrails[0].t = t;
+    drawSlash(ctx, { cam: {x: 0, y: 0}, sbTrails: g.sbTrails }, h, t, .78);
+    return marks;
+  };
+  for (const t of [.2,.34,.7,1.08]) {
+    const marks = frame(t);
+    assert.ok(marks.length > 100);
+    assert.deepEqual(frame(t), marks);
+  }
+  assert.equal(frame(3.1).length, 0);
+});

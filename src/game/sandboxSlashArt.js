@@ -107,12 +107,14 @@ function charge(c, h, q, t, sq) {
   c.translate(0, 34);
   ring(c, 0, 0, 47, "#291719", 6);
   ring(c, 0, 0, 47, max ? "#fff6af" : "#ff872a", 4, TAU * p);
-  c.fillStyle = "#21120beb";
-  c.fillRect(-48, 37, 96, 23);
-  c.font = "bold 15px sans-serif";
-  c.textAlign = "center";
-  c.fillStyle = max ? "#fff1a0" : "#ffdcaa";
-  c.fillText(max ? "MAX" : q.time.toFixed(1) + " / " + q.max + "s", 0, 54);
+  if (max) {
+    c.fillStyle = "#21120beb";
+    c.fillRect(-48, 37, 96, 23);
+    c.font = "bold 15px sans-serif";
+    c.textAlign = "center";
+    c.fillStyle = "#fff1a0";
+    c.fillText("MAX", 0, 54);
+  }
   c.restore();
 }
 // 같은 입자가 프레임마다 이어지도록 위치와 수명을 번호에서 정한다.

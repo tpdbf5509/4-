@@ -633,7 +633,7 @@ export default function Sandbox() {
           const nc = necroView(h), il = illusionView(h), wy = wyvernView(h), lv = leviathanView(h), wm = weaponmasterView(h), ks = kitsuneView(h);
           const [cx, cy] = cellOf(h);
           const slash = h.wy?.sbSlash;
-          if (wy && slash?.charging) wy.charge = slash.p === 1 ? "MAX" : slash.time.toFixed(1) + " / " + slash.max + "초";
+          if (wy && slash?.charging) wy.charge = slash.p === 1 ? "MAX" : "차징 중";
           setHud({ en, il, wy, lv, wm, ks: ks && { ...ks, tier: { ...ks.tier } }, dps: t.dps || 0, tot: Math.round(t.tot || 0), hits: t.hits || 0, god: !!t.god, nocd: !!t.nocd, stack: !!t.stack,
             hp: Math.round(h.hp), max: Math.round(h.max), sk: h.sk || 0, cx, cy, blood: bv ? `${bv.b}/${bv.cap} ${bv.state}` : "", bl: bv, gm,
             nc: nc && { ...nc, sh: nc.sh.map((q) => ({ t: q.t, life: q.life })), traces: nc.traces.map((q) => q.id), roster: nc.roster.map((q) => ({ ...q })), party: nc.party.slice(), tr: nc.tr.map((q) => q.slice()) } });

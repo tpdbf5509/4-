@@ -62,7 +62,8 @@ import { weaponmasterLook } from './weaponmasterJob.js';
 import { kitsuneLook } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(연습장)
 import { drawKitsuneHero, drawKitsuneMarks, KITSUNE_CAP } from './kitsuneArt.js';   // 히든 직업 Weapon Master 008(연습장)
 import { kitsuneAir } from './kitsuneJob.js';
-import { dancerLook } from './dancerJob.js';   // 히든 직업 010 · 011(연습장)
+import { dancerLook, dancerLookId } from './dancerJob.js';   // 히든 직업 010 · 011(연습장)
+import { cameraBeat, dancerBody } from "./enkaArt.js";
 import { drawDancerHero, drawDancerGround, drawDancerOver } from './dancerArt.js';   // Kitsune 009 — 도약 · 떠오름 높이
 import { drawWeaponmasterHero, drawWeaponmasterLights, WEAPONMASTER_CAP } from './weaponmasterArt.js';
 import { NECRO_CAP, necroShadowsOf, drawNecroShadowOf, drawNecroTraces, drawNecroScythe, setNecroMobPainter } from './necroArt.js';   // 그림자 병사 · 추출 가능 흔적
@@ -2584,7 +2585,13 @@ function drawHero(ctx, g, h, time) {
   const col = elemOf(h);
   const mine = g.mySeat === pi;
   const down = h.down > 0;
-  const { view, flip } = heroView(h);
+  let { view, flip } = heroView(h);
+  const dance = h.dc?.swing;
+  if (dance?.k === "flWhirl") {
+    const step = Math.floor(dance.t * 16) % 8;
+    view = ["front","turn","side","back","back","side","turn","front"][step];
+    flip = step >= 4;
+  }
   const advIm = advBody(h, view);                    // 전직 그림은 무기 · 방패를 이미 들고 있다 — 특별 무기를 끼면 무기 지운 그림에 그 무기를 들린다
   const hide = h.hideGear || 0;                     // 장비 외형 숨기기(rpg.js HIDE_GEAR) — 겉모습만, 능력치는 그대로
   const sk = skinOf(h);                              // 입은 스킨(skinData.js) — 옷까지 그린 그림
@@ -2680,7 +2687,8 @@ function drawHero(ctx, g, h, time) {
     if (ksh) drawKitsuneHero(ctx, h, ww, hh, top, true, time, view);
     const dch = !down && dancerLook(h);            // 010 · 011 — 변신 후광 · 체온 서리(몸 뒤) · 홍연 · 월백(몸 앞)
     if (dch) drawDancerHero(ctx, h, ww, hh, top, true, time, view);
-    ctx.drawImage(im, -ww / 2, top, ww, hh);
+    if (dch && dancerLookId(h)==="flameDancer") dancerBody(ctx,h,im,ww,top,hh);
+    else ctx.drawImage(im, -ww / 2, top, ww, hh);
     if (!down && engineerLook(h)) drawEngineerVisor(ctx, h, view, ww, hh, top, im, time);   // Engineer 003 패러독스 쌍포 — 얼굴 홀로그램
     if (!down && !(hide & HIDE_GEAR.armor) && !adminLook(h) && !sk) drawWear(ctx, wearOf(h) || h.wear, view, im, ww, hh, top);   // 입은 전설 방어구(wearData.js) — 내 가방 · 방장 판정이면 직접, 남의 화면이면 스냅샷 값. 관리자 스킨은 옷까지 그린 그림이라 겹쳐 그리지 않는다
     if (oxw) drawOxFront(ctx, h, oxw, view, ww, hh, top, time);
@@ -3065,6 +3073,7 @@ export function drawRpg(ctx, g, bgs) {
   const ground = (image) => winter ? winterMapGround(image) : image;
   if (wyvernImpactCovers(g, lowFx)) return void drawWyvernImpact(ctx, g, W, H, cam, lowFx);   // 종언의 용성 정지 장면이 화면을 다 덮는 동안은 세계를 그리지 않는다
   ctx.save();
+  if (cameraBeat(ctx,g,me,lowFx)) { ctx.restore(); return; }
   if (g.shake > 0) {
     const s = g.shake * 6;
     ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);

@@ -7,8 +7,8 @@
 export const FLAME_ID = "flameDancer";
 export const FROST_ID = "frostDancer";
 export const DANCER_IDS = [FLAME_ID, FROST_ID];
-export const FLAME_NAME = "Dancer 010", FLAME_TITLE = "화염의 무희", FLAME_WEAPON = "홍연";
-export const FROST_NAME = "Dancer 011", FROST_TITLE = "설화의 무희", FROST_WEAPON = "월백";
+export const FLAME_NAME = "ENKA 010", FLAME_TITLE = "화염의 무희", FLAME_WEAPON = "홍연";
+export const FROST_NAME = "SEKKA 011", FROST_TITLE = "설화의 무희", FROST_WEAPON = "월백";
 
 export const DANCER = {
   live: false,              // 기획서 6.1 「첫 병합은 두 직업 모두 live=false」 — 연습장에서만

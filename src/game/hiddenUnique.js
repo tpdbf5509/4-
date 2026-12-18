@@ -21,8 +21,8 @@ export const HIDDEN_JOBS = [
   { id: "leviathan", name: "Leviathan 007" },   // 12월 6일 획득 루트 「가라앉은 항구」와 함께 실제 게임에 열었다
   { id: "weaponmaster", name: "Weapon Master 008" },   // 12월 11일 획득 루트 계승(테스트 서버에서 먼저)
   { id: "kitsune", name: "Kitsune 009" },
-  { id: "flameDancer", name: "Dancer 010" },   // 12월 18일 화염의 무희 — 연습장에서만(DANCER.live false), 해금 경로 없음
-  { id: "frostDancer", name: "Dancer 011" },   // 12월 18일 설화의 무희 — 연습장에서만   // 12월 12일 획득 루트 「꺼진 청월의 아홉 번째 문」 계승(테스트 서버에서 먼저)
+  { id: "flameDancer", name: "ENKA 010" },   // 12월 18일 화염의 무희 — 연습장에서만(DANCER.live false), 해금 경로 없음
+  { id: "frostDancer", name: "SEKKA 011" },   // 12월 18일 설화의 무희 — 연습장에서만   // 12월 12일 획득 루트 「꺼진 청월의 아홉 번째 문」 계승(테스트 서버에서 먼저)
 ];
 export const HIDDEN_IDS = HIDDEN_JOBS.map((j) => j.id);
 export const hiddenName = (id) => (HIDDEN_JOBS.find((j) => j.id === id) || { name: "히든 직업" }).name;

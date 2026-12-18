@@ -26,26 +26,57 @@ const TAU = Math.PI * 2;
 const FP = ["#fff2d8", "#ffe2a0", "#ffd27a", "#ffb35a", "#ff7a3c", "#e2452e", "#b81731", "#8a1426", "#5a0e18"];   // 불 — 뜨거운 속 → 식은 진홍
 const IP = ["#ffffff", "#f5fcff", "#e8f8ff", "#cdeeff", "#99e0ff", "#7cc6ee", "#4585bb", "#2a5f94", "#1f4a78"];   // 얼음 — 흰 속 → 짙은 남
 let NOW = 0;
+// 010 모양(12월 18일 사용자 「꽃 느낌이 없다, 가로로 길고 세로로 짧게」) — 불 입자 · 불 시트를 가로로 늘리고 세로로 누른다. petal 은 입자 중 피안화 꽃잎 몫
+const FLAT = { x: 1.45, y: 0.5, rise: 0.3, petal: 0.45, head: 0.07, sheetX: 1.45, sheetY: 0.55 };
 const hr = (a, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 const dot = (ctx, x, y, s, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s); };
 function spark(ctx, x, y, s, c) {   // 얼음 반짝임 — 십자 도트
   ctx.fillStyle = c; const X = Math.round(x), Y = Math.round(y), L = Math.max(1, Math.round(s));
   ctx.fillRect(X - L, Y, L * 2 + 1, 1); ctx.fillRect(X, Y - L, 1, L * 2 + 1);
 }
+/* 피안화 꽃잎 — 뒤로 말리는 가늘고 긴 꽃잎(도트를 이어 찍는다) · 끝에 금빛 꽃술. 가로로 눕혀 그린다 */
+const PETAL = ["#b81731", "#d42a3f", "#e2452e", "#8a1426", "#ff5a4a"];
+function lilyPetal(ctx, x, y, len, a, seed, w = 2, curlK = 1) {
+  let px = x, py = y, q = a;
+  const curl = ((hr(seed, 1) - 0.5) * 0.5 + (hr(seed, 2) < 0.5 ? 0.22 : -0.22)) * curlK, c = PETAL[Math.floor(hr(seed, 3) * PETAL.length)];
+  for (let k = 0; k < len; k++) {
+    dot(ctx, px, py, k < len * 0.6 ? w : Math.max(1, w - 1), c);
+    q += curl; px += Math.cos(q) * 1.7; py += Math.sin(q) * 0.8;
+  }
+  if (hr(seed, 4) < 0.6) dot(ctx, px + Math.cos(q) * 2, py, 2, hr(seed, 5) < 0.5 ? "#ffd27a" : "#fff2d8");
+}
+/* 피안화 한 송이 — 여섯 꽃잎이 뒤로 말리고 긴 금빛 꽃술이 뻗는다. 세로는 눌러 그린다(가로로 넓게) */
+function lilyHead(ctx, x, y, s, seed) {
+  const base = hr(seed, 7) * TAU, n = 6;
+  for (let k = 0; k < n; k++) {
+    const a = base + (k / n) * TAU + (hr(seed, k) - 0.5) * 0.4, ca = Math.cos(a), sa = Math.sin(a) * 0.55;
+    // 꽃술 — 꽃잎보다 길게, 끝에 금빛 점
+    let fx = x, fy = y;
+    const L = s * (1.5 + hr(k, seed) * 0.6);
+    for (let j = 0; j < L; j += 2) { fx += ca * 2; fy += sa * 2 - (j / L) * 0.8; dot(ctx, fx, fy, 1, "#ff8a5a"); }
+    dot(ctx, fx, fy, 2, "#ffd27a");
+    lilyPetal(ctx, x, y, Math.round(s), Math.atan2(sa, ca), seed * 7 + k, 3, 1.6);
+  }
+  dot(ctx, x, y, 3, "#8a1426");
+}
 /* 터짐 — u 초 지난 입자 n 개. dir 이 있으면 그쪽으로 spread 폭만큼(한쪽으로 쏠려 비대칭), rise 는 불씨가 떠오르는 정도.
    입자마다 수명 · 속도 · 크기가 달라 덩어리가 고르지 않다 */
 function burst(ctx, x, y, R, u, n, seed, { pal = FP, dir = null, spread = 1.2, rise = 0.7, smax = 6, life = 0.9, sq = 0.6, sparkle = 0 } = {}) {
   if (u < 0 || n <= 0) return;
+  const fire = pal === FP, fx_ = fire ? FLAT.x : 1, fy_ = fire ? FLAT.y : 1;   // 010 — 가로로 길고 세로로 짧게(12월 18일 사용자)
+  if (fire) rise *= FLAT.rise;
   for (let i = 0; i < n; i++) {
     const r1 = hr(i, seed), r2 = hr(seed, i + 0.5), r3 = hr(i * 1.7, seed + 3), r4 = hr(i + seed * 0.3, 9.1);
     const L = life * (0.35 + 0.65 * r1), age = u / L;
     if (age >= 1) continue;
     const ang = dir == null ? r2 * TAU : dir + (r2 - 0.5) * spread * (0.6 + r3 * 0.8);
     const dist = R * (0.2 + 0.95 * r3) * (1 - (1 - age) ** 3);
-    const px = x + Math.cos(ang) * dist + (r4 - 0.5) * R * 0.15, py = y + Math.sin(ang) * dist * sq - rise * R * age * age * (0.3 + r4);
+    const px = x + (Math.cos(ang) * dist + (r4 - 0.5) * R * 0.15) * fx_, py = y + Math.sin(ang) * dist * sq * fy_ - rise * R * age * age * (0.3 + r4);
     const sz = Math.max(1, Math.round(smax * (1 - age * 0.8) * (0.4 + r1 * 0.9)));
     const c = pal[Math.min(pal.length - 1, Math.floor(age * (pal.length - 1) + r4 * 1.5))];
-    if (sparkle && r2 < sparkle) spark(ctx, px, py, sz, c); else dot(ctx, px, py, sz, c);
+    if (fire && r4 < FLAT.head && age < 0.85) lilyHead(ctx, px, py, 7 + 9 * (1 - age) * (0.6 + r1), i + seed);
+    else if (fire && r4 < FLAT.petal) lilyPetal(ctx, px, py, Math.round(5 + 9 * (1 - age) * r1 + 2), ang + Math.PI * (r3 < 0.5 ? 0 : 1) + age * 1.2, i + seed, 3);
+    else if (sparkle && r2 < sparkle) spark(ctx, px, py, sz, c); else dot(ctx, px, py, sz, c);
   }
 }
 /* 흐르는 줄기 — (x0,y0) → (x1,y1) 길을 따라 u 초 동안 뿌려진 입자. head 0~1 은 지금까지 지나간 몫 */
@@ -54,21 +85,25 @@ function stream(ctx, x0, y0, x1, y1, u, n, seed, { pal = FP, w = 20, head = 1, r
   for (let i = 0; i < n; i++) {
     const k = hr(i, seed) * head, born = k * Math.max(0.05, u / Math.max(0.01, head)), age = (u - born) / (life * (0.4 + 0.6 * hr(seed, i)));
     if (age < 0 || age >= 1) continue;
-    const off = (hr(i * 3.1, seed) - 0.5) * w * (1 + age), px = x0 + dx * k + nx * off, py = y0 + dy * k + ny * off - rise * 40 * age * hr(i, 7);
+    const fire = pal === FP, off = (hr(i * 3.1, seed) - 0.5) * w * (1 + age), px = x0 + dx * k + nx * off * (fire ? FLAT.x : 1), py = y0 + dy * k + ny * off * (fire ? FLAT.y : 1) - rise * (fire ? FLAT.rise : 1) * 40 * age * hr(i, 7);
     const sz = Math.max(1, Math.round(smax * (1 - age) * (0.5 + hr(i, seed + 2))));
     const c = pal[Math.min(pal.length - 1, Math.floor(age * (pal.length - 1) + hr(i, 5) * 1.5))];
-    if (sparkle && hr(i, 11) < sparkle) spark(ctx, px, py, sz, c); else dot(ctx, px, py, sz, c);
+    if (fire && hr(i, 13) < FLAT.petal) lilyPetal(ctx, px, py, Math.round(4 + 6 * (1 - age)), Math.atan2(dy, dx) + Math.PI + (hr(i, 14) - 0.5) * 1.6, i + seed);
+    else if (sparkle && hr(i, 11) < sparkle) spark(ctx, px, py, sz, c); else dot(ctx, px, py, sz, c);
   }
 }
 // 맴도는 입자 — 몸 둘레를 고르지 않게 도는 불씨 · 눈송이(반지름 · 높이 · 빠르기가 입자마다 다르다)
 function orbit(ctx, x, y, R, time, n, seed, { pal = FP, sq = 0.6, h = 80, spin = 3, smax = 4, sparkle = 0 } = {}) {
+  const fire = pal === FP;
+  if (fire) { R *= FLAT.x; sq *= FLAT.y; h *= FLAT.rise; }
   for (let i = 0; i < n; i++) {
     const r1 = hr(i, seed), r2 = hr(seed, i), r3 = hr(i * 2.3, seed);
     const cyc = (time * (0.6 + r2) + r1) % 1, a = r3 * TAU + time * spin * (0.5 + r1) * (i % 3 ? 1 : -0.6), rr = R * (0.35 + 0.75 * r2) * (1 + (i % 5 === 0 ? 0.4 : 0));
     const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * sq - h * cyc * (0.4 + r3);
     const sz = Math.max(1, Math.round(smax * (1 - cyc) * (0.5 + r1)));
     const c = pal[Math.min(pal.length - 1, Math.floor(cyc * (pal.length - 1) + r2))];
-    if (sparkle && r1 < sparkle) spark(ctx, px, py, sz, c); else dot(ctx, px, py, sz, c);
+    if (fire && r3 < FLAT.petal) lilyPetal(ctx, px, py, Math.round(4 + 6 * (1 - cyc)), a + Math.PI / 2, i + seed);
+    else if (sparkle && r1 < sparkle) spark(ctx, px, py, sz, c); else dot(ctx, px, py, sz, c);
   }
 }
 // 구름 — 한 자리에 일렁이는 입자 덩어리(빛 번짐 대신). 가운데일수록 밝은 색
@@ -76,7 +111,7 @@ function cloud(ctx, x, y, r, n, seed, pal) {
   const fl = Math.floor(NOW * 16);
   for (let i = 0; i < n; i++) {
     const a = hr(i, seed) * TAU + hr(i, fl) * 0.6, k = Math.sqrt(hr(seed, i)) * (0.85 + hr(i, fl + 1) * 0.3);
-    const px = x + Math.cos(a) * r * k, py = y + Math.sin(a) * r * k * 0.8 - hr(i, fl + 2) * r * 0.25;
+    const fire = pal === FP, px = x + Math.cos(a) * r * k * (fire ? FLAT.x : 1), py = y + Math.sin(a) * r * k * (fire ? 0.8 * FLAT.y : 0.8) - hr(i, fl + 2) * r * 0.25 * (fire ? FLAT.rise : 1);
     dot(ctx, px, py, Math.max(1, Math.round((1 - k) * 5 + hr(i, fl) * 2)), pal[Math.min(pal.length - 1, Math.floor(k * (pal.length - 2) + hr(i, fl + 3)))]);
   }
 }
@@ -114,7 +149,8 @@ function pfx1(ctx, name, t, x, y, k = 1, { a = 1, rot = 0, fy = false, fx = fals
   ctx.globalAlpha *= clamp(a);
   if (op) ctx.globalCompositeOperation = op;
   ctx.imageSmoothingEnabled = false;
-  ctx.translate(x, y); if (fx) ctx.scale(-1, 1); if (rot) ctx.rotate(rot); if (fy || sx !== 1 || sy !== 1) ctx.scale(sx, (fy ? -1 : 1) * sy);
+  ctx.translate(x, y); if (name[1] === "l") ctx.scale(FLAT.sheetX, FLAT.sheetY);   // fl_* — 가로로 길게
+  if (fx) ctx.scale(-1, 1); if (rot) ctx.rotate(rot); if (fy || sx !== 1 || sy !== 1) ctx.scale(sx, (fy ? -1 : 1) * sy);
   const px = mid ? T.mx : T.cx, py = mid ? T.my : T.cy;
   ctx.drawImage(im, (i % T.cols) * T.w, Math.floor(i / T.cols) * T.h, T.w, T.h, -px * k, -py * k, T.w * k, T.h * k);
   ctx.restore();
@@ -514,11 +550,12 @@ const LAYER = {
     const big = tone === "burn" ? 1 : 0.7;
     pfx(ctx, "fl_firework", t * 1.8, f.x, f.y - 30, (f.r / 80) * big, { mid: true });
     pfx(ctx, "fl_ring", t * 1.5, f.x, f.y, (f.r / 100) * big, { sy: sq / 0.6, a: 0.9 });
-    pfx(ctx, "fl_storm", t, f.x, f.y, (f.r / 120) * big, { a: 0.7 * (1 - clamp(t / 0.5)) });
+    pfx(ctx, "fl_breath", t, f.x, f.y - 12, (f.r / 110) * big, { fx: f.x % 2 > 1, a: 1 - clamp(t / 0.5) });
   },
   sk_dc_pillar(ctx, f, t) {
-    pfx(ctx, "fl_pillar", t, f.x, f.y, f.r / 75);
-    pfx(ctx, "fl_storm", t, f.x, f.y, f.r / 70, { a: 0.6 * (1 - clamp(t / 0.8)) });
+    pfx(ctx, "fl_breath", t, f.x - 10, f.y - 14, f.r / 70, { a: 1 - clamp((t - 0.5) / 0.3) });                 // 오른쪽으로 길게
+    pfx(ctx, "fl_breath", t - 0.05, f.x + 10, f.y - 8, f.r / 95, { fx: true, a: 1 - clamp((t - 0.45) / 0.3) });   // 왼쪽은 짧게(비대칭)
+    pfx(ctx, "fl_ring", t * 1.4, f.x, f.y, f.r / 70);
   },
   sk_dc_cross(ctx, f, t, sq, g) {
     const h = heroOf(g, f) || f;
@@ -662,8 +699,8 @@ const PART = {
     burst(ctx, f.x - R * 0.2, f.y - 6, R * 0.4, t - 0.1, Math.round(50 * big), sd + 4, { dir: 2.6, spread: 1.2 });
   },
   sk_dc_pillar(ctx, f, t) {
-    const R = f.r, H = 340;
-    for (let j = 0; j < 4; j++) burst(ctx, f.x + (hr(j, 5) - 0.45) * R * 0.5, f.y, H * (0.6 + 0.4 * hr(j, 3)), t - j * 0.05, 90, f.x + j * 11, { dir: -Math.PI / 2 + (hr(j, 9) - 0.5) * 0.3, spread: 0.35, rise: 0.4, smax: 8, sq: 1, life: 0.8 });
+    const R = f.r;
+    for (let j = 0; j < 4; j++) burst(ctx, f.x + (hr(j, 5) - 0.45) * R * 0.4, f.y - 10, R * (1.6 + 0.8 * hr(j, 3)) * (j % 2 ? 0.7 : 1), t - j * 0.05, 90, f.x + j * 11, { dir: j % 2 ? Math.PI - 0.1 : -0.12, spread: 0.7, rise: 0.4, smax: 8, sq: 1, life: 0.8 });   // 좌우로 뿜는다(오른쪽이 더 길다)
     burst(ctx, f.x, f.y, R * 1.3, t, 110, f.y, { rise: 0.2, sq: 0.6 });
   },
   sk_dc_cross(ctx, f, t, sq, g) { const h = heroOf(g, f) || f; burst(ctx, h.x, h.y - 34, 130, t, 160, h.x, { rise: 0.9, smax: 7 }); burst(ctx, h.x + 30, h.y - 50, 70, t - 0.08, 60, h.y, { dir: -0.7, spread: 1.4 }); },

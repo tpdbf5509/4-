@@ -67,6 +67,10 @@ for name, (root, base, frames, cols, *opt) in PICK.items():
                 if not a: continue
                 if "dark" in opt and (a < 70 or max(r, g, b) < opt["dark"]): px[x, y] = (0, 0, 0, 0); continue
                 if "cut" in opt and y >= opt["cut"]: px[x, y] = (0, 0, 0, 0); continue
+                if root == FL:   # 12월 18일 사용자 「불은 불투명도 말고 입자를 겹쳐」 — 옅은 연기 · 번짐은 지우고 남는 도트는 꽉 채운다
+                    if a < 150 or max(r, g, b) < 70: px[x, y] = (0, 0, 0, 0)
+                    else: px[x, y] = (r, g, b, 255)
+                    continue
                 if root == FR and r > b + 30: px[x, y] = ICE[1] + (a,) if r + g > 300 else ICE[0] + (a,)   # 팔레트를 안 따르는 주황 불똥은 얼음빛으로
         if "rot" in opt:
             f = f.rotate(opt["rot"], resample=Image.NEAREST, expand=True)

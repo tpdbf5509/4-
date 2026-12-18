@@ -21,6 +21,66 @@ function img(n) {
 }
 const heroOf = (g, f) => g?.heroes?.[f.pi];
 
+/* ── 입자 — 모두 불투명 정사각 도트. 시간 NOW 는 그리기 함수가 맞춘다 ── */
+const TAU = Math.PI * 2;
+const FP = ["#fff2d8", "#ffe2a0", "#ffd27a", "#ffb35a", "#ff7a3c", "#e2452e", "#b81731", "#8a1426", "#5a0e18"];   // 불 — 뜨거운 속 → 식은 진홍
+const IP = ["#ffffff", "#f5fcff", "#e8f8ff", "#cdeeff", "#99e0ff", "#7cc6ee", "#4585bb", "#2a5f94", "#1f4a78"];   // 얼음 — 흰 속 → 짙은 남
+let NOW = 0;
+const hr = (a, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+const dot = (ctx, x, y, s, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s); };
+function spark(ctx, x, y, s, c) {   // 얼음 반짝임 — 십자 도트
+  ctx.fillStyle = c; const X = Math.round(x), Y = Math.round(y), L = Math.max(1, Math.round(s));
+  ctx.fillRect(X - L, Y, L * 2 + 1, 1); ctx.fillRect(X, Y - L, 1, L * 2 + 1);
+}
+/* 터짐 — u 초 지난 입자 n 개. dir 이 있으면 그쪽으로 spread 폭만큼(한쪽으로 쏠려 비대칭), rise 는 불씨가 떠오르는 정도.
+   입자마다 수명 · 속도 · 크기가 달라 덩어리가 고르지 않다 */
+function burst(ctx, x, y, R, u, n, seed, { pal = FP, dir = null, spread = 1.2, rise = 0.7, smax = 6, life = 0.9, sq = 0.6, sparkle = 0 } = {}) {
+  if (u < 0 || n <= 0) return;
+  for (let i = 0; i < n; i++) {
+    const r1 = hr(i, seed), r2 = hr(seed, i + 0.5), r3 = hr(i * 1.7, seed + 3), r4 = hr(i + seed * 0.3, 9.1);
+    const L = life * (0.35 + 0.65 * r1), age = u / L;
+    if (age >= 1) continue;
+    const ang = dir == null ? r2 * TAU : dir + (r2 - 0.5) * spread * (0.6 + r3 * 0.8);
+    const dist = R * (0.2 + 0.95 * r3) * (1 - (1 - age) ** 3);
+    const px = x + Math.cos(ang) * dist + (r4 - 0.5) * R * 0.15, py = y + Math.sin(ang) * dist * sq - rise * R * age * age * (0.3 + r4);
+    const sz = Math.max(1, Math.round(smax * (1 - age * 0.8) * (0.4 + r1 * 0.9)));
+    const c = pal[Math.min(pal.length - 1, Math.floor(age * (pal.length - 1) + r4 * 1.5))];
+    if (sparkle && r2 < sparkle) spark(ctx, px, py, sz, c); else dot(ctx, px, py, sz, c);
+  }
+}
+/* 흐르는 줄기 — (x0,y0) → (x1,y1) 길을 따라 u 초 동안 뿌려진 입자. head 0~1 은 지금까지 지나간 몫 */
+function stream(ctx, x0, y0, x1, y1, u, n, seed, { pal = FP, w = 20, head = 1, rise = 0.5, smax = 5, life = 0.5, sparkle = 0 } = {}) {
+  const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+  for (let i = 0; i < n; i++) {
+    const k = hr(i, seed) * head, born = k * Math.max(0.05, u / Math.max(0.01, head)), age = (u - born) / (life * (0.4 + 0.6 * hr(seed, i)));
+    if (age < 0 || age >= 1) continue;
+    const off = (hr(i * 3.1, seed) - 0.5) * w * (1 + age), px = x0 + dx * k + nx * off, py = y0 + dy * k + ny * off - rise * 40 * age * hr(i, 7);
+    const sz = Math.max(1, Math.round(smax * (1 - age) * (0.5 + hr(i, seed + 2))));
+    const c = pal[Math.min(pal.length - 1, Math.floor(age * (pal.length - 1) + hr(i, 5) * 1.5))];
+    if (sparkle && hr(i, 11) < sparkle) spark(ctx, px, py, sz, c); else dot(ctx, px, py, sz, c);
+  }
+}
+// 맴도는 입자 — 몸 둘레를 고르지 않게 도는 불씨 · 눈송이(반지름 · 높이 · 빠르기가 입자마다 다르다)
+function orbit(ctx, x, y, R, time, n, seed, { pal = FP, sq = 0.6, h = 80, spin = 3, smax = 4, sparkle = 0 } = {}) {
+  for (let i = 0; i < n; i++) {
+    const r1 = hr(i, seed), r2 = hr(seed, i), r3 = hr(i * 2.3, seed);
+    const cyc = (time * (0.6 + r2) + r1) % 1, a = r3 * TAU + time * spin * (0.5 + r1) * (i % 3 ? 1 : -0.6), rr = R * (0.35 + 0.75 * r2) * (1 + (i % 5 === 0 ? 0.4 : 0));
+    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * sq - h * cyc * (0.4 + r3);
+    const sz = Math.max(1, Math.round(smax * (1 - cyc) * (0.5 + r1)));
+    const c = pal[Math.min(pal.length - 1, Math.floor(cyc * (pal.length - 1) + r2))];
+    if (sparkle && r1 < sparkle) spark(ctx, px, py, sz, c); else dot(ctx, px, py, sz, c);
+  }
+}
+// 구름 — 한 자리에 일렁이는 입자 덩어리(빛 번짐 대신). 가운데일수록 밝은 색
+function cloud(ctx, x, y, r, n, seed, pal) {
+  const fl = Math.floor(NOW * 16);
+  for (let i = 0; i < n; i++) {
+    const a = hr(i, seed) * TAU + hr(i, fl) * 0.6, k = Math.sqrt(hr(seed, i)) * (0.85 + hr(i, fl + 1) * 0.3);
+    const px = x + Math.cos(a) * r * k, py = y + Math.sin(a) * r * k * 0.8 - hr(i, fl + 2) * r * 0.25;
+    dot(ctx, px, py, Math.max(1, Math.round((1 - k) * 5 + hr(i, fl) * 2)), pal[Math.min(pal.length - 1, Math.floor(k * (pal.length - 2) + hr(i, fl + 3)))]);
+  }
+}
+
 /* pixelfx 한 칸 — 지난 시간 t 로 칸을 고른다(한 번짜리는 끝에서 사라진다). (x, y) 에 기준점(mid 면 그림 한가운데), k 배, rot 회전.
    fx 는 좌우 뒤집기(왼쪽을 볼 때 그림이 거꾸로 서지 않게). 못 불러오면 그리지 않는다(코드 도형만 남는다) */
 const PIMG = {};
@@ -30,13 +90,24 @@ function pimg(n) {
   if (im === undefined) { im = PIMG[n] = new Image(); im.onerror = () => { PIMG[n] = null; }; im.src = `${DC_SRC}${n}.webp`; }
   return im && im.complete && im.naturalWidth ? im : null;
 }
-const PX_KMAX = 3.2;   // 이보다 키우면 도트가 뭉개져 보인다(12월 18일 연습장 화면으로 정함)
+const PX_BIG = 1.7, PX_KMAX = 5.5;   // 12월 18일 사용자 「스킬이 너무 작다」 — 모든 시트를 1.7배, 그래도 5.5배까지만
 let warmed = 0;
 export function warmDancer() { if (warmed) return; warmed = 1; Object.keys(PFX).forEach(pimg); }
-function pfx(ctx, name, t, x, y, k = 1, { a = 1, rot = 0, fy = false, fx = false, sx = 1, sy = 1, mid = false, op = "lighter" } = {}) {
+// 시트 한 장 + 비대칭 잔상(echo 장) — 잔상은 자리 · 크기 · 기울기 · 시간이 조금씩 어긋나 한쪽으로 쏠린다
+function pfx(ctx, name, t, x, y, k = 1, o = {}) {
+  const T = PFX[name];
+  if (!T) return;
+  pfx1(ctx, name, t, x, y, k, o);
+  const n = o.echo ?? 2, sd = name.length * 3.7 + (o.seed || 0);
+  for (let j = 1; j <= n; j++) {
+    const kk = k * (0.55 + 0.25 * hr(j, sd)), ox = (hr(sd, j) - 0.3) * T.w * k * 0.35, oy = (hr(j * 2, sd) - 0.6) * T.h * k * 0.3;
+    pfx1(ctx, name, t - 0.04 * j - hr(j, sd + 1) * 0.06, x + ox, y + oy, kk, { ...o, rot: (o.rot || 0) + (hr(j, sd + 2) - 0.35) * 0.7, fy: j % 2 ? !o.fy : o.fy });
+  }
+}
+function pfx1(ctx, name, t, x, y, k = 1, { a = 1, rot = 0, fy = false, fx = false, sx = 1, sy = 1, mid = false, op = "lighter" } = {}) {
   const T = PFX[name], im = pimg(name);
   if (!im || a <= 0.01 || k <= 0 || t < 0) return;
-  k = Math.min(k, PX_KMAX);
+  k = Math.min(k * PX_BIG, PX_KMAX);
   let i = Math.floor(t * T.fps);
   if (T.loop) i %= T.n; else if (i >= T.n) return;
   ctx.save();
@@ -51,12 +122,12 @@ function pfx(ctx, name, t, x, y, k = 1, { a = 1, rot = 0, fy = false, fx = false
 // 조준 방향으로 눕힌 그림 — 왼쪽이면 좌우를 뒤집어 그림의 위가 늘 위를 본다
 const aimOpt = (ax, ay, sq) => (ax < 0 ? { fx: true, rot: Math.atan2(ay * sq, -ax) } : { rot: Math.atan2(ay * sq, ax) });
 
+/* 빛 자리 — 반투명 번짐 대신 불투명 도트 입자를 겹친다(12월 18일 사용자 「불투명도 말고 입자를 겹쳐」).
+   색이 푸르거나 흰빛이면 얼음 팔레트, 아니면 불 팔레트. a 는 입자 수 비율 */
 function glow(ctx, x, y, r, c, a) {
-  if (a <= 0.01 || r <= 0) return;
-  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = clamp(a);
-  const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
-  gr.addColorStop(0, c); gr.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  if (a <= 0.02 || r <= 2) return;
+  const ice = /153,224|200,240|220,246|230,24|255,255,255|224,248|230,246/.test(c);
+  cloud(ctx, x, y, r, Math.round(Math.min(90, r * 0.9) * clamp(a)), x * 7 + y, ice ? IP : FP);
 }
 function ring(ctx, x, y, r, sq, c, w, a) {
   if (a <= 0.01) return;
@@ -158,13 +229,15 @@ export function drawDancerOver(ctx, g, M, time) {
 export function drawDancerHero(ctx, h, ww, hh, top, back, time, view) {
   const v = dancerView(h);
   if (!v) return;
+  NOW = time;
   const sw = v.swing, su = sw ? clamp(sw.t / Math.max(0.1, sw.dur)) : 0, mid = top + hh * 0.5;
   if (v.job === FLAME_ID) {
     if (back && (v.ult > 0 || v.ultCast > 0)) {                       // 화신강림 — 등 뒤 큰 피안화(끝 2초 전부터 접힌다)
       const k = v.ultCast > 0 ? 1 - v.ultCast / 0.8 : clamp(v.ult / 2);
       glow(ctx, 0, top + hh * 0.35, 90 * k, "rgba(255,90,46,0.9)", 0.5 * k);
       lily(ctx, 0, top + hh * 0.42, 70 * k, 1, 0, time, 0.9);
-      pfx(ctx, "fl_storm", time, 0, 4, (hh / 120) * k, { a: 0.45 * k });   // 몸을 감아 오르는 홍련 불길
+      pfx(ctx, "fl_storm", time, 0, 4, (hh / 120) * k, { a: 0.45 * k, echo: 1 });   // 몸을 감아 오르는 홍련 불길
+      orbit(ctx, 0, 0, ww * 0.9, time, Math.round(70 * k), 7, { h: hh * 1.2, spin: 2.5, smax: 5 });
     }
     if (!back && (v.ult > 0 || v.ultCast > 0)) pfx(ctx, "fl_leaf", time, 0, 6, (hh / 80) * (v.ultCast > 0 ? 1 - v.ultCast / 0.8 : clamp(v.ult / 2)), { a: 0.85 });   // 앞으로 도는 꽃잎
     if (back) return;
@@ -188,7 +261,8 @@ export function drawDancerHero(ctx, h, ww, hh, top, back, time, view) {
       const k = v.ultCast > 0 ? 1 - v.ultCast / 0.8 : clamp(v.ult / 1.5);
       for (let i = 0; i < 6; i++) { const a = time * 0.6 + (i / 6) * Math.PI * 2; plum(ctx, Math.cos(a) * 34, top + hh * 0.33 + Math.sin(a) * 34, 6, 0.85 * k); }
     }
-    if (tier >= 5) pfx(ctx, "fr_vortex", time, 0, 4, hh / 110, { a: 0.2 + (tier - 5) * 0.15 });   // −200℃ 부터 몸을 감는 눈보라
+    if (tier >= 5) pfx(ctx, "fr_vortex", time, 0, 4, hh / 110, { a: 0.2 + (tier - 5) * 0.15, echo: 0 });
+    if (tier >= 3) orbit(ctx, 0, 0, ww * 0.8, time, tier * 8, 9, { pal: IP, h: hh, spin: 1.2, smax: 3, sparkle: 0.5 });   // 체온이 낮을수록 눈송이가 는다   // −200℃ 부터 몸을 감는 눈보라
     if (tier >= 1) { ctx.save(); ctx.globalAlpha = 0.25 + tier * 0.05; ctx.fillStyle = "#e6f6ff"; ctx.beginPath(); ctx.ellipse(0, -2, 22 + tier * 3, 7 + tier, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     return;
   }
@@ -218,7 +292,6 @@ const KINDS = {
   sk_dc_fan(ctx, f, t, sq) {
     const u = clamp((t - f.at * 0.3) / (f.at * 0.9)), fade = 1 - clamp((t - f.at) / 0.3), base = Math.atan2(f.ay, f.ax), span = (f.arc * Math.PI) / 360;
     ctx.save(); ctx.translate(f.x, f.y - 20); ctx.scale(1, sq);
-    ctx.globalAlpha = 0.35 * fade; ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.r * ease(u), base - span, base + span); ctx.closePath(); ctx.fill();
     ctx.globalAlpha = 0.9 * fade; ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, f.r * ease(u), base - span, base + span); ctx.stroke();
     for (let i = -3; i <= 3; i++) { const a = base + (i / 3) * span; ctx.globalAlpha = 0.5 * fade; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * f.r * ease(u), Math.sin(a) * f.r * ease(u)); ctx.stroke(); }
     ctx.restore();
@@ -259,14 +332,7 @@ const KINDS = {
     ring(ctx, f.x, f.y, f.r * k, sq, tone === "bloom" ? "#ff6a7a" : GOLD, 2.5, fade * big);
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + f.x; petal(ctx, f.x + Math.cos(a) * f.r * k * 0.8, f.y - 10 + Math.sin(a) * f.r * k * 0.8 * sq - k * 12, 10 * fade + 2, 3, a, i % 2 ? RED : FIRE); }
   },
-  sk_dc_pillar(ctx, f, t, sq) {
-    const p = t / f.life, up = ease(p * 2.5), fade = 1 - clamp((p - 0.4) / 0.6), H = 220 * up, w = f.r * 0.55;
-    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = fade;
-    const gr = ctx.createLinearGradient(0, f.y, 0, f.y - H); gr.addColorStop(0, "rgba(255,90,46,0.95)"); gr.addColorStop(0.6, "rgba(255,180,90,0.7)"); gr.addColorStop(1, "rgba(255,230,160,0)");
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(f.x - w, f.y); ctx.quadraticCurveTo(f.x - w * 0.6, f.y - H * 0.6, f.x, f.y - H); ctx.quadraticCurveTo(f.x + w * 0.6, f.y - H * 0.6, f.x + w, f.y); ctx.fill();
-    ctx.restore();
-    ring(ctx, f.x, f.y, f.r * ease(p * 2), sq, GOLD, 3, fade);
-  },
+  sk_dc_pillar(ctx, f, t, sq) { const p = t / f.life; ring(ctx, f.x, f.y, f.r * ease(p * 2), sq, GOLD, 3, 1 - clamp((p - 0.4) / 0.6)); },
   sk_dc_cross(ctx, f, t, sq, g) {
     const h = heroOf(g, f) || f, p = t / f.life;
     for (const sd of [-1, 1]) { ctx.save(); ctx.globalAlpha = 1 - p; ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x + sd * 10, h.y - 34, 26 * ease(p * 2), sd < 0 ? Math.PI * 0.6 : -Math.PI * 0.4, sd < 0 ? Math.PI * 1.4 : Math.PI * 0.4); ctx.stroke(); ctx.restore(); }
@@ -558,14 +624,126 @@ const LAYER = {
     }
   },
 };
+/* ── 입자 겹 — 기술마다 불씨 · 꽃잎 조각 · 얼음 조각을 수십~수백 개 뿌린다. 쏠림 방향(dir)과 여러 덩이로 비대칭을 만든다 ── */
+const ang = (ax, ay, sq) => Math.atan2(ay * sq, ax);
+const PART = {
+  sk_dc_ember(ctx, f, t) {
+    const u = clamp(t / f.at), x = f.x + (f.tx - f.x) * u, y = f.y + (f.ty - f.y) * u - Math.sin(u * Math.PI) * 18;
+    if (t < f.at) { stream(ctx, f.x, f.y, x, y, t, 46, f.side + 3, { w: 14, head: 1, life: 0.35 }); cloud(ctx, x, y, 12, 26, f.side, FP); }
+    else { const d = Math.atan2(f.ty - f.y, f.tx - f.x); burst(ctx, f.tx, f.ty, 70, t - f.at, 90, f.tx, { dir: d, spread: 2.2, rise: 0.9 }); burst(ctx, f.tx + 10, f.ty - 8, 34, t - f.at - 0.04, 40, f.ty, { smax: 7 }); }
+  },
+  sk_dc_fan(ctx, f, t, sq) {
+    const u = t - f.at * 0.3, d = ang(f.ax, f.ay, sq), span = (f.arc * Math.PI) / 360;
+    for (let j = 0; j < 6; j++) {
+      const a = d - span + (span * 2 * j) / 5 + (hr(j, 4) - 0.5) * 0.2, rr = f.r * (0.55 + 0.45 * hr(j, 8));
+      burst(ctx, f.x + Math.cos(a) * rr, f.y - 20 + Math.sin(a) * rr * sq, f.r * (0.18 + 0.15 * hr(j, 2)), u - j * 0.025, 34 + (j % 3) * 14, j * 17 + f.x, { dir: a, spread: 1.6, rise: 1 });
+    }
+    stream(ctx, f.x, f.y - 20, f.x + Math.cos(d) * f.r, f.y - 20 + Math.sin(d) * f.r * sq, u, 70, 13, { w: f.r * 0.5, life: 0.45 });
+  },
+  sk_dc_wave(ctx, f, t, sq) {
+    const u = t - f.delay;
+    if (u < 0) return;
+    const d = Math.min(f.len, u * f.speed), x = f.x + f.ax * d, y = f.y + f.ay * d * sq - 24, ice = f.tone === "ice", pal = ice ? IP : FP;
+    stream(ctx, f.x, f.y - 24, x, y, u, ice ? 110 : 140, f.side * 7 + 1, { pal, w: f.w * 0.9, head: 1, life: ice ? 0.6 : 0.45, rise: ice ? 0.1 : 0.8, sparkle: ice ? 0.4 : 0 });
+    if (d < f.len) burst(ctx, x, y, f.w * 0.9, (u * 3) % 0.3, 60, Math.floor(u * 10) + f.side, { pal, dir: ang(-f.ax, -f.ay, sq), spread: 1.4, rise: ice ? 0 : 0.6, life: 0.3, sparkle: ice ? 0.5 : 0 });
+    else burst(ctx, x, y, f.w * 1.6, u - f.len / f.speed, 120, f.len, { pal, sparkle: ice ? 0.5 : 0 });
+  },
+  sk_dc_boom(ctx, f, t, sq) {
+    const tone = f.tone, sd = f.x * 0.37 + f.y;
+    if (tone === "spark") { burst(ctx, f.x, f.y - 20, 95, t, 95, sd, { dir: hr(sd) * TAU, spread: 3, smax: 7 }); burst(ctx, f.x + 12, f.y - 34, 45, t - 0.05, 40, sd + 1, { rise: 1.4 }); return; }
+    if (tone === "shatter") {
+      burst(ctx, f.x, f.y - 24, f.r * 1.5, t, 170, sd, { pal: IP, rise: -0.2, smax: 7, sparkle: 0.45, sq: 0.8 });
+      burst(ctx, f.x + f.r * 0.3, f.y - 40, f.r * 0.8, t - 0.05, 70, sd + 1, { pal: IP, dir: -0.6, spread: 2, sparkle: 0.6 });
+      return;
+    }
+    const big = tone === "burn" ? 1 : tone === "bloom" ? 0.9 : 0.65, R = f.r * 1.5 * big;
+    burst(ctx, f.x, f.y - 16, R, t, Math.round(200 * big), sd, { rise: 1.2, smax: 8, sq });
+    burst(ctx, f.x + R * 0.25, f.y - 30, R * 0.55, t - 0.06, Math.round(80 * big), sd + 2, { dir: -1.9, spread: 1.6, rise: 1.6 });   // 한쪽 위로 치솟는 덩이
+    burst(ctx, f.x - R * 0.2, f.y - 6, R * 0.4, t - 0.1, Math.round(50 * big), sd + 4, { dir: 2.6, spread: 1.2 });
+  },
+  sk_dc_pillar(ctx, f, t) {
+    const R = f.r, H = 340;
+    for (let j = 0; j < 4; j++) burst(ctx, f.x + (hr(j, 5) - 0.45) * R * 0.5, f.y, H * (0.6 + 0.4 * hr(j, 3)), t - j * 0.05, 90, f.x + j * 11, { dir: -Math.PI / 2 + (hr(j, 9) - 0.5) * 0.3, spread: 0.35, rise: 0.4, smax: 8, sq: 1, life: 0.8 });
+    burst(ctx, f.x, f.y, R * 1.3, t, 110, f.y, { rise: 0.2, sq: 0.6 });
+  },
+  sk_dc_cross(ctx, f, t, sq, g) { const h = heroOf(g, f) || f; burst(ctx, h.x, h.y - 34, 130, t, 160, h.x, { rise: 0.9, smax: 7 }); burst(ctx, h.x + 30, h.y - 50, 70, t - 0.08, 60, h.y, { dir: -0.7, spread: 1.4 }); },
+  sk_dc_stem(ctx, f, t) { burst(ctx, f.x, f.y - 6, f.r * 1.2, t, 90, f.x, { rise: 0.5 }); },
+  sk_dc_whirl(ctx, f, t, sq, g) {
+    const h = heroOf(g, f) || f, fade = 1 - clamp((t - f.life + 0.25) / 0.25), n = Math.round(220 * fade);
+    orbit(ctx, h.x, h.y - 10, f.r * 1.1, t, n, 31, { sq, h: 110, spin: 4.5, smax: 6 });
+    burst(ctx, h.x, h.y - 20, f.r, t % 0.4, Math.round(70 * fade), Math.floor(t / 0.4), { dir: t * 9, spread: 2.4, rise: 0.8 });
+  },
+  sk_dc_close(ctx, f, t, sq, g) { const h = heroOf(g, f) || f; burst(ctx, h.x, h.y - 30, 160, t, 180, h.x + 5, { rise: 1.3, smax: 7 }); },
+  sk_dc_phoenix(ctx, f, t, sq, g) {
+    const u = t - f.delay, h = heroOf(g, f) || f;
+    if (u < 0) { orbit(ctx, h.x, h.y, 90, t, 160, 41, { sq, h: 150, spin: 5, smax: 6 }); return; }
+    const d = Math.min(f.len, u * f.speed), x = f.x + f.ax * d, y = f.y + f.ay * d * sq - 36, end = u - f.len / f.speed;
+    stream(ctx, f.x, f.y - 36, x, y, u, 320, 51, { w: f.w * 1.6, life: 0.6, rise: 1.2, smax: 7 });
+    if (end < 0) { const a = ang(f.ax, f.ay, sq); for (const sd of [-1, 1]) burst(ctx, x, y, f.w * (sd < 0 ? 1.3 : 0.9), (u * 4) % 0.25, 70, Math.floor(u * 8) + sd, { dir: a + Math.PI + sd * 1.1, spread: 0.9, life: 0.25, smax: 7 }); }   // 날개 — 좌우 길이가 다르다
+    else burst(ctx, x, y, f.w * 2.6, end, 320, 77, { rise: 1.4, smax: 9 });
+  },
+  sk_dc_petals(ctx, f, t) {
+    stream(ctx, f.x, f.y - 30, f.x1, f.y1 - 30, t, 160, 61, { w: 50, head: clamp(t / f.move), life: 0.7, rise: 0.8 });
+    if (t >= f.boom) burst(ctx, f.x, f.y - 30, f.r * 1.5, t - f.boom, 200, 62, { rise: 1.2, smax: 8 });
+  },
+  sk_dc_fans(ctx, f, t, sq, g) {
+    const h = heroOf(g, f) || f;
+    if (t < f.wing) orbit(ctx, h.x, h.y - 10, 200, t, 240, 71, { sq, h: 120, spin: 6, smax: 6 });
+    else { const u = t - f.wing, a = ang(f.ax, f.ay, sq), span = (f.arc * Math.PI) / 360; burst(ctx, h.x, h.y - 24, f.r * 1.2, u, 380, 72, { dir: a, spread: span * 2.2, rise: 0.8, smax: 8, life: 0.8 }); burst(ctx, h.x, h.y - 24, f.r * 0.5, u, 90, 73, { rise: 1.5 }); }
+  },
+  sk_dc_ring(ctx, f, t, sq, g) {
+    const h = heroOf(g, f) || f, pre = f.at || 0, u = t - pre, ice = f.tone === "ice", pal = ice ? IP : FP;
+    if (u < 0) { orbit(ctx, h.x, h.y, 120 * (1 - clamp(t / Math.max(0.1, pre))) + 40, t, 160, 81, { pal, sq, h: ice ? 40 : 120, spin: 7, sparkle: ice ? 0.5 : 0 }); return; }
+    burst(ctx, f.x, f.y - 20, f.r * 1.3, u, ice ? 300 : 340, 82, { pal, rise: ice ? 0.1 : 1.3, smax: 8, sq, sparkle: ice ? 0.5 : 0, life: 1 });
+    burst(ctx, f.x + f.r * 0.2, f.y - 60, f.r * 0.7, u - 0.08, 120, 83, { pal, dir: -1.6, spread: 1.8, rise: ice ? 0.2 : 1.8, sparkle: ice ? 0.6 : 0 });
+    if (!ice) orbit(ctx, h.x, h.y, f.r * 0.7, t, Math.round(160 * (1 - clamp(u / 0.7))), 84, { sq, h: 200, spin: 4, smax: 7 });
+  },
+  sk_dc_cut(ctx, f, t, sq) {
+    const u = t - f.at * 0.4, a = ang(f.ax, f.ay, sq);
+    burst(ctx, f.x + f.ax * f.r * 0.5, f.y - 24 + f.ay * f.r * 0.5 * sq, f.r * 0.8, u, 80, f.side + 90, { pal: IP, dir: a + (f.side % 2 ? 0.6 : -0.6), spread: 1.8, rise: -0.1, sparkle: 0.5 });
+  },
+  sk_dc_dance(ctx, f, t, sq, g) {
+    const h = heroOf(g, f) || f;
+    for (let i = 0; i < f.n; i++) { const at = (f.span * i) / f.n, a = i * 2.4; burst(ctx, h.x + Math.cos(a) * f.r * 0.6, h.y - 24 + Math.sin(a) * f.r * 0.6 * sq, f.r * 0.6, t - at, 46, i + 100, { pal: IP, dir: a + 1.4, spread: 1.4, rise: -0.1, sparkle: 0.5, life: 0.5 }); }
+    if (t >= f.moon - 0.1) burst(ctx, h.x, h.y - 20, f.mr * 1.3, t - f.moon + 0.1, 300, 110, { pal: IP, rise: 0.1, smax: 8, sq, sparkle: 0.5, life: 1 });
+  },
+  sk_dc_icebloom(ctx, f, t, sq) {
+    if (t < f.at) { orbit(ctx, f.x, f.y, f.r * (1.1 - clamp(t / f.at) * 0.7), t, 140, 120, { pal: IP, sq, h: 30, spin: -5, sparkle: 0.5 }); return; }
+    burst(ctx, f.x, f.y - 16, f.r * 1.4, t - f.at, 280, 121, { pal: IP, rise: 0.2, smax: 8, sq, sparkle: 0.5, life: 1 });
+    burst(ctx, f.x - f.r * 0.3, f.y - 50, f.r * 0.6, t - f.at - 0.05, 90, 122, { pal: IP, dir: -2, spread: 1.6, sparkle: 0.6 });
+  },
+  sk_dc_shard(ctx, f, t) { stream(ctx, f.x, f.y, f.tx, f.ty, t, 60, 130, { pal: IP, w: 18, head: clamp(t / f.life), life: 0.3, rise: 0, sparkle: 0.5 }); },
+  sk_dc_rain(ctx, f, t, sq) {
+    if (t < f.boom) orbit(ctx, f.x, f.y - 60, f.r, t, 120, 140, { pal: IP, sq, h: -90, spin: 0.6, sparkle: 0.7 });   // 내리는 눈
+    f.sw.forEach((s, i) => burst(ctx, s.x, s.y - 10, f.sr * 1.6, t - s.at, 60, i + 141, { pal: IP, rise: -0.1, sparkle: 0.5, smax: 6 }));
+    if (t >= f.boom) burst(ctx, f.x, f.y - 20, f.r * 1.4, t - f.boom, 320, 160, { pal: IP, rise: 0.15, smax: 9, sq, sparkle: 0.5, life: 1 });
+  },
+  sk_dc_execute(ctx, f, t) {
+    stream(ctx, f.hx, f.hy - 30, f.px, f.py - 30, t, 90, 170, { pal: IP, w: 26, head: clamp(t / f.dash), life: 0.35, rise: 0, sparkle: 0.5 });
+    if (t >= f.dash && t < f.at) orbit(ctx, f.x, f.y - 20, 50 * (1 - clamp((t - f.dash) / (f.at - f.dash))) + 10, t, 70, 171, { pal: IP, h: 10, spin: 9, sparkle: 0.6 });
+  },
+  sk_dc_mist(ctx, f, t) {
+    stream(ctx, f.x, f.y - 26, f.x1, f.y1 - 26, t, 180, 180, { pal: IP, w: 60, head: clamp(t / f.move), life: 0.8, rise: 0.1, sparkle: 0.5 });
+    if (t >= f.hit) for (let j = 0; j < 5; j++) { const k = hr(j, 3); burst(ctx, f.x + (f.x1 - f.x) * k, f.y - 26 + (f.y1 - f.y) * k, 60, t - f.hit - j * 0.02, 40, j + 181, { pal: IP, sparkle: 0.6, rise: 0 }); }
+  },
+  sk_dc_iai(ctx, f, t) {
+    const tier = f.tier || 0;
+    if (t >= f.from) stream(ctx, f.x, f.y - 26, f.x1, f.y1 - 26, t - f.from, 120 + tier * 20, 190, { pal: IP, w: f.w * 1.2, head: clamp((t - f.from) / (f.to - f.from)), life: 0.7, rise: 0, sparkle: 0.5 });
+    if (t >= f.at) for (let j = 0; j < 7; j++) { const k = j / 6 + (hr(j, 2) - 0.5) * 0.1; burst(ctx, f.x + (f.x1 - f.x) * k, f.y - 22 + (f.y1 - f.y) * k, f.w * (0.8 + hr(j, 4)), t - f.at - j * 0.025, 50 + tier * 6, j + 191, { pal: IP, rise: 0.1, smax: 7, sparkle: 0.5 }); }
+    if (t >= f.at && tier >= 5) burst(ctx, f.x1, f.y1 - 30, 140 + tier * 20, t - f.at, 200, 199, { pal: IP, sparkle: 0.5, smax: 8, life: 1 });
+  },
+};
 export function drawDancerFx(ctx, f, p, sq, g) {
   const fn = KINDS[f.kind]; if (!fn) return false;
   warmDancer();
   const t = clamp(p) * f.life;
+  NOW = g?.t ?? t;
   ctx.save();
   try { fn(ctx, f, t, sq, g); } finally { ctx.restore(); }
   const L = LAYER[f.kind];
   if (L) { ctx.save(); try { L(ctx, f, t, sq, g); } finally { ctx.restore(); } }
+  const P = PART[f.kind];
+  if (P) { ctx.save(); try { P(ctx, f, t, sq, g); } finally { ctx.restore(); } }
   return true;
 }
 // 땅에 깔리는 연출 — 몸보다 먼저

@@ -554,7 +554,8 @@ function swordHit(E, g, h, sw) {
   // 형상화 50 — 세 번째 참격마다 앞으로 붉은 참격파(이 참격과 같은 시전 · 같은 대상도 맞는다). 횟수는 혈검을 새로 만들 때 0
   if (lv >= BLOOD.train.max && (i + 1) % SW.wave.every === 0) {
     const W = SW.wave;
-    lineShot(E, g, h, { x: h.x, y: h.y, ax: sw.ax, ay: sw.ay, len: wallCut(E, h, sw.ax, sw.ay, W.len), width: W.width, v: W.v, mul: W.mul * (1 + sw.add), cast: one.cast, base: one.base, kind: "swave" });
+    const wlen = wallCut(E, h, sw.ax, sw.ay, W.len);   // 벽에 막혀 짧아졌으면 앞끝 여유는 없다(벽 너머가 맞지 않게)
+    lineShot(E, g, h, { x: h.x, y: h.y, ax: sw.ax, ay: sw.ay, len: wlen, width: W.width, lead: wlen < W.len ? 0 : W.lead, v: W.v, mul: W.mul * (1 + sw.add), cast: one.cast, base: one.base, kind: "swave" });
   }
 }
 // 혈검 끝 — 칼날이 피로 풀린다. 형상화 경험치는 유효 적중이 있었으면 시전당 한 번
@@ -835,10 +836,10 @@ function lineShot(E, g, h, q) {
 function stepLine(E, g, h, ln, dt) {
   const from = ln.d, to = Math.min(ln.len, ln.d + ln.v * dt);
   ln.d = to;
-  const list = E.near(g, h, ln.x, ln.y, to + 60).filter((o) => E.alive(g, h, o, ln.map) && !ln.hit.includes(keyOf(o))).map((o) => {
+  const list = E.near(g, h, ln.x, ln.y, to + 60 + (ln.lead || 0)).filter((o) => E.alive(g, h, o, ln.map) && !ln.hit.includes(keyOf(o))).map((o) => {
     const dx = o.x - ln.x, dy = (o.y - ln.y) / E.squash;
     return { o, along: dx * ln.ax + dy * ln.ay, side: Math.abs(dx * ln.ay - dy * ln.ax) };
-  }).filter((q) => q.along >= from - 20 && q.along <= to + 4 && q.side <= ln.width / 2 + (q.o.rad || 16) * 0.5).sort((a, b) => a.along - b.along);
+  }).filter((q) => q.along >= from - 20 && q.along <= to + 4 + (ln.lead || 0) && q.side <= ln.width / 2 + (q.o.rad || 16) * 0.5).sort((a, b) => a.along - b.along);
   for (const { o } of list) {
     ln.hit.push(keyOf(o));
     strike(E, g, h, ln, o, ln.mul);

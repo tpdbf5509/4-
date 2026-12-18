@@ -384,3 +384,14 @@ test('혈검 참격 — 큰 몹은 몸이 부채꼴에 걸치면 맞고, 작은 
   assert.equal(swing(16), false, '작은 몹 — 중심이 50도 밖');
   assert.equal(swing(60), true, '큰 몹 — 몸 반지름 절반만큼 각도를 넓혀 본다');
 });
+
+test('혈검 참격파 — 그려진 초승달만큼 맞는다(폭 120 · 끝까지 간 뒤 앞 60 · 그 너머와 옆 밖은 빗나감)', () => {
+  const { g, h } = setup(); job(h, 20, [0, 0, 50]);
+  mob(g, h.x + 40, h.y);                                    // 참격 방향을 앞으로 잡는 가까운 몹
+  const end = mob(g, h.x + 350, h.y), side = mob(g, h.x + 300, h.y + 50 * 0.78), farSide = mob(g, h.x + 300, h.y + 110 * 0.78), over = mob(g, h.x + 400, h.y);
+  send(g, { op: 'sword' }); run(g, F.sword.form + .02); tap(g); tap(g); tap(g); run(g, .5);
+  assert.ok(end.hp < HP, '최대 거리 끝(350)');
+  assert.ok(side.hp < HP, '옆 50');
+  assert.equal(farSide.hp, HP, '옆 110 은 빗나감');
+  assert.equal(over.hp, HP, '400 은 빗나감');
+});

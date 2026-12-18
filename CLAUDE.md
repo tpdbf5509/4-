@@ -23,6 +23,7 @@
 ## 2. 브랜치 · 배포
 
 - 저장소 `tpdbf5509/4-`, 기본 브랜치 **`claude/4-player-coop-defense-1x89l5`**. 세션이 다른 브랜치를 정해 주면 거기서 커밋 · `git push -u origin <브랜치>` 하고 기본 브랜치로 합친다.
+- **12월 18일: Vercel 무료 한도(Fast Origin Transfer 10GB) 초과로 중지돼 화면을 Cloudflare Pages(`four-lane.pages.dev`, `.github/workflows/cloudflare-pages.yml`)로 옮겼다.** 기본 브랜치 push 때 자동 배포된다. 아래 Vercel 항목은 옛 방식이며 Vercel 이 풀리기 전까지 쓰지 않는다. `api/` 중계(서울 경로)는 Pages 에서 안 돌아 직접 접속으로 붙는다.
 - **Vercel 프로젝트는 `four-lane` 하나만** 쓴다. 주소 https://four-lane.vercel.app. 다른 프로젝트 · 미리보기 주소로 배포하거나 안내하지 않는다.
   - 기본 브랜치에 push 되면 자동 배포된다. 보통 1~3분 안에 READY.
   - Vercel MCP `list_deployments` 는 **projectId 만** 넘긴다. teamId 를 넣으면 403 이 난다.

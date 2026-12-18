@@ -142,6 +142,7 @@ function pfx(ctx, name, t, x, y, k = 1, o = {}) {
 function pfx1(ctx, name, t, x, y, k = 1, { a = 1, rot = 0, fy = false, fx = false, sx = 1, sy = 1, mid = false, op = "lighter" } = {}) {
   const T = PFX[name], im = pimg(name);
   if (!im || a <= 0.01 || k <= 0 || t < 0) return;
+  if (name[1] === "l") { if (a < 0.35) return; a = 1; }   // 010 불 시트는 반투명으로 흐리지 않는다 — 꽉 차게 그리다 사라진다
   k = Math.min(k * PX_BIG, PX_KMAX);
   let i = Math.floor(t * T.fps);
   if (T.loop) i %= T.n; else if (i >= T.n) return;
@@ -325,12 +326,13 @@ const KINDS = {
     if (t < f.at) { glow(ctx, x, y, 16, "rgba(255,110,50,0.95)", 0.9); ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); }
     else { const k = (t - f.at) / 0.25; glow(ctx, f.tx, f.ty, 26 * (1 + k), "rgba(255,90,46,0.9)", 0.8 * (1 - k)); }
   },
-  sk_dc_fan(ctx, f, t, sq) {
-    const u = clamp((t - f.at * 0.3) / (f.at * 0.9)), fade = 1 - clamp((t - f.at) / 0.3), base = Math.atan2(f.ay, f.ax), span = (f.arc * Math.PI) / 360;
-    ctx.save(); ctx.translate(f.x, f.y - 20); ctx.scale(1, sq);
-    ctx.globalAlpha = 0.9 * fade; ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, f.r * ease(u), base - span, base + span); ctx.stroke();
-    for (let i = -3; i <= 3; i++) { const a = base + (i / 3) * span; ctx.globalAlpha = 0.5 * fade; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * f.r * ease(u), Math.sin(a) * f.r * ease(u)); ctx.stroke(); }
-    ctx.restore();
+  sk_dc_fan(ctx, f, t, sq) {   // 3타 부채 — 반투명 선 · 면 없이 꽉 찬 도트로 부채 끝만 찍는다(12월 19일 사용자 「부채에 반투명한 거 빼줘」)
+    const u = clamp((t - f.at * 0.3) / (f.at * 0.9)), base = Math.atan2(f.ay, f.ax), span = (f.arc * Math.PI) / 360, R = f.r * ease(u);
+    if (t > f.at + 0.2 || R < 4) return;
+    for (let i = 0; i <= 28; i++) {
+      const a = base - span + (2 * span * i) / 28, e = hr(i, 3) * 6;
+      dot(ctx, f.x + Math.cos(a) * (R - e), f.y - 20 + Math.sin(a) * (R - e) * sq, i % 4 ? 3 : 4, i % 3 ? "#ffd27a" : "#e2452e");
+    }
   },
   sk_dc_wave(ctx, f, t, sq) {
     const u = t - f.delay;

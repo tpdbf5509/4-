@@ -61,7 +61,9 @@ import { leviathanLook, leviathanDodge } from './leviathanJob.js';
 import { weaponmasterLook } from './weaponmasterJob.js';
 import { kitsuneLook } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(연습장)
 import { drawKitsuneHero, drawKitsuneMarks, KITSUNE_CAP } from './kitsuneArt.js';   // 히든 직업 Weapon Master 008(연습장)
-import { kitsuneAir } from './kitsuneJob.js';   // Kitsune 009 — 도약 · 떠오름 높이
+import { kitsuneAir } from './kitsuneJob.js';
+import { dancerLook } from './dancerJob.js';   // 히든 직업 010 · 011(연습장)
+import { drawDancerHero, drawDancerGround, drawDancerOver } from './dancerArt.js';   // Kitsune 009 — 도약 · 떠오름 높이
 import { drawWeaponmasterHero, drawWeaponmasterLights, WEAPONMASTER_CAP } from './weaponmasterArt.js';
 import { NECRO_CAP, necroShadowsOf, drawNecroShadowOf, drawNecroTraces, drawNecroScythe, setNecroMobPainter } from './necroArt.js';   // 그림자 병사 · 추출 가능 흔적
 import { ADV_BY_ID } from "./advData.js";
@@ -2587,11 +2589,11 @@ function drawHero(ctx, g, h, time) {
   const hide = h.hideGear || 0;                     // 장비 외형 숨기기(rpg.js HIDE_GEAR) — 겉모습만, 능력치는 그대로
   const sk = skinOf(h);                              // 입은 스킨(skinData.js) — 옷까지 그린 그림
   const adminGun = !(hide & HIDE_GEAR.weapon) && adminLook(h) && !sk && heldSpecial(h) === "blood_gun" ? bloodGunHeld(h, view) : null;   // 관리자 스킨도 레퀴엠은 손에 쥔다
-  let held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
+  let held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || dancerLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
   if (advIm && !(hide & HIDE_GEAR.weapon) && !adminLook(h) && !sk && (held ? held.none : hiddenOf(h) || h.bdv)) held = hiddenXmasHeld(h, view, held ? held.body : artImg(advArtPath(h, `${view}-bare`))) || held;   // 히든 직업 — 크리스마스 무기를 손에(12월 13일)
   let im = held ? held.body : advIm || heroImg(h, view) || heroImg(h, "front");
   // 히든 직업 BLOOD-001 여성 · Gambler 002 · Engineer 003 남녀 · Necromancer 004 남녀 — 걸을 때는 걷는 그림 4장(walk-<보기>-<0~3>.webp, tools/cut-blood-f.py · cut-gambler-char.py)을 걸음에 맞춰 바꾼다. 서 있을 때는 기본 그림. 아래로 갈 때(turn)는 앞 그림. 못 불러오면 기본 그림 그대로
-  if (!down && advIm && h.anim && h.anim.walk >= 0.05 && /\/(admin-skin|skins\/[a-z-]+|blood-f|gambler-[mf]|engineer-[mf]|necro-[mf]|wyvern-[mf]|illusion-[mf]|leviathan-[mf]|weaponmaster-[mf]|kitsune-[mf])\//.test(advIm.src)) {
+  if (!down && advIm && h.anim && h.anim.walk >= 0.05 && /\/(admin-skin|skins\/[a-z-]+|blood-f|gambler-[mf]|engineer-[mf]|necro-[mf]|wyvern-[mf]|illusion-[mf]|leviathan-[mf]|weaponmaster-[mf]|kitsune-[mf]|dancer-(?:flame|frost)-[mf])\//.test(advIm.src)) {
     const k = Math.floor((((h.anim.ph / (Math.PI / 2)) % 4) + 4) % 4);
     im = artImg(advArtPath(h, `walk-${view === "turn" ? "front" : view}-${k}`)) || im;
   }
@@ -2676,6 +2678,8 @@ function drawHero(ctx, g, h, time) {
     if (wmh) drawWeaponmasterHero(ctx, h, ww, hh, top, true, time, view);
     const ksh = !down && kitsuneLook(h);           // Kitsune 009 — 등 뒤 푸른 불꽃 꼬리(몸 뒤) · 현신 · 잔상 빛(몸 앞)
     if (ksh) drawKitsuneHero(ctx, h, ww, hh, top, true, time, view);
+    const dch = !down && dancerLook(h);            // 010 · 011 — 변신 후광 · 체온 서리(몸 뒤) · 홍연 · 월백(몸 앞)
+    if (dch) drawDancerHero(ctx, h, ww, hh, top, true, time, view);
     ctx.drawImage(im, -ww / 2, top, ww, hh);
     if (!down && engineerLook(h)) drawEngineerVisor(ctx, h, view, ww, hh, top, im, time);   // Engineer 003 패러독스 쌍포 — 얼굴 홀로그램
     if (!down && !(hide & HIDE_GEAR.armor) && !adminLook(h) && !sk) drawWear(ctx, wearOf(h) || h.wear, view, im, ww, hh, top);   // 입은 전설 방어구(wearData.js) — 내 가방 · 방장 판정이면 직접, 남의 화면이면 스냅샷 값. 관리자 스킨은 옷까지 그린 그림이라 겹쳐 그리지 않는다
@@ -2692,6 +2696,7 @@ function drawHero(ctx, g, h, time) {
     if (wyh) drawWyvernHero(ctx, h, ww, hh, top, false, time, view, flip);
     if (wmh) drawWeaponmasterHero(ctx, h, ww, hh, top, false, time, view);
     if (ksh) drawKitsuneHero(ctx, h, ww, hh, top, false, time, view);
+    if (dch) drawDancerHero(ctx, h, ww, hh, top, false, time, view);
     if (al & LOOK_BIT.weapon && (!held || held.none || held.adv || !held.wpn)) drawAbyssHandGlow(ctx, time, hh, top);   // 무기 그림이 몸에 붙은 전직 · 맨손 — 손 자리 불씨
     if (al) drawAbyssFront(ctx, h, al, time, view, hh, top);   // 후광 · 뒤를 볼 때 날개
     if (h.flash > 0) {
@@ -2707,7 +2712,7 @@ function drawHero(ctx, g, h, time) {
   ctx.restore();
 
   // 체력 · 레벨 · 이름
-  const tallK = !down && im && (adminLook(h) || (sk && !sk.base) || gamblerLook(h) || wyvernLook(h) || necroLook(h) || illusionLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h)) ? Math.max(66, im.naturalHeight * HERO_K - 4) : 66;   // Wyvern Knight 006 — 큰 몸 그림(11월 18일 1.3배)은 체력 줄을 머리 위로 올린다 · Necromancer 004 도 11월 19일 1.4배 · 관리자 스킨 · Gambler 002(1.25배, 11월 22일)
+  const tallK = !down && im && (adminLook(h) || (sk && !sk.base) || gamblerLook(h) || wyvernLook(h) || necroLook(h) || illusionLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || dancerLook(h)) ? Math.max(66, im.naturalHeight * HERO_K - 4) : 66;   // Wyvern Knight 006 — 큰 몸 그림(11월 18일 1.3배)은 체력 줄을 머리 위로 올린다 · Necromancer 004 도 11월 19일 1.4배 · 관리자 스킨 · Gambler 002(1.25배, 11월 22일)
   const bw = 40, byy = h.y - tallK * bk - 12;
   const r = Math.max(0, Math.min(1, h.hp / (h.max || 1)));
   ctx.save();
@@ -3164,6 +3169,7 @@ export function drawRpg(ctx, g, bgs) {
   if (M.dungeon) g.fx.forEach((f) => { if (f.kind === "rn_zone" && (!f.map || f.map === M.id)) drawRuneZone(ctx, f, time); });   // 룬 던전 바닥 예고
   const here = (f) => (!f.map || f.map === M.id) && !(f.only >= 0 && f.only !== g.mySeat);   // only — 그 사람에게만 보이는 연출(레비아탄 루트 문구 · 낙석)
   g.fx.forEach((f) => { if (here(f) && f.kind === "art" && !(FX_ART[f.art] || {}).over) drawFx(ctx, f); });
+  drawDancerGround(ctx, g, M, time);                     // 010 화염의 무희 — 바닥의 피안화(몸보다 먼저)
   // 스킬 연출 — 화면 안 · 종류마다 최근 것만(FX_LOD)
   const fxSeen = (f) => inView(f.x, f.y, 320) || (f.x1 !== undefined && inView(f.x1, f.y1, 320));
   const crowd = lowFx || g.heroes.filter((h) => h && h.map === M.id).length >= CROWD.heroes;
@@ -3278,7 +3284,8 @@ export function drawRpg(ctx, g, bgs) {
   drawBloodSpots(ctx, M, BLOOD_SPOTS, time, 0, (s) => !!me && spotShown(me, s));        // BLOOD-001 단서 자리(핏자국 · 압축기 · 금속판 · 수문)
   if (me && me.map === M.id) drawBloodJobMarks(ctx, g, M, bloodView(me), time, inView, angelTintOf(me) || undefined);   // BLOOD-001 — 내가 남긴 혈흔만(새벽별의 천사 옷이면 금빛)
   drawKqOver(ctx, me, M, time);                         // Kitsune 009 획득 루트 — 내실 계승 장면(부적 · 꼬리 불빛)
-  drawKitsuneMarks(ctx, g, M, time);                    // Kitsune 009 — 대상 머리 위 요인(푸른 여우불 1~5)
+  drawKitsuneMarks(ctx, g, M, time);
+  drawDancerOver(ctx, g, M, time);                      // 010 · 011 — 나비 · 서리거울 · 얼어붙은 적                    // Kitsune 009 — 대상 머리 위 요인(푸른 여우불 1~5)
   drawStoryMarks(ctx, me, M, time);                     // 메인 이야기 — 지금 말 걸 대상 머리 위 느낌표(storyArt.js)
   if (M.dungeon) drawDungeonDark(ctx, me, cam);
   drawWeaponmasterLights(ctx, cam.x - W, cam.y - H, W * 3, H * 3, RPG.squash);   // Weapon Master 008 · Kitsune 009 기술 빛 — 연출 밑, 땅 · 사람 위

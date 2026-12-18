@@ -4175,3 +4175,26 @@ button.forge-stage:disabled { cursor: default; }
 .xmas-set p { margin: 2px 0 8px; opacity: .55; }
 .xmas-set p.on { opacity: 1; color: var(--sh-text, #ead9b8); }
 .xmas-set b { color: #e9c77a; font-weight: 600; margin-right: 4px; }
+
+/* 히든 직업 010 · 011 칸(12월 18일 — 연습장) — 피안화 12칸 · 체온 8칸. 틀 · 색은 .gm-bar 를 따르고 직업 색은 강조 한 곳만 */
+.dc-flowers { display: inline-flex; align-items: center; gap: 3px; }
+.dc-flowers i { display: block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(255, 210, 122, 0.35); background: transparent; }
+.dc-flowers i.bud { border-color: rgba(212, 64, 74, 0.8); }
+.dc-flowers i.full { background: #b8434d; border-color: #e8c47a; }
+.dc-flowers i.wilt { background: rgba(184, 67, 77, 0.35); border-style: dashed; }
+.dc-flowers b { margin-left: 6px; font-weight: 400; font-size: 12px; color: #e6cdb8; font-variant-numeric: tabular-nums; }
+.dc-temp { display: inline-flex; flex-direction: column; gap: 4px; }
+.dc-now { display: inline-flex; align-items: baseline; gap: 8px; letter-spacing: -0.02em; }
+.dc-now b { font-size: 15px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.dc-now small { font-size: 11px; color: #bcc9cf; }
+.dc-now .dc-pend { color: #a8d8f0; }
+.dc-now .dc-warn { color: #f0b4a8; animation: dcBlink 0.5s steps(2) infinite; }
+@keyframes dcBlink { 50% { opacity: 0.25; } }
+.dc-tiers { display: grid; grid-template-columns: repeat(8, auto); gap: 2px; }
+.dc-tiers button { position: relative; padding: 2px 4px; font: inherit; font-size: 10.5px; color: #c9d6d0; background: rgba(20, 26, 34, 0.8); border: 1px solid rgba(150, 190, 214, 0.25); cursor: pointer; }
+.dc-tiers button.on { color: #10202c; background: #a9d6ea; border-color: #dff2fb; }
+.dc-tiers button.pend { border-color: #a9d6ea; border-style: dashed; }
+.dc-tiers button kbd { display: none; }
+.dc-tiers button:hover kbd { display: block; position: absolute; left: 0; top: -18px; white-space: nowrap; font-size: 10px; background: rgba(10, 14, 20, 0.9); padding: 1px 4px; }
+.gm-skill.dc-wpn { margin-left: 8px; }
+@media (max-width: 700px) { .dc-tiers { grid-template-columns: repeat(4, auto); } }

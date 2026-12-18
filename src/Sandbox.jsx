@@ -52,6 +52,9 @@ import { KITSUNE_NAME, KS_SLOTS, KS_SKILLS, KS_CLAW, KS_JOB, KS_TRAIN_NAMES } fr
 import { unlockKitsune, kitsuneView } from "./game/kitsuneJob.js";
 import { kitsuneIconStyle } from "./game/kitsuneArt.js";
 import { KitsuneBar } from "./KitsuneHud.jsx";
+import { FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FLAME_TITLE, FROST_TITLE, FL_SLOTS, FR_SLOTS, FL_SKILLS, FR_SKILLS, FL_BASIC, FR_BASIC, FR_TEMP_CODES, FR_TEMP_ACTS, DC_WEAPON_ACT2 } from "./game/dancerData.js";   // 히든 직업 010 · 011(12월 18일 — 연습장에만)
+import { unlockDancer, dancerView } from "./game/dancerJob.js";
+import { DancerBar } from "./DancerHud.jsx";
 import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT, WM_BASIC } from "./game/weaponmasterData.js";   // 히든 직업 Weapon Master 008(12월 6일 — 연습장에만)
 import { unlockWeaponmaster, weaponmasterView, WM_ALL } from "./game/weaponmasterJob.js";
 import { WeaponmasterBar, WeaponmasterMenu } from "./WeaponmasterHud.jsx";
@@ -92,6 +95,10 @@ const LV_BY_ACT = Object.fromEntries(LV_SLOTS.map((q) => [q.act, q.s]));
 // Kitsune 009 — 기존 행동 키를 빌린다(kitsuneData.js KS_SLOTS, SHIFT 는 큰 기술 칸)
 const KS_FIRST = KS_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const KS_BY_ACT = Object.fromEntries(KS_SLOTS.map((q) => [q.act, q.s]));
+// 010 · 011 — 기존 행동 키를 빌린다(dancerData.js). X 무기 스킬은 전용 무기 칸(H)과 같다. 011 은 체온 키(J K L U Y O N B)도 빌린다
+const DC_FIRST = [...new Set([...FL_SLOTS.map((q) => q.act), ...FR_TEMP_ACTS])].filter((a) => BLOOD_ACTS.includes(a));
+const FL_BY_ACT = { ...Object.fromEntries(FL_SLOTS.map((q) => [q.act, q.s])), [DC_WEAPON_ACT2]: "flWeapon" };
+const FR_BY_ACT = { ...Object.fromEntries(FR_SLOTS.map((q) => [q.act, q.s])), [DC_WEAPON_ACT2]: "frWeapon" };
 // Weapon Master 008 — 슬롯 1~8 은 기존 행동 키(weaponmasterData.js WM_KEYS), 무기 메뉴는 Z
 const WM_FIRST = [...WM_KEYS, WM_MENU_ACT].filter((a) => BLOOD_ACTS.includes(a));
 // 흔적 추출 연습 몹 — 그림자 종류 다섯이 하나씩 나오게(캐릭터 앞 [가로 칸, 세로 칸, 몹 종류])
@@ -164,7 +171,7 @@ function sandboxWorld(c) {
   const look = { name: "연습", job: c.job, elem: elemFor(c.job, c.elem), gender: c.gender };
   const seats = Array.from({ length: RPG_CREW_MAX }, (_, i) => (i === 0 ? { id: "sandbox", name: look.name, hero: look } : null));
   rpgSyncSeats(g, seats);
-  const blood = c.adv === "blood", gambler = c.adv === "gambler" || c.adv === "engineer", necro = c.adv === "necro" || c.adv === "illusion" || c.adv === "wyvern" || c.adv === "leviathan" || c.adv === "weaponmaster" || c.adv === "kitsune";   // 히든 직업 002~ 은 무기를 들지 않는다
+  const blood = c.adv === "blood", gambler = c.adv === "gambler" || c.adv === "engineer", necro = c.adv === "necro" || c.adv === "illusion" || c.adv === "wyvern" || c.adv === "leviathan" || c.adv === "weaponmaster" || c.adv === "kitsune" || c.adv === FLAME_ID || c.adv === FROST_ID;   // 히든 직업 002~ 은 무기를 들지 않는다
   const s = {};
   SKILLS.forEach((k) => { if (!k.job || k.job === c.job) s[k.id] = k.gold.length; });   // 이 직업이 배울 수 있는 스킬은 모두 최고 레벨
   const wy = c.adv === "wyvern";
@@ -209,6 +216,10 @@ function sandboxWorld(c) {
   if (c.adv === "kitsune") {                      // Kitsune 009 — 직업 레벨 · 연마 셋(연습장에서만 켠다 — KITSUNE.live)
     const n = (v, a, b) => Math.max(a, Math.min(b, Math.floor(v) || 0));
     unlockKitsune(h, { lv: n(c.ksLv, 1, KS_JOB.maxLv), tr: [0, 1, 2].map((i) => [n((c.ksTr || [])[i], 0, KS_JOB.train.max), 0]) });
+    refreshHp(h, true);
+  }
+  if (c.adv === FLAME_ID || c.adv === FROST_ID) {   // 010 · 011 — 직업 레벨 칸만(연습장에서만 켠다 — DANCER.live). 011 은 36.5℃ 에서 시작
+    unlockDancer(h, c.adv);
     refreshHp(h, true);
   }
   if (c.adv === "leviathan") {                    // Leviathan 007 — 직업 레벨 · 연마 셋(12월 7일 — 스킬 해금)
@@ -322,8 +333,8 @@ export default function Sandbox() {
   const toggleFollow = () => setFollowOn((v) => { try { localStorage.setItem(FOLLOW_STORE, v ? "0" : "1"); } catch { /* 저장이 막힌 브라우저 */ } return !v; });
   const set = (patch) => setCfg((c) => ({ ...c, ...patch }));
 
-  const blood = cfg.adv === "blood", engineer = cfg.adv === "engineer", gambler = cfg.adv === "gambler" || engineer, necro = cfg.adv === "necro", illusion = cfg.adv === "illusion", wyvern = cfg.adv === "wyvern", leviathan = cfg.adv === "leviathan", wmaster = cfg.adv === "weaponmaster", kitsune = cfg.adv === "kitsune";   // gambler — 무기 없는 히든 직업(002~) 공통 칸
-  const hidden = gambler || necro || illusion || wyvern || leviathan || wmaster || kitsune;    // 무기 · 일반 스킬 칸이 없는 히든 직업
+  const blood = cfg.adv === "blood", engineer = cfg.adv === "engineer", gambler = cfg.adv === "gambler" || engineer, necro = cfg.adv === "necro", illusion = cfg.adv === "illusion", wyvern = cfg.adv === "wyvern", leviathan = cfg.adv === "leviathan", wmaster = cfg.adv === "weaponmaster", kitsune = cfg.adv === "kitsune", flame = cfg.adv === FLAME_ID, frost = cfg.adv === FROST_ID, dancer = flame || frost;   // gambler — 무기 없는 히든 직업(002~) 공통 칸
+  const hidden = gambler || necro || illusion || wyvern || leviathan || wmaster || kitsune || dancer;    // 무기 · 일반 스킬 칸이 없는 히든 직업
   const skJob = kitsune ? "kitsune" : leviathan ? "leviathan" : wyvern ? "wyvern" : engineer ? "engineer" : necro ? "necromancer" : illusion ? "illusionist" : gambler ? "gambler" : "";   // 스킬 설명 창을 쓰는 히든 직업
   const skInfo = useMemo(() => {
     const info = hiddenSkillInfo(skJob);
@@ -338,11 +349,11 @@ export default function Sandbox() {
   // 직업이 바뀌면 그 직업에 없는 전직 · 무기 · 직업 스킬을 비운다
   const pickJob = (job) => setCfg((c) => ({
     ...c, job,
-    adv: c.adv === "blood" || c.adv === "gambler" || c.adv === "engineer" || c.adv === "necro" || c.adv === "illusion" || c.adv === "wyvern" || c.adv === "leviathan" || c.adv === "weaponmaster" || c.adv === "kitsune" || ADV_CLASSES.some((q) => q.id === c.adv && q.job === job) ? c.adv : "",
+    adv: c.adv === "blood" || c.adv === "gambler" || c.adv === "engineer" || c.adv === "necro" || c.adv === "illusion" || c.adv === "wyvern" || c.adv === "leviathan" || c.adv === "weaponmaster" || c.adv === "kitsune" || c.adv === FLAME_ID || c.adv === FROST_ID || ADV_CLASSES.some((q) => q.id === c.adv && q.job === job) ? c.adv : "",
     weapon: weaponsFor(job, c.adv === "blood", c.adv === "wyvern", c.adv === "necro").some((w) => w.id === c.weapon) ? c.weapon : "",
     ks: { ...c.ks, job: "" },
   }));
-  const pickAdv = (adv) => setCfg((c) => ({ ...c, adv, weapon: adv === "wyvern" ? WY_WEAPON_ITEM.id : adv === "necro" ? NC_WEAPON_ITEM.id : adv === "gambler" || adv === "engineer" || adv === "illusion" || adv === "leviathan" || adv === "weaponmaster" || adv === "kitsune" ? "" : weaponsFor(c.job, adv === "blood").some((w) => w.id === c.weapon) ? c.weapon : adv === "blood" ? "blood_gun" : "" }));
+  const pickAdv = (adv) => setCfg((c) => ({ ...c, adv, weapon: adv === "wyvern" ? WY_WEAPON_ITEM.id : adv === "necro" ? NC_WEAPON_ITEM.id : adv === "gambler" || adv === "engineer" || adv === "illusion" || adv === "leviathan" || adv === "weaponmaster" || adv === "kitsune" || adv === FLAME_ID || adv === FROST_ID ? "" : weaponsFor(c.job, adv === "blood").some((w) => w.id === c.weapon) ? c.weapon : adv === "blood" ? "blood_gun" : "" }));
   const commitLv = () => {
     const v = Math.max(1, Math.min(LV_TOP, Math.floor(Number(lvText)) || 1));
     setLvText(String(v));
@@ -418,7 +429,8 @@ export default function Sandbox() {
     const isLv = () => !!leviathanView(G.current?.heroes[0]);
     const isWm = () => !!weaponmasterView(G.current?.heroes[0]);
     const isKs = () => !!kitsuneView(G.current?.heroes[0]);
-    const kmap = () => keyMap(binds, isBlood() ? BLOOD_ACTS : isGm() ? GM_FIRST : isEn() ? EN_FIRST : isNc() ? NC_FIRST : isIl() ? IL_FIRST : isWy() ? WY_FIRST : isLv() ? LV_FIRST : isWm() ? WM_FIRST : isKs() ? KS_FIRST : []);
+    const dcJob = () => dancerView(G.current?.heroes[0])?.job || "";
+    const kmap = () => keyMap(binds, isBlood() ? BLOOD_ACTS : isGm() ? GM_FIRST : isEn() ? EN_FIRST : isNc() ? NC_FIRST : isIl() ? IL_FIRST : isWy() ? WY_FIRST : isLv() ? LV_FIRST : isWm() ? WM_FIRST : isKs() ? KS_FIRST : dcJob() ? DC_FIRST : []);
     const A = (k, d) => actRef.current(k, d);
     const press = (a) => {
       if (a === "wskill" && !isGm() && isXmasWeapon(heldSpecial(G.current?.heroes[0] || {}))) return void A("wskill", true);   // 크리스마스 무기 — 히든 직업도 무기 스킬 키(도박꾼은 도파민 키라 뺀다)
@@ -430,6 +442,11 @@ export default function Sandbox() {
       if (isWm()) {                                // Weapon Master 008 — 평타 · 대쉬 · 슬롯 명령 1~8 · 무기 메뉴
         const i = WM_KEYS.indexOf(a);
         if (a === "fire") A("fire", true); else if (a === "dash") A("dash"); else if (i >= 0) A("hidden", { op: "use", s: i }); else if (a === WM_MENU_ACT) wmMenuRef.current();
+        return;
+      }
+      if (dcJob()) {                               // 010 · 011 — 평타 · 대쉬 · 전용 기술(X 는 무기 칸) · 011 체온 키
+        const by = dcJob() === FLAME_ID ? FL_BY_ACT : FR_BY_ACT, ti = dcJob() === FROST_ID ? FR_TEMP_ACTS.indexOf(a) : -1;
+        if (a === "fire") A("fire", true); else if (a === "dash") A("dash"); else if (ti >= 0) A("hidden", { op: "temp", tier: ti }); else if (by[a]) A("hidden", { op: "use", s: by[a] });
         return;
       }
       if (isKs()) {                                // Kitsune 009 — 평타 · 대쉬와 전용 스킬만(SHIFT 쌍월귀환)
@@ -477,7 +494,7 @@ export default function Sandbox() {
     const release = (a) => {
       if (!a) return;
       if (isWy() && a === SLASH.act) return A("slash", { op: "release" });
-      if (isWy() || isLv() || isWm()) { if (a === "fire") A("fire", false); return; }   // Wyvern Knight 006 — 떼는 키는 평타만
+      if (isWy() || isLv() || isWm() || dcJob()) { if (a === "fire") A("fire", false); return; }   // Wyvern Knight 006 — 떼는 키는 평타만
       if (a === "skill" && isBlood()) a = "bField";
       if (a === "fire") A("fire", false);
       if (a === "wskill") { chargeRef.current = false; A("wcharge", false); }
@@ -488,6 +505,8 @@ export default function Sandbox() {
     const typing = (t) => t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
     const onKey = (e) => {
       if (typing(e.target) || keysOpenRef.current) return;   // 키 설정 창이 열려 있으면 조작하지 않는다
+      const nt = dcJob() === FROST_ID ? FR_TEMP_CODES.indexOf(e.code) : -1;   // 011 — 숫자판 1~8 이 먼저(이때만 숫자판 스킬 · 물약을 멈춘다)
+      if (nt >= 0) { e.preventDefault(); if (!e.repeat) A("hidden", { op: "temp", tier: nt }); return; }
       // M — 히든 직업 스킬 설명 창. 키 행동 「스킬 설명」(기본 M)이 생긴 뒤로는 그 키를 따른다(그 키가 다른 행동에 묶여 있으면 그 행동이 먼저)
       if ((kmap()[e.code] === "skills" || (e.code === "KeyM" && !kmap()[e.code])) && (isGm() || isEn() || isNc() || isIl() || isWy() || isLv())) { e.preventDefault(); if (!e.repeat) skToggle.current(); return; }
       const a = kmap()[e.code];
@@ -623,9 +642,9 @@ export default function Sandbox() {
           const t = trainView(g, h) || {};
           const bv = bloodHud(bloodView(h));
           const gm = gamblerView(h), en = engineerView(h);
-          const nc = necroView(h), il = illusionView(h), wy = wyvernView(h), lv = leviathanView(h), wm = weaponmasterView(h), ks = kitsuneView(h);
+          const nc = necroView(h), il = illusionView(h), wy = wyvernView(h), lv = leviathanView(h), wm = weaponmasterView(h), ks = kitsuneView(h), dc = dancerView(h);
           const [cx, cy] = cellOf(h);
-          setHud({ en, il, wy, lv, wm, ks: ks && { ...ks, tier: { ...ks.tier } }, dps: t.dps || 0, tot: Math.round(t.tot || 0), hits: t.hits || 0, god: !!t.god, nocd: !!t.nocd, stack: !!t.stack,
+          setHud({ en, il, wy, lv, wm, dc, ks: ks && { ...ks, tier: { ...ks.tier } }, dps: t.dps || 0, tot: Math.round(t.tot || 0), hits: t.hits || 0, god: !!t.god, nocd: !!t.nocd, stack: !!t.stack,
             hp: Math.round(h.hp), max: Math.round(h.max), sk: h.sk || 0, cx, cy, blood: bv ? `${bv.b}/${bv.cap} ${bv.state}` : "", bl: bv, gm,
             nc: nc && { ...nc, sh: nc.sh.map((q) => ({ t: q.t, life: q.life })), traces: nc.traces.map((q) => q.id), roster: nc.roster.map((q) => ({ ...q })), party: nc.party.slice(), tr: nc.tr.map((q) => q.slice()) } });
         }
@@ -644,13 +663,13 @@ export default function Sandbox() {
   // 키 설정 창이 보일 행동 — 고른 직업 그대로(히든 직업은 빌린 키 칸과 스킬 이름)
   const keyWho = {
     sandbox: true, blood,
-    hidden: kitsune ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : leviathan ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : wyvern ? WY_KEYS : engineer ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name }
+    hidden: dancer ? { slots: flame ? FL_SLOTS : FR_SLOTS, skills: flame ? FL_SKILLS : FR_SKILLS, fire: (flame ? FL_BASIC : FR_BASIC).name } : kitsune ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : leviathan ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : wyvern ? WY_KEYS : engineer ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name }
       : necro ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusion ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name }
       : gambler ? { slots: GM_SLOTS, skills: GM_SKILLS, fire: GM_CHIP.name } : null,
     adv: !blood && ADV_CLASSES.some((q) => q.id === cfg.adv && q.job === cfg.job) ? cfg.adv : "",
   };
   const el = ELEM_BY_ID[elemFor(cfg.job, cfg.elem)];
-  const hjName = kitsune ? KITSUNE_NAME : wmaster ? WEAPONMASTER_NAME : leviathan ? LEVIATHAN_NAME : wyvern ? WYVERN_NAME : engineer ? ENGINEER_NAME : necro ? NECRO_NAME : illusion ? ILLUSION_NAME : gambler ? GAMBLER_NAME : blood ? BLOOD_NAME : "";
+  const hjName = flame ? FLAME_NAME : frost ? FROST_NAME : kitsune ? KITSUNE_NAME : wmaster ? WEAPONMASTER_NAME : leviathan ? LEVIATHAN_NAME : wyvern ? WYVERN_NAME : engineer ? ENGINEER_NAME : necro ? NECRO_NAME : illusion ? ILLUSION_NAME : gambler ? GAMBLER_NAME : blood ? BLOOD_NAME : "";
   // 히든 직업은 검사 · 마법사 · 궁수 묶음이 아니라 히든 계열로 보인다(11월 20일)
   const title = (hjName ? [HIDDEN_FAMILY.name, hjName] : [(ADV_CLASSES.find((q) => q.id === cfg.adv) || {}).name, JOB_BY_ID[cfg.job].name, el.name]).filter(Boolean).join(" · ");
 
@@ -688,7 +707,7 @@ export default function Sandbox() {
               {!touch && <button type="button" className={`jt-chip ${followOn ? "on" : ""}`} aria-pressed={followOn} title="끄면 스킬이 가까운 적이나 바라보는 쪽으로 나갑니다(게임 설정과 같은 칸)" onClick={toggleFollow}>스킬 마우스 따라가기 {followOn ? "켬" : "끔"}</button>}
               {!touch && <button type="button" className={`jt-chip ${keysOpen ? "on" : ""}`} aria-pressed={keysOpen} onClick={() => { setSkOpen(false); setNcOpen(false); setKeysOpen((o) => !o); }}>키 설정</button>}
               {skJob && <button type="button" className={`jt-chip ${skOpen ? "on" : ""}`} aria-pressed={skOpen} onClick={() => skToggle.current()}>스킬 설명{!touch && <em>M</em>}</button>}
-              {(gambler && !engineer || wmaster || kitsune) && <button type="button" className="jt-chip" title="무적이어도 최대 체력 8% 피해를 한 번 받습니다" onClick={() => G.current && rpgSandboxHit(G.current, 0)}>시험 타격 받기</button>}
+              {(gambler && !engineer || wmaster || kitsune || dancer) && <button type="button" className="jt-chip" title="무적이어도 최대 체력 8% 피해를 한 번 받습니다" onClick={() => G.current && rpgSandboxHit(G.current, 0)}>시험 타격 받기</button>}
               {necro && <button type="button" className="jt-chip" title="쓰러뜨릴 수 있는 몹 다섯(기사 · 암살 · 사수 · 주술 · 거수형)을 앞에 세웁니다" onClick={prey}>추출 연습 몹 세우기</button>}
               {necro && <span className="sb-ncpick">
                 <select aria-label="명부에 넣을 몹" value={ncPick} onChange={(e) => setNcPick(e.target.value)}>
@@ -730,6 +749,7 @@ export default function Sandbox() {
               onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {wmaster && wmOpen && hud && hud.wm && <WeaponmasterMenu v={hud.wm} keyOf={key} onClose={() => setWmOpen(false)}
               onHand={(i) => act("hidden", { op: "hand", s: i })} onSlots={(list) => act("hidden", { op: "slots", list })} onShow={(on) => act("hidden", { op: "show", v: on ? 1 : 0 })} />}
+            {dancer && hud && hud.dc && <DancerBar v={hud.dc} keyOf={key} onUse={gmUse} onTemp={(i) => act("hidden", { op: "temp", tier: i })} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {kitsune && hud && hud.ks && <KitsuneBar v={hud.ks} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {leviathan && hud && hud.lv && <LeviathanBar v={hud.lv} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {illusion && hud && hud.il && <IllusionBar v={hud.il} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
@@ -769,7 +789,7 @@ export default function Sandbox() {
               </div>
             </section>
             <section>
-              <h3 className="jt-h">{HIDDEN_FAMILY.name} 직업 <span className="mk-note">· 전용 사거리 {Math.round(hiddenRange(kitsune ? "kitsune" : wmaster ? "weaponmaster" : skJob || (blood ? "blood" : "base")))}</span></h3>
+              <h3 className="jt-h">{HIDDEN_FAMILY.name} 직업 <span className="mk-note">· 전용 사거리 {Math.round(hiddenRange(dancer ? cfg.adv : kitsune ? "kitsune" : wmaster ? "weaponmaster" : skJob || (blood ? "blood" : "base")))}</span></h3>
               <div className="jt-chips">
                 <button type="button" className={`jt-chip ${!blood && !hidden ? "on" : ""}`} aria-pressed={!blood && !hidden} onClick={() => pickAdv("")}>없음</button>
                 <button type="button" className={`jt-chip ${blood ? "on" : ""}`} aria-pressed={blood} onClick={() => pickAdv("blood")}>{BLOOD_NAME}</button>
@@ -781,7 +801,11 @@ export default function Sandbox() {
                 <button type="button" className={`jt-chip ${leviathan ? "on" : ""}`} aria-pressed={leviathan} onClick={() => pickAdv("leviathan")}>{LEVIATHAN_NAME}</button>
                 <button type="button" className={`jt-chip ${wmaster ? "on" : ""}`} aria-pressed={wmaster} onClick={() => pickAdv("weaponmaster")}>{WEAPONMASTER_NAME}</button>
                 <button type="button" className={`jt-chip ${kitsune ? "on" : ""}`} aria-pressed={kitsune} onClick={() => pickAdv("kitsune")}>{KITSUNE_NAME}</button>
+                <button type="button" className={`jt-chip ${flame ? "on" : ""}`} aria-pressed={flame} onClick={() => pickAdv(FLAME_ID)}>{FLAME_NAME}</button>
+                <button type="button" className={`jt-chip ${frost ? "on" : ""}`} aria-pressed={frost} onClick={() => pickAdv(FROST_ID)}>{FROST_NAME}</button>
               </div>
+              {flame && <p className="mk-note">{FLAME_TITLE}. 꽃은 12송이까지 남고 2초에 만개합니다. R 로 모두 태웁니다. 덜 핀 꽃은 절반 피해입니다. H(또는 X)는 전용 무기 홍연입니다.</p>}
+              {frost && <p className="mk-note">{FROST_TITLE}. 숫자판 1~8 또는 J K L U Y O N B 로 체온을 바로 고릅니다. 낮을수록 피해가 커지고 체력이 줄어듭니다. 체력이 0이 되면 쓰러집니다. 무적을 켜도 체온 소모는 막지 못합니다. H(또는 X)는 전용 무기 월백입니다.</p>}
               {wmaster && <p className="mk-note">계승 무기 셋과 각성 무기 13종을 모두 가진 채 시작합니다. 무기 메뉴({key(WM_MENU_ACT) || "Z"})에서 슬롯을 8칸까지 고르고 손에 들 무기를 바꿉니다.
                 슬롯 키는 그 무기에 명령하고, 손에 든 무기의 키는 손에서 씁니다. 평타는 손에 든 무기를 따릅니다(검 {WM_BASIC.sword.r} · 활 {WM_BASIC.bow.range} · 지팡이 {WM_BASIC.staff.range}). 각성 기술은 다음 단계에서 열립니다.</p>}
               {kitsune && <>

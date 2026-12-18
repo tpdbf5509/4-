@@ -9,7 +9,8 @@ import { necroOn } from './necroJob.js';
 import { wyvernOn } from './wyvernJob.js';
 import { leviathanOn } from './leviathanJob.js';
 import { waBusy } from './wmAwaken.js';   // 웨폰마스터 각성 시험(12월 13일 테스트 서버)
-import { kitsuneOn } from './kitsuneJob.js';   // Kitsune 009(12월 12일 테스트 서버)   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)   // 히든 직업 Wyvern Knight 006(11월 17일 — 격자 연습장에만)
+import { kitsuneOn } from './kitsuneJob.js';
+import { dancerOn } from './dancerJob.js';   // 히든 직업 010 · 011(12월 18일 — 연습장)   // Kitsune 009(12월 12일 테스트 서버)   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)   // 히든 직업 Wyvern Knight 006(11월 17일 — 격자 연습장에만)
 import { illusionOn } from './illusionJob.js';
 import { isXmasWeapon } from './xmasGearData.js';   // 크리스마스 무기 — 히든 직업도 무기 스킬을 쓴다(12월 13일 사용자)   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
 /* ── 받은 입력을 규칙에 넘긴다 — 방장 화면(RpgView.jsx)과 전용 서버(server/)가 같은 것을 쓴다 ──
@@ -79,6 +80,8 @@ export function rpgInput(g, d) {
   // 단 크리스마스 무기를 들었으면 무기 스킬(wskill · wcharge)은 받는다(12월 13일 사용자)
   const xw = (d.kind === 'wskill' || d.kind === 'wcharge') && isXmasWeapon(heldSpecial(g.heroes[d.cls]));
   if (!xw && (gamblerOn(g.heroes[d.cls]) || engineerOn(g.heroes[d.cls]) || necroOn(g.heroes[d.cls]) || illusionOn(g.heroes[d.cls]) || wyvernOn(g.heroes[d.cls]) || leviathanOn(g.heroes[d.cls]) || kitsuneOn(g.heroes[d.cls])) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
+  // 010 · 011 — 전용 기술만. X 무기 스킬은 화면이 전용 무기 칸(H)으로 바꿔 보낸다(크리스마스 무기도 함께 쓰지 않는다 — 기획서 6.1)
+  if (dancerOn(g.heroes[d.cls]) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
   // 공포(레비아탄 종말의 해일, 12월 5일) — 걷기 · 평타 · 대쉬는 되고 스킬 · 큰 기술 · 전직 · 무기 · 히든 직업 스킬은 막힌다
   if (g.heroes[d.cls].cc?.fear > 0 && (['skill', 'use', 'wskill', 'wcharge', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)) || (d.kind === "hidden" && d.dir?.op === "use"))) return;
   const slash = d.kind === "hidden" && d.dir?.s === "slash" && d.dir.op === "use";

@@ -1,0 +1,37 @@
+/* ── ENKA 010 · SEKKA 011 pixelfx 시트 규격(12월 18일 — 격자 연습장) ─────────────
+   pixelfx(MIT, patch-gg/pixelfx 5294518) 를 010 진홍 · 금빛, 011 청백 · 얼음 색으로 뽑아 묶은 것(design/effects/pixelfx/dancer/pack.py → manifest.json).
+   w · h 한 칸, cols 열, n 칸 수, cx · cy 기준점(보통 발밑), mx · my 그림 한가운데, fps 고른 칸 기준. 그리기는 dancerArt.js */
+export const DC_SRC = "/assets/game/rpg/effects/hidden-jobs/dancer/px/";
+export const DC_PFX = {
+  fl_slash: {mx: 71, my: 52, w: 136, h: 104, cols: 8, n: 19, cx: 44, cy: 92, fps: 30.0, loop: 0, src: "sword-slash"},
+  fl_cross: {mx: 91, my: 58, w: 164, h: 108, cols: 8, n: 19, cx: 44, cy: 92, fps: 30.0, loop: 0, src: "double-slash"},
+  fl_flurry: {mx: 81, my: 58, w: 148, h: 104, cols: 8, n: 23, cx: 36, cy: 86, fps: 30.0, loop: 0, src: "dagger-flurry"},
+  fl_spin: {mx: 116, my: 52, w: 208, h: 104, cols: 6, n: 18, cx: 104, cy: 84, fps: 30.0, loop: 0, src: "spin-slash"},
+  fl_bolt: {mx: 76, my: 28, w: 136, h: 56, cols: 6, n: 18, cx: 112, cy: 28, fps: 15.0, loop: 1, src: "fireball"},
+  fl_pillar: {mx: 92, my: 129, w: 184, h: 256, cols: 8, n: 27, cx: 92, cy: 232, fps: 15.0, loop: 0, src: "flame-pillar"},
+  fl_ring: {mx: 112, my: 66, w: 224, h: 128, cols: 6, n: 27, cx: 112, cy: 92, fps: 15.0, loop: 0, src: "fire-ring"},
+  fl_storm: {mx: 60, my: 78, w: 120, h: 152, cols: 8, n: 30, cx: 60, cy: 136, fps: 15.0, loop: 1, src: "fire-tornado"},
+  fl_breath: {mx: 78, my: 58, w: 160, h: 116, cols: 5, n: 15, cx: 12, cy: 72, fps: 10.0, loop: 1, src: "fire-breath"},
+  fl_leaf: {mx: 57, my: 55, w: 112, h: 104, cols: 8, n: 24, cx: 56, cy: 92, fps: 10.0, loop: 1, src: "leaf-storm"},
+  fl_firework: {mx: 115, my: 129, w: 240, h: 248, cols: 6, n: 24, cx: 120, cy: 100, fps: 10.0, loop: 0, src: "firework-burst"},
+  fl_bloom: {mx: 62, my: 60, w: 124, h: 120, cols: 6, n: 30, cx: 62, cy: 108, fps: 15.0, loop: 0, src: "healing-bloom"},
+  fl_out: {mx: 68, my: 49, w: 136, h: 96, cols: 6, n: 18, cx: 68, cy: 80, fps: 30.0, loop: 0, src: "blink-out"},
+  fl_in: {mx: 68, my: 51, w: 136, h: 96, cols: 6, n: 16, cx: 68, cy: 80, fps: 30.0, loop: 0, src: "blink-in"},
+  fr_slash: {mx: 71, my: 52, w: 136, h: 104, cols: 8, n: 19, cx: 44, cy: 92, fps: 30.0, loop: 0, src: "sword-slash"},
+  fr_cross: {mx: 91, my: 58, w: 164, h: 108, cols: 8, n: 19, cx: 44, cy: 92, fps: 30.0, loop: 0, src: "double-slash"},
+  fr_flurry: {mx: 81, my: 58, w: 148, h: 104, cols: 8, n: 23, cx: 36, cy: 86, fps: 30.0, loop: 0, src: "dagger-flurry"},
+  fr_spin: {mx: 116, my: 52, w: 208, h: 104, cols: 6, n: 18, cx: 104, cy: 84, fps: 30.0, loop: 0, src: "spin-slash"},
+  fr_thrust: {mx: 99, my: 39, w: 196, h: 76, cols: 6, n: 17, cx: 34, cy: 62, fps: 30.0, loop: 0, src: "thrust"},
+  fr_nova: {mx: 146, my: 115, w: 288, h: 192, cols: 6, n: 35, cx: 144, cy: 150, fps: 15.0, loop: 0, src: "frost-nova"},
+  fr_spikes: {mx: 132, my: 61, w: 264, h: 112, cols: 6, n: 30, cx: 24, cy: 96, fps: 15.0, loop: 0, src: "ice-spikes"},
+  fr_shatter: {mx: 108, my: 60, w: 224, h: 112, cols: 6, n: 22, cx: 68, cy: 90, fps: 15.0, loop: 0, src: "ice-shatter"},
+  fr_flake: {mx: 70, my: 59, w: 140, h: 120, cols: 6, n: 35, cx: 70, cy: 106, fps: 15.0, loop: 0, src: "snowflake-burst"},
+  fr_lance: {mx: 88, my: 32, w: 176, h: 64, cols: 6, n: 24, cx: 146, cy: 32, fps: 30.0, loop: 1, src: "ice-lance"},
+  fr_icicle: {mx: 76, my: 60, w: 152, h: 120, cols: 6, n: 30, cx: 76, cy: 100, fps: 15.0, loop: 0, src: "icicle-fall"},
+  fr_vortex: {mx: 61, my: 58, w: 128, h: 116, cols: 8, n: 30, cx: 64, cy: 102, fps: 15.0, loop: 1, src: "blizzard-vortex"},
+  fr_crystal: {mx: 48, my: 62, w: 96, h: 100, cols: 8, n: 30, cx: 48, cy: 92, fps: 10.0, loop: 1, src: "ice-crystal"},
+  fr_star: {mx: 113, my: 94, w: 232, h: 172, cols: 6, n: 30, cx: 124, cy: 150, fps: 15.0, loop: 0, src: "star-fall"},
+  fr_line: {mx: 190, my: 60, w: 380, h: 120, cols: 4, n: 16, cx: 190, cy: 60, fps: 30.0, loop: 0, src: "slash-wipe"},
+  fr_out: {mx: 68, my: 49, w: 136, h: 96, cols: 6, n: 18, cx: 68, cy: 80, fps: 30.0, loop: 0, src: "blink-out"},
+  fr_in: {mx: 68, my: 51, w: 136, h: 96, cols: 6, n: 16, cx: 68, cy: 80, fps: 30.0, loop: 0, src: "blink-in"},
+};

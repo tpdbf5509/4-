@@ -372,3 +372,15 @@ test('결투 — 적혈탄 대기는 모든 단계 4.5초, 사냥터는 단계�
   const { g, h } = duel(); unlockBlood(h); job(h, 20, [0, 0, 0], 300);
   shot0(g); assert.equal(h.bd.cd.shot, DUEL.bloodShotCd);
 });
+
+test('혈검 참격 — 큰 몹은 몸이 부채꼴에 걸치면 맞고, 작은 몹은 중심이 부채꼴 밖이면 비껴 간다', () => {
+  const swing = (rad) => {
+    const { g, h } = setup(); job(h, 20);
+    mob(g, h.x + 60, h.y);                                  // 가까운 몹 — 참격 방향을 앞으로 잡는다
+    const a = 62 * Math.PI / 180, m = mob(g, h.x + Math.cos(a) * 100, h.y + Math.sin(a) * 100 * 0.78, { rad });
+    send(g, { op: 'sword' }); run(g, F.sword.form + .02); tap(g);
+    return m.hp < HP;
+  };
+  assert.equal(swing(16), false, '작은 몹 — 중심이 50도 밖');
+  assert.equal(swing(60), true, '큰 몹 — 몸 반지름 절반만큼 각도를 넓혀 본다');
+});

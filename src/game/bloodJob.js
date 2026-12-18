@@ -515,6 +515,18 @@ export function bloodSwordPress(E, g, h, fresh) {
 export const bloodSwordOn = (h) => !!(h && h.bd && h.bd.sw);
 // 참격 배율 — 영구 형상화 25 ×2.0 · 50 ×3.0 · 그 아래 ×1.5(11월 16일)
 export const swordMul = (lv) => (lv >= 50 ? SW.mul50 : lv >= 25 ? SW.mul25 : SW.mul);
+// 참격 부채꼴 안의 적 — 중심점만 보면 큰 몹 · 보스는 몸이 부채꼴에 걸쳐도 비껴 맞았다(사거리는 이미 몸 반지름 절반을 쳐 준다).
+// 거리와 같게 몸 반지름 절반만큼 각도를 넓혀 본다(12월 18일 사용자 「참격 판정 이상」). 아주 가까우면(36) 방향과 상관없이
+const SWORD_NEAR = 36;
+function swordFoes(E, g, h, sw) {
+  const half = (SW.arc / 2) * Math.PI / 180;
+  return E.near(g, h, h.x, h.y, sw.R).filter((o) => {
+    const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy);
+    if (d < SWORD_NEAR) return true;
+    const pad = Math.asin(Math.min(1, (o.rad || 16) * 0.5 / d));
+    return (dx * sw.ax + dy * sw.ay) / d >= Math.cos(Math.min(Math.PI, half + pad));
+  });
+}
 // 한 번 베기 — 지금 내 자리 중심 · 누른 순간 겨눈 방향 · 반경 R · 100도. 대상별 한 번. 횟수 제한 없이 위 → 아래 · 아래 → 위를 번갈아 벤다
 // 11월 16일 결투 버그 수정 — 참격마다 새 시전 객체를 만든다. 예전에는 혈검 생성 때 만든 시전 하나를 50초 동안 모든 참격이 같이 써서
 // 결투 시전별 상한(18%)을 앞 참격들이 다 쓰면 뒤 참격은 맞아도 피해 0 이었다. 한 번 휘두른 부채꼴 안의 모든 타격은 같은 시전
@@ -523,7 +535,7 @@ function swordHit(E, g, h, sw) {
   sw.qd = 0; sw.gap = SW.gap; sw.sT = 0;
   const [ax, ay] = E.aim(g, h, sw.R);
   sw.ax = r2(ax); sw.ay = r2(ay);
-  const list = E.arc(g, h, sw.ax, sw.ay, sw.R, (SW.arc / 2) * Math.PI / 180).filter((o) => E.alive(g, h, o, sw.map) && !walled(E, sw.map, h.x, h.y, o));
+  const list = swordFoes(E, g, h, sw).filter((o) => E.alive(g, h, o, sw.map) && !walled(E, sw.map, h.x, h.y, o));
   let hit = 0;
   const lv = h.bag.bd.tr[2][0];
   const one = { cast: E.cast(h), base: sw.base, xp: 0 };

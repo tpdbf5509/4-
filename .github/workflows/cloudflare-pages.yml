@@ -1,0 +1,33 @@
+# 화면(Vite 빌드)을 Cloudflare Pages 에 배포한다 — Vercel 무료 한도(Fast Origin Transfer 10GB)를 넘어 옮겼다(12월 18일).
+# 주소 four-lane.pages.dev. 저장소 비밀값: CLOUDFLARE_API_TOKEN(Pages 편집 권한 필요) · CLOUDFLARE_ACCOUNT_ID
+name: cloudflare-pages
+on:
+  push:
+    branches: [claude/4-player-coop-defense-1x89l5]
+  workflow_dispatch:
+concurrency: { group: cloudflare-pages, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      # 비밀값을 붙여 넣을 때 딸려 온 줄바꿈 · 띄어쓰기를 지운다
+      - name: 비밀값 다듬기
+        run: |
+          for k in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            v="$(printf '%s' "${!k}" | tr -d '[:space:]')"
+            echo "::add-mask::$v"
+            echo "$k=$v" >> "$GITHUB_ENV"
+          done
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: 프로젝트 만들기(이미 있으면 건너뜀)
+        run: npx wrangler@4 pages project create four-lane --production-branch claude/4-player-coop-defense-1x89l5 || true
+      - name: 배포
+        run: npx wrangler@4 pages deploy dist --project-name four-lane --branch claude/4-player-coop-defense-1x89l5 --commit-dirty=true

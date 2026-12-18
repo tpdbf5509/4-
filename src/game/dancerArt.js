@@ -529,9 +529,9 @@ const LAYER = {
   },
   sk_dc_fan(ctx, f, t, sq) {
     const [x, y] = pos(f, f.r * 0.45, sq), o = aimOpt(f.ax, f.ay, sq);
-    pfx(ctx, "fl_slash", t - f.at * 0.3, x, y - 20, f.r / 120, { ...o, mid: true });
-    pfx(ctx, "fl_breath", t, f.x, f.y - 20, f.r / 150, { ...o, a: 0.85 * (1 - clamp((t - f.at) / 0.3)) });
-    pfx(ctx, "fl_cross", t - f.at, x, y - 20, f.r / 90, { mid: true });
+    pfx(ctx, "fl_slash", t - f.at * 0.3, x, y - 20, f.r / 260, { ...o, mid: true, echo: 0 });   // 평타 — 잔상 없이 조준 방향으로만(12월 19일 사용자 「평타가 이상해」)
+    pfx(ctx, "fl_breath", t, f.x, f.y - 20, f.r / 190, { ...o, a: 1 - clamp((t - f.at) / 0.3), echo: 0 });
+    pfx(ctx, "fl_cross", t - f.at, x, y - 20, f.r / 200, { mid: true, echo: 1 });
   },
   sk_dc_wave(ctx, f, t, sq) {
     const u = t - f.delay;
@@ -609,8 +609,8 @@ const LAYER = {
   },
   sk_dc_cut(ctx, f, t, sq) {
     const [x, y] = pos(f, f.r * 0.4, sq), o = aimOpt(f.ax, f.ay, sq);
-    pfx(ctx, "fr_slash", t - f.at * 0.4, x, y - 24, f.r / 52, { ...o, mid: true, fy: f.side % 2 === 1 });
-    if (f.side === 2) pfx(ctx, "fr_cross", t - f.at * 0.6, x, y - 24, f.r / 70, { mid: true });
+    if (f.arc >= 360) { pfx(ctx, "fr_spin", t - f.at * 0.5, f.x, f.y - 20, f.r / 105, { mid: true, echo: 0 }); return; }   // 3타 — 몸 둘레 한 바퀴
+    pfx(ctx, "fr_slash", t - f.at * 0.4, x, y - 24, f.r / 120, { ...o, mid: true, fy: f.side % 2 === 1, echo: 0 });   // 평타 — 잔상 없이 조준 방향으로만
   },
   sk_dc_dance(ctx, f, t, sq, g) {
     const h = heroOf(g, f) || f;
@@ -671,9 +671,9 @@ const PART = {
   },
   sk_dc_fan(ctx, f, t, sq) {
     const u = t - f.at * 0.3, d = ang(f.ax, f.ay, sq), span = (f.arc * Math.PI) / 360;
-    for (let j = 0; j < 6; j++) {
-      const a = d - span + (span * 2 * j) / 5 + (hr(j, 4) - 0.5) * 0.2, rr = f.r * (0.55 + 0.45 * hr(j, 8));
-      burst(ctx, f.x + Math.cos(a) * rr, f.y - 20 + Math.sin(a) * rr * sq, f.r * (0.18 + 0.15 * hr(j, 2)), u - j * 0.025, 34 + (j % 3) * 14, j * 17 + f.x, { dir: a, spread: 1.6, rise: 1 });
+    for (let j = 0; j < 4; j++) {   // 부채 끝 — 조준선 둘레 네 덩이(가운데로 몰린다)
+      const a = d + (j / 3 - 0.5) * span * 0.9, rr = f.r * (0.35 + 0.3 * hr(j, 8));
+      burst(ctx, f.x + Math.cos(a) * rr, f.y - 20 + Math.sin(a) * rr * sq, f.r * 0.16, u - j * 0.03, 30, j * 17 + 5, { dir: d, spread: 1.2, rise: 0.6 });
     }
     stream(ctx, f.x, f.y - 20, f.x + Math.cos(d) * f.r, f.y - 20 + Math.sin(d) * f.r * sq, u, 70, 13, { w: f.r * 0.5, life: 0.45 });
   },
@@ -737,6 +737,7 @@ const PART = {
   },
   sk_dc_cut(ctx, f, t, sq) {
     const u = t - f.at * 0.4, a = ang(f.ax, f.ay, sq);
+    if (f.arc >= 360) { burst(ctx, f.x, f.y - 22, f.r * 1.1, u, 110, 95, { pal: IP, rise: -0.1, sparkle: 0.5, sq }); return; }
     burst(ctx, f.x + f.ax * f.r * 0.5, f.y - 24 + f.ay * f.r * 0.5 * sq, f.r * 0.8, u, 80, f.side + 90, { pal: IP, dir: a + (f.side % 2 ? 0.6 : -0.6), spread: 1.8, rise: -0.1, sparkle: 0.5 });
   },
   sk_dc_dance(ctx, f, t, sq, g) {

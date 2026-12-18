@@ -3437,40 +3437,56 @@ button.forge-stage:disabled { cursor: default; }
   .ncw-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
 
-/* ── 히든 직업 스킬 설명 창(격자 연습장 M, 11월 17일) — 그림자 명부 창(.ncw) 틀 위에 ── */
+/* ── 스킬 설명 창(11월 17일 · 12월 18일 두 칸으로 개편) — 그림자 명부 창(.ncw) 틀 위에. 왼쪽 목록 · 오른쪽 상세, 강조는 쿨타임 한 곳 ── */
+.skw { display: flex; flex-direction: column; overflow: hidden; padding: 12px 16px 14px; }
 .jt-stage .skw { max-height: min(100%, 76dvh); }
-.skw .ncw-head { position: sticky; top: 0; z-index: 1; padding: 6px 0; background: var(--nw-bg); border-bottom: 1px solid var(--nw-line); }
+.skw .ncw-head { flex: none; padding: 2px 0 10px; border-bottom: 1px solid var(--nw-line); }
 .skw .ncw-head h2 { flex: 1; min-width: 0; }
 .skw .ncw-x { flex: none; min-height: 34px; color: var(--nw-text); }
-.skw select { max-width: 45%; min-height: 34px; font: inherit; font-size: 14px; padding: 4px 8px; color: var(--nw-hi); background: var(--nw-card); border: 1px solid var(--nw-line); border-radius: 5px; cursor: pointer; }
-.skw-guide summary { padding: 9px 0 0; font-size: 14px; color: var(--nw-acc2); cursor: pointer; }
-.skw-card:only-child { grid-column: 1 / -1; }
-.skw-card.lock .skw-ico { opacity: .6; }
-.skw-card.lock .skw-name em { color: var(--nw-acc2); }
-.skw-stats .skw-cd { order: -1; border-color: var(--nw-acc); }
-.skw-cd dt, .skw-cd dd { color: var(--nw-acc2); font-weight: 700; }
-@media (max-width: 600px) {
-  .skw .ncw-head { flex-wrap: wrap; gap: 5px; }
-  .skw .ncw-head h2 { flex-basis: 70%; }
-  .skw select { order: 1; width: 100%; max-width: none; }
+.skw-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); }
+.skw-nav { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 10px 10px 10px 0; border-right: 1px solid var(--nw-line2); }
+.skw-item { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 46px; padding: 6px 8px; font: inherit; text-align: left; color: var(--nw-text);
+  background: transparent; border: 1px solid transparent; border-radius: 5px; cursor: pointer; }
+.skw-item:hover { background: var(--nw-card); }
+.skw-item.on { background: var(--nw-card); border-color: var(--nw-line); }
+.skw-item.lock { opacity: .55; }
+.skw-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.skw-item-txt b { font-size: 14px; font-weight: 400; color: var(--nw-hi); letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skw-item-txt em { font-style: normal; font-size: 12px; color: var(--nw-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skw-item-rule { min-height: 40px; margin-bottom: 6px; border-bottom: 1px solid var(--nw-line2); border-radius: 5px 5px 0 0; }
+.skw-item .skw-key { font-size: 12px; padding: 1px 6px; }
+.skw-main { min-height: 0; overflow-y: auto; padding: 14px 4px 4px 20px; }
+.skw-detail { max-width: 640px; overflow-wrap: anywhere; }
+.skw-top { display: flex; align-items: center; gap: 12px; }
+.skw-ico { flex: none; display: block; overflow: hidden; border: 1px solid var(--nw-line); border-radius: 4px; background: var(--nw-bg); }
+.skw-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.skw-name b { font-size: 19px; font-weight: 400; line-height: 1.2; color: var(--nw-hi); letter-spacing: -0.03em; }
+.skw-name em { font-style: normal; font-size: 13px; color: var(--nw-mute); }
+.skw-key { flex: none; font: inherit; font-size: 13px; padding: 2px 8px; color: var(--nw-text); border: 1px solid var(--nw-line); border-radius: 4px; background: var(--nw-bg); }
+.skw-cd { display: flex; align-items: baseline; gap: 10px; margin: 14px 0 0; padding: 8px 12px; border: 1px solid var(--nw-acc); border-radius: 5px; }
+.skw-cd span { font-size: 13px; color: var(--nw-mute); }
+.skw-cd b { font-size: 18px; font-weight: 400; color: var(--nw-acc2); font-variant-numeric: tabular-nums; }
+.skw-detail.lock .skw-name em { color: var(--nw-acc2); }
+.skw-sec { margin-top: 16px; }
+.skw-sec h4 { margin: 0 0 6px; font-size: 12px; font-weight: 400; color: var(--nw-mute); letter-spacing: 0; }
+.skw-list { margin: 0; padding: 0; list-style: none; }
+.skw-list li { position: relative; padding: 3px 0 3px 14px; font-size: 15px; line-height: 1.65; color: var(--nw-text); letter-spacing: -0.02em; }
+.skw-list li::before { content: ""; position: absolute; left: 2px; top: 0.95em; width: 4px; height: 1px; background: var(--nw-mute); }
+.skw-table { margin: 0; border-top: 1px solid var(--nw-line2); }
+.skw-table div { display: grid; grid-template-columns: minmax(86px, 30%) minmax(0, 1fr); gap: 12px; padding: 7px 2px; border-bottom: 1px solid var(--nw-line2); font-size: 14px; line-height: 1.5; }
+.skw-table dt { color: var(--nw-mute); }
+.skw-table dd { margin: 0; color: var(--nw-hi); font-variant-numeric: tabular-nums; }
+.skw-foot { margin: 18px 0 0; padding-top: 10px; border-top: 1px solid var(--nw-line2); font-size: 12.5px; line-height: 1.6; color: var(--nw-mute); max-width: 640px; }
+/* 좁은 화면 — 목록이 위쪽 가로 줄이 되고 창 전체가 스크롤된다 */
+@media (max-width: 720px) {
+  .skw { overflow: auto; padding: 10px 12px 12px; }
+  .skw-body { display: block; }
+  .skw-nav { flex-direction: row; gap: 4px; overflow-x: auto; overflow-y: hidden; padding: 8px 0; border-right: 0; border-bottom: 1px solid var(--nw-line2); }
+  .skw-item { flex: none; width: auto; max-width: 190px; }
+  .skw-item-rule { margin: 0; border-bottom: 1px solid transparent; border-radius: 5px; }
+  .skw-main { overflow: visible; padding: 12px 0 0; }
+  .skw-list li { font-size: 14px; }
 }
-.skw-rules { margin: 6px 0 0; padding: 10px 12px 10px 26px; font-size: 14px; line-height: 1.6; color: var(--nw-text); background: var(--nw-card); border: 1px solid var(--nw-line2); border-radius: 6px; }
-.skw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 8px; margin-top: 10px; }
-.skw-card { padding: 10px 12px; background: var(--nw-card); border: 1px solid var(--nw-line2); border-radius: 6px; min-width: 0; overflow-wrap: anywhere; }
-.skw-card.lock { border-style: dashed; }
-.skw-top { display: flex; align-items: center; gap: 10px; }
-.skw-ico { flex: none; width: 40px; height: 40px; border: 1px solid var(--nw-line); border-radius: 4px; }
-.skw-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.skw-name b { font-size: 16px; color: var(--nw-hi); letter-spacing: -0.03em; }
-.skw-name em { font-style: normal; font-size: 12px; color: var(--nw-mute); }
-.skw-key { flex: none; font: inherit; font-size: 13px; padding: 2px 7px; color: var(--nw-acc2); border: 1px solid var(--nw-line); border-radius: 4px; background: #0a0710; }
-.skw-desc { margin: 7px 0 0; font-size: 14px; line-height: 1.55; color: var(--nw-text); }
-.skw-stats { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; }
-.skw-stats div { padding: 3px 7px; border: 1px solid var(--nw-line2); border-radius: 4px; font-size: 13px; }
-.skw-stats dt { display: inline; color: var(--nw-mute); margin-right: 5px; }
-.skw-stats dd { display: inline; margin: 0; color: var(--nw-hi); font-variant-numeric: tabular-nums; }
-.skw-train { margin: 7px 0 0; padding: 0 0 0 16px; font-size: 13px; line-height: 1.5; color: var(--nw-acc2); }
-@media (max-width: 720px) { .skw-grid { grid-template-columns: minmax(0, 1fr); } }
 /* 직업마다 색(11월 17일 사용자 "색은 바꿔야지") — 데이터 파일 팔레트(GAMBLER_COLORS · ENGINEER_COLORS · NECRO_COLORS)를 톤다운해 쓴다 */
 .skw { --nw-hi: #eadff8; --nw-acc2: #c9a8ff; background: var(--nw-bg); }
 .skw .ncw-head h2 { color: var(--nw-hi); }

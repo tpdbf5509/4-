@@ -29,11 +29,14 @@ test('저장 값 정리 · 화면 저장으로 진행을 만들 수 없다', () 
   assert.deepEqual(protectDq({ bag: {} }, { bag: { dq: { f: [5] } } }).bag.dq, { f: [5] });
 });
 
-test('실제 게임에서는 아직 닫혀 있다', () => {
-  const g = world(0), h = g.heroes[0];
-  assert.equal(DQ_ROUTE.live, false);
-  h.map = 'luen'; [h.x, h.y] = FD_GATE.at; run(g, 0.1);
-  assert.equal(dqSpotNear(h), null);
+test('실제 게임에 열림(12월 19일) — live 를 끄면 테스트 서버에서만', () => {
+  assert.equal(DQ_ROUTE.live, true);
+  DQ_ROUTE.live = false;
+  try {
+    const g = world(0), h = g.heroes[0];
+    h.map = 'luen'; [h.x, h.y] = FD_GATE.at; run(g, 0.1);
+    assert.equal(dqSpotNear(h), null);
+  } finally { DQ_ROUTE.live = true; }
 });
 
 test('010 진입 — 3초 멈춤 · 세 번 지피기 · 붉은 원에서 세 번 휘두르기', () => {

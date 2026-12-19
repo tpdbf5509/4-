@@ -24,6 +24,8 @@ import { cleanWmJob } from './weaponmasterJob.js';   // Weapon Master 008(12월 
 import { WEAPONMASTER_ID } from './weaponmasterData.js';
 import { cleanKsJob } from './kitsuneJob.js';   // Kitsune 009(12월 12일 — 획득 루트 계승, 테스트 서버)
 import { KITSUNE_ID } from './kitsuneData.js';
+import { cleanDcJob } from './dancerJob.js';   // 010 · 011 무희(12월 19일 실제 게임 — 획득 루트 계승)
+import { FLAME_ID, FROST_ID } from './dancerData.js';
 import { GAMBLER as GM, GAMBLER_ID, GAMBLER_NAME, GAMBLER_TINT, GM_TRAIN_NAMES, GM_BET as BET, GM_LUCK as LUCK, GM_CHIP as CH, GM_VEIL as VL,
   GM_DICE as DC, GM_RAIN as RN, GM_DD as DD, GM_TABLE as TB, GM_EDGE as EG, GM_JACK as JK, GM_DOPA as DP, GM_SKILLS } from "./gamblerData.js";
 
@@ -49,7 +51,7 @@ export function cleanGmJob(d) {
 /* 가방 칸 bag.hj 저장 검사 — 시험 중 빌린 값은 원래 값(prev)으로. 아는 직업(gambler)만 싣는다.
    bdOn: BLOOD-001 이 켜져 있다 — 히든 직업은 한 번에 하나라 둘 다 켜진 기록은 먼저 있던 BLOOD-001 을 남기고 이쪽을 끈다(직업 레벨 · 연마는 남는다) */
 // 실제 게임에 열린 직업만 싣는다(연습장 전용 직업은 저장하지 않는다). 뒤에만 더한다
-const SAVED_JOBS = { [GAMBLER_ID]: cleanGmJob, [ENGINEER_ID]: (d) => cleanEnJob(d), [NECRO_ID]: (d) => cleanNcJob(d), [ILLUSION_ID]: (d) => cleanIlJob(d), [WYVERN_ID]: (d) => cleanWyJob(d), [LEVIATHAN_ID]: (d) => cleanLvJob(d), [WEAPONMASTER_ID]: (d) => cleanWmJob(d), [KITSUNE_ID]: (d) => cleanKsJob(d) };
+const SAVED_JOBS = { [GAMBLER_ID]: cleanGmJob, [ENGINEER_ID]: (d) => cleanEnJob(d), [NECRO_ID]: (d) => cleanNcJob(d), [ILLUSION_ID]: (d) => cleanIlJob(d), [WYVERN_ID]: (d) => cleanWyJob(d), [LEVIATHAN_ID]: (d) => cleanLvJob(d), [WEAPONMASTER_ID]: (d) => cleanWmJob(d), [KITSUNE_ID]: (d) => cleanKsJob(d), [FLAME_ID]: (d) => cleanDcJob(d), [FROST_ID]: (d) => cleanDcJob(d) };
 export function cleanHj(d, bdOn) {
   if (d && typeof d === "object" && d.trial) return cleanHj(d.prev, bdOn);
   if (!d || typeof d !== "object" || !d.jobs || typeof d.jobs !== "object") return null;

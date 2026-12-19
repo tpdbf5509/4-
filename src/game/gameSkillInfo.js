@@ -16,6 +16,7 @@ import { illusionView } from "./illusionJob.js";   // Illusionist 005(11월 23�
 import { wyvernOn, wyvernView } from "./wyvernJob.js";
 import { leviathanOn } from "./leviathanJob.js";   // Leviathan 007(12월 6일 실제 게임)   // Wyvern Knight 006(11월 24일 실제 게임)
 import { kitsuneOn, kitsuneView } from "./kitsuneJob.js";   // Kitsune 009(12월 15일 스킬 설명 창)
+import { dancerJob } from './dancerJob.js';
 import { slashInfo, hiddenSkillInfo, withLvLocks } from "./hiddenSkillInfo.js";
 
 const pct = (v) => `${Math.round(v * 1000) / 10}%`;
@@ -212,6 +213,8 @@ export function gameSkillInfo(h) {
   }
   if (leviathanOn(h)) { const J = h.bag.hj.jobs.leviathan; return { info: withLvLocks(hiddenSkillInfo("leviathan"), J), lv: J.lv || 1 }; }   // 직업 레벨 · 연마 잠금(12월 7일)
   if (kitsuneOn(h)) return { info: hiddenSkillInfo("kitsune"), lv: kitsuneView(h).lv || 1 };
+  const dj = dancerJob(h);   // 010 · 011 무희(12월 19일 실제 게임)
+  if (dj) return { info: hiddenSkillInfo(dj), lv: (h.bag.hj.jobs[dj] || {}).lv || 1 };
   const bv = bloodView(h);
   if (bv) return { info: bloodInfo(h), lv: bv.lv || 1 };
   if (!JOB_BY_ID[h.job]) return null;

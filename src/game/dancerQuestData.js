@@ -1,10 +1,10 @@
 /* ── 히든 직업 010 · 011 획득 루트 「시들지 않는 무대, 두 갈래의 계절」 — 맵 · 조사 자리 · 대사 · 시험 수치 한 곳(12월 19일) ─────────────
    사용자 「히든 직업 010 · 011 획득 루트 상세 기획안 v1」. 규칙은 dancerQuest.js, 그림은 dancerQuestArt.js, 창은 DancerQuestPanel.jsx.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 계약 직전까지 직업 이름 · 번호를 맵 · 대사에 쓰지 않는다.
-   공개: DQ_ROUTE.live = false — 테스트 서버(?test, g.test)에서만 열린다. 직업도 DANCER.live 가 false 라 실제 게임에는 없다.
+   공개: 12월 19일 실제 게임(DQ_ROUTE.live · DANCER.live = true). false 로 되돌리면 테스트 서버(?test, g.test)에서만 열린다.
    "정한 값"은 기획안이 비워 둔 곳을 내가 정한 값이다(모두 이 파일 상수). 좌표는 맵 좌표, 세로 거리는 SQ(0.78)로 줄여 센다. */
 
-export const DQ_ROUTE = { live: false };   // 사용자 지시 전까지 테스트 서버에서만(dancerQuest.js dqOn)
+export const DQ_ROUTE = { live: true };    // 12월 19일 사용자 「이제 실제 게임에 적용해줘」(그 전엔 테스트 서버에만). false 면 테스트 서버에서만(dancerQuest.js dqOn)
 export const FD = 'flameDancer', FR = 'frostDancer';
 const SQ = 0.78;
 

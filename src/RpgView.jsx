@@ -119,7 +119,8 @@ import { dqSpotNear, dqView } from "./game/dancerQuest.js";
 import { DQ_STAGES, DQ_ACTS } from "./game/dancerQuestData.js";
 import { dancerView } from "./game/dancerJob.js";
 import { DancerBar } from "./DancerHud.jsx";
-import { FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FL_SLOTS, FR_SLOTS, FR_TEMP_CODES, FR_TEMP_ACTS, DC_WEAPON_ACT2 } from "./game/dancerData.js";
+import { dancerIconStyle } from "./game/dancerArt.js";   // 무희 스킬 설명 창 아이콘(12월 19일)
+import { FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, dcKeys, FL_SLOTS, FR_SLOTS, FR_TEMP_CODES, FR_TEMP_ACTS, DC_WEAPON_ACT2 } from "./game/dancerData.js";
 import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT, WM_KEY_HIDDEN } from "./game/weaponmasterData.js";
 import { necroView } from "./game/necroJob.js";   // 히든 직업 Necromancer 004(11월 20일 실제 게임에 이음)
 import { NECRO_NAME, NC_SLOTS, NC_SKILLS, NC_SCYTHE } from "./game/necroData.js";
@@ -2898,13 +2899,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me && skOpen && (() => {   // 스킬 설명 창 — 내 지금 직업(일반 · 전직 · BLOOD-001 · Gambler 002). 엔지니어 · 네크로맨서는 연습장 전용이라 gameSkillInfo 가 만들지 않는다
             const r = gameSkillInfo(G.current.heroes[mySeat]);
             if (!r) return null;
-            const gm = r.info.id === "gambler", bl = r.info.id === "blood", en = r.info.id === "engineer", ks = r.info.id === "kitsune";
+            const gm = r.info.id === "gambler", bl = r.info.id === "blood", en = r.info.id === "engineer", ks = r.info.id === "kitsune", dc = r.info.id === FLAME_ID || r.info.id === FROST_ID;
             const kOf = (a) => (touch ? "" : keyOf(binds, a) || (a === "bField" ? keyOf(binds, "skill") : ""));
             return (
               <>
                 <div className="rpg-menu-back" onClick={() => setSkOpen(false)} />
                 <SkillInfoPanel info={r.info} lv={r.lv} keyOf={kOf} onClose={() => setSkOpen(false)}
-                  icon={r.info.id === "wyvern" ? (s) => wySkillIcon(s, 40) : gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : ks ? (s) => kitsuneIconStyle(s, 40) : en ? (s) => engineerSkillIcon(s, 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
+                  icon={r.info.id === "wyvern" ? (s) => wySkillIcon(s, 40) : gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : ks ? (s) => kitsuneIconStyle(s, 40) : dc ? (s) => dancerIconStyle(r.info.id, s, 40) : en ? (s) => engineerSkillIcon(s, 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
               </>
             );
           })()}
@@ -3061,7 +3062,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {keysOpen && (() => {
             const kh = G.current.heroes[mySeat];
             const adv = kh && ADV_BY_ID[kh.advClass];
-            const who = kh ? { blood: !!bloodView(kh), gambler: !!gamblerView(kh), adv: adv && adv.job === kh.job ? adv.id : "", hidden: engineerView(kh) ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name } : necroView(kh) ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusionView(kh) ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name } : wyvernView(kh) ? WY_KEYS : kitsuneView(kh) ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : weaponmasterView(kh) ? WM_KEY_HIDDEN : leviathanView(kh) ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : undefined } : null;   // Engineer 003 — 빌린 행동 키
+            const who = kh ? { blood: !!bloodView(kh), gambler: !!gamblerView(kh), adv: adv && adv.job === kh.job ? adv.id : "", hidden: dancerView(kh) ? dcKeys(dancerView(kh).job) : engineerView(kh) ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name } : necroView(kh) ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusionView(kh) ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name } : wyvernView(kh) ? WY_KEYS : kitsuneView(kh) ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : weaponmasterView(kh) ? WM_KEY_HIDDEN : leviathanView(kh) ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : undefined } : null;   // Engineer 003 — 빌린 행동 키
             const layout = keyLayout(binds, who, keysAll);
             const off = offCount(who);
             const bad = layout.flatMap((sec) => sec.rows).filter((r) => r.on && (r.conflict.length || r.empty)).length;

@@ -1,6 +1,6 @@
 /* ── 히든 직업 010 화염의 무희 · 011 설화의 무희 — 수치는 모두 여기 한 곳(12월 18일, 사용자 「히든 직업 010 · 011 상세 기획서 2.0」) ─────────────
    규칙은 dancerJob.js(방장 · 전용 서버 판정 꼴), 그림은 dancerArt.js, 칸은 src/DancerHud.jsx. 기획서 원문은 docs/히든직업-010-011-기획서.md.
-   첫 병합은 연습장(?sandbox)에서만 켠다(DANCER.live = false). 획득 루트 · 유일 규칙 해금 · 연마 효과 · 패치노트는 아직 없다.
+   12월 19일 실제 게임(DANCER.live) — 획득 루트 계승 · 유일 규칙 · 저장 bag.hj · 스냅샷 영웅 줄 76 · 관리자 /엔카 · /세카. 연마 효과는 아직 없다.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다.
    시간 단위는 초(기획서 ms 표를 1000 으로 나눴다). 기획서가 「제안」으로 둔 값은 그대로 쓴다. */
 
@@ -11,7 +11,7 @@ export const FLAME_NAME = "ENKA 010", FLAME_TITLE = "화염의 무희", FLAME_WE
 export const FROST_NAME = "SEKKA 011", FROST_TITLE = "설화의 무희", FROST_WEAPON = "월백";
 
 export const DANCER = {
-  live: false,              // 기획서 6.1 「첫 병합은 두 직업 모두 live=false」 — 연습장에서만
+  live: true,               // 12월 19일 사용자 「이제 실제 게임에 적용해줘」(그 전엔 연습장 · 테스트 서버만). false 면 연습장 · 테스트 서버에서만
 };
 
 // 색 — 기획서 2 · 3장
@@ -141,3 +141,8 @@ export const FR_TEMP_ACTS = ["bHook", "bPierce", "bSea", "bLegion", "bOrigin", "
 // 평타 사거리(히든 계열 표 hiddenFamilyData.js)
 export const FL_RANGE = FL_BASIC.range;
 export const FR_RANGE = FR_BASIC.range;
+
+// 키 설정 창 칸 — 실제 게임 · 연습장 공통(12월 19일). 011 은 체온 키 여덟도 보인다
+export const dcKeys = (job) => job === FLAME_ID ? { slots: FL_SLOTS, skills: FL_SKILLS, fire: FL_BASIC.name }
+  : { slots: [...FR_SLOTS, ...FR_TEMP_ACTS.map((act, i) => ({ s: `temp${i}`, act }))],
+    skills: { ...FR_SKILLS, ...Object.fromEntries(FR_TIERS.map((q, i) => [`temp${i}`, { name: `체온 ${q.c}` }])) }, fire: FR_BASIC.name };

@@ -43,6 +43,8 @@ import { unlockWeaponmaster, dropWeaponmaster, WM_ALL } from "./weaponmasterJob.
 import { WEAPONMASTER, WEAPONMASTER_NAME, WM_JOB } from "./weaponmasterData.js";
 import { unlockKitsune, dropKitsune } from "./kitsuneJob.js";   // Kitsune 009(12월 12일 테스트 서버)
 import { KITSUNE, KITSUNE_NAME, KS_JOB } from "./kitsuneData.js";
+import { unlockDancer, dropDancer } from "./dancerJob.js";   // 010 · 011 무희(12월 19일 실제 게임)
+import { DANCER, FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, DC_JOB } from "./dancerData.js";
 import { GAMBLER, GAMBLER_ID, GAMBLER_NAME } from "./gamblerData.js";
 import { MATERIALS } from "./itemData.js";
 import { ARMOR_SLOTS, ARMOR_GRADES, armorCap } from "./armorData.js";
@@ -65,6 +67,7 @@ const HELP = [
   "/직업 <이름> <직업> — 검사 · 궁수 · 마법사 · 검투사 · 기사 · 암살자 · 명사수 · 총사 · 엘프 · 마도사 · 소환술사 · 치유사",
   "/블러드 <이름> [직업레벨 | 끄기 | 연마 <0~50>] — 히든 직업 BLOOD-001 해금(시험용) · 직업 레벨 · 연마 셋 레벨 바꾸기 · 끄기",
   "/키츠네 <이름> [직업레벨 | 연마 N | 끄기] — 테스트 서버 전용: 히든 직업 Kitsune 009 켜기 · 끄기",
+  "/엔카 · /세카 <이름> [직업레벨 | 끄기] — 히든 직업 ENKA 010 · SEKKA 011 켜기 · 끄기",
   "/웨폰마스터 <이름> [전부 | 직업레벨 | 연마 <0~50> | 끄기] — 테스트 서버 전용: 히든 직업 Weapon Master 008 켜기(전부 = 무기 16종) · 직업 레벨 · 연마 셋 · 끄기",
   "/도박꾼 <이름> [직업레벨 | 끄기 | 연마 <0~50>] — 히든 직업 Gambler 002 켜기(시험용) · 직업 레벨 · 연마 셋 레벨 바꾸기 · 끄기",
   "/엔지니어 <이름> [직업레벨 | 끄기 | 연마 <0~50> | 루트 <단계>] — 히든 직업 Engineer 003 켜기(시험용) · 직업 레벨 · 연마 · 끄기 · 획득 루트 단계 맞추기",
@@ -585,6 +588,29 @@ export function rpgAdminCmd(g, pi, text) {
     const J = t.bag.hj.jobs.kitsune;
     say(`${who(g, ti)}님을 ${KITSUNE_NAME}(직업 레벨 ${J.lv} · 연마 ${J.tr.map((q) => q[0]).join("/")})로 바꿨습니다.`);
     if (ti !== pi) sys(g, ti, `관리자가 히든 직업 ${KITSUNE_NAME} 를 열었습니다.`);
+    return true;
+  }
+
+  const dcId = cmd === "엔카" || cmd.toLowerCase() === "enka" ? FLAME_ID : cmd === "세카" || cmd.toLowerCase() === "sekka" ? FROST_ID : "";
+  if (dcId && (DANCER.live || g.test)) {   // 히든 직업 010 · 011 — 획득 루트를 거치지 않고 켠다(12월 19일 실제 게임 — /키츠네 와 같은 꼴, 연마는 아직 없다)
+    const nm = dcId === FLAME_ID ? FLAME_NAME : FROST_NAME, c = cmd;
+    const last = words[words.length - 1] || "", off = last === "끄기", lv = /^[0-9]{1,3}$/.test(last) ? Math.min(DC_JOB.maxLv, Number(last)) : 0;
+    if (off || lv) words.pop();
+    const [ti, rest] = takeName(g, pi, words);
+    if (ti < 0 || rest.length) return void say(`그 이름의 사람이 이 서버에 없습니다. 예) /${c} 나 · /${c} 나 100(직업 레벨) · /${c} 나 끄기`);
+    const t = g.heroes[ti];
+    if (!t.loaded || !t.bag) return void say("그 사람의 기록을 아직 불러오는 중입니다.");
+    if (trading(t)) return void say("그 사람은 거래 중입니다.");
+    if ((t.dvs ?? -1) >= 0) return void say(`${who(g, ti)}님이 결투 중이라 바꿀 수 없습니다.`);
+    if (t.bag.hj && t.bag.hj.trial) return void say(`${who(g, ti)}님이 해금 시험 중입니다. 시험이 끝난 뒤 다시 해 주세요.`);
+    if (off) {
+      if (!t.bag.hj || t.bag.hj.active !== dcId) return void say(`${who(g, ti)}님은 ${nm} 가 아닙니다.`);
+      dropDancer(t); bump(t); return void say(`${who(g, ti)}님의 ${nm} 를 껐습니다.`);
+    }
+    unlockDancer(t, dcId, lv ? { lv } : {});
+    bump(t);
+    say(`${who(g, ti)}님을 ${nm}(직업 레벨 ${t.bag.hj.jobs[dcId].lv})로 바꿨습니다.`);
+    if (ti !== pi) sys(g, ti, `관리자가 히든 직업 ${nm} 를 열었습니다.`);
     return true;
   }
 

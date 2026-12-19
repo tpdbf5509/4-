@@ -27,12 +27,13 @@ const hits = (g) => trainView(g, g.heroes[0]).hits;
 const dummy = (g, dx, dy = 0) => { const h = g.heroes[0]; sandboxDummies(g, h.map, [[h.x + dx, h.y + dy * RPG.squash]]); return g.mobs.filter((m) => m.type === 'dummy' && m.map === h.map).at(-1); };
 const plantAt = (h, o, n, age) => { for (let i = 0; i < n; i++) h.dc.fl.push({ id: h.dc.flId++, x: o.x, y: o.y, map: h.map, age, bloomed: age >= FL_FLOWER.mature ? 1 : 0 }); };
 
-test('연습장에서만 켜진다 · 히든 계열 · 사거리 310 / 150', () => {
-  assert.equal(DANCER.live, false);
+test('실제 게임에 열림(12월 19일) · 히든 계열 · 사거리 310 / 150', () => {
+  assert.equal(DANCER.live, true);
   const g = world(FLAME_ID), h = g.heroes[0];
   assert.ok(dancerOn(h)); assert.equal(hiddenOf(h), FLAME_ID);
   assert.equal(hiddenRange(FLAME_ID), 310); assert.equal(hiddenRange(FROST_ID), 150);
-  h.map = 'plaza'; h.dqt = 0; assert.ok(!dancerOn(h), '실제 게임에서는 꺼져 있다');   // 테스트 서버(h.dqt — 획득 루트 시험)에서는 켜진다
+  h.map = 'plaza'; h.dqt = 0; assert.ok(dancerOn(h), '실제 게임에서도 켜진다');
+  DANCER.live = false; assert.ok(!dancerOn(h), 'live 를 끄면 연습장 · 테스트 서버에서만'); DANCER.live = true;
 });
 
 test('010 꽃 13송이 — 가장 오래된 한 송이가 사라지고 12송이', () => {
@@ -326,4 +327,34 @@ test('스냅샷 줄 76 — 손님 화면이 같은 값을 본다', () => {
     applyDancer(v, 0); assert.equal(v.dcv, null);
   }
   assert.ok(FR_SKILLS.frWeapon.at === 2);
+});
+
+/* 12월 19일 실제 게임 — 저장(bag.hj)에 남는다 · 관리자 /엔카 · /세카 · 스킬 설명 창 */
+import { cleanHj } from '../src/game/gamblerJob.js';
+import { rpgAdminCmd } from '../src/game/adminCmd.js';
+import { gameSkillInfo } from '../src/game/gameSkillInfo.js';
+
+test('실제 게임 저장 — 010 · 011 직업 칸이 cleanHj 를 지난다(빌린 trial 은 원래 값으로)', () => {
+  const hj = cleanHj({ active: FROST_ID, jobs: { [FLAME_ID]: { lv: 7 }, [FROST_ID]: { lv: 3 } }, version: 1 });
+  assert.equal(hj.active, FROST_ID); assert.equal(hj.jobs[FLAME_ID].lv, 7); assert.equal(hj.jobs[FROST_ID].lv, 3);
+  assert.equal(cleanHj({ active: FLAME_ID, jobs: { [FLAME_ID]: { lv: 1 } }, trial: 1, prev: null }), null);
+});
+
+test('관리자 /엔카 · /세카 — 켜기 · 직업 레벨 · 끄기(실제 게임 방)', () => {
+  const g = world(FLAME_ID), h = g.heroes[0];
+  g.test = 0; h.admin = true; h.map = 'plaza'; h.bag.hj = null;
+  rpgAdminCmd(g, 0, '/세카 연습 120');
+  assert.equal(h.bag.hj.active, FROST_ID); assert.equal(h.bag.hj.jobs[FROST_ID].lv, 120); assert.ok(dancerOn(h));
+  rpgAdminCmd(g, 0, '/ENKA 연습');
+  assert.equal(h.bag.hj.active, FLAME_ID);
+  rpgAdminCmd(g, 0, '/엔카 연습 끄기');
+  assert.equal(h.bag.hj.active, ''); assert.ok(!dancerOn(h));
+});
+
+test('스킬 설명 창 — 010 평타 + 9칸 · 011 평타 + 10칸', () => {
+  const a = gameSkillInfo(world(FLAME_ID).heroes[0]), b = gameSkillInfo(world(FROST_ID).heroes[0]);
+  assert.equal(a.info.id, FLAME_ID); assert.equal(a.info.skills.length, 9);
+  assert.equal(b.info.id, FROST_ID); assert.equal(b.info.skills.length, FR_SLOTS.length);
+  for (const q of [...a.info.skills, ...b.info.skills]) assert.ok(q.name && q.desc.length && !q.stats.some(([, v]) => /NaN|undefined/.test(String(v))), q.s);
+  for (const r of [...a.info.rules, ...b.info.rules]) assert.ok(!/NaN|undefined/.test(r), r);
 });

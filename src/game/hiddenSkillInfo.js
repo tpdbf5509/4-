@@ -8,6 +8,8 @@ import { SLASH, WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW, LV_JOB, LV_TRAIN_NAMES, LV_UNLOCK, lvLock, lvUnlockText } from "./leviathanData.js";
 import { KITSUNE_NAME, KITSUNE_TITLE, KS_BASE_MUL, KS_FOX, KS_MARK, KS_BACK, KS_CLAW, KS_CRESCENT, KS_THREAD, KS_DROP, KS_SPIN, KS_COUNTER, KS_MOON, KS_AWAKEN, KS_JAW, KS_GATE, KS_ULT,
   KS_SLOTS, KS_JOB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX } from "./kitsuneData.js";
+import { FLAME_ID, FROST_ID, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITLE, DC_BASE_MUL, DC_FREEZE, DC_JOB, FL_FLOWER, FL_BASIC, FL_EMP, FL_SKILLS, FL_SLOTS,
+  FR_TIERS, FR_SWITCH, FR_REGEN, FR_BONUS, FR_MARK, FR_REM, FR_BASIC, FR_SKILLS, FR_SLOTS } from "./dancerData.js";
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -331,7 +333,79 @@ export const withLvLocks = (info, J) => ({ ...info, skills: info.skills.map((q) 
   return { ...q, lock: !!lock, lvText: lock ? `${lvUnlockText(q.s)}에 열림` : lvUnlockText(q.s) };
 }) });
 
-const MAKERS = { gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan, kitsune };
+/* 010 · 011 무희(12월 19일 실제 게임과 함께) — 키츠네 창과 같은 꼴. 피해는 기획서 % 그대로(100% = 기준 피해 × 2.0). 연마는 아직 없다.
+   숫자는 모두 dancerData.js 상수에서. 설명 문장은 그 파일 주석을 짧게 옮긴 것 */
+const dP = (m) => `${Math.round((m / DC_BASE_MUL) * 1000) / 10}%`;
+const dcRules = (extra) => [...extra, `직업 레벨은 아직 오르지 않습니다(최대 ${DC_JOB.maxLv}). 연마도 아직 없습니다.`, `일반 몬스터 빙결은 최대 ${pct(DC_FREEZE.max)} 확률 · 풀린 뒤 ${DC_FREEZE.immune}초 면역입니다.`, "무기를 들 수 없습니다."];
+const dcCards = (SL, SK, D) => SL.map((q) => { const S = SK[q.s], d = D[q.s] || { desc: [], stats: [] }; return { ...q, name: S.name, lv: 1, ult: d.ult, desc: d.desc, stats: [["대기", `${S.cd}초`], ...d.stats] }; });
+function flameDancer() {
+  const F = FL_FLOWER, S = FL_SKILLS;
+  const D = {
+    flButterfly: { desc: [`나비 ${S.flButterfly.n}마리가 몸을 한 바퀴 돈 뒤 차례로 날아갑니다. 조준한 적을 먼저 노립니다.`], stats: [["찾는 거리", S.flButterfly.seek], ["피해", `${dP(S.flButterfly.mul)} × ${S.flButterfly.n}`]] },
+    flCrescent: { desc: [`세 번 이어지는 불 파동을 날립니다. 적을 꿰뚫고 마지막 파동이 가장 넓습니다.`], stats: [["길이", S.flCrescent.len], ["피해", S.flCrescent.waves.map((w) => dP(w.mul)).join(" → ")]] },
+    flSeed: { desc: ["겨눈 자리와 그 십자 네 곳에 꽃을 심습니다.", "벽 안이면 가장 가까운 땅에 심습니다."], stats: [["사거리", S.flSeed.reach], ["꽃", "5송이"]] },
+    flWhirl: { desc: [`${S.flWhirl.lock}초 동안 돌며 둘레 적을 끌어당기고 벱니다. 보스는 끌리지 않습니다.`, `도는 동안 이동 ${pct(S.flWhirl.spd)}.`], stats: [["범위", `반지름 ${S.flWhirl.r}`], ["피해", `${dP(S.flWhirl.mul)} × ${S.flWhirl.n}`]] },
+    flBurn: { desc: ["내 꽃을 가까운 차례로 모두 터뜨립니다. 마지막 꽃에서 불기둥이 솟습니다.", `한 적이 맞는 꽃은 ${F.perFoe}송이까지. 다 자라지 않은 꽃은 피해가 ${pct(F.unripe)}입니다.`, "꽃이 없으면 대기 시간을 쓰지 않습니다."],
+      stats: [["점화", `반지름 ${F.burnR} · ${dP(F.burnMul)}`], ["불기둥", `반지름 ${F.pillarR} · ${dP(F.pillarMul)}`]] },
+    flPhoenix: { desc: ["불사조를 날려 적을 꿰뚫고 끝에서 터뜨립니다.", `지나간 길에 꽃 ${S.flPhoenix.seeds}송이를 남깁니다(화신강림 중 ${S.flPhoenix.empSeeds}).`], stats: [["길이", `${S.flPhoenix.len} × ${S.flPhoenix.w}`], ["피해", `관통 ${dP(S.flPhoenix.mul)} · 폭발 ${dP(S.flPhoenix.boomMul)}`]] },
+    flStep: { desc: [`꽃잎으로 흩어져 ${S.flStep.len}만큼 옮겨 갑니다. 그동안 피해를 받지 않습니다.`, "잠시 뒤 떠난 자리의 잔상이 터집니다(화신강림 중엔 도착점도)."], stats: [["폭발", `반지름 ${S.flStep.r} · ${dP(S.flStep.mul)}`]] },
+    flAvatar: { ult: 1, desc: [`${S.flAvatar.cast}초 뒤 ${S.flAvatar.dur}초 동안 화신이 됩니다.`, `걷는 ${S.flAvatar.walk}마다 꽃이 피고 적중하면 나비가 따라 날아갑니다. 범위가 ${x(FL_EMP)} 넓어집니다.`, "끝나면 남은 꽃을 모두 터뜨립니다."], stats: [] },
+    flWeapon: { ult: 1, desc: [`쌍부채를 던져 적 사이를 ${S.flWeapon.n}번 벱니다(화신강림 중 ${S.flWeapon.empN}번 · 한 번 피해는 절반).`, "돌아오며 꽃을 심고 마지막에 날개로 내려칩니다.", `시전 중 이동 ${pct(S.flWeapon.spd)}.`],
+      stats: [["벰", `${dP(S.flWeapon.mul)} × ${S.flWeapon.n}`], ["날개", `반지름 ${S.flWeapon.wingR} · ${S.flWeapon.wingArc}° · ${dP(S.flWeapon.wingMul)}`]] },
+  };
+  return {
+    id: FLAME_ID, name: FLAME_NAME, title: FLAME_TITLE, res: "꽃", trainNames: [], note: "피해는 내 공격력에 곱하는 값입니다.",
+    rules: dcRules([
+      `꽃 — 심은 뒤 ${F.mature}초에 만개해 둘레를 태웁니다(반지름 ${F.bloomR} · ${dP(F.bloomMul)}). 만개 뒤 ${F.life}초 남습니다.`,
+      `꽃은 ${F.max}송이까지. 더 심으면 가장 오래된 꽃이 사라집니다.`,
+      `평타 세 번째가 맞으면 첫 대상 발밑에 꽃이 핍니다(${FL_BASIC.seedGap}초에 한 번).`,
+    ]),
+    basic: { s: "fire", act: "fire", name: FL_BASIC.name, lv: 1, desc: [`불씨 두 번과 ${FL_BASIC.hits[2].arc}° 부채꼴 한 번입니다. ${FL_BASIC.reset}초 넘게 끊기면 처음으로 돌아갑니다.`],
+      stats: [["피해", FL_BASIC.hits.map((q) => dP(q.mul)).join(" → ")], ["사거리", FL_BASIC.range]] },
+    skills: dcCards(FL_SLOTS, S, D),
+  };
+}
+function frostDancer() {
+  const S = FR_SKILLS, B = FR_BONUS, M = FR_MARK, T = FR_TIERS;
+  const D = {
+    frPetal: { desc: [`꽃잎 ${S.frPetal.n}장이 부채꼴로 퍼졌다가 조준점으로 모입니다. 옆으로 피하면 일부만 맞습니다.`, `맞은 꽃잎은 박히고 ${S.frPetal.re}초 안에 다시 누르면 터집니다.`, "절대영도 — 빗나간 꽃잎이 가까운 적에게 한 번 방향을 바꿉니다."],
+      stats: [["사거리", S.frPetal.reach], ["피해", `${dP(S.frPetal.mul)} × ${S.frPetal.n} · 파쇄 ${dP(S.frPetal.shatterMul)}`]] },
+    frBlink: { desc: [`둘레에 얼음꽃 ${S.frBlink.n}송이를 피웁니다. ${S.frBlink.re}초 안에 다시 누를 때마다 포인터에 가까운 꽃으로 옮겨 가며 길을 벱니다.`, "무적은 없습니다.", `절대영도 — ${S.frBlink.azN}송이 · 떠난 자리에 분신이 남아 둘레를 벱니다.`],
+      stats: [["길 피해", dP(S.frBlink.mul)], ["꽃 깨짐", dP(S.frBlink.iceMul)]] },
+    frSeal: { desc: ["지점에 얼음꽃이 피어 안의 적에게 서리 사슬을 겁니다.", `사슬이 걸린 적이 돌진하거나 순간이동하면 사슬이 터져 ${S.frSeal.bind}초 묶습니다. 걸어서 벗어나면 풀립니다.`, "몬스터는 사슬이 끝날 때 터집니다.", "절대영도 — 터질 때 움직이기 전 자리로 끌어옵니다."],
+      stats: [["사거리", S.frSeal.reach], ["범위", `반지름 ${S.frSeal.r} · ${S.frSeal.dur}초`], ["피해", `피어남 ${dP(S.frSeal.bloomMul)} · 터짐 ${dP(S.frSeal.burstMul)}`]] },
+    frRebirth: { desc: [`${S.frRebirth.win}초 동안 반격 자세를 잡습니다. 그 사이 맞으면 막고 공격자 뒤에서 피어나 벱니다.`, `실패하면 ${S.frRebirth.fail}초 동안 공격할 수 없습니다.`, `절대영도 — 공격자 둘레에 꽃 ${S.frRebirth.azN}송이가 더 피어 함께 벱니다.`],
+      stats: [["피해", `${dP(S.frRebirth.mul)} + 꽃잎 ${dP(S.frRebirth.petalMul)} × ${S.frRebirth.petals}`]] },
+    frMirrors: { desc: [`대상 둘레에 얼음 거울 ${S.frMirrors.n}개를 세웁니다(${S.frMirrors.dur}초). 내가 공격하면 가까운 거울의 분신이 따라 벱니다.`, "다시 누르면 포인터에 가까운 거울과 자리를 바꿉니다. 적이 닿으면 거울이 깨집니다.", "끝나면 남은 거울이 깨지며 터집니다. 절대영도 — 분신 둘이 따라 합니다."],
+      stats: [["따라 베기", dP(S.frMirrors.copyMul)], ["깨짐", `반지름 ${S.frMirrors.endR} · ${dP(S.frMirrors.endMul)}`]] },
+    frMoonfall: { desc: [`발밑에 얼음꽃을 두고 뛰어오릅니다. ${S.frMoonfall.air}초 안에 다시 누른 곳으로 떨어지며 길을 벱니다.`, "공중에서도 맞습니다.", "절대영도 — 착지 뒤 여섯 방향에 큰 꽃잎이 솟습니다."],
+      stats: [["사거리", S.frMoonfall.reach], ["피해", `길 ${dP(S.frMoonfall.pathMul)} · 착지 ${dP(S.frMoonfall.landMul)}`]] },
+    frSwap: { desc: ["제자리에 얼음 분신을 두고 고른 쪽으로 미끄러집니다. 분신은 걷다가 적이 닿으면 터집니다.", `${S.frSwap.life}초 안에 다시 누르면 분신과 자리를 바꿉니다.`, "절대영도 — 분신 둘."],
+      stats: [["거리", S.frSwap.dash], ["폭발", `반지름 ${S.frSwap.boomR} · ${dP(S.frSwap.boomMul)}`]] },
+    frRecall: { desc: ["얼음꽃과 꽃잎을 모두 거둬 날아오는 길의 적을 뚫고, 둘레를 밀어냅니다.", `체온이 36.5℃ 로 돌아오고 최근 ${S.frRecall.log}초 동안 체온으로 잃은 체력의 ${pct(S.frRecall.heal)}를 되찾습니다(최대 체력 ${pct(S.frRecall.healCap)}까지).`, "만화동천 중에는 쓸 수 없습니다."],
+      stats: [["피해", `길 ${dP(S.frRecall.passMul)} · 둘레 ${dP(S.frRecall.mul)}`]] },
+    frUlt: { ult: 1, desc: [`${S.frUlt.cast}초 뒤 절대영도 구역을 엽니다. 걸은 길에 얼음꽃, 적이 걸은 길에 서리가 남습니다.`, "그동안 체온을 바꿀 수 없고 회복도 받지 않습니다.", `다시 누르면 납도하며 종화 — 남은 얼음꽃 하나에 +${dP(S.frUlt.perFlower)} · 설화각인 하나에 +${dP(S.frUlt.perMark)}.`, "끝나면 36.5℃ 로 돌아옵니다."],
+      stats: [["범위", `반지름 ${S.frUlt.r}`], ["피해", `개방 ${dP(S.frUlt.openMul)} · 종화 ${dP(S.frUlt.endMul)}`]] },
+    frWeapon: { ult: 1, desc: ["잠시 자세를 잡은 뒤 꿰뚫고 지나가고, 납도할 때 참격이 터집니다.", "처음 발도를 피한 적에게는 참격이 없습니다."],
+      stats: [["길이", `${S.frWeapon.len} × ${S.frWeapon.w}`], ["피해", `관통 ${dP(S.frWeapon.pierceMul)} · 참격 ${dP(S.frWeapon.mul)}`]] },
+  };
+  return {
+    id: FROST_ID, name: FROST_NAME, title: FROST_TITLE, res: "체온", trainNames: [], note: "피해는 내 공격력에 곱하는 값입니다. 체온 배율은 따로 곱합니다.",
+    rules: dcRules([
+      `체온 — ${T.map((q) => q.c).join(" · ")} 여덟 단계. 숫자판 1~8 로 고릅니다. 바꾼 뒤 ${FR_SWITCH}초는 다시 못 바꿉니다.`,
+      `차가울수록 피해가 커지고(최대 ${x(T[T.length - 1].mul)} · 사람에게는 ${x(T[T.length - 1].pvp)}) 매초 체력이 줄어듭니다. 무적이어도 줄어듭니다.`,
+      `36.5℃ 에서 ${FR_REGEN.wait}초 동안 치지도 맞지도 않으면 초당 최대 체력 ${pct(FR_REGEN.per)} 회복. 마을과 광장에 들어오면 36.5℃.`,
+      `설화각인 — 맞힌 대상에 쌓입니다(${M.life}초). ${M.max}중첩이면 ${M.freeze}초 빙결 · 뒤이어 ${M.immune}초 면역. 보스는 얼지 않습니다.`,
+      `얼음꽃 — 기술이 남기는 꽃(${FR_REM.max}개 · ${FR_REM.life}초). 낙화귀원과 만화동천이 씁니다.`,
+      `체온 덤 — 차가울수록 이동 +${pct(B.spd - 1)} · 범위 +${pct(B.reach - 1)} · 평타 +${pct(B.basic - 1)} 등이 차례로 붙습니다.`,
+    ]),
+    basic: { s: "fire", act: "fire", name: FR_BASIC.name, lv: 1, desc: [`앞 ${FR_BASIC.hits[0].arc}° 두 번과 둘레 한 바퀴 베기입니다. 설화각인은 세 번째만 남깁니다.`],
+      stats: [["피해", FR_BASIC.hits.map((q) => dP(q.mul)).join(" → ")], ["범위", FR_BASIC.range]] },
+    skills: dcCards(FR_SLOTS, S, D),
+  };
+}
+
+const MAKERS = { gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan, kitsune, [FLAME_ID]: flameDancer, [FROST_ID]: frostDancer };
 export const HIDDEN_SKILL_JOBS = Object.keys(MAKERS);
 export const hiddenSkillInfo = (id) => (MAKERS[id] ? MAKERS[id]() : null);
 

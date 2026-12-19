@@ -51,8 +51,9 @@ import { LeviathanBar } from "./LeviathanHud.jsx";
 import { KITSUNE_NAME, KS_SLOTS, KS_SKILLS, KS_CLAW, KS_JOB, KS_TRAIN_NAMES } from "./game/kitsuneData.js";   // 히든 직업 Kitsune 009(12월 7일 — 연습장에만)
 import { unlockKitsune, kitsuneView } from "./game/kitsuneJob.js";
 import { kitsuneIconStyle } from "./game/kitsuneArt.js";
+import { dancerIconStyle } from "./game/dancerArt.js";   // 무희 스킬 설명 창 아이콘(12월 19일)
 import { KitsuneBar } from "./KitsuneHud.jsx";
-import { FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FLAME_TITLE, FROST_TITLE, FL_SLOTS, FR_SLOTS, FL_SKILLS, FR_SKILLS, FL_BASIC, FR_BASIC, FR_TEMP_CODES, FR_TEMP_ACTS, DC_WEAPON_ACT2 } from "./game/dancerData.js";   // 히든 직업 010 · 011(12월 18일 — 연습장에만)
+import { FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FLAME_TITLE, FROST_TITLE, FL_SLOTS, FR_SLOTS, FR_TEMP_CODES, FR_TEMP_ACTS, DC_WEAPON_ACT2, dcKeys } from "./game/dancerData.js";   // 히든 직업 010 · 011(12월 18일 연습장, 12월 19일 실제 게임)
 import { unlockDancer, dancerView } from "./game/dancerJob.js";
 import { DancerBar } from "./DancerHud.jsx";
 import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT, WM_BASIC, WM_KEY_HIDDEN } from "./game/weaponmasterData.js";   // 히든 직업 Weapon Master 008(12월 6일 — 연습장에만)
@@ -335,7 +336,7 @@ export default function Sandbox() {
 
   const blood = cfg.adv === "blood", engineer = cfg.adv === "engineer", gambler = cfg.adv === "gambler" || engineer, necro = cfg.adv === "necro", illusion = cfg.adv === "illusion", wyvern = cfg.adv === "wyvern", leviathan = cfg.adv === "leviathan", wmaster = cfg.adv === "weaponmaster", kitsune = cfg.adv === "kitsune", flame = cfg.adv === FLAME_ID, frost = cfg.adv === FROST_ID, dancer = flame || frost;   // gambler — 무기 없는 히든 직업(002~) 공통 칸
   const hidden = gambler || necro || illusion || wyvern || leviathan || wmaster || kitsune || dancer;    // 무기 · 일반 스킬 칸이 없는 히든 직업
-  const skJob = kitsune ? "kitsune" : leviathan ? "leviathan" : wyvern ? "wyvern" : engineer ? "engineer" : necro ? "necromancer" : illusion ? "illusionist" : gambler ? "gambler" : "";   // 스킬 설명 창을 쓰는 히든 직업
+  const skJob = dancer ? cfg.adv : kitsune ? "kitsune" : leviathan ? "leviathan" : wyvern ? "wyvern" : engineer ? "engineer" : necro ? "necromancer" : illusion ? "illusionist" : gambler ? "gambler" : "";   // 스킬 설명 창을 쓰는 히든 직업
   const skInfo = useMemo(() => {
     const info = hiddenSkillInfo(skJob);
     if (skJob === "wyvern") info.skills.push(slashInfo(hud?.wy?.sync));
@@ -663,7 +664,7 @@ export default function Sandbox() {
   // 키 설정 창이 보일 행동 — 고른 직업 그대로(히든 직업은 빌린 키 칸과 스킬 이름)
   const keyWho = {
     sandbox: true, blood,
-    hidden: dancer ? { slots: flame ? FL_SLOTS : FR_SLOTS, skills: flame ? FL_SKILLS : FR_SKILLS, fire: (flame ? FL_BASIC : FR_BASIC).name } : kitsune ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : wmaster ? WM_KEY_HIDDEN : leviathan ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : wyvern ? WY_KEYS : engineer ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name }
+    hidden: dancer ? dcKeys(cfg.adv) : kitsune ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : wmaster ? WM_KEY_HIDDEN : leviathan ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : wyvern ? WY_KEYS : engineer ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name }
       : necro ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusion ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name }
       : gambler ? { slots: GM_SLOTS, skills: GM_SKILLS, fire: GM_CHIP.name } : null,
     adv: !blood && ADV_CLASSES.some((q) => q.id === cfg.adv && q.job === cfg.job) ? cfg.adv : "",
@@ -722,7 +723,7 @@ export default function Sandbox() {
             {gambler && !engineer && hud && hud.gm && <GamblerBar v={hud.gm} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {skJob && skOpen && skInfo && <SkillInfoPanel info={leviathan && hud && hud.lv ? withLvLocks(skInfo, hud.lv) : skInfo} onClose={closeSk} keyOf={key}
               lv={(hud && (kitsune ? hud.ks : leviathan ? hud.lv : wyvern ? hud.wy : engineer ? hud.en : necro ? hud.nc : illusion ? hud.il : hud.gm) || {}).lv || 1}
-              icon={(s) => kitsune ? kitsuneIconStyle(s, 40) : leviathan ? leviathanIconStyle(s, 40) : wyvern ? wySkillIcon(s, 40) : engineer ? engineerSkillIcon(s, 40) : illusion ? illusionIconStyle(ILLUSION_ICON[s], 40) : necro ? necroIconStyle(NECRO_ICON[s], 40) : gamblerIconStyle(GAMBLER_ICON[s], 40)} />}
+              icon={(s) => dancer ? dancerIconStyle(cfg.adv, s, 40) : kitsune ? kitsuneIconStyle(s, 40) : leviathan ? leviathanIconStyle(s, 40) : wyvern ? wySkillIcon(s, 40) : engineer ? engineerSkillIcon(s, 40) : illusion ? illusionIconStyle(ILLUSION_ICON[s], 40) : necro ? necroIconStyle(NECRO_ICON[s], 40) : gamblerIconStyle(GAMBLER_ICON[s], 40)} />}
             {keysOpen && <SandboxKeys binds={binds} setBinds={setBinds} who={keyWho} onClose={closeKeys} onReset={() => setBinds(loadKeys())} />}
             {necro && ncOpen && hud && hud.nc && <NecroRosterPanel v={hud.nc} onClose={closeNc}
               onSummon={(t) => act("hidden", { op: "use", s: "summon", t })} onRecall={(t) => act("hidden", { op: "recall", t })}

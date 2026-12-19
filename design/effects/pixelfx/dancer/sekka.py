@@ -217,3 +217,16 @@ def branch():
     twig(34,123,-.11,22,2,u)
 sheet('cracks',160,160,12,cracks)
 sheet('branch',224,160,18,branch)
+
+# 월백 칼끝에서 손잡이 쪽으로 식는 잔광. 각 칸은 지나간 시간 순서다.
+def wake():
+    start=round(3+u*21)
+    for x in range(start,46):
+        t=(x-start)/(46-start)
+        r=round((1+5*t)*(1-u*.55))
+        shade=2 if t<.52 else 3 if t<.76 else 5
+        line([(x,8-r),(x,8+r)],shade)
+    for x,k in [(28,4),(35,6),(40,5),(43,7),(44,8),(46,6)]:
+        if x>start:
+            line([(x,4),(x,12)],k if u<.55 else max(2,k-2))
+sheet('wake',48,16,12,wake)

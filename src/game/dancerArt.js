@@ -7,7 +7,7 @@ import { warmEnka, garden, flock, costume, enkaFx, enkaKinds, backdrop } from ".
    - drawDancerFx: 기술 연출(sk_dc_*). 010 전용 시트(enkaArt.js) · 011 전용 시트와 pixelfx(sekkaArt.js) */
 import { dancerView } from "./dancerJob.js";
 import { FR_TIERS as TI, FLAME_ID, FROST_ID, FL_SKILLS, FR_SKILLS } from "./dancerData.js";
-import { warmSekka, winter, mirrors, frozen, blade, sekkaKinds, sekkaFx } from "./sekkaArt.js";
+import { warmSekka, winter, mirrors, frozen, bladeTrail, blade, sekkaKinds, sekkaFx } from "./sekkaArt.js";
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const FIRE = "#FF592E",
@@ -61,19 +61,24 @@ export function drawDancerOver(ctx, g, M, time) {
 }
 
 /* ── 몸 — back 이면 몸 뒤, 아니면 몸 앞. ww · hh · top 은 캐릭터 그림 크기(rpgArt drawHero 와 같은 좌표, 발밑이 0) ── */
-export function drawDancerHero(ctx, h, ww, hh, top, back, time, view) {
+export function drawDancerHero(ctx, h, ww, hh, top, back, time, view, world) {
   const v = dancerView(h);
   if (!v) return;
   const sw = v.swing,
     su = sw ? clamp(sw.t / Math.max(0.1, sw.dur)) : 0,
     mid = top + hh * 0.5;
   if (v.job === FLAME_ID) return costume(ctx, h, v, ww, hh, top, back, time, view);
-  if (back) return winter(ctx, v, hh, top, time);
+  const side = view === "side" ? -1 : 1;
+  const a = sw ? -2.2 + su * 3.2 * (sw.i % 2 ? -1 : 1) + (sw.i % 2 ? 2.2 : 0) : 0;
+  if (back) {
+    winter(ctx, v, hh, top, time);
+    if (world) bladeTrail(ctx, h, v, world, time, side * ww * 0.22, mid, a);
+    return;
+  }
   const kat = img("katana"),
     sh = img("sheath");
   if (!kat || !sh) return;
-  const side = view === "side" ? -1 : 1,
-    hx = side * ww * 0.18,
+  const hx = side * ww * 0.18,
     hy = mid + hh * 0.1;
   ctx.save(); // 허리의 검집(뒤를 볼 때는 몸이 가린다 — 그래도 끝은 보인다)
   ctx.translate(hx, hy);
@@ -82,7 +87,6 @@ export function drawDancerHero(ctx, h, ww, hh, top, back, time, view) {
   ctx.restore();
   if (sw) {
     // 베는 동안 칼날을 뽑아 휘두른다
-    const a = -2.2 + su * 3.2 * (sw.i % 2 ? -1 : 1) + (sw.i % 2 ? 2.2 : 0);
     ctx.save();
     ctx.translate(side * ww * 0.22, mid);
     ctx.rotate(a);

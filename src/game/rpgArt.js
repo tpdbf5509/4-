@@ -64,7 +64,7 @@ import { drawKitsuneHero, drawKitsuneMarks, KITSUNE_CAP } from './kitsuneArt.js'
 import { kitsuneAir } from './kitsuneJob.js';
 import { dancerLook, dancerLookId } from './dancerJob.js';   // 히든 직업 010 · 011(연습장)
 import { cameraBeat, dancerBody } from "./enkaArt.js";
-import { drawDancerHero, drawDancerGround, drawDancerOver } from './dancerArt.js';   // Kitsune 009 — 도약 · 떠오름 높이
+import { drawDancerHero, drawDancerGround, drawDancerOver, DANCER_FROST } from './dancerArt.js';
 import { drawWeaponmasterHero, drawWeaponmasterLights, WEAPONMASTER_CAP } from './weaponmasterArt.js';
 import { NECRO_CAP, necroShadowsOf, drawNecroShadowOf, drawNecroTraces, drawNecroScythe, setNecroMobPainter } from './necroArt.js';   // 그림자 병사 · 추출 가능 흔적
 import { ADV_BY_ID } from "./advData.js";
@@ -2643,6 +2643,7 @@ function drawHero(ctx, g, h, time) {
   }
 
   ctx.save();
+  const frostWorld = !down && dancerLookId(h) === DANCER_FROST ? ctx.getTransform() : null;
   const air = down ? 0 : Math.max(wyvernAir(h), kitsuneAir(h));   // Kitsune 009 낙월참 도약 · 청월종언 떠오름도 그림만 띄운다. Wyvern Knight 006 — 천공 낙하 · 천룡 강림 중 공중 높이(그림만 띄운다, 판정은 땅)
   const lift = Math.max(mo ? mo.lift : 0, Math.min(3, air / 40));   // 떠오르면 그림자가 작고 옅어진다
   shadow(ctx, h.x, h.y + 3, 15 * (1 - lift * 0.18), 5 * (1 - lift * 0.18), 0.3 * (1 - lift * 0.3));
@@ -2686,7 +2687,7 @@ function drawHero(ctx, g, h, time) {
     const ksh = !down && kitsuneLook(h);           // Kitsune 009 — 등 뒤 푸른 불꽃 꼬리(몸 뒤) · 현신 · 잔상 빛(몸 앞)
     if (ksh) drawKitsuneHero(ctx, h, ww, hh, top, true, time, view);
     const dch = !down && dancerLook(h);            // 010 · 011 — 변신 후광 · 체온 서리(몸 뒤) · 홍연 · 월백(몸 앞)
-    if (dch) drawDancerHero(ctx, h, ww, hh, top, true, time, view);
+    if (dch) drawDancerHero(ctx, h, ww, hh, top, true, time, view, frostWorld);
     if (dch && dancerLookId(h)==="flameDancer") dancerBody(ctx,h,im,ww,top,hh);
     else ctx.drawImage(im, -ww / 2, top, ww, hh);
     if (!down && engineerLook(h)) drawEngineerVisor(ctx, h, view, ww, hh, top, im, time);   // Engineer 003 패러독스 쌍포 — 얼굴 홀로그램

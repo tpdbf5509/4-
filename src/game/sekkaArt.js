@@ -6,6 +6,7 @@ const { sin, cos, atan2, PI } = Math;
 const sat = (x) => Math.min(1, Math.max(0, x));
 const ease = (x) => 1 - (1 - sat(x)) ** 3;
 const frames = {
+  wake: 12,
   branch: 18,
   cracks: 12,
   moon: 12,
@@ -155,6 +156,78 @@ export function frozen(c, o, time) {
   const w = (o.rad || 16) * 4.9;
   crown(c, o.x, o.y, w, 1, 0.69);
   sprite(c, "spark", time * 17, o.x, o.y - w * 0.48, w * 0.41, 0.94);
+}
+// 카메라 이동은 빼고 몸의 기울기 · 좌우 반전 · 이동은 포함한 월백 궤적.
+const bladeHistory = new WeakMap();
+export function bladeTrail(c, h, v, world, time, x, y, angle) {
+  const sw = v.swing,
+    life = 0.18 + v.tier * 0.006;
+  let samples = bladeHistory.get(h);
+  if (!samples && !sw) return;
+  if (!samples || samples.at(-1)?.time > time) {
+    samples = [];
+    bladeHistory.set(h, samples);
+  }
+  while (samples.length && time - samples[0].time > life) samples.shift();
+  const prev = samples.at(-1);
+  if (sw && prev?.time !== time) {
+    const pose = world
+      .inverse()
+      .multiply(c.getTransform())
+      .translate(x, y)
+      .rotate((angle * 180) / PI);
+    const tip = pose.transformPoint({ x: 64, y: -3.5 });
+    const a = atan2(tip.y - pose.f, tip.x - pose.e);
+    const flipped = pose.a * pose.d - pose.b * pose.c < 0;
+    // 다음 타격이나 방향 전환 때는 이전 궤적과 연결하지 않는다.
+    const join =
+      prev &&
+      flipped === prev.flipped &&
+      sw.k === prev.k &&
+      sw.i === prev.i &&
+      sw.t >= prev.t &&
+      time - prev.time < 0.09 &&
+      Math.hypot(tip.x - prev.x, tip.y - prev.y) < 72;
+    samples.push({ time, k: sw.k, i: sw.i, t: sw.t, x: tip.x, y: tip.y, a, flipped, join });
+  }
+  if (samples.length < 2) return;
+  c.save();
+  c.setTransform(world);
+  for (let i = 1; i < samples.length; i++) {
+    const b = samples[i],
+      a = samples[i - 1];
+    if (!b.join) continue;
+    const dx = b.x - a.x,
+      dy = b.y - a.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 0.3) continue;
+    const turn = atan2(sin(b.a - a.a), cos(b.a - a.a));
+    const steps = Math.ceil(distance / 5);
+    // 고주사율에서도 겹치는 빛과 눈송이 수가 늘어나지 않게 한다.
+    const strength = Math.min(1, distance / (steps * 2.4));
+    const glint = Math.floor(b.t * 24) !== Math.floor(a.t * 24);
+    for (let j = 1; j <= steps; j++) {
+      const k = j / steps,
+        age = (time - a.time - (b.time - a.time) * k) / life;
+      const r = a.a + turn * k;
+      const reach = 21 + 12 * age;
+      const xx = a.x + dx * k,
+        yy = a.y + dy * k;
+      sprite(
+        c,
+        "wake",
+        age * 11,
+        xx - reach * cos(r),
+        yy - reach * sin(r),
+        reach * 2.23,
+        (1 - age) ** 1.4 * 0.77 * strength,
+        r,
+        15,
+      );
+      if (j === steps && glint) sprite(c, "spark", age * 11, xx, yy + age * 9, 12 + v.tier, 4 * age * (1 - age) * 0.83);
+    }
+  }
+  c.restore();
 }
 export function blade(c, x, y, a, p, tier) {
   const k = sin(PI * p);

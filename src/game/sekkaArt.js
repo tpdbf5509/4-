@@ -180,6 +180,14 @@ export function bladeTrail(c, h, v, world, time, x, y, angle) {
     const a = atan2(tip.y - pose.f, tip.x - pose.e);
     const flipped = pose.a * pose.d - pose.b * pose.c < 0;
     // 다음 타격이나 방향 전환 때는 이전 궤적과 연결하지 않는다.
+    // 일섬설야는 0.2초에 440을 이동한다. 저주사율에서도 실제 돌진 거리만큼 연결한다.
+    const dash = FR_SKILLS.frWeapon;
+    const travel =
+      prev && sw.k === "frWeapon"
+        ? dash.len *
+          (sat((sw.t - dash.dashFrom) / (dash.dashTo - dash.dashFrom)) -
+            sat((prev.t - dash.dashFrom) / (dash.dashTo - dash.dashFrom)))
+        : 0;
     const join =
       prev &&
       flipped === prev.flipped &&
@@ -187,7 +195,7 @@ export function bladeTrail(c, h, v, world, time, x, y, angle) {
       sw.i === prev.i &&
       sw.t >= prev.t &&
       time - prev.time < 0.09 &&
-      Math.hypot(tip.x - prev.x, tip.y - prev.y) < 72;
+      Math.hypot(tip.x - prev.x, tip.y - prev.y) < 72 + travel;
     samples.push({ time, k: sw.k, i: sw.i, t: sw.t, x: tip.x, y: tip.y, a, flipped, join });
   }
   if (samples.length < 2) return;

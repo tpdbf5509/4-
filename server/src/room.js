@@ -2,6 +2,7 @@ import {protectRq} from '../../src/game/requiemData.js';
 import { protectOx } from '../../src/game/onyxData.js';
 import { protectLu } from '../../src/game/leviQuest.js';
 import { protectKq } from '../../src/game/kqQuest.js';
+import { protectDq } from '../../src/game/dancerQuest.js';   // 010 · 011 획득 루트(12월 19일)
 import { protectXmas } from '../../src/game/santaGift.js';   // 크리스마스 재화 · 진행은 화면 기록으로 만들 수 없다(12월 13일)
 import { protectWk } from '../../src/game/wmQuest.js';
 /* ── RPG 서버 한 곳(RPG1~RPG4) — 예전 "방장" 브라우저가 하던 일을 서버가 한다 ─────────────
@@ -240,7 +241,7 @@ export class RpgRoom {
     if (!d || this.seatOf(c.id) !== d.cls) return;
     const a = this.accts.get(c.id);
     const data = d.data && typeof d.data === "object" ? d.data : {};
-    const use = a ? { ...a.base, admin: a.admin, auto: data.auto, hold: data.hold, mv: data.mv, hideGear: data.hideGear } : { ...protectXmas(protectKq(protectWk(protectLu(protectOx(protectRq(data)))))), admin: false, at: 0, tw: 0 };   // 계정 없는 캐릭터는 관리자가 될 수 없다 · 화면이 보낸 자리(at)로는 옮기지 않는다
+    const use = a ? { ...a.base, admin: a.admin, auto: data.auto, hold: data.hold, mv: data.mv, hideGear: data.hideGear } : { ...protectDq(protectXmas(protectKq(protectWk(protectLu(protectOx(protectRq(data))))))), admin: false, at: 0, tw: 0 };   // 계정 없는 캐릭터는 관리자가 될 수 없다 · 화면이 보낸 자리(at)로는 옮기지 않는다
     rpgJoin(this.g, d.cls, use, c.id);
   }
   chat(c, d) {

@@ -12,7 +12,8 @@ const FLC = "#ffd2a8", FRC = "#d8f2ff", DIM = "#c9d6d0", WARN = "#f0dcb4";
 const isDancerId = (id) => id === FLAME_ID || id === FROST_ID;
 
 // 이 직업인가 — 가방 값으로만 본다. DANCER.live 가 false 면 격자 연습장 맵에서만 켜진다
-export const dancerJob = (h) => (h && h.bag && h.bag.hj && isDancerId(h.bag.hj.active) && h.bag.hj.jobs && h.bag.hj.jobs[h.bag.hj.active] && (DANCER.live || h.map === "sandbox") ? h.bag.hj.active : "");
+// 12월 19일 — 획득 루트 전용 맵에서 빌린 기술(bag.hj.trial) · 테스트 서버(h.dqt, 루트가 g.test 로 세운다)에서도 켜진다
+export const dancerJob = (h) => (h && h.bag && h.bag.hj && isDancerId(h.bag.hj.active) && h.bag.hj.jobs && h.bag.hj.jobs[h.bag.hj.active] && (DANCER.live || h.map === "sandbox" || h.bag.hj.trial || h.dqt) ? h.bag.hj.active : "");
 export const dancerOn = (h) => !!dancerJob(h);
 export const flameOn = (h) => dancerJob(h) === FLAME_ID;
 export const frostOn = (h) => dancerJob(h) === FROST_ID;
@@ -120,10 +121,11 @@ function onSeg(E, x, y, ax, ay, d0, d1, w, o) {
   return along >= d0 - rr && along <= d1 + rr && side <= w / 2 + rr;
 }
 
-/* 한 대 — src = { cast, base, basic, map, k, tm(시전 때 체온 배율), emp(변신 중 시전), extra(변신 추가 나비) } */
-function strike(E, g, h, src, o, mul) {
-  const prev = h.cast; h.cast = src.cast;
-  try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul * (src.tm || 1)); } finally { h.cast = prev; }
+/* 한 대 — src = { cast, base, basic, map, k, tm(시전 때 체온 배율), emp(변신 중 시전), extra(변신 추가 나비) }.
+   part — 같은 기술 안의 갈래(만화소각 ripe · unripe · pillar, 동결장송 shatter). h.dcTag 로 남겨 획득 루트 과녁(dancerQuest.js dqMobHit)이 읽는다 */
+function strike(E, g, h, src, o, mul, part) {
+  const prev = h.cast; h.cast = src.cast; h.dcTag = part ? { ...src, part } : src;
+  try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul * (src.tm || 1)); } finally { h.cast = prev; h.dcTag = null; }
   const s = st(h);
   s.idle = 0;
   // 화신강림 — 적중하면 0.5초마다 나비 두 마리(나비가 다시 나비를 부르지 않는다)
@@ -338,11 +340,11 @@ function tickBurn(E, g, h, q) {
       const n = q.cnt.get(o) || 0;
       if (n >= FF.perFoe) continue;                                 // 같은 적에게 가까운 꽃 넷까지
       q.cnt.set(o, n + 1);
-      strike(E, g, h, q.src, o, FF.burnMul * k);
+      strike(E, g, h, q.src, o, FF.burnMul * k, f.ripe ? 'ripe' : 'unripe');
     }
     E.fx(g, q.src.map, { kind: "sk_dc_boom", x: f.x, y: f.y, r, tone: f.ripe ? "burn" : "burnLow", pi: h.pi, t: 0.55, life: 0.55, snd: q.i % 3 ? "" : "lvCallBurst" });
     if (q.i === q.list.length - 1) {                                // 마지막 꽃 — 불기둥(별도 한 번)
-      for (const o of foes(E, g, h, f.x, f.y, em(q.src, FF.pillarR), q.src.map)) strike(E, g, h, q.src, o, FF.pillarMul * k);
+      for (const o of foes(E, g, h, f.x, f.y, em(q.src, FF.pillarR), q.src.map)) strike(E, g, h, q.src, o, FF.pillarMul * k, 'pillar');
       E.fx(g, q.src.map, { kind: "sk_dc_pillar", x: f.x, y: f.y, r: em(q.src, FF.pillarR), pi: h.pi, t: 0.9, life: 0.9, snd: "lvCallBurst" });
       if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.2);
     }
@@ -642,7 +644,7 @@ function tickExecute(E, g, h, q) {
   if (!q.bind && q.t >= D.bindAt) { q.bind = 1; if (q.src.tier >= AT.bindZ && movable(E, q.o)) E.cc(g, h, q.o, { bind: D.bind }); }
   if (q.t < D.shatterAt) return true;
   if (E.alive(g, h, q.o, q.src.map)) {                              // 먼저 죽으면 다른 적에게 옮겨가지 않는다
-    strike(E, g, h, q.src, q.o, D.shatterMul);
+    strike(E, g, h, q.src, q.o, D.shatterMul, 'shatter');
     E.fx(g, q.src.map, { kind: "sk_dc_boom", x: q.o.x, y: q.o.y, r: 70, tone: "shatter", pi: h.pi, t: 0.6, life: 0.6, snd: "lvCallBurst" });
   }
   return false;
@@ -743,6 +745,7 @@ export function dancerInput(E, g, pi, req) {
   const s = st(h);
   if (req.op === "temp") { if (s.job === FROST_ID) frTemp(E, g, h, req.tier); return false; }
   if (req.op !== "use" || !Object.hasOwn(USE, req.s) || !Object.hasOwn(s.cd, req.s)) return false;   // 다른 직업의 기술 이름은 받지 않는다
+  if (E.skillOk && !E.skillOk(h, req.s)) { no(E, g, h, "아직 쓸 수 없는 기술입니다"); return false; }   // 획득 루트 — 막마다 빌린 기술만
   USE[req.s](E, g, h);
   return false;
 }

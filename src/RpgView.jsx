@@ -881,6 +881,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const wmMenuRef = useRef(() => {});
   wmMenuRef.current = () => setWmOpen((o) => !o);
   const [wmqOpen, setWmqOpen] = useState(null);       // Weapon Master 008 획득 루트 조사 창 — 자리 id(습격 장면은 "amb")
+  const wmqOpenRef = useRef(null);                    // 키 처리(onKey)가 창이 열렸는지 본다
+  useEffect(() => { wmqOpenRef.current = wmqOpen; }, [wmqOpen]);
   const [kqOpen, setKqOpen] = useState(null);       // Kitsune 009 획득 루트 조사 창 — 자리 id(장면은 "ghost" · "won")
   const [lqOpen, setLqOpen] = useState(null);       // Leviathan 007 획득 루트 조사 창 — 자리 id
   const [iqOpen, setIqOpen] = useState(null);       // Illusionist 005 획득 루트 조사 창 — 자리 id
@@ -981,7 +983,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     setMenu(false); setStatOpen(false); setShopOpen(null); setBagOpen(false);
     setEventOpen(false); setFishingShop(false);
     setTitleOpen(false); setCodexOpen(false); setPartyOpen(false); setKeysOpen(false); setInqOpen(false); setWaitKey(null); setHonorOpen(false); setReqOpen(null); setQuestOpen(false); setGiftOpen(null);
-    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setKqOpen(null); setWmqOpen(null); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);
+    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setKqOpen(null); setWmqOpen(null); setWmOpen(false); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);   // 12월 19일 — 웨폰마스터 무기 메뉴도 Esc 로 닫는다
   }, []);
   const toggleWin = useCallback((open, set) => { closeAll(); setNote(null); if (!open) set(true); }, [closeAll]);
   // 이야기 연출 미리보기 — 장면의 대화 상대(없으면 단서 대상)로 대화 창을 열고, 실제 장면처럼 카메라를 잠깐 옮긴다
@@ -1470,13 +1472,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
 
   // 메뉴 · 스탯 · 상점 · 가방 창은 Esc 나 바깥을 누르면 닫힌다
   useEffect(() => {
-    if (!menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !honorOpen && !reqOpen && !questOpen && !giftOpen && !dgOpen && !trainOpen && !wbOpen && !guildOpen && !advOpen && !deepOpen && !abyssOpen && !marketOpen && !bbsOpen && !raceOpen && !villageOpen && !libOpen && !testOpen && !skOpen && !fishingShop) return;
+    if (!menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !honorOpen && !reqOpen && !questOpen && !giftOpen && !dgOpen && !trainOpen && !wbOpen && !guildOpen && !advOpen && !deepOpen && !abyssOpen && !marketOpen && !bbsOpen && !raceOpen && !villageOpen && !libOpen && !testOpen && !skOpen && !fishingShop && !wmOpen) return;
     const onKey = (e) => {
       if (e.key === "Escape" && !waitKey) closeAll();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menu, statOpen, shopOpen, bagOpen, titleOpen, codexOpen, partyOpen, keysOpen, honorOpen, reqOpen, questOpen, giftOpen, dgOpen, trainOpen, wbOpen, guildOpen, advOpen, deepOpen, abyssOpen, marketOpen, bbsOpen, raceOpen, villageOpen, libOpen, testOpen, skOpen, fishingShop, waitKey, closeAll]);
+  }, [menu, statOpen, shopOpen, bagOpen, titleOpen, codexOpen, partyOpen, keysOpen, honorOpen, reqOpen, questOpen, giftOpen, dgOpen, trainOpen, wbOpen, guildOpen, advOpen, deepOpen, abyssOpen, marketOpen, bbsOpen, raceOpen, villageOpen, libOpen, testOpen, skOpen, fishingShop, wmOpen, waitKey, closeAll]);
 
   const sendShop = useCallback((req) => act("shop", req), [act]);
   // 스탯 창을 닫으면 적용하지 않은 포인트는 거둔다
@@ -1607,7 +1609,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (isWm()) {                                 // Weapon Master 008 — 슬롯 명령 1~8 · 무기 메뉴 · 평타 · 대쉬 · 말걸기
         const wi = WM_KEYS.indexOf(a);
         if (wi >= 0) return void act("hidden", { op: "use", s: wi });
-        if (a === WM_MENU_ACT) return void wmMenuRef.current();
+        if (a === WM_MENU_ACT) { const v = waView(G.current.heroes[mySeat]); if (!v || v.ok) wmMenuRef.current(); return; }   // 각성 시험 중에는 무기를 바꿀 수 없어 메뉴를 열지 않는다(12월 19일)
         if (GM_OFF.test(a)) return;
       }
       if (isEn()) {
@@ -1683,6 +1685,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       const t = e.target;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
       if (waitKey || eventOpen || fishingShop) return; // 설정·이벤트 창이 자체 키 입력을 받는다
+      if (wmqOpenRef.current) return;   // 웨폰마스터 조사 창 — Space · Enter 는 대사 넘기기, 다른 키도 창 뒤에서 기술로 나가지 않게(12월 19일 사용자 「키 겹침」)
       const a = kmap()[e.code];
       if (!a) return;
       e.preventDefault();
@@ -2611,7 +2614,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                 </div>
                 <div className="hud2-quest">{questBox}</div>
               </div>
-              <div className="hud2-dock wide">   {/* 위 정보 판 너비를 조금 넓혔다(11월 28일 사용자, 테스트 서버 확인 뒤 모든 서버) */}
+              <div className={`hud2-dock wide${(waView(me) && !waView(me).ok) || wmqOpen ? " wa-off" : ""}`}>   {/* 위 정보 판 너비를 조금 넓혔다(11월 28일 사용자, 테스트 서버 확인 뒤 모든 서버) */}
                 <div className="hud2-info">
                 <div className="hud2-bars">
                   <span className="rpg-lv-row"><span className="rpg-lv-tag">HP</span>
@@ -3541,9 +3544,11 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </button>
             </div>
           )}
-          {(() => { const w = waHud(waView(me)); return w && (   // Weapon Master 008 각성 시험 — 무기 · 할 일 · 진행
-            <div className="eq-hud nq-hud" role="status" aria-live="polite">
+          {(() => { const w = !wmOpen && waHud(waView(me)); return w && (   // Weapon Master 008 각성 시험 — 무기 · 할 일 · 진행
+            <div className="eq-hud nq-hud wa-hud" role="status" aria-live="polite">
               <b>{w.title}</b><span>{w.goal}</span>{w.prog && <span>{w.prog}</span>}
+              {w.how && <span className="wa-how">{w.how}</span>}
+              {!touch && w.how && <span className="wa-keys">{`기술 ${WM_KEYS.map((k) => keyOf(binds, k)).filter(Boolean).join(" · ")} · 평타 ${keyOf(binds, "fire") || "없음"}`}</span>}{/* 12월 19일 — 시험 중 키 칸을 숨기니 키는 여기서 본다 */}
             </div>); })()}
           {me?.lqSpot && !me.lqSpot.npc && !me.near && !lqOpen && !me.lqv?.tr && (
             <div className="rpg-talk">

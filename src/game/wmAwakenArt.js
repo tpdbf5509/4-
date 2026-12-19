@@ -245,7 +245,7 @@ export function waHud(a) {
   const prog = {
     frost: () => `선 쇠추 ${cnt((v[0] || []).map((s) => s[1]))}`,
     flame: () => `이은 심지 ${cnt(v[0])} · 불똥 ${v[1] || 0}`,
-    star: () => `별빛 ${v[0] || 0} (10부터 유성)`,
+    star: () => `별빛 ${v[0] || 0}/${T.full} · 유성 반경 ${Math.min(T.rMax, T.r0 + T.per * (v[0] || 0))}${(v[0] || 0) < T.min ? ` · ${T.min}부터 유성` : ''}`,   // 12월 19일 — 다섯을 다 덮는 별빛을 보인다
     shadow: () => `${v[0] > 0 ? `연격 ${v[0]}초 · 다음 ${(v[1] || 0) + 1}타` : '연격 꺼짐'} · ${cnt(v[2])}`,
     holy: () => `${v[2] > 0 ? '반격 기회!' : v[0] ? '석상이 팔을 들었다' : ''} 문 ${cnt(v[3])}`,
     lava_bow: () => (v[0] > 0 ? '지금 다시!' : '과녁 하나를 먼저 맞힌다'),
@@ -254,8 +254,8 @@ export function waHud(a) {
     gold_bow: () => (v[0] ? `2단 기회 ${v[1]}초${v[2] ? ' · 낮은 과녁 맞음' : ''}` : '1단부터'),
     flame_staff: () => `${(v[1] || 0) % (T.calm + T.wind) >= T.calm ? '바람!' : '바람이 멎었다'} · 점화대 ${cnt((v[0] || []).map((x) => x >= 1))}`,
     thunder_staff: () => `기둥 ${cnt(v[1])} · 전류 ${v[2] || 0}/3 · 장치 ${cnt(v[3])}`,
-    galaxy_staff: () => `${v[1] > 0 ? `구슬 묶임 ${v[1]}초` : '구슬이 움직인다'}${v[2] ? ' · 균열 있음' : ''}`,
+    galaxy_staff: () => `${v[1] > 0 ? `구슬 묶임 ${v[1]}초` : '구슬이 움직인다'}${v[2] ? ' · 균열 있음, 지금 친다' : ''}`,
     holy_staff: () => `보호막 ${v[0] || 0}% · 방출 반경 ${T.r0 + T.rPer * (v[0] || 0)}`,
   }[a.sp];
-  return { title, goal: T.goal, prog: prog ? prog() : '' };
+  return { title, goal: T.goal, how: T.how || '', prog: prog ? prog() : '' };
 }

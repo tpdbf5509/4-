@@ -131,10 +131,20 @@ export function tickWa(E, g, h, dt) {
       a.sl.forEach((s, i) => {
         if (s.lock) return;
         const R = T.rails[i], inIce = a.ice && d2(a.ice.x, a.ice.y, s.x, R.y) <= T.ice.r;
-        s.v = inIce ? Math.max(0, s.v - dt / T.ice.stop) : Math.min(1, s.v + dt / T.ice.stop);
-        s.x += R.v * s.v * dt;
-        if (s.x > T.x1) s.x = T.x0;
-        if (inIce && s.v <= 0 && Math.abs(s.x - R.mark) <= T.tol) { s.lock = 1; say(E, g, h, '쇠추가 칸 위에 섰다', WA_COLOR.ok); }
+        if (inIce) {                                    // 빙판 — 가운데까지 미끄러져 선다(12월 19일, 가운데를 지났으면 그 자리에)
+          const left = a.ice.x - s.x;
+          if (left <= 2) { if (left > 0) s.x = a.ice.x; s.v = 0; }
+          else { s.v = Math.max(T.ice.slow, Math.min(1, left / (R.v * T.ice.stop))); s.x += Math.min(left, R.v * s.v * dt); }
+        } else {
+          s.v = Math.min(1, s.v + dt / T.ice.stop);
+          s.x += R.v * s.v * dt;
+          if (s.x > T.x1) s.x = T.x0;
+          s.miss = 0;
+        }
+        if (inIce && s.v <= 0) {
+          if (Math.abs(s.x - R.mark) <= T.tol) { s.lock = 1; say(E, g, h, '쇠추가 칸 위에 섰다', WA_COLOR.ok); }
+          else if (!s.miss) { s.miss = 1; say(E, g, h, '쇠추가 칸을 벗어나 섰다 — 빙판을 칸 위에 깔아 보자'); }
+        }
       });
       if (a.ice && (a.ice.t -= dt) <= 0) a.ice = null;
       if (a.sl.every((s) => s.lock)) finish(E, g, h, a);
@@ -218,10 +228,10 @@ export function waSkill(E, g, h) {
     case 'star': {
       if (a.n < T.min) return void say(E, g, h, `별빛이 모자라다(${a.n}/${T.min})`);
       const [x, y] = spot(h, T.reach), r = Math.min(T.rMax, T.r0 + T.per * a.n);
-      a.n = 0; flash(a, 3, x, y, r, 0);
+      flash(a, 3, x, y, r, 0);
       const inn = T.marks.filter((p) => d2(x, y, p[0], p[1]) <= r).length;
       if (inn === T.marks.length) finish(E, g, h, a);
-      else say(E, g, h, `별 표식 ${inn}/${T.marks.length} — 별빛을 더 모으거나 자리를 고쳐 보자`);
+      else say(E, g, h, `별 표식 ${inn}/${T.marks.length} — ${a.n < T.full ? `별빛을 ${T.full}까지 모으거나 ` : ''}자리를 고쳐 보자`);   // 12월 19일 — 빗나가도 모은 별빛은 남는다
       break;
     }
     case 'shadow': a.mode = T.dur; a.step = 0; say(E, g, h, '종말의 연격 — 10초', WA_COLOR.sword); break;
@@ -295,20 +305,13 @@ export function waSkill(E, g, h) {
       break;
     }
     case 'galaxy_staff': {
-      if (a.rift) {                                   // 균열에서 평타 — 내 쪽에서 균열 쪽으로 이어서 나간다
-        const rx = a.rift.x, ry = a.rift.y, dx = rx - h.x, dy = (ry - h.y) / SQ, d = Math.hypot(dx, dy) || 1, bx = dx / d, by = dy / d;
-        a.rift = null; lineFx(a, rx, ry, bx, by, T.bolt);
-        const sw = onLine(rx, ry, bx, by, T.bolt, T.swR, T.sw), ball = onLine(rx, ry, bx, by, T.bolt, T.ball.r, [T.ball.x, a.by]);
-        if (sw >= 0 && (ball < 0 || ball > sw)) finish(E, g, h, a);
-        else say(E, g, h, sw >= 0 ? '구슬에 막혔다' : '스위치에 닿지 않았다');
-        break;
-      }
+      if (a.rift) { riftBolt(E, g, h, a, T); break; }
       const ball = onLine(h.x, h.y, ax, ay, T.len, T.ball.r, [T.ball.x, a.by]);
       if (ball >= 0) { lineFx(a, h.x, h.y, ax, ay, ball); a.bind = T.bind; say(E, g, h, '구슬을 묶었다', WA_COLOR.ok); break; }
       let [x, y] = endOf(h.x, h.y, ax, ay, T.len);
       x = Math.min(x, T.wall - 10);
       lineFx(a, h.x, h.y, ax, ay, T.len);
-      a.rift = { x, y, t: T.rift }; say(E, g, h, '빗나간 자리에 균열 — 다시 누른다', WA_COLOR.staff);
+      a.rift = { x, y, t: T.rift }; say(E, g, h, '빗나간 자리에 균열 — 평타나 기술로 친다', WA_COLOR.staff);
       break;
     }
     case 'holy_staff': {
@@ -322,6 +325,14 @@ export function waSkill(E, g, h) {
     }
     default: break;
   }
+}
+// 은하 지팡이 — 균열에서 평타가 나간다(내 쪽에서 균열 쪽으로 이어서). 기술 · 평타 어느 쪽으로도(12월 19일)
+function riftBolt(E, g, h, a, T) {
+  const rx = a.rift.x, ry = a.rift.y, dx = rx - h.x, dy = (ry - h.y) / SQ, d = Math.hypot(dx, dy) || 1, bx = dx / d, by = dy / d;
+  a.rift = null; lineFx(a, rx, ry, bx, by, T.bolt);
+  const sw = onLine(rx, ry, bx, by, T.bolt, T.swR, T.sw), ball = onLine(rx, ry, bx, by, T.bolt, T.ball.r, [T.ball.x, a.by]);
+  if (sw >= 0 && (ball < 0 || ball > sw)) finish(E, g, h, a);
+  else say(E, g, h, sw >= 0 ? '구슬에 막혔다' : '스위치에 닿지 않았다');
 }
 const laneTargets = (a, T) => T.targets.map((q) => [q.x, T.y + T.amp * Math.sin((2 * Math.PI * a.t) / q.p)]);
 function firstOn(h, ax, ay, len, hw, pts) {
@@ -392,6 +403,10 @@ export function waBasic(E, g, h) {
       else if (a.lit.every(Boolean)) say(E, g, h, '장치에 전류가 닿지 않았다');
       return gap;
     }
+    case 'galaxy_staff':
+      if (a.rift) { riftBolt(E, g, h, a, T); return gap; }
+      flash(a, 1, h.x, h.y, 90, 1);
+      return gap;
     case 'holy_staff':
       lineFx(a, h.x, h.y, ax, ay, T.hitR);
       if (onLine(h.x, h.y, ax, ay, T.hitR, 40, T.dummy) >= 0) a.sh = Math.min(T.cap, a.sh + T.per);

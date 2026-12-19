@@ -3547,6 +3547,11 @@ button.forge-stage:disabled { cursor: default; }
 .eq-hud .eq-meter { position: relative; height: 6px; background: rgba(20,14,8,.6); border: 1px solid rgba(186,160,106,.45); }
 .eq-hud .eq-meter i { position: absolute; left: 0; top: 0; bottom: 0; background: #9fd2c8; }
 .eq-hud .eq-meter.hot i { background: #e39a5b; }
+/* 웨폰마스터 각성 시험(12월 19일) — 할 일 아래에 키 · 동작을 1px 선으로 나눠 보인다. 시험 중에는 아래 키 칸 · HP칸을 숨겨 장치를 가리지 않는다 */
+.wa-hud { max-width: 340px; }
+.wa-hud .wa-how { padding-top: 5px; border-top: 1px solid rgba(186,160,106,.35); color: rgba(241,228,200,.8); font-size: 12px; line-height: 1.5; }
+.wa-hud .wa-keys { color: #e4c987; font-size: 12px; }
+.hud2 .hud2-dock.wa-off { visibility: hidden; }
 /* 네크로맨서 시험 HUD(11월 23일 가독성 · 접근성): 글자 키움 · 체력 줄 · 누르기 쉬운 단추 · 포기 단추는 줄 끝에 따로 */
 .nq-hud { top: 180px; gap: 6px; max-width: min(380px, calc(100vw - 24px)); font-size: 14px; background: rgba(33,25,17,.95); }
 .nq-hud b { font-size: 17px; }

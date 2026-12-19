@@ -43,7 +43,7 @@ const SOLVE = {
   frost(g) {
     const T = WA_TRIALS.frost;
     T.rails.forEach((R, i) => {
-      const cx = R.mark + T.ice.r - R.v * T.ice.stop / 2;    // 0.6초에 걸쳐 고르게 멈춘다 — 멈춘 자리 = 들어선 자리 + v × 0.3
+      const cx = R.mark;                                    // 12월 19일 — 쇠추는 빙판 가운데에서 선다. 칸 위에 깔면 된다
       assert.ok(until(g, () => { const x = aw(g).sl[i].x; return x > cx - T.ice.r - R.v * 1.2 && x < cx - T.ice.r - 20; }), '쇠추 기다리기');
       place(g, cx, R.y + 180); skill(g, [cx, R.y]);
       run(g, 4.2);
@@ -178,4 +178,28 @@ test('웨폰마스터가 아니면 화로 자리가 보이지 않는다', () => 
   const g = world(), h = g.heroes[0];
   h.bag.hj = null;
   act(g, 'aw-smith'); assert.ok(!wmqHas(h, 'aw_met'));
+});
+
+// 12월 19일 사용자 「고쳐줘」 — 안내대로 하면 풀리게
+test('별의 검 — 빗나가도 모은 별빛은 남는다', () => {
+  const g = world(), T = WA_TRIALS.star;
+  start(g, 'star');
+  place(g, T.dummy[0], T.dummy[1] + 80);
+  for (let i = 0; i < 12; i++) basic(g, T.dummy);
+  const n = aw(g).n;
+  assert.ok(n >= T.min);
+  place(g, 1000, 900); skill(g, [1000, 620]);
+  assert.equal(aw(g).ok, 0); assert.equal(aw(g).n, n);
+});
+test('은하 지팡이 — 균열이 있을 때 평타로도 스위치를 친다', () => {
+  const g = world(), T = WA_TRIALS.galaxy_staff;
+  start(g, 'galaxy_staff');
+  assert.ok(until(g, () => aw(g).by > 1000));
+  place(g, 800, 760); skill(g, [1600, 760]); assert.ok(aw(g).rift, '균열');
+  run(g, 0.6); basic(g, [1600, 760]);
+  assert.equal(aw(g).ok, 1);
+});
+test('화로 「살펴보기」 자리와 장치가 겹치지 않는다', () => {
+  const f = wmqSpotById('aw-fire');
+  for (const p of [...WA_TRIALS.shadow_bow.bells, ...WA_TRIALS.holy_staff.altars]) assert.ok(Math.hypot(p[0] - f.at[0], p[1] - f.at[1]) > f.r, `${p}`);
 });

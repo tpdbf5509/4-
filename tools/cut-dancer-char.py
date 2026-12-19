@@ -65,6 +65,8 @@ for job, rows, cols in (("frost", 1, 4), ("flame", 2, 2)):
     cells = [body(grid(st, i // cols, i % cols, rows, cols)) for i in range(4)]
     stand = {"front": cells[0], "back": cells[1], "side": cells[2], "turn": cells[0]}
     walk = {v: [body(grid(wk, r, c, 4, 4)) for c in range(4)] for r, v in ((0, "front"), (1, "back"), (2, "side"))}
+    if job == "frost":   # 12월 19일 새 4면 그림(설꽃 드레스 소녀)은 걷는 시트가 없다 — 서 있는 그림을 발끝 기준으로 살짝 기울이고 들썩여 걸음 네 칸을 만든다(shortcut: 다리 동작 없음, 걷는 시트가 오면 바꾼다)
+        walk = {v: [stand[v]] * 4 for v in ("front", "back", "side")}
     for g in ("m", "f"):
         ref = Image.open(os.path.join(OUT, f"assassin-{g}", "front.webp")).size[1] - PAD * 2
         s = ref / stand["front"].size[1] * SCALE
@@ -77,7 +79,12 @@ for job, rows, cols in (("frost", 1, 4), ("flame", 2, 2)):
         sw = stand["front"].size[1] * s / walk["front"][0].size[1]
         for v, frames in walk.items():
             for i, cr in enumerate(frames):
-                place(cr, sw).save(os.path.join(d, f"walk-{v}-{i}.webp"), quality=92, method=6)
+                o = place(cr, sw)
+                if job == "frost":   # 기울기 · 들썩임(−2° · 0 · 2° · 0 / 0 · 3 · 0 · 3px)
+                    W_, H_ = o.size
+                    o = o.rotate((-2, 0, 2, 0)[i], resample=Image.BICUBIC, center=(W_ / 2, H_ - PAD))
+                    sh = Image.new("RGBA", o.size, (0, 0, 0, 0)); sh.alpha_composite(o, (0, -(0, 3, 0, 3)[i])); o = sh
+                o.save(os.path.join(d, f"walk-{v}-{i}.webp"), quality=92, method=6)
         print(job, g, place(stand["front"], s).size)
 
 # 무기 — 반투명 부스러기(알파 낮은 점 · 작은 덩어리)를 버린다

@@ -32,7 +32,7 @@ test('연습장에서만 켜진다 · 히든 계열 · 사거리 310 / 150', () 
   const g = world(FLAME_ID), h = g.heroes[0];
   assert.ok(dancerOn(h)); assert.equal(hiddenOf(h), FLAME_ID);
   assert.equal(hiddenRange(FLAME_ID), 310); assert.equal(hiddenRange(FROST_ID), 150);
-  h.map = 'plaza'; assert.ok(!dancerOn(h), '실제 게임에서는 꺼져 있다');
+  h.map = 'plaza'; h.dqt = 0; assert.ok(!dancerOn(h), '실제 게임에서는 꺼져 있다');   // 테스트 서버(h.dqt — 획득 루트 시험)에서는 켜진다
 });
 
 test('010 꽃 13송이 — 가장 오래된 한 송이가 사라지고 12송이', () => {

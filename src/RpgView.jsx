@@ -114,6 +114,12 @@ import { weaponmasterView } from "./game/weaponmasterJob.js";
 import { kitsuneView } from "./game/kitsuneJob.js";   // 히든 직업 Kitsune 009(12월 12일 테스트 서버)
 import { KITSUNE_NAME, KS_SLOTS, KS_SKILLS, KS_CLAW } from "./game/kitsuneData.js";
 import { KitsuneBar } from "./KitsuneHud.jsx";
+import DancerQuestPanel from "./DancerQuestPanel.jsx";   // 무희 010 · 011 획득 루트 조사 창(12월 19일 테스트 서버)
+import { dqSpotNear, dqView } from "./game/dancerQuest.js";
+import { DQ_STAGES, DQ_ACTS } from "./game/dancerQuestData.js";
+import { dancerView } from "./game/dancerJob.js";
+import { DancerBar } from "./DancerHud.jsx";
+import { FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FL_SLOTS, FR_SLOTS, FR_TEMP_CODES, FR_TEMP_ACTS, DC_WEAPON_ACT2 } from "./game/dancerData.js";
 import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT, WM_KEY_HIDDEN } from "./game/weaponmasterData.js";
 import { necroView } from "./game/necroJob.js";   // 히든 직업 Necromancer 004(11월 20일 실제 게임에 이음)
 import { NECRO_NAME, NC_SLOTS, NC_SKILLS, NC_SCYTHE } from "./game/necroData.js";
@@ -301,6 +307,10 @@ const WM_FIRST = [...WM_KEYS, WM_MENU_ACT].filter((a) => BLOOD_ACTS.includes(a))
 // Kitsune 009 — 기존 행동 키를 빌린다(kitsuneData.js KS_SLOTS, 연습장과 같다)
 const KS_FIRST = KS_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const KS_BY_ACT = Object.fromEntries(KS_SLOTS.map((q) => [q.act, q.s]));
+// 무희 010 · 011 — 연습장(Sandbox.jsx)과 같은 키 묶음. 011 체온 단계 키도 먼저 받는다
+const DC_FIRST = [...new Set([...FL_SLOTS.map((q) => q.act), ...FR_TEMP_ACTS])].filter((a) => BLOOD_ACTS.includes(a));
+const FL_BY_ACT = { ...Object.fromEntries(FL_SLOTS.map((q) => [q.act, q.s])), [DC_WEAPON_ACT2]: "flWeapon" };
+const FR_BY_ACT = { ...Object.fromEntries(FR_SLOTS.map((q) => [q.act, q.s])), [DC_WEAPON_ACT2]: "frWeapon" };
 // Necromancer 004 획득 루트 시험 — 시험 기술 · 그림자 명령을 기존 행동 키에 잠시 얹는다(시험 밖에서는 원래 키)
 const NQ_KEY_SKILL = { fire: "strike", dash: "dash", use1: "shield", use2: "decoy" };
 const NQ_KEY_CMD = { use5: "call", skill: "gather", adv: "guard", wskill: "attack" };
@@ -883,6 +893,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [wmqOpen, setWmqOpen] = useState(null);       // Weapon Master 008 획득 루트 조사 창 — 자리 id(습격 장면은 "amb")
   const wmqOpenRef = useRef(null);                    // 키 처리(onKey)가 창이 열렸는지 본다
   useEffect(() => { wmqOpenRef.current = wmqOpen; }, [wmqOpen]);
+  const [dqOpen, setDqOpen] = useState(null);       // 무희 010 · 011 획득 루트 조사 창 — 자리 id
+  const dqOpenRef = useRef(null);
+  useEffect(() => { dqOpenRef.current = dqOpen; }, [dqOpen]);
   const [kqOpen, setKqOpen] = useState(null);       // Kitsune 009 획득 루트 조사 창 — 자리 id(장면은 "ghost" · "won")
   const [lqOpen, setLqOpen] = useState(null);       // Leviathan 007 획득 루트 조사 창 — 자리 id
   const [iqOpen, setIqOpen] = useState(null);       // Illusionist 005 획득 루트 조사 창 — 자리 id
@@ -983,7 +996,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     setMenu(false); setStatOpen(false); setShopOpen(null); setBagOpen(false);
     setEventOpen(false); setFishingShop(false);
     setTitleOpen(false); setCodexOpen(false); setPartyOpen(false); setKeysOpen(false); setInqOpen(false); setWaitKey(null); setHonorOpen(false); setReqOpen(null); setQuestOpen(false); setGiftOpen(null);
-    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setKqOpen(null); setWmqOpen(null); setWmOpen(false); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);   // 12월 19일 — 웨폰마스터 무기 메뉴도 Esc 로 닫는다
+    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setKqOpen(null); setDqOpen(null); setWmqOpen(null); setWmOpen(false); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);   // 12월 19일 — 웨폰마스터 무기 메뉴도 Esc 로 닫는다
   }, []);
   const toggleWin = useCallback((open, set) => { closeAll(); setNote(null); if (!open) set(true); }, [closeAll]);
   // 이야기 연출 미리보기 — 장면의 대화 상대(없으면 단서 대상)로 대화 창을 열고, 실제 장면처럼 카메라를 잠깐 옮긴다
@@ -1137,7 +1150,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => { raceRef.current = raceOpen; }, [raceOpen]);
   // 창이 하나라도 열려 있거나 채팅 중이면 마우스 이동을 무시한다(onMoveDown)
   const anyWin = menu || statOpen || !!shopOpen || bagOpen || titleOpen || codexOpen || partyOpen || keysOpen || inqOpen || honorOpen || !!reqOpen || questOpen
-    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || bbsOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || !!kqOpen || !!wmqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey || eventOpen || fishingShop;
+    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || bbsOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || !!kqOpen || !!dqOpen || !!wmqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey || eventOpen || fishingShop;
   useEffect(() => { winOpenRef.current = anyWin; }, [anyWin]);
 
   // 전체 화면 — 브라우저 전체 화면으로 게임 판을 펼친다(지원하지 않는 기기 · 아이폰 사파리는 줄을 숨긴다)
@@ -1222,6 +1235,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (ls) { closeAll(); setLqOpen(ls.id); return; }
       const kqs = !npc0 && h && kqSpotNear(h);         // Kitsune 009 획득 루트 — 조사 자리(석등 · 숨은 맵). 소은 · 서하에 붙은 단추는 말풍선에서 연다
       if (kqs) { closeAll(); setKqOpen(kqs.id); return; }
+      const dqs = !npc0 && h && dqSpotNear(h);         // 무희 010 · 011 획득 루트 — 조사 자리(화로 · 웅덩이 · 전단 · 일지 · 숨은 맵). 단우 · 은솔 단추는 말풍선에서 연다
+      if (dqs) { closeAll(); setDqOpen(dqs.id); return; }
       if (!npc) return;
       if (npc.shelf) { closeAll(); setLibOpen(npc.shelf); return; }   // 에르덴 도서관 책장 — 대화 대신 책장 화면
       if (npc.village) {
@@ -1560,7 +1575,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     const isWm = () => !!weaponmasterView(G.current.heroes[mySeat]);   // Weapon Master 008 — 손님은 스냅샷 h.wmv
     const isKs = () => !!kitsuneView(G.current.heroes[mySeat]);   // Kitsune 009 — 손님은 스냅샷 h.ksv
     const isLv = () => !!leviathanView(G.current.heroes[mySeat]);   // Leviathan 007 — 손님은 스냅샷 h.levv
-    const kmap = () => keyMap(bindsRef.current, nqTr() || iqTr() || wqTr() || lqTr() ? [] : isEn() ? EN_FIRST : isNc() ? NC_FIRST : isIl() ? IL_FIRST : isWy() ? WY_FIRST : isLv() ? LV_FIRST : isWm() ? WM_FIRST : isKs() ? KS_FIRST : isGm() ? GM_FIRST : isBlood() ? BLOOD_ACTS : []);
+    const dcJob = () => dancerView(G.current.heroes[mySeat])?.job || "";   // 무희 010 · 011 — 손님은 스냅샷 h.dcv
+    const kmap = () => keyMap(bindsRef.current, nqTr() || iqTr() || wqTr() || lqTr() ? [] : isEn() ? EN_FIRST : isNc() ? NC_FIRST : isIl() ? IL_FIRST : isWy() ? WY_FIRST : isLv() ? LV_FIRST : isWm() ? WM_FIRST : isKs() ? KS_FIRST : dcJob() ? DC_FIRST : isGm() ? GM_FIRST : isBlood() ? BLOOD_ACTS : []);
     const BLOOD_OFF = /^(use\d|adv|advUlt|healMode)$/;
     const GM_OFF = /^(use\d|adv|advUlt|healMode|skill|wskill|b[A-Z]\w*)$/;   // 일반 스킬 칸 · 큰 기술 · 전직 · 무기 스킬 · 혈 행동은 쓰지 않는다
     function pressAct(a) {
@@ -1605,6 +1621,12 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (isKs()) {                                 // Kitsune 009 — 평타 · 대쉬와 전용 스킬만(SHIFT 쌍월귀환)
         if (KS_BY_ACT[a]) return void act("hidden", { op: "use", s: KS_BY_ACT[a] });
         if (GM_OFF.test(a)) return;
+      }
+      if (dcJob()) {                                // 무희 010 · 011 — 전용 기술(무기 스킬 키는 무기 칸) · 011 체온 키
+        const by = dcJob() === FLAME_ID ? FL_BY_ACT : FR_BY_ACT, ti = dcJob() === FROST_ID ? FR_TEMP_ACTS.indexOf(a) : -1;
+        if (ti >= 0) return void act("hidden", { op: "temp", tier: ti });
+        if (by[a]) return void act("hidden", { op: "use", s: by[a] });
+        if (GM_OFF.test(a) || FR_TEMP_ACTS.includes(a)) return;
       }
       if (isWm()) {                                 // Weapon Master 008 — 슬롯 명령 1~8 · 무기 메뉴 · 평타 · 대쉬 · 말걸기
         const wi = WM_KEYS.indexOf(a);
@@ -1671,6 +1693,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (isLv() && (LV_BY_ACT[a] || GM_OFF.test(a))) return;
       if (isWm() && (WM_KEYS.includes(a) || a === WM_MENU_ACT || GM_OFF.test(a))) return;
       if (isKs() && (KS_BY_ACT[a] || GM_OFF.test(a))) return;
+      if (dcJob() && (FL_BY_ACT[a] || FR_BY_ACT[a] || FR_TEMP_ACTS.includes(a) || GM_OFF.test(a))) return;
       if (isGm() && (GM_BY_ACT[a] || GM_OFF.test(a))) return;
       if (isEn() && (EN_BY_ACT[a] || GM_OFF.test(a))) return;
       if (a === "skill" && isBlood()) a = "bField";
@@ -1685,7 +1708,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       const t = e.target;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
       if (waitKey || eventOpen || fishingShop) return; // 설정·이벤트 창이 자체 키 입력을 받는다
-      if (wmqOpenRef.current) return;   // 웨폰마스터 조사 창 — Space · Enter 는 대사 넘기기, 다른 키도 창 뒤에서 기술로 나가지 않게(12월 19일 사용자 「키 겹침」)
+      if (wmqOpenRef.current || dqOpenRef.current) return;   // 웨폰마스터 · 무희 조사 창 — Space · Enter 는 대사 넘기기, 다른 키도 창 뒤에서 기술로 나가지 않게(12월 19일 사용자 「키 겹침」)
+      { const nt = dcJob() === FROST_ID ? FR_TEMP_CODES.indexOf(e.code) : -1;   // 011 — 숫자판 1~8 이 먼저(연습장과 같다)
+        if (nt >= 0) { e.preventDefault(); if (!e.repeat) act("hidden", { op: "temp", tier: nt }); return; } }
       const a = kmap()[e.code];
       if (!a) return;
       e.preventDefault();
@@ -2150,6 +2175,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           lqv: lqView(me),
           kqSpot: (() => { const s = kqSpotNear(me, true); return s ? { id: s.id, name: s.name, npc: s.npc || "", line: kqSpotLine(me, s) } : null; })(),   // Kitsune 009 획득 루트 조사 자리(소은 · 서하 단추 포함)
           kqv: kqView(me),
+          dqSpot: (() => { const s = dqSpotNear(me, true); return s ? { id: s.id, name: s.name, npc: s.npc || "", btn: s.btn } : null; })(),   // 무희 010 · 011 획득 루트 조사 자리(단우 · 은솔 단추 포함)
+          dqv: dqView(me), dqMap: DQ_ACTS[me.map] ? me.map : "",
+          dcj: dancerView(me),                      // 히든 직업 010 · 011 — 꽃 · 체온 · 스킬(획득 루트에서 빌린 것도)
           wmqSpot: (() => { const s = wmqSpotNear(me); return s ? { id: s.id, name: s.name, line: wmqSpotLine(me, s) } : null; })(),   // Weapon Master 008 획득 루트 조사 자리
           wmqv: wmqView(me),
           il: illusionView(me),                     // 히든 직업 Illusionist 005 — 트릭 · 스킬
@@ -2158,10 +2186,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           wmj: weaponmasterView(me),                // 히든 직업 Weapon Master 008 — 슬롯 · 손에 든 무기
           lvj: leviathanView(me),                   // 히든 직업 Leviathan 007 — 수압 · 스킬(me.lv 는 캐릭터 레벨이라 다른 이름)
           nc: necroView(me),                        // 히든 직업 Necromancer 004 — 영혼 · 스킬 · 명부
-          wsk: (gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me)) && !isXmasWeapon(heldSpecial(me)) ? null : weaponHud(me),   // 크리스마스 무기는 히든 직업도 칸을 보인다   // Gambler 002 는 무기 스킬 · 전직 스킬 칸이 없다
-          adv: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) ? null : advHud(me),      // 전직 스킬 칸
+          wsk: (gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) || dancerView(me)) && !isXmasWeapon(heldSpecial(me)) ? null : weaponHud(me),   // 크리스마스 무기는 히든 직업도 칸을 보인다   // Gambler 002 는 무기 스킬 · 전직 스킬 칸이 없다
+          adv: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) || dancerView(me) ? null : advHud(me),      // 전직 스킬 칸
           gm: gamblerHud(gamblerView(me)),          // 히든 직업 Gambler 002 — 베팅 칩 · 전용 스킬(해금 시험 중에도)
-          blood: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) ? null : bloodHud(bloodView(me)),   // 히든 직업 BLOOD-001 — 혈량 게이지 · 적혈탄 · 혈량 전환(Gambler 002 시험 중에는 숨긴다)
+          blood: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) || dancerView(me) ? null : bloodHud(bloodView(me)),   // 히든 직업 BLOOD-001 — 혈량 게이지 · 적혈탄 · 혈량 전환(Gambler 002 시험 중에는 숨긴다)
           wb:worldBossView(g,me),guild:guildView(g,me),
           gift: giftNear(g, me), gifts: g.gifts ? { n: g.gifts.n ?? g.gifts.l.length } : null,   // 산타 선물 상자 — 곁의 상자 · 이 서버에 남은 수
           race: raceView(g, me),                    // 몹 레이스 — 모집 · 내 체력 · 순위(race.js)
@@ -2289,6 +2317,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     if (illusionView(G.current.heroes[pi])) return ILLUSION_NAME;   // 히든 직업 Illusionist 005
     if (wyvernView(G.current.heroes[pi])) return WYVERN_NAME;   // 히든 직업 Wyvern Knight 006
     if (weaponmasterView(G.current.heroes[pi])) return WEAPONMASTER_NAME;
+    { const dj = dancerView(G.current.heroes[pi])?.job; if (dj) return dj === FLAME_ID ? FLAME_NAME : FROST_NAME; }   // 무희 010 · 011
     if (kitsuneView(G.current.heroes[pi])) return KITSUNE_NAME;   // 히든 직업 Kitsune 009   // 히든 직업 Weapon Master 008
     if (leviathanView(G.current.heroes[pi])) return LEVIATHAN_NAME;   // 히든 직업 Leviathan 007
     if (necroView(G.current.heroes[pi])) return NECRO_NAME;   // 히든 직업 Necromancer 004   // 히든 직업 Engineer 003   // 히든 직업 Gambler 002 — 직업 이름을 바꿔 보인다
@@ -2297,12 +2326,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   };
 
   // 스킬 · 물약 칸 — 넓은 화면(SIDE_MQ)은 판 오른쪽 rpg-side 에, 아니면 예전처럼 판 안 아래에 둔다
-  const hidJob = !!(me && (me.gm || me.en || me.nc || me.il || me.wy || me.lvj || me.wmj || me.ksj));   // 히든 직업 — 일반 스킬 · 무기 스킬 · 전직 스킬 입력을 판정이 버리니 칸도 숨긴다(rpgInput.js)
+  const hidJob = !!(me && (me.gm || me.en || me.nc || me.il || me.wy || me.lvj || me.wmj || me.ksj || me.dcj));   // 히든 직업 — 일반 스킬 · 무기 스킬 · 전직 스킬 입력을 판정이 버리니 칸도 숨긴다(rpgInput.js)
   const hidStat = (
-    me && !shopOpen && !bagOpen && (me.nc || me.en || me.il || me.wy || me.lvj || me.wmj || me.ksj) && <div className="rpg-hid-stat">{/* 전력 · 영혼 · 명부 줄 — 정보창에서 스킬 탭으로(11월 21일) */}
+    me && !shopOpen && !bagOpen && (me.nc || me.en || me.il || me.wy || me.lvj || me.wmj || me.ksj || me.dcj) && <div className="rpg-hid-stat">{/* 전력 · 영혼 · 명부 줄 — 정보창에서 스킬 탭으로(11월 21일) */}
       {me.il && <IllusionBar part="stat" v={me.il} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
       {me.lvj && <LeviathanBar part="stat" v={me.lvj} keyOf={(a) => keyOf(binds, a)} onUse={() => {}} onFire={() => {}} />}
       {me.ksj && <KitsuneBar part="stat" v={me.ksj} keyOf={(a) => keyOf(binds, a)} onUse={() => {}} onFire={() => {}} />}
+      {me.dcj && <DancerBar part="stat" v={me.dcj} keyOf={(a) => keyOf(binds, a)} onUse={() => {}} onFire={() => {}} onTemp={(i) => act("hidden", { op: "temp", tier: i })} />}
       {me.wmj && <WeaponmasterBar part="stat" v={me.wmj} keyOf={(a) => keyOf(binds, a)} onUse={() => {}} onHand={() => {}} onMenu={() => wmMenuRef.current()} onFire={() => {}} />}
       {me.wy && <WyvernBar part="stat" v={me.wy} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
       {me.nc && <NecroBar part="stat" v={me.nc} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
@@ -2389,6 +2419,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         <GamblerButtons v={me.gm} touch={touch} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })}
           onFire={() => act("fire", true)} onFireUp={() => act("fire", false)} />
         {me.il && <IllusionBar part="skills" v={me.il} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
+        {me.dcj && <DancerBar part="skills" v={me.dcj} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onTemp={(i) => act("hidden", { op: "temp", tier: i })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.ksj && <KitsuneBar part="skills" v={me.ksj} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.wmj && <WeaponmasterBar part="skills" v={me.wmj} keyOf={(a) => keyOf(binds, a)} onUse={(i) => act("hidden", { op: "use", s: i })} onHand={(i) => act("hidden", { op: "hand", s: i })} onMenu={() => wmMenuRef.current()}
           onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
@@ -2930,6 +2961,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me && !wmqOpen && ["amb", "bye"].includes(me.wmqv?.sc?.k) && <WmQuestPanel key={me.wmqv.sc.k} spotId={me.wmqv.sc.k} getHero={() => G.current.heroes[mySeat]} onAct={() => {}} onClose={() => act("wmq", { op: "ack" })} />}
           {me && kqOpen && <KqQuestPanel key={kqOpen} spotId={kqOpen} getHero={() => G.current.heroes[mySeat]}
             onAct={(id, v) => act("kq", { op: "act", id, v })} onClose={() => { if (kqOpen === "ghost" || kqOpen === "won") act("kq", { op: "ack" }); setKqOpen(null); }} />}
+          {me && dqOpen && <DancerQuestPanel key={dqOpen} spotId={dqOpen} getHero={() => G.current.heroes[mySeat]}
+            onAct={(id, v) => act("dq", { op: "act", id, v })} onClose={() => setDqOpen(null)} />}
           {me && !kqOpen && ["ghost", "won"].includes(me.kqv?.sc?.k) && <KqQuestPanel key={me.kqv.sc.k} spotId={me.kqv.sc.k} getHero={() => G.current.heroes[mySeat]} onAct={() => {}} onClose={() => act("kq", { op: "ack" })} />}
           {me && lqOpen && <LeviQuestPanel key={lqOpen} spotId={lqOpen} tick={me.lqv} getHero={() => G.current.heroes[mySeat]}
             onAct={(id, v) => act("lq", { op: "act", id, v })} onClose={() => setLqOpen(null)} />}
@@ -3507,6 +3540,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               {me.wqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setWqOpen(me.wqSpot.id); }}>{me.wqSpot.line[1]}</button>}
               {me.lqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setLqOpen(me.lqSpot.id); }}>{me.lqSpot.line[1]}</button>}
               {me.kqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setKqOpen(me.kqSpot.id); }}>{me.kqSpot.line[1]}</button>}
+              {me.dqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setDqOpen(me.dqSpot.id); }}>{me.dqSpot.btn}</button>}
             </div>
           )}
           {me?.eqSpot && !me.eqSpot.npc && !me.near && !eqOpen && (
@@ -3567,6 +3601,22 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </button>
             </div>
           )}
+          {me?.dqSpot && !me.dqSpot.npc && !me.near && !dqOpen && (
+            <div className="rpg-talk">
+              <span className="rpg-talk-who">{me.dqSpot.name}</span>
+              <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => act("talk")}>
+                {me.dqSpot.btn}{!touch && keyOf(binds, "talk") && <kbd>{keyOf(binds, "talk")}</kbd>}
+              </button>
+            </div>
+          )}
+          {me?.dqMap && (() => { const [title, goal] = DQ_ACTS[me.dqMap], a = me.dqv?.a;   // 무희 010 · 011 막 — 제목 · 할 일 · 진행
+            const got = a ? (a.v || []).filter(Boolean).length : 0;
+            return (
+            <div className="eq-hud nq-hud lq-hud" role="status" aria-live="polite">
+              <b>{title}</b>
+              <span>{goal}</span>
+              {a && (a.done ? <span>통과 — 오른쪽 문으로</span> : a.v && a.v.length > 0 && <span>{`진행 ${got}/${a.v.length}`}</span>)}
+            </div>); })()}
           {me?.kqv?.tr && (() => { const t = me.kqv.tr, A = KQ_TRIAL.acts[t.i];   // Kitsune 009 청월의 제단 — 막 · 불씨 · 할 일
             return (
             <div className="eq-hud nq-hud lq-hud" role="status" aria-live="polite">
@@ -3803,6 +3853,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                     <span className="rpg-test-spots">
                       {KQ_STAGES.map((q, i) => (
                         <button key={q.name} type="button" className="rpg-win-btn" onClick={() => act("train", { op: "kq", n: i })}>{q.name}</button>
+                      ))}
+                    </span>
+                  </div>
+                  <div className="rpg-test-go">
+                    <span className="rpg-test-go-head">무희 010 · 011 획득 루트 <em>앞 막은 끝낸 것으로 하고 그 막 처음 자리에 섭니다 · 퍼즐은 직접 풉니다</em></span>
+                    <span className="rpg-test-spots">
+                      {DQ_STAGES.map((q, i) => (
+                        <button key={q.name} type="button" className="rpg-win-btn" onClick={() => act("train", { op: "dq", n: i })}>{q.name}</button>
                       ))}
                     </span>
                   </div>

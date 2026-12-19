@@ -17,7 +17,7 @@ import { isXmasWeapon } from './xmasGearData.js';   // 크리스마스 무기 �
    d = { cls: 자리, kind, dir, q, aim: 선택적인 스킬 방향, pt: 선택적인 포인터 자리 }. 늦게 도착한 옛 누름 · 뗌 · 이동(hold · mv · fire)은 버린다(freshInput) */
 import {
   rpgHold, rpgMove, rpgSkill, rpgWeaponSkill, rpgWeaponRelease, rpgWeaponAim, rpgTalk, rpgFire, rpgAuto, rpgPvp, rpgHideGear, rpgStat, rpgUseSkill, rpgDash, rpgParty, rpgTitle,
-  rpgRequiem, rpgWorldBoss, rpgGuild, rpgAdv, rpgDeep, rpgAbyss, rpgRace, rpgDuel, rpgBlock, rpgRequest, rpgQuest, rpgDungeon, rpgTrain, rpgHerb, rpgBloodJob, rpgBloodBreak, rpgHidden, rpgEq, rpgNq, rpgIq, rpgWq, rpgLq, rpgWmq, rpgKq, rpgRune, runeHalted, freshInput, setFxBy, heldSpecial,
+  rpgRequiem, rpgWorldBoss, rpgGuild, rpgAdv, rpgDeep, rpgAbyss, rpgRace, rpgDuel, rpgBlock, rpgRequest, rpgQuest, rpgDungeon, rpgTrain, rpgHerb, rpgBloodJob, rpgBloodBreak, rpgHidden, rpgEq, rpgNq, rpgIq, rpgWq, rpgLq, rpgWmq, rpgKq, rpgDq, rpgRune, runeHalted, freshInput, setFxBy, heldSpecial,
 } from "./rpg.js";
 import { rpgShop } from "./shop.js";
 import { rpgAdminCmd } from "./adminCmd.js";
@@ -59,6 +59,7 @@ const ACTS = {
   eq: (g, pi, dir) => rpgEq(g, pi, dir),           // Engineer 003 획득 루트 — 조사 · 퍼즐 · 시험 · 계약(engineerQuest.js)
   nq: (g, pi, dir) => rpgNq(g, pi, dir),           // Necromancer 004 획득 루트 — 조사 · 퍼즐 · 시험 · 계승(necroQuest.js)
   wmq: (g, pi, dir) => rpgWmq(g, pi, dir),
+  dq: (g, pi, dir) => rpgDq(g, pi, dir),           // 010 · 011 획득 루트(dancerQuest.js)
   kq: (g, pi, dir) => rpgKq(g, pi, dir),           // Kitsune 009 획득 루트(kqQuest.js)         // Weapon Master 008 획득 루트(wmQuest.js)
   lq: (g, pi, dir) => rpgLq(g, pi, dir),           // Leviathan 007 획득 루트 — 조사 · 퍼즐 · 붕괴 탈출(leviQuest.js)
   wq: (g, pi, dir) => rpgWq(g, pi, dir),           // Wyvern Knight 006 획득 루트 — 조사 · 퍼즐 · 시련 · 결투 · 계승(wyvernQuest.js)

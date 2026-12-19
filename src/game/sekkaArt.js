@@ -64,7 +64,7 @@ function sprite(c, name, frame, x, y, width, alpha = 1, angle = 0, height) {
     const light = asset(name + "-light");
     if (light.complete && light.naturalWidth) {
       c.imageSmoothingEnabled = true;
-      c.globalAlpha = opacity * (name === "moon" ? 0.64 : 0.82);
+      c.globalAlpha = opacity * (name === "moon" ? 0.48 : 0.68);
       layer(light, width * 2, height * 2);
     }
   }
@@ -228,7 +228,7 @@ export function bladeTrail(c, h, v, world, time, x, y, angle) {
         xx - reach * cos(r),
         yy - reach * sin(r),
         reach * 2.23,
-        (1 - age) ** 1.4 * 0.77 * strength,
+        (1 - age) ** 1.4 * 0.65 * strength,
         r,
         15,
       );
@@ -464,7 +464,7 @@ export function sekkaFx(c, f, t, sq, g) {
       c.save();
       c.resetTransform();
       c.globalAlpha *= dim * 0.53;
-      c.fillStyle = "#080d30";
+      c.fillStyle = "#152733";
       c.fillRect(0, 0, c.canvas.width, c.canvas.height);
       c.restore();
     }

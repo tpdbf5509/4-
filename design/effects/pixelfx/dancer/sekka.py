@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
 out=Path("public/assets/game/dancer")
-palette=['#'+c for c in '101436 24245e 493995 536ae0 268fe6 4ed6ff acfaff f5ffff ffffff e3c7ff ffaad3 ffd68c'.split()]
+palette=['#'+c for c in '324b60 52768d 80afc6 a1cde1 b6e2f6 d8f2ff eafaff f7fdff ffffff e2f4ff f2faff ffffff'.split()]
 def sat(x): return min(1,max(0,x))
 def pt(x,y,a,r): return (round(x+r*cos(a)),round(y+r*sin(a)))
 def poly(p,k): d.polygon(p,palette[k])
@@ -14,7 +14,8 @@ def star(x,y,r):
     for a in [0,pi/2]:
         line([pt(x,y,a,-r),pt(x,y,a,r)],6)
     d.rectangle((x-1,y-1,x+1,y+1),palette[8])
-def sheet(name,w,h,n,draw):
+ice_light=[("#92cde9",.075,1.05),("#bfe8fb",.046,1.28),("#eefbff",.018,1.45)]
+def sheet(name,w,h,n,draw,light=ice_light):
     global d,ph,u,im,rng
     atlas=Image.new("RGBA",(6*w,h*(n//6)))
     halo=Image.new("RGBA",(3*w,h*(n//6)//2))
@@ -26,11 +27,11 @@ def sheet(name,w,h,n,draw):
         rng=Random(113)
         draw()
         atlas.paste(im,(j%6*w,j//6*h))
-        # Warm lilac shadows, cold blue reflection, white light only on the brightest ice.
+        # 청회색 음영 위에 옅은 하늘색 반사광과 흰색 하이라이트를 얹는다.
         mask=Image.new("L",(w,h))
         mask.paste(ImageChops.multiply(im.getchannel("A"),im.getchannel("G")).resize((w//2,h//2)),(w//4,h//4))
         glow=Image.new("RGBA",(w,h))
-        for rgb,blur,gain in [("#2b19ac",.075,2.7),("#2084ff",.046,2.4),("#64edff",.018,1.9)]:
+        for rgb,blur,gain in light:
             layer=Image.new("RGBA",(w,h),rgb)
             layer.putalpha(mask.filter(ImageFilter.GaussianBlur(min(w,h)*blur)).point(lambda v:v*gain))
             glow.alpha_composite(layer)

@@ -46,6 +46,16 @@ PICK = {
     "fr_in": (FR, "blink-in", range(0, 16), 6),
 }
 ICE = ((69, 133, 187), (153, 224, 255))
+# 설화의 무희 전용 시트와 같은 빙청색. 알파와 명암 순서는 유지한다.
+def moonlight(sheet):
+    value = sheet.convert("L")
+    return Image.merge("RGBA", (
+        value.point(lambda v: 73 + v * .714),
+        value.point(lambda v: min(255, 112 + v * .62)),
+        value.point(lambda v: min(255, 136 + v * .61)),
+        sheet.getchannel("A"),
+    ))
+
 man = {}
 for name, (root, base, frames, cols, *opt) in PICK.items():
     opt = opt[0] if opt else {}
@@ -82,6 +92,7 @@ for name, (root, base, frames, cols, *opt) in PICK.items():
     un = Image.new("RGBA", (fw, fh)); 
     for j in range(len(fr)): un.alpha_composite(sheet.crop(((j % cols) * fw, (j // cols) * fh, (j % cols + 1) * fw, (j // cols + 1) * fh)))
     ub = un.getbbox() or (0, 0, fw, fh)
+    if root == FR: sheet = moonlight(sheet)
     sheet.save(os.path.join(OUT, name + ".webp"), quality=88, method=6)
     step = (fr[1] - fr[0]) if len(fr) > 1 else 1
     crop = "crop" in opt

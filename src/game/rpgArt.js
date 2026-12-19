@@ -2587,7 +2587,7 @@ function drawHero(ctx, g, h, time) {
   const down = h.down > 0;
   let { view, flip } = heroView(h);
   const dance = h.dc?.swing;
-  if (dance?.k === "flWhirl") {
+  if (dance?.k === "flWhirl" || dance?.k === "frDance") {
     const step = Math.floor(dance.t * 16) % 8;
     view = ["front","turn","side","back","back","side","turn","front"][step];
     flip = step >= 4;
@@ -3061,8 +3061,8 @@ function drawGridFloor(ctx, M, cam, vw, vh) {
   ctx.restore();
 }
 
-// 홍련선은 큰 불길이 시전자와 표적을 가리지 않게 두 몸보다 먼저 그린다.
-const behindActors = (f) => GROUND_FX.has(f.kind) || (f.kind === "sk_dc_wave" && f.tone === "fire");
+// 설화월백과 무희의 큰 검기는 시전자와 표적 뒤에 둔다.
+const behindActors = (f) => GROUND_FX.has(f.kind) || (f.kind === "sk_dc_ring" && f.tone === "ice");
 
 export function drawRpg(ctx, g, bgs) {
   fxWarmUp();

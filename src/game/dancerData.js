@@ -67,7 +67,8 @@ export const FR_REGEN = { wait: 2, per: 0.02 };
 export const FR_AT = { crystal: 5, bloomBig: 4, mirrorAll: 5, rainIn: 6, bindZ: 4, slowF: 3, frostPath: 1, freezeH: 4, crackH: 5, boomH: 6 };
 // 평타 — 전방 100° · 100° · 둘레 360° 세 번(범위 150)
 export const FR_BASIC = { name: "월백 검무", range: 150, reset: 1.5,
-  hits: [{ mul: P(65), gap: 0.35, at: 0.12, arc: 100 }, { mul: P(65), gap: 0.35, at: 0.12, arc: 100 }, { mul: P(100), gap: 0.55, at: 0.23, arc: 360 }] };
+  // 12월 19일 사용자 「칼 휘두르는 속도가 느려」 — 간격 0.35 · 0.35 · 0.55 → 0.22 · 0.22 · 0.36(세 번 한 바퀴 1.25 → 0.80초, 약 1.56배). 명중 시점 at 도 같은 비율
+  hits: [{ mul: P(65), gap: 0.22, at: 0.08, arc: 100 }, { mul: P(65), gap: 0.22, at: 0.08, arc: 100 }, { mul: P(100), gap: 0.36, at: 0.15, arc: 360 }] };
 export const FR_SKILLS = {
   frWave: { key: "1", name: "설화참", cd: 5, lock: 0.35, at: 0.18, len: 380, w: 60, empW: 90, speed: 760, mul: P(240), split: [P(160), P(80)], crystalAt: 0.25, crystalR: 45 },
   frDance: { key: "2", name: "백월난무", cd: 8, lock: 1.2, span: 1.0, r: 145, mul: P(300), moonAt: 1.2, moonR: 145, empMoonR: 190, moonMul: P(150) },

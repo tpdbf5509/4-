@@ -119,43 +119,13 @@ export const DANCER_GROUND = [
   "sk_dc_iai",
 ];
 
-/* ── 칸 아이콘 — 첫 시험용 코드 그림(기술 이름 첫 글자 · 직업 색). 그림 시트가 오면 바꾼다 ── */
-const ICON_CACHE = {};
+/* ── 칸 아이콘 — 직접 찍은 도트 24×24 × 10칸(12월 19일 사용자 "스킬 아이콘 도트로", design/effects/pixelfx/dancer/icons.py). 칸 차례는 그 파일 EN · SK 와 같다 ── */
+const ICON_W = 24;
+const ICON_ORDER = (job) => ["fire", ...Object.keys(job === FLAME_ID ? FL_SKILLS : FR_SKILLS)];
 export function dancerIconStyle(job, s, size = 48) {
-  const id = `${job}:${s}`;
-  if (!ICON_CACHE[id] && typeof document !== "undefined") {
-    const c = document.createElement("canvas");
-    c.width = c.height = 64;
-    const x = c.getContext("2d"),
-      fl = job === FLAME_ID;
-    const gr = x.createLinearGradient(0, 0, 64, 64);
-    gr.addColorStop(0, fl ? "#4a1418" : "#1c2d44");
-    gr.addColorStop(1, fl ? "#7a2a1c" : "#33557a");
-    x.fillStyle = gr;
-    x.fillRect(0, 0, 64, 64);
-    x.strokeStyle = fl ? GOLD : ICE;
-    x.globalAlpha = 0.7;
-    x.lineWidth = 2;
-    x.strokeRect(3, 3, 58, 58);
-    x.globalAlpha = 1;
-    const D = (fl ? FL_SKILLS : FR_SKILLS)[s],
-      name = s === "fire" ? (fl ? "홍" : "월") : D ? D.name.slice(0, 2) : "?";
-    x.fillStyle = fl ? "#ffe3cf" : BLADE;
-    x.font = `bold ${name.length > 1 ? 22 : 30}px 'Do Hyeon', sans-serif`;
-    x.textAlign = "center";
-    x.textBaseline = "middle";
-    x.shadowColor = fl ? FIRE : ICE;
-    x.shadowBlur = 8;
-    x.fillText(name, 32, 34);
-    ICON_CACHE[id] = c.toDataURL();
-  }
-  return {
-    width: size,
-    height: size,
-    backgroundImage: ICON_CACHE[id] ? `url(${ICON_CACHE[id]})` : undefined,
-    backgroundSize: "cover",
-    borderRadius: 4,
-  };
+  const i = Math.max(0, ICON_ORDER(job).indexOf(s)), k = size / ICON_W;
+  return { width: size, height: size, backgroundImage: `url(${SRC}px_icons_${job === FLAME_ID ? "en" : "sk"}.webp)`, backgroundSize: `${ICON_W * 10 * k}px ${size}px`,
+    backgroundPosition: `${-i * size}px 0`, backgroundRepeat: "no-repeat", imageRendering: "pixelated", borderRadius: 4 };
 }
 export const tierColor = (t) => (t >= 7 ? "#ffffff" : t >= 5 ? "#cfeeff" : t >= 2 ? ICE : t === 1 ? "#bfe0f0" : "#f0dcb4");
 export { TI as DANCER_TIERS, FROST_ID as DANCER_FROST };

@@ -1,4 +1,4 @@
-# 히든 직업 010 · 011 스킬 아이콘 — 직접 찍은 도트(24×24 × 10칸, 평타 + 스킬 8 + 전용 무기). 12월 19일 사용자 "스킬 아이콘 도트로"
+# 히든 직업 010 · 011 스킬 아이콘 — 직접 찍은 도트(24×24, 010 10칸 · 011 11칸, 평타 + 스킬 + 전용 무기). 12월 19일 사용자 "스킬 아이콘 도트로"
 # 실행: python3 design/effects/pixelfx/dancer/icons.py → public/assets/game/dancer/px_icons_{en,sk}.webp (칸 차례는 dancerArt.js ICON_ORDER)
 import math, os
 import numpy as np
@@ -159,63 +159,71 @@ def s_fire():   # 월백 검무 — 하얀 카타나와 베인 호
     c.arc(12, 14, 9, 8, math.pi * 1.1, math.pi * 1.9, S2); c.arc(12, 14, 8, 7, math.pi * 1.15, math.pi * 1.85, S3)
     katana(c, 4, 21, 19, 4); c.line(3, 22, 5, 20, S1); c.px(7, 19, SD); c.line(6, 18, 8, 20, S3)
     c.sparks([(20, 18), (4, 5), (21, 8), (3, 12)], S4); return c
-def s_wave():   # 설화참 — 가로로 번지는 검기와 얼음 결정
+# 12월 19일 011 개편(설계안 「SEKKA 011 — 설화」) — 칸 11개: 평타 + 1 2 3 4 R Z F H G + X
+def plum(c, cx, cy, r, col, core=None):   # 백매화 — 둥근 꽃잎 다섯
+    for k in range(5):
+        a = k * math.pi * 2 / 5 - math.pi / 2; c.disc(cx + math.cos(a) * r, cy + math.sin(a) * r, r * .62 + .3, r * .62 + .3, col)
+    c.px(cx, cy, core or SW)
+def s_petal():   # 빙화백참 — 검에서 쏟아지는 꽃잎 칼날
     c = Cv(S_BG)
-    c.poly([(2, 12), (10, 8), (22, 11), (12, 13)], S2); c.poly([(3, 12), (11, 9), (20, 11), (11, 12)], S3); c.line(4, 12, 20, 11, SW)
-    for (x, y) in [(15, 16), (19, 17), (11, 18)]:
-        c.line(x, y - 3, x, y + 3, S3); c.line(x - 2, y, x + 2, y, S3); c.px(x, y, SW)
-    c.sparks([(4, 6), (18, 5), (6, 19), (21, 8)], S4); return c
-def s_dance():   # 백월난무 — 달을 감싸는 베기의 원
+    katana(c, 3, 21, 11, 13)
+    for i, (x, y) in enumerate([(13, 11), (16, 7), (19, 12), (15, 15), (20, 4), (11, 6), (19, 18)]):
+        plum(c, x, y, 1.4 if i % 2 else 1.1, S3 if i % 3 else S2)
+    c.line(12, 12, 21, 5, S4); c.sparks([(5, 5), (9, 19), (22, 21)], S4); return c
+def s_blink():   # 백화유영 — 꽃 사이를 잇는 순간이동 선
     c = Cv(S_BG)
-    c.disc(12, 12, 4, 4, S4); c.disc(12, 12, 3, 3, SW); c.disc(13, 11, 2, 2, S4)
-    for i in range(3):
-        a = i * math.pi * 2 / 3; c.arc(12, 12, 9, 9, a, a + 1.5, S3 if i % 2 else S2); c.arc(12, 12, 8, 8, a + .1, a + 1.3, SW)
-    c.sparks([(3, 3), (21, 4), (3, 20), (21, 20)], S4); return c
-def s_bloom():   # 빙화개화 — 얼음 꽃
+    pts = [(4, 18), (10, 6), (16, 17), (20, 5)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]): c.line(x0, y0, x1, y1, S2)
+    for i, (x, y) in enumerate(pts): plum(c, x, y, 1.6, S3 if i % 2 else S4)
+    c.line(10, 6, 16, 17, SW); c.sparks([(3, 4), (21, 21), (13, 2)], S4); return c
+def s_tree():   # 천년설목 — 얼음 매화나무
     c = Cv(S_BG)
-    for k in range(6):
-        a = k * math.pi / 3 - math.pi / 2
-        c.poly([(12, 12), (12 + math.cos(a - .35) * 6, 12 + math.sin(a - .35) * 6), (12 + math.cos(a) * 10, 12 + math.sin(a) * 10), (12 + math.cos(a + .35) * 6, 12 + math.sin(a + .35) * 6)], S2 if k % 2 else S3)
-        c.line(12, 12, 12 + math.cos(a) * 9, 12 + math.sin(a) * 9, SW)
-    c.disc(12, 12, 2, 2, SW); c.sparks([(3, 4), (21, 3), (2, 19), (21, 20)], S4); return c
-def s_mirror():   # 서리거울 — 서리 낀 거울과 반사된 빛
+    c.rect(11, 12, 3, 10, S2); c.rect(12, 12, 1, 10, S3); c.line(12, 14, 6, 9, S2); c.line(13, 13, 19, 8, S2); c.line(12, 11, 12, 5, S2)
+    for (x, y) in [(6, 8), (19, 7), (12, 4), (9, 11), (16, 11)]: plum(c, x, y, 1.5, S4)
+    c.line(4, 22, 20, 22, S1); c.line(13, 22, 18, 19, S3); c.line(11, 22, 6, 20, S3); return c
+def s_lotus():   # 빙련옥 — 닫히는 얼음 연꽃
     c = Cv(S_BG)
-    c.disc(12, 11, 7, 9, S1); c.disc(12, 11, 6, 8, S2); c.disc(12, 11, 5, 7, S_BG[2])
-    c.line(8, 17, 16, 5, S3); c.line(9, 17, 17, 5, S4); c.line(6, 12, 11, 7, S3); c.line(14, 15, 17, 12, S3)
-    c.rect(11, 19, 2, 3, S1); c.rect(8, 22, 8, 1, S1)
-    for x in (6, 8): c.px(x, 4, SW)
-    c.sparks([(5, 9), (18, 14), (12, 20)], S4); c.px(12, 2, SW); return c
-def s_rain():   # 천설검림 — 하늘에서 내리꽂히는 검
+    for k, col in ((-2, S2), (2, S2), (-1, S3), (1, S3), (0, S4)):
+        c.poly([(12 + k * 3, 20), (12 + k * 5.5, 11 - abs(k)), (12 + k * 2, 4 + abs(k) * 2)], col)
+    c.line(12, 5, 12, 18, SW); c.line(3, 21, 21, 21, S1); c.disc(12, 21, 6, 1.2, S2)
+    c.sparks([(3, 6), (21, 7), (5, 14), (19, 15)], S4); return c
+def s_goddess():   # 설화신녀 — 큰 백매화 앞의 얼음 신녀와 큰 칼
     c = Cv(S_BG)
-    for (x, top, ln) in [(5, 2, 11), (10, 5, 14), (15, 1, 10), (19, 6, 13)]:
-        c.line(x, top, x, top + ln, S4); c.line(x + 1, top, x + 1, top + ln, SW)
-        c.rect(x - 1, top, 4, 1, S2); c.px(x, top + ln + 1, S3)
-    c.line(3, 21, 21, 21, S2); c.sparks([(8, 20), (13, 19), (18, 20), (3, 19), (21, 19)], S4); return c
-def s_execute():   # 동결장송 — 땅에 박힌 검과 갈라진 얼음
+    plum(c, 12, 9, 5, S1, S2); plum(c, 12, 9, 3.3, S2, S3)
+    c.disc(12, 7, 2.2, 2.2, SW); c.poly([(9, 22), (12, 9), (15, 22)], S4); c.poly([(10, 22), (12, 12), (14, 22)], SW)
+    c.line(17, 3, 21, 21, S3); c.line(18, 3, 22, 21, SW); c.px(9, 6, S3); c.px(15, 6, S3); return c
+def s_moonfall():   # 월하빙화 — 달 같은 얼음꽃과 내리꽂히는 칼날
     c = Cv(S_BG)
-    katana(c, 12, 3, 12, 17); c.rect(9, 16, 7, 1, S3); c.rect(11, 17, 3, 2, S2)
-    c.poly([(2, 21), (6, 15), (9, 21)], S2); c.poly([(15, 21), (18, 14), (22, 21)], S2); c.poly([(9, 21), (12, 18), (15, 21)], S3)
-    c.line(6, 15, 4, 12, S4); c.line(18, 14, 20, 10, S4); c.line(12, 19, 10, 22, SW)
-    c.sparks([(5, 8), (19, 6), (7, 4)], S4); return c
-def s_step():   # 설영보 — 눈발을 남기며 앞으로 스치는 발걸음
+    plum(c, 12, 6, 3.2, S3, SW); c.ring(12, 6, 5.5, 6.2, S2)
+    for x in (5, 12, 19): c.line(x, 12, x - 1, 20, S4); c.px(x - 1, 21, SW)
+    c.line(3, 22, 21, 22, S2); c.sparks([(8, 16), (16, 15), (3, 3), (21, 2)], S4); return c
+def s_rebirth():   # 화경전생 — 깨지는 몸 조각과 뒤에서 피는 꽃
     c = Cv(S_BG)
-    c.line(2, 16, 17, 10, S2); c.line(2, 17, 17, 11, S3); c.line(4, 19, 17, 13, S1)
-    c.poly([(16, 8), (22, 12), (16, 16), (18, 12)], SW); c.px(17, 12, S4)
-    c.sparks([(4, 8), (8, 5), (11, 20), (6, 21), (20, 5), (19, 19)], S4); c.sparks([(9, 12), (13, 8)], S3); return c
-def s_moon():   # 설화월백 — 큰 보름달과 눈송이
+    c.poly([(4, 21), (6, 10), (9, 6), (10, 21)], S1)
+    for (x, y) in [(8, 8), (11, 12), (7, 15), (12, 17), (10, 4)]: c.rect(x, y, 2, 2, S3)
+    plum(c, 17, 13, 3.5, S3, SW); c.line(14, 4, 21, 4, S4); c.line(13, 5, 20, 5, SW)
+    c.sparks([(20, 20), (3, 3), (14, 21)], S4); return c
+def s_recall():   # 낙화귀원 — 사방의 꽃잎이 가운데 꽃봉오리로
     c = Cv(S_BG)
-    c.disc(12, 12, 9, 9, S2); c.disc(12, 12, 8, 8, S3); c.disc(12, 12, 7, 7, S4); c.disc(12, 12, 6, 6, SW)
-    c.disc(9, 9, 1.3, 1.3, S4); c.disc(15, 14, 1.8, 1.8, S4); c.disc(10, 15, 1, 1, S4)
-    c.ring(12, 12, 10.2, 11, S1)
-    c.sparks([(2, 3), (21, 2), (2, 21), (22, 22), (21, 12)], SW); return c
-def s_weapon():   # 일섬설야 — 한 번에 가르는 흰 일섬
+    c.disc(12, 12, 3.5, 4.5, S3); c.disc(12, 11, 2, 3, SW)
+    for k in range(8):
+        a = k * math.pi / 4; x, y = 12 + math.cos(a) * 9, 12 + math.sin(a) * 9
+        c.line(x, y, 12 + math.cos(a) * 5, 12 + math.sin(a) * 5, S2); c.rect(x - .5, y - .5, 2, 2, S4)
+    return c
+def s_ult():   # 만화동천 — 하늘까지 얼음꽃이 만개한 세계
     c = Cv(S_BG)
+    for (x, y, r) in [(12, 12, 4.4), (5, 6, 2), (19, 5, 2.2), (4, 18, 1.8), (20, 18, 2), (12, 3, 1.4), (12, 21, 1.5)]:
+        plum(c, x, y, r, S3 if r < 3 else S4, SW)
+    c.ring(12, 12, 9.6, 10.4, S2); c.px(12, 12, hx("#ffffff")); return c
+def s_weapon():   # 일섬설야 — 한 번에 가르는 흰 일섬 · 베인 백매화
+    c = Cv(S_BG)
+    plum(c, 7, 7, 1.6, S3); plum(c, 17, 17, 1.6, S3)
     c.poly([(1, 20), (22, 3), (22, 6), (3, 22)], S2); c.line(1, 20, 22, 3, SW); c.line(2, 21, 22, 4, S4); c.line(3, 21, 20, 6, S3)
     c.rect(18, 1, 5, 1, S3); c.line(20, 1, 22, 4, SW)
     c.sparks([(6, 9), (12, 5), (16, 19), (9, 17), (4, 14), (20, 14)], S4); return c
 
 EN = [e_fire, e_butterfly, e_crescent, e_seed, e_whirl, e_burn, e_phoenix, e_step, e_avatar, e_weapon]
-SK = [s_fire, s_wave, s_dance, s_bloom, s_mirror, s_rain, s_execute, s_step, s_moon, s_weapon]
+SK = [s_fire, s_petal, s_blink, s_tree, s_lotus, s_goddess, s_moonfall, s_rebirth, s_recall, s_ult, s_weapon]
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, fs in (("en", EN), ("sk", SK)):

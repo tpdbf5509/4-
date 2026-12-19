@@ -1,4 +1,5 @@
-import { FLAME_ID, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITLE, FL_SLOTS, FR_SLOTS, FL_SKILLS, FR_SKILLS, FL_BASIC, FR_BASIC, FL_FLOWER, FR_TIERS, FR_TEMP_ACTS } from "./game/dancerData.js";
+import { FLAME_ID, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITLE, FL_SLOTS, FR_SLOTS, FL_SKILLS, FR_SKILLS, FL_BASIC, FR_BASIC, FL_FLOWER, FR_TIERS, FR_TEMP_ACTS, FR_REM } from "./game/dancerData.js";
+import { dcReOn } from "./game/dancerJob.js";
 import { dancerIconStyle, tierColor } from "./game/dancerArt.js";
 
 /* 히든 직업 010 · 011 칸(12월 18일 — 격자 연습장에만). 틀은 다른 히든 직업 칸(.gm-bar)과 같다.
@@ -26,6 +27,7 @@ function Temp({ v, keyOf: key, onTemp }) {
         <small>{T.drain ? `초당 −${(T.drain / 100).toFixed(1)}%` : v.tier === 0 ? "쉬면 회복" : "소모 없음"} · ×{T.mul}</small>
         {v.pend >= 0 && <small className="dc-pend">예약 {FR_TIERS[v.pend].c}</small>}
         {v.surv > 0 && <small className={warn ? "dc-warn" : ""} title="회복과 다른 피해를 뺀 예상입니다">생존 {v.surv.toFixed(1)}초</small>}
+        <small title="설화잔재 — 낙화귀원이 거두고 만화동천 종화가 피해에 더합니다">잔재 {v.rem || 0}/{FR_REM.max}</small>
       </span>
       <span className="dc-tiers">
         {FR_TIERS.map((q, i) => (
@@ -41,8 +43,8 @@ function Temp({ v, keyOf: key, onTemp }) {
 
 export function DancerBar({ v, keyOf: key, onUse, onFire, onTemp, part }) {   // part: "stat"(상태) · "skills"(기술 칸만) · 없으면 둘 다(연습장)
   const fl = v.job === FLAME_ID, slots = fl ? FL_SLOTS : FR_SLOTS, SK = fl ? FL_SKILLS : FR_SKILLS, basic = fl ? FL_BASIC : FR_BASIC;
-  const notes = [v.ultCast > 0 ? "변신 중" : v.ult > 0 ? `${fl ? "화신강림" : "설화월백"} ${v.ult.toFixed(1)}초` : "",
-    `${basic.name} ${v.combo + 1}타`, v.lock > 0 && "시전 중", v.mirror && "서리거울"].filter(Boolean);
+  const notes = [v.ultCast > 0 ? (fl ? "변신 중" : "만화동천 개방") : v.ult > 0 ? (fl ? `화신강림 ${v.ult.toFixed(1)}초` : v.ultEnd > 0 ? "종화 — 납도 중" : `만화동천 ${v.ult.toFixed(1)}초 · 꽃 ${v.bloom || 0} · G 로 종화`) : "",
+    `${basic.name} ${v.combo + 1}타`, v.lock > 0 && "시전 중", v.mirror && "화경전생"].filter(Boolean);
   const skills = (
     <div className="gm-skills">
       <button type="button" className="gm-skill" onPointerDown={(e) => { e.preventDefault(); onFire(); }} title={`${basic.name} — 기본 공격 3연타`}>
@@ -51,12 +53,12 @@ export function DancerBar({ v, keyOf: key, onUse, onFire, onTemp, part }) {   //
         {key("fire") && <kbd>{key("fire")}</kbd>}
       </button>
       {slots.map((q) => {
-        const D = SK[q.s], cd = v.cd[q.s] || 0, burn = q.s === "flBurn";
+        const D = SK[q.s], cd = v.cd[q.s] || 0, burn = q.s === "flBurn", re = !fl && dcReOn(v, q.s);   // 011 다시 누르기 창이 열린 칸은 대기 중이어도 밝게
         const empty = burn && !(v.fl || []).length;
         return (
-          <button key={q.s} type="button" className={`gm-skill ${cd > 0 || empty ? "wait" : ""} ${q.s.endsWith("Weapon") ? "dc-wpn" : ""}`}
-            onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }} title={D.name}>
-            <span className="gm-ico" style={dancerIconStyle(v.job, q.s, 48)}>{cd > 0 ? <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b> : burn ? <b>{(v.fl || []).length}</b> : null}</span>
+          <button key={q.s} type="button" className={`gm-skill ${(cd > 0 || empty) && !re ? "wait" : ""} ${re ? "dc-re" : ""} ${q.s.endsWith("Weapon") ? "dc-wpn" : ""}`}
+            onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }} title={re ? `${D.name} — 다시 누르기` : D.name}>
+            <span className="gm-ico" style={dancerIconStyle(v.job, q.s, 48)}>{re ? <b>▶</b> : cd > 0 ? <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b> : burn ? <b>{(v.fl || []).length}</b> : q.s === "frRecall" && v.rem ? <b>{v.rem}</b> : null}</span>
             <span className="gm-label">{D.name}</span>
             {key(q.act) && <kbd>{key(q.act)}</kbd>}
           </button>

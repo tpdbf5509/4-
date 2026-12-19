@@ -81,13 +81,13 @@ export const FD6 = { hearth: [1000, 700], r: 320, need: 10, npc: [1000, 520] };
 /* ── 011 막마다 수치 ── */
 // 1막 — 얼음 문 셋(수정을 친다). tier: 이 온도 단계 이상에서 친 평타만 · hits: 그만큼 · 쉼터: 36.5℃ 로 2초 쉬기
 export const FR1 = { doors: [{ at: [600, 760], tier: 1, hits: 1 }, { at: [1100, 760], tier: 2, hits: 3 }, { at: [1550, 760], tier: 3, hits: 1 }], rest: [1830, 760], restR: 150 };
-// 2막 — 가운데 발판 둘레로 목각 인형 넷이 좁혀 온다(멈추는 거리 stop). 빙화개화 한 번에 넷 · 먼 수정은 −200℃ 이하 설화참
+// 2막 — 가운데 발판 둘레로 목각 인형 넷이 좁혀 온다(멈추는 거리 stop). 빙련옥 한 번에 넷 · 먼 수정은 −200℃ 이하 빙화백참(12월 19일 011 개편)
 export const FR2 = { plate: [1000, 760], from: 520, stop: [168, 172, 176, 210], spd: 120, seal: [1520, 760], waveTier: 5, bloomTier: 4 };
-// 3막 — 서리거울 반격 세 번. 발판에 서면 시작 · 앞(동쪽) 검객 · 3차는 등 뒤(서쪽)에서 함께 벤다
+// 3막 — 화경전생 반격 세 번. 발판에 서면 시작 · 앞(동쪽) 검객 · 3차는 등 뒤(서쪽)에서 함께 벤다(화경전생은 방향을 가리지 않는다)
 export const FR3 = { plate: [1000, 800], plateR: 70, front: [1240, 800], back: [760, 800], warn: 1.4, rest: 2, dmg: 0.06, allTier: 5 };
-// 4막 — 우물 둘레를 도는 봉인핵 셋. 천설검림으로 외갑 · open 초 동안 −200℃~−250℃ 동결장송 파쇄. 바닥 균열이 터진다
+// 4막 — 우물 둘레를 도는 봉인핵 셋. 천년설목 뿌리로 외갑 · open 초 동안 −200℃~−250℃ 빙화백참 다시 누르기로 파쇄. 바닥 균열이 터진다
 export const FR4 = { well: [1000, 720], orbit: 270, turn: 0.35, open: 4, tiers: [5, 6], crack: { gap: 2.6, warn: 1.0, r: 95, dmg: 0.1 } };
-// 5막 — 설야의 검영. 체력 대신 절대 파쇄 3회. 서리거울로 받아치거나 설영보로 흘리면 균열 창 · 그 사이 절대영도 일섬설야
+// 5막 — 설야의 검영. 체력 대신 절대 파쇄 3회. 화경전생으로 받아치거나 백화유영 순간이동으로 흘리면 균열 창 · 그 사이 절대영도 일섬설야
 export const FR5 = { boss: [1000, 680], roam: 240, spd: 80, gap: 2.4, warn: 1.1, slash: { len: 540, w: 100 }, ring: 200, dmg: 0.08, crack: 6, need: 3, tier: 7 };
 // 6막 — 깨진 얼음 거울. 36.5℃ 로 숨을 고르고 거울 앞에서 한 번만 벤다
 export const FR6 = { mirror: [1000, 640], r: 240, npc: [1230, 660] };
@@ -101,21 +101,21 @@ export const DQ_ACTS = {
   fd_stage: ['5막 「화신강림」', '허상의 화염 결계 셋을 깬다 — 만개한 꽃 소각 · 화신 중 화무십이연 · 불기둥까지 닿는 소각'],
   fd_hearth: ['6막', '꺼진 화로 둘레에 꽃을 가득 피워 한 번에 태운다'],
   fr_veranda: ['1막 「체온의 문턱」', '얼음 문마다 요구하는 온도로 수정을 벤다. 마지막엔 따뜻한 마루에서 36.5℃ 로 숨을 고른다'],
-  fr_garden: ['2막 「백매의 보폭」', '−150℃ 이하 빙화개화로 넷을 한 번에 · 먼 수정은 −200℃ 이하 설화참으로'],
-  fr_mirror: ['3막 「서리거울의 회랑」', '발판에 서서 검기를 서리거울로 받아친다. 등 뒤까지 막으려면 −200℃ 이하'],
-  fr_well: ['4막 「서늘한 처형」', '천설검림으로 핵의 외갑을 깨고 4초 안에 −200℃~−250℃ 동결장송으로 파쇄한다'],
-  fr_moon: ['5막 「절대영도의 일섬」', '받아치거나 흘려 균열을 연다. 그 사이 −273.15℃ 일섬설야 — 세 번. 끝나면 바로 36.5℃'],
+  fr_garden: ['2막 「백매의 보폭」', '빙련옥으로 넷을 한 번에 · 먼 수정은 −200℃ 이하 빙화백참으로'],
+  fr_mirror: ['3막 「서리거울의 회랑」', '발판에 서서 검기를 화경전생으로 받아친다. 받아친 뒤에는 다시 발판으로'],
+  fr_well: ['4막 「서늘한 처형」', '천년설목 뿌리로 핵의 외갑을 깨고 4초 안에 −200℃~−250℃ 빙화백참 꽃잎을 박아 다시 눌러 파쇄한다'],
+  fr_moon: ['5막 「절대영도의 일섬」', '화경전생으로 받아치거나 백화유영으로 흘려 균열을 연다. 그 사이 −273.15℃ 일섬설야 — 세 번. 끝나면 바로 36.5℃'],
   fr_sanctum: ['6막', '36.5℃ 로 숨을 고르고 깨진 거울 앞에서 한 번만 벤다'],
 };
 // 막마다 빌려 쓰는 기술(순서대로 하나씩 늘어난다). 체온은 011 내내 고를 수 있다
 export const DQ_SKILLS = {
   fd_entry: ['flBurn'], fd_gallery: ['flBurn', 'flSeed'], fd_court: ['flBurn', 'flSeed', 'flButterfly', 'flCrescent', 'flWhirl'],
   fd_bridge: ['flBurn', 'flSeed', 'flButterfly', 'flCrescent', 'flWhirl', 'flStep', 'flPhoenix'],
-  fr_veranda: [], fr_garden: ['frWave', 'frDance', 'frBloom'], fr_mirror: ['frWave', 'frDance', 'frBloom', 'frMirror'],
-  fr_well: ['frWave', 'frDance', 'frBloom', 'frMirror', 'frStep', 'frRain', 'frExecute'],
+  fr_veranda: [], fr_garden: ['frPetal', 'frBlink', 'frLotus'], fr_mirror: ['frPetal', 'frBlink', 'frLotus', 'frRebirth'],
+  fr_well: ['frPetal', 'frBlink', 'frLotus', 'frRebirth', 'frTree', 'frGoddess', 'frMoonfall'],
 };
 DQ_SKILLS.fd_stage = DQ_SKILLS.fd_hearth = [...DQ_SKILLS.fd_bridge, 'flAvatar', 'flWeapon'];
-DQ_SKILLS.fr_moon = DQ_SKILLS.fr_sanctum = [...DQ_SKILLS.fr_well, 'frMoon', 'frWeapon'];
+DQ_SKILLS.fr_moon = DQ_SKILLS.fr_sanctum = [...DQ_SKILLS.fr_well, 'frRecall', 'frUlt', 'frWeapon'];
 
 /* 조사 자리 — { id, map, at, r, name, btn, act, show(깃발, '!이름' 은 없어야), npc?(원래 주민 — 말 걸기 칸 단추) }
    act.k — ask(단서) · read(문헌) · gate(진입 의식) · door(to 막 맵 | 'out') · npc(계약) */

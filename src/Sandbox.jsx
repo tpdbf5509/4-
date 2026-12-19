@@ -95,7 +95,7 @@ const LV_BY_ACT = Object.fromEntries(LV_SLOTS.map((q) => [q.act, q.s]));
 // Kitsune 009 — 기존 행동 키를 빌린다(kitsuneData.js KS_SLOTS, SHIFT 는 큰 기술 칸)
 const KS_FIRST = KS_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const KS_BY_ACT = Object.fromEntries(KS_SLOTS.map((q) => [q.act, q.s]));
-// 010 · 011 — 기존 행동 키를 빌린다(dancerData.js). X 무기 스킬은 전용 무기 칸(H)과 같다. 011 은 체온 키(J K L U Y O N B)도 빌린다
+// 010 · 011 — 기존 행동 키를 빌린다(dancerData.js). 010 은 X 무기 스킬이 전용 무기 칸(H)과 같고, 011 은 H 가 낙화귀원 · X 가 일섬설야(12월 19일 개편). 011 은 체온 키(J K L U Y O N B)도 빌린다
 const DC_FIRST = [...new Set([...FL_SLOTS.map((q) => q.act), ...FR_TEMP_ACTS])].filter((a) => BLOOD_ACTS.includes(a));
 const FL_BY_ACT = { ...Object.fromEntries(FL_SLOTS.map((q) => [q.act, q.s])), [DC_WEAPON_ACT2]: "flWeapon" };
 const FR_BY_ACT = { ...Object.fromEntries(FR_SLOTS.map((q) => [q.act, q.s])), [DC_WEAPON_ACT2]: "frWeapon" };
@@ -805,7 +805,7 @@ export default function Sandbox() {
                 <button type="button" className={`jt-chip ${frost ? "on" : ""}`} aria-pressed={frost} onClick={() => pickAdv(FROST_ID)}>{FROST_NAME}</button>
               </div>
               {flame && <p className="mk-note">{FLAME_TITLE}. 꽃은 12송이까지 남고 2초에 만개합니다. R 로 모두 태웁니다. 덜 핀 꽃은 절반 피해입니다. H(또는 X)는 전용 무기 홍연입니다.</p>}
-              {frost && <p className="mk-note">{FROST_TITLE}. 숫자판 1~8 또는 J K L U Y O N B 로 체온을 바로 고릅니다. 낮을수록 피해가 커지고 체력이 줄어듭니다. 체력이 0이 되면 쓰러집니다. 무적을 켜도 체온 소모는 막지 못합니다. H(또는 X)는 전용 무기 월백입니다.</p>}
+              {frost && <p className="mk-note">{FROST_TITLE}. 숫자판 1~8 또는 J K L U Y O N B 로 체온을 바로 고릅니다. 낮을수록 피해가 커지고 체력이 줄어듭니다. 체력이 0이 되면 쓰러집니다. 무적을 켜도 체온 소모는 막지 못합니다. 기술이 얼음꽃(잔재)을 남깁니다. 1 · 2 · 3 · R · F 는 다시 누르면 다음 동작으로 이어집니다. H 는 잔재를 거둬 체온과 체력을 되돌리고, G 만화동천은 다시 눌러 끝냅니다. X 는 전용 무기 월백입니다.</p>}
               {wmaster && <p className="mk-note">계승 무기 셋과 각성 무기 13종을 모두 가진 채 시작합니다. 무기 메뉴({key(WM_MENU_ACT) || "Z"})에서 슬롯을 8칸까지 고르고 손에 들 무기를 바꿉니다.
                 슬롯 키는 그 무기에 명령하고, 손에 든 무기의 키는 손에서 씁니다. 평타는 손에 든 무기를 따릅니다(검 {WM_BASIC.sword.r} · 활 {WM_BASIC.bow.range} · 지팡이 {WM_BASIC.staff.range}). 각성 기술은 다음 단계에서 열립니다.</p>}
               {kitsune && <>

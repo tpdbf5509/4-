@@ -284,18 +284,18 @@ export function dqMobHit(E, g, h, m, raw) {
     return 1;
   }
   if (id === 'fr_garden') {
-    if (m.dq === 6 && k === 'frBloom' && !a.v[0]) { if (!a.bl || a.bl.cast !== tag.cast) a.bl = { cast: tag.cast, n: {}, t: 0 }; a.bl.n[m.dqi] = 1; return 1; }
-    if (m.dq === 10 && k === 'frWave' && !a.v[1]) {
-      if ((tag.tier || 0) < FR2.waveTier) { say(E, g, m, '검기가 갈라지지 않는다 — −200℃ 이하'); return 1; }
+    if (m.dq === 6 && k === 'frLotus' && tag.part === 'bloom' && !a.v[0]) { if (!a.bl || a.bl.cast !== tag.cast) a.bl = { cast: tag.cast, n: {}, t: 0 }; a.bl.n[m.dqi] = 1; return 1; }
+    if (m.dq === 10 && k === 'frPetal' && !a.v[1]) {
+      if ((tag.tier || 0) < FR2.waveTier) { say(E, g, m, '꽃잎이 닿지 않는다 — −200℃ 이하'); return 1; }
       a.v[1] = 1; m.dqf = 1; E.fx(g, h.map, { kind: 'sk_dq_shatter', x: m.x, y: m.y, t: 0.8, life: 0.8, snd: 'lvCallBurst' });
       if (a.v[0]) clearAct(E, g, h, 2);
     }
     return 1;
   }
   if (id === 'fr_well' && m.dq === 8 && m.dqf !== 1) {   // dqf 2 = 외갑이 깨진 동안(그림용)
-    if (k === 'frRain' && !(m.dqOpen > 0)) { m.dqOpen = FR4.open; E.fx(g, h.map, { kind: 'sk_dq_shatter', x: m.x, y: m.y, t: 0.5, life: 0.5 }); return 1; }
-    if (k === 'frExecute' && tag.part === 'shatter') {
-      if (!(m.dqOpen > 0)) { say(E, g, m, '외갑이 단단하다 — 천설검림'); return 1; }
+    if (k === 'frTree' && !(m.dqOpen > 0)) { m.dqOpen = FR4.open; E.fx(g, h.map, { kind: 'sk_dq_shatter', x: m.x, y: m.y, t: 0.5, life: 0.5 }); return 1; }
+    if (k === 'frPetal' && tag.part === 'shatter') {
+      if (!(m.dqOpen > 0)) { say(E, g, m, '외갑이 단단하다 — 천년설목'); return 1; }
       if (!FR4.tiers.includes(tag.tier || 0)) { say(E, g, m, '온도가 맞지 않는다 — −200℃~−250℃'); return 1; }
       m.dqf = 1; m.dqOpen = 0; a.n++;
       E.fx(g, h.map, { kind: 'sk_dq_shatter', x: m.x, y: m.y, t: 1, life: 1, snd: 'lvCallBurst' });
@@ -503,7 +503,7 @@ function mirror(E, g, h, a, dt) {
     a.n++;
     tell(E, g, h, `반격 ${a.n}/3`, ICE);
     if (a.n >= 3) clearAct(E, g, h, 3);
-  } else tell(E, g, h, a.n === 2 ? '등 뒤 검기 — −200℃ 이하 서리거울' : '서리거울로 받아쳐라', WARN);
+  } else tell(E, g, h, a.n === 2 ? '두 갈래 검기 — 화경전생으로 받아쳐라' : '화경전생으로 받아쳐라', WARN);
 }
 
 // 4막 우물 — 핵이 둘레를 돈다 · 바닥 균열이 내 자리 근처에서 터진다
@@ -535,7 +535,7 @@ function well(E, g, h, a, dt) {
 export function dqRescue(E, g, h) {
   if (!h || !dqMap(h.map) || !dqOn(h)) return false;
   h.hp = h.max;
-  if (h.dc) { const s = h.dc; s.acts = []; s.bfs = []; s.fl = []; s.ult = 0; s.ultCast = 0; s.mirror = null; s.pend = null; s.tier = 0; s.carry = 0; s.sw = 0; s.lock = 0; s.still = 0; s.hpPrev = null; }
+  if (h.dc) { const s = h.dc; s.acts = []; s.bfs = []; s.fl = []; s.ult = 0; s.ultCast = 0; s.mirror = null; s.pend = null; s.tier = 0; s.carry = 0; s.sw = 0; s.lock = 0; s.still = 0; s.hpPrev = null; s.rem = []; s.pts = []; s.emb = []; s.re = {}; s.blink = null; s.tree = null; s.god = null; s.bloom = 0; s.wb = []; s.ultEnd = 0; s.drained = 0; }
   const m = dqMapOf(h.map);
   if (h.dqRun) h.dqRun.a = null;                    // 그 막을 처음부터(앞 막 깃발은 그대로)
   E.place(g, h, m.spawn[0], m.spawn[1]);

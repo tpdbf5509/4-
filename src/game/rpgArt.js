@@ -2588,7 +2588,7 @@ function drawHero(ctx, g, h, time) {
   const down = h.down > 0;
   let { view, flip } = heroView(h);
   const dance = h.dc?.swing;
-  if (dance?.k === "flWhirl" || dance?.k === "frDance") {
+  if (dance?.k === "flWhirl" || dance?.k === "frRecall") {   // 011 낙화귀원 — 꽃잎이 모이는 동안 제자리에서 돈다
     const step = Math.floor(dance.t * 16) % 8;
     view = ["front","turn","side","back","back","side","turn","front"][step];
     flip = step >= 4;
@@ -3063,7 +3063,7 @@ function drawGridFloor(ctx, M, cam, vw, vh) {
   ctx.restore();
 }
 
-// 설화월백과 무희의 큰 검기는 시전자와 표적 뒤에 둔다.
+// 무희의 큰 고리 · 검기는 시전자와 표적 뒤에 둔다.
 const behindActors = (f) => GROUND_FX.has(f.kind) || (f.kind === "sk_dc_ring" && f.tone === "ice");
 
 export function drawRpg(ctx, g, bgs) {

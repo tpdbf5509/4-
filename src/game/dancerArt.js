@@ -7,7 +7,7 @@ import { warmEnka, garden, flock, costume, enkaFx, enkaKinds, backdrop } from ".
    - drawDancerFx: 기술 연출(sk_dc_*). 010 전용 시트(enkaArt.js) · 011 전용 시트와 pixelfx(sekkaArt.js) */
 import { dancerView } from "./dancerJob.js";
 import { FR_TIERS as TI, FLAME_ID, FROST_ID, FL_SKILLS, FR_SKILLS } from "./dancerData.js";
-import { warmSekka, winter, mirrors, frozen, bladeTrail, blade, sekkaKinds, sekkaFx, frostGround, frostAir, goddess } from "./sekkaArt.js";
+import { warmSekka, winter, mirrors, frozen, bladeTrail, blade, sekkaKinds, sekkaFx, frostGround, frostAir, frostAirborne } from "./sekkaArt.js";
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const FIRE = "#FF592E",
@@ -36,7 +36,7 @@ export function drawDancerGround(ctx, g, M, time) {
     if (!h || h.map !== M.id) continue;
     const v = dancerView(h);
     if (v?.mirror) mirrors(ctx, h, v.mirror, time, true);
-    if (v && v.job === FROST_ID && v.ob?.length) frostGround(ctx, v, time);   // 011 — 잔재 · 매화나무 · 만화동천 꽃
+    if (v && v.job === FROST_ID && v.ob?.length) frostGround(ctx, v, time);   // 011 — 얼음꽃 · 설화봉인 · 만화동천 구역 · 서리 흔적
     if (!v || v.job !== FLAME_ID || !v.fl.length) continue;
     const mine = h.pi === g.mySeat;
     ctx.save();
@@ -53,7 +53,7 @@ export function drawDancerOver(ctx, g, M, time) {
     if (!v) continue;
     if (v.bf?.length) flock(ctx, h, v, time);
     if (v.mirror) mirrors(ctx, h, v.mirror, time, false);
-    if (v.job === FROST_ID && v.ob?.length) frostAir(ctx, v, time);    // 011 — 꽃잎 칼날 · 박힌 꽃잎 · 백매화 · 신녀의 꽃
+    if (v.job === FROST_ID && v.ob?.length) frostAir(ctx, v, time);    // 011 — 꽃잎 칼날 · 박힌 꽃잎 · 백매화 · 사슬 · 거울 · 분신 · 공중 · 설화각인
   }
   const now = g.t || 0;
   for (const o of g.mobs || []) {
@@ -63,6 +63,8 @@ export function drawDancerOver(ctx, g, M, time) {
 }
 
 /* ── 몸 — back 이면 몸 뒤, 아니면 몸 앞. ww · hh · top 은 캐릭터 그림 크기(rpgArt drawHero 와 같은 좌표, 발밑이 0) ── */
+// 월하빙화로 공중에 뜬 동안은 영웅 그림을 숨긴다(frostAir 가 달 아래 얼음 몸으로 그린다)
+export const dancerAirborne = (h) => { const v = dancerView(h); return !!v && v.job === FROST_ID && frostAirborne(v); };
 export function drawDancerHero(ctx, h, ww, hh, top, back, time, view, world) {
   const v = dancerView(h);
   if (!v) return;
@@ -73,7 +75,6 @@ export function drawDancerHero(ctx, h, ww, hh, top, back, time, view, world) {
   const side = view === "side" ? -1 : 1;
   const a = sw ? -2.2 + su * 3.2 * (sw.i % 2 ? -1 : 1) + (sw.i % 2 ? 2.2 : 0) : 0;
   if (back) {
-    goddess(ctx, v, hh, top, time);                                  // 설화신녀 — 등 뒤
     winter(ctx, v, hh, top, time);
     if (world) bladeTrail(ctx, h, v, world, time, side * ww * 0.22, mid, a);
     return;
@@ -120,12 +121,9 @@ export const DANCER_GROUND = [
   "sk_dc_execute",
   "sk_dc_mist",
   "sk_dc_iai",
-  "sk_dc_lotus",
-  "sk_dc_root",
-  "sk_dc_segcut",
-  "sk_dc_fall",
-  "sk_dc_treerise",
   "sk_dc_blinkopen",
+  "sk_dc_seal",
+  "sk_dc_moonwarn",
 ];
 
 /* ── 칸 아이콘 — 직접 찍은 도트 24×24(12월 19일 사용자 "스킬 아이콘 도트로", design/effects/pixelfx/dancer/icons.py). 010 10칸 · 011 11칸(개편), 칸 차례는 그 파일 EN · SK 와 같다 ── */
@@ -133,7 +131,7 @@ const ICON_W = 24;
 const ICON_ORDER = (job) => ["fire", ...Object.keys(job === FLAME_ID ? FL_SKILLS : FR_SKILLS)];
 export function dancerIconStyle(job, s, size = 48) {
   const order = ICON_ORDER(job), i = Math.max(0, order.indexOf(s)), k = size / ICON_W;
-  return { width: size, height: size, backgroundImage: `url(${SRC}px_icons_${job === FLAME_ID ? "en" : "sk"}.webp?v=2)`, backgroundSize: `${ICON_W * order.length * k}px ${size}px`,
+  return { width: size, height: size, backgroundImage: `url(${SRC}px_icons_${job === FLAME_ID ? "en" : "sk"}.webp?v=3)`, backgroundSize: `${ICON_W * order.length * k}px ${size}px`,
     backgroundPosition: `${-i * size}px 0`, backgroundRepeat: "no-repeat", imageRendering: "pixelated", borderRadius: 4 };
 }
 export const tierColor = (t) => (t >= 7 ? "#ffffff" : t >= 5 ? "#cfeeff" : t >= 2 ? ICE : t === 1 ? "#bfe0f0" : "#f0dcb4");

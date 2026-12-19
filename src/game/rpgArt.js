@@ -65,7 +65,7 @@ import { drawKitsuneHero, drawKitsuneMarks, KITSUNE_CAP } from './kitsuneArt.js'
 import { kitsuneAir } from './kitsuneJob.js';
 import { dancerLook, dancerLookId } from './dancerJob.js';   // 히든 직업 010 · 011(연습장)
 import { cameraBeat, dancerBody } from "./enkaArt.js";
-import { drawDancerHero, drawDancerGround, drawDancerOver, DANCER_FROST } from './dancerArt.js';
+import { drawDancerHero, drawDancerGround, drawDancerOver, DANCER_FROST, dancerAirborne } from './dancerArt.js';
 import { drawWeaponmasterHero, drawWeaponmasterLights, WEAPONMASTER_CAP } from './weaponmasterArt.js';
 import { NECRO_CAP, necroShadowsOf, drawNecroShadowOf, drawNecroTraces, drawNecroScythe, setNecroMobPainter } from './necroArt.js';   // 그림자 병사 · 추출 가능 흔적
 import { ADV_BY_ID } from "./advData.js";
@@ -3245,7 +3245,7 @@ export function drawRpg(ctx, g, bgs) {
     const who = o.m || o.h, lift = who ? liftOf(who, 1 / 60) : 0;
     if (lift) { ctx.save(); ctx.translate(0, -lift); }
     if (o.m) { (o.m.rq ? drawRqMob : o.m.dq ? drawDqMob : o.m.kq ? drawKqMob : o.m.eq ? drawEqMob : MOB_DRAW[o.m.type] || drawRabbit)(ctx, o.m, time,g); drawAdvMob(ctx, o.m, time, (o.m.rad || 16) * 1.5 + 24); }   // 명사수 약점 표식
-    else if (o.h && !leviathanDodge(o.h)) {
+    else if (o.h && !leviathanDodge(o.h) && !dancerAirborne(o.h)) {
       const ride = M.race ? drawRaceMount(ctx, g, o.h, time) : 0;   // 몹 레이스 — 탈것을 먼저 그리고 그 위에 올라탄다
       if (ride) { ctx.save(); ctx.translate(0, -ride); }
       const dash = slashFrame(o.h, time)?.point;

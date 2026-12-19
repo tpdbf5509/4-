@@ -176,22 +176,30 @@ def s_blink():   # 백화유영 — 꽃 사이를 잇는 순간이동 선
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]): c.line(x0, y0, x1, y1, S2)
     for i, (x, y) in enumerate(pts): plum(c, x, y, 1.6, S3 if i % 2 else S4)
     c.line(10, 6, 16, 17, SW); c.sparks([(3, 4), (21, 21), (13, 2)], S4); return c
-def s_tree():   # 천년설목 — 얼음 매화나무
+def s_seal():   # 설화봉인 — 바닥의 얼음꽃에서 뻗는 서리 사슬
     c = Cv(S_BG)
-    c.rect(11, 12, 3, 10, S2); c.rect(12, 12, 1, 10, S3); c.line(12, 14, 6, 9, S2); c.line(13, 13, 19, 8, S2); c.line(12, 11, 12, 5, S2)
-    for (x, y) in [(6, 8), (19, 7), (12, 4), (9, 11), (16, 11)]: plum(c, x, y, 1.5, S4)
-    c.line(4, 22, 20, 22, S1); c.line(13, 22, 18, 19, S3); c.line(11, 22, 6, 20, S3); return c
-def s_lotus():   # 빙련옥 — 닫히는 얼음 연꽃
+    c.disc(12, 18, 9, 3.2, S1); c.ring(12, 18, 8.2, 9.2, S2)
+    plum(c, 12, 16, 3, S3, SW)
+    for (x0, y0, x1, y1) in [(9, 15, 3, 5), (15, 15, 21, 4), (12, 13, 12, 2)]:
+        n = 6
+        for k in range(n + 1):
+            x, y = x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n
+            c.rect(x - .5, y - .5, 2 if k % 2 else 1, 1 if k % 2 else 2, S4 if k % 2 else S3)
+    c.sparks([(4, 4), (20, 3), (12, 1)], SW); return c
+def s_mirrors():   # 빙화경계 — 둘레를 둘러싼 얼음 거울 여섯
     c = Cv(S_BG)
-    for k, col in ((-2, S2), (2, S2), (-1, S3), (1, S3), (0, S4)):
-        c.poly([(12 + k * 3, 20), (12 + k * 5.5, 11 - abs(k)), (12 + k * 2, 4 + abs(k) * 2)], col)
-    c.line(12, 5, 12, 18, SW); c.line(3, 21, 21, 21, S1); c.disc(12, 21, 6, 1.2, S2)
-    c.sparks([(3, 6), (21, 7), (5, 14), (19, 15)], S4); return c
-def s_goddess():   # 설화신녀 — 큰 백매화 앞의 얼음 신녀와 큰 칼
+    c.disc(12, 13, 2.2, 2.2, S3); c.px(12, 13, SW)
+    for k in range(6):
+        a = k * math.pi / 3 + .3; x, y = 12 + math.cos(a) * 8, 13 + math.sin(a) * 7
+        c.rect(x - 1.5, y - 3, 3, 6, S2); c.rect(x - .5, y - 2.5, 1, 5, SW)
+    c.line(4, 22, 20, 22, S1); c.sparks([(2, 2), (21, 2)], S4); return c
+def s_swap():   # 설화교체 — 남는 얼음 분신과 미끄러지는 몸
     c = Cv(S_BG)
-    plum(c, 12, 9, 5, S1, S2); plum(c, 12, 9, 3.3, S2, S3)
-    c.disc(12, 7, 2.2, 2.2, SW); c.poly([(9, 22), (12, 9), (15, 22)], S4); c.poly([(10, 22), (12, 12), (14, 22)], SW)
-    c.line(17, 3, 21, 21, S3); c.line(18, 3, 22, 21, SW); c.px(9, 6, S3); c.px(15, 6, S3); return c
+    c.disc(7, 7, 2, 2, S2); c.poly([(4, 20), (7, 9), (10, 20)], S2); c.poly([(5, 20), (7, 12), (9, 20)], S3)
+    c.disc(17, 7, 2, 2, SW); c.poly([(14, 20), (17, 9), (20, 20)], S4); c.poly([(15, 20), (17, 12), (19, 20)], SW)
+    c.line(10, 4, 14, 4, S4); c.line(13, 3, 14, 4, S4); c.line(13, 5, 14, 4, S4)
+    c.line(14, 23, 10, 23, S3); c.line(11, 22, 10, 23, S3); c.line(11, 24, 10, 23, S3)
+    c.line(2, 22, 22, 22, S1); return c
 def s_moonfall():   # 월하빙화 — 달 같은 얼음꽃과 내리꽂히는 칼날
     c = Cv(S_BG)
     plum(c, 12, 6, 3.2, S3, SW); c.ring(12, 6, 5.5, 6.2, S2)
@@ -223,7 +231,7 @@ def s_weapon():   # 일섬설야 — 한 번에 가르는 흰 일섬 · 베인 �
     c.sparks([(6, 9), (12, 5), (16, 19), (9, 17), (4, 14), (20, 14)], S4); return c
 
 EN = [e_fire, e_butterfly, e_crescent, e_seed, e_whirl, e_burn, e_phoenix, e_step, e_avatar, e_weapon]
-SK = [s_fire, s_petal, s_blink, s_tree, s_lotus, s_goddess, s_moonfall, s_rebirth, s_recall, s_ult, s_weapon]
+SK = [s_fire, s_petal, s_blink, s_seal, s_rebirth, s_mirrors, s_moonfall, s_swap, s_recall, s_ult, s_weapon]
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, fs in (("en", EN), ("sk", SK)):

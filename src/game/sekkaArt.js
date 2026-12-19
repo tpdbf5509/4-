@@ -556,17 +556,36 @@ function drawIce(c, x, y, hgt, flip = 1, view = "front", white = false) {
   c.restore();
 }
 
-/* ── 바닥 · 공중의 얼음꽃(ob) ── */
+/* ── 바닥 · 공중의 얼음꽃(ob, dancerJob.js frostObs 와 같은 번호) ── */
 export function frostGround(c, v, time) {
   BARE = true;
   for (const o of v.ob || []) {
     const [k, x, y, a, b] = o;
-    if (k === 1) {                                                   // 잔재 — 바닥의 작은 얼음 매화, 13초부터 줄어든다
+    if (k === 1) {                                                   // 얼음꽃 — 바닥의 작은 얼음 매화, 13초부터 줄어든다
       const s = 3 * sat((150 - a) / 20);
       plumDot(c, x, y, s, (x + y) % 3 ? PAL[1] : PAL[2], PAL[0], (x * 0.7 + y) % 6);
       if (((time * 3 + x * 0.01) | 0) % 5 === 0) { c.fillStyle = PAL[5]; c.fillRect(snap(x + 4), snap(y - 8 - ((time * 20) % 8)), 2, 2); }
-    } else if (k === 5 || k === 6) tree(c, x, y, a, k === 5 ? 1 : 0.55, b, time);
-    else if (k === 10) {                                             // 만화동천 — 땅에서 자란 꽃
+    } else if (k === 5) {                                            // 설화봉인 — 갈라진 얼음판 · 도는 서리 고리 · 가운데 꽃
+      const g = ease(a / 0.3), r = b * g;
+      sprite(c, "cracks", 11, x, y, r * 2.1, 1, 0, r * 2.1 * 0.55);
+      for (let i = 0; i < 40; i++) {
+        const ang = (i / 40) * PI * 2 + time * (i % 2 ? 0.6 : -0.4), rr = r * (i % 2 ? 1 : 0.93);
+        c.fillStyle = PAL[i % 5 === 0 ? 0 : i % 3 ? 2 : 1]; c.fillRect(snap(x + cos(ang) * rr) - 3, snap(y + sin(ang) * rr * 0.55) - 3, i % 5 ? 6 : 10, 6);
+      }
+      for (let i = 0; i < 6; i++) { const ang = (i / 6) * PI * 2 - time * 0.8; jag(c, x, y, x + cos(ang) * r * 0.85, y + sin(ang) * r * 0.47, 1, i * 13 + x, PAL[3]); }
+      crown(c, x, y + 4, 70 * g, 1, 1, 0.2 * sin(time));
+      plumDot(c, x, y - 26, 5, PAL[1], PAL[5], time * 2);
+    } else if (k === 12) {                                           // 만화동천 구역 — 끝을 도트 서리 고리로
+      for (let i = 0; i < 90; i++) {
+        const ang = (i / 90) * PI * 2 + time * 0.15, w = hs(i) > 0.7 ? 6 : 4;
+        c.fillStyle = PAL[(i + ((time * 4) | 0)) % 4]; c.fillRect(snap(x + cos(ang) * a), snap(y + sin(ang) * a * 0.55), w, 4);
+        if (i % 9 === 0) plumDot(c, x + cos(ang) * a, y + sin(ang) * a * 0.55 - 6, 2, PAL[1], PAL[0], ang);
+      }
+    } else if (k === 13) {                                           // 서리 흔적 — 적이 걸은 길
+      const s = sat((40 - a) / 10);
+      for (let j = 0; j < 6; j++) { c.fillStyle = PAL[2 + (j % 3)]; c.fillRect(snap(x + (hs(x + j) - 0.5) * 50 * s), snap(y + (hs(y + j) - 0.5) * 18 * s), 4, 2); }
+      c.fillStyle = PAL[1]; c.fillRect(snap(x - 8 * s), snap(y), snap(16 * s), 2);
+    } else if (k === 10) {                                           // 만화동천 — 내가 걸은 길에 자란 꽃
       sprite(c, "flower", 23, x, y, 46, 1, 0, 20);
       plumDot(c, x - 6, y - 10, 3, PAL[1], PAL[0], x);
       plumDot(c, x + 8, y - 4, 2, PAL[2], PAL[0], y);
@@ -577,12 +596,12 @@ export function frostGround(c, v, time) {
 export function frostAir(c, v, time) {
   BARE = true;
   for (const o of v.ob || []) {
-    const [k, x, y, a] = o;
+    const [k, x, y, a, b] = o;
     if (k === 2) {                                                   // 나는 꽃잎 칼날 — 꽃잎 + 꼬리 도트
-      plumDot(c, x, y, 4, PAL[1], PAL[0], time * 9 + x);
-      plumDot(c, x - 9 + 3 * sin(time * 30 + y), y + 3, 2, PAL[2], PAL[0], x);
-      c.fillStyle = PAL[2]; c.fillRect(snap(x - 14), snap(y + 4 * cos(time * 20 + x)), 4, 2);
-      c.fillStyle = PAL[3]; c.fillRect(snap(x - 20), snap(y + 2 + 3 * sin(time * 17 + x)), 2, 2);
+      plumDot(c, x, y - 30, 4, PAL[1], PAL[0], time * 9 + x);
+      plumDot(c, x - 9 + 3 * sin(time * 30 + y), y - 27, 2, PAL[2], PAL[0], x);
+      c.fillStyle = PAL[2]; c.fillRect(snap(x - 14), snap(y - 30 + 4 * cos(time * 20 + x)), 4, 2);
+      c.fillStyle = PAL[3]; c.fillRect(snap(x - 20), snap(y - 28 + 3 * sin(time * 17 + x)), 2, 2);
     } else if (k === 3) {                                            // 박힌 꽃잎 — 몸에 꽂힌 얼음 조각
       const n = Math.min(12, a);
       for (let i = 0; i < n; i++) { const g = i * 2.39996 + x * 0.01; sprite(c, "shard", i, x + cos(g) * (12 + (i % 3) * 5), y - 30 + sin(g) * 16, 18 + (i % 4) * 2, 1, g + PI / 2); plumDot(c, x + cos(g) * 20, y - 30 + sin(g) * 20, 2, PAL[2], PAL[0], g); }
@@ -591,141 +610,122 @@ export function frostAir(c, v, time) {
       crown(c, x, yy + 18, 44, 1, 1, 0.2 * sin(time + y));
       plumDot(c, x, yy, 4, PAL[1], PAL[5], time);
       dots(c, x, y - 4, 26, (time * 0.7 + x * 0.001) % 1, 6, x, { up: 20 });
-    } else if (k === 9) {                                            // 신녀가 남긴 얼음꽃
-      crown(c, x, y, 40, 1, 1, sin(x));
-      plumDot(c, x, y - 26, 3, PAL[2], PAL[0], time * 2);
+    } else if (k === 6) {                                            // 서리 사슬 — 봉인 꽃에서 대상 몸으로(처진 고리)
+      const n = Math.max(4, Math.round(Math.hypot(x - a, y - b) / 12));
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, sag = sin(PI * u) * 18 + 2 * sin(time * 8 + i);
+        c.fillStyle = i % 2 ? PAL[3] : PAL[0]; c.fillRect(snap(a + (x - a) * u) - 3, snap(b - 8 + (y - 34 - b + 8) * u + sag) - 3, i % 2 ? 6 : 10, i % 2 ? 6 : 4);
+      }
+      for (let i = 0; i < 3; i++) { const ang = time * 3 + i * 2.1; c.fillStyle = PAL[i]; c.fillRect(snap(x + cos(ang) * 16), snap(y - 34 + sin(ang) * 8), 4, 2); }
+    } else if (k === 7) {                                            // 빙화경계 — 얼음 거울과 그 안의 분신
+      sprite(c, "mirror", time * 6 + a, x, y - 50, 62, 1, 0, 110);
+      drawIce(c, x, y - 4, 82, a % 2 ? -1 : 1, "side");
+      for (let i = 0; i < 3; i++) { c.fillStyle = PAL[5]; c.fillRect(snap(x - 16 + i * 6 + ((time * 30) % 10)), snap(y - 96 + i * 18), 2, 10); }
+      dots(c, x, y - 60, 34, (time * 0.8 + a * 0.17) % 1, 6, a + Math.floor(time * 0.8), { up: 24 });
+    } else if (k === 8) {                                            // 설화교체 — 걷는 얼음 분신
+      drawIce(c, x, y, 118, (time * 2 + x) % 2 > 1 ? 1 : -1, "side", true);
+      dots(c, x, y - 10, 30, (time * 1.4 + x * 0.003) % 1, 8, Math.floor(time * 1.4) + x, { up: 30 });
+    } else if (k === 9) {                                            // 월하빙화 — 달 아래 높이 뜬 몸(그림자는 발밑)
+      const lift = 230 * ease(a / 0.35), sway = 6 * sin(time * 3);
+      c.fillStyle = PAL[4]; for (let i = -3; i <= 3; i++) c.fillRect(snap(x + i * 6), snap(y - 2), 6, 4);
+      sprite(c, "moon", time * 6, x, y - lift - 90, 130, 1);
+      drawIce(c, x + sway, y - lift, 122, 1, "front", true);
+      dots(c, x, y - lift - 40, 70, (time * 1.1) % 1, 14, Math.floor(time * 1.1), { fall: 80, plum: 1 });
+    } else if (k === 11) {                                           // 설화각인 — 머리 위 꽃잎 다섯 칸(상대도 본다). 4 중첩은 빙결 위험으로 깜빡인다
+      const cy = y - 120, warn = a >= 4 && ((time * 6) | 0) % 2 === 0;
+      if (b && a === 0) { c.fillStyle = PAL[3]; c.fillRect(snap(x - 10), cy - 2, 20, 4); c.fillRect(snap(x - 2), cy - 10, 4, 20); c.fillStyle = PAL[1]; c.fillRect(snap(x - 2), cy - 2, 4, 4); continue; }   // 면역 — 회색 눈송이
+      c.fillStyle = "#1a2a4a"; c.fillRect(snap(x - 46), cy - 10, 92, 20);
+      for (let i = 0; i < 5; i++) {
+        const xx = x - 36 + i * 18;
+        if (i < a) plumDot(c, xx, cy, warn ? 5 : 4, warn ? PAL[5] : PAL[2], warn ? PAL[2] : PAL[0], i);
+        else { c.fillStyle = PAL[4]; c.fillRect(snap(xx) - 4, cy - 4, 8, 8); c.fillStyle = "#1a2a4a"; c.fillRect(snap(xx) - 2, cy - 2, 4, 4); }
+      }
+      if (a >= 4) { c.fillStyle = warn ? "#ffffff" : PAL[2]; c.fillRect(snap(x - 48), cy - 14, 96, 4); c.fillRect(snap(x - 48), cy + 10, 96, 4); }
     }
   }
   BARE = false;
 }
-// 얼음 매화나무 — 줄기는 도트 기둥, 가지 시트 둘, 꽃 · 떨어지는 꽃잎
-function tree(c, x, y, age, k, big, time) {
-  const g = ease(age / 0.8), H = 190 * k * g, W = 26 * k;
-  for (let i = 0; i < H; i += 4) {                                    // 줄기 — 비틀린 기둥
-    const sway = 6 * k * sin(i * 0.05 + 1.3), w = W * (1 - i / (H + 40));
-    for (let j = -w; j <= w; j += 4) { c.fillStyle = PAL[Math.abs(j) > w - 5 ? 3 : (i + j) % 12 ? 2 : 1]; c.fillRect(snap(x + sway + j), snap(y - i), 4, 4); }
-  }
-  if (g > 0.4) for (const s of [-1, 1]) sprite(c, "branch", 17, x + s * 70 * k, y - H * 0.78, s * 200 * k, 1, s * 0.12);
-  if (g > 0.6) for (let i = 0; i < 9; i++) {
-    const a = i * 2.2 + 0.4, r = (40 + (i % 3) * 28) * k;
-    crown(c, x + cos(a) * r * 1.3, y - H * 0.85 + sin(a) * r * 0.5, (34 + (i % 4) * 6) * k, 1, 1, sin(i));
-  }
-  sprite(c, "fr_crystal", time * 10, x, y + 4, 90 * k, 1);
-  dots(c, x, y - H * 0.8, 150 * k, (time * 0.35 + x * 0.001) % 1, 22, Math.floor(time * 0.35) + x, { fall: 120 * k, plum: 1 });
-  if (big) dots(c, x, y - H, 70, (time * 0.8) % 1, 10, Math.floor(time * 0.8), { up: 40 });
-}
-// 신녀 — 등 뒤 큰 백매화 · 얼음 몸 · 큰 칼
-export function goddess(c, v, hh, top, time) {
-  const G = (v.ob || []).find((o) => o[0] === 8);
-  if (!G) return;
-  BARE = true;
-  const age = G[3], azOn = G[4], k = ease(age / 0.7), fade = sat((RS_GOD - age) / 0.6);
-  const s = k * fade;
-  if (s <= 0) { BARE = false; return; }
-  const H = hh * 2.1 * s, bx = -hh * 0.45, by = -hh * 0.18 + 4 * sin(time * 1.6);
-  sprite(c, "bloom", 17, bx + H * 0.05, by - H * 0.72, H * 0.8, 1, 0.08 * sin(time));
-  for (let i = 0; i < 5; i++) { const a = (i * 2 * PI) / 5 + time * 0.3; plumDot(c, bx + cos(a) * H * 0.45, by - H * 0.62 + sin(a) * H * 0.3, 5, PAL[2], PAL[0], a); }
-  drawIce(c, bx, by, H, 1, "front", azOn);
-  sprite(c, "sword", time * 8, bx + H * 0.3, by - H * 0.55, 46 * s, 1, 0.5, H * 0.95);
-  if (azOn) { c.fillStyle = "#ffffff"; c.fillRect(snap(bx - 6), snap(by - H * 0.83), 4, 2); c.fillRect(snap(bx + 4), snap(by - H * 0.83), 4, 2); }
-  dots(c, bx, by - H * 0.5, H * 0.6, (time * 0.6) % 1, 18, Math.floor(time * 0.6), { fall: 60, plum: 1 });
-  BARE = false;
-}
-const RS_GOD = FR_SKILLS.frGoddess.dur;
+// 공중에 뜬 무희 — 영웅 그림은 그리지 않는다(rpgArt 가 이 값으로 숨긴다)
+export const frostAirborne = (v) => !!v?.ob?.some((o) => o[0] === 9);
 
-/* ── 새 기술 연출 ── */
+/* ── 기술 연출 ── */
 function newFx(c, f, t, sq, g) {
   const { x, y } = f, p = t / f.life, h = g?.heroes?.[f.pi] || f;
   switch (f.kind) {
-    case "sk_dc_petal": {                                            // 칼끝에서 쏟아지는 꽃잎
-      dots(c, x + f.ax * 30, y - 40, 150, p, 44, 3, { dir: [f.ax, f.ay], spread: 2.2, plum: 1 });
-      dots(c, x, y - 40, 60, p, 20, 4, { up: 30 });
-      for (let i = 0; i < Math.min(f.n, 12); i++) plumDot(c, x + cos(i * 2.4 + t * 12) * (20 + p * 50), y - 40 + sin(i * 2.4 + t * 12) * 14, 3, PAL[1 + (i % 2)], PAL[0], i + t * 8);
+    case "sk_dc_petal": {                                            // 칼끝에서 부채꼴로 쏟아졌다가 조준점으로 모이는 꽃잎
+      dots(c, x + f.ax * 30, y - 40, 150, p, 44, 3, { dir: [f.ax, f.ay], spread: 2.6, plum: 1 });
+      const q = (t - f.fly) / 0.3;
+      if (q >= 0 && q < 1) { dots(c, f.x2, f.y2 - 30, 60, q, 26, 5, { in: 1, plum: 1 }); px(c, "fr_flake", q, f.x2, f.y2 - 30, 110); }
       break;
     }
     case "sk_dc_petalboom": {
-      px(c, "fr_shatter", p, x, y - 30, f.az ? 260 : 150);
+      px(c, "fr_shatter", p, x, y - 30, f.az ? 220 : 150);
       dots(c, x, y - 30, f.r * 1.6, p, 26 + Math.min(30, f.n * 3), f.n + 1, { plum: 1, up: 20 });
-      if (f.az) {                                                    // 백매화가 대상을 감싸 안쪽으로 접힌다
-        const fold = sat(p * 1.6);
-        petalRing(c, x, y - 20, f.r * (1 - fold * 0.75), 1 - fold, 10, t * 6, 30, 1);
-        sprite(c, "bloom", fold * 17, x, y - 40, f.r * 1.6 * (1 - fold * 0.5), sat((1 - p) * 3));
-      }
       break;
     }
     case "sk_dc_blinkopen":
       for (const [fx, fy] of f.fl) { crown(c, fx, fy - 28, 48, p * 2, sat((1 - p) * 3)); dots(c, fx, fy - 40, 40, p, 10, fx, { up: 26 }); }
       dots(c, x, y - 30, f.r, p, 40, 9, { plum: 1 });
       break;
-    case "sk_dc_clone": {                                            // 얼음 분신 — 남은 자리에서 한 번 더 벤다
+    case "sk_dc_clone": {                                            // 얼음 분신 — 떠난 자리에서 둘레를 벤다
       const k = (t - f.at) / 0.3;
-      drawIce(c, x, y, 120, f.ax < 0 ? -1 : 1, "side");
-      if (k >= 0 && k < 1) {
-        c.save(); c.translate(x, y - 40); c.rotate(atan2(f.ay * sq, f.ax));
-        sprite(c, "slash", k * 17, f.len * 0.5, 0, f.len * 1.1, sat((1 - k) * 3), PI / 2, 60);
-        c.restore();
-        dots(c, x + f.ax * f.len * 0.5, y - 40 + f.ay * f.len * 0.5 * sq, f.len * 0.5, k, 24, 11, { dir: [f.ax, f.ay], spread: 0.5 });
-      }
+      drawIce(c, x, y, 120, 1, "side");
+      if (k >= 0 && k < 1) { arc(c, x, y, k * PI * 2, f.r, k, 1); dots(c, x, y - 30, f.r, k, 30, 11, { plum: 1 }); }
       if (k > 0.5) dots(c, x, y - 60, 50, (k - 0.5) * 1.5, 30, 12, { up: 40 });
       break;
     }
-    case "sk_dc_segcut": {
-      const a = atan2(f.y1 - y, f.x1 - x), len = Math.hypot(f.x1 - x, f.y1 - y);
-      c.save(); c.translate(x, y - 28); c.rotate(a);
-      sprite(c, "slash", p * 17, len * 0.5, 0, len * 1.15, sat((1 - p) * 3), PI / 2, 52);
-      c.restore();
-      for (let i = 0; i < 5; i++) { const u = (i + 0.5) / 5; dots(c, x + (f.x1 - x) * u, y - 28 + (f.y1 - y) * u, 46, p, 9, i * 7 + x, { plum: 1 }); }
+    case "sk_dc_seal":                                               // 봉인 꽃이 피며 사슬이 뻗는다
+      crown(c, x, y, 120, p * 2, sat((1 - p) * 3));
+      px(c, "fr_in", p, x, y - 30, f.r * 1.6);
+      dots(c, x, y - 20, f.r, p, 70, 13, { plum: 1, sq: 0.55 });
+      break;
+    case "sk_dc_chainburst": {                                       // 사슬이 터지며 묶는다
+      px(c, "fr_cross", p, x, y - 34, 170);
+      for (let i = 0; i < 8; i++) { const u = sat(1 - p * 1.6 - i * 0.03); c.fillStyle = PAL[i % 2 ? 3 : 1]; c.fillRect(snap(x + (f.x0 - x) * u), snap(y - 34 + (f.y0 - y + 26) * u), 6, 4); }
+      dots(c, x, y - 34, 90, p, 40, 14, { plum: 1 });
+      if (p < 0.8) for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2 + p * 2; sprite(c, "shard", i, x + cos(a) * 22, y - 20 + sin(a) * 10, 22, 1, a + PI / 2); }
       break;
     }
-    case "sk_dc_treerise":
-      sprite(c, "cracks", 11 * sat(p * 2), x, y, 260, sat((1 - p) * 2), 0, 260 * sq);
-      dots(c, x, y - 10, 140, p, 60, 21, { up: 160, plum: 1 });
-      for (const [mx, my] of f.mini || []) dots(c, mx, my - 10, 80, p, 24, mx, { up: 100 });
-      break;
-    case "sk_dc_root":
-      for (const [rx, ry] of f.roots) {
-        jag(c, x, y, rx, ry, p * 3, rx + ry);
-        if (p > 0.25) { sprite(c, "shard", p * 12, rx, ry - 24 * sat((p - 0.25) * 4), 30, sat((1 - p) * 3), -PI / 2 + 0.2 * sin(rx)); dots(c, rx, ry - 20, 50, (p - 0.25) / 0.75, 16, rx, { up: 50 }); }
-      }
-      break;
-    case "sk_dc_fall": {                                             // 만개한 꽃이 떨어져 부서진다
-      const k = sat(p / 0.45);
-      if (k < 1) plumDot(c, x, y - 160 * (1 - k * k), 5, PAL[1], PAL[0], t * 10);
-      else { sprite(c, "flower", 23, x, y, f.r * 1.6, sat((1 - p) * 3), 0, f.r * 0.7); dots(c, x, y - 10, f.r * 1.2, (p - 0.45) / 0.55, 22, x + y, { plum: 1, up: 24 }); }
-      break;
-    }
-    case "sk_dc_treefall":
-      sprite(c, "cracks", 11, x, y, f.r * 2.3, sat((1 - p) * 2), 0, f.r * 2.3 * sq);
-      px(c, "fr_shatter", p, x, y - 90, f.r * 1.7);
-      px(c, "fr_nova", p, x, y - 30, f.r * 2.2);
-      for (let i = 0; i < 6; i++) sprite(c, "branch", 17 - p * 12, x + (i - 2.5) * 40, y - 140 + p * 150 + i * 6, (i % 2 ? 1 : -1) * 120, sat((1 - p) * 2), (i - 2.5) * 0.4 + p * (i % 2 ? 2 : -2));
-      dots(c, x, y - 80, f.r * 1.5, p, 110, 31, { plum: 1, fall: 90 });
-      break;
-    case "sk_dc_lotus": lotus(c, f, t, sq); break;
-    case "sk_dc_godrise":
-      sprite(c, "bloom", sat(p * 2) * 17, x - 40, y - 150, 230, sat((1 - p) * 3));
-      dots(c, x - 40, y - 120, 180, p, 70, 41, { plum: 1, up: 60 });
-      px(c, "fr_flake", p, x - 40, y - 90, 220);
-      break;
-    case "sk_dc_godcut": {                                           // 신녀의 큰 칼 — 넓은 반달 베기
-      const a = atan2(f.ay * sq, f.ax);
-      arc(c, x, y, a, f.r, p * 1.4, f.side ? -1 : 1);
-      dots(c, x + f.ax * f.r * 0.6, y - 30 + f.ay * f.r * 0.6 * sq, f.r * 0.7, p, 30, (f.side + 1) * 13, { dir: [f.ax, f.ay], spread: 2.6, plum: 1 });
-      break;
-    }
-    case "sk_dc_godplant": {
+    case "sk_dc_chainfree": dots(c, x, y - 30, 50, p, 14, 15, {}); break;
+    case "sk_dc_markbloom": {                                        // 설화각인 다섯 — 꽃이 피며 얼린다
       const k = sat(t / 0.25);
-      sprite(c, "sword", t * 10, x + f.ax * 40, y - 120 + k * 90, 60, sat((f.life - t) * 3), 0, 170);
-      f.pts.forEach(([px0, py0], i) => {
-        const u = (t - 0.25 - f.gap * i) / 0.55;
-        if (u < 0 || u >= 1) return;
-        crown(c, px0, py0, 110, u * 2, sat((1 - u) * 3), sin(i) * 0.3);
-        px(c, "fr_shatter", u, px0, py0 - 30, 170);
-        dots(c, px0, py0 - 20, 110, u, 30, i * 9 + 5, { plum: 1, up: 30 });
-      });
+      crown(c, x, y - 10, 90 * k, k * 1.4, 1, 0.3);
+      if (p < 0.9) for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; sprite(c, "shard", i, x + cos(a) * 26, y - 30 + sin(a) * 14, 26, 1, a + PI / 2); }
+      dots(c, x, y - 40, 80, p, 40, 16, { plum: 1, up: 30 });
+      px(c, "fr_shatter", (t - f.life + 0.4) / 0.4, x, y - 40, 150);
       break;
     }
-    case "sk_dc_moonfall": moonfall(c, f, t, sq, h); break;
+    case "sk_dc_mirrors":                                            // 대상 둘레에 거울이 솟는다
+      for (const [mx, my] of f.ms) { px(c, "fr_flake", p, mx, my - 50, 120); dots(c, mx, my - 50, 50, p, 12, mx, { up: 60 }); }
+      dots(c, x, y - 40, 200, p, 50, 17, { in: 1, plum: 1 });
+      break;
+    case "sk_dc_mirrorcut": {                                        // 거울 분신이 따라 벤다
+      const a = atan2(f.ay * sq, f.ax);
+      arc(c, x, y, a, f.r * 0.8, p * 1.3, (x + y) % 2 ? 1 : -1);
+      dots(c, x + f.ax * f.r * 0.5, y - 30 + f.ay * f.r * 0.5 * sq, f.r * 0.5, p, 16, x, { dir: [f.ax, f.ay], spread: 1.8, plum: 1 });
+      break;
+    }
+    case "sk_dc_mirrorswap":                                         // 거울과 자리를 바꾼다 — 깨진 거울 조각이 두 자리에
+      px(c, "fr_shatter", p, x, y - 50, 150); px(c, "fr_shatter", p, f.x1, f.y1 - 50, 150);
+      dots(c, (x + f.x1) / 2, (y + f.y1) / 2 - 40, Math.hypot(f.x1 - x, f.y1 - y) * 0.5, p, 30, 18, { dir: [f.x1 - x, f.y1 - y], spread: 0.4 });
+      break;
+    case "sk_dc_swapflash":
+      px(c, "fr_out", p, x, y - 50, 150); px(c, "fr_in", p, f.x1, f.y1 - 50, 130);
+      dots(c, x, y - 40, 70, p, 24, 19, { plum: 1, up: 30 });
+      break;
+    case "sk_dc_leap":                                               // 발밑에 꽃을 두고 뛰어오른다
+      crown(c, x, y, f.r * 1.4, p * 2, sat((1 - p) * 3));
+      sprite(c, "beam", t * 30, x, y - 60 - p * 160, 40, sat(1 - p), -PI / 2, 160);
+      dots(c, x, y - 30, f.r, p, 40, 20, { up: 140, plum: 1 });
+      break;
+    case "sk_dc_moonwarn": {                                         // 떨어질 자리 — 상대에게 보이는 예고
+      const k = sat(t / f.d), r = f.r * (0.4 + 0.6 * k);
+      for (let i = 0; i < 48; i++) { const a = (i / 48) * PI * 2; c.fillStyle = i % 2 ? PAL[2] : PAL[5]; c.fillRect(snap(x + cos(a) * r), snap(y + sin(a) * r * 0.55), 4, 4); }
+      for (let i = 0; i < 4; i++) { const a = (i * PI) / 2 + k; jag(c, x, y, x + cos(a) * r * 0.9, y + sin(a) * r * 0.5, k, i * 7 + x); }
+      sprite(c, "moon", t * 6, x, y - 300 + k * 120, 120, 1);
+      break;
+    }
+    case "sk_dc_moonfall": moonfall(c, f, t, sq); break;
     case "sk_dc_rebirth": {
       const k = sat(t / f.at);
       px(c, "fr_shatter", t / 0.45, x, y - 40, 170);                 // 본체가 꽃으로 깨진다
@@ -737,7 +737,7 @@ function newFx(c, f, t, sq, g) {
         px(c, "fr_cross", q, f.tx, f.ty - 32, 230);
         dots(c, f.tx, f.ty - 30, 120, q, 40, 52, { dir: [f.tx - f.x1, f.ty - f.y1], spread: 1.2 });
         if (f.az) for (let i = 0; i < f.n; i++) {
-          const a = (i * 2 * PI) / f.n, cx = f.tx + cos(a) * 110, cy = f.ty + sin(a) * 60;
+          const a = (i * 2 * PI) / f.n + 0.4, cx = f.tx + cos(a) * 110, cy = f.ty + sin(a) * 60;
           crown(c, cx, cy, 60, 1, sat((1 - q) * 3));
           drawIce(c, cx, cy, 90, cos(a) > 0 ? -1 : 1, "side");
           c.save(); c.translate(cx, cy - 34); c.rotate(atan2(f.ty - cy, f.tx - cx));
@@ -778,71 +778,26 @@ function newFx(c, f, t, sq, g) {
     }
   }
 }
-function lotus(c, f, t, sq) {
+// 월하빙화 착지 — 하늘에서 내리꽂힌 빛 · 균열 · 솟는 꽃 · 절대영도 여섯 꽃잎
+function moonfall(c, f, t, sq) {
   const { x, y } = f;
-  const closeK = sat(t / f.close), shut = t >= f.close;
-  const end = f.az ? f.azAt : f.boom, boomP = (t - f.boom) / 0.6;
-  if (!shut) {                                                       // 펼쳐진 꽃잎이 안쪽으로 끌어당긴다
-    sprite(c, "cracks", 11 * closeK, x, y, f.pr * 2.2, 1, 0, f.pr * 2.2 * sq);
-    petalRing(c, x, y, f.pr, 1 - closeK * 0.4, 12, t * 1.5, 46);
-    dots(c, x, y - 10, f.pr, closeK, 50, 81, { in: 1, plum: 1 });
-  } else if (t < f.boom) {                                           // 겹겹이 닫혀 가둔다 · 안에서 꽃잎이 자란다
-    const g2 = sat((t - f.close) / (f.boom - f.close));
-    petalRing(c, x, y, f.r * 0.9, 0.15, 14, 0.3, 56);
-    petalRing(c, x, y + 4, f.r * 0.6, 0.05, 10, 0.6, 48);
-    for (let i = 0; i < 8; i++) { const a = i * 2.39996; sprite(c, "shard", i + t * 6, x + cos(a) * f.r * 0.3 * g2, y - 20 - 30 * g2 + sin(a) * 10, 18 + 14 * g2, 1, -PI / 2 + cos(a) * 0.6); }
-    dots(c, x, y - 40, f.r * 0.6, (t * 1.7) % 1, 20, Math.floor(t * 1.7), { up: 40 });
-  }
-  if (boomP >= 0 && boomP < 1) {                                     // 다시 개화하며 파쇄
-    petalRing(c, x, y, f.br, ease(boomP), 16, 0.2, 64, sat((1 - boomP) * 3));
-    px(c, "fr_nova", boomP, x, y - 24, f.br * 2.3);
-    dots(c, x, y - 30, f.br * 1.4, boomP, 90, 82, { plum: 1, up: 40 });
-  }
-  if (f.az) {
-    const q = (t - f.azAt) / 0.6;
-    if (t > f.boom && q < 0) { petalRing(c, x, y, f.r * 0.5, sat((t - f.boom) / 0.3), 10, -t, 44); }
-    if (q >= 0 && q < 1) { px(c, "fr_shatter", q, x, y - 40, f.br * 1.9); dots(c, x, y - 30, f.br * 1.6, q, 110, 83, { plum: 1, up: 60 }); }
-  }
-  if (t > end + 0.6) return;
-}
-function moonfall(c, f, t, sq, h) {
-  const { x, y } = f, sky = y - 250, k = sat(t / f.rise);
-  if (t < f.land) {
-    // 하늘의 큰 얼음 백매화 — 천천히 돌며 열린다
-    const open = sat((t - 0.1) / 0.5);
-    sprite(c, "moon", t * 6, x, sky, 150 * open, 1);
-    petalRing(c, x, sky + 30, 130 * open, open, 10, t * 0.8, 58);
-    crown(c, x, sky + 60, 160 * open, open, 1, t * 0.4);
-    for (const [sx, sy] of f.side || []) { sprite(c, "moon", t * 6, sx, sy - 250, 110 * open, 1); petalRing(c, sx, sy - 220, 100 * open, open, 8, -t, 46); }
-    if (k < 1) { sprite(c, "beam", t * 30, f.hx, f.hy - 60 - k * 100, 40, 1 - k, -PI / 2, 140); dots(c, f.hx, f.hy - 30, 60, k, 30, 91, { up: 100 }); }
-    for (let i = 0; i < 4; i++) {                                    // 공중에서 꽃을 연달아 벤다
-      const u = (t - f.rise - i * 0.22) / 0.25;
-      if (u >= 0 && u < 1) sprite(c, "slash", u * 17, x + (i % 2 ? 50 : -50), sky + 20, (i % 2 ? -1 : 1) * 260, sat((1 - u) * 3), (i - 1.5) * 0.5, 120);
-    }
-  }
-  for (const b of f.bl) {                                            // 잘린 꽃잎이 칼날이 되어 떨어진다
-    const u = (t - b.at + 0.28) / 0.28;
-    if (u < 0) continue;
-    if (u < 1) sprite(c, "sword", t * 20, b.x, b.y - 220 * (1 - u * u), 30, 1, 0.1 * sin(b.x), 80);
-    const q = (t - b.at) / 0.5;
-    if (q >= 0 && q < 1) { px(c, "fr_shatter", q, b.x, b.y - 20, 100); dots(c, b.x, b.y - 10, 60, q, 14, b.x, { plum: 1 }); }
-  }
-  const lq = (t - f.land + 0.18) / 0.18;
-  if (lq >= 0 && lq < 1) sprite(c, "beam", t * 30, x, y - 180 * (1 - lq), 60, 1, PI / 2, 220);
-  const q = (t - f.land) / 0.6;
-  if (q >= 0 && q < 1) {
+  const lq = t / 0.16;
+  if (lq < 1) { sprite(c, "beam", t * 30, x, y - 200 * (1 - lq), 60, 1, PI / 2, 240); jag(c, f.hx, f.hy - 200, x, y - 30, lq, 3); }
+  const q = t / 0.6;
+  if (q < 1) {
     sprite(c, "cracks", 11, x, y, f.r * 2.4, sat((1 - q) * 2), 0, f.r * 2.4 * sq);
     px(c, "fr_nova", q, x, y - 30, f.r * 2.4);
     dots(c, x, y - 30, f.r * 1.4, q, 100, 92, { plum: 1, up: 70 });
   }
   const rq = (t - f.riseAt) / 0.6;
   if (rq >= 0 && rq < 1) { crown(c, x, y, f.rr * 1.4, rq * 2, sat((1 - rq) * 3)); petalRing(c, x, y, f.rr, ease(rq), 12, 0.4, 54, sat((1 - rq) * 3)); }
-  (f.side || []).forEach(([sx, sy], i) => {
-    const at = f.azAt[i], u = (t - at + 0.3) / 0.3, w = (t - at) / 0.6;
-    if (u >= 0 && u < 1) { crown(c, sx, sy - 240 * (1 - u * u), 150, 1, 1); }
-    if (w >= 0 && w < 1) { px(c, "fr_nova", w, sx, sy - 30, f.ar * 2.4); dots(c, sx, sy - 30, f.ar * 1.4, w, 80, 93 + i, { plum: 1, up: 60 }); sprite(c, "cracks", 11, sx, sy, f.ar * 2.2, sat((1 - w) * 2), 0, f.ar * 2.2 * sq); }
-  });
-  void h;
+  if (!f.az) return;
+  const w = (t - f.azAt) / 0.6;
+  if (w >= 0 && w < 1) for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * PI * 2, sx = x + cos(a) * f.azD, sy = y + sin(a) * f.azD * sq;
+    sprite(c, "shard", i * 2, sx, sy - 40 * ease(w * 2), 70, sat((1 - w) * 3), -PI / 2 + cos(a) * 0.3, 120);
+    dots(c, sx, sy - 30, f.ar * 1.3, w, 24, 93 + i, { plum: 1, up: 50 });
+  }
 }
 function recall(c, f, t, sq, h) {
   const hx = h.x ?? f.x, hy = h.y ?? f.y, k = sat(t / f.fly);
@@ -865,7 +820,7 @@ function recall(c, f, t, sq, h) {
     if (f.az) { px(c, "fr_shatter", q, hx, hy - 60, 260); for (let i = 0; i < 24; i++) { const a = (i * 2 * PI) / 24, d = 30 + q * 230; sprite(c, "shard", i, hx + cos(a) * d, hy - 40 + sin(a) * d * 0.55, 18, sat((1 - q) * 3), a); } }
   }
 }
-const NEW_KINDS = new Set("petal petalboom blinkopen clone segcut treerise root fall treefall lotus godrise godcut godplant moonfall rebirth recall ultopen ultend".split(" ").map((s) => "sk_dc_" + s));
+const NEW_KINDS = new Set("petal petalboom blinkopen clone seal chainburst chainfree markbloom mirrors mirrorcut mirrorswap swapflash leap moonwarn moonfall rebirth recall ultopen ultend".split(" ").map((s) => "sk_dc_" + s));
 
 export const sekkaKinds = new Set([
   ..."cut wave dance icebloom shard rain execute boom mist ring iai".split(" ").map((s) => "sk_dc_" + s),

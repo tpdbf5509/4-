@@ -24,15 +24,15 @@ function Temp({ v, keyOf: key, onTemp }) {
     <span className="dc-temp">
       <span className="dc-now">
         <b style={{ color: tierColor(v.tier) }}>{T.c}</b>
-        <small>{T.drain ? `초당 −${(T.drain / 100).toFixed(1)}%` : v.tier === 0 ? "쉬면 회복" : "소모 없음"} · ×{T.mul}</small>
+        <small>{T.drain ? `초당 −${(T.drain / 100).toFixed(1)}%` : v.tier === 0 ? "쉬면 회복" : "소모 없음"} · ×{T.mul} · 사람 ×{T.pvp}</small>
         {v.pend >= 0 && <small className="dc-pend">예약 {FR_TIERS[v.pend].c}</small>}
         {v.surv > 0 && <small className={warn ? "dc-warn" : ""} title="회복과 다른 피해를 뺀 예상입니다">생존 {v.surv.toFixed(1)}초</small>}
-        <small title="설화잔재 — 낙화귀원이 거두고 만화동천 종화가 피해에 더합니다">잔재 {v.rem || 0}/{FR_REM.max}</small>
+        <small title="얼음꽃 — 낙화귀원이 거두고 만화동천 종화가 피해에 더합니다">얼음꽃 {v.rem || 0}/{FR_REM.max}</small>
       </span>
       <span className="dc-tiers">
         {FR_TIERS.map((q, i) => (
           <button key={i} type="button" className={`${i === v.tier ? "on" : ""} ${i === v.pend ? "pend" : ""}`}
-            onPointerDown={(e) => { e.preventDefault(); onTemp(i); }} title={`${q.c} — 피해 ×${q.mul}${q.drain ? ` · 초당 최대 체력 ${(q.drain / 100).toFixed(1)}%` : ""}`}>
+            onPointerDown={(e) => { e.preventDefault(); onTemp(i); }} title={`${q.c} — 피해 ×${q.mul} · 사람에게 ×${q.pvp}${q.drain ? ` · 초당 최대 체력 ${(q.drain / 100).toFixed(1)}%` : ""}`}>
             {q.c.replace("℃", "")}{key && <kbd>숫자판 {i + 1}{key(FR_TEMP_ACTS[i]) ? ` · ${key(FR_TEMP_ACTS[i])}` : ""}</kbd>}
           </button>
         ))}
@@ -44,7 +44,7 @@ function Temp({ v, keyOf: key, onTemp }) {
 export function DancerBar({ v, keyOf: key, onUse, onFire, onTemp, part }) {   // part: "stat"(상태) · "skills"(기술 칸만) · 없으면 둘 다(연습장)
   const fl = v.job === FLAME_ID, slots = fl ? FL_SLOTS : FR_SLOTS, SK = fl ? FL_SKILLS : FR_SKILLS, basic = fl ? FL_BASIC : FR_BASIC;
   const notes = [v.ultCast > 0 ? (fl ? "변신 중" : "만화동천 개방") : v.ult > 0 ? (fl ? `화신강림 ${v.ult.toFixed(1)}초` : v.ultEnd > 0 ? "종화 — 납도 중" : `만화동천 ${v.ult.toFixed(1)}초 · 꽃 ${v.bloom || 0} · G 로 종화`) : "",
-    `${basic.name} ${v.combo + 1}타`, v.lock > 0 && "시전 중", v.mirror && "화경전생"].filter(Boolean);
+    `${basic.name} ${v.combo + 1}타`, v.lockK === "frRebirthFail" ? "반격 실패 — 빈틈" : v.lock > 0 && "시전 중", v.mirror && "화경전생"].filter(Boolean);
   const skills = (
     <div className="gm-skills">
       <button type="button" className="gm-skill" onPointerDown={(e) => { e.preventDefault(); onFire(); }} title={`${basic.name} — 기본 공격 3연타`}>

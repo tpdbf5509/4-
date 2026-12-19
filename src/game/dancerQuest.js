@@ -10,7 +10,7 @@
    입력 kind "dq": { op: 'act', id, v }. E(엔진, rpg.js dqEngine): fx · say · goMap · place · dummyAt · hurt */
 import { DQ_ROUTE, DQ_FLAGS, DQ_SPOTS, DQ_STAGES, DQ_SKILLS, DQ, FD, FR, FD_GATE, FR_GATE, FD1, FD2, FD3, FD4, FD5, FD6, FR1, FR2, FR3, FR4, FR5, FR6, DQ_LINES as L,
   dqMap, dqMapOf, dqMapAt, dqNeed, dqPre, dqSpotMap } from './dancerQuestData.js';
-import { unlockDancer, cleanDcJob } from './dancerJob.js';
+import { unlockDancer, cleanDcJob, dancerDown } from './dancerJob.js';
 import { FLAME_NAME, FROST_NAME, FL_FLOWER } from './dancerData.js';
 import { hiddenEnforced, hiddenAsk, hiddenReply, holds, HIDDEN_IDS } from './hiddenUnique.js';
 
@@ -284,7 +284,7 @@ export function dqMobHit(E, g, h, m, raw) {
     return 1;
   }
   if (id === 'fr_garden') {
-    if (m.dq === 6 && k === 'frLotus' && tag.part === 'bloom' && !a.v[0]) { if (!a.bl || a.bl.cast !== tag.cast) a.bl = { cast: tag.cast, n: {}, t: 0 }; a.bl.n[m.dqi] = 1; return 1; }
+    if (m.dq === 6 && k === 'frSeal' && tag.part === 'bloom' && !a.v[0]) { if (!a.bl || a.bl.cast !== tag.cast) a.bl = { cast: tag.cast, n: {}, t: 0 }; a.bl.n[m.dqi] = 1; return 1; }
     if (m.dq === 10 && k === 'frPetal' && !a.v[1]) {
       if ((tag.tier || 0) < FR2.waveTier) { say(E, g, m, '꽃잎이 닿지 않는다 — −200℃ 이하'); return 1; }
       a.v[1] = 1; m.dqf = 1; E.fx(g, h.map, { kind: 'sk_dq_shatter', x: m.x, y: m.y, t: 0.8, life: 0.8, snd: 'lvCallBurst' });
@@ -293,9 +293,9 @@ export function dqMobHit(E, g, h, m, raw) {
     return 1;
   }
   if (id === 'fr_well' && m.dq === 8 && m.dqf !== 1) {   // dqf 2 = 외갑이 깨진 동안(그림용)
-    if (k === 'frTree' && !(m.dqOpen > 0)) { m.dqOpen = FR4.open; E.fx(g, h.map, { kind: 'sk_dq_shatter', x: m.x, y: m.y, t: 0.5, life: 0.5 }); return 1; }
+    if (k === 'frSeal' && !(m.dqOpen > 0)) { m.dqOpen = FR4.open; E.fx(g, h.map, { kind: 'sk_dq_shatter', x: m.x, y: m.y, t: 0.5, life: 0.5 }); return 1; }
     if (k === 'frPetal' && tag.part === 'shatter') {
-      if (!(m.dqOpen > 0)) { say(E, g, m, '외갑이 단단하다 — 천년설목'); return 1; }
+      if (!(m.dqOpen > 0)) { say(E, g, m, '외갑이 단단하다 — 설화봉인'); return 1; }
       if (!FR4.tiers.includes(tag.tier || 0)) { say(E, g, m, '온도가 맞지 않는다 — −200℃~−250℃'); return 1; }
       m.dqf = 1; m.dqOpen = 0; a.n++;
       E.fx(g, h.map, { kind: 'sk_dq_shatter', x: m.x, y: m.y, t: 1, life: 1, snd: 'lvCallBurst' });
@@ -455,7 +455,7 @@ function boss(E, g, h, a, dt, B, kind) {
   const hit = w.k === 'ring' ? Math.hypot(px, py) <= B.ring : along > -20 && along < B.slash.len && side < B.slash.w / 2;
   E.fx(g, h.map, { kind: 'sk_dq_hit', job, k: w.k, x: w.x, y: w.y, dx: w.dx, dy: w.dy, len: B.slash.len, w: B.slash.w, r: B.ring, t: 0.45, life: 0.45, snd: 'slash' });
   if (!hit) return;
-  if (kind === 9 && h.inv > 0) { a.crack = FR5.crack; return void tell(E, g, h, '흘렸다 — 균열이 열린다', ICE); }
+  if (kind === 9 && (h.inv > 0 || (h.dc && h.dc.dodge > 0))) { a.crack = FR5.crack; return void tell(E, g, h, '흘렸다 — 균열이 열린다', ICE); }
   E.hurt(g, h, Math.max(1, h.max * B.dmg), m);
   if (kind === 9 && h.dc && h.dc.mirror && h.dc.mirror.ok) { a.crack = FR5.crack; tell(E, g, h, '받아쳤다 — 균열이 열린다', ICE); }
 }
@@ -535,7 +535,7 @@ function well(E, g, h, a, dt) {
 export function dqRescue(E, g, h) {
   if (!h || !dqMap(h.map) || !dqOn(h)) return false;
   h.hp = h.max;
-  if (h.dc) { const s = h.dc; s.acts = []; s.bfs = []; s.fl = []; s.ult = 0; s.ultCast = 0; s.mirror = null; s.pend = null; s.tier = 0; s.carry = 0; s.sw = 0; s.lock = 0; s.still = 0; s.hpPrev = null; s.rem = []; s.pts = []; s.emb = []; s.re = {}; s.blink = null; s.tree = null; s.god = null; s.bloom = 0; s.wb = []; s.ultEnd = 0; s.drained = 0; }
+  dancerDown(E, g, h);
   const m = dqMapOf(h.map);
   if (h.dqRun) h.dqRun.a = null;                    // 그 막을 처음부터(앞 막 깃발은 그대로)
   E.place(g, h, m.spawn[0], m.spawn[1]);

@@ -6,7 +6,7 @@
    E(엔진, rpg.js dancerEngine) — 키츠네 엔진(leviathanEngine)에 drain(체온 소모 피해) · safe(마을 · 광장인가)를 더했다 */
 import { faceAim } from './faceDir.js';
 import { DANCER, FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FL_FLOWER as FF, FL_BASIC as FB, FL_EMP, FL_SKILLS as FS,
-  FR_TIERS as TI, FR_SWITCH, FR_REGEN, FR_AT as AT, FR_AZ, FR_REM as REM, FR_BASIC as RB, FR_SKILLS as RS, DC_FREEZE, DC_JOB } from "./dancerData.js";
+  FR_TIERS as TI, FR_SWITCH, FR_REGEN, FR_AT as AT, FR_BONUS as BN, FR_MARK as MK, FR_AZ, FR_REM as REM, FR_BASIC as RB, FR_SKILLS as RS, DC_JOB } from "./dancerData.js";
 
 const FLC = "#ffd2a8", FRC = "#d8f2ff", DIM = "#c9d6d0", WARN = "#f0dcb4";
 const isDancerId = (id) => id === FLAME_ID || id === FROST_ID;
@@ -55,7 +55,7 @@ function st(h) {
   return (h.dc = { job, cd, combo: 0, calm: 9, lock: 0, lockK: "", still: 0, acts: [], seq: 0, ult: 0, ultCast: 0, clk: 0, idle: 0,
     fl: [], flId: 1, walk: 0, walkT: 0, seedT: 9, bfT: 0, last: null, bfs: [],
     tier: 0, pend: null, sw: 0, carry: 0, mirror: null, hpPrev: null, swing: null,
-    rem: [], remK: 0, pts: [], emb: [], re: {}, petalAz: false, blink: null, tree: null, god: null, bloom: 0, wb: [], ultEnd: 0, drained: 0 });
+    rem: [], remK: 0, pts: [], emb: [], re: {}, blink: null, bloom: 0, ultEnd: 0, dl: [], mk: new Map(), seals: [], mir: null, moon: null, swap: null, zone: null, dodge: 0, mv: null, lp: null });
 }
 
 /* ── 도움 함수(키츠네와 같은 꼴) ── */
@@ -126,8 +126,10 @@ function onSeg(E, x, y, ax, ay, d0, d1, w, o) {
    part — 같은 기술 안의 갈래(만화소각 ripe · unripe · pillar, 동결장송 shatter). h.dcTag 로 남겨 획득 루트 과녁(dancerQuest.js dqMobHit)이 읽는다 */
 function strike(E, g, h, src, o, mul, part) {
   const prev = h.cast; h.cast = src.cast; h.dcTag = part ? { ...src, part } : src;
-  try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul * (src.tm || 1)); } finally { h.cast = prev; h.dcTag = null; }
+  const tm = src.tp != null && isHero(o) ? src.tp : src.tm || 1;   // 011 — 사람에게는 체온 pvp 배율
+  try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul * tm); } finally { h.cast = prev; h.dcTag = null; }
   const s = st(h);
+  if (s.job === FROST_ID) mark(E, g, h, src, o);
   s.idle = 0;
   // 화신강림 — 적중하면 0.5초마다 나비 두 마리(나비가 다시 나비를 부르지 않는다)
   if (s.job === FLAME_ID && s.ult > 0 && !src.extra && s.bfT <= 0 && E.alive(g, h, o, src.map)) {
@@ -135,26 +137,12 @@ function strike(E, g, h, src, o, mul, part) {
     const xs = { ...makeSrc(E, h, "flButterfly"), extra: 1 };
     for (let i = 0; i < FS.flAvatar.bfN; i++) s.bfs.push(butterfly(h, xs, o, 0, i ? 1 : -1));
   }
-  // 만화동천 — 칠 때마다 적의 몸과 둘레에 얼음꽃이 자란다(종화 피해에 더한다, 그림은 마지막 24송이)
-  if (s.job === FROST_ID && s.ult > 0 && !s.ultEnd) {
-    s.bloom = Math.min(RS.frUlt.bloomMax, s.bloom + 1);
-    s.wb.push([Math.round(o.x + ((s.bloom * 37) % 50) - 25), Math.round(o.y + ((s.bloom * 23) % 30) - 15)]);
-    if (s.wb.length > 24) s.wb.shift();
-  }
 }
 const makeSrc = (E, h, k, sid) => {
   const s = st(h);
-  return { cast: E.cast(h, sid || "dc"), base: E.base(h), map: h.map, k, emp: s.ult > 0, tm: s.job === FROST_ID ? TI[s.tier].mul : 1, tier: s.tier, sq: E.squash };
+  return { cast: E.cast(h, sid || "dc"), base: E.base(h), map: h.map, k, emp: s.ult > 0, tm: s.job === FROST_ID ? TI[s.tier].mul : 1, tp: s.job === FROST_ID ? TI[s.tier].pvp : null, tier: s.tier, sq: E.squash };
 };
 const em = (src, v) => (src.emp ? v * FL_EMP : v);   // 화신강림 — 원 반경 · 직선 폭 · 부채꼴 반경 ×1.2
-
-/* 빙결 — 일반 적만, 최대 0.5초, 풀린 뒤 3초 면역(기획서 5장). 보스 · 사람은 받지 않는다 */
-function freeze(E, g, h, o, t) {
-  if (!movable(E, o) || (o.dcImm || 0) > (g.t || 0)) return;
-  t = Math.min(t, DC_FREEZE.max);
-  E.cc(g, h, o, { stun: t });
-  o.dcIce = (g.t || 0) + t; o.dcImm = (g.t || 0) + t + DC_FREEZE.immune;
-}
 
 /* ── 시전 막기 · 확정 ── */
 function blocked(E, g, h, sk) {
@@ -173,7 +161,7 @@ function commit(E, g, h, sk, lock = SK(st(h).job)[sk].lock, still = lock) {
   s.lock = lock || 0; s.lockK = sk; s.still = still || 0; s.idle = 0;
   s.swing = { k: sk, t: 0, dur: Math.max(0.3, lock || 0.3) };
   E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text: D.name, color: s.job === FLAME_ID ? FLC : FRC, who: h.pi, t: 0.7, life: 0.7 });
-  if (s.job === FROST_ID && s.god && sk !== "frGoddess") { const [ax, ay] = aimDir(E, g, h, RS.frGoddess.r); godEcho(E, g, h, ax, ay, RS.frGoddess.skillMul); }   // 설화신녀가 검술을 따라 한다
+  if (s.job === FROST_ID && sk !== "frMirrors") mirrorCopy(E, g, h, false);   // 빙화경계 — 거울 분신이 기술을 따라 한다
 }
 
 /* ══════════ 010 화염의 무희 ══════════ */
@@ -469,11 +457,15 @@ function tickFanThrow(E, g, h, q) {
   return !q.wing;
 }
 
-/* ══════════ 011 설화의 무희 — 12월 19일 사용자 설계안 「SEKKA 011 — 설화」로 전면 개편 ══════════
-   모든 기술이 얼음꽃(잔재)을 남기고, 다시 누르기로 터뜨리거나 거둔다. 절대영도(FR_AZ)로 시전하면 기술마다 강화 꼴.
-   다시 누르기 창 s.re[기술] · 잔재 s.rem · 꽃잎 s.pts · 박힌 꽃잎 s.emb · 백매화 s.blink · 매화나무 s.tree · 신녀 s.god · 만화동천 개화 s.bloom */
+/* ══════════ 011 설화의 무희 — 12월 19일 사용자 「SEKKA 011 — PvP 특화 개편안」 ══════════
+   설화각인(s.mk) 으로 상대를 늦추고 얼리며, 체온이 낮을수록 세지고(사람에게는 pvp 배율) 몸이 깎인다.
+   다시 누르기 창 s.re[기술] · 얼음꽃 s.rem · 꽃잎 s.pts · 박힌 꽃잎 s.emb · 백매화 s.blink · 봉인 s.seals · 거울 s.mir · 분신 s.swap · 공중 s.moon · 구역 s.zone */
 const az = (src) => (src.tier || 0) >= FR_AZ;
+const at = (src, k) => (src.tier || 0) >= AT[k];
 const live = (o) => o && !o.dead && !(o.hp <= 0);
+const path = (src) => (at(src, "blade") ? BN.path : 1);           // −200℃ 부터 이동기 길 피해 +30%
+const reach = (src, v) => (at(src, "reach") ? v * BN.reach : v);   // −100℃ 부터 평타 · 참격 범위 +10%
+const shake = (g, h, v) => { if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, v); };
 
 // 다시 누르기 — 대기 시간 · 시전 잠금은 보지 않는다(쓰러짐 · 기절 · 전투 막힘 · 만화동천 개방만 막는다)
 function reBlocked(E, g, h) {
@@ -483,7 +475,7 @@ function reBlocked(E, g, h) {
   return false;
 }
 
-// 설화잔재 — 차가울수록 한 번에 더 남긴다. 30개를 넘으면 가장 오래된 것부터 녹는다
+// 얼음꽃 — 차가울수록 한 번에 더 남긴다. 30개를 넘으면 가장 오래된 것부터 녹는다
 function addRem(E, g, h, x, y, n = 1) {
   const s = st(h), k = n * REM.gain[s.tier];
   for (let i = 0; i < k; i++) {
@@ -495,90 +487,132 @@ function addRem(E, g, h, x, y, n = 1) {
   while (s.rem.length > REM.max) s.rem.shift();
 }
 
-// 평타 — 전방 100° 두 번 · 둘레 360° 한 번(범위 150). 한 동작이 끝날 때마다 온도 예약을 본다(틱에서). 신녀가 있으면 따라 벤다
+/* 설화각인 — 맞힌 대상마다 { n 중첩, t 유지, imm 빙결 면역, lc 마지막 시전 }. 한 시전은 대상마다 한 번만 쌓는다.
+   5 중첩이면 꽃이 피며 1초 빙결(사람 · 몹 모두 기절 꼴, 몹은 얼음 그림), 그 뒤 5초 면역 동안은 4 중첩까지만. 보스는 얼리지 않는다 */
+function mark(E, g, h, src, o) {
+  if (!at(src, "cold") || src.nomk || !E.alive(g, h, o, src.map)) return;
+  const s = st(h);
+  let m = s.mk.get(o);
+  if (!m) s.mk.set(o, (m = { n: 0, t: 0, imm: 0, lc: null }));
+  m.t = MK.life;
+  if (m.lc === src.cast) return;
+  m.lc = src.cast;
+  if (m.imm > 0 || E.boss(o)) { m.n = Math.min(MK.max - 1, m.n + 1); return; }
+  if (++m.n < MK.max) return;
+  m.n = 0; m.imm = MK.immune;
+  E.cc(g, h, o, { stun: MK.freeze });
+  if (!isHero(o)) o.dcIce = (g.t || 0) + MK.freeze;
+  E.fx(g, src.map, { kind: "sk_dc_markbloom", x: Math.round(o.x), y: Math.round(o.y), hero: +isHero(o), pi: h.pi, t: MK.freeze, life: MK.freeze, snd: "lvCallBurst" });
+}
+function tickMarks(E, g, h, dt) {
+  const s = st(h);
+  for (const [o, m] of s.mk) {
+    m.t -= dt; m.imm = Math.max(0, m.imm - dt);
+    if (!live(o) || o.map !== h.map || (m.t <= 0 && m.imm <= 0)) { s.mk.delete(o); continue; }
+    if (m.t <= 0) m.n = 0;
+    const amt = MK.slow[m.n] || 0;                                   // 1 · 2 · 3 중첩 둔화 — 짧게 계속 건다(중첩이 바뀌면 바로 따라간다)
+    if (amt > 0 && !E.boss(o)) E.cc(g, h, o, isHero(o) ? { slow: 0.25, slowAmt: amt } : { ps: [0.25, amt] });
+  }
+}
+const markOf = (s, o) => (s.mk.get(o) || { n: 0 }).n;
+// −250℃ 부터 — 주요 기술 끝자리에 작은 얼음꽃이 한 번 더
+function extra(E, g, h, src, x, y) {
+  if (!at(src, "extra")) return;
+  for (const o of foes(E, g, h, x, y, BN.extraR, src.map)) strike(E, g, h, src, o, BN.extraMul, "extra");
+  E.fx(g, src.map, { kind: "sk_dc_boom", x: Math.round(x), y: Math.round(y), r: BN.extraR, tone: "ice", pi: h.pi, t: 0.45, life: 0.45 });
+}
+
+// 평타 — 전방 100° 두 번 · 둘레 360° 한 번. 설화각인은 세 번째만. 거울이 있으면 따라 벤다
 function frostBasic(E, g, h, force) {
   const s = st(h);
-  if (!force && !foes(E, g, h, h.x, h.y, RB.range, h.map).length) return 0;
-  const [ax, ay] = aimDir(E, g, h, RB.range);
+  const src = { ...makeSrc(E, h, "basic", "basic"), basic: true }, R = reach(src, RB.range);
+  if (!force && !foes(E, g, h, h.x, h.y, R, h.map).length) return 0;
+  const [ax, ay] = aimDir(E, g, h, R);
   const i = s.calm >= RB.reset ? 0 : s.combo % 3, C = RB.hits[i];
   s.combo = (i + 1) % 3; s.calm = 0; s.idle = 0;
-  const src = { ...makeSrc(E, h, "basic", "basic"), basic: true };
-  s.acts.push({ k: "frBasic", t: 0, C, x: h.x, y: h.y, ax, ay, src });
+  src.nomk = !C.mark;
+  s.acts.push({ k: "frBasic", t: 0, C, x: h.x, y: h.y, ax, ay, R, src });
   s.swing = { k: "basic", i, t: 0, dur: C.gap };
-  E.fx(g, h.map, { kind: "sk_dc_cut", x: h.x, y: h.y, ax, ay, r: RB.range, arc: C.arc, at: C.at, side: i, tier: s.tier, pi: h.pi, t: C.at + 0.25, life: C.at + 0.25, snd: "slash" });
-  if (s.god) godEcho(E, g, h, ax, ay, RS.frGoddess.basicMul);
+  E.fx(g, h.map, { kind: "sk_dc_cut", x: h.x, y: h.y, ax, ay, r: R, arc: C.arc, at: C.at, side: i, tier: s.tier, pi: h.pi, t: C.at + 0.25, life: C.at + 0.25, snd: "slash" });
+  mirrorCopy(E, g, h, true);
   return C.gap;
 }
 function tickFrBasic(E, g, h, q) {
   if (q.t < q.C.at) return true;
-  for (const o of E.near(g, h, q.x, q.y, RB.range + 60)) if (E.alive(g, h, o, q.src.map) && inArc(E, q.x, q.y, q.ax, q.ay, o, RB.range, q.C.arc)) strike(E, g, h, q.src, o, q.C.mul);
+  const mul = q.C.mul * (at(q.src, "blade") ? BN.basic : 1);
+  for (const o of E.near(g, h, q.x, q.y, q.R + 60)) if (E.alive(g, h, o, q.src.map) && inArc(E, q.x, q.y, q.ax, q.ay, o, q.R, q.C.arc)) strike(E, g, h, q.src, o, mul);
   return false;
 }
 
-/* 1 빙화백참 — 꽃잎 칼날이 적에게 날아가 둘레를 돌며 세 번 벤 뒤 박힌다. 다시 누르면(또는 창이 끝나면) 박힌 꽃잎이 깨진다 */
+/* 1 빙화백참 — 꽃잎 12장이 부채꼴로 퍼졌다가 조준점으로 모인다(옆으로 피하면 일부만 맞는다). 맞은 꽃잎은 박히고, 다시 누르면 터진다 */
 function frPetal(E, g, h) {
   const D = RS.frPetal, s = st(h);
-  if (s.re.frPetal > 0) { if (!reBlocked(E, g, h)) petalBreak(E, g, h); return; }
+  if (s.re.frPetal > 0 && s.emb.length) { if (!reBlocked(E, g, h)) petalBreak(E, g, h); return; }
   if (blocked(E, g, h, "frPetal")) return;
-  const pt = h.inputPt, fo = pt ? nearest(E, g, h, pt[0], pt[1], D.focus, h.map) : null;
-  const tgs = fo && sq(E, h.x, h.y, fo) <= D.seek ? [fo] : foes(E, g, h, h.x, h.y, D.seek, h.map).sort(byDist(E, h.x, h.y)).slice(0, D.spread);
-  if (!tgs.length) return no(E, g, h, "대상이 없습니다");
-  const [ax, ay] = unit(E, h.x, h.y, tgs[0].x, tgs[0].y);
-  faceAim(h, ax, ay);
+  let [x, y] = pointAt(E, g, h, D.reach);
+  let [ax, ay, d] = unit(E, h.x, h.y, x, y);
+  if (d < 60) { [ax, ay] = E.face(h); d = D.reach * 0.6; x = h.x + ax * d; y = h.y + ay * d * E.squash; }
   commit(E, g, h, "frPetal");
-  const src = makeSrc(E, h, "frPetal"), n = az(src) ? D.azN : D.n;
-  for (let i = 0; i < n; i++) s.pts.push({ x: h.x, y: h.y - 40, tg: tgs[i % tgs.length], t: -(D.start + D.gap * i), a: i * 2.4, side: i % 2 ? 1 : -1, hit: 0, ht: 0, arr: 0, re: 0, src });
-  s.re.frPetal = D.re; s.petalAz = az(src);
-  E.fx(g, h.map, { kind: "sk_dc_petal", x: h.x, y: h.y, ax, ay, n, tier: src.tier, pi: h.pi, t: 0.55, life: 0.55, snd: "slash" });
+  const src = makeSrc(E, h, "frPetal"), n = D.n, L = d * 0.55 + 70;
+  for (let i = 0; i < n; i++) {
+    const k = (i / (n - 1)) * 2 - 1, a = Math.atan2(ay, ax) + k * D.fan, l = L * (1 - Math.abs(k) * 0.25);
+    s.pts.push({ x: h.x, y: h.y - 30, t: -D.flyGap * i, x0: h.x, y0: h.y, x1: h.x + Math.cos(a) * l, y1: h.y + Math.sin(a) * l * E.squash, x2: x, y2: y, home: null, re: 0, src });
+  }
+  s.re.frPetal = D.re;
+  E.fx(g, h.map, { kind: "sk_dc_petal", x: h.x, y: h.y, x2: Math.round(x), y2: Math.round(y), ax, ay, n, fly: D.fly, tier: src.tier, pi: h.pi, t: D.fly + 0.3, life: D.fly + 0.3, snd: "slash" });
 }
 function tickPetals(E, g, h, dt) {
   const s = st(h), D = RS.frPetal;
   s.pts = s.pts.filter((b) => {
     if (b.src.map !== h.map) return false;
-    b.t += dt; b.a += dt * 9;
-    if (b.t < 0) { b.x = h.x + Math.cos(b.a) * 34 * b.side; b.y = h.y - 40 + Math.sin(b.a) * 14; return true; }   // 몸 둘레에서 피어난다
-    if (!b.tg || !E.alive(g, h, b.tg, b.src.map)) {
-      if (b.re) return false;
-      b.re = 1; b.arr = 0; b.hit = 0; b.tg = nearest(E, g, h, b.x, b.y, D.seek, b.src.map);
-      if (!b.tg) return false;
+    b.t += dt;
+    if (b.t < 0) return true;
+    if (b.home) {                                                    // 절대영도 — 빗나간 꽃잎이 한 번 방향을 바꿔 쫓는다
+      if (!E.alive(g, h, b.home, b.src.map) || b.t > 0.8) return false;
+      const [ux, uy, dd] = unit(E, b.x, b.y, b.home.x, b.home.y), step = D.azSpeed * dt;
+      if (dd > step) { b.x += ux * step; b.y += uy * step * E.squash; }
+      else { b.x = b.home.x; b.y = b.home.y; }
+    } else {
+      const u = Math.min(1, b.t / D.fly), v = 1 - u;                // 2차 곡선 — 펼쳐졌다가 모인다
+      b.x = v * v * b.x0 + 2 * v * u * b.x1 + u * u * b.x2; b.y = v * v * b.y0 + 2 * v * u * b.y1 + u * u * b.y2;
     }
-    const o = b.tg;
-    if (!b.arr) {
-      const [ux, uy, d] = unit(E, b.x, b.y, o.x, o.y - 24), step = D.speed * dt;
-      if (d > step + (o.rad || 16) * 0.5 + 10) { b.x += ux * step; b.y += uy * step * E.squash; return true; }
-      b.arr = 1; b.ht = 0;
+    const o = nearest(E, g, h, b.x, b.y, D.hitR, b.src.map);
+    if (o) {
+      strike(E, g, h, b.src, o, D.mul);
+      const e = s.emb.find((q) => q.o === o);
+      if (e) e.n++; else s.emb.push({ o, n: 1 });
+      return false;
     }
-    b.ht += dt;                                                      // 적 둘레를 돌며 hitGap 마다 벤다
-    const R = (o.rad || 16) * 0.8 + 18;
-    b.x = o.x + Math.cos(b.a) * R; b.y = o.y - 24 + Math.sin(b.a) * R * 0.5;
-    while (b.hit < D.hits && b.ht >= b.hit * D.hitGap) { strike(E, g, h, b.src, o, D.mul); b.hit++; }
-    if (b.hit < D.hits) return true;
-    const e = s.emb.find((q) => q.o === o);                         // 다 벤 꽃잎은 박힌다
-    if (e) e.n++; else s.emb.push({ o, n: 1 });
+    if (b.home || b.t < D.fly) return true;
+    if (az(b.src) && !b.re) {
+      b.re = 1; b.home = nearest(E, g, h, b.x, b.y, D.azSeek, b.src.map); b.t = 0;
+      return !!b.home;
+    }
     return false;
   });
-  s.emb = s.emb.filter((e) => live(e.o));
-  if (s.re.frPetal > 0 && (s.re.frPetal -= dt) <= 0) petalBreak(E, g, h);   // 창이 끝나면 저절로 깨진다
+  s.emb = s.emb.filter((e) => live(e.o) && e.o.map === h.map);
+  if (s.re.frPetal > 0 && (s.re.frPetal -= dt) <= 0) { s.re.frPetal = 0; s.emb = []; }   // 창이 끝나면 박힌 꽃잎은 녹는다
 }
 function petalBreak(E, g, h) {
-  const s = st(h), D = RS.frPetal, big = s.petalAz;
-  const src = makeSrc(E, h, "frPetal");                              // 깨지는 피해는 다시 누른 때의 온도
+  const s = st(h), D = RS.frPetal, src = makeSrc(E, h, "frPetal");   // 깨지는 피해는 다시 누른 때의 온도
   s.re.frPetal = 0; s.pts = [];
+  const k = at(src, "part") ? BN.shatter : 1;
   for (const e of s.emb) {
     if (!E.alive(g, h, e.o, src.map)) continue;
     const x = e.o.x, y = e.o.y;
-    strike(E, g, h, src, e.o, D.shatterMul * e.n, "shatter");
-    if (big) for (const o of foes(E, g, h, x, y, D.azR, src.map)) strike(E, g, h, src, o, D.azMul, "shatter");
-    addRem(E, g, h, x, y, Math.ceil(e.n / 3));
-    E.fx(g, h.map, { kind: "sk_dc_petalboom", x, y, n: e.n, az: +!!big, r: big ? D.azR : 60, pi: h.pi, t: big ? 0.9 : 0.55, life: big ? 0.9 : 0.55, snd: "lvCallBurst" });
+    strike(E, g, h, src, e.o, D.shatterMul * e.n * k, "shatter");
+    extra(E, g, h, src, x, y);
+    addRem(E, g, h, x, y, Math.ceil(e.n / 4));
+    E.fx(g, h.map, { kind: "sk_dc_petalboom", x, y, n: e.n, az: +az(src), r: 60, pi: h.pi, t: 0.55, life: 0.55, snd: "lvCallBurst" });
   }
   s.emb = [];
 }
 
-/* 2 백화유영 — 둘레에 백매화를 피우고, 다시 누를 때마다 고른 꽃으로 순간이동하며 길 위를 벤다. 마지막에 지나온 길마다 참격이 다시 인다 */
+/* 2 백화유영 — 둘레에 얼음꽃(5 · 절대영도 8)을 피우고, 다시 누를 때마다 포인터에 가까운 꽃으로 순간이동하며 길을 벤다. 무적은 없다 */
 function frBlink(E, g, h) {
   const D = RS.frBlink, s = st(h);
   if (s.blink) { blinkGo(E, g, h); return; }
+  if (s.zone && s.cd.frBlink > 0) { zoneHop(E, g, h); return; }      // 만화동천 — 2 는 구역 꽃으로 옮겨 간다
   if (blocked(E, g, h, "frBlink")) return;
   const [ax, ay] = aimDir(E, g, h, D.r * 2);
   commit(E, g, h, "frBlink");
@@ -588,9 +622,20 @@ function frBlink(E, g, h) {
     const p = ground(E, h.map, h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr * E.squash);
     if (p) fl.push({ x: p.x, y: p.y, used: 0 });
   }
-  s.blink = { fl, src, segs: [] };
+  s.blink = { fl, src };
   s.re.frBlink = D.re;
   E.fx(g, h.map, { kind: "sk_dc_blinkopen", x: h.x, y: h.y, r: D.r, fl: fl.map((f) => [f.x, f.y]), tier: src.tier, pi: h.pi, t: 0.7, life: 0.7, snd: "lvCall" });
+}
+// 순간이동 한 번 — 길 위를 벤다. 거울 · 구역 꽃 이동도 같은 꼴(mul 0 이면 베지 않는다)
+function hop(E, g, h, x, y, src, mul, kind = "sk_dc_mist") {
+  const s = st(h), [ux, uy, d] = unit(E, h.x, h.y, x, y);
+  faceAim(h, ux, uy);
+  if (mul) for (const o of E.near(g, h, (h.x + x) / 2, (h.y + y) / 2, d / 2 + 80)) if (E.alive(g, h, o, h.map) && onSeg(E, h.x, h.y, ux, uy, 0, d, RS.frBlink.w, o)) strike(E, g, h, src, o, mul);
+  E.stop(h);
+  s.acts.push({ k: "dash", t: 0, from: [h.x, h.y], p: { x, y }, move: RS.frBlink.move, src });
+  s.dodge = 0.3;                                                     // 획득 루트 5막 「흘렸다」 — 이동기로 피한 순간
+  s.swing = { k: "frBlink", t: 0, dur: 0.3 };
+  E.fx(g, h.map, { kind, x: h.x, y: h.y, x1: x, y1: y, move: RS.frBlink.move, trail: 0.3, hit: RS.frBlink.move, tier: s.tier, pi: h.pi, t: RS.frBlink.move + 0.45, life: RS.frBlink.move + 0.45, snd: "dash" });
 }
 function blinkGo(E, g, h) {
   const D = RS.frBlink, s = st(h), B = s.blink;
@@ -600,255 +645,85 @@ function blinkGo(E, g, h) {
   const pt = h.inputPt, dd = (f) => Math.hypot(f.x - pt[0], (f.y - pt[1]) / E.squash);
   const f = pt ? left.sort((a, b) => dd(a) - dd(b))[0] : left[0];
   f.used = 1;
-  const [ux, uy, d] = unit(E, h.x, h.y, f.x, f.y), src = makeSrc(E, h, "frBlink");   // 이동마다 그때 온도
-  faceAim(h, ux, uy);
-  const seg = { x: h.x, y: h.y, ax: ux, ay: uy, len: d };
-  B.segs.push(seg);
-  for (const o of E.near(g, h, (h.x + f.x) / 2, (h.y + f.y) / 2, d / 2 + 80)) if (E.alive(g, h, o, h.map) && onSeg(E, h.x, h.y, ux, uy, 0, d, D.w, o)) strike(E, g, h, src, o, D.mul);
-  E.stop(h);
-  h.inv = Math.max(h.inv || 0, D.inv);
-  s.acts.push({ k: "dash", t: 0, from: [h.x, h.y], p: { x: f.x, y: f.y }, move: D.move, src });
-  s.acts.push({ k: "blinkIce", t: 0, x: f.x, y: f.y, src });
-  if (az(B.src)) {
-    s.acts.push({ k: "segEcho", t: -D.cloneAt, seg, mul: D.cloneMul, src });   // 얼음 분신이 남아 한 번 더
-    E.fx(g, h.map, { kind: "sk_dc_clone", x: h.x, y: h.y, ax: ux, ay: uy, len: d, at: D.cloneAt, pi: h.pi, t: D.cloneAt + 0.45, life: D.cloneAt + 0.45 });
+  const src = makeSrc(E, h, "frBlink");                              // 이동마다 그때 온도
+  if (az(B.src)) {                                                   // 절대영도 — 떠난 자리에 얼음 분신이 남아 둘레를 벤다
+    s.acts.push({ k: "clone", t: -D.cloneAt, x: h.x, y: h.y, src });
+    E.fx(g, h.map, { kind: "sk_dc_clone", x: h.x, y: h.y, r: D.cloneR, at: D.cloneAt, pi: h.pi, t: D.cloneAt + 0.45, life: D.cloneAt + 0.45 });
   }
-  s.swing = { k: "frBlink", t: 0, dur: 0.3 };
-  E.fx(g, h.map, { kind: "sk_dc_mist", x: h.x, y: h.y, x1: f.x, y1: f.y, move: D.move, trail: 0.3, hit: D.move, tier: src.tier, pi: h.pi, t: D.move + 0.45, life: D.move + 0.45, snd: "dash" });
-  if (B.fl.every((q) => q.used)) blinkEnd(E, g, h);
-}
-function blinkEnd(E, g, h) {
-  const s = st(h), B = s.blink, D = RS.frBlink;
-  s.re.frBlink = 0; s.blink = null;
-  if (!B) return;
-  B.segs.forEach((seg, i) => s.acts.push({ k: "segEcho", t: -(D.move + 0.1 + D.echoGap * i), seg, mul: D.echoMul, src: B.src, line: 1 }));
+  hop(E, g, h, f.x, f.y, src, D.mul * path(src));
+  s.acts.push({ k: "blinkIce", t: 0, x: f.x, y: f.y, src });
+  if (B.fl.every((q) => q.used)) { s.blink = null; s.re.frBlink = 0; }
 }
 function tickBlinkIce(E, g, h, q) {
   const D = RS.frBlink;
   if (q.t < D.move) return true;
-  for (const o of foes(E, g, h, q.x, q.y, D.iceR, q.src.map)) { strike(E, g, h, q.src, o, D.iceMul); freeze(E, g, h, o, D.freeze); }
+  for (const o of foes(E, g, h, q.x, q.y, D.iceR, q.src.map)) strike(E, g, h, q.src, o, D.iceMul);
+  extra(E, g, h, q.src, q.x, q.y);
   addRem(E, g, h, q.x, q.y, 1);
   E.fx(g, q.src.map, { kind: "sk_dc_boom", x: q.x, y: q.y, r: D.iceR, tone: "ice", pi: h.pi, t: 0.5, life: 0.5 });
   return false;
 }
-function tickSegEcho(E, g, h, q) {
+function tickClone(E, g, h, q) {
   if (q.t < 0) return true;
-  const S = q.seg;
-  for (const o of E.near(g, h, S.x + S.ax * S.len / 2, S.y + S.ay * S.len / 2 * E.squash, S.len / 2 + 80)) if (E.alive(g, h, o, q.src.map) && onSeg(E, S.x, S.y, S.ax, S.ay, 0, S.len, RS.frBlink.w, o)) strike(E, g, h, q.src, o, q.mul);
-  if (q.line) E.fx(g, q.src.map, { kind: "sk_dc_segcut", x: S.x, y: S.y, x1: Math.round(S.x + S.ax * S.len), y1: Math.round(S.y + S.ay * S.len * E.squash), pi: h.pi, t: 0.45, life: 0.45, snd: "slash" });
+  for (const o of foes(E, g, h, q.x, q.y, RS.frBlink.cloneR, q.src.map)) strike(E, g, h, q.src, o, RS.frBlink.cloneMul);
   return false;
 }
 
-/* 3 천년설목 — 얼음 매화나무. 뿌리 · 떨어지는 꽃 · 다시 누르면 붕괴(끝까지 두면 절반). 절대영도 — 작은 나무 셋 */
-function frTree(E, g, h) {
-  const D = RS.frTree, s = st(h);
-  if (s.tree) { if (!reBlocked(E, g, h)) treeFall(E, g, h, false); return; }
-  if (blocked(E, g, h, "frTree")) return;
-  const [x, y] = pointAt(E, g, h, D.reach), p = ground(E, h.map, x, y) || { x: h.x, y: h.y };
-  commit(E, g, h, "frTree");
-  const src = makeSrc(E, h, "frTree"), big = az(src);
-  const mini = big ? Array.from({ length: D.azN }, (_, i) => { const a = (i / D.azN) * Math.PI * 2 + 0.5; return ground(E, h.map, p.x + Math.cos(a) * D.azD, p.y + Math.sin(a) * D.azD * E.squash); }).filter(Boolean) : [];
-  s.tree = { x: p.x, y: p.y, t: 0, src, az: +big, mini, rootT: 0.5, fallT: 0.8, k: 0 };
-  s.re.frTree = D.life;
-  E.fx(g, h.map, { kind: "sk_dc_treerise", x: p.x, y: p.y, az: +big, mini: mini.map((m) => [m.x, m.y]), pi: h.pi, t: 0.9, life: 0.9, snd: "lvCall" });
-}
-function tickTree(E, g, h, dt) {
-  const s = st(h), T = s.tree, D = RS.frTree;
-  if (!T) return;
-  if (T.src.map !== h.map) { s.tree = null; s.re.frTree = 0; return; }
-  T.t += dt; s.re.frTree = Math.max(0, D.life - T.t);
-  if ((T.rootT -= dt) <= 0) {                                        // 뿌리 — 가까운 적 셋을 땅에서 뚫는다
-    T.rootT = D.rootGap;
-    const roots = [];
-    for (const o of foes(E, g, h, T.x, T.y, D.rootR, T.src.map).sort(byDist(E, T.x, T.y)).slice(0, D.rootN)) { strike(E, g, h, T.src, o, D.rootMul); roots.push([Math.round(o.x), Math.round(o.y)]); }
-    for (const m of T.mini) for (const o of foes(E, g, h, m.x, m.y, D.rootR * 0.6, T.src.map).sort(byDist(E, m.x, m.y)).slice(0, 1)) { strike(E, g, h, T.src, o, D.azRootMul); roots.push([Math.round(o.x), Math.round(o.y)]); }
-    if (roots.length) E.fx(g, T.src.map, { kind: "sk_dc_root", x: T.x, y: T.y, roots, pi: h.pi, t: 0.55, life: 0.55 });
-  }
-  if ((T.fallT -= dt) <= 0) {                                        // 만개한 꽃이 떨어진다
-    T.fallT = D.fallGap; T.k++;
-    const a = T.k * 2.39996, d = D.fallR * Math.sqrt((T.k * 0.618) % 1), x = Math.round(T.x + Math.cos(a) * d), y = Math.round(T.y + Math.sin(a) * d * E.squash);
-    for (const o of foes(E, g, h, x, y, D.fallHit, T.src.map)) strike(E, g, h, T.src, o, D.fallMul);
-    if (T.k % 2) addRem(E, g, h, x, y, 1);
-    E.fx(g, T.src.map, { kind: "sk_dc_fall", x, y, r: D.fallHit, pi: h.pi, t: 0.6, life: 0.6 });
-  }
-  if (T.t >= D.life) treeFall(E, g, h, true);
-}
-function treeFall(E, g, h, auto) {
-  const s = st(h), T = s.tree, D = RS.frTree;
-  s.tree = null; s.re.frTree = 0;
-  if (!T) return;
-  const k = auto ? D.endMul : 1;
-  for (const o of foes(E, g, h, T.x, T.y, D.collapseR, T.src.map)) strike(E, g, h, T.src, o, D.collapseMul * k, "collapse");
-  for (const m of T.mini) {
-    for (const o of foes(E, g, h, m.x, m.y, D.azCollapseR, T.src.map)) strike(E, g, h, T.src, o, D.azCollapseMul * k, "collapse");
-    E.fx(g, T.src.map, { kind: "sk_dc_boom", x: m.x, y: m.y, r: D.azCollapseR, tone: "shatter", pi: h.pi, t: 0.7, life: 0.7 });
-  }
-  addRem(E, g, h, T.x, T.y, auto ? 2 : 4);
-  E.fx(g, T.src.map, { kind: "sk_dc_treefall", x: T.x, y: T.y, r: D.collapseR, az: T.az, pi: h.pi, t: 1, life: 1, snd: "lvCallBurst" });
-  if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, auto ? 0.2 : 0.4);
-}
-
-/* 4 빙련옥 — 끌어당김(0.6초) → 닫혀 가둠(일반 적 묶음) → 안에서 꽃잎이 자라 찌른다 → 다시 피며 깨진다. 절대영도 — 한 번 더 */
-function frLotus(E, g, h) {
-  const D = RS.frLotus;
-  if (blocked(E, g, h, "frLotus")) return;
-  const s = st(h), [x, y] = pointAt(E, g, h, D.reach);
-  commit(E, g, h, "frLotus");
-  const src = makeSrc(E, h, "frLotus"), big = az(src), end = big ? D.azAt : D.boomAt;
-  s.acts.push({ k: "lotus", t: 0, x, y, src, i: 0, pt: 0, closed: 0, boom: 0, two: 0, big });
-  E.fx(g, h.map, { kind: "sk_dc_lotus", x, y, r: D.r, pr: D.pullR, br: D.boomR, close: D.close, boom: D.boomAt, az: +big, azAt: D.azAt, tier: src.tier, pi: h.pi, t: end + 0.6, life: end + 0.6, snd: "lvCall" });
-}
-function tickLotus(E, g, h, q) {
-  const D = RS.frLotus;
-  if (q.t < D.close) {                                               // 펼친 꽃잎이 안쪽으로 끌어당긴다
-    if (q.t >= q.pt) {
-      q.pt += 0.1;
-      for (const o of foes(E, g, h, q.x, q.y, D.pullR, q.src.map)) if (movable(E, o)) { const [vx, vy, d] = unit(E, o.x, o.y, q.x, q.y); if (d > 24) E.cc(g, h, o, { kb: [vx, vy, Math.min(D.pull, d - 24)] }); }
-    }
-    return true;
-  }
-  if (!q.closed) { q.closed = 1; for (const o of foes(E, g, h, q.x, q.y, D.r, q.src.map)) if (movable(E, o)) E.cc(g, h, o, { bind: D.bind }); }   // 보스는 묶지 않는다
-  while (q.i < D.ticks && q.t >= D.close + D.tickGap * (q.i + 1)) { for (const o of foes(E, g, h, q.x, q.y, D.r, q.src.map)) strike(E, g, h, q.src, o, D.tickMul); q.i++; }
-  if (!q.boom && q.t >= D.boomAt) {
-    q.boom = 1;
-    for (const o of foes(E, g, h, q.x, q.y, D.boomR, q.src.map)) strike(E, g, h, q.src, o, D.boomMul, "bloom");
-    addRem(E, g, h, q.x, q.y, 3);
-    if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.25);
-  }
-  if (q.big && !q.two && q.t >= D.azAt) {
-    q.two = 1;
-    for (const o of foes(E, g, h, q.x, q.y, D.boomR, q.src.map)) strike(E, g, h, q.src, o, D.azMul, "bloom");
-    addRem(E, g, h, q.x, q.y, 2);
-    if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.35);
-  }
-  return !(q.boom && (!q.big || q.two));
-}
-
-/* R 설화신녀 — 등 뒤의 얼음 신녀(12초)가 내 평타 · 기술을 따라 벤다. 벤 자리에 얼음꽃, 다음 베기 때 터진다. 다시 누르면 검을 꽂아 앞으로 꽃을 피운다 */
-function frGoddess(E, g, h) {
-  const D = RS.frGoddess, s = st(h);
-  if (s.god) { if (!reBlocked(E, g, h)) goddessPlant(E, g, h); return; }
-  if (blocked(E, g, h, "frGoddess")) return;
-  commit(E, g, h, "frGoddess");
-  const src = makeSrc(E, h, "frGoddess");
-  s.god = { t: 0, az: +az(src), fl: [], n: 0, azT: D.azGap };
-  s.re.frGoddess = D.dur;
-  E.fx(g, h.map, { kind: "sk_dc_godrise", x: h.x, y: h.y, az: +az(src), pi: h.pi, t: 1, life: 1, snd: "lvDepth" });
-}
-function godEcho(E, g, h, ax, ay, mul) {
-  const s = st(h), G = s.god, D = RS.frGoddess;
-  if (!G) return;
-  const src = makeSrc(E, h, "frGoddess");
-  for (const f of G.fl) {                                            // 지난 베기의 꽃이 이번 베기에 반응해 터진다
-    for (const o of foes(E, g, h, f.x, f.y, D.flowerR, h.map)) strike(E, g, h, src, o, D.flowerMul);
-    E.fx(g, h.map, { kind: "sk_dc_boom", x: f.x, y: f.y, r: D.flowerR, tone: "ice", pi: h.pi, t: 0.45, life: 0.45 });
-  }
-  G.fl = [];
-  const hit = [];
-  for (const o of E.near(g, h, h.x, h.y, D.r + 60)) if (E.alive(g, h, o, h.map) && inArc(E, h.x, h.y, ax, ay, o, D.r, D.arc)) { strike(E, g, h, src, o, mul); hit.push(o); }
-  for (const o of hit.slice(0, D.flowerMax)) G.fl.push({ x: Math.round(o.x), y: Math.round(o.y) });
-  if (hit.length) addRem(E, g, h, hit[0].x, hit[0].y, 1);
-  E.fx(g, h.map, { kind: "sk_dc_godcut", x: h.x, y: h.y, ax, ay, r: D.r, side: G.n++ % 2, tier: s.tier, pi: h.pi, t: 0.42, life: 0.42 });
-}
-function tickGod(E, g, h, dt) {
-  const s = st(h), G = s.god, D = RS.frGoddess;
-  if (!G) return;
-  G.t += dt; s.re.frGoddess = Math.max(0, D.dur - G.t);
-  if (G.t >= D.dur) { s.god = null; s.re.frGoddess = 0; return; }
-  if (G.az && (G.azT -= dt) <= 0) {                                  // 절대영도 — 눈을 뜬 신녀가 따로 벤다
-    G.azT = D.azGap;
-    const o = nearest(E, g, h, h.x, h.y, D.azSeek, h.map);
-    if (o) { const [ax, ay] = unit(E, h.x, h.y, o.x, o.y); godEcho(E, g, h, ax, ay, D.azMul); }
-  }
-}
-function goddessPlant(E, g, h) {
-  const D = RS.frGoddess, s = st(h), [ax, ay] = aimDir(E, g, h, D.plantStep * D.plantN), src = makeSrc(E, h, "frGoddess");
-  s.god = null; s.re.frGoddess = 0;
-  const pts = [];
-  for (let i = 0; i < D.plantN; i++) {
-    const p = { x: Math.round(h.x + ax * D.plantStep * (i + 1)), y: Math.round(h.y + ay * D.plantStep * (i + 1) * E.squash) };
-    E.keep(p, h.map); pts.push([p.x, p.y]);
-    s.acts.push({ k: "plant", t: -(0.25 + D.plantGap * i), x: p.x, y: p.y, i, src });
-  }
-  E.fx(g, h.map, { kind: "sk_dc_godplant", x: h.x, y: h.y, ax, ay, pts, gap: D.plantGap, pi: h.pi, t: 0.25 + D.plantGap * D.plantN + 0.6, life: 0.25 + D.plantGap * D.plantN + 0.6, snd: "lvCallBurst" });
-}
-function tickPlant(E, g, h, q) {
-  if (q.t < 0) return true;
-  const D = RS.frGoddess;
-  for (const o of foes(E, g, h, q.x, q.y, D.plantR, q.src.map)) strike(E, g, h, q.src, o, D.plantMul, "bloom");
-  if (q.i % 2 === 0) addRem(E, g, h, q.x, q.y, 1);
-  return false;
-}
-
-/* Z 월하빙화 — 하늘의 큰 얼음꽃을 베어 꽃잎 칼날을 떨어뜨리고, 꽃 한가운데와 함께 내리찍는다. 공중에서는 맞지 않는다. 절대영도 — 꽃 세 송이 */
-function frMoonfall(E, g, h) {
-  const D = RS.frMoonfall;
-  if (blocked(E, g, h, "frMoonfall")) return;
+/* 3 설화봉인 — 지점에 얼음꽃이 피어 안의 적에게 서리 사슬. 사슬이 걸린 적이 돌진 · 순간이동하면 터져 피해 + 속박.
+   걸어서 벗어나면 풀린다. 몹(사람이 아닌 적)은 지속이 끝날 때 남은 사슬이 터진다 */
+function frSeal(E, g, h) {
+  const D = RS.frSeal;
+  if (blocked(E, g, h, "frSeal")) return;
   const s = st(h), [x, y] = pointAt(E, g, h, D.reach), p = ground(E, h.map, x, y) || { x: h.x, y: h.y };
-  const src = makeSrc(E, h, "frMoonfall"), big = az(src);
-  commit(E, g, h, "frMoonfall", big ? D.azLock : D.lock);
-  E.stop(h);
-  const bl = Array.from({ length: D.blades }, (_, i) => {
-    const a = i * 2.39996 + s.seq, d = D.bladeSpread * Math.sqrt((i + 0.5) / D.blades);
-    return { x: Math.round(p.x + Math.cos(a) * d), y: Math.round(p.y + Math.sin(a) * d * E.squash), at: D.bladeFrom + D.bladeGap * i };
-  });
-  const [ux, uy] = unit(E, h.x, h.y, p.x, p.y);
-  const side = big ? [-1, 1].map((k) => ground(E, h.map, p.x - uy * D.azSide * k, p.y + ux * D.azSide * k * E.squash)).filter(Boolean) : [];
-  s.acts.push({ k: "moonfall", t: 0, from: [h.x, h.y], p, bl, i: 0, land: 0, rise: 0, side, si: 0, src });
-  const end = big && side.length ? D.azAt[side.length - 1] : D.riseAt;
-  E.fx(g, h.map, { kind: "sk_dc_moonfall", x: p.x, y: p.y, hx: h.x, hy: h.y, bl, side: side.map((q) => [q.x, q.y]), rise: D.rise, land: D.land, riseAt: D.riseAt, azAt: D.azAt,
-    r: D.landR, rr: D.riseR, ar: D.azR, tier: src.tier, pi: h.pi, t: end + 0.7, life: end + 0.7, snd: "dash" });
+  commit(E, g, h, "frSeal");
+  const src = makeSrc(E, h, "frSeal"), ch = [];
+  for (const o of foes(E, g, h, p.x, p.y, D.r, h.map)) { strike(E, g, h, src, o, D.bloomMul, "bloom"); ch.push({ o, px: o.x, py: o.y }); }
+  addRem(E, g, h, p.x, p.y, 1);
+  s.seals.push({ x: p.x, y: p.y, t: 0, src, ch });
+  E.fx(g, h.map, { kind: "sk_dc_seal", x: p.x, y: p.y, r: D.r, dur: D.dur, tier: src.tier, pi: h.pi, t: 0.8, life: 0.8, snd: "lvCall" });
 }
-function tickMoonfall(E, g, h, q) {
-  const D = RS.frMoonfall;
-  if (!q.land) h.inv = Math.max(h.inv || 0, Math.min(0.2, D.land - q.t + 0.02));   // 공중
-  while (q.i < q.bl.length && q.t >= q.bl[q.i].at) {
-    const b = q.bl[q.i++];
-    for (const o of foes(E, g, h, b.x, b.y, D.bladeR, q.src.map)) strike(E, g, h, q.src, o, D.bladeMul);
-    if (q.i % 2) addRem(E, g, h, b.x, b.y, 1);
+function sealBurst(E, g, h, S, c, pull) {
+  const D = RS.frSeal, o = c.o, src = S.src;
+  if (pull && az(src)) {                                             // 절대영도 — 움직이기 전 자리로 끌어온다
+    const p = { x: Math.round(c.px), y: Math.round(c.py) };
+    if (E.open(p.x, p.y, src.map)) { o.x = p.x; o.y = p.y; if (isHero(o)) { o.dash = 0; o.dvx = 0; o.dvy = 0; } }
   }
-  if (!q.land && q.t >= D.land) {
-    q.land = 1;
-    if (E.open(q.p.x, q.p.y, h.map)) { h.x = q.p.x; h.y = q.p.y; }
-    for (const o of foes(E, g, h, q.p.x, q.p.y, D.landR, q.src.map)) strike(E, g, h, q.src, o, D.landMul, "shatter");
-    if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.4);
-  }
-  if (!q.rise && q.t >= D.riseAt) {
-    q.rise = 1;
-    for (const o of foes(E, g, h, q.p.x, q.p.y, D.riseR, q.src.map)) { strike(E, g, h, q.src, o, D.riseMul, "bloom"); freeze(E, g, h, o, D.freeze); }
-    addRem(E, g, h, q.p.x, q.p.y, 2);
-  }
-  while (q.si < q.side.length && q.t >= D.azAt[q.si]) {
-    const c = q.side[q.si++];
-    for (const o of foes(E, g, h, c.x, c.y, D.azR, q.src.map)) strike(E, g, h, q.src, o, D.azMul, "bloom");
-    addRem(E, g, h, c.x, c.y, 2);
-    if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.35);
-  }
-  return !(q.rise && q.si >= q.side.length);
+  strike(E, g, h, src, o, D.burstMul, "burst");
+  if (E.alive(g, h, o, src.map)) E.cc(g, h, o, { bind: D.bind + (at(src, "part") ? BN.bind : 0) });
+  extra(E, g, h, src, o.x, o.y);
+  E.fx(g, src.map, { kind: "sk_dc_chainburst", x: Math.round(o.x), y: Math.round(o.y), x0: S.x, y0: S.y, pi: h.pi, t: 0.6, life: 0.6, snd: "lvCallBurst" });
+}
+function tickSeals(E, g, h, dt) {
+  const s = st(h), D = RS.frSeal;
+  s.seals = s.seals.filter((S) => {
+    if (S.src.map !== h.map) return false;
+    S.t += dt;
+    S.ch = S.ch.filter((c) => {
+      const o = c.o;
+      if (!E.alive(g, h, o, S.src.map)) return false;
+      if (sq(E, S.x, S.y, o) > D.r + 24) { E.fx(g, S.src.map, { kind: "sk_dc_chainfree", x: Math.round(o.x), y: Math.round(o.y), pi: h.pi, t: 0.35, life: 0.35 }); return false; }
+      const mv = Math.hypot(o.x - c.px, (o.y - c.py) / E.squash);
+      if ((isHero(o) && o.dash > 0) || mv > Math.max(D.jump, D.jumpSpd * dt)) { sealBurst(E, g, h, S, c, true); return false; }
+      c.px = o.x; c.py = o.y;
+      return true;
+    });
+    if (S.t < D.dur) return true;
+    for (const c of S.ch) if (!isHero(c.o)) sealBurst(E, g, h, S, c, false);
+    return false;
+  });
 }
 
-/* F 화경전생 — 1초 동안 몸이 얼음 결정. 그 사이 직접 공격을 받으면(방향 상관없이) 몸이 깨지고 공격자 뒤에서 피어나 반격한다.
-   맞지 않아도 다시 누르면 포인터 쪽으로 옮겨 간다. s.mirror 꼴은 획득 루트(3 · 5막 「받아쳤다」)가 읽는다 */
+/* 4 화경전생 — 0.6초 반격 자세. 그 사이 직접 공격을 받으면 무효 · 몸이 깨지고 공격자 뒤에서 피어 발도. 실패하면 0.35초 동안 공격 못 함.
+   s.mirror 꼴은 획득 루트(3 · 5막 「받아쳤다」)가 읽는다 */
 function frRebirth(E, g, h) {
-  const D = RS.frRebirth, s = st(h);
-  if (s.mirror && !s.mirror.ok) { if (!reBlocked(E, g, h)) rebirthMove(E, g, h); return; }
+  const D = RS.frRebirth;
   if (blocked(E, g, h, "frRebirth")) return;
-  const [ax, ay] = aimDir(E, g, h, 300);
+  const s = st(h), [ax, ay] = aimDir(E, g, h, 300);
   commit(E, g, h, "frRebirth", D.win, D.win);
   E.stop(h);
   s.mirror = { t: 0, win: D.win, all: true, ax, ay, ok: null, src: makeSrc(E, h, "frRebirth") };
-  s.re.frRebirth = D.win;
 }
-function rebirthMove(E, g, h) {
-  const s = st(h), D = RS.frRebirth, [x, y] = pointAt(E, g, h, D.blink), p = { x, y };
-  if (Math.hypot(x - h.x, (y - h.y) / E.squash) < 8 || !E.open(x, y, h.map)) return no(E, g, h, "이동할 수 없습니다");
-  s.mirror = null; s.re.frRebirth = 0; s.lock = 0; s.still = 0;
-  addRem(E, g, h, h.x, h.y, 1);
-  h.inv = Math.max(h.inv || 0, 0.15);
-  s.acts.push({ k: "dash", t: 0, from: [h.x, h.y], p, move: 0.12, src: makeSrc(E, h, "frRebirth") });
-  E.fx(g, h.map, { kind: "sk_dc_mist", x: h.x, y: h.y, x1: x, y1: y, move: 0.12, trail: 0.3, hit: 0.12, tier: s.tier, pi: h.pi, t: 0.55, life: 0.55, snd: "dash" });
-}
-// 피격 — 결정 안이면 그 한 번을 막는다. 공격 주체가 없는 피해(장판 · 지속 피해 · 체온 소모)는 막지 않는다
+// 피격 — 자세 안이면 그 한 번을 막는다. 공격 주체가 없는 피해(장판 · 지속 피해 · 체온 소모)는 막지 않는다
 export function dancerGuard(h, source) {
   const s = h && h.dc, M = s && s.mirror;
   if (!M || M.ok || M.t >= M.win || !frostOn(h) || !source || source.drain) return false;
@@ -860,7 +735,7 @@ export function dancerGuard(h, source) {
 function tickMirror(E, g, h, dt) {
   const s = st(h), M = s.mirror, D = RS.frRebirth;
   if (!M) return;
-  M.t += dt; s.re.frRebirth = M.ok ? 0 : Math.max(0, M.win - M.t);
+  M.t += dt;
   if (M.src.map !== h.map) { s.mirror = null; return; }
   const o = M.ok && M.ok.att, real = o && (o.type || (!o.sb && o.loaded));
   if (M.ok && !M.hit) {                                             // 성공 — 본체가 꽃으로 깨지고 공격자 뒤 백매화에서 나온다
@@ -869,7 +744,7 @@ function tickMirror(E, g, h, dt) {
     const p = { x: Math.round(o.x + ux * D.back), y: Math.round(o.y + uy * D.back * E.squash) };
     E.keep(p, h.map);
     if (E.open(p.x, p.y, h.map)) { h.x = p.x; h.y = p.y; faceAim(h, -ux, -uy); }
-    h.inv = Math.max(h.inv || 0, D.at + 0.1);
+    h.inv = Math.max(h.inv || 0, D.at + 0.1);                       // 반격 성공 순간만 무적(개편안 — 성공하면 공격 무효)
     addRem(E, g, h, from[0], from[1], 2);
     if (real && E.alive(g, h, o, M.src.map)) for (let i = 0; i < D.petals; i++) strike(E, g, h, M.src, o, D.petalMul);   // 깨진 꽃잎이 공격자를 쫓는다
     E.fx(g, h.map, { kind: "sk_dc_rebirth", x: from[0], y: from[1], x1: h.x, y1: h.y, tx: o.x, ty: o.y, at: D.at, az: +az(M.src), n: D.azN, pi: h.pi, t: D.at + 0.55, life: D.at + 0.55, snd: "slash" });
@@ -882,21 +757,191 @@ function tickMirror(E, g, h, dt) {
     s.mirror = null;
     return;
   }
-  if (!M.ok && M.t >= M.win) s.mirror = null;                       // 실패 — 조용히 녹는다
+  if (!M.ok && M.t >= M.win) {                                      // 실패 — 0.35초 빈틈(공격 · 기술 불가, 걷기는 된다)
+    s.mirror = null; s.lock = D.fail; s.lockK = "frRebirthFail"; s.still = 0;
+    E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text: "빈틈", color: WARN, who: h.pi, t: 0.5, life: 0.5 });
+  }
 }
 
-/* H 낙화귀원 — 잔재를 모두 거둬 길 위 적을 뚫고, 꽃봉오리가 피며 냉기를 뿜는다. 36.5℃ 로 돌아오고 냉각으로 잃은 체력 일부를 되찾는다 */
+/* R 빙화경계 — 대상 둘레에 얼음 거울 여섯(분신 하나씩). 내가 평타 · 기술을 쓰면 가까운 거울 분신이 따라 벤다.
+   다시 누르면 포인터에 가까운 거울과 자리를 바꾼다. 적이 닿은 거울은 깨진다. 끝나면 남은 거울이 깨지며 터진다 */
+function frMirrors(E, g, h) {
+  const D = RS.frMirrors, s = st(h);
+  if (s.mir) { if (!reBlocked(E, g, h)) mirrorSwap(E, g, h); return; }
+  if (blocked(E, g, h, "frMirrors")) return;
+  const pt = h.inputPt, fo = pt ? nearest(E, g, h, pt[0], pt[1], 200, h.map) : null;
+  const o = fo && sq(E, h.x, h.y, fo) <= D.seek ? fo : nearest(E, g, h, h.x, h.y, D.seek, h.map);
+  if (!o) return no(E, g, h, "대상이 없습니다");
+  commit(E, g, h, "frMirrors");
+  const src = makeSrc(E, h, "frMirrors"), ms = [];
+  for (let i = 0; i < D.n; i++) {
+    const a = (i / D.n) * Math.PI * 2 + 0.3, p = ground(E, h.map, o.x + Math.cos(a) * D.r, o.y + Math.sin(a) * D.r * E.squash);
+    if (p) ms.push({ x: p.x, y: p.y, i });
+  }
+  s.mir = { t: 0, tg: o, ms, src, sw: 0 };
+  s.re.frMirrors = D.dur;
+  E.fx(g, h.map, { kind: "sk_dc_mirrors", x: Math.round(o.x), y: Math.round(o.y), ms: ms.map((m) => [m.x, m.y]), tier: src.tier, pi: h.pi, t: 0.8, life: 0.8, snd: "lvCall" });
+}
+function mirrorCopy(E, g, h, basic) {
+  const s = st(h), M = s.mir, D = RS.frMirrors;
+  if (!M || !M.ms.length) return;
+  const src = { ...makeSrc(E, h, "frMirrors"), nomk: !!basic };      // 평타를 따라 한 베기는 각인을 남기지 않는다(정한 값)
+  const near = M.ms.slice().sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y)).slice(0, az(M.src) ? 2 : 1);
+  for (const m of near) {
+    const o = M.tg && E.alive(g, h, M.tg, src.map) && sq(E, m.x, m.y, M.tg) <= D.copyR ? M.tg : nearest(E, g, h, m.x, m.y, D.copyR, src.map);
+    if (!o) continue;
+    const [ax, ay] = unit(E, m.x, m.y, o.x, o.y);
+    for (const q of E.near(g, h, m.x, m.y, D.copyR + 60)) if (E.alive(g, h, q, src.map) && inArc(E, m.x, m.y, ax, ay, q, D.copyR, D.copyArc)) strike(E, g, h, src, q, D.copyMul);
+    E.fx(g, src.map, { kind: "sk_dc_mirrorcut", x: m.x, y: m.y, ax, ay, r: D.copyR, pi: h.pi, t: 0.4, life: 0.4 });
+  }
+}
+function mirrorSwap(E, g, h) {
+  const s = st(h), M = s.mir;
+  if (M.sw > 0 || !M.ms.length || s.acts.some((q) => q.k === "dash")) return;
+  const pt = h.inputPt || [h.x, h.y], m = M.ms.slice().sort((a, b) => Math.hypot(a.x - pt[0], a.y - pt[1]) - Math.hypot(b.x - pt[0], b.y - pt[1]))[0];
+  const old = { x: Math.round(h.x), y: Math.round(h.y) };
+  hop(E, g, h, m.x, m.y, M.src, 0, "sk_dc_mirrorswap");
+  m.x = old.x; m.y = old.y; M.sw = RS.frMirrors.swapGap;
+}
+function tickMirrors(E, g, h, dt) {
+  const s = st(h), M = s.mir, D = RS.frMirrors;
+  if (!M) return;
+  if (M.src.map !== h.map) { s.mir = null; s.re.frMirrors = 0; return; }
+  M.t += dt; M.sw = Math.max(0, M.sw - dt); s.re.frMirrors = Math.max(0, D.dur - M.t);
+  M.ms = M.ms.filter((m) => {                                        // 적이 닿으면 깨진다
+    if (!foes(E, g, h, m.x, m.y, D.touch, M.src.map).length) return true;
+    E.fx(g, M.src.map, { kind: "sk_dc_boom", x: m.x, y: m.y, r: 50, tone: "shatter", pi: h.pi, t: 0.45, life: 0.45, snd: "slash" });
+    return false;
+  });
+  if (M.t < D.dur && M.ms.length) return;
+  const src = makeSrc(E, h, "frMirrors");
+  for (const m of M.ms) {
+    for (const o of foes(E, g, h, m.x, m.y, D.endR, src.map)) strike(E, g, h, src, o, D.endMul, "shatter");
+    addRem(E, g, h, m.x, m.y, 1);
+    E.fx(g, src.map, { kind: "sk_dc_boom", x: m.x, y: m.y, r: D.endR, tone: "shatter", pi: h.pi, t: 0.6, life: 0.6 });
+  }
+  s.mir = null; s.re.frMirrors = 0;
+}
+
+/* Z 월하빙화 — 발밑에 얼음꽃을 두고 뛰어오른다. 다시 누른 곳(1.5초가 지나면 그때 포인터)으로 0.3초 예고 뒤 떨어지며 길을 벤다.
+   공중에서도 맞는다(무적 없음). 착지 자리에 꽃이 피고, 절대영도면 여섯 방향에 큰 꽃잎이 솟는다 */
+function frMoonfall(E, g, h) {
+  const D = RS.frMoonfall, s = st(h);
+  if (s.moon && !s.moon.p) { if (!reBlocked(E, g, h)) moonLand(E, g, h); return; }
+  if (blocked(E, g, h, "frMoonfall")) return;
+  commit(E, g, h, "frMoonfall", D.air + D.warn + 0.1);
+  E.stop(h);
+  const src = makeSrc(E, h, "frMoonfall");
+  for (const o of foes(E, g, h, h.x, h.y, D.footR, h.map)) strike(E, g, h, src, o, D.footMul);
+  addRem(E, g, h, h.x, h.y, 1);
+  s.moon = { t: 0, x: h.x, y: h.y, p: null, ft: 0, land: 0, rise: 0, azd: 0, src };
+  s.re.frMoonfall = D.air;
+  E.fx(g, h.map, { kind: "sk_dc_leap", x: h.x, y: h.y, r: D.footR, air: D.air, tier: src.tier, pi: h.pi, t: 0.6, life: 0.6, snd: "dash" });
+}
+function moonLand(E, g, h) {
+  const D = RS.frMoonfall, s = st(h), M = s.moon, [x, y] = pointAt(E, g, h, D.reach);
+  M.p = ground(E, h.map, x, y) || { x: M.x, y: M.y }; M.ft = 0;
+  s.re.frMoonfall = 0; s.lock = D.warn + 0.05; s.still = s.lock; s.lockK = "frMoonfall";
+  E.fx(g, h.map, { kind: "sk_dc_moonwarn", x: M.p.x, y: M.p.y, hx: M.x, hy: M.y, r: D.landR, d: D.warn, tier: M.src.tier, pi: h.pi, t: D.warn + 0.1, life: D.warn + 0.1 });
+}
+function tickMoon(E, g, h, dt) {
+  const s = st(h), M = s.moon, D = RS.frMoonfall;
+  if (!M) return;
+  if (M.src.map !== h.map) { s.moon = null; s.re.frMoonfall = 0; return; }
+  M.t += dt;
+  if (!M.p) { s.re.frMoonfall = Math.max(0, D.air - M.t); if (M.t >= D.air) moonLand(E, g, h); return; }
+  M.ft += dt;
+  const src = M.src, p = M.p;
+  if (!M.land && M.ft >= D.warn) {                                   // 떨어지며 길을 베고 내려찍는다
+    M.land = 1; s.lock = 0; s.still = 0; s.dodge = 0.3;
+    const [ux, uy, d] = unit(E, M.x, M.y, p.x, p.y);
+    if (d > 20) for (const o of E.near(g, h, (M.x + p.x) / 2, (M.y + p.y) / 2, d / 2 + 80)) if (E.alive(g, h, o, src.map) && onSeg(E, M.x, M.y, ux, uy, 0, d, D.w, o)) strike(E, g, h, src, o, D.pathMul * path(src));
+    if (E.open(p.x, p.y, h.map)) { h.x = p.x; h.y = p.y; }
+    for (const o of foes(E, g, h, p.x, p.y, D.landR, src.map)) strike(E, g, h, src, o, D.landMul, "shatter");
+    E.fx(g, src.map, { kind: "sk_dc_moonfall", x: p.x, y: p.y, hx: M.x, hy: M.y, r: D.landR, rr: D.riseR, riseAt: D.riseAt, az: +az(src), azAt: D.azAt, azD: D.azD, ar: D.azR, tier: src.tier, pi: h.pi, t: 1.1, life: 1.1, snd: "lvCallBurst" });
+    shake(g, h, 0.4);
+  }
+  if (M.land && !M.rise && M.ft >= D.warn + D.riseAt) {
+    M.rise = 1;
+    for (const o of foes(E, g, h, p.x, p.y, D.riseR, src.map)) strike(E, g, h, src, o, D.riseMul, "bloom");
+    addRem(E, g, h, p.x, p.y, 2);
+    extra(E, g, h, src, p.x, p.y);
+  }
+  if (M.land && az(src) && !M.azd && M.ft >= D.warn + D.azAt) {      // 절대영도 — 여섯 방향에 큰 꽃잎
+    M.azd = 1;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2, x = p.x + Math.cos(a) * D.azD, y = p.y + Math.sin(a) * D.azD * E.squash;
+      for (const o of foes(E, g, h, x, y, D.azR, src.map)) strike(E, g, h, src, o, D.azMul, "bloom");
+    }
+    shake(g, h, 0.35);
+  }
+  if (M.rise && (!az(src) || M.azd)) s.moon = null;
+}
+
+/* F 설화교체 — 제자리에 얼음 분신(절대영도 둘)을 두고 본체는 고른 쪽으로 미끄러진다. 분신은 직전 이동 방향으로 걷고 적이 닿으면 터진다.
+   3초 안에 다시 누르면 본체와 분신이 자리를 바꾼다(한 번) */
+function frSwap(E, g, h) {
+  const D = RS.frSwap, s = st(h);
+  if (s.swap) { if (!s.swap.done && !reBlocked(E, g, h)) swapGo(E, g, h); return; }
+  if (blocked(E, g, h, "frSwap")) return;
+  const [ax, ay] = aimDir(E, g, h, D.dash), len = wallCut(E, h, ax, ay, D.dash);
+  commit(E, g, h, "frSwap");
+  const src = makeSrc(E, h, "frSwap"), mv = s.mv || [0, 0];
+  const cl = [{ x: h.x, y: h.y, vx: mv[0], vy: mv[1] }];
+  if (az(src)) cl.push({ x: h.x, y: h.y, vx: -mv[1] || ay, vy: mv[0] || -ax });   // 절대영도 — 둘째 분신은 옆으로
+  const p = { x: Math.round(h.x + ax * len), y: Math.round(h.y + ay * len * E.squash) };
+  E.keep(p, h.map);
+  E.stop(h);
+  s.acts.push({ k: "dash", t: 0, from: [h.x, h.y], p, move: D.move, src });
+  s.swap = { t: 0, cl, src, done: 0 };
+  s.re.frSwap = D.life; s.dodge = 0.3;
+  E.fx(g, h.map, { kind: "sk_dc_mist", x: h.x, y: h.y, x1: p.x, y1: p.y, move: D.move, trail: 0.3, hit: D.move, tier: src.tier, pi: h.pi, t: D.move + 0.45, life: D.move + 0.45, snd: "dash" });
+}
+function swapGo(E, g, h) {
+  const s = st(h), S = s.swap;
+  if (!S.cl.length) return;
+  const pt = h.inputPt || [h.x, h.y], c = S.cl.slice().sort((a, b) => Math.hypot(a.x - pt[0], a.y - pt[1]) - Math.hypot(b.x - pt[0], b.y - pt[1]))[0];
+  if (!E.open(Math.round(c.x), Math.round(c.y), h.map)) return no(E, g, h, "이동할 수 없습니다");
+  const old = [h.x, h.y];
+  E.stop(h); s.acts = s.acts.filter((q) => q.k !== "dash");
+  h.x = Math.round(c.x); h.y = Math.round(c.y); c.x = old[0]; c.y = old[1];
+  S.done = 1; s.re.frSwap = 0; s.dodge = 0.3;
+  E.fx(g, h.map, { kind: "sk_dc_swapflash", x: h.x, y: h.y, x1: Math.round(c.x), y1: Math.round(c.y), pi: h.pi, t: 0.45, life: 0.45, snd: "dash" });
+}
+function tickSwap(E, g, h, dt) {
+  const s = st(h), S = s.swap, D = RS.frSwap;
+  if (!S) return;
+  if (S.src.map !== h.map) { s.swap = null; s.re.frSwap = 0; return; }
+  S.t += dt;
+  if (!S.done) s.re.frSwap = Math.max(0, D.life - S.t);
+  S.cl = S.cl.filter((c) => {
+    const nx = c.x + c.vx * D.walk * dt, ny = c.y + c.vy * D.walk * dt * E.squash;
+    if (E.open(Math.round(nx), Math.round(ny), h.map)) { c.x = nx; c.y = ny; }
+    if (!foes(E, g, h, c.x, c.y, D.touch, S.src.map).length) return true;
+    const src = makeSrc(E, h, "frSwap");                             // 적이 닿으면(공격받으면) 터진다
+    for (const o of foes(E, g, h, c.x, c.y, D.boomR, src.map)) strike(E, g, h, src, o, D.boomMul, "shatter");
+    addRem(E, g, h, c.x, c.y, 1);
+    E.fx(g, src.map, { kind: "sk_dc_boom", x: Math.round(c.x), y: Math.round(c.y), r: D.boomR, tone: "shatter", pi: h.pi, t: 0.6, life: 0.6, snd: "lvCallBurst" });
+    return false;
+  });
+  if (S.t < D.life) return;
+  for (const c of S.cl) E.fx(g, S.src.map, { kind: "sk_dc_boom", x: Math.round(c.x), y: Math.round(c.y), r: 40, tone: "ice", pi: h.pi, t: 0.4, life: 0.4 });
+  s.swap = null; s.re.frSwap = 0;
+}
+
+/* H 낙화귀원 — 얼음꽃 · 박힌 꽃잎을 모두 거둬 길 위 적을 뚫고, 몸 둘레 큰 꽃이 깨지며 밀어낸다. 36.5℃ 로 돌아오고
+   최근 8초 동안 체온으로 잃은 체력의 40% 를 되찾는다(최대 체력 20% 까지). 만화동천 중에는 쓸 수 없다 */
 function frRecall(E, g, h) {
-  const D = RS.frRecall;
+  const D = RS.frRecall, s = st(h);
+  if (s.ult > 0 || s.ultCast > 0) return void no(E, g, h, "만화동천 중에는 쓸 수 없습니다", WARN);
   if (blocked(E, g, h, "frRecall")) return;
-  const s = st(h);
   commit(E, g, h, "frRecall");
   E.stop(h);
-  const src = makeSrc(E, h, "frRecall"), pts = s.rem.map((r) => [r.x, r.y]), inUlt = s.ult > 0;
-  s.rem = [];
-  s.acts.push({ k: "recall", t: 0, x: h.x, y: h.y, pts, cnt: new Map(), flown: 0, bloom: 0, src, big: az(src) && !inUlt, inUlt });
+  const src = makeSrc(E, h, "frRecall"), pts = [...s.rem.map((r) => [r.x, r.y]), ...s.emb.filter((e) => live(e.o)).map((e) => [Math.round(e.o.x), Math.round(e.o.y)])];
+  s.rem = []; s.emb = []; s.re.frPetal = 0;
+  s.acts.push({ k: "recall", t: 0, x: h.x, y: h.y, pts, cnt: new Map(), flown: 0, bloom: 0, src });
   s.swing = { k: "frRecall", t: 0, dur: D.lock };
-  E.fx(g, h.map, { kind: "sk_dc_recall", x: h.x, y: h.y, pts, fly: D.fly, at: D.bloomAt, r: D.r, az: +(az(src) && !inUlt), tier: src.tier, pi: h.pi, t: D.bloomAt + 0.7, life: D.bloomAt + 0.7, snd: "lvCall" });
+  E.fx(g, h.map, { kind: "sk_dc_recall", x: h.x, y: h.y, pts, fly: D.fly, at: D.bloomAt, r: D.r, az: +az(src), tier: src.tier, pi: h.pi, t: D.bloomAt + 0.7, life: D.bloomAt + 0.7, snd: "lvCall" });
 }
 function tickRecall(E, g, h, q) {
   const D = RS.frRecall, s = st(h);
@@ -914,67 +959,103 @@ function tickRecall(E, g, h, q) {
   }
   if (q.bloom || q.t < D.bloomAt) return !q.bloom;
   q.bloom = 1;
-  const n = q.pts.length;
-  for (const o of foes(E, g, h, q.x, q.y, D.r, q.src.map)) strike(E, g, h, q.src, o, D.mul + D.perRem * n, "bloom");
-  if (q.big) for (const o of foes(E, g, h, q.x, q.y, D.azR, q.src.map)) strike(E, g, h, q.src, o, D.azMul, "shatter");
-  if (!q.inUlt) {                                                    // 만화동천 중에는 체온 · 체력을 되돌리지 않는다
-    s.pend = null;
-    if (s.tier !== 0) setTier(E, g, h, 0);
-    const back = Math.round(s.drained * Math.min(D.healMax, D.heal + D.healPer * n));
-    s.drained = 0;
-    if (back > 0 && h.hp < h.max) { h.hp = Math.min(h.max, h.hp + back); E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 140, text: `+${back}`, color: FRC, who: h.pi, t: 0.9, life: 0.9 }); }
+  for (const o of foes(E, g, h, q.x, q.y, D.r, q.src.map)) {
+    strike(E, g, h, q.src, o, D.mul, "bloom");
+    if (E.alive(g, h, o, q.src.map) && (isHero(o) || movable(E, o))) { const [vx, vy] = unit(E, q.x, q.y, o.x, o.y); E.cc(g, h, o, { kb: [vx, vy, D.kb] }); }
   }
-  if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.3);
+  if (az(q.src)) for (const o of foes(E, g, h, q.x, q.y, D.azR, q.src.map)) strike(E, g, h, q.src, o, D.azMul, "shatter");
+  s.pend = null;
+  if (s.tier !== 0) setTier(E, g, h, 0);
+  const lost = s.dl.reduce((a, e) => (s.clk - e[0] <= D.log ? a + e[1] : a), 0);
+  const back = Math.round(Math.min(lost * D.heal, (h.max || 0) * D.healCap));
+  s.dl = [];
+  if (back > 0 && h.hp < h.max) { h.hp = Math.min(h.max, h.hp + back); E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 140, text: `+${back}`, color: FRC, who: h.pi, t: 0.9, life: 0.9 }); }
+  shake(g, h, 0.3);
   return false;
 }
 
-/* G 만화동천 — 1.2초 개방 → 절대영도에 묶인 채 칠 때마다 꽃이 자란다 → 다시 누르면 1.2초 납도 뒤 종화. 체력이 먼저 다하면 그대로 쓰러진다 */
+/* G 만화동천 — 1.2초 개방 → 절대영도에 묶인 구역. 내가 걸은 길에 얼음꽃 · 적이 걸은 길에 서리 흔적(밟으면 둔화).
+   다시 누르면 1.2초 납도 뒤 종화 — 남은 얼음꽃 · 대상의 설화각인만큼 세진다. 체력이 먼저 다하면 그대로 쓰러진다 */
 function frUlt(E, g, h) {
   const D = RS.frUlt, s = st(h);
   if (s.ult > 0) { if (!s.ultEnd && !reBlocked(E, g, h)) ultSheathe(E, g, h); return; }
   if (blocked(E, g, h, "frUlt")) return;
   commit(E, g, h, "frUlt", D.cast, D.cast);
   s.ultCast = D.cast; s.pend = null;
-  E.fx(g, h.map, { kind: "sk_dc_ultopen", x: h.x, y: h.y, r: D.openR, at: D.cast, pi: h.pi, t: D.cast + 0.9, life: D.cast + 0.9, snd: "lvDepth" });
+  E.fx(g, h.map, { kind: "sk_dc_ultopen", x: h.x, y: h.y, r: D.r, at: D.cast, pi: h.pi, t: D.cast + 0.9, life: D.cast + 0.9, snd: "lvDepth" });
 }
 function ultOpen(E, g, h) {
   const D = RS.frUlt, s = st(h);
   setTier(E, g, h, FR_AZ);                                           // 체온이 강제로 절대영도
   const src = makeSrc(E, h, "frUlt", "ult");
-  for (const o of foes(E, g, h, h.x, h.y, D.openR, h.map)) strike(E, g, h, src, o, D.openMul);   // 개방 피해는 꽃을 키우지 않는다(아직 펼치기 전)
-  s.pend = null; s.ult = 0.001; s.ultEnd = 0; s.bloom = 0; s.wb = [];
-  if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.35);
+  for (const o of foes(E, g, h, h.x, h.y, D.r * 0.7, h.map)) strike(E, g, h, src, o, D.openMul);
+  s.pend = null; s.ult = 0.001; s.ultEnd = 0;
+  s.zone = { x: Math.round(h.x), y: Math.round(h.y), fl: [], tr: [], walk: 0, lp: [h.x, h.y], hop: 0, fw: new Map() };
+  shake(g, h, 0.35);
+}
+const inZone = (E, Z, o) => Math.hypot(o.x - Z.x, (o.y - Z.y) / E.squash) <= RS.frUlt.r;
+function tickZone(E, g, h, dt) {
+  const s = st(h), Z = s.zone, D = RS.frUlt;
+  if (!Z) return;
+  Z.hop = Math.max(0, Z.hop - dt);
+  const d = Math.hypot(h.x - Z.lp[0], (h.y - Z.lp[1]) / E.squash);   // 내가 걸은 길 — 걸음 80 마다 얼음꽃(순간이동 · 밀림 제외)
+  Z.lp = [h.x, h.y];
+  if (d < 40 && inZone(E, Z, h)) {
+    Z.walk += d;
+    if (Z.walk >= D.step) { Z.walk = 0; Z.fl.push([Math.round(h.x), Math.round(h.y)]); if (Z.fl.length > D.flowerMax) Z.fl.shift(); }
+  }
+  const seen = new Set();
+  for (const o of foes(E, g, h, Z.x, Z.y, D.r, h.map)) {             // 적이 걸은 길 — 서리 흔적
+    seen.add(o);
+    const w = Z.fw.get(o) || { lp: [o.x, o.y], d: 0 };
+    w.d += Math.min(40, Math.hypot(o.x - w.lp[0], (o.y - w.lp[1]) / E.squash)); w.lp = [o.x, o.y];
+    if (w.d >= D.trail) { w.d = 0; Z.tr.push({ x: Math.round(o.x), y: Math.round(o.y), t: 0 }); if (Z.tr.length > 40) Z.tr.shift(); }
+    Z.fw.set(o, w);
+    if (!E.boss(o) && Z.tr.some((q) => Math.hypot(q.x - o.x, (q.y - o.y) / E.squash) <= D.trailR)) E.cc(g, h, o, isHero(o) ? { slow: 0.3, slowAmt: D.trailSlow } : { ps: [0.3, D.trailSlow] });
+  }
+  for (const o of Z.fw.keys()) if (!seen.has(o)) Z.fw.delete(o);
+  Z.tr = Z.tr.filter((q) => (q.t += dt) < D.trailLife);
+  s.bloom = Z.fl.length;
+}
+function zoneHop(E, g, h) {
+  const s = st(h), Z = s.zone;
+  if (Z.hop > 0 || !Z.fl.length || reBlocked(E, g, h) || s.lock > 0 || s.acts.some((q) => q.k === "dash")) return;
+  const pt = h.inputPt || [h.x, h.y], i = Z.fl.reduce((b, f, j) => (Math.hypot(f[0] - pt[0], f[1] - pt[1]) < Math.hypot(Z.fl[b][0] - pt[0], Z.fl[b][1] - pt[1]) ? j : b), 0);
+  const [x, y] = Z.fl.splice(i, 1)[0];
+  hop(E, g, h, x, y, makeSrc(E, h, "frBlink"), RS.frBlink.mul * path(makeSrc(E, h, "frBlink")));
+  Z.hop = RS.frUlt.hopGap;
 }
 function ultSheathe(E, g, h) {
-  const D = RS.frUlt, s = st(h);
+  const D = RS.frUlt, s = st(h), Z = s.zone;
   s.ultEnd = D.endLock; s.lock = D.endLock; s.still = D.endLock; s.lockK = "frUlt"; s.acts = s.acts.filter((q) => q.k !== "dash");
   s.swing = { k: "frUlt", t: 0, dur: D.endLock };
-  E.fx(g, h.map, { kind: "sk_dc_ultend", x: h.x, y: h.y, r: D.endR, at: D.endLock, wb: s.wb.slice(), rem: s.rem.map((r) => [r.x, r.y]), pi: h.pi, t: D.endLock + 1.1, life: D.endLock + 1.1, snd: "lvCall" });
+  E.fx(g, h.map, { kind: "sk_dc_ultend", x: Z ? Z.x : h.x, y: Z ? Z.y : h.y, r: D.r, at: D.endLock, wb: Z ? Z.fl.slice() : [], rem: s.rem.map((r) => [r.x, r.y]), pi: h.pi, t: D.endLock + 1.1, life: D.endLock + 1.1, snd: "lvCall" });
 }
 function ultFinal(E, g, h) {
-  const D = RS.frUlt, s = st(h), n = Math.min(D.bloomMax, s.bloom), r = s.rem.length;
-  const src = makeSrc(E, h, "frUlt", "ult");
-  s.rem = []; s.ult = 0; s.ultEnd = 0; s.bloom = 0; s.wb = [];          // 끝을 먼저 세워 종화 피해가 꽃을 다시 키우지 않게
-  for (const o of foes(E, g, h, h.x, h.y, D.endR, h.map)) strike(E, g, h, src, o, D.endMul + D.perBloom * n + D.perRem * r, "final");
+  const D = RS.frUlt, s = st(h), Z = s.zone || { x: h.x, y: h.y, fl: [] }, n = Z.fl.length + s.rem.length;
+  const src = makeSrc(E, h, "frUlt", "ult"), list = foes(E, g, h, Z.x, Z.y, D.r, h.map).map((o) => [o, markOf(s, o)]);
+  s.rem = []; s.ult = 0; s.ultEnd = 0; s.bloom = 0; s.zone = null;
+  for (const [o, k] of list) strike(E, g, h, src, o, D.endMul + D.perFlower * n + D.perMark * k, "final");
   setTier(E, g, h, 0);
-  if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.7);
+  shake(g, h, 0.7);
 }
 function tickUlt(E, g, h, dt) {
   const s = st(h);
   if (s.ultCast > 0) { s.ultCast -= dt; if (s.ultCast <= 0) { s.ultCast = 0; ultOpen(E, g, h); } return; }
   if (!(s.ult > 0)) return;
   s.ult += dt;
+  tickZone(E, g, h, dt);
   if (s.ultEnd > 0 && (s.ultEnd -= dt) <= 0) ultFinal(E, g, h);
 }
 
-/* X 일섬설야(월백) — 0.45~0.65초 지정 방향으로 관통 돌진(이때만 공격 무시) · 0.65초 길 위 적 확정 · 2초에 참격 묶음 + 파쇄(대상당 한 번씩) · 길에 잔재 */
+/* X 일섬설야(월백 전용 무기) — 0.45초 자세 → 꿰뚫고 지나간다(이 발도에 맞은 적만 남긴다) → 납도 때 참격. 처음 발도를 피했으면 참격도 없다 */
 function frWeapon(E, g, h) {
   const D = RS.frWeapon;
   if (blocked(E, g, h, "frWeapon")) return;
   const s = st(h), [ax, ay] = aimDir(E, g, h, D.len), len = wallCut(E, h, ax, ay, D.len);
   commit(E, g, h, "frWeapon");
   E.stop(h);
-  const src = makeSrc(E, h, "frWeapon", "ult"), w = D.w;
+  const src = makeSrc(E, h, "frWeapon", "ult"), w = reach(src, D.w);
   const p = { x: Math.round(h.x + ax * len), y: Math.round(h.y + ay * len * E.squash) };
   E.keep(p, h.map);
   s.acts.push({ k: "iai", t: 0, x: h.x, y: h.y, ax, ay, len, w, p, list: null, done: 0, src });
@@ -982,25 +1063,24 @@ function frWeapon(E, g, h) {
 }
 function tickIai(E, g, h, q) {
   const D = RS.frWeapon;
-  if (q.t >= D.dashFrom && q.t < D.dashTo) {                         // 이동 구간만 회피
-    h.inv = Math.max(h.inv || 0, D.dashTo - q.t);
+  if (q.t >= D.dashFrom && q.t < D.dashTo) {                         // 이동 구간 — 무적 없음(개편안 권고)
     const u = (q.t - D.dashFrom) / (D.dashTo - D.dashFrom);
     h.x = Math.round(q.x + (q.p.x - q.x) * u); h.y = Math.round(q.y + (q.p.y - q.y) * u);
   }
   if (!q.list && q.t >= D.dashTo) {
     h.x = q.p.x; h.y = q.p.y;
     q.list = E.near(g, h, (q.x + q.p.x) / 2, (q.y + q.p.y) / 2, q.len / 2 + q.w + 80).filter((o) => E.alive(g, h, o, q.src.map) && onSeg(E, q.x, q.y, q.ax, q.ay, 0, q.len, q.w, o));
+    for (const o of q.list) { strike(E, g, h, q.src, o, D.pierceMul, "pierce"); addRem(E, g, h, o.x, o.y, 1); }   // 꿰뚫린 적 둘레에 꽃
   }
   if (q.t < D.at) return true;
   for (const o of q.list || []) {
     if (!E.alive(g, h, o, q.src.map)) continue;
-    strike(E, g, h, q.src, o, D.mul);                                // 참격 묶음 — 줄 수만큼 그리지만 피해는 대상당 한 번(합계 600%)
+    strike(E, g, h, q.src, o, D.mul);                                // 참격 묶음 — 줄 수만큼 그리지만 피해는 대상당 한 번
     strike(E, g, h, q.src, o, D.shatterMul);
-    if (q.src.tier >= AT.freezeH) freeze(E, g, h, o, D.freeze);
   }
   const k = Math.min(D.rem, Math.ceil(TI[q.src.tier].cuts / 4));     // 잘린 꽃잎이 길에 남는다
   for (let i = 0; i < k; i++) { const u = (i + 0.5) / k; addRem(E, g, h, q.x + (q.p.x - q.x) * u, q.y + (q.p.y - q.y) * u, 1); }
-  if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, q.src.tier >= 6 ? 0.45 : 0.25);
+  shake(g, h, q.src.tier >= 6 ? 0.45 : 0.25);
   return false;
 }
 
@@ -1023,7 +1103,7 @@ function frTemp(E, g, h, t) {
 
 /* ── 입력 ── */
 const USE = { flButterfly, flCrescent, flSeed, flWhirl, flBurn, flPhoenix, flStep, flAvatar, flWeapon,
-  frPetal, frBlink, frTree, frLotus, frGoddess, frMoonfall, frRebirth, frRecall, frUlt, frWeapon };
+  frPetal, frBlink, frSeal, frRebirth, frMirrors, frMoonfall, frSwap, frRecall, frUlt, frWeapon };
 export function dancerInput(E, g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req || typeof req !== "object" || !dancerOn(h)) return false;
@@ -1043,7 +1123,7 @@ export function dancerBasic(E, g, h, force) {
 
 /* ── 시간 ── */
 const TICK = { flBasic: tickFlBasic, frBasic: tickFrBasic, wave: tickWave, seed: tickSeed, whirl: tickWhirl, burn: tickBurn, phoenix: tickPhoenix, dash: tickDash, after: tickAfter,
-  fanThrow: tickFanThrow, iai: tickIai, blinkIce: tickBlinkIce, segEcho: tickSegEcho, lotus: tickLotus, plant: tickPlant, moonfall: tickMoonfall, recall: tickRecall };
+  fanThrow: tickFanThrow, iai: tickIai, blinkIce: tickBlinkIce, clone: tickClone, recall: tickRecall };
 export function tickDancer(E, g, h, dt) {
   if (!dancerOn(h)) { if (h.dc) h.dc = null; return; }
   const s = st(h);
@@ -1078,9 +1158,11 @@ export function tickDancer(E, g, h, dt) {
       return f.age < FF.mature + FF.life;
     });
     tickButterflies(E, g, h, dt);
-  } else {                                                           // 011 — 결정 · 꽃잎 · 나무 · 신녀 · 다시 누르기 창 · 잔재 수명
-    tickMirror(E, g, h, dt); tickPetals(E, g, h, dt); tickTree(E, g, h, dt); tickGod(E, g, h, dt);
-    if (s.blink && (s.re.frBlink -= dt) <= 0) blinkEnd(E, g, h);
+  } else {                                                           // 011 — 반격 자세 · 꽃잎 · 봉인 · 거울 · 공중 · 분신 · 각인 · 다시 누르기 창 · 얼음꽃 수명
+    if (s.lp) { const d = Math.hypot(h.x - s.lp[0], (h.y - s.lp[1]) / E.squash); if (d > 0.5 && d < 40) s.mv = [(h.x - s.lp[0]) / d, (h.y - s.lp[1]) / E.squash / d]; }   // 설화교체 분신이 걸을 방향
+    s.lp = [h.x, h.y]; s.dodge = Math.max(0, s.dodge - dt);
+    tickMirror(E, g, h, dt); tickPetals(E, g, h, dt); tickSeals(E, g, h, dt); tickMirrors(E, g, h, dt); tickMoon(E, g, h, dt); tickSwap(E, g, h, dt); tickMarks(E, g, h, dt);
+    if (s.blink && (s.re.frBlink -= dt) <= 0) { s.blink = null; s.re.frBlink = 0; }
     s.rem = s.rem.filter((r) => (r.t += dt) < REM.life);
   }
   s.acts = s.acts.filter((q) => { if (q.src && q.src.map !== h.map) return false; q.t += dt; return TICK[q.k](E, g, h, q); });
@@ -1096,7 +1178,7 @@ function walkSeed(E, g, h, s) {
 }
 /* 체온 — 회복률 · 소모 · 36.5℃ 회복 · 예약. 마을 · 광장에 들어오면 36.5℃ 로 */
 function tickTemp(E, g, h, s, dt) {
-  if (E.safe(h)) { s.tier = 0; s.pend = null; s.carry = 0; s.sw = 0; s.hpPrev = h.hp; s.ult = 0; s.ultEnd = 0; s.ultCast = 0; s.drained = 0; return; }
+  if (E.safe(h)) { s.tier = 0; s.pend = null; s.carry = 0; s.sw = 0; s.hpPrev = h.hp; s.ult = 0; s.ultEnd = 0; s.ultCast = 0; s.zone = null; s.dl = []; return; }
   s.sw = Math.max(0, s.sw - dt);
   if (s.hpPrev != null) {
     if (h.hp > s.hpPrev) h.hp = s.hpPrev + (h.hp - s.hpPrev) * TI[s.tier].heal;   // shortcut: 회복 진입점마다 걸지 않고 틱에서 늘어난 몫을 깎는다 — 회복 종류가 늘어도 한 곳
@@ -1107,7 +1189,11 @@ function tickTemp(E, g, h, s, dt) {
     s.carry += (h.max || 0) * rate * dt * 1000;                      // 최대체력 × 만분율 × ms — 1천만 마다 1(잔여는 소수까지 남긴다)
     const n = Math.floor(s.carry / 1e7);
     s.carry -= n * 1e7;
-    if (n > 0) { s.drained += n; E.drain(g, h, n); }               // 낙화귀원이 되찾는 몫은 냉각으로 잃은 체력만                                     // 방어 · 보호막 · 회피 · 무적으로 막지 못한다. 0 이면 실제 사망
+    if (n > 0) {                                                     // 방어 · 보호막 · 회피 · 무적으로 막지 못한다. 0 이면 실제 사망
+      s.dl.push([s.clk, n]);                                         // 낙화귀원이 되찾는 몫 — 최근 8초 동안 체온으로 잃은 체력만
+      while (s.dl.length && s.clk - s.dl[0][0] > RS.frRecall.log) s.dl.shift();
+      E.drain(g, h, n);
+    }
     if (h.down > 0) { s.hpPrev = null; return; }
   } else if (s.tier === 0 && s.idle >= FR_REGEN.wait && h.hp < h.max) h.hp = Math.min(h.max, h.hp + h.max * FR_REGEN.per * dt);
   if (s.pend != null && s.sw <= 0 && s.lock <= 0 && s.ultCast <= 0 && !(s.ult > 0)) setTier(E, g, h, s.pend);
@@ -1117,7 +1203,7 @@ export function dancerDown(E, g, h) {
   const s = h.dc;
   if (!s) return;
   s.acts = []; s.bfs = []; s.fl = []; s.combo = 0; s.lock = 0; s.still = 0; s.ult = 0; s.ultCast = 0; s.mirror = null; s.pend = null; s.tier = 0; s.carry = 0; s.sw = 0; s.swing = null; s.hpPrev = null;
-  s.rem = []; s.pts = []; s.emb = []; s.re = {}; s.blink = null; s.tree = null; s.god = null; s.bloom = 0; s.wb = []; s.ultEnd = 0; s.drained = 0;
+  s.rem = []; s.pts = []; s.emb = []; s.re = {}; s.blink = null; s.bloom = 0; s.ultEnd = 0; s.dl = []; s.mk = new Map(); s.seals = []; s.mir = null; s.moon = null; s.swap = null; s.zone = null; s.dodge = 0;
 }
 // 이동 속도 — 정지 시전은 0, 화류연무 70%(변신은 제한 없음), 화무십이연 50%
 export function dancerSpd(h) {
@@ -1126,6 +1212,7 @@ export function dancerSpd(h) {
   if (s.still > 0 || s.ultCast > 0) return 0;
   if (s.lockK === "flWhirl") return s.ult > 0 ? 1 : FS.flWhirl.spd;
   if (s.lockK === "flWeapon") return FS.flWeapon.spd;
+  if (s.job === FROST_ID && s.tier >= AT.spd) return BN.spd;          // −50℃ 부터 이동 속도 +5%
   return 1;
 }
 
@@ -1144,21 +1231,26 @@ export function dancerView(h) {
     swing: s.swing ? { k: s.swing.k, i: s.swing.i || 0, t: s.swing.t, dur: s.swing.dur } : null,
     rem: job === FROST_ID ? s.rem.length : 0, bloom: s.bloom || 0, ultEnd: s.ultEnd || 0, re: reMask(s), ob: job === FROST_ID ? frostObs(s) : [] };
 }
-// 011 다시 누르기 창 — 칸에 불을 켤 기술(비트: 빙화백참 1 · 백화유영 2 · 천년설목 4 · 설화신녀 8 · 화경전생 16 · 만화동천 32)
-const RE_BITS = ["frPetal", "frBlink", "frTree", "frGoddess", "frRebirth", "frUlt"];
-const reMask = (s) => (s.job !== FROST_ID ? 0 : RE_BITS.reduce((m, k, i) => m | ((k === "frUlt" ? s.ult > 0 && !s.ultEnd : (s.re[k] || 0) > 0) ? 1 << i : 0), 0));
+// 011 다시 누르기 창 — 칸에 불을 켤 기술(비트: 빙화백참 1 · 백화유영 2 · 빙화경계 4 · 월하빙화 8 · 설화교체 16 · 만화동천 32)
+const RE_BITS = ["frPetal", "frBlink", "frMirrors", "frMoonfall", "frSwap", "frUlt"];
+const reOn = (s, k) => (k === "frUlt" ? s.ult > 0 && !s.ultEnd : k === "frPetal" ? s.re.frPetal > 0 && s.emb.length > 0 : (s.re[k] || 0) > 0);
+const reMask = (s) => (s.job !== FROST_ID ? 0 : RE_BITS.reduce((m, k, i) => m | (reOn(s, k) ? 1 << i : 0), 0));
 export const dcReOn = (v, k) => !!(v && v.re & (1 << RE_BITS.indexOf(k))) && RE_BITS.includes(k);
-/* 011 바닥 · 공중의 얼음꽃 — 그림용 [종류, x, y, 값…]. 1 잔재(나이 0.1초) · 2 나는 꽃잎(도착) · 3 박힌 꽃잎(수) · 4 백매화(지남) ·
-   5 매화나무(나이, 절대영도) · 6 작은 나무(나이) · 8 신녀(나이, 절대영도) · 9 신녀 얼음꽃 · 10 만화동천 꽃 */
+/* 011 바닥 · 공중의 얼음꽃 — 그림용 [종류, x, y, 값…]. 1 얼음꽃(나이 0.1초) · 2 나는 꽃잎 · 3 박힌 꽃잎(수) · 4 백매화(지남) ·
+   5 설화봉인(나이, 반경) · 6 서리 사슬(대상 x y, 봉인 x y) · 7 얼음 거울(번호) · 8 설화교체 분신 · 9 월하빙화 공중(나이) ·
+   10 만화동천 꽃 · 11 설화각인(중첩, 면역 1) · 12 만화동천 구역(반경) · 13 서리 흔적(나이 0.1초) */
 function frostObs(s) {
   const ob = [], R = Math.round;
   for (const r of s.rem) ob.push([1, r.x, r.y, R(r.t * 10)]);
-  for (const b of s.pts) ob.push([2, R(b.x), R(b.y), b.arr ? 1 : 0]);
+  for (const b of s.pts) if (b.t >= 0) ob.push([2, R(b.x), R(b.y)]);
   for (const e of s.emb) if (live(e.o)) ob.push([3, R(e.o.x), R(e.o.y), e.n]);
   if (s.blink) for (const f of s.blink.fl) ob.push([4, f.x, f.y, f.used]);
-  if (s.tree) { ob.push([5, s.tree.x, s.tree.y, r1(s.tree.t), s.tree.az]); for (const m of s.tree.mini) ob.push([6, m.x, m.y, r1(s.tree.t)]); }
-  if (s.god) { ob.push([8, 0, 0, r1(s.god.t), s.god.az]); for (const f of s.god.fl) ob.push([9, f.x, f.y]); }
-  for (const w of s.wb) ob.push([10, w[0], w[1]]);
+  for (const S of s.seals) { ob.push([5, S.x, S.y, r1(S.t), RS.frSeal.r]); for (const c of S.ch) if (live(c.o)) ob.push([6, R(c.o.x), R(c.o.y), S.x, S.y]); }
+  if (s.mir) for (const m of s.mir.ms) ob.push([7, R(m.x), R(m.y), m.i]);
+  if (s.swap) for (const c of s.swap.cl) ob.push([8, R(c.x), R(c.y)]);
+  if (s.moon && !s.moon.land) ob.push([9, R(s.moon.x), R(s.moon.y), r1(s.moon.t)]);
+  if (s.zone) { ob.push([12, s.zone.x, s.zone.y, RS.frUlt.r]); for (const f of s.zone.fl) ob.push([10, f[0], f[1]]); for (const q of s.zone.tr) ob.push([13, q.x, q.y, R(q.t * 10)]); }
+  for (const [o, m] of s.mk) if (live(o) && (m.n > 0 || m.imm > 0)) ob.push([11, R(o.x), R(o.y), m.n, m.imm > 0 ? 1 : 0]);
   return ob;
 }
 
@@ -1183,6 +1275,6 @@ export function applyDancer(h, a) {
     tier: Math.max(0, Math.min(TI.length - 1, +T[0] || 0)), pend: Number.isInteger(T[1]) ? T[1] : -1, sw: +T[2] || 0, surv: +T[3] || 0,
     mirror: Array.isArray(M) ? { t: +M[0] || 0, win: +M[1] || 0, all: !!M[2], ax: +M[3] || 0, ay: +M[4] || 0 } : null,
     swing: Array.isArray(W) ? { k: String(W[0]), i: +W[1] || 0, t: +W[2] || 0, dur: +W[3] || 0.3 } : null,
-    rem: +T[4] || 0, bloom: +T[5] || 0, re: +T[6] || 0, ultEnd: +T[7] || 0, ob: Array.isArray(a[12]) ? a[12].filter(Array.isArray).slice(0, 120) : [] };
+    rem: +T[4] || 0, bloom: +T[5] || 0, re: +T[6] || 0, ultEnd: +T[7] || 0, ob: Array.isArray(a[12]) ? a[12].filter(Array.isArray).slice(0, 200) : [] };
 }
 export const DANCER_NAME_OF = { [FLAME_ID]: FLAME_NAME, [FROST_ID]: FROST_NAME };

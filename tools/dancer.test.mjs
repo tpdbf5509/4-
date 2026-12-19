@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rpgInput } from '../src/game/rpgInput.js';
-import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, hiddenOf, rpgSandboxHit, RPG } from '../src/game/rpg.js';
+import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, hiddenOf, rpgSandboxHit, rpgDuel, RPG, DUEL } from '../src/game/rpg.js';
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { DANCER, FLAME_ID, FROST_ID, FL_FLOWER, FR_TIERS, FR_SKILLS, FR_SLOTS, FR_REM } from '../src/game/dancerData.js';
@@ -98,7 +98,7 @@ test('011 월백 — 절대영도 24% 는 납도 전에 쓰러지고 25% 넘으�
   }
 });
 
-test('011 월백 — 참격 묶음은 대상당 한 번(타격 수는 줄 수와 상관없이 2) · 절대영도 피해 6배', () => {
+test('011 월백 — 참격 묶음은 대상당 한 번(발도 1 + 참격 2, 줄 수와 상관없이) · 절대영도 피해 6배', () => {
   const dmg = (tier) => {
     const g = world(FROST_ID), h = g.heroes[0]; dummy(g, 200);
     run(g, 0.1); if (tier) { temp(g, tier); run(g, 1.05); } h.hp = h.max;
@@ -106,7 +106,7 @@ test('011 월백 — 참격 묶음은 대상당 한 번(타격 수는 줄 수와
     return [tot(g) - t0, hits(g) - n0];
   };
   const [a, na] = dmg(0), [b, nb] = dmg(7);
-  assert.equal(na, 2); assert.equal(nb, 2);
+  assert.equal(na, 3); assert.equal(nb, 3);
   assert.ok(Math.abs(b / a - FR_TIERS[7].mul) < 0.01, `${b} / ${a}`);
 });
 
@@ -120,141 +120,144 @@ test('011 받는 회복 — −200℃ 70% · −250℃ 40% · 절대영도 0%', 
   }
 });
 
-/* ── 12월 19일 011 전면 개편(설계안 「SEKKA 011 — 설화」) ── */
+/* ── 12월 19일 011 PvP 특화 개편(「SEKKA 011 — PvP 특화 개편안」) ── */
 const fresh = (g) => { const h = g.heroes[0]; for (const k in h.dc.cd) h.dc.cd[k] = 0; h.hp = h.max; };
+const markN = (h, o) => (h.dc.mk.get(o) || { n: 0 }).n;
 
-test('011 키 — 1 2 3 4 R Z F H G + X(무기 스킬)', () => {
+test('011 키 · 쿨타임 — 1 2 3 4 R Z F H G + X(무기 스킬)', () => {
   assert.deepEqual(FR_SLOTS.map((q) => FR_SKILLS[q.s].key), ['1', '2', '3', '4', 'R', 'Z', 'F', 'H', 'G', 'X']);
   assert.deepEqual(FR_SLOTS.map((q) => q.act), ['use1', 'use2', 'bSmash', 'bSword', 'use5', 'adv', 'bShot', 'bWave', 'advUlt', 'wskill']);
-  assert.deepEqual(FR_SLOTS.map((q) => FR_SKILLS[q.s].cd), [6, 12, 22, 16, 35, 24, 12, 30, 90, 35]);
+  assert.deepEqual(FR_SLOTS.map((q) => FR_SKILLS[q.s].cd), [5, 14, 16, 12, 25, 18, 9, 30, 90, 35]);
+  assert.deepEqual(FR_TIERS.map((q) => q.pvp), [1, 1.1, 1.2, 1.35, 1.55, 1.8, 2.2, 3]);
 });
 
-test('011 빙화백참 — 꽃잎이 세 번 베고 박힌다 · 다시 누르면 박힌 수만큼 깨진다', () => {
+test('011 설화각인 — 0℃ 부터 · 한 시전에 1중첩 · 다섯이면 1초 빙결 · 5초 면역 동안 4까지 · 5초 뒤 사라진다', () => {
   const g = world(FROST_ID), h = g.heroes[0], o = dummy(g, 200);
   run(g, 0.1); fresh(g);
-  const n0 = hits(g); cast(g, 'frPetal', [o.x, o.y]); run(g, 1.6);
-  assert.equal(hits(g) - n0, FR_SKILLS.frPetal.n * FR_SKILLS.frPetal.hits, '8장 × 3번');
-  assert.equal(h.dc.emb[0].n, FR_SKILLS.frPetal.n);
-  assert.ok(h.dc.cd.frPetal > 0);
-  const t0 = tot(g), n1 = hits(g); cast(g, 'frPetal'); run(g, 0.1);
-  assert.equal(hits(g) - n1, 1, '박힌 꽃잎은 한 번에 깨진다');
-  assert.equal(h.dc.emb.length, 0); assert.ok(tot(g) > t0);
-  assert.ok(h.dc.rem.length >= 1, '잔재를 남긴다');
+  cast(g, 'frPetal', [o.x, o.y]); run(g, 0.7);
+  assert.equal(markN(h, o), 0, '36.5℃ 는 각인이 없다');
+  temp(g, 1); run(g, 1.05);
+  for (let i = 1; i <= 4; i++) { fresh(g); h.dc.re.frPetal = 0; h.dc.emb = []; cast(g, 'frPetal', [o.x, o.y]); run(g, 0.7); assert.equal(markN(h, o), i, `꽃잎 12장도 ${i}중첩`); }
+  fresh(g); h.dc.re.frPetal = 0; h.dc.emb = []; cast(g, 'frPetal', [o.x, o.y]); run(g, 0.7);
+  assert.equal(markN(h, o), 0); assert.ok(h.dc.mk.get(o).imm > 0, '면역'); assert.ok(o.dcIce > g.t - 0.5, '얼었다');
+  for (let i = 0; i < 6; i++) { fresh(g); h.dc.re.frPetal = 0; h.dc.emb = []; cast(g, 'frPetal', [o.x, o.y]); run(g, 0.5); }
+  assert.equal(markN(h, o), 4, '면역 중에는 4 중첩까지');
+  run(g, 5.2); assert.ok(!h.dc.mk.has(o) || markN(h, o) === 0, '5초 뒤 사라진다');
 });
 
-test('011 백화유영 — 다시 누를 때마다 꽃으로 옮겨 가며 길을 베고, 마지막에 길마다 참격이 다시 인다', () => {
+test('011 빙화백참 — 조준점으로 모인다(옆으로 비켜서면 덜 맞는다) · 다시 누르면 박힌 꽃잎이 터진다', () => {
+  const g = world(FROST_ID), h = g.heroes[0];
+  sandboxDummies(g, h.map, [[h.x + 220, h.y], [h.x + 220, h.y + 110 * RPG.squash]]);
+  const [o, side] = g.mobs.filter((m) => m.type === 'dummy' && m.map === h.map);
+  run(g, 0.1); fresh(g);
+  cast(g, 'frPetal', [o.x, o.y]); run(g, 0.8);
+  const a = (h.dc.emb.find((e) => e.o === o) || { n: 0 }).n, b = (h.dc.emb.find((e) => e.o === side) || { n: 0 }).n;
+  assert.ok(a >= 8, `가운데 ${a}`); assert.ok(b < a, `옆 ${b}`);
+  const n1 = hits(g); cast(g, 'frPetal'); run(g, 0.1);
+  assert.ok(hits(g) - n1 >= 1); assert.equal(h.dc.emb.length, 0);
+  assert.ok(h.dc.cd.frPetal > 0 && h.dc.cd.frPetal <= 5);
+});
+
+test('011 백화유영 — 꽃 다섯 · 다시 누르면 꽃으로 옮겨 가며 벤다 · 무적은 없다', () => {
   const g = world(FROST_ID), h = g.heroes[0];
   run(g, 0.1); fresh(g);
-  cast(g, 'frBlink', [h.x + 300, h.y]); run(g, 0.1);
-  const fl = h.dc.blink.fl;
-  assert.equal(fl.length, FR_SKILLS.frBlink.n);
-  const o = dummy(g, (fl[0].x - h.x) / 2, (fl[0].y - h.y) / 2 / RPG.squash);
-  const n0 = hits(g); cast(g, 'frBlink', [fl[0].x, fl[0].y]); run(g, 0.3);
-  assert.equal(Math.round(h.x), fl[0].x, '고른 꽃으로 옮겨 갔다');
-  assert.equal(hits(g) - n0, 1, '길 위 적을 벤다');
-  for (let i = 1; i < fl.length; i++) { cast(g, 'frBlink', [fl[i].x, fl[i].y]); run(g, 0.25); }
-  assert.equal(h.dc.blink, null, '꽃을 다 지나면 끝');
-  const n1 = hits(g); run(g, 1.5);
-  assert.ok(hits(g) - n1 >= 1, '지나온 길에서 참격이 다시 인다');
-  assert.ok(o);
+  cast(g, 'frBlink', [h.x + 300, h.y]); run(g, 0.05);
+  assert.equal(h.dc.blink.fl.length, 5);
+  const x0 = h.x, f = h.dc.blink.fl[0]; cast(g, 'frBlink', [f.x, f.y]); run(g, 0.05);
+  assert.ok(!(h.inv > 0), '무적 없음'); run(g, 0.2);
+  assert.ok(Math.abs(h.x - x0) > 100, '옮겨 갔다');
+  temp(g, 7); run(g, 1.05); fresh(g); h.dc.blink = null; h.dc.re.frBlink = 0;
+  cast(g, 'frBlink', [h.x + 300, h.y]); run(g, 0.05); assert.equal(h.dc.blink.fl.length, 8, '절대영도 8송이');
 });
 
-test('011 천년설목 — 뿌리 · 떨어지는 꽃으로 치고, 다시 누르면 무너지며 크게 깨진다', () => {
+test('011 설화봉인 — 꽃이 피며 사슬 · 몹은 끝날 때 터져 묶인다', () => {
   const g = world(FROST_ID), h = g.heroes[0], o = dummy(g, 200);
   run(g, 0.1); fresh(g);
-  const n0 = hits(g); cast(g, 'frTree', [o.x, o.y]); run(g, 2);
-  assert.ok(h.dc.tree); assert.ok(hits(g) - n0 >= 2);
-  const t0 = tot(g); cast(g, 'frTree'); run(g, 0.05);
-  assert.equal(h.dc.tree, null);
-  const big = tot(g) - t0;
-  // 끝까지 두면 절반
-  const g2 = world(FROST_ID), h2 = g2.heroes[0], o2 = dummy(g2, 200);
-  run(g2, 0.1); fresh(g2); cast(g2, 'frTree', [o2.x, o2.y]); run(g2, FR_SKILLS.frTree.life - 0.05);
-  const t1 = tot(g2); run(g2, 0.1);
-  assert.equal(h2.dc.tree, null);
-  assert.ok(Math.abs((tot(g2) - t1) / big - 0.5) < 0.2, `${tot(g2) - t1} / ${big}`);
+  const n0 = hits(g); cast(g, 'frSeal', [o.x, o.y]); run(g, 0.1);
+  assert.equal(hits(g) - n0, 1); assert.equal(h.dc.seals[0].ch.length, 1);
+  run(g, FR_SKILLS.frSeal.dur);
+  assert.equal(hits(g) - n0, 2, '지속이 끝나면 사슬이 터진다'); assert.equal(h.dc.seals.length, 0);
 });
 
-test('011 빙련옥 — 끌어당겨 가두고(일반 적) 마지막에 깨진다 · 절대영도는 한 번 더', () => {
-  const blooms = (tier) => {
-    const g = world(FROST_ID), h = g.heroes[0], o = dummy(g, 250);
-    run(g, 0.1); if (tier) { temp(g, tier); run(g, 1.05); } fresh(g);
-    const n0 = hits(g); cast(g, 'frLotus', [o.x, o.y]); run(g, 3.2);
-    return hits(g) - n0;
-  };
-  assert.equal(blooms(0), FR_SKILLS.frLotus.ticks + 1);
-  assert.equal(blooms(7), FR_SKILLS.frLotus.ticks + 2);
-});
-
-test('011 설화신녀 — 평타 · 기술을 따라 베고, 벤 자리 꽃이 다음 베기에 터진다 · 다시 누르면 꽃을 심고 사라진다', () => {
-  const g = world(FROST_ID), h = g.heroes[0], o = dummy(g, 120);
-  run(g, 0.1); fresh(g);
-  cast(g, 'frGoddess'); run(g, 0.7);
-  assert.ok(h.dc.god);
-  const n0 = hits(g); cast(g, 'frPetal', [o.x, o.y]); run(g, 0.05);
-  assert.ok(hits(g) - n0 >= 1, '기술을 따라 벤다');
-  assert.equal(h.dc.god.fl.length, 1, '벤 자리에 얼음꽃');
-  run(g, 0.35); const n1 = hits(g); h.dc.cd.frBlink = 0; cast(g, 'frBlink', [h.x + 300, h.y]); run(g, 0.05);
-  assert.ok(hits(g) - n1 >= 2, '꽃이 터지고 다시 벤다');
-  cast(g, 'frGoddess', [o.x, o.y]); run(g, 1.2);
-  assert.equal(h.dc.god, null);
-});
-
-test('011 월하빙화 — 공중에서는 맞지 않고, 내려찍은 자리로 옮겨 간다', () => {
-  const g = world(FROST_ID), h = g.heroes[0], o = dummy(g, 250);
-  run(g, 0.1); fresh(g);
-  cast(g, 'frMoonfall', [o.x, o.y]); run(g, 0.7);
-  const hp = h.hp; rpgSandboxHit(g, 0, 0.1); assert.equal(h.hp, hp, '공중');
-  run(g, 1.3);
-  assert.ok(Math.hypot(h.x - o.x, h.y - o.y) < 40, '착지');
-});
-
-test('011 화경전생 — 맞으면(뒤에서도) 막고 공격자 뒤로 옮겨 반격 · 맞지 않으면 다시 눌러 옮겨 간다', () => {
+test('011 화경전생 — 0.6초 안에 맞으면 막고 반격 · 실패하면 0.35초 공격 불가', () => {
   const g = world(FROST_ID), h = g.heroes[0];
   run(g, 0.1); fresh(g); h.dir = 1;
   cast(g, 'frRebirth', [h.x - 200, h.y]); run(g, 0.1);
   const hp = h.hp; rpgSandboxHit(g, 0, 0.1); assert.equal(h.hp, hp, '막았다');
-  run(g, 0.4); assert.equal(h.dc.mirror, null);
-  rpgSandboxHit(g, 0, 0.1); assert.ok(h.hp < hp, '두 번째는 맞는다');
-  fresh(g);
-  const x0 = h.x; cast(g, 'frRebirth', [h.x + 200, h.y]); run(g, 0.1); cast(g, 'frRebirth', [h.x + 200, h.y]); run(g, 0.3);
-  assert.ok(h.x - x0 > 150, '포인터 쪽으로');
+  run(g, 0.5); assert.equal(h.dc.mirror, null);
+  fresh(g); cast(g, 'frRebirth'); run(g, 0.62);
+  assert.equal(h.dc.lockK, 'frRebirthFail'); assert.ok(h.dc.lock > 0.2);
+  cast(g, 'frPetal', [h.x + 200, h.y]); run(g, 0.02); assert.equal(h.dc.pts.length, 0, '빈틈 동안 기술을 못 쓴다');
+  run(g, 0.4); cast(g, 'frPetal', [h.x + 200, h.y]); run(g, 0.02); assert.ok(h.dc.pts.length > 0);
 });
 
-test('011 낙화귀원 — 잔재를 거둬 36.5℃ 로 · 냉각으로 잃은 체력만 일부 되찾는다', () => {
-  const g = world(FROST_ID), h = g.heroes[0], o = dummy(g, 150);
-  run(g, 0.1); h.hp = h.max; temp(g, 6); run(g, 3);
-  const lost = h.dc.drained;
+test('011 빙화경계 — 거울 여섯 · 평타를 거울 분신이 따라 벤다 · 다시 누르면 거울과 자리를 바꾼다', () => {
+  const g = world(FROST_ID), h = g.heroes[0], o = dummy(g, 120);
+  run(g, 0.1); fresh(g);
+  cast(g, 'frMirrors', [o.x, o.y]); run(g, 0.5);
+  assert.equal(h.dc.mir.ms.length, 6);
+  const n0 = hits(g); rpgInput(g, { cls: 0, kind: 'auto', dir: true }); run(g, 0.15); rpgInput(g, { cls: 0, kind: 'auto', dir: false });
+  assert.ok(hits(g) - n0 >= 2, `평타 + 분신 ${hits(g) - n0}`);
+  run(g, 0.4); const m = h.dc.mir.ms[0], to = [m.x, m.y];
+  cast(g, 'frMirrors', to); run(g, 0.3);
+  assert.ok(Math.hypot(h.x - to[0], h.y - to[1]) < 20, '자리를 바꿨다');
+});
+
+test('011 월하빙화 — 다시 누른 곳으로 예고 뒤 떨어진다 · 공중에서도 맞는다', () => {
+  const g = world(FROST_ID), h = g.heroes[0], o = dummy(g, 250);
+  run(g, 0.1); fresh(g);
+  cast(g, 'frMoonfall', [h.x, h.y]); run(g, 0.5);
+  const hp = h.hp; rpgSandboxHit(g, 0, 0.1); assert.ok(h.hp < hp, '무적 없음');
+  cast(g, 'frMoonfall', [o.x, o.y]); run(g, 0.1);
+  assert.ok(h.dc.moon.p && Math.abs(h.dc.moon.p.x - o.x) < 30, '떨어질 자리');
+  const n0 = hits(g); run(g, 0.6);
+  assert.ok(Math.hypot(h.x - o.x, h.y - o.y) < 40, '착지'); assert.ok(hits(g) - n0 >= 2);
+  fresh(g); cast(g, 'frMoonfall', [h.x, h.y]); run(g, FR_SKILLS.frMoonfall.air + 0.5); assert.ok(h.dc.moon == null || h.dc.moon.land, '1.5초가 지나면 저절로 떨어진다');
+});
+
+test('011 설화교체 — 분신을 두고 미끄러지고, 다시 누르면 자리를 바꾼다', () => {
+  const g = world(FROST_ID), h = g.heroes[0];
+  run(g, 0.1); fresh(g);
+  const x0 = h.x; cast(g, 'frSwap', [h.x + 300, h.y]); run(g, 0.3);
+  assert.ok(h.x - x0 > 150); assert.equal(h.dc.swap.cl.length, 1);
+  cast(g, 'frSwap', [x0, h.y]); run(g, 0.05);
+  assert.ok(Math.abs(h.x - x0) < 20, '분신 자리로'); assert.ok(h.dc.swap.cl[0].x - x0 > 150);
+  run(g, 3); assert.equal(h.dc.swap, null);
+});
+
+test('011 낙화귀원 — 36.5℃ 로 · 최근 8초 체온 소모의 40%(최대 체력 20% 까지) · 만화동천 중에는 못 쓴다', () => {
+  const g = world(FROST_ID), h = g.heroes[0];
+  run(g, 0.1); h.hp = h.max; temp(g, 4); run(g, 3);
+  const lost = h.dc.dl.reduce((a, e) => a + e[1], 0);
   assert.ok(lost > 0);
-  fresh(g); h.hp = h.max - lost;
-  cast(g, 'frPetal', [o.x, o.y]); run(g, 1.6); cast(g, 'frPetal'); run(g, 0.1);
-  const rem = h.dc.rem.length;
-  assert.ok(rem >= 1);
-  temp(g, 0); run(g, 1.05);
-  const drained = h.dc.drained; h.hp = h.max - drained - 500;          // 맞아서 잃은 500 은 되찾지 않는다
+  fresh(g); h.hp = h.max - lost - 50;
   const before = h.hp; cast(g, 'frRecall'); run(g, 1.1);
-  assert.equal(h.dc.tier, 0); assert.equal(h.dc.rem.length, 0);
+  assert.equal(h.dc.tier, 0);
   const back = h.hp - before;
-  assert.ok(back > 0 && back <= drained * FR_SKILLS.frRecall.healMax + 1, `${back} / ${drained}`);
-  assert.equal(h.dc.drained, 0);
+  assert.ok(Math.abs(back - Math.round(lost * 0.4)) <= Math.ceil(h.max * 0.02) + 2, `${back} / ${lost}`);   // 기술 1초 동안 −150℃ 소모가 조금 더 붙는다
+  h.dc.dl = [[h.dc.clk, h.max]]; h.hp = h.max * 0.5; fresh(g); h.hp = h.max * 0.5; cast(g, 'frRecall'); run(g, 1.1);
+  assert.ok(h.hp - h.max * 0.5 <= h.max * 0.25, `최대 체력 20% 까지(자연 회복 조금) ${h.hp - h.max * 0.5} ${h.max}`);
+  fresh(g); cast(g, 'frUlt'); run(g, 1.3); cast(g, 'frRecall'); run(g, 0.05); assert.equal(h.dc.cd.frRecall, 0, '만화동천 중에는 못 쓴다');
 });
 
-test('011 만화동천 — 절대영도에 묶이고(온도 못 바꿈) 칠수록 꽃이 자라 종화가 세진다 · 끝나면 36.5℃', () => {
-  const final = (swings) => {
+test('011 만화동천 — 절대영도 구역 · 걸은 길에 꽃 · 종화는 꽃 · 각인만큼 세진다 · 끝나면 36.5℃', () => {
+  const final = (walk, marks) => {
     const g = world(FROST_ID), h = g.heroes[0], o = dummy(g, 120);
     run(g, 0.1); fresh(g);
     cast(g, 'frUlt'); run(g, 1.3);
-    assert.equal(h.dc.tier, 7); assert.ok(h.dc.ult > 0);
+    assert.equal(h.dc.tier, 7); assert.ok(h.dc.zone);
     temp(g, 0); run(g, 0.1); assert.equal(h.dc.tier, 7, '온도를 바꿀 수 없다');
-    for (let i = 0; i < swings; i++) { fresh(g); cast(g, 'frLotus', [o.x, o.y]); run(g, 2.6); }
-    h.hp = h.max; const bl = h.dc.bloom;
-    const t0 = tot(g), n0 = hits(g); cast(g, 'frUlt'); run(g, 1.25);
-    assert.equal(h.dc.ult, 0); assert.equal(h.dc.tier, 0);
-    return [bl, tot(g) - t0, hits(g) - n0];
+    for (let i = 0; i < walk; i++) { h.x += 10; run(g, 1 / 60); }
+    h.hp = h.max; h.dc.rem = []; h.dc.mk.clear(); const fl = h.dc.zone.fl.length;
+    if (marks) h.dc.mk.set(o, { n: marks, t: 5, imm: 0, lc: null });
+    const t0 = tot(g); cast(g, 'frUlt'); run(g, 1.25);
+    assert.equal(h.dc.ult, 0); assert.equal(h.dc.tier, 0); assert.equal(h.dc.zone, null);
+    return [fl, tot(g) - t0];
   };
-  const [b0, d0] = final(0), [b1, d1] = final(1);
-  assert.equal(b0, 0); assert.ok(b1 > 0);
-  assert.ok(d1 > d0, `${d1} > ${d0}`);
+  const [f0, d0] = final(0, 0), [f1, d1] = final(40, 0), [, d2] = final(0, 3);
+  assert.equal(f0, 0); assert.ok(f1 >= 4, `꽃 ${f1}`);
+  assert.ok(Math.abs(d1 / d0 - (300 + 8 * f1) / 300) < 0.02, `${d1} / ${d0}`);
+  assert.ok(Math.abs(d2 / d0 - (300 + 40 * 3) / 300) < 0.02, `${d2} / ${d0}`);
 });
 
 test('011 만화동천 — 끝내기 전에 체력이 다하면 쓰러진다', () => {
@@ -265,7 +268,7 @@ test('011 만화동천 — 끝내기 전에 체력이 다하면 쓰러진다', (
   assert.equal(h.dc.ult, 0);
 });
 
-test('011 설화잔재 — 30개 · 15초', () => {
+test('011 얼음꽃 — 30개 · 15초', () => {
   const g = world(FROST_ID), h = g.heroes[0];
   run(g, 0.1);
   for (let i = 0; i < 40; i++) h.dc.rem.push({ x: h.x, y: h.y, t: 0 });
@@ -273,10 +276,49 @@ test('011 설화잔재 — 30개 · 15초', () => {
   run(g, FR_REM.life + 0.1); assert.equal(h.dc.rem.length, 0);
 });
 
+/* 결투 — 사람에게는 pvp 배율(절대영도 ×3) · 사슬은 돌진하면 터져 묶는다 · 각인 둔화 · 빙결 */
+function duel() {
+  const g = makeWorld(); g.out = []; g.mySeat = 0; g.test = 1;
+  const seats = [0, 1].map((i) => ({ id: `d${i}`, name: `결투${i}`, hero: { name: `결투${i}`, job: i ? 'mage' : 'warrior', elem: 'frost', gender: 'f' } }));
+  rpgSyncSeats(g, seats);
+  seats.forEach((s, i) => rpgJoin(g, i, { name: s.name, rs: RESET.id, gift: GIFT.id, lv: 400, ts: 0, stats: { str: 100, int: 100, hp: 200 }, bag: { oc: 1, w: [], n: 1 } }, s.id));
+  g.mobs = [];
+  const h = g.heroes[0], o = g.heroes[1];
+  assert.ok(rpgDuel(g, 0, { op: 'ask', to: 1, size: 1 })); assert.ok(rpgDuel(g, 1, { op: 'accept' })); run(g, DUEL.ready + 0.05);
+  [h, o].forEach((q, i) => { q.map = 'arena'; q.x = 1000 + i * 200; q.y = 900; q.inv = 0; q.auto = 0; q.calm = 0; q.pvpOn = 1; });
+  h.dqt = 1; unlockDancer(h, FROST_ID); temp(g, 0); run(g, 0.05);
+  o.max = o.hp = 1e9;                                                  // 상한에 닿지 않게 — 배율만 본다
+  return { g, h, o };
+}
+test('011 결투 — 사람에게 주는 피해는 pvp 배율(절대영도 ×3, 몹 ×6)', () => {
+  const dmg = (tier) => {
+    const { g, h, o } = duel();
+    if (tier) { temp(g, tier); run(g, 1.05); }
+    for (const k in h.dc.cd) h.dc.cd[k] = 0; h.hp = h.max;
+    const hp = o.hp; cast(g, 'frSeal', [o.x, o.y]); run(g, 0.05);
+    return hp - o.hp;
+  };
+  const a = dmg(0), b = dmg(7);
+  assert.ok(a > 0);
+  assert.ok(Math.abs(b / a - 3) < 0.01, `${b} / ${a}`);
+});
+test('011 결투 — 사슬이 걸린 상대가 돌진하면 터져 속박 · 각인이 쌓이면 둔화 · 다섯이면 빙결', () => {
+  const { g, h, o } = duel();
+  temp(g, 1); run(g, 1.05);
+  cast(g, 'frSeal', [o.x, o.y]); run(g, 0.1);
+  assert.equal(h.dc.seals[0].ch.length, 1);
+  const hp = o.hp; o.dash = 0.16; o.dvx = 1400; o.dvy = 0; run(g, 0.05);
+  assert.ok(o.hp < hp, '터졌다'); assert.ok(o.cc.root > 0.5, '속박');
+  assert.equal(markN(h, o), 1, '꽃 + 터짐도 한 시전이라 1 중첩');
+  run(g, 0.3); assert.ok(o.cc.slowAmt >= 0.05, '1 중첩 둔화 5%');
+  for (let i = 0; i < 4; i++) { for (const k in h.dc.cd) h.dc.cd[k] = 0; cast(g, 'frSeal', [o.x, o.y]); run(g, 0.45); }
+  assert.ok(o.cc.stun > 0.3, `다섯 중첩 빙결 ${markN(h, o)} ${JSON.stringify(h.dc.mk.get(o))} ${JSON.stringify(o.cc)}`); assert.ok(h.dc.mk.get(o).imm > 0);
+});
+
 test('스냅샷 줄 76 — 손님 화면이 같은 값을 본다', () => {
   for (const job of [FLAME_ID, FROST_ID]) {
     const g = world(job), h = g.heroes[0];
-    run(g, 0.1); if (job === FROST_ID) { temp(g, 4); run(g, 1.05); cast(g, 'frTree', [h.x + 150, h.y]); run(g, 0.2); } else { cast(g, 'flSeed', [h.x + 100, h.y]); run(g, 0.3); }
+    run(g, 0.1); if (job === FROST_ID) { temp(g, 4); run(g, 1.05); dummy(g, 150); cast(g, 'frSeal', [h.x + 150, h.y]); run(g, 0.2); } else { cast(g, 'flSeed', [h.x + 100, h.y]); run(g, 0.3); }
     const v = { }; applyDancer(v, JSON.parse(JSON.stringify(packDancer(h))));
     const a = dancerView(h), b = dancerView(v);
     assert.equal(b.job, job); assert.equal(b.tier, a.tier); assert.equal(b.fl.length, a.fl.length);

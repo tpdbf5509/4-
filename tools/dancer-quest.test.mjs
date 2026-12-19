@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rpgInput } from '../src/game/rpgInput.js';
-import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep } from '../src/game/rpg.js';
+import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, RPG } from '../src/game/rpg.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { dqStage, dqHas, cleanDq, protectDq, dqSpotNear } from '../src/game/dancerQuest.js';
 import { DQ_ROUTE, DQ_STAGES, FD_GATE, FR_GATE, FD1, FD3, FR1, FR2, FR3, FR4, FR6 } from '../src/game/dancerQuestData.js';
@@ -83,10 +83,10 @@ test('011 1막 — 문마다 온도 · 마지막은 36.5℃ 로 쉬기', () => {
   assert.ok(dqHas(h, 'fr_a1'));
 });
 
-test('011 2막 — 빙련옥 한 번에 인형 넷 · 먼 수정은 −200℃ 빙화백참(12월 19일 개편)', () => {
+test('011 2막 — 설화봉인 한 번에 인형 넷 · 먼 수정은 −200℃ 빙화백참(12월 19일 개편)', () => {
   const g = world(), h = stage(g, '서리 2막');
   run(g, 6);                                                         // 인형이 발판 둘레에 멈출 때까지
-  h.x = FR2.plate[0] - 60; h.y = FR2.plate[1]; use(g, 'frLotus', FR2.plate); run(g, 3);
+  h.x = FR2.plate[0] - 60; h.y = FR2.plate[1]; use(g, 'frSeal', FR2.plate); run(g, 3);
   const seal = g.mobs.find((m) => m.dq === 10);
   temp(g, 5); h.hp = h.max; h.x = seal.x - 200; h.y = seal.y; use(g, 'frPetal', [seal.x, seal.y]); run(g, 1.5);
   assert.ok(dqHas(h, 'fr_a2'));
@@ -102,17 +102,18 @@ test('011 3막 — 화경전생으로 세 번 받아친다(등 뒤도)', () => {
   assert.ok(dqHas(h, 'fr_a3'));
 });
 
-test('011 4막 — 천년설목 뿌리로 연 핵을 빙화백참 다시 누르기로 파쇄(12월 19일 개편)', () => {
+test('011 4막 — 설화봉인으로 연 핵을 빙화백참 다시 누르기로 파쇄(12월 19일 개편)', () => {
   const g = world(), h = stage(g, '서리 4막');
   temp(g, 5);
   for (let i = 0; i < 8 && !dqHas(h, 'fr_a4'); i++) {
     const c = g.mobs.find((m) => m.dq === 8 && m.dqf !== 1);
     for (const k in h.dc.cd) h.dc.cd[k] = 0;
-    h.hp = h.max; h.x = FR4.well[0]; h.y = FR4.well[1]; use(g, 'frTree', [c.x, c.y]);
-    use(g, 'frPetal', [c.x, c.y]); run(g, 1.6);
+    h.hp = h.max; h.x = FR4.well[0]; h.y = FR4.well[1]; use(g, 'frSeal', [c.x, c.y]); run(g, 0.45);
+    const lead = Math.atan2((c.y - FR4.well[1]) / RPG.squash, c.x - FR4.well[0]) + FR4.turn * 0.45;   // 도는 핵 — 꽃잎이 모일 자리를 앞서 겨눈다
+    use(g, 'frPetal', [FR4.well[0] + Math.cos(lead) * FR4.orbit, FR4.well[1] + Math.sin(lead) * FR4.orbit * RPG.squash]); run(g, 0.8);
     const o = g.mobs.find((m) => m.dq === 8 && m.dqOpen > 0);
     if (o) use(g, 'frPetal'); else if (h.dc.re.frPetal) use(g, 'frPetal');
-    run(g, 0.5); if (h.dc.tree) use(g, 'frTree');
+    run(g, 0.5);
     run(g, 2);
   }
   assert.ok(dqHas(h, 'fr_a4'));

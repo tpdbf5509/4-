@@ -11,7 +11,15 @@ import { storyImg } from './storyArt.js';
 // Codex 낱장(rpg/dancer-quest/*.webp, 512칸 · 발 472) — 못 불러오면 코드 도트
 const PIC = {};
 const pic = (id) => { if (typeof Image === 'undefined') return null; let im = PIC[id]; if (!im) { im = PIC[id] = new Image(); im.src = `/assets/game/rpg/dancer-quest/${id}.webp`; } return im.complete && im.naturalWidth ? im : null; };
-const drawPic = (ctx, id, x, y, h) => { const im = pic(id); if (!im) return false; const k = h / 432; ctx.drawImage(im, x - 256 * k, y - 472 * k, 512 * k, 512 * k); return true; };
+const drawPic = (ctx, id, x, y, h, flip, flash) => {
+  const im = pic(id); if (!im) return false;
+  const k = h / 432;
+  if (!flip && !flash) { ctx.drawImage(im, x - 256 * k, y - 472 * k, 512 * k, 512 * k); return true; }
+  ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+  if (flash) ctx.filter = 'brightness(2.6)';   // 맞은 순간 하얗게
+  ctx.drawImage(im, -256 * k, -472 * k, 512 * k, 512 * k);
+  ctx.restore(); return true;
+};
 const baked = (s) => !!storyImg('ground', s.map || '');   // Codex 바닥에 이미 그려진 소품(쟁반 · 발판 · 화로 · 우물 · 쉼터)은 코드 그림을 건너뛴다
 
 const SQ = 0.78, DOT = 8;
@@ -226,6 +234,7 @@ export function drawDqGround(ctx, me, M, time) {
 /* ── 과녁 · 보스 ── 1 허수아비 · 2 잿빛 인형 · 3 등불 · 4 허상 · 5 얼음 수정 · 6 목각 인형 · 7 검객 · 8 봉인핵 · 9 검영 · 10 먼 수정 */
 export function drawDqMob(ctx, m, time) {
   const k = m.dq, f = m.dqf || 0, flip = (m.ax || 1) < 0, fl = m.flash > 0;
+  if (drawDqMobPic(ctx, m, k, f, flip, fl, time)) return;
   const tone = (pal) => (fl ? Object.fromEntries(Object.keys(pal).map((q) => [q, '#ffffff'])) : pal);
   if (k === 1 || k === 2) { shadow(ctx, m.x, m.y, 26); sprite(ctx, m.x, m.y, (k === 1 ? S.doll : S.ashdoll).rows, tone(k === 1 ? { h: '#8a7a70', b: '#5a4a44' } : S.ashdoll.pal), 9); return; }
   if (k === 3) { shadow(ctx, m.x, m.y, 18); sprite(ctx, m.x, m.y, S.lamp.rows, tone(f ? { ...S.lamp.pal, f: '#d8503c', e: '#ffe8a0' } : S.lamp.pal), 8); return; }
@@ -249,6 +258,30 @@ export function drawDqMob(ctx, m, time) {
     if (!fire && f) for (let i = 0; i < 6; i++) { const y0 = m.y - 200 + i * 30; ctx.fillStyle = '#f5fcff'; ctx.fillRect(m.x - 30 + ((i * 17) % 50), y0, 8, 24); }   // 균열
     return;
   }
+}
+
+/* Codex 그림(rpg/dancer-quest/dq_*.webp) — 못 불러오면 false 를 돌려 위 도트로 그린다. 높이는 정한 값 */
+const DQ_PIC = {
+  1: ['dq_straw', 110, 26], 2: ['dq_ashdoll', 130, 26], 3: ['dq_lamp', 84, 20], 5: ['dq_crystal', 96, 24], 10: ['dq_crystal', 124, 30],
+  6: ['dq_wooddoll', 130, 26], 7: ['dq_swordsman', 145, 30], 8: ['dq_core', 92, 22], 4: ['dq_flame_boss', 290, 64], 9: ['dq_frost_boss', 290, 64],
+};
+function drawDqMobPic(ctx, m, k, f, flip, fl, time) {
+  const P = DQ_PIC[k]; if (!P || !pic(P[0])) return false;
+  let [id, h, sh] = P, y = m.y, fx = false, a = 1;
+  if (k === 3 && f) id = 'dq_lamp_lit';
+  if ((k === 5 || k === 10) && f) { dotRing(ctx, m.x, m.y, 30, '#a9c9da', 4, 12); return true; }
+  if (k === 8) { if (f === 1) { dotRing(ctx, m.x, m.y, 26, '#4585bb', 4, 10); return true; } if (f === 2) id = 'dq_core_open'; }
+  if (k === 6) { fx = flip; if (m.moving) y += Math.sin(time * 10) * 2; }
+  if (k === 7) fx = m.dqi === 0;
+  if (k === 4 || k === 9) { fx = flip; a = 0.92; if (m.moving) y += Math.sin(time * 6) * 3; }
+  shadow(ctx, m.x, m.y, sh, k === 4 || k === 9 ? 0.4 : undefined);
+  ctx.save(); ctx.globalAlpha = a;
+  drawPic(ctx, id, m.x, y, h, fx, fl);
+  ctx.restore();
+  if (k === 8 && f === 2) dotRing(ctx, m.x, m.y - 50, 44, 'rgba(255,140,120,.7)', 4, 18);
+  if (k === 4) for (let i = 0; i < 3 - f; i++) dotRing(ctx, m.x, m.y - 120, 120 + i * 18 + Math.sin(time * 3 + i) * 4, i ? '#d8693f' : '#ffd27a', 4, 40);   // 남은 화염 결계
+  if (k === 9 && f) for (let i = 0; i < 6; i++) { ctx.fillStyle = '#f5fcff'; ctx.fillRect(m.x - 30 + ((i * 17) % 50), m.y - 220 + i * 30, 8, 24); }   // 균열
+  return true;
 }
 
 /* ── 연출(fx kind sk_dq_*) ── */

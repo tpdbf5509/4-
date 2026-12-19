@@ -151,3 +151,24 @@ for key in ['bird','sun']:
                     pix[a,b]=(255,211,106,255) if edge-a<4 else (0,0,0,0)
         base.paste(data,(x,y))
     base.save(out/('en-'+key+'Rise.webp'),lossless=True)
+
+# 홍련선 — 뒤로 쓸려 나가는 갈퀴 깃과 겹겹이 타는 칼날.
+def crescent():
+    for j in range(22):
+        v=(j-10)/11
+        edge=174-78*v*v
+        y=106+88*v
+        wave=sin(j*7+phase)
+        brush((edge,y),(edge-42,y-13*v),(edge-48,y+23*wave),
+              (max(7,edge-110+18*cos(j*43+phase)),y+12*wave),
+              11-6*abs(v),[0,1,2,3,4] if j%3 else [1,3,4,6],0,.29)
+    for j in range(3):
+        x=178-j*16
+        brush((68-j*12,8+j*14),(x+35,43+8*sin(phase)),(x+12,171),(80-j*21,200-j*8),
+              10-j*3,[2,4,5,6,7] if j==0 else [1,2,4,5],0,.13)
+    for j in range(28):
+        k=(j*.618+i/24)%1
+        y=105+82*sin(47*j)
+        x=120-k*108
+        brush((x,y),(x-4,y-3),(x-8,y+4),(x-10,y+2),1,[5 if j%3 else 7])
+sheet('crescent',208,208,24,crescent)

@@ -5,6 +5,7 @@ const { sin, cos, PI, atan2 } = Math;
 const sat = (x) => Math.max(0, Math.min(1, x));
 const mix = (a, b, k) => a + (b - a) * k;
 const frames = {
+  crescent: 24,
   ribbon: 24,
   petal: 12,
   birdRise: 24,
@@ -21,6 +22,20 @@ const frames = {
   pyre: 24,
   silk: 24,
 };
+// light.py가 만든 같은 프레임의 명암 시트. 겹쳐 그리는 잔상은 낮은 강도로 제한한다.
+const lights = {
+  crescent: 1,
+  ribbon: 0.64,
+  silk: 0.8,
+  pyre: 0.82,
+  wings: 0.9,
+  bird: 1,
+  sun: 1,
+  birdRise: 0.9,
+  sunRise: 0.9,
+  lily: 0.81,
+  moth: 0.9,
+};
 const cache = new Map();
 function asset(key) {
   if (!cache.has(key)) {
@@ -33,6 +48,7 @@ function asset(key) {
 export function warmEnka() {
   if (typeof Image === "undefined") return;
   for (const key in frames) asset("en-" + key);
+  for (const key in lights) asset("en-" + key + "Light");
   asset("fan-l");
   asset("fan-r");
 }
@@ -52,7 +68,35 @@ function stamp(c, key, i, x, y, w, a = 1, r = 0, h) {
   c.scale(Math.sign(w), 1);
   w = Math.abs(w);
   h ??= (w * sh) / sw;
+  const power = lights[key];
+  if (power && a > 0.12 && w >= 16) {
+    const light = asset("en-" + key + "Light");
+    if (light.complete && light.naturalWidth) {
+      const opacity = c.globalAlpha;
+      c.imageSmoothingEnabled = true;
+      c.globalAlpha *= power * sat(a * 1.55);
+      const lw = light.naturalWidth / 6,
+        lh = light.naturalHeight / Math.ceil(n / 6);
+      c.drawImage(light, (j % 6) * lw, Math.floor(j / 6) * lh, lw, lh, -w, -h, w * 2, h * 2);
+      c.globalAlpha = opacity;
+      c.imageSmoothingEnabled = false;
+    }
+  }
   c.drawImage(im, (j % 6) * sw, Math.floor(j / 6) * sh, sw, sh, -w / 2, -h / 2, w, h);
+  c.restore();
+}
+// 불길의 바닥 반사광. 화면 전체를 밝히지 않고 발밑이나 타격 지점에만 더한다.
+function reflection(c, x, y, width, energy, frame) {
+  const im = asset("en-pyreLight");
+  if (!im.complete || !im.naturalWidth || energy <= 0) return;
+  const j = Math.floor(frame) % 24,
+    w = im.naturalWidth / 6,
+    h = im.naturalHeight / 4;
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  c.globalAlpha *= sat(energy);
+  c.imageSmoothingEnabled = true;
+  c.drawImage(im, (j % 6) * w, Math.floor(j / 6) * h, w, h, x - width, y - width * 0.34, width * 2, width * 0.51);
   c.restore();
 }
 function scatter(c, x, y, u, r, n, seed, gold = false, up = 0) {
@@ -91,6 +135,7 @@ export function garden(c, v, time) {
             ? 54 + (2 - left) * 11.8
             : 38 + ((time * 10 + id * 7) % 16);
     const w = (v.ult ? 94 : 74) + 10 * sin(id * 13);
+    reflection(c, x, y, w, 0.27 * sat(left) * sat(age), time * 18 + id);
     stamp(c, "pyre", time * 26 + id, x, y - 6, w, 0.77 * sat(left), 0, 21);
     flower(c, x, y, w, frame, sat(left * 2), v.ult, 0.09 * sin(time * 3 + id));
     if (left < 2) scatter(c, x, y - 34, 1 - left / 2, 40, 13, id);
@@ -136,6 +181,7 @@ export function costume(c, h, v, w, height, top, back, time, view) {
       for (const s of [-1, 1]) fan(c, s, s * w * 0.46, mid - height * 0.13, s * (1.7 - u), 1, true, time);
     }
     if (form > 0) {
+      reflection(c, 0, 0, 204, form * 0.68, time * 16);
       flower(c, 0, 5, 202, form < 1 ? form * 37 : 38 + ((time * 10) % 16), form * 0.84, true);
       stamp(c, "wings", time * 14 + u * 10, 0, mid - 13, 268, form, 0, 145 * form);
       stamp(c, "pyre", time * 28, 0, -9, 98, form, 0, 43);
@@ -198,6 +244,7 @@ export function whirl(c, h, t, r, back, emp, life) {
   if (!trail || t < trail.at(-1)?.t) history.set(h, (trail = []));
   if (t !== trail.at(-1)?.t) trail.push({ x: h.x, y: h.y, t });
   while (trail.length > 1 && trail[0].t < t - 0.24) trail.shift();
+  if (back) reflection(c, h.x, h.y, r * 1.9, 0.42 * sat((life - t) * 5), t * 25);
   const end = sat((t - life + 0.32) / 0.32);
   for (const s of [-1, 1])
     for (let j = 14; j >= 0; j--) {
@@ -238,6 +285,7 @@ function dash(c, h, f, t, fade) {
   const { x, y, x1, y1, move, boom, emp } = f,
     b = bodies.get(h),
     u = sat(t / move);
+  reflection(c, mix(x, x1, u), mix(y, y1, u), 143, fade * 0.59, t * 32);
   if (b && t < boom) {
     c.save();
     c.translate(x, y);
@@ -277,6 +325,7 @@ function impact(c, f, t, p, fade) {
     last = f.kind === "sk_dc_pillar";
   const a = sin(x + y + (f.snd ? 3 : 0)),
     w = r * (last ? 2.21 : 1.83);
+  reflection(c, x, y, w * 1.37, fade * (hit ? 0.32 : 0.61), p * 23);
   if (hit) {
     if (r === 26) moth(c, x, y - 25, 0, 47, fade, a, false);
     else stamp(c, "silk", t * 48, x, y - 25, 88, fade, a * 1.4, 21);
@@ -309,6 +358,7 @@ function flight(c, f, t, sq, emp) {
   const x = f.x + d * f.ax,
     y = f.y + d * f.ay * sq,
     fade = sat(1 - tail / (bird ? 0.6 : 0.2));
+  reflection(c, x, y, bird ? 280 : f.w * 2.1, fade * 0.56 * sat((bird ? t : u) * 9), t * 27);
   for (let j = 1; j < 8 && d > j * 32; j++)
     stamp(c, "pyre", t * 29 + j, x - f.ax * j * 32, y - f.ay * j * 32 * sq - 9, 64, fade * (1 - j / 8), 0, 34);
   if (bird) {
@@ -334,14 +384,42 @@ function flight(c, f, t, sq, emp) {
   }
   const last = f.side === 2,
     side = f.side === 1 ? -1 : 1;
-  const curl = last ? 0 : side * sin((PI * d) / f.len) * 23;
+  // 홍련선의 중심 칼날은 기존 파동 위치를 따라간다. 양옆의 깃과 잔화만 넓게 펼친다.
+  const progress = d / f.len;
+  const size = last ? (emp ? 332 : 278) : 154;
+  const frame = u * 46;
   c.save();
-  c.translate(x, y - 28);
+  c.globalAlpha *= fade * sat(0.32 + u * 5);
+  c.translate(x, y - 32);
   c.rotate(angle);
-  if (last) stamp(c, "wings", t * 31, -36, 0, f.w * 1.85, fade, PI / 2);
-  if (last && emp) stamp(c, "sun", t * 32, -68, 0, 192, fade);
-  stamp(c, "silk", u * 42, -38, curl, last ? 157 : 118, fade, side * 0.24, f.w * 1.36);
-  scatter(c, -51, curl, (u * 4) % 1, 63, 16, 12, emp, 40);
+  c.scale(1, side);
+  c.rotate(last ? 0 : 0.43 * cos(progress * PI));
+  const trail = sat((d - 24) / (size * 0.76));
+  if (last) {
+    stamp(c, "wings", frame * 0.72, -size * 0.36, 0, size * 1.34, trail, PI / 2, size * 0.83);
+    if (emp) stamp(c, "sun", frame, -size * 0.44, 0, size * 0.89, trail);
+  }
+  for (const sign of [-1, 1]) {
+    const offset = sign * size * 0.27;
+    stamp(c, "ribbon", frame + sign * 4, -size * 0.6, offset, size * 0.93, trail * 0.84, -sign * 0.29, size * 0.21);
+    scatter(c, -size * 0.37, offset, (u * 3.5) % 1, size * 0.37, last ? 17 : 9, sign * 19, last, 28);
+  }
+  stamp(c, "crescent", frame, -size * 0.3, 0, size * 0.86, 1, 0, size);
+  for (const sign of [-1, 1]) {
+    const sway = sin(frame * 0.25 + sign);
+    stamp(
+      c,
+      "plume",
+      frame,
+      -size * 0.34,
+      sign * size * 0.19,
+      size * 0.52,
+      trail * 0.95,
+      sign * (0.46 + 0.08 * sway),
+      size * 0.11,
+    );
+  }
+  stamp(c, "plumeGold", frame, 0, 0, size * 0.48, fade, PI / 2, size * 0.09);
   c.restore();
 }
 function blades(c, h, f, t, sq, fade, g) {
@@ -370,6 +448,7 @@ function blades(c, h, f, t, sq, fade, g) {
           [x, y] = path(time),
           [px, py] = path(time - 0.01);
         stamp(c, "ribbon", time * 36, x, y, 80, (1 - j / 13) * 0.56, atan2(y - py, x - px), 26);
+        if (j === 0) reflection(c, x, y + 34, 139, 0.55, t * 24);
         if (j === 0 || (emp && j === 5)) {
           c.save();
           c.translate(x, y);
@@ -412,6 +491,7 @@ export function enkaFx(c, f, t, sq, g) {
         r = atan2(f.ty - y, f.tx - x);
       const xx = mix(x, f.tx, k),
         yy = mix(y, f.ty, k) + (f.side ? 1 : -1) * sin(k * PI) * 16;
+      reflection(c, xx, yy + 24, 100, 0.48 * fade, t * 32);
       stamp(c, "ribbon", p * 19, xx, yy, 107, fade, r + (f.side ? -0.17 : 0.17), f.side ? 51 : 28);
       if (emp) stamp(c, "plumeGold", t * 26, xx, yy, 79, fade, r);
       if (t >= f.at) impact(c, { x: xx, y: yy + 21, r: 21, tone: "spark" }, t - f.at, (t - f.at) / 0.25, fade);
@@ -447,6 +527,7 @@ export function enkaFx(c, f, t, sq, g) {
       whirl(c, h, t, f.r, false, emp, f.life);
       break;
     case "sk_dc_close":
+      reflection(c, x, y, 180, sin(p * PI), p * 23);
       scatter(c, x, y - 32, 1 - p, 125, 45, 17, true);
       break;
     case "sk_dc_petals":

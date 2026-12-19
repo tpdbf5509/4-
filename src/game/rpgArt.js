@@ -3061,6 +3061,9 @@ function drawGridFloor(ctx, M, cam, vw, vh) {
   ctx.restore();
 }
 
+// 홍련선은 큰 불길이 시전자와 표적을 가리지 않게 두 몸보다 먼저 그린다.
+const behindActors = (f) => GROUND_FX.has(f.kind) || (f.kind === "sk_dc_wave" && f.tone === "fire");
+
 export function drawRpg(ctx, g, bgs) {
   fxWarmUp();
   stepLod();
@@ -3185,7 +3188,7 @@ export function drawRpg(ctx, g, bgs) {
   const skFx = pickSkillFx(g.fx.filter((f) => here(f) && f.kind.startsWith("sk_") && fxSeen(f)), crowd, g.mySeat);
   g.fx.forEach((f) => {
     if (!skFx.has(f)) return;
-    if (GROUND_FX.has(f.kind)) drawSkillTuned(ctx, f, time, g, crowd);   // 빙판길 · 잔화 · 균열 — 땅에 깔린다
+    if (behindActors(f)) drawSkillTuned(ctx, f, time, g, crowd);   // 빙판길 · 잔화 · 균열 — 땅에 깔린다
     else if (BLOOD_JOB_UNDER[f.kind]) drawSkillTuned(ctx, { ...f, kind: BLOOD_JOB_UNDER[f.kind] }, time, g, crowd);   // 원초적 지배 발밑 문양 — 몸보다 먼저(나머지는 아래에서)
   });
 
@@ -3299,7 +3302,7 @@ export function drawRpg(ctx, g, bgs) {
   if (M.dungeon) drawDungeonDark(ctx, me, cam);
   drawWeaponmasterLights(ctx, cam.x - W, cam.y - H, W * 3, H * 3, RPG.squash);   // Weapon Master 008 · Kitsune 009 기술 빛 — 연출 밑, 땅 · 사람 위
   g.fx.forEach((f) => {
-    if (!here(f) || GROUND_FX.has(f.kind)) return;
+    if (!here(f) || behindActors(f)) return;
     if (f.kind === "rn_p2") drawRuneAwaken(ctx, f, time);   // 룬 던전 2페이즈 각성 — 빛기둥 · 충격파
     else if (f.kind === "rn_gift" || f.kind === "rn_star") drawXmasRuneFx(ctx, f);
     else if (f.kind === "gift_open") drawGiftOpen(ctx, f);   // 산타 선물 상자가 열렸다   // 크리스마스 룬 — 선물 상자 · 별

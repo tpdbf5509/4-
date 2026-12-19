@@ -177,6 +177,15 @@ function trainXp(E, g, h, i, n = WV.train.cast) {
   h.bag.v += 1;
   E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 160, text: `${WY_TRAIN_NAMES[i]} ${q[0]}`, color: TEXT, t: 1.2, life: 1.2, who: h.pi });
 }
+// 연마 레벨을 바로 올린다(경험치 칸은 그대로 두고 최대에서 멈춘다)
+function trainLevel(E, g, h, i, n) {
+  const q = jobOf(h).tr[i];
+  if (q[0] >= WV.train.max) return;
+  q[0] = Math.min(WV.train.max, q[0] + n);
+  if (q[0] >= WV.train.max) q[1] = 0;
+  h.bag.v += 1;
+  E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 160, text: `${WY_TRAIN_NAMES[i]} ${q[0]}`, color: TEXT, t: 1.2, life: 1.2, who: h.pi });
+}
 export function wyvernKill(E, g, m, got) {
   if (!m || m.type === "dummy") return;
   const n = m.boss ? (m.dg || m.raid ? WV.xp.raid : WV.xp.boss) : WV.xp.mob;
@@ -301,6 +310,7 @@ function tickWyvern(E, g, h, s, dt) {
     const o = find(g, b.tg);
     if (o && E.alive(g, h, o, u.map)) {
       strike(E, g, h, u, o, b.mul);
+      if (!E.dummy(o) && Math.random() < WV.train.hitChance) trainLevel(E, g, h, 0, WV.train.hitUp);   // 조련 연마 — 와이번이 적을 때릴 때 75% 로 레벨이 오른다
       gainBlood(h, BL.wyvern);
       E.fx(g, u.map, { kind: "sk_wy_hit", x: Math.round(o.x), y: Math.round(o.y), big: 1, pi: h.pi, t: 0.36, life: 0.36, snd: "wyFire" });
     }

@@ -128,6 +128,9 @@ export const WM_START = ["wm_sword", "wm_bow", "wm_staff"];
 /* 조작 — 슬롯 1~8 은 기존 행동 키를 빌린다(1 · 2 · 3 · 4 · R · F · H · J). 원형 메뉴는 Z(전직 스킬 키). 정한 값 */
 export const WM_KEYS = ["use1", "use2", "bSmash", "bSword", "use5", "bShot", "bWave", "bHook"];
 export const WM_MENU_ACT = "adv";
+// 키 설정 창에 넘기는 모양 — 안 넘기면 일반 직업 행동만 보여 키를 못 바꿨다(12월 19일)
+export const WM_KEY_HIDDEN = { slots: [...WM_KEYS.map((act, s) => ({ s, act })), { s: "menu", act: WM_MENU_ACT }],
+  skills: { ...Object.fromEntries(WM_KEYS.map((_, i) => [i, { name: `무기 슬롯 ${i + 1}` }])), menu: { name: "무기 메뉴" } }, fire: "평타" };
 
 /* ── 직업 레벨 · 연마(12월 11일 사용자 「직업 레벨과 연마 레벨 만들어줘 · 연마는 검 활 지팡이」) ─────────────
    경험치 · 연마 오름 폭은 레비아탄(LV_JOB)과 같은 공통 값(정한 값). 직업 레벨은 몹 처치로, 연마는 그 종류 무기의 평타 · 기술이

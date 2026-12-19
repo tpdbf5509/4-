@@ -112,9 +112,9 @@ import { LeviathanBar } from "./LeviathanHud.jsx";
 import { WeaponmasterBar, WeaponmasterMenu } from "./WeaponmasterHud.jsx";   // 히든 직업 Weapon Master 008(12월 11일 테스트 서버)
 import { weaponmasterView } from "./game/weaponmasterJob.js";
 import { kitsuneView } from "./game/kitsuneJob.js";   // 히든 직업 Kitsune 009(12월 12일 테스트 서버)
-import { KITSUNE_NAME, KS_SLOTS } from "./game/kitsuneData.js";
+import { KITSUNE_NAME, KS_SLOTS, KS_SKILLS, KS_CLAW } from "./game/kitsuneData.js";
 import { KitsuneBar } from "./KitsuneHud.jsx";
-import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT } from "./game/weaponmasterData.js";
+import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT, WM_KEY_HIDDEN } from "./game/weaponmasterData.js";
 import { necroView } from "./game/necroJob.js";   // 히든 직업 Necromancer 004(11월 20일 실제 게임에 이음)
 import { NECRO_NAME, NC_SLOTS, NC_SKILLS, NC_SCYTHE } from "./game/necroData.js";
 import { NecroBar } from "./NecroHud.jsx";
@@ -3025,7 +3025,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {keysOpen && (() => {
             const kh = G.current.heroes[mySeat];
             const adv = kh && ADV_BY_ID[kh.advClass];
-            const who = kh ? { blood: !!bloodView(kh), gambler: !!gamblerView(kh), adv: adv && adv.job === kh.job ? adv.id : "", hidden: engineerView(kh) ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name } : necroView(kh) ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusionView(kh) ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name } : wyvernView(kh) ? WY_KEYS : leviathanView(kh) ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : undefined } : null;   // Engineer 003 — 빌린 행동 키
+            const who = kh ? { blood: !!bloodView(kh), gambler: !!gamblerView(kh), adv: adv && adv.job === kh.job ? adv.id : "", hidden: engineerView(kh) ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name } : necroView(kh) ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusionView(kh) ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name } : wyvernView(kh) ? WY_KEYS : kitsuneView(kh) ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : weaponmasterView(kh) ? WM_KEY_HIDDEN : leviathanView(kh) ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : undefined } : null;   // Engineer 003 — 빌린 행동 키
             const layout = keyLayout(binds, who, keysAll);
             const off = offCount(who);
             const bad = layout.flatMap((sec) => sec.rows).filter((r) => r.on && (r.conflict.length || r.empty)).length;

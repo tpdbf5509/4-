@@ -367,12 +367,15 @@ function flight(c, f, t, sq, emp) {
     c.save();
     c.translate(x, y - 51);
     c.rotate(angle);
-    // Reveal from the beak back to the train.
+    // 왼쪽으로 날 때도 등과 배의 방향을 유지한다.
+    if (f.ax < 0) c.scale(1, -1);
+    // 정상 비행 거리에서 한 주기. 벽에 닿으면 마지막 자세에서 그대로 흩어진다.
+    const flightFrame = (d / FL_SKILLS.flPhoenix.len) * frames.bird;
     const sprite = emp ? "sun" : "bird";
     stamp(
       c,
       k < 1 ? sprite + "Rise" : sprite,
-      k < 1 ? k * 24 : tail ? 0 : u * 32,
+      k < 1 ? k * frames.birdRise : flightFrame,
       0,
       0,
       273,
@@ -397,7 +400,12 @@ function flight(c, f, t, sq, emp) {
   const trail = sat((d - 24) / (size * 0.76));
   if (last) {
     stamp(c, "wings", frame * 0.72, -size * 0.36, 0, size * 1.34, trail, PI / 2, size * 0.83);
-    if (emp) stamp(c, "sun", frame, -size * 0.44, 0, size * 0.89, trail);
+    if (emp) {
+      c.save();
+      if (f.ax < 0) c.scale(1, -1);
+      stamp(c, "sun", frame, -size * 0.44, 0, size * 0.89, trail);
+      c.restore();
+    }
   }
   for (const sign of [-1, 1]) {
     const offset = sign * size * 0.27;
@@ -469,7 +477,12 @@ function blades(c, h, f, t, sq, fade, g) {
       c.rotate(r);
       for (let j = -2; j <= 2; j++)
         stamp(c, j % 2 ? "silk" : "ribbon", t * 40 + j * 3, 149, j * 45, 294, fade ** 0.5, j * 0.29, 99);
-      if (emp) stamp(c, "sun", t * 28, 140, -28, 280, fade);
+      if (emp) {
+        c.save();
+        if (ax < 0) c.scale(1, -1);
+        stamp(c, "sun", (t - wing) * 28, 140, -28, 280, fade);
+        c.restore();
+      }
       scatter(c, 165, 0, (t - wing) / 0.4, 213, 72, 3, true, 60);
       c.restore();
     }

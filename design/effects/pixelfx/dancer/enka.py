@@ -69,34 +69,69 @@ def moth():
         brush((24,21),(24,15),(24+s*4,13),(24+s*6,13),0,[6])
     brush((24,15),(23,24),(25,27),(24,33),1,[0,7])
 sheet('moth',48,48,12,moth)
-def wings(bird=False,gold=False):
+def wings():
     for s in [-1,1]:
         flap=cos(phase)
         for j in range(17):
             t=j/16
             def pt(u,v):
-                if bird: return (126+v,96+s*u)
                 return (144+s*u,88+v)
-            u=(80-52*t if bird else 135-80*t)*(.81+.18*flap)
-            v=(64 if bird else 74)*(-1+1.72*t)+24*(1-flap)
-            brush(pt(0,0),pt(u*.34,-44+24*t),pt(u*.82,v+26+7*sin(j+phase)),pt(u,v),7-3*t,[1,3,5,6] if gold else [0,2,3,5],3,.18)
+            u=(135-80*t)*(.81+.18*flap)
+            v=74*(-1+1.72*t)+24*(1-flap)
+            brush(pt(0,0),pt(u*.34,-44+24*t),pt(u*.82,v+26+7*sin(j+phase)),pt(u,v),7-3*t,[0,2,3,5],3,.18)
         for j in range(10):
             brush(pt(0,0),pt(6,-30),pt(26,-21+j*5),pt(40-j*2,-33+j*7),4,[1,4,6],1)
+# 비스듬히 옆에서 본 비행. 먼 날개와 가까운 날개의 깊이를 화면에 투영한다.
+# 한 주기 안에서 손목을 먼저 들어 올리고 긴 깃은 공기 저항을 받아 뒤따른다.
+def flight_wing(y,far,gold):
+    depth=1 if far else -1
+    shoulder=(145,y-4 if far else y+2)
+    lift=cos(phase+.48)
+    fold=max(0,-sin(phase))**1.4
+    wrist=(145+depth*21+8*sin(phase)-10*fold,
+           y-6-33*lift-depth*10)
+    elbow=(124+depth*17,y-4-16*cos(phase+.79)-depth*8)
+    def along(a,b,t):
+        return tuple(x+(z-x)*t for x,z in zip(a,b))
+    # 뒤쪽 둘째날개깃에서 바깥쪽 첫째날개깃까지
+    for j in range(16):
+        t=j/15
+        base=along(elbow,wrist,min(1,t*1.48))
+        sweep=phase-.23-.46*t
+        length=20+22*t
+        tip=(base[0]-54+31*t-19*fold+7*sin(sweep)+4*sin(j*7+phase),
+             base[1]-length*cos(sweep)-depth*5+4*(1-t)+2*sin(j*5+phase))
+        bend=(tip[0]+14,tip[1]+13*cos(sweep-.58)+9*fold)
+        ink=[0,1,3,5] if far else [0,2,4,6]
+        if gold: ink=[1,3,4,6] if far else [2,4,5,6]
+        brush(base,along(base,tip,.38),bend,tip,5.6-2*t,ink,2,.14)
+    for j in range(7):
+        joint=along(elbow,wrist,j/6)
+        brush(shoulder,along(shoulder,joint,.4),joint,(joint[0]-12,joint[1]),7,[1,2,4],1)
+    # 덮깃이 팔꿈치와 손목 사이를 덮는다.
+    for j in range(10):
+        t=j/9
+        joint=along(elbow,wrist,t)
+        end=(joint[0]-17,joint[1]-13*cos(phase-.2*t)-depth*3)
+        brush(shoulder,(136,y-7-depth*4),joint,end,6,
+              [1,2,4,5] if far else [1,3,5,6],1,.12)
+    brush(shoulder,(137,y-7),elbow,wrist,5,[2,4,6,7],1)
 def bird(gold):
-    y=96+4*sin(phase)
-    for j in range(9 if gold else 5):
-        h=j*2.4
-        brush((135,y),(76,96+60*sin(h+phase)),(63,96+52*cos(h-phase)),(10+j*5,96+51*sin(h-phase)),4,[1,3,4,6] if j<5 else [3,5,7],1,.25)
-    wings(True,gold)
-    for s in [-1,1]:
-        for j in range(9):
-            brush((168,y),(148,y+s*8),(145,96+s*29),(107+j*7,96+s*(41-j*3)),6,[1,3,5,6],1,.16)
-    for s in [-1,1]:
-        for j in range(6):
-            brush((184,y),(160,y+s*15),(144,y+s*21),(104+j*4,y+s*j*4),5,[1,4,5,6],1)
-        for j in range(3):
-            brush((192,y-4),(169,y-7),(168,y-s*19),(145,y-s*(21+6*j+4*sin(phase))),2,[3,5,6],1)
+    y=96+4*sin(phase+.35)
+    for j in range(-4 if gold else -2,5 if gold else 3):
+        a=phase-j*.22
+        brush((128,y),(81,99+10*sin(a-1)+j*3),(65,99+18*sin(a-2)+j*7),
+              (8+abs(j)*7,99+13*sin(a-3)+j*11),4-abs(j)*.42,
+              [2,4,5,6] if gold and j%2 else [1,2,4,5],1,.21)
+    flight_wing(y,True,gold)
+    # 허리에서 목으로 이어지는 몸통, 길게 흐르는 볏
+    brush((80,y+1),(121,y-8),(141,y+17),(174,y-1),14,[0,2,3,5,6])
+    for j in range(6):
+        brush((168,y),(142,y+18),(124,y-6),(86+j*4,y+9-j*4),4,[1,3,5],1)
+    for j in range(3):
+        brush((192,y-4),(169,y-7),(168,y-18),(139,y-16-j*6+3*sin(phase+j)),2,[3,5,6],1)
     brush((138,y),(170,y+13),(171,y-12),(198,y-3),10,[2,5,6,7])
+    flight_wing(y,False,gold)
     # hooked beak, dark brow and eye
     for j,row in enumerate(['    666666','  6667777766',' 6777777777766','677777666677776','65531000035666666',' 655370025555555666','  6553335556666555566','  66555444433333445556','   6555666666655533455','    66666665554     44','                    3']):
         for l,c in enumerate(row):
@@ -139,10 +174,14 @@ def petal():
 sheet('petal',32,24,12,petal)
 # Erode the summoning silhouette along the contour of the flight feathers.
 for key in ['bird','sun']:
-    base=Image.open(out/('en-'+key+'.webp')).convert('RGBA')
+    base=Image.new('RGBA',(224*6,192*4))
     for j in range(24):
         x,y=j%6*224,j//6*192
-        data=base.crop((x,y,x+224,y+192))
+        # 등장 중에는 내린 날개를 한 번만 들어 올리고 첫 비행 자세에 잇는다.
+        phase=pi+j*pi/24
+        data=Image.new('RGBA',(224,192))
+        d=ImageDraw.Draw(data)
+        bird(key=='sun')
         pix=data.load()
         for b in range(192):
             for a in range(224):

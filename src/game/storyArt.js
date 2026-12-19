@@ -7,6 +7,7 @@ import {VILLAGE_NPCS} from './villageData.js';
 import {WILD_FADE} from './wildsData.js';
 
 const images = new Map();
+export function storyImg(kind, id) { return img(kind, id); }   // 다른 그림 파일(획득 루트 소품)이 바닥 그림이 불러졌는지 본다
 function img(kind, id) {
   if (typeof Image === 'undefined') return null;
   const key = `${kind}/${id}`;

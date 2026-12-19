@@ -3108,9 +3108,11 @@ export function drawRpg(ctx, g, bgs) {
     });
     if (bg) ctx.drawImage(bg, -cam.x, -cam.y);
   } else if (M.grid) drawGridFloor(ctx, M, cam, VW, VH);      // 격자 연습장(?sandbox) — 칸 단위 바닥
-  else if (M.dq) {                                          // 010 · 011 획득 루트 — 코드로 찍은 도트 바닥(dancerQuestArt.js)
-    const bg = bigBg(`vg:${M.id}`, () => paintDqGround(M));
-    if (bg) ctx.drawImage(ground(bg), cam.x, cam.y, VW, VH, 0, 0, VW, VH); else { ctx.fillStyle = '#2a2226'; ctx.fillRect(0, 0, VW, VH); }
+  else if (M.dq) {                                          // 010 · 011 획득 루트 — Codex 바닥(story/ground/<맵 id>.webp), 못 불러오면 코드 도트 바닥(dancerQuestArt.js)
+    if (!drawStoryBackdrop(ctx, M, cam, VW, VH, ground)) {
+      const bg = bigBg(`vg:${M.id}`, () => paintDqGround(M));
+      if (bg) ctx.drawImage(ground(bg), cam.x, cam.y, VW, VH, 0, 0, VW, VH); else { ctx.fillStyle = '#2a2226'; ctx.fillRect(0, 0, VW, VH); }
+    }
   } else if (M.story) {                                       // 1부 이야기 맵 — 바닥 그림 파일이 있으면 그 그림, 없으면 코드 바닥(storyArt.js)
     if (!drawStoryBackdrop(ctx, M, cam, VW, VH, ground, M.id === WA_MAP.id ? waGround(me) : null)) {
       const bg = bigBg(`vg:${M.id}`, () => {const c=document.createElement('canvas');c.width=M.w;c.height=M.h;paintStory(c.getContext('2d'),M);return c;});

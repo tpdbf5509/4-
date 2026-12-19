@@ -7,6 +7,12 @@ import { DQ_SPOTS, FD_GATE, FR_GATE, FD1, FD2, FD4, FD6, FR1, FR2, FR3, FR4, FR6
 import { dqSpotShown, dqHas, dqOn, dqView, dqWaveX } from './dancerQuest.js';
 import { dancerView } from './dancerJob.js';
 import { FL_FLOWER } from './dancerData.js';
+import { storyImg } from './storyArt.js';
+// Codex 낱장(rpg/dancer-quest/*.webp, 512칸 · 발 472) — 못 불러오면 코드 도트
+const PIC = {};
+const pic = (id) => { if (typeof Image === 'undefined') return null; let im = PIC[id]; if (!im) { im = PIC[id] = new Image(); im.src = `/assets/game/rpg/dancer-quest/${id}.webp`; } return im.complete && im.naturalWidth ? im : null; };
+const drawPic = (ctx, id, x, y, h) => { const im = pic(id); if (!im) return false; const k = h / 432; ctx.drawImage(im, x - 256 * k, y - 472 * k, 512 * k, 512 * k); return true; };
+const baked = (s) => !!storyImg('ground', s.map || '');   // Codex 바닥에 이미 그려진 소품(쟁반 · 발판 · 화로 · 우물 · 쉼터)은 코드 그림을 건너뛴다
 
 const SQ = 0.78, DOT = 8;
 const C = { ink: 'rgba(20,16,18,.86)', line: 'rgba(230,200,170,.5)', text: '#f2e6dc', ice: 'rgba(200,230,250,.55)' };
@@ -106,7 +112,9 @@ export function paintDqGround(M) {
 
 /* ── 도트 소품 ── */
 const S = {
-  brazier: { rows: ['..oooooo..', '.oaaaaaao.', 'oaaeaeaaao', '.osssssso.', '..ossso...', '...oso....', '..oosoo...', '.ooooooo..'], pal: { o: '#2a2024', a: '#5a4a4a', e: '#d8693f', s: '#6a5a58' } },
+  // 010 입구 — 대장간 장작더미 옆에 버려진 낮은 재 구덩이(12월 19일 사용자 「너무 대놓고」 — 흙빛 돌 · 회색 재, 불빛 없음)
+  brazier: { rows: ['.......ss..ts........', '...sstaaaaaaaats.....', '.staaaaggaaaaaaaast..', 'saaagaaaaaaraaagaaas.', '.taaaaaagaaaaaaaaats.', '..sstaaaaaagaaaatss..', '......ssttttsss......'],
+    pal: { s: '#8a8172', t: '#a39a8b', a: '#9b968f', g: '#b9b4ac', r: '#7d4a40' } },
   puddle: { rows: ['..iiiiiiii..', '.iwwiiiiwwi.', 'iiiwwiiiiiii', '.iiiiiwwiii.', '..iiiiiiii..'], pal: { i: '#8fb4c9', w: '#d9e8f2' } },
   pan: { rows: ['ggggggggg', '.gaaaaag.', '..ggggg..', '...gag...', '..ggggg..'], pal: { g: '#a8834e', a: '#3a2a2c' } },
   lamp: { rows: ['..ggg..', '.gfffg.', '.gfefg.', '.gfffg.', '..ggg..', '...g...', '...g...', '..ggg..'], pal: { g: '#7a6040', f: '#5e1c27', e: '#ffb070' } },
@@ -131,7 +139,7 @@ const petal = (ctx, x, y, fire, time) => {   // 시각 단서 — 꽃잎 한 장
 export function dqSpotsOn(me, mapId) {
   if (!me || !me.bag || !dqOn(me) || !dqSpotMap(mapId) || me.map !== mapId) return [];
   const out = DQ_SPOTS.filter((s) => s.map === mapId && !s.npc && dqSpotShown(me, s));
-  const deco = (k, at, o = {}) => out.push({ deco: k, at, ...o });
+  const deco = (k, at, o = {}) => out.push({ deco: k, at, map: mapId, ...o });
   if (mapId === FD_GATE.map && !out.some((s) => s.id === 'fd-gate')) deco('brazier', FD_GATE.at);
   if (mapId === FR_GATE.map && !out.some((s) => s.id === 'fr-gate')) deco('puddle', FR_GATE.at);
   if (mapId === 'fd_entry') FD1.pans.forEach((at) => deco('pan', [at[0], at[1] + 40]));
@@ -148,13 +156,13 @@ const ripeNear = (me, at, r) => { const v = dancerView(me); return !!v && (v.fl 
 export function drawDqSpot(ctx, me, s, time) {
   const [x, y] = s.at;
   if (s.deco === 'brazier' || (s.act && s.act.k === 'gate' && s.act.job === 'flameDancer')) {
-    shadow(ctx, x, y, 46); sprite(ctx, x, y, S.brazier.rows, S.brazier.pal, 7);
+    ctx.save(); ctx.globalAlpha = 0.85; sprite(ctx, x, y + 6, S.brazier.rows, S.brazier.pal, 2); ctx.restore();
     const v = dqView(me), q = v && v.gate && v.gate.job === 'flameDancer' ? v.gate : null;
-    if (q && q.st >= 1) { ctx.save(); ctx.globalAlpha = 0.6 + 0.3 * Math.sin(time * 8); sprite(ctx, x, y - 40, ['.e.', 'eee', '.e.'], { e: '#ff8a50' }, 5); ctx.restore(); }
+    if (q && q.st >= 1) { ctx.save(); ctx.globalAlpha = 0.6 + 0.3 * Math.sin(time * 8); sprite(ctx, x - 4, y + 2, ['.e.', 'eee', '.e.'], { e: '#ff8a50' }, 3); ctx.restore(); petal(ctx, x + 18, y, true, time); }   // 멈춰 선 뒤에만 불씨 · 꽃잎
     if (q && q.st === 3) dotRing(ctx, me.x, me.y, FD_GATE.ring, `rgba(216,80,60,${0.6 + 0.3 * Math.sin(time * 6)})`, 4, 28);
-    petal(ctx, x + 30, y - 10, true, time);
+    sprite(ctx, x + 26, y + 12, ['p.', '.p'], { p: '#9a3a40' }, 1);   // 바닥에 떨어진 꽃잎 한 장 — 단우의 말 그대로, 아주 작게
     if (s.deco || Math.hypot(me.x - x, (me.y - y) / SQ) > s.r) return;   // 가까이 가야 이름이 보인다
-    return void label(ctx, s.name, x, y - 70);
+    return void label(ctx, s.name, x, y - 40);
   }
   if (s.deco === 'puddle' || (s.act && s.act.k === 'gate')) {
     sprite(ctx, x, y + 10, S.puddle.rows, S.puddle.pal, 9);
@@ -165,22 +173,24 @@ export function drawDqSpot(ctx, me, s, time) {
     return void label(ctx, s.name, x, y - 50);
   }
   if (s.deco === 'pan') {
-    sprite(ctx, x, y + 8, S.pan.rows, S.pan.pal, 5);
+    if (!baked(s) || s.gold || s.map === 'fd_entry') sprite(ctx, x, y + 8, S.pan.rows, S.pan.pal, 5);   // 입장 회랑 쟁반은 그림에 없어 코드로
     if (ripeNear(me, s.at, s.gold ? FD2.near : FD1.near)) dotRing(ctx, x, y, 34, '#ffd27a', 4, 14);
     return;
   }
   if (s.deco === 'seal') { dotRing(ctx, x, y, 22, ripeNear(me, s.at, FD2.near) ? '#ffd27a' : '#8a5a4a', 4, 12); return; }
-  if (s.deco === 'plate') { dotRing(ctx, x, y, 40, s.ice ? '#a9c9da' : '#a8834e', 4, 22); dotRing(ctx, x, y, 28, s.ice ? '#d9e8f2' : '#d8693f', 4, 16); return; }
+  if (s.deco === 'plate') { if (baked(s)) return; dotRing(ctx, x, y, 40, s.ice ? '#a9c9da' : '#a8834e', 4, 22); dotRing(ctx, x, y, 28, s.ice ? '#d9e8f2' : '#d8693f', 4, 16); return; }
   if (s.deco === 'hearth') {
     const lit = dqHas(me, 'fd_lit');
+    if (!lit && baked(s)) return;
     sprite(ctx, x, y + 20, ['..oooooooooo..', '.oaaaaaaaaaao.', 'oaaeaaeaaeaaao', '.oooooooooooo.'], { o: '#2a2024', a: lit ? '#b84a30' : '#4a3a3a', e: lit ? '#ffd27a' : '#6a5a58' }, 9);
     if (lit) for (let i = 0; i < 10; i++) { const k = (i / 10) * Math.PI * 2 + time; sprite(ctx, x + Math.cos(k) * 40, y - 20 - ((time * 60 + i * 13) % 80), ['.f.', 'fef', '.f.'], { f: '#ff592e', e: '#ffd27a' }, 4); }
     return;
   }
-  if (s.deco === 'rest') { dotRing(ctx, x, y, FR1.restR, 'rgba(255,190,140,.55)', 4, 40); return; }
-  if (s.deco === 'well') { dotRing(ctx, x, y, 110, '#d9e8f2', 4, 36); dotRing(ctx, x, y, FR4.orbit, 'rgba(153,224,255,.35)', 4, 60); return; }
+  if (s.deco === 'rest') { if (baked(s)) return; dotRing(ctx, x, y, FR1.restR, 'rgba(255,190,140,.55)', 4, 40); return; }
+  if (s.deco === 'well') { if (!baked(s)) dotRing(ctx, x, y, 110, '#d9e8f2', 4, 36); dotRing(ctx, x, y, FR4.orbit, 'rgba(153,224,255,.35)', 4, 60); return; }
   if (s.deco === 'mirror') {
     const lit = dqHas(me, 'fr_lit');
+    if (drawPic(ctx, lit ? 'mirror_lit' : 'mirror', x, y + 60, 230)) return;
     sprite(ctx, x, y, ['.kkkkkkkk.', 'kiiiiwiiik', 'kiwiiiiiik', 'kiiiiwiiik', 'kiwiiiiwik', 'kiiiiiiiik', 'kiiwiiiiik', '.kkkkkkkk.', '...kkkk...'],
       { k: '#4585bb', i: lit ? '#dfeef8' : '#6a8aa0', w: lit ? '#f2eef0' : '#2b3846' }, 14);
     return;
@@ -189,7 +199,9 @@ export function drawDqSpot(ctx, me, s, time) {
   let top = 40;
   if (k === 'npc') {
     const fire = s.act.job === 'flameDancer', b = Math.sin(time * 1.5) * 2;
-    shadow(ctx, x, y, 40); sprite(ctx, x, y + b, (fire ? S.fdNpc : S.frNpc).rows, (fire ? S.fdNpc : S.frNpc).pal, 9, true); top = 135;
+    shadow(ctx, x, y, 40);
+    if (!drawPic(ctx, fire ? 'fd_npc' : 'fr_npc', x, y + b, 150)) sprite(ctx, x, y + b, (fire ? S.fdNpc : S.frNpc).rows, (fire ? S.fdNpc : S.frNpc).pal, 9, true);
+    top = 150;
   } else if (k === 'door') {
     const fire = (dqMapOf(s.map) || {}).job === 'flameDancer';
     dotRing(ctx, x, y, 46 + Math.sin(time * 2) * 3, s.act.to === 'out' ? 'rgba(220,210,200,.5)' : fire ? '#d8693f' : '#a9c9da', 4, 24);

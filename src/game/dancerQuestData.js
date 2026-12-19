@@ -46,7 +46,7 @@ export const dqPre = (job) => PRE[job];
 
 /* ── 기존 월드 — 진입 자리 · 단서 ── */
 // 010 「꺼지지 않은 잿더미」 — 루엔 돌모루 대장간 옆 꺼져 가는 화로(웨폰마스터의 에르덴 대장간 옛 화로와 다른 곳)
-export const FD_GATE = { map: 'luen', at: [2470, 1400], r: 130, still: 3, stoke: 3, ring: 70, swings: 3, swingT: 3, back: [2420, 1470] };
+export const FD_GATE = { map: 'luen', at: [2445, 1200], r: 90, still: 3, stoke: 3, ring: 70, swings: 3, swingT: 3, back: [2445, 1290] };   // 12월 19일 — 대장간 장작더미 오른쪽 구석으로 옮기고 좁힘(사용자 「너무 대놓고」)
 // 011 「얼어붙은 물거울」 — 서리봉 산길 옆 얼어붙은 물웅덩이(별이슬 연못 · 루엔 서리 무늬 창과 다른 곳)
 export const FR_GATE = { map: 'frost-peak', at: [2050, 1320], r: 130, still: 5, cancel: 1, back: [2000, 1400] };
 
@@ -126,7 +126,7 @@ const NEXT = (job, act) => ({ k: 'door', to: dqMapAt(job, act).id, job });
 export const DQ_SPOTS = [
   ON('fd-smith', 'luen-smith-npc', 'luen', '대장장이 단우', '화로 이야기를 묻는다', { k: 'ask', set: 'fd_c1' }),
   { id: 'fd-flyer', map: 'erden-library-2', at: [2150, 1360], r: 110, name: '구석의 낡은 전단', btn: '읽는다', act: { k: 'read', set: 'fd_c2' } },
-  { id: 'fd-gate', map: FD_GATE.map, at: FD_GATE.at, r: FD_GATE.r, name: '꺼져 가는 화로', btn: '불씨를 지핀다', act: { k: 'gate', job: FD } },
+  { id: 'fd-gate', map: FD_GATE.map, at: FD_GATE.at, r: FD_GATE.r, name: '식은 화로 자리', btn: '재를 들여다본다', act: { k: 'gate', job: FD } },
   ON('fr-herb', 'luen-herb-npc', 'luen', '약초사 은솔', '서리봉 찬바람을 묻는다', { k: 'ask', set: 'fr_c1' }),
   { id: 'fr-diary', map: 'erden-library', at: [2160, 1340], r: 110, name: '구석의 낡은 수련 일지', btn: '읽는다', act: { k: 'read', set: 'fr_c2' } },
   { id: 'fr-gate', map: FR_GATE.map, at: FR_GATE.at, r: FR_GATE.r, name: '얼어붙은 물웅덩이', btn: '들여다본다', act: { k: 'gate', job: FR } },
@@ -152,7 +152,7 @@ export const DQ_LINES = {
     '은솔|찬바람 앞에서 몸을 떨면 길이 닫힙니다. 숨을 죽이고 버틸수록 날이 서요. 할머니가 늘 하시던 말이에요.'],
   'fr-diary': ['|가죽 끈이 삭은 수련 일지가 책장 맨 아래 칸에 눕혀져 있다.',
     '|「차갑게 내려갈수록 칼은 매서워지나, 체온은 대가로 남지 않는다.」', '|「가장 시린 끝에서 단 한 번만 베어라.」'],
-  fdLook: ['|재가 소복이 쌓인 낡은 화로다. 불씨는 거의 꺼져 있다.'],
+  fdLook: ['|장작더미 옆 바닥에 옛 화로 자리가 있다. 재가 소복이 쌓였고 불씨는 거의 꺼져 있다.'],
   fdStill: ['|화로 앞에 가만히 서 있자 재 속에서 붉은 불씨 하나가 깜빡인다.'],
   fdStoke: (n) => [`|재를 헤치고 불씨를 지폈다. (${n}/${FD_GATE.stoke})`],
   fdRing: ['|발밑에 붉은 원이 잠깐 번진다. 부채를 펴듯 그 자리에서 세 번 휘두르면 될 것 같다.'],

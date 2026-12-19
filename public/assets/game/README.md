@@ -241,3 +241,7 @@ python3 tools/png-to-webp.py             # public/assets/game 에 WebP 와 manif
 오닉스 · 황금 진열장 상점(11월 27일, Codex): `rpg/onyx/icons.webp` 4 × 2 칸(칸 256, 차례 `onyxData.js OX_ICON` — 오닉스 · 흑옥 브로치 · 단골 배지 · 벨벳 망토 · 은화 발자국 · 성전환 물약 · 칭호 메달 · 도파민 카드). `rpg/onyx/cape.webp` 3 × 2 칸(칸 256 × 384, 깃 기준점 128 · 110, 키 299 그림 기준 — 앞 서기 · 앞 걷기 · 옆 서기 / 옆 걷기 · 뒤 서기 · 뒤 걷기). 감정사 `rpg/npc/shop-onyx.webp`. 0번 오닉스 칸은 11월 27일 사용자 그림(`design/onyx/onyx-user.png`, 둘레 반짝이 점을 빼고 폭 236 으로 줄여 가운데). 나머지 칸의 초록 바탕 원본은 `design/onyx/`, 바탕 지우기는 `python3 tools/key-green.py`.
 
 얼음 낚시터 소품(12월 11일, Codex · 테스트 서버): `rpg/ice-fishing/backdrop.webp`(1600 × 373, 위쪽 언 폭포 절벽 띠, 폭 1280 으로 늘려 걷는 땅 위쪽 y 290 에 발을 맞춘다) · `rpg/ice-fishing/props/*.webp`(오두막 · 건조대 · 술통 · 눈사람 · 모닥불 · 썰매 · 등불 · 얼음 구멍, 투명 · 잘라 둔 낱장). 배치는 `iceFishingArt.js drawIceFishingScenery`. 초록 바탕 원본 `design/ice-fishing/`.
+
+## 무희 010 · 011 획득 루트(12월 19일, Codex)
+- `rpg/story/ground/fd_*.webp` · `fr_*.webp` — 전용 맵 12곳 바닥, 1536×1024 를 맵 2000×1300 으로 늘려 그린다. 못 불러오면 코드 도트 바닥(`dancerQuestArt.js paintDqGround`).
+- `rpg/dancer-quest/mirror · mirror_lit · fd_npc · fr_npc.webp` — 512 칸 · 발 472, 투명. 원본 `design/dancer-quest/`.

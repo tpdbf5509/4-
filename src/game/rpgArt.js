@@ -2657,8 +2657,17 @@ function drawHero(ctx, g, h, time) {
     ctx.rotate(mo.tilt + h.dir * mo.lean);
     ctx.scale(mo.sx, mo.sy);
   }
-  if (flip) ctx.scale(-1, 1);
-  if (im) {
+  const tactical = h.spec && artImg("/assets/characters/rpg/specialist.webp");
+  if (tactical) {
+    const { pose, kick, roll, face } = h.spec;
+    const side = pose || roll ? face : h.dir;
+    ctx.scale(side < 0 ? -1 : 1, 1);
+    ctx.translate(-kick * (pose === 1 ? 4 : 2), -30);
+    ctx.rotate(roll * Math.PI * 2 - kick * .045);
+    ctx.drawImage(tactical, (pose % 2) * 320, pose >= 2 ? 315 : 0, 320, 312,
+      -[34,24,31,28][pose], -32, 66, 64);
+  } else if (im) {
+    if (flip) ctx.scale(-1, 1);
     const ww = im.naturalWidth * HERO_K, hh = im.naturalHeight * HERO_K;
     const top = -hh + HERO_PAD * HERO_K;
     const sw = held && !down ? swingAngle(h, held, time) : null;

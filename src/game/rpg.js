@@ -1343,7 +1343,7 @@ export const critMul = (h) => statTotal(h, "cdmg") / 100 + worldCritBonus(h);
 export const heroRange = (h) => hiddenOf(h) ? hiddenRange(hiddenOf(h)) * acRangeMul(h)   // 히든 계열 전용 사거리 — 바탕 직업 rng · 궁수 보정을 쓰지 않는다
   : jobOf(h).rng * RPG.rangeMul * (jobOf(h).id === "archer" ? JOB_TUNE.archer.range : 1) * acRangeMul(h);   // 10월 30일 궁수 사거리 +15%
 // 평타 판정과 사거리 원이 버프를 포함한 같은 반지름을 쓴다.
-export const heroAttackRange = h => heroRange(h) * advRangeMul(advEngine, h) * shadowRangeMul(h);
+export const heroAttackRange = h => h.spec?.range ?? heroRange(h) * advRangeMul(advEngine, h) * shadowRangeMul(h);
 const heroCd = (h) => jobOf(h).cd / (1 + armorAspd(h) + guildAspd(h)) / acAspdMul(h) / shadowAspd(h) / runeAspdMul(h) / xmasAspdMul(h);   // 전설 바지 · 신발 — 공격 속도 · 암흑검 연격 지속 중
 
 /* 자리마다 앉은 사람의 겉모습 — 방장과 손님 모두 자리가 바뀔 때마다 넣는다.
@@ -3792,6 +3792,7 @@ export function rpgTrain(g, pi, req) {
   }
   if (req.op === "heal") {
     h.hp = h.max; h.sk = 0; h.dashCd = 0;
+    h.spec?.cd.fill(0);
     if (h.scd) for (const k in h.scd) h.scd[k] = 0;
     if (h.ws) h.ws.wcd = 0;
     if (h.as) h.as.cd = 0;
@@ -3992,6 +3993,9 @@ const engineerEngine = { ...gamblerEngine,
   keep: (o, map) => keepIn(o, MAPS[map], 20),
   stop: (h) => { stopMove(h); h.hold = []; h.dash = 0; },   // 하이퍼 레일 캐논 — 쏘는 동안 제자리
   open: (x, y, map) => !(MAPS[map]?.train ? [] : MAPS[map]?.blocks || []).some((b) => Math.hypot(x - b.x, (y - b.y) / RPG.squash) < b.r + 16) };
+// 총사 2차는 로컬 격자 연습장에서만 이 판정들을 조합한다.
+export const sandboxCombat = { near: foesNear, base: engineerEngine.base, strike: strikeAny,
+  basic: engineerEngine.basic, keep: engineerEngine.keep, fx };
 /* Engineer 003 획득 루트(engineerQuest.js) — place: 그 자리로 밀어 둔다(위험 장치 · 미믹) · spawnOf: 맵 처음 자리 */
 const eqEngine = { ...engineerEngine,
   place: (g, h, x, y) => { h.x = x; h.y = y; keepIn(h, MAPS[h.map], 20); stopMove(h); h.hold = []; h.dash = 0; },
@@ -4599,6 +4603,7 @@ function stepHeroes(g, dt) {
     const force = !!h.fire || h.fireQ > 0;          // 스페이스 — 사거리 안에 아무도 없어도 친다
     if ((!h.auto || isPvp(h.map)) && !force) return;   // 결투장에서는 자동 평타를 끈다
     if (ccLocked(h)) return;                      // 결투에서 경직 · 띄움 — 치지 못한다
+    if (h.spec && h.map === SANDBOX.id) return h.spec.basic(force);
     if (gamblerOn(h)) {                           // Gambler 002 — 평타는 황금 칩(무기 평타 없음 · 간격 0.5초 고정)
       if (gamblerBasic(gamblerEngine, g, h, force)) { h.cd = GM_CHIP.gap; h.swing = 0.25; h.fireQ = 0; }
       return;

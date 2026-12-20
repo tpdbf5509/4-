@@ -244,6 +244,6 @@ python3 tools/png-to-webp.py             # public/assets/game 에 WebP 와 manif
 
 ## 무희 010 · 011 획득 루트(12월 19일, Codex)
 - `rpg/story/ground/fd_*.webp` · `fr_*.webp` — 전용 맵 12곳 바닥, 1536×1024 를 맵 2000×1300 으로 늘려 그린다. 못 불러오면 코드 도트 바닥(`dancerQuestArt.js paintDqGround`).
-- `characters/rpg/dancer-flame-m/*`(12월 20일) — ENKA 010 남성은 사용자 새 그림(`design/dancer-job/flame-m-standing.png` · `flame-m-walk-sheet.png`). 뒤 · 옆 서기는 걷기 첫 칸. 여성은 옛 그림 그대로. 다시 뽑기 `tools/cut-dancer-char.py`.
+- `characters/rpg/dancer-flame-m/*`(12월 20일) — ENKA 010 남성은 사용자 새 그림(`design/dancer-job/flame-m-standing-sheet.png` 2 × 2 · `flame-m-walk-sheet.png` 4 × 4). 여성은 옛 그림 그대로. 다시 뽑기 `tools/cut-dancer-char.py`.
 - `rpg/dancer-quest/mirror · mirror_lit · fd_npc · fr_npc.webp` — 512 칸 · 발 472, 투명. 원본 `design/dancer-quest/`.
 - `rpg/dancer-quest/dq_*.webp` — 퍼즐 대상 11장(허수아비 · 잿빛 인형 · 등 · 켠 등 · 허상 · 얼음 수정 · 목각 인형 · 검객 · 봉인핵 · 열린 핵 · 검영). 512 칸 · 발 472, 높이 432 기준. 등 · 핵 짝은 같은 배율. 높이는 `dancerQuestArt.js DQ_PIC`. 못 불러오면 도트로 그린다.

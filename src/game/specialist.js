@@ -1,15 +1,15 @@
 // 격자 연습장 전용. 사거리와 판정은 바닥 단위, 이펙트는 월드 좌표.
 export const kit = [
   ["fire", "권총", 0.42, 400, "가까운 적에게 한 발"],
-  ["use1", "퀵 스코프", 2, 700, "즉시 정밀 저격"],
-  ["use2", "래피드 파이어", 4, 500, "한 대상에 12발 집중"],
-  ["bSmash", "파편탄", 6, 500, "반경 2.5칸 폭발 · 4초간 추가 피해 25%"],
-  ["bSword", "관통 사격", 5, 750, "0.4초 조준 후 일직선 관통"],
-  ["use5", "택티컬 롤", 5, 500, "뒤로 3칸 회피 · 무적 후 3점사"],
-  ["adv", "제압 사격", 8, 520, "부채꼴로 25발 관통 연사 · 둔화"],
-  ["bShot", "섬광탄", 9, 500, "반경 3칸 · 2초 기절"],
-  ["wskill", "데스 마크", 12, 750, "약점 조준 · 잃은 체력에 따라 최대 2배"],
-  ["skill", "킬 존", 25, 650, "16발 연사 → 파편탄 → 관통 저격"],
+  ["use1", "트리플 팽", 4, 700, "약점에 저격 3연발 · 마지막 탄은 폭발"],
+  ["use2", "브리치 러시", 5, 550, "철갑탄 18연사 후 폭발탄 3점사"],
+  ["bSmash", "집속 수류탄", 7, 550, "중심 폭발 후 자탄 6개 연쇄 폭발 · 4초간 피해 25% 증가"],
+  ["bSword", "블루 랜서", 6, 800, "관통탄이 지나간 자리에 지연 폭발 8회"],
+  ["use5", "리버스 킬", 6, 700, "후방 3칸 무적 회피 · 권총 8발과 반격 저격"],
+  ["adv", "크로스 파이어", 8, 600, "좌우 왕복 관통 사격 34발 · 둔화 후 중앙 집중 사격"],
+  ["bShot", "섬광 돌파", 9, 550, "섬광탄으로 2초 기절 · 범위 내 전원에게 3회 저격"],
+  ["wskill", "레드라인", 12, 750, "표적에 두 발을 꽂고 남은 체력이 낮을수록 강한 처형탄 발사"],
+  ["skill", "킬 존", 22, 700, "20발 집중 연사 → 삼각 폭파 → 초대형 관통 저격"],
 ].map(([act, name, cd, range, desc], s) => ({ act, name, cd, range, desc, s }));
 
 export function specialist(E, g, h, sy) {
@@ -19,7 +19,8 @@ export function specialist(E, g, h, sy) {
   const state = { range: kit[0].range, cd, effects, cast, basic, tick, pose: 0, kick: 0, roll: 0 };
   let active = null;
   const near = (r) => E.near(g, h, h.x, h.y, r);
-  const effect = (kind, x, y, life, data = {}) => effects.push({ kind, x, y, life, t: 0, ...data });
+  const effect = (kind, x, y, life, data = {}) =>
+    effects.push({ skill: active?.s, seed: Math.random() * 6, kind, x, y, life, t: 0, ...data });
   function basic(force) {
     if (active || (!force && !near(state.range).length)) return;
     cast(0);
@@ -92,67 +93,128 @@ export function specialist(E, g, h, sy) {
         snd: pose === 1 ? "cannon" : "shot",
       });
     }
-    function grenade(flash) {
-      const r = flash ? 150 : 125;
-      state.pose = 0;
-      effect("throw", h.x, h.y - 30, 0.55, { dx: x - h.x, dy: y - h.y + 30, flash });
-      at(active.time + 0.55, () => {
-        effect("blast", x, y, 0.68, { r, flash });
-        g.shake = 0.3;
-        for (const o of E.near(g, h, x, y, r)) {
-          hit(o, flash ? 0.65 : 2.8);
-          if (flash) o.stun = Math.max(o.stun || 0, 2);
-          else exposed.set(o, g.t + 4);
-        }
+    function detonate(cx, cy, r, mul, flash = false) {
+      effect("blast", cx, cy, 0.72, { r, flash });
+      g.shake = Math.max(g.shake || 0, r > 130 ? 0.48 : 0.2);
+      if (r >= 100)
+        E.fx(g, h.map, { kind: "ring", x: cx, y: cy, r: 0, color: "transparent", life: 0.08, t: 0.08, snd: "cannon" });
+      for (const o of E.near(g, h, cx, cy, r)) {
+        hit(o, mul);
+        if (flash) o.stun = Math.max(o.stun || 0, 2);
+        if (s === 3) exposed.set(o, g.t + 4);
+      }
+    }
+    function toss(t, cx, cy, flash = false) {
+      at(t, () => {
+        state.pose = 0;
+        effect("throw", h.x, h.y - 30, 0.45, { dx: cx - h.x, dy: cy - h.y + 30, flash });
       });
     }
     function aim(delay, tracked) {
       state.pose = 1;
       effect("scope", x, y - 30, delay, { target: tracked ? target : null });
     }
-    function burst(count, gap, start = 0) {
-      for (let i = 0; i < count; i++)
-        at(start + i * gap, () => shot(2, s === 6 ? 0.48 : 0.38, s === 6 ? (i / 24 - 0.5) * 1.34 : null));
+    function impact(r, mul) {
+      const o = target && near(range).includes(target) ? target : null;
+      detonate(o?.x ?? x, o?.y ?? y, r, mul);
     }
+    const ends = [0.18, 0.87, 1.36, 1.32, 1.2, 1.14, 1.68, 1.39, 1.31, 2.82];
     switch (s) {
       case 0:
         shot(3, 0.65);
         break;
       case 1:
-        shot(1, 2.6);
+        aim(0.6, true);
+        for (const t of [0, 0.25, 0.6])
+          at(t, () => {
+            shot(1, t === 0.6 ? 4 : 2.2);
+            if (t === 0.6) impact(105, 2);
+          });
         break;
       case 2:
-        burst(12, 0.075);
+        for (let i = 0; i < 18; i++) at(i * 0.048, () => shot(2, 0.43));
+        for (let i = 0; i < 3; i++)
+          at(0.94 + i * 0.1, () => {
+            shot(2, 0.8);
+            impact(84, 0.85);
+          });
         break;
       case 3:
-      case 7:
-        grenade(s === 7);
+        toss(0, x, y);
+        at(0.45, () => detonate(x, y, 156, 5));
+        for (let i = 0; i < 6; i++) {
+          const a = angle + i * 1.047 + 0.14,
+            d = 94 + 14 * Math.sin(i * 4);
+          const dx = d * Math.cos(a),
+            dy = d * Math.sin(a) * sy,
+            life = 0.24 + i * 0.075;
+          at(0.45, () => effect("throw", x, y, life, { dx, dy }));
+          at(0.45 + life, () => detonate(x + dx, y + dy, 112, 1.35));
+        }
         break;
       case 4:
-        aim(0.4, false);
-        at(0.4, () => shot(1, 4, 0, true));
+        aim(0.42, false);
+        at(0.42, () => {
+          shot(1, 7, 0, true);
+          const ox = h.x,
+            oy = h.y;
+          for (let i = 1; i <= 8; i++)
+            at(0.42 + 0.065 * i, () =>
+              detonate(ox + i * 100 * Math.cos(angle), oy + i * 100 * Math.sin(angle) * sy, 78, 3.5),
+            );
+        });
         break;
       case 5:
         state.roll = 1;
-        h.inv = Math.max(h.inv || 0, 0.45);
-        burst(3, 0.09, 0.35);
+        h.inv = Math.max(h.inv || 0, 0.48);
+        effect("wake", h.x, h.y - 16, 0.62, { angle });
+        for (let i = 0; i < 8; i++) at(0.35 + 0.055 * i, () => shot(3, 0.86));
+        at(0.91, () => shot(1, 6, 0, true));
         break;
       case 6:
-        burst(25, 0.055);
+        for (let i = 0; i < 34; i++) at(i * 0.036, () => shot(2, 1.05, ((i < 17 ? i : 33 - i) / 16 - 0.5) * 1.42));
+        for (let i = -2; i <= 2; i++) at(1.3 + 0.04 * (i + 2), () => shot(2, 1.25, i * 0.022));
+        break;
+      case 7:
+        toss(0, x, y, true);
+        at(0.45, () => detonate(x, y, 172, 3, true));
+        for (let i = 0; i < 3; i++)
+          at(0.64 + i * 0.24, () => {
+            state.pose = 1;
+            state.kick = 1;
+            for (const o of E.near(g, h, x, y, 172)) {
+              effect("shot", h.x, h.y - 32, 0.24, { dx: o.x - h.x, dy: o.y - h.y, side: state.face, pose: 1 });
+              hit(o, 3.1);
+            }
+          });
         break;
       case 8:
-        aim(0.85, true);
-        at(0.85, () => shot(1, 8 * (target?.max ? 2 - target.hp / target.max : 1)));
+        aim(1, true);
+        for (const t of [0.18, 0.43]) at(t, () => shot(3, 2));
+        at(0.58, () => (state.pose = 1));
+        at(1, () => {
+          shot(1, 12 * (target?.max ? 2 - target.hp / target.max : 1));
+          impact(120, 3);
+        });
         break;
       case 9:
-        burst(16, 0.06);
-        at(1, () => grenade(false));
-        at(1.56, () => aim(0.64, false));
-        at(2.2, () => shot(1, 10, 0, true));
+        for (let i = 0; i < 20; i++) at(i * 0.046, () => shot(2, 0.6));
+        for (let i = 0; i < 3; i++) {
+          const a = angle + i * 2.094,
+            cx = x + 86 * Math.cos(a),
+            cy = y + 86 * Math.sin(a) * sy;
+          toss(0.94 + i * 0.13, cx, cy);
+          at(1.39 + i * 0.13, () => detonate(cx, cy, 156, 3));
+        }
+        at(1.69, () => aim(0.76, false));
+        at(2.45, () => {
+          shot(1, 15, 0, true);
+          detonate(x, y, 200, 6);
+        });
         break;
     }
     active.angle = angle;
-    at([0.18, 0.26, 0.94, 0.6, 0.65, 0.66, 1.45, 0.6, 1.1, 2.52][s], () => {
+    at(ends[s], () => {
       state.pose = 0;
       active = null;
     });

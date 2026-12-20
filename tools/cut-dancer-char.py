@@ -65,13 +65,20 @@ for job, rows, cols in (("frost", 1, 4), ("flame", 2, 2)):
     cells = [body(grid(st, i // cols, i % cols, rows, cols)) for i in range(4)]
     stand = {"front": cells[0], "back": cells[1], "side": cells[2], "turn": cells[0]}
     walk = {v: [body(grid(wk, r, c, 4, 4)) for c in range(4)] for r, v in ((0, "front"), (1, "back"), (2, "side"))}
-    for g in ("m", "f"):
+    gs = {"m": (stand, walk), "f": (stand, walk)}
+    if job == "flame":   # 12월 20일 사용자 「히든직업 010 남성 스킨」 — 남성은 새 그림(서 있는 앞모습 한 장 + 4×4 걷기). 뒤 · 옆 서기는 걷기 첫 칸
+        wm = load(os.path.join(SRC, "flame-m-walk-sheet.png"), True)
+        wkm = {v: [body(grid(wm, r, c, 4, 4)) for c in range(4)] for r, v in ((0, "front"), (1, "back"), (2, "side"))}
+        sf = body(load(os.path.join(SRC, "flame-m-standing.png"), True))
+        gs["m"] = ({"front": sf, "back": wkm["back"][0], "side": wkm["side"][0], "turn": sf}, wkm)
+    for g, (stand, walk) in gs.items():
         ref = Image.open(os.path.join(OUT, f"assassin-{g}", "front.webp")).size[1] - PAD * 2
         s = ref / stand["front"].size[1] * SCALE
         d = os.path.join(OUT, f"dancer-{job}-{g}")
         os.makedirs(d, exist_ok=True)
+        sw = stand["front"].size[1] * s / walk["front"][0].size[1]
         for v, cr in stand.items():
-            o = place(cr, s)
+            o = place(cr, sw if any(cr is f for fs in walk.values() for f in fs) else s)   # 걷기 칸에서 빌린 서기는 걷기 배율
             for name in (f"{v}.webp", f"{v}-bare.webp"):
                 o.save(os.path.join(d, name), quality=92, method=6)
         sw = stand["front"].size[1] * s / walk["front"][0].size[1]

@@ -44,7 +44,7 @@ export const DC_TRAIN_OF = {
 };
 /* 연마 레벨당 효과(정한 값) — 그 갈래 피해 +0.6%(50 에 +30%). 덤: 010 화신 연마 화신강림 지속 +0.1초(50 에 +5초).
    011 은 12월 20일 사용자 「연마가 늘어날수록 죽는 시간도 늘어나게」 — 연마 셋 합 한 레벨마다 체온 소모 −0.3%
-   (합 150 에 −45% → 버티는 시간 약 1.8배. 절대영도 · 만화동천 초당 12% 는 8.3초 → 15.2초) */
+   (합 150 에 −45% → 버티는 시간 약 1.8배. 절대영도 · 만화동천 초당 6.5% 는 연마 없이 약 15초, 합 150 이면 약 28초) */
 export const DC_TRAIN_FX = { dmg: 0.006, avatar: 0.1, drain: 0.003 };
 // 판정(dancerJob.js strike · tickTemp)과 화면(HiddenStat)이 같은 식을 쓴다. J = { lv, xp, tr: [[연마 레벨, 경험치] × 3] }
 export const dcTrLv = (J, i) => { const q = J && Array.isArray(J.tr) && J.tr[i]; return Math.max(0, Math.min(DC_JOB.train.max, (q && +q[0]) || 0)); };
@@ -76,17 +76,18 @@ export const FL_SKILLS = {
 };
 
 /* ══ 011 설화의 무희 — 월백 ══ */
+// 12월 20일 사용자 「피 닳는 속도가 너무 빨라」 — 소모 만분율을 약 45% 낮춤(50·100·200·400·700·1200 → 30·60·110·220·380·650, 절대영도 초당 12% → 6.5%)
 // 체온 0~7 — 기획서 3장 표. drain 은 매초 최대 체력 만분율(8.2), cuts 월백 참격 수, heal 받는 회복 배율.
 // pvp — 사람에게 주는 피해 배율(12월 19일 사용자 「SEKKA 011 — PvP 특화 개편안」 체온 지배 표. 절대영도 600% 는 선공 한 번에 결투가 끝날 수 있어 300% 부터)
 export const FR_TIERS = [
   { c: "36.5℃", mul: 1.0, pvp: 1.0, drain: 0, cuts: 1, heal: 1 },
   { c: "0℃", mul: 1.2, pvp: 1.1, drain: 0, cuts: 1, heal: 1 },
-  { c: "−50℃", mul: 1.5, pvp: 1.2, drain: 50, cuts: 3, heal: 1 },
-  { c: "−100℃", mul: 1.85, pvp: 1.35, drain: 100, cuts: 5, heal: 1 },
-  { c: "−150℃", mul: 2.3, pvp: 1.55, drain: 200, cuts: 7, heal: 1 },
-  { c: "−200℃", mul: 3.0, pvp: 1.8, drain: 400, cuts: 9, heal: 0.7 },
-  { c: "−250℃", mul: 4.0, pvp: 2.2, drain: 700, cuts: 12, heal: 0.4 },
-  { c: "−273.15℃", mul: 6.0, pvp: 3.0, drain: 1200, cuts: 24, heal: 0 },
+  { c: "−50℃", mul: 1.5, pvp: 1.2, drain: 30, cuts: 3, heal: 1 },
+  { c: "−100℃", mul: 1.85, pvp: 1.35, drain: 60, cuts: 5, heal: 1 },
+  { c: "−150℃", mul: 2.3, pvp: 1.55, drain: 110, cuts: 7, heal: 1 },
+  { c: "−200℃", mul: 3.0, pvp: 1.8, drain: 220, cuts: 9, heal: 0.7 },
+  { c: "−250℃", mul: 4.0, pvp: 2.2, drain: 380, cuts: 12, heal: 0.4 },
+  { c: "−273.15℃", mul: 6.0, pvp: 3.0, drain: 650, cuts: 24, heal: 0 },
 ];
 export const FR_AZ = 7;   // 절대영도 단계 — 이 온도로 시전한 기술은 「절대영도 강화」 꼴
 // 전환 — 바꾼 뒤 1초 동안 다른 온도를 고를 수 없다. 36.5℃ 에서만 2초 동안 치지도 맞지도 않으면 초당 최대 체력 2% 회복(기획서 3장 「비교할 문제」 안)

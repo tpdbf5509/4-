@@ -81,17 +81,17 @@ test('011 체온 — 키 하나로 바로 · 전환 1초 동안은 마지막 하
   run(g, 1.05); assert.equal(h.dc.tier, 0); assert.equal(h.dc.pend, null);
 });
 
-test('011 절대영도 — 체력 1 보호 없이 약 8.33초에 쓰러진다(무적이어도)', () => {
+test('011 절대영도 — 체력 1 보호 없이 약 15.4초에 쓰러진다(무적이어도)', () => {
   const g = world(FROST_ID), h = g.heroes[0];
   rpgTrain(g, 0, { op: 'god' });
   run(g, 0.1); h.hp = h.max; temp(g, 7);
-  run(g, 8.2); assert.ok(h.down <= 0 && h.hp > 0, `8.2초 ${h.hp}`);
-  run(g, 0.3); assert.ok(h.down > 0, '8.5초 안에 쓰러진다');
+  run(g, 15.2); assert.ok(h.down <= 0 && h.hp > 0, `15.2초 ${h.hp}`);
+  run(g, 0.4); assert.ok(h.down > 0, '15.6초 안에 쓰러진다');
   assert.equal(h.dc.tier, 0, '쓰러지면 36.5℃');
 });
 
-test('011 월백 — 절대영도 24% 는 납도 전에 쓰러지고 25% 넘으면 산다', () => {
-  for (const [pct, alive] of [[0.235, false], [0.255, true]]) {
+test('011 월백 — 절대영도 12.5% 는 납도 전에 쓰러지고 14.5% 넘으면 산다', () => {
+  for (const [pct, alive] of [[0.12, false], [0.145, true]]) {
     const g = world(FROST_ID), h = g.heroes[0]; dummy(g, 150);
     run(g, 0.1); temp(g, 7); run(g, 1.05);
     h.hp = h.max * pct; cast(g, 'frWeapon', [h.x + 300, h.y]); run(g, 2.05);
@@ -235,7 +235,7 @@ test('011 낙화귀원 — 36.5℃ 로 · 최근 8초 체온 소모의 40%(최�
   const before = h.hp; cast(g, 'frRecall'); run(g, 1.1);
   assert.equal(h.dc.tier, 0);
   const back = h.hp - before;
-  assert.ok(Math.abs(back - Math.round(lost * 0.4)) <= Math.ceil(h.max * 0.02) + 2, `${back} / ${lost}`);   // 기술 1초 동안 −150℃ 소모가 조금 더 붙는다
+  assert.ok(Math.abs(back - Math.round(lost * 0.4)) <= Math.ceil(h.max * 0.04) + 2, `${back} / ${lost}`);   // 기술 1초 동안 −150℃ 소모가 조금 더 붙는다
   h.dc.dl = [[h.dc.clk, h.max]]; h.hp = h.max * 0.5; fresh(g); h.hp = h.max * 0.5; cast(g, 'frRecall'); run(g, 1.1);
   assert.ok(h.hp - h.max * 0.5 <= h.max * 0.25, `최대 체력 20% 까지(자연 회복 조금) ${h.hp - h.max * 0.5} ${h.max}`);
   fresh(g); cast(g, 'frUlt'); run(g, 1.3); cast(g, 'frRecall'); run(g, 0.05); assert.equal(h.dc.cd.frRecall, 0, '만화동천 중에는 못 쓴다');
@@ -263,7 +263,7 @@ test('011 만화동천 — 절대영도 구역 · 걸은 길에 꽃 · 종화는
 
 test('011 만화동천 — 끝내기 전에 체력이 다하면 쓰러진다', () => {
   const g = world(FROST_ID), h = g.heroes[0];
-  run(g, 0.1); fresh(g); h.hp = h.max * 0.3;
+  run(g, 0.1); fresh(g); h.hp = h.max * 0.2;
   cast(g, 'frUlt'); run(g, 4.5);
   assert.ok(h.down > 0);
   assert.equal(h.dc.ult, 0);

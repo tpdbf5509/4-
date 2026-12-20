@@ -64,7 +64,7 @@ import { wyvernInput, wyvernBasic, tickWyvernJob, wyvernDown, wyvernFill, wyvern
 import { WY_CLAW } from './wyvernData.js';
 import { leviathanInput, leviathanBasic, tickLeviathan, leviathanDown, leviathanOn, leviathanLook, leviathanDodge, leviathanGuard, leviathanKill, leviathanRaidKill, leviathanFill, leviathanSpd, packLeviathan, applyLeviathan } from './leviathanJob.js';   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)
 import { LV_SLASH } from './leviathanData.js';
-import { dancerInput, dancerBasic, tickDancer, dancerDown, dancerOn, dancerLook, dancerLookId, dancerGuard, dancerSpd, packDancer, applyDancer } from './dancerJob.js';   // 히든 직업 010 화염의 무희 · 011 설화의 무희(12월 18일 — 격자 연습장에만)
+import { dancerInput, dancerBasic, tickDancer, dancerDown, dancerOn, dancerLook, dancerLookId, dancerGuard, dancerSpd, packDancer, applyDancer, dancerKill } from './dancerJob.js';   // 히든 직업 010 화염의 무희 · 011 설화의 무희(12월 18일 — 격자 연습장에만)
 import { kitsuneInput, kitsuneBasic, tickKitsune, kitsuneDown, kitsuneOn, kitsuneLook, kitsuneGuard, kitsuneTake, kitsuneKill, kitsuneFill, kitsuneSpd, packKs, applyKs } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만)
 import { weaponmasterInput, weaponmasterBasic, tickWeaponmaster, weaponmasterDown, weaponmasterOn, weaponmasterLook, weaponmasterGuard, weaponmasterKill, weaponmasterRaidKill, packWm, applyWm } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(12월 6일 — 격자 연습장에만)
 import { illusionInput, illusionBasic, tickIllusion, illusionDown, illusionFill, illusionKill, illusionRaidKill, illusionOn, illusionLook, packIllusion, applyIllusion } from './illusionJob.js';   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
@@ -2325,6 +2325,7 @@ function killMob(g, m, pi) {
   weaponmasterKill(leviathanEngine, g, m, got);   // Weapon Master 008 — 직업 레벨 경험치(12월 11일)
   leviathanKill(leviathanEngine, g, m, got);      // Leviathan 007 — 직업 레벨 경험치 · 일반 몬스터 처치 수압 +2
   kitsuneKill(leviathanEngine, g, m, got);        // Kitsune 009 — 직업 레벨 경험치 · 처치 요력 +5
+  dancerKill(dancerEngine, g, m, got);            // 010 · 011 무희 — 직업 레벨 경험치(12월 20일)
   if (m.dg) acOnKill(g, m, pi, got);              // 심연의 탑 강화 카드 — 처치 효과
   // 치지 않은 파티원 — 같은 맵이면 경험치를 나눠 받는다(코인은 없다)
   const part = m.xp * PARTY.share;

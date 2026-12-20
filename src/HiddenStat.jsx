@@ -15,6 +15,8 @@ import { WM_JOB, WEAPONMASTER_NAME, WEAPONMASTER_TITLE, WM_COLORS, WM_TRAIN_NAME
 import { wmJobNeed, wmTrainNeed } from "./game/weaponmasterJob.js";
 import { KS_JOB, KITSUNE_NAME, KITSUNE_TITLE, KITSUNE_COLORS, KS_TRAIN_NAMES } from "./game/kitsuneData.js";
 import { ksJobNeed, ksTrainNeed } from "./game/kitsuneJob.js";
+import { DC_JOB, DC_TRAIN_NAMES, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITLE, FLAME_COLORS, FROST_COLORS, FR_TIERS, dcTrDmg, dcAvatarDur, dcDrainMul } from "./game/dancerData.js";
+import { dcJobNeed, dcTrainNeed } from "./game/dancerJob.js";
 
 // 직업마다: 수치 묶음 · 이름 · 연마 이름 · 필요 경험치 · 합계 색 셋(기본 · 75 · 130 — 이름과 점 색) · 150 효과 이름 · 머리 글자색 · 막대 색
 const JOBS = {
@@ -43,6 +45,14 @@ const JOBS = {
   // Kitsune 009(12월 12일 테스트 서버) — 연마 합계 효과 없음(tint 없음)
   kitsune: { D: KS_JOB, name: KITSUNE_NAME, title: KITSUNE_TITLE, trains: KS_TRAIN_NAMES, jobNeed: ksJobNeed, trainNeed: ksTrainNeed,
     head: KITSUNE_COLORS.claw, bar: KITSUNE_COLORS.fire },
+  // 010 · 011 무희(12월 20일) — 연마 셋, 합계 색 없음(tint 없음). 효과 줄(eff) — 갈래 피해 · 덤
+  flameDancer: { D: DC_JOB, name: FLAME_NAME, title: FLAME_TITLE, trains: DC_TRAIN_NAMES.flameDancer, jobNeed: dcJobNeed, trainNeed: dcTrainNeed,
+    head: FLAME_COLORS.gold, bar: FLAME_COLORS.main,
+    eff: (v) => [...DC_TRAIN_NAMES.flameDancer.map((n, i) => `${n.replace(" 연마", "")} 피해 +${pc(dcTrDmg(v, i))}`), `화신강림 ${Math.round(dcAvatarDur(v) * 10) / 10}초`] },
+  frostDancer: { D: DC_JOB, name: FROST_NAME, title: FROST_TITLE, trains: DC_TRAIN_NAMES.frostDancer, jobNeed: dcJobNeed, trainNeed: dcTrainNeed,
+    head: FROST_COLORS.ice, bar: FROST_COLORS.crack,
+    eff: (v) => { const m = dcDrainMul(v); return [...DC_TRAIN_NAMES.frostDancer.map((n, i) => `${n.replace(" 연마", "")} 피해 +${pc(dcTrDmg(v, i))}`),
+      `체온 소모 −${pc(1 - m)}`, `절대영도 버티기 ${Math.round(10000 / FR_TIERS[FR_TIERS.length - 1].drain / m * 10) / 10}초`]; } },
 };
 
 const pc = (v) => `${Math.round(v * 1000) / 10}%`;

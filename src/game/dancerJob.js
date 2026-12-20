@@ -6,7 +6,8 @@
    E(엔진, rpg.js dancerEngine) — 키츠네 엔진(leviathanEngine)에 drain(체온 소모 피해) · safe(마을 · 광장인가)를 더했다 */
 import { faceAim } from './faceDir.js';
 import { DANCER, FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FL_FLOWER as FF, FL_BASIC as FB, FL_EMP, FL_SKILLS as FS,
-  FR_TIERS as TI, FR_SWITCH, FR_REGEN, FR_AT as AT, FR_BONUS as BN, FR_MARK as MK, FR_AZ, FR_REM as REM, FR_BASIC as RB, FR_SKILLS as RS, DC_JOB } from "./dancerData.js";
+  FR_TIERS as TI, FR_SWITCH, FR_REGEN, FR_AT as AT, FR_BONUS as BN, FR_MARK as MK, FR_AZ, FR_REM as REM, FR_BASIC as RB, FR_SKILLS as RS, DC_JOB as JB,
+  DC_TRAIN_NAMES, DC_TRAIN_OF, dcTrDmg, dcAvatarDur, dcDrainMul } from "./dancerData.js";
 
 const FLC = "#ffd2a8", FRC = "#d8f2ff", DIM = "#c9d6d0", WARN = "#f0dcb4";
 const isDancerId = (id) => id === FLAME_ID || id === FROST_ID;
@@ -22,16 +23,25 @@ export const dancerLookId = (h) => (h ? (h.dcv ? h.dcv.job : dancerJob(h)) : "")
 export const dancerLook = (h) => !!dancerLookId(h);
 
 const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.floor(Number(v) || 0)));
+// 저장 칸 { lv, xp, tr } — 키츠네 cleanKsJob 과 같은 꼴(12월 20일 연마 셋)
+export const dcJobNeed = (lv) => JB.xp.base + JB.xp.per * lv;
+export const dcTrainNeed = (l) => JB.train.base + JB.train.per * l;
 export function cleanDcJob(d) {
   d = d && typeof d === "object" ? d : {};
-  return { lv: clampN(d.lv, 1, DC_JOB.maxLv) || 1, xp: 0, tr: [[0, 0], [0, 0], [0, 0]] };
+  const lv = clampN(d.lv, 1, JB.maxLv) || 1;
+  const tr = [0, 1, 2].map((i) => {
+    const q = Array.isArray(d.tr) && Array.isArray(d.tr[i]) ? d.tr[i] : [0, 0];
+    const l = clampN(q[0], 0, JB.train.max);
+    return [l, l >= JB.train.max ? 0 : clampN(q[1], 0, dcTrainNeed(l) - 1)];
+  });
+  return { lv, xp: lv >= JB.maxLv ? 0 : clampN(d.xp, 0, dcJobNeed(lv) - 1), tr };
 }
 
 /* 켜기 — 1차 전직 · BLOOD-001 · 다른 히든 직업과 함께 쓰지 못한다(키츠네 unlockKitsune 과 같은 정리) */
 export function unlockDancer(h, id, opt = {}) {
   if (!isDancerId(id)) return;
   const old = h.bag.hj && h.bag.hj.jobs ? h.bag.hj.jobs : {};
-  const J = cleanDcJob({ ...cleanDcJob(old[id]), ...(opt.lv ? { lv: opt.lv } : {}) });
+  const J = cleanDcJob({ ...cleanDcJob(old[id]), ...(opt.lv ? { lv: opt.lv, xp: 0 } : {}), ...(opt.tr ? { tr: opt.tr } : {}) });
   h.bag.hj = { active: id, jobs: { ...old, [id]: J }, version: 1 };
   h.env = null; h.gm = null; h.gmv = null; h.en = null; h.nc = null; h.ncv = null; h.il = null; h.ilv = null; h.wy = null; h.wyv = null; h.lev = null; h.levv = null; h.ks = null; h.ksv = null;
   if (h.bag.bd && h.bag.bd.on) h.bag.bd = { ...h.bag.bd, on: 0 };
@@ -48,6 +58,43 @@ export function dropDancer(h) {
 
 /* ── 싸우는 동안의 상태 h.dc ── */
 const SK = (job) => (job === FLAME_ID ? FS : RS);
+const jobOf = (h) => { const J = h.bag.hj.jobs[h.bag.hj.active]; if (!Array.isArray(J.tr) || !Number.isFinite(J.xp)) Object.assign(J, cleanDcJob(J)); return J; };
+const growOk = (h) => dancerOn(h) && !h.bag.hj.trial;   // 획득 루트 시험(빌린 기술)은 오르지 않는다
+
+/* ── 직업 경험치 · 연마(12월 20일) — 키츠네 jobXp · trainXp 와 같은 꼴. 1분에 직업 경험치 120 까지 ── */
+function jobXp(E, g, h, n) {
+  if (!growOk(h) || !(n > 0)) return;
+  const J = jobOf(h), s = st(h);
+  if (J.lv >= JB.maxLv) return;
+  if (!s.xm || (g.t || 0) - s.xm[0] >= 60) s.xm = [g.t || 0, 0];
+  n = Math.min(n, JB.xp.perMin - s.xm[1]);
+  if (n <= 0) return;
+  s.xm[1] += n; J.xp += n;
+  let up = 0;
+  while (J.lv < JB.maxLv && J.xp >= dcJobNeed(J.lv)) { J.xp -= dcJobNeed(J.lv); J.lv += 1; up = 1; }
+  if (J.lv >= JB.maxLv) J.xp = 0;
+  if (!up) return;
+  h.bag.v = (h.bag.v || 0) + 1;
+  E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 140, text: `${DANCER_NAME_OF[s.job]} 직업 레벨 ${J.lv}`, color: s.job === FLAME_ID ? FLC : FRC, t: 1.4, life: 1.4, snd: "lvup", who: h.pi });
+}
+function trainXp(E, g, h, i) {
+  if (!growOk(h) || !(i >= 0)) return;
+  const J = jobOf(h), q = J.tr[i], job = h.bag.hj.active;
+  if (!q || q[0] >= JB.train.max) return;
+  q[1] += JB.train.cast;
+  let up = 0;
+  while (q[0] < JB.train.max && q[1] >= dcTrainNeed(q[0])) { q[1] -= dcTrainNeed(q[0]); q[0] += 1; up = 1; }
+  if (q[0] >= JB.train.max) q[1] = 0;
+  if (!up) return;
+  h.bag.v = (h.bag.v || 0) + 1;
+  E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 160, text: `${DC_TRAIN_NAMES[job][i]} ${q[0]}`, color: job === FLAME_ID ? FLC : FRC, t: 1.2, life: 1.2, who: h.pi });
+}
+// 처치 — 직업 경험치(허수아비 제외). 일반 몹 1 · 사냥터 보스 10 · 던전 · 토벌 20
+export function dancerKill(E, g, m, got) {
+  if (!m || m.type === "dummy") return;
+  const n = m.boss ? (m.dg || m.raid ? JB.xp.raid : JB.xp.boss) : JB.xp.mob;
+  for (const h of got) jobXp(E, g, h, n);
+}
 function st(h) {
   const job = dancerJob(h);
   if (h.dc && h.dc.job === job) return h.dc;
@@ -127,8 +174,9 @@ function onSeg(E, x, y, ax, ay, d0, d1, w, o) {
 function strike(E, g, h, src, o, mul, part) {
   const prev = h.cast; h.cast = src.cast; h.dcTag = part ? { ...src, part } : src;
   const tm = src.tp != null && isHero(o) ? src.tp : src.tm || 1;   // 011 — 사람에게는 체온 pvp 배율
-  try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul * tm); } finally { h.cast = prev; h.dcTag = null; }
-  const s = st(h);
+  const s = st(h), ti = DC_TRAIN_OF[s.job] ? DC_TRAIN_OF[s.job][src.k] : undefined, tr = ti >= 0 ? 1 + dcTrDmg(jobOf(h), ti) : 1;   // 연마 — 그 갈래 피해
+  try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul * tm * tr); } finally { h.cast = prev; h.dcTag = null; }
+  if (!src.tx && o.type !== "dummy") { src.tx = 1; trainXp(E, g, h, ti); }   // 시전당 한 번 · 허수아비는 연마를 주지 않는다
   if (s.job === FROST_ID) mark(E, g, h, src, o);
   s.idle = 0;
   // 화신강림 — 적중하면 0.5초마다 나비 두 마리(나비가 다시 나비를 부르지 않는다)
@@ -1141,7 +1189,7 @@ export function tickDancer(E, g, h, dt) {
   if (s.job === FROST_ID) tickUlt(E, g, h, dt);
   else if (s.ultCast > 0) {
     s.ultCast -= dt;
-    if (s.ultCast <= 0) { s.ultCast = 0; s.ult = FS.flAvatar.dur; s.walk = 0; s.last = [h.x, h.y]; E.fx(g, h.map, { kind: "sk_dc_ring", x: h.x, y: h.y, r: 180, tone: "fireOpen", pi: h.pi, t: 0.7, life: 0.7, snd: "lvCallBurst" }); }
+    if (s.ultCast <= 0) { s.ultCast = 0; s.ult = dcAvatarDur(jobOf(h)); s.walk = 0; s.last = [h.x, h.y]; E.fx(g, h.map, { kind: "sk_dc_ring", x: h.x, y: h.y, r: 180, tone: "fireOpen", pi: h.pi, t: 0.7, life: 0.7, snd: "lvCallBurst" }); }
   } else if (s.ult > 0) {
     walkSeed(E, g, h, s);
     s.ult -= dt;
@@ -1184,7 +1232,7 @@ function tickTemp(E, g, h, s, dt) {
     if (h.hp > s.hpPrev) h.hp = s.hpPrev + (h.hp - s.hpPrev) * TI[s.tier].heal;   // shortcut: 회복 진입점마다 걸지 않고 틱에서 늘어난 몫을 깎는다 — 회복 종류가 늘어도 한 곳
     else if (h.hp < s.hpPrev) s.idle = 0;                            // 맞았다 — 36.5℃ 회복 대기를 다시 센다
   }
-  const rate = TI[s.tier].drain;
+  const rate = TI[s.tier].drain * dcDrainMul(jobOf(h));             // 연마 셋 합 — 체온 소모 줄임(버티는 시간이 는다)
   if (rate > 0) {
     s.carry += (h.max || 0) * rate * dt * 1000;                      // 최대체력 × 만분율 × ms — 1천만 마다 1(잔여는 소수까지 남긴다)
     const n = Math.floor(s.carry / 1e7);
@@ -1222,9 +1270,9 @@ export function dancerView(h) {
   if (h && !h.dc && h.dcv) return h.dcv;                             // 전용 서버 · 손님 화면 — 스냅샷 값(영웅 줄 76)
   if (!h || !dancerOn(h)) return null;
   const s = h.dc || st(h), job = s.job, D = SK(job), J = h.bag.hj.jobs[job];
-  const surv = job === FROST_ID && TI[s.tier].drain > 0 && h.max > 0 ? h.hp / (h.max * TI[s.tier].drain / 10000) : 0;
-  return { job, lv: J ? J.lv : 1, cd: { ...s.cd }, cdMax: Object.fromEntries(Object.keys(D).map((k) => [k, D[k].cd])), lock: s.lock, lockK: s.lockK,
-    ult: s.ult, ultMax: job === FLAME_ID ? FS.flAvatar.dur : 0, ultCast: s.ultCast, combo: s.calm < (job === FLAME_ID ? FB.reset : RB.reset) ? s.combo : 0,
+  const dr = TI[s.tier].drain * (J ? dcDrainMul(J) : 1), surv = job === FROST_ID && dr > 0 && h.max > 0 ? h.hp / (h.max * dr / 10000) : 0;
+  return { job, lv: J ? J.lv : 1, xp: J ? J.xp || 0 : 0, tr: J && Array.isArray(J.tr) ? J.tr.map((q) => [q[0], q[1]]) : [[0, 0], [0, 0], [0, 0]], cd: { ...s.cd }, cdMax: Object.fromEntries(Object.keys(D).map((k) => [k, D[k].cd])), lock: s.lock, lockK: s.lockK,
+    ult: s.ult, ultMax: job === FLAME_ID ? dcAvatarDur(J) : 0, ultCast: s.ultCast, combo: s.calm < (job === FLAME_ID ? FB.reset : RB.reset) ? s.combo : 0,
     fl: s.fl.map((f) => [f.id, f.x, f.y, Math.round(f.age * 1000)]), bf: s.bfs.map((b) => [Math.round(b.x), Math.round(b.y), b.t >= 0 ? 1 : 0]),
     tier: s.tier, pend: s.pend == null ? -1 : s.pend, sw: s.sw, surv,
     mirror: s.mirror && !s.mirror.ok ? { t: s.mirror.t, win: s.mirror.win, all: s.mirror.all, ax: s.mirror.ax, ay: s.mirror.ay } : null,
@@ -1257,20 +1305,20 @@ function frostObs(s) {
 /* ── 스냅샷 — 영웅 줄 76(기획서 9장 꼴을 화면 값 위주로 줄였다). 칸은 뒤에만 더한다:
    [버전 1, 직업 10|11, 직업 레벨, 대기 9칸(표 차례), 잠금 남음, 잠금 기술, 변신 남음, 변신 발동, 연타,
     010 꽃 [[id,x,y,나이ms]…] | 011 [단계, 예약(−1 없음), 전환 남음, 생존 예상초, 잔재 수, 만화동천 꽃, 다시 누르기 비트, 종화 납도 남음], 거울 [t, 창, 전 방향, ax, ay] | 0, 휘두름 [기술, 타, t, 길이] | 0,
-    011 얼음꽃 [[종류,x,y,값…]…] | 0(12월 19일 개편)] */
+    011 얼음꽃 [[종류,x,y,값…]…] | 0(12월 19일 개편), [직업 경험치, 연마 [[레벨, 경험치] × 3]](12월 20일)] */
 export function packDancer(h) {
   if (!h || h.dcv || !dancerOn(h)) return 0;
   const v = dancerView(h), D = SK(v.job), M = v.mirror, W = v.swing;
   return [1, v.job === FLAME_ID ? 10 : 11, v.lv, Object.keys(D).map((k) => r1(v.cd[k])), r1(v.lock), v.lockK || "", r1(v.ult), r1(v.ultCast), v.combo,
     v.job === FLAME_ID ? v.fl : [v.tier, v.pend, r1(v.sw), r1(v.surv), v.rem, v.bloom, v.re, r1(v.ultEnd)], M ? [r1(M.t), r1(M.win), M.all ? 1 : 0, r1(M.ax), r1(M.ay)] : 0, W ? [W.k, W.i, r1(W.t), r1(W.dur)] : 0,
-    v.job === FROST_ID && v.ob.length ? v.ob : 0];
+    v.job === FROST_ID && v.ob.length ? v.ob : 0, [v.xp, v.tr]];
 }
 export function applyDancer(h, a) {
   if (!Array.isArray(a) || a[0] !== 1 || (a[1] !== 10 && a[1] !== 11)) { h.dcv = null; return; }   // 누락 · 0 · 모르는 버전 — 표시 상태를 지운다
   const job = a[1] === 10 ? FLAME_ID : FROST_ID, D = SK(job), keys = Object.keys(D), cd = Array.isArray(a[3]) ? a[3] : [];
-  const T = job === FROST_ID && Array.isArray(a[9]) ? a[9] : [0, -1, 0, 0], M = a[10], W = a[11];
-  h.dcv = { job, lv: +a[2] || 1, cd: Object.fromEntries(keys.map((k, i) => [k, +cd[i] || 0])), cdMax: Object.fromEntries(keys.map((k) => [k, D[k].cd])),
-    lock: +a[4] || 0, lockK: String(a[5] || ""), ult: +a[6] || 0, ultMax: job === FLAME_ID ? FS.flAvatar.dur : 0, ultCast: +a[7] || 0, combo: +a[8] || 0,
+  const T = job === FROST_ID && Array.isArray(a[9]) ? a[9] : [0, -1, 0, 0], M = a[10], W = a[11], X = cleanDcJob({ lv: a[2], xp: Array.isArray(a[13]) ? a[13][0] : 0, tr: Array.isArray(a[13]) ? a[13][1] : null });
+  h.dcv = { job, lv: X.lv, xp: X.xp, tr: X.tr, cd: Object.fromEntries(keys.map((k, i) => [k, +cd[i] || 0])), cdMax: Object.fromEntries(keys.map((k) => [k, D[k].cd])),
+    lock: +a[4] || 0, lockK: String(a[5] || ""), ult: +a[6] || 0, ultMax: job === FLAME_ID ? dcAvatarDur(X) : 0, ultCast: +a[7] || 0, combo: +a[8] || 0,
     fl: job === FLAME_ID && Array.isArray(a[9]) ? a[9].filter(Array.isArray) : [], bf: [],
     tier: Math.max(0, Math.min(TI.length - 1, +T[0] || 0)), pend: Number.isInteger(T[1]) ? T[1] : -1, sw: +T[2] || 0, surv: +T[3] || 0,
     mirror: Array.isArray(M) ? { t: +M[0] || 0, win: +M[1] || 0, all: !!M[2], ax: +M[3] || 0, ay: +M[4] || 0 } : null,

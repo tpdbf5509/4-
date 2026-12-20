@@ -1,6 +1,6 @@
 /* ── 히든 직업 010 화염의 무희 · 011 설화의 무희 — 수치는 모두 여기 한 곳(12월 18일, 사용자 「히든 직업 010 · 011 상세 기획서 2.0」) ─────────────
    규칙은 dancerJob.js(방장 · 전용 서버 판정 꼴), 그림은 dancerArt.js, 칸은 src/DancerHud.jsx. 기획서 원문은 docs/히든직업-010-011-기획서.md.
-   12월 19일 실제 게임(DANCER.live) — 획득 루트 계승 · 유일 규칙 · 저장 bag.hj · 스냅샷 영웅 줄 76 · 관리자 /엔카 · /세카. 연마 효과는 아직 없다.
+   12월 19일 실제 게임(DANCER.live) — 획득 루트 계승 · 유일 규칙 · 저장 bag.hj · 스냅샷 영웅 줄 76 · 관리자 /엔카 · /세카. 12월 20일 직업 경험치 · 연마 셋(DC_JOB).
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다.
    시간 단위는 초(기획서 ms 표를 1000 으로 나눴다). 기획서가 「제안」으로 둔 값은 그대로 쓴다. */
 
@@ -24,7 +24,34 @@ export const P = (pct) => (pct / 100) * DC_BASE_MUL;
 
 /* 공통 — 일반 적 빙결 상한 · 재빙결 면역(기획서 5장 「첫 시험」) */
 export const DC_FREEZE = { max: 0.5, immune: 3 };
-export const DC_JOB = { maxLv: 200 };   // 직업 레벨 칸만 둔다(연마 · 해금은 후속 기획)
+/* 직업 레벨 · 연마(12월 20일 사용자 「010 · 011 연마 3개 만들어줘」) — 경험치 · 오름 폭은 키츠네 · 웨폰마스터와 같은 공통 값.
+   직업 레벨 1~200 · 다음까지 10 + 레벨. 연마 셋 0~50 · 다음까지 100 + 20 × 연마 레벨. 그 갈래 기술이 몹 · 사람에게 맞으면 시전당 +10(허수아비 제외) */
+export const DC_JOB = {
+  maxLv: 200,
+  xp: { base: 10, per: 1, mob: 1, boss: 10, raid: 20, perMin: 120 },
+  train: { max: 50, base: 100, per: 20, cast: 10 },
+};
+/* 연마 갈래 — 기술 키(src.k) → 0 · 1 · 2. 정한 값(사용자 확인 전):
+   010 피안화(꽃 만개 · 만화소각) · 부채춤(평타 · 화접란무 · 홍련선 · 화류연무 · 낙화유수) · 화신(염화봉황 · 화신강림 · 화무십이연)
+   011 검무(평타 · 빙화백참 · 화경전생 · 일섬설야) · 설화(백화유영 · 설화봉인 · 빙화경계 · 월하빙화 · 설화교체 · 낙화귀원) · 절대영도(만화동천) */
+export const DC_TRAIN_NAMES = {
+  flameDancer: ["피안화 연마", "부채춤 연마", "화신 연마"],
+  frostDancer: ["검무 연마", "설화 연마", "절대영도 연마"],
+};
+export const DC_TRAIN_OF = {
+  flameDancer: { flSeed: 0, flBurn: 0, basic: 1, flButterfly: 1, flCrescent: 1, flWhirl: 1, flStep: 1, flPhoenix: 2, flAvatar: 2, flWeapon: 2 },
+  frostDancer: { basic: 0, frPetal: 0, frRebirth: 0, frWeapon: 0, frBlink: 1, frSeal: 1, frMirrors: 1, frMoonfall: 1, frSwap: 1, frRecall: 1, frUlt: 2 },
+};
+/* 연마 레벨당 효과(정한 값) — 그 갈래 피해 +0.6%(50 에 +30%). 덤: 010 화신 연마 화신강림 지속 +0.1초(50 에 +5초).
+   011 은 12월 20일 사용자 「연마가 늘어날수록 죽는 시간도 늘어나게」 — 연마 셋 합 한 레벨마다 체온 소모 −0.3%
+   (합 150 에 −45% → 버티는 시간 약 1.8배. 절대영도 · 만화동천 초당 12% 는 8.3초 → 15.2초) */
+export const DC_TRAIN_FX = { dmg: 0.006, avatar: 0.1, drain: 0.003 };
+// 판정(dancerJob.js strike · tickTemp)과 화면(HiddenStat)이 같은 식을 쓴다. J = { lv, xp, tr: [[연마 레벨, 경험치] × 3] }
+export const dcTrLv = (J, i) => { const q = J && Array.isArray(J.tr) && J.tr[i]; return Math.max(0, Math.min(DC_JOB.train.max, (q && +q[0]) || 0)); };
+export const dcTrSum = (J) => dcTrLv(J, 0) + dcTrLv(J, 1) + dcTrLv(J, 2);
+export const dcTrDmg = (J, i) => dcTrLv(J, i) * DC_TRAIN_FX.dmg;
+export const dcAvatarDur = (J) => FL_SKILLS.flAvatar.dur + dcTrLv(J, 2) * DC_TRAIN_FX.avatar;
+export const dcDrainMul = (J) => Math.max(0, 1 - dcTrSum(J) * DC_TRAIN_FX.drain);
 
 /* ══ 010 화염의 무희 — 홍연 ══ */
 // 꽃 — 봉오리 1초 · 피는 중 1초 · 2초에 만개(반경 75 · 100%) · 그 뒤 10초. 13번째를 심으면 가장 오래된 꽃이 사라진다

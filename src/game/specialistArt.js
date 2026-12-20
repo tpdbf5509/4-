@@ -1,3 +1,82 @@
+// 한 번 뿌린 입자는 같은 초기 조건을 유지한다. 프레임 수와 무관하게 경과 시간으로 이동한다.
+const clouds = new WeakMap();
+function particles(f) {
+  if (clouds.has(f)) return clouds.get(f);
+  const list = [];
+  const random = Math.random;
+  const spread = () => random() - random();
+  function emit(x, y, a, speed, delay, size, gravity, drag) {
+    const life = (f.life - delay) * (0.42 + 0.58 * random());
+    list.push({
+      x,
+      y,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      delay,
+      life,
+      size,
+      gravity,
+      drag,
+      hot: random() < 0.24,
+    });
+  }
+  if (f.kind === "shot") {
+    const x = [0, 46, 25, 21][f.pose] * f.side,
+      y = f.pose === 1 ? 2 : -7;
+    const dx = f.dx - x,
+      dy = f.dy - y,
+      a = Math.atan2(dy, dx),
+      power = f.heavy ? 1.8 : f.pose === 1 ? 1.25 : 0.85;
+    for (let i = 0; i < 14 * power; i++)
+      emit(x, y, a + spread() * 1.15, (105 + random() * 420) * power, random() * 0.025, 1 + random() * 2, 360, 8);
+    // 탄도를 따라 뒤늦게 흩어지는 미세한 불씨
+    const count = Math.min(42, Math.hypot(dx, dy) / 17) * power;
+    for (let i = 0; i < count; i++) {
+      const u = random();
+      emit(x + u * dx, y + u * dy, a + spread() * 1.45, 65 + random() * 145, u * 0.055, 1 + random(), 125, 6);
+    }
+  } else if (f.kind === "wake") {
+    for (let i = 0; i < 52; i++) {
+      const u = random(),
+        a = f.angle;
+      emit(
+        -150 * u * Math.cos(a),
+        12 - 117 * u * Math.sin(a),
+        a + spread(),
+        45 + random() * 120,
+        u * 0.35,
+        1 + random() * 2,
+        270,
+        5,
+      );
+    }
+  } else {
+    const blast = f.kind === "blast";
+    const count = blast ? Math.min(112, f.r * 0.79) : 15;
+    for (let j = 0; j < count; j++) {
+      const ember = blast && random() < 0.26;
+      const a = ember
+        ? -Math.PI / 2 + spread() * 1.3
+        : blast
+          ? random() * Math.PI * 2
+          : f.angle + spread() * 1.85 + (random() < 0.25 ? Math.PI : 0);
+      const speed = ember ? 65 + random() * 110 : blast ? f.r * (1.2 + random() * 4.4) : 100 + random() * 345;
+      emit(
+        ember ? spread() * f.r * 0.64 : 0,
+        0,
+        a,
+        speed,
+        random() * (ember ? 0.21 : 0.036),
+        1 + random() * (blast ? 3 : 1.6),
+        ember ? -50 : blast ? 380 : 620,
+        ember ? 3 : 4.8,
+      );
+    }
+  }
+  clouds.set(f, list);
+  return list;
+}
+
 export function drawSpecialistFx(c, state, cam) {
   c.save();
   c.scale(cam.z || 1, cam.z || 1);
@@ -45,14 +124,13 @@ export function drawSpecialistFx(c, state, cam) {
     c.save();
     c.translate(f.target?.x ?? f.x, f.target ? f.target.y - 30 : f.y);
     c.globalAlpha = Math.min(1, k * 1.7);
-    if (f.kind === "wake") {
-      c.globalCompositeOperation = "lighter";
-      c.rotate(Math.atan2(0.78 * Math.sin(f.angle), Math.cos(f.angle)));
-      for (let j = 0; j < 42; j++) {
-        const z = Math.sin(j * 372) * 20;
-        shard(-150 * Math.min(1, p * 1.8) * Math.abs(Math.sin(j * 37)), z, 0, 18 + 54 * k, 1.4, j % 4 ? blue : white);
+    if (f.kind === "throw") {
+      for (let i = 1; i <= 7; i++) {
+        const u = p - i * 0.017;
+        if (u < 0) break;
+        c.globalAlpha = (1 - i / 8) * 0.57;
+        dot(u * f.dx, u * f.dy - 86 * Math.sin(u * Math.PI), 2, 2, f.flash ? blue : gold);
       }
-    } else if (f.kind === "throw") {
       c.globalAlpha = 1;
       c.translate(p * f.dx, p * f.dy - 86 * Math.sin(p * Math.PI));
       c.rotate(11 * p);
@@ -60,8 +138,12 @@ export function drawSpecialistFx(c, state, cam) {
       dot(-3, -9, 6, 3, white);
       dot(-5, -3, 10, 3, f.flash ? blue : gold);
     } else if (f.kind === "shell") {
-      c.translate(-f.side * 32 * p, 32 * p - 19 * Math.sin(Math.PI * p));
-      c.rotate(13 * p);
+      const flight = 0.63 + 0.08 * Math.sin(f.seed),
+        u = p / flight;
+      const height =
+        u < 1 ? 32 * u - 96 * u * (1 - u) : 32 - 7 * Math.abs(Math.sin(((p - flight) / (1 - flight)) * Math.PI));
+      c.translate(-f.side * (27 + 2.8 * f.seed) * (p - 0.22 * p * p), height);
+      c.rotate((10 + f.seed) * p);
       dot(-2, -1, 5, 2, "#efbc65");
     } else if (f.kind === "scope") {
       c.globalCompositeOperation = "lighter";
@@ -83,7 +165,7 @@ export function drawSpecialistFx(c, state, cam) {
         }
       }
       dot(-1, -1, 3, 3, white);
-    } else {
+    } else if (f.kind !== "wake") {
       c.globalCompositeOperation = "lighter";
       if (f.kind === "shot") {
         const muzzle = [0, 46, 25, 21][f.pose];
@@ -96,14 +178,9 @@ export function drawSpecialistFx(c, state, cam) {
         const color = blue;
         const strength = f.heavy ? 2.4 : f.pose === 1 ? 1.5 : 0.76;
         c.globalAlpha = k * 0.7;
-        for (let j = 0; j < 12; j++) {
-          const a = f.seed + j * 2.4;
-          shard(0, 0, a, (12 + Math.abs(Math.sin(a * 8)) * 48) * strength * k, 3 * strength, color);
-        }
-        for (let j = 0; j < (f.heavy ? 58 : 13); j++) {
-          const z = Math.sin(j * 71 + f.seed),
-            d = (j * 0.618 + p * 0.43) % 1;
-          shard(d * len, z * (4 + 28 * p) * strength, z * 0.07, (12 + 25 * k) * strength, 1.4, j % 3 ? color : white);
+        for (let j = 0; j < 7; j++) {
+          const a = Math.sin(f.seed + j * 13) * 0.69;
+          shard(0, 0, a, (22 + Math.cos(j * 18 + f.seed) * 16) * strength * k * k, 3 * strength * k, color);
         }
         c.save();
         c.scale(1, 0.32);
@@ -114,10 +191,6 @@ export function drawSpecialistFx(c, state, cam) {
         c.globalAlpha = k * k;
         dot(0, -w / 2, len, w, white);
         glow((20 + w * 4) * k, color);
-        for (let j = 0; j < 13; j++) {
-          const a = Math.sin(j * 15 + Math.floor(p * 6)) * 0.8;
-          dot((j * 3 + 3) * k, a * j * 1.4, 2 + (j % 5), 2, j % 3 ? color : white);
-        }
       } else {
         const blast = f.kind === "blast",
           r = blast ? f.r : 29;
@@ -134,23 +207,9 @@ export function drawSpecialistFx(c, state, cam) {
             c.restore();
           }
           c.restore();
-          c.globalAlpha = k * 0.8;
-          for (let j = 0; j < 38; j++) {
-            const a = f.seed + j * 2.4,
-              z = Math.abs(Math.sin(17 * a));
-            const d = r * (1 - k * k) * (0.45 + 0.55 * z);
-            shard(
-              Math.cos(a) * d,
-              Math.sin(a) * d * 0.72 - 24 * p,
-              a,
-              (8 + z * r * 0.56) * k,
-              1 + 5 * k,
-              j % 5 ? color : white,
-            );
-          }
           c.save();
           c.scale(1, 0.12);
-          c.globalAlpha = k*k*0.55;
+          c.globalAlpha = k * k * 0.55;
           glow(r * 1.65 * k, white);
           c.restore();
           for (let j = 0; j < 7; j++) {
@@ -162,19 +221,33 @@ export function drawSpecialistFx(c, state, cam) {
             c.restore();
           }
           c.globalAlpha = k * 0.38;
-        } else {
-          for (let j = 0; j < 9; j++) shard(0, 0, f.seed + j * 2.4, 48 * k * Math.abs(Math.sin(j * 34)), 2 * k, color);
         }
         if (blast) c.scale(1, 0.78);
         glow(r * (0.45 + 0.65 * Math.sin(p * Math.PI)), color);
         if (blast) glow(r * k * 0.7, white);
-        for (let j = 0; j < (blast ? 94 : 14); j++) {
-          const a = j * 2.4 + f.seed,
-            d = r * (1 - k * k) * (0.3 + 0.77 * Math.abs(Math.sin(j * 37)));
-          const size = 1 + Math.floor(k * (j % 7));
-          dot(d * Math.cos(a), d * Math.sin(a) + (blast ? 45 * p * p - 26 * p : 0), size, size, j % 3 ? color : white);
-        }
       }
+    }
+    c.restore();
+    if (!["shot", "blast", "hit", "wake"].includes(f.kind)) continue;
+    c.save();
+    c.translate(f.x, f.y);
+    c.globalCompositeOperation = "lighter";
+    for (const q of particles(f)) {
+      const t = f.t - q.delay;
+      if (t < 0 || t >= q.life) continue;
+      const fade = 1 - t / q.life,
+        decay = Math.exp(-t * q.drag),
+        travel = (1 - decay) / q.drag;
+      const x = q.x + q.vx * travel,
+        y = q.y + q.vy * travel + 0.5 * q.gravity * t * t;
+      const vx = q.vx * decay,
+        vy = q.vy * decay + q.gravity * t;
+      const speed = Math.hypot(vx, vy);
+      const size = Math.max(1, Math.round(q.size * Math.sqrt(fade)));
+      const tint = q.hot ? white : blue;
+      c.globalAlpha = fade * (0.62 + 0.38 * fade);
+      if (speed > 130) shard(x, y, Math.atan2(-vy, -vx), Math.min(26, speed * 0.029), size * 0.55, tint);
+      dot(x - size / 2, y - size / 2, size, size, tint);
     }
     c.restore();
   }

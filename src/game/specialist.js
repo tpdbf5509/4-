@@ -47,12 +47,12 @@ export function specialist(E, g, h, sy) {
     cd[s] = s ? kit[s].cd : 0;
     active = { s, time: 0, events };
     state.face = Math.cos(angle) < 0 ? -1 : 1;
-    function hit(o, mul, slow = false) {
+    function hit(o, mul, slow = false, origin = h) {
       const dmg = E.base(h) * mul * ((exposed.get(o) || 0) > g.t ? 1.25 : 1);
       if (s === 0) E.basic(g, h, o, dmg);
       else E.strike(g, h, o, dmg);
       if (slow) o.slow = Math.max(o.slow || 0, 1.5);
-      effect("hit", o.x, o.y - 30, 0.23, { angle });
+      effect("hit", o.x, o.y - 30, 0.34, { angle: Math.atan2(o.y - origin.y, o.x - origin.x) });
     }
     function shot(pose, mul, spread = null, heavy = false) {
       state.pose = pose;
@@ -99,7 +99,7 @@ export function specialist(E, g, h, sy) {
       if (r >= 100)
         E.fx(g, h.map, { kind: "ring", x: cx, y: cy, r: 0, color: "transparent", life: 0.08, t: 0.08, snd: "cannon" });
       for (const o of E.near(g, h, cx, cy, r)) {
-        hit(o, mul);
+        hit(o, mul, false, { x: cx, y: cy });
         if (flash) o.stun = Math.max(o.stun || 0, 2);
         if (s === 3) exposed.set(o, g.t + 4);
       }

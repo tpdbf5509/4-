@@ -86,7 +86,8 @@ export const TITLES = [
   // 11월 27일 황금 진열장 상점 — 오닉스로 사는 칭호 16개(onyxData.js OX_TITLES, ox 는 값). 조건으로 얻지 않는다(rpg.js titleMet)
   ...OX_TITLES,
   // 12월 12일 크리스마스 트리 꾸미기(테스트 서버) — 장식 20개 뒤 별을 달면 받는 한정 칭호. 조건으로 얻지 않는다(christmas.js 가 준다)
-  { id: "xmas_star", name: "성탄의 별지기", need: { xstar: 1 }, up: { hp: 2 } },
+  // 12월 20일 사용자: 능력치 일곱 가지 3%씩(룬과 같은 % 몫 — 결투장에서는 이동 속도만) · 가진 사람 머리 위에 별 장식(rpgArt.js drawStarCrown)
+  { id: "xmas_star", name: "성탄의 별지기", need: { xstar: 1 }, up: { atkP: 3, hpP: 3, defP: 3, critP: 3, cdmgP: 3, aspdP: 3, spdP: 3 } },
   // 12월 13일 크리스마스 양말 상점(테스트 서버) — 얼음 낚시 칸에서 양말로 사는 칭호 셋(값 xmasGearData.js XMAS_TITLE_PRICE). 조건으로 얻지 않는다(xs · christmas.js 가 준다)
   // 이름 · 능력치는 정한 값 — 별지기와 같은 중간 2점씩, 셋이 다른 능력치
   { id: "xmas_snow", name: "첫눈의 기사", xs: 1, need: { xsock: 1 }, up: { atk: 2 } },
@@ -103,6 +104,14 @@ export const TITLE_UP = {                          // 1점의 값(rpg.js STATS �
   hp: { name: "체력", per: 22, stats: ["hp"], fmt: (v) => `+${v}` },
   crit: { name: "치명타 확률", per: 0.5, stats: ["crit"], fmt: (v) => `+${Math.round(v * 10) / 10}%` },
   cdmg: { name: "치명타 피해", per: 1.5, stats: ["cdmg"], fmt: (v) => `+${Math.round(v * 10) / 10}%` },
+  // % 몫(12월 20일 성탄의 별지기) — 스탯 값에 더하지 않고 룬 합(rune.js runeSum)의 같은 칸(rune)에 더한다. up 의 숫자가 곧 %
+  atkP: { name: "공격력", per: 1, stats: [], rune: "atk", fmt: (v) => `+${v}%` },
+  hpP: { name: "체력", per: 1, stats: [], rune: "hp", fmt: (v) => `+${v}%` },
+  defP: { name: "방어력", per: 1, stats: [], rune: "def", fmt: (v) => `+${v}%` },
+  critP: { name: "치명타 확률", per: 1, stats: [], rune: "crit", fmt: (v) => `+${v}%` },
+  cdmgP: { name: "치명타 피해", per: 1, stats: [], rune: "cdmg", fmt: (v) => `+${v}%` },
+  aspdP: { name: "공격 속도", per: 1, stats: [], rune: "aspd", fmt: (v) => `+${v}%` },
+  spdP: { name: "이동 속도", per: 1, stats: [], rune: "spd", fmt: (v) => `+${v}%` },
 };
 // 칭호 하나의 보너스 — [{ k, v }] (v 는 스탯 값)
 export const titleUp = (t) => Object.entries((t && t.up) || {}).filter(([k]) => TITLE_UP[k]).map(([k, n]) => ({ k, v: n * TITLE_UP[k].per * TITLE_UP_MUL }));
@@ -123,6 +132,16 @@ export function titleUpSum(ids) {
 export function titleStat(ids, stat) {
   const sum = titleUpSum(ids);
   return Object.keys(sum).reduce((n, k) => (TITLE_UP[k].stats.includes(stat) ? n + sum[k] : n), 0);
+}
+// 룬 합에 더할 칭호 % 몫 — { atk, hp, … } 또는 null(없으면)
+// 칭호 목록이 그대로면 같은 객체를 돌려준다(rune.js 가 이것으로 기억한 합을 다시 쓸지 본다)
+export function titleRune(ids) {
+  const sum = titleUpSum(ids), m = Array.isArray(ids) && upMemo.get(ids);
+  if (m && "rune" in m) return m.rune;
+  let out = null;
+  Object.keys(sum).forEach((k) => { const r = TITLE_UP[k].rune; if (r) (out || (out = {}))[r] = (out[r] || 0) + sum[k]; });
+  if (m) m.rune = out;
+  return out;
 }
 // 칭호는 스냅샷에 비트로 싣는다 — 한 숫자에 TITLE_BITS 개까지, 넘는 것은 줄 끝(45)의 둘째 숫자에, 그다음은 줄 54 extra.t3 셋째 숫자에(93개까지).
 // 저장은 칭호 id 목록이라 비트 차례와 상관없다. 옛 화면은 셋째 숫자를 몰라 63번째부터 보이지 않을 뿐 깨지지 않는다

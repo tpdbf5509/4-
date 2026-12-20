@@ -6,6 +6,7 @@
 import { RUNES, RUNE_SUBS, RUNE, RUNE_LINKS, RUNE_COND, RUNE_UNIQUE, interOf, runeVal, runeCost } from "./runeData.js";
 import { isRuneDg } from "./dungeonData.js";
 import { petAdd, petOn } from "./christmas.js";   // 크리스마스 펫 — 능력치를 룬 합에 더한다
+import { titleRune } from "./socialData.js";      // 칭호 % 몫(성탄의 별지기) — 룬 합에 더한다
 
 const C = RUNE_COND;
 const clampInt = (v, a, b) => Math.max(a, Math.min(b, Math.floor(Number(v) || 0)));
@@ -42,9 +43,10 @@ const cache = new WeakMap();
 const KEY_OF = ["atk", "crit", "cdmg", "aspd", "cdr", "hunt", "hp", "def", "regen", "spd", "pvpTake", "bossDmg"];   // 뒤 둘은 크리스마스 룬   // 룬 종류 → 본 능력치 칸
 export function runeSum(h) {
   const rn = rnOf(h);
-  if (!rn && !petOn(h && h.bag)) return null;
+  const tr = h && h.bag ? titleRune(h.titles) : null;
+  if (!rn && !petOn(h && h.bag) && !tr) return null;
   const c = cache.get(h.bag);
-  if (c && c.v === h.bag.v) return c.s;
+  if (c && c.v === h.bag.v && c.t === tr) return c.s;   // 칭호 몫은 칭호 목록마다 기억된 값이라 바뀌면 다시 센다
   const slots = runeSlots(h);
   const s = { n: 0, inter: {} };
   KEY_OF.forEach((k) => { s[k] = 0; });
@@ -64,11 +66,12 @@ export function runeSum(h) {
     if (it) s.inter[it.k] = { ...it, n: (s.inter[it.k]?.n || 0) + 1 };
   });
   petAdd(h.bag, s);                               // 데리고 다니는 크리스마스 펫 — 본 · 부가 능력치
-  cache.set(h.bag, { v: h.bag.v, s });
+  if (tr) Object.keys(tr).forEach((k) => { s[k] = (s[k] || 0) + tr[k]; });   // 칭호 % 몫
+  cache.set(h.bag, { v: h.bag.v, s, t: tr });
   return s;
 }
 // 룬이 듣는가 — 결투장에서는 꺼진다
-const on = (h) => !!h && h.map !== "arena" && (!!rnOf(h) || !!petOn(h.bag));
+const on = (h) => !!h && h.map !== "arena" && (!!rnOf(h) || !!petOn(h.bag) || !!titleRune(h.titles));
 const sumOf = (h) => (on(h) ? runeSum(h) : null);
 const it = (s, k) => (s && s.inter[k]) || null;
 const val = (q, key) => (q ? q[key] * q.n : 0);
@@ -108,7 +111,7 @@ export const runeShieldIn = (h) => { const s = sumOf(h); return s ? 1 + s.shield
 // 이동 속도 — 늘 붙는 몫 + 방장이 센 조건 몫(h.rnCs, 손님은 스냅샷으로 받는다). 걷기 식에 더한다(몫)
 // 결투장(12월 20일 사용자): 이동 속도 룬만 켠다(늘 붙는 몫만, 조건 몫 · 다른 효과는 그대로 꺼짐)
 export const runeSpd = (h) => {
-  if (h && h.map === "arena") { const s = rnOf(h) ? runeSum(h) : null; return s ? s.spd / 100 : 0; }
+  if (h && h.map === "arena") { const s = rnOf(h) || titleRune(h.titles) ? runeSum(h) : null; return s ? s.spd / 100 : 0; }
   const s = sumOf(h); return s ? s.spd / 100 + (h.rnCs || 0) : 0;
 };
 // 치명타 확률 — 더하는 몫(0~1). basic 기본 공격 · skill 스킬

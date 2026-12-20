@@ -2752,7 +2752,28 @@ function drawHero(ctx, g, h, time) {
   if (down) {
     ctx.fillStyle = "#ffbdb2"; ctx.font = "11px 'Jua', sans-serif";
     ctx.fillText(`${Math.ceil(h.down)}초 뒤 광장에서`, h.x, byy - 10);
+  } else if (h.titles && h.titles.includes(STAR_CROWN.title)) drawStarCrown(ctx, h.x, byy - STAR_CROWN.gap, time);
+  ctx.restore();
+}
+
+/* 성탄의 별지기 칭호를 가진 사람 — 체력 줄 위에 떠 있는 트리 별(12월 20일 사용자). 모양 · 색은 정한 값 */
+const STAR_CROWN = { title: "xmas_star", gap: 11, r: 6.5, bob: 1.6 };
+function drawStarCrown(ctx, x, y, time) {
+  const S = STAR_CROWN, cy = y + Math.sin(time * 2.2) * S.bob, tw = 0.5 + 0.5 * Math.sin(time * 3.1);
+  ctx.save();
+  ctx.globalAlpha = 0.22 + 0.12 * tw; ctx.fillStyle = "#ffe9a8";   // 은은한 빛무리
+  ctx.beginPath(); ctx.arc(x, cy, S.r * 1.9, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? S.r * 0.45 : S.r;
+    ctx.lineTo(x + Math.cos(a) * rr, cy + Math.sin(a) * rr);
   }
+  ctx.closePath();
+  ctx.fillStyle = "#f3d68a"; ctx.fill();
+  ctx.strokeStyle = "#a8803f"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.globalAlpha = 0.5 + 0.5 * tw; ctx.fillStyle = "#fff8e2";     // 반짝이는 가운데
+  ctx.beginPath(); ctx.arc(x - 1, cy - 1, 1.6, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
 

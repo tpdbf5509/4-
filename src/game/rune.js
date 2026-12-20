@@ -2,7 +2,7 @@
    가방 bag.rn = { n 다음 번호, l [{ u 번호, k 종류, l 강화, s [[부가 차례, 값×10] …] }], e [위, 왼, 오, 아래 칸의 번호(0 빈칸)] }.
    가방은 손님에게도 가므로 늘 붙는 값(본 · 부가 능력치)은 방장 · 손님이 같은 셈을 한다.
    조건 효과(상호작용)의 시계 h.rnT 는 방장만 가진다. 걷기에 쓰는 조건 이동 속도만 스냅샷 영웅 줄 70(h.rnCs)으로 보낸다.
-   결투장(arena)에서는 룬이 모두 꺼진다(결투 밸런스는 duelBalance.js 한 곳). */
+   결투장(arena)에서는 이동 속도 룬만 켜지고 나머지는 꺼진다(결투 밸런스는 duelBalance.js 한 곳). */
 import { RUNES, RUNE_SUBS, RUNE, RUNE_LINKS, RUNE_COND, RUNE_UNIQUE, interOf, runeVal, runeCost } from "./runeData.js";
 import { isRuneDg } from "./dungeonData.js";
 import { petAdd, petOn } from "./christmas.js";   // 크리스마스 펫 — 능력치를 룬 합에 더한다
@@ -106,7 +106,11 @@ export const runeDashCd = (h) => { const s = sumOf(h); return s ? 1 - val(it(s, 
 export const runeHealIn = (h) => { const s = sumOf(h); return s ? 1 + s.healIn / 100 : 1; };
 export const runeShieldIn = (h) => { const s = sumOf(h); return s ? 1 + s.shieldIn / 100 : 1; };
 // 이동 속도 — 늘 붙는 몫 + 방장이 센 조건 몫(h.rnCs, 손님은 스냅샷으로 받는다). 걷기 식에 더한다(몫)
-export const runeSpd = (h) => { const s = sumOf(h); return s ? s.spd / 100 + (h.rnCs || 0) : 0; };
+// 결투장(12월 20일 사용자): 이동 속도 룬만 켠다(늘 붙는 몫만, 조건 몫 · 다른 효과는 그대로 꺼짐)
+export const runeSpd = (h) => {
+  if (h && h.map === "arena") { const s = rnOf(h) ? runeSum(h) : null; return s ? s.spd / 100 : 0; }
+  const s = sumOf(h); return s ? s.spd / 100 + (h.rnCs || 0) : 0;
+};
 // 치명타 확률 — 더하는 몫(0~1). basic 기본 공격 · skill 스킬
 export function runeCritAdd(h, m, skill, basic) {
   const s = sumOf(h); if (!s) return 0;

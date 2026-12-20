@@ -6,7 +6,7 @@ import { RESET, GIFT } from '../src/game/itemData.js';
 import { cleanBag } from '../src/game/shop.js';
 import { DUNGEON, DG_BY_ID } from '../src/game/dungeonData.js';
 import { RUNES, RUNE_SUBS, RUNE_INTER, RUNE, runeCost, interOf, interText } from '../src/game/runeData.js';
-import { runeSum, runeInput, giveRune, cleanRn, runeTake, runeTick, runeDeal, runeAfterHurt } from '../src/game/rune.js';
+import { runeSpd, runeSum, runeInput, giveRune, cleanRn, runeTake, runeTick, runeDeal, runeAfterHurt } from '../src/game/rune.js';
 import { REC_IDS } from '../src/game/socialData.js';
 
 // 룬(runeData.js · rune.js) · 룬 던전. 실행: node --test tools/rune.test.mjs
@@ -127,6 +127,20 @@ test('결투장에서는 룬이 꺼진다', () => {
   assert.ok(runeDeal(h, m, false, true) >= 1);
   h.map = 'arena';
   assert.equal(runeDeal(h, m, false, true), 1);
+});
+
+test('결투장에서는 이동 속도 룬만 켜진다', () => {
+  const g = world();
+  const h = g.heroes[0];
+  const k = RUNES.findIndex((r) => r.id === 'swift');
+  const q = giveRune(h, k); q.l = 30;
+  runeInput(h, { op: 'equip', u: q.u, slot: 0 });
+  h.map = 'goblin';
+  const base = runeSpd(h);
+  assert.ok(base > 0);
+  h.rnCs = 0.5;
+  h.map = 'arena';
+  assert.equal(runeSpd(h), runeSum(h).spd / 100, '늘 붙는 몫만(조건 몫 rnCs 는 뺀다)');
 });
 
 test('룬 던전 — 맵 차례는 맨 뒤 · 몹 차례 · 기록 · 물약 금지 · 보상 룬', () => {

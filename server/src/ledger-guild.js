@@ -210,8 +210,9 @@ export const guildMethods = {
       const tickets = rnk <= 3 ? 3 : 1;
       const bag = isObj(c.data.bag) ? c.data.bag : {}, m = isObj(bag.m) ? bag.m : {};
       const have = Number(m.dungeon_ticket) || 0;
-      if (have + tickets > TICKET_MAX) return err("capacity");
-      const data = { ...c.data, coins: (Number(c.data.coins) || 0) + coin, ts: c.trade_seq + 1, bag: { ...bag, m: { ...m, dungeon_ticket: have + tickets } } };
+      if (have + tickets > TICKET_MAX && !c.admin) return err("capacity");
+      // 관리자는 입장권이 꽉 차도 받는다(12월 20일 사용자) — 입장권은 한도에서 멈추고 코어 · 코인 · 성석은 그대로
+      const data = { ...c.data, coins: (Number(c.data.coins) || 0) + coin, ts: c.trade_seq + 1, bag: { ...bag, m: { ...m, dungeon_ticket: Math.max(have, Math.min(TICKET_MAX, have + tickets)) } } };
       w.push(
         this.q("INSERT INTO guild_claims (week, char_key, rank) VALUES (?, ?, ?)", last, k, rnk),
         this.q("UPDATE guild_wallets SET cores = cores + ?, stones = stones + ? WHERE char_key = ?", cores, stones, k),

@@ -3,6 +3,8 @@
    행 잠금은 장부(Durable Object 하나)가 요청을 한 줄로 세워서 대신한다. 확정은 D1 batch 한 번이라 반만 반영되는 일이 없다 */
 import { rpgKey, sha256, jeq, isObj, txt, iso } from "./ledger-util.js";
 import { bagExtra } from "../../src/game/junkData.js";
+import { weaponCap } from "../../src/game/shopData.js";
+import { armorCap } from "../../src/game/armorData.js";
 import { matMax } from "../../src/game/itemData.js";
 import { armorNoTrade } from "../../src/game/armorData.js";
 import { FISHING } from "../../src/game/iceFishingData.js";   // 크리스마스 양말 지갑 최대(bag.xs) — 양말은 거래 가능(12월 13일 사용자)
@@ -56,7 +58,8 @@ export function tradeOffer(data, offer) {
 }
 
 // 받는 가방에서 새 번호를 매긴다. 용량을 넘으면 교환 전체를 되돌린다
-export function tradeExchange(data, out, inn) {
+// admin — 관리자는 가방이 꽉 차도 받는다(12월 20일 사용자): 무기 · 방어구는 관리자 칸(adminBagMax)까지, 개수 물품은 한도에서 멈추고 넘친 몫은 버린다
+export function tradeExchange(data, out, inn, admin = false) {
   const d = JSON.parse(JSON.stringify(data));
   const b = isObj(d.bag) ? d.bag : {};
   const coins = (Number(d.coins) || 0) - out.coins + inn.coins;
@@ -72,12 +75,13 @@ export function tradeExchange(data, out, inn) {
     if (x.k === "w" && weaponNoTrade(x.item)) fail("trade_item");
     if (x.k === "w" || x.k === "a") {
       const arr = (Array.isArray(b[x.k]) ? b[x.k] : []).concat([{ ...x.item, u: seq }]);
-      if (arr.length > BAG_MAX + bagExtra(b)) fail("trade_capacity");
+      const cap = admin ? (x.k === "w" ? weaponCap({ admin }) : armorCap({ admin })) : BAG_MAX + bagExtra(b);
+      if (arr.length > cap) fail("trade_capacity");
       b[x.k] = arr;
       seq += 1;
     } else {
-      const n = held(b, x.k, x.u) + x.n;
-      if (n > stackMax(x.k, x.u)) fail("trade_capacity");
+      let n = held(b, x.k, x.u) + x.n;
+      if (n > stackMax(x.k, x.u)) { if (!admin) fail("trade_capacity"); n = Math.max(held(b, x.k, x.u), stackMax(x.k, x.u)); }
       if (COUNT_KINDS.includes(x.k)) b[x.k] = n;
       else { if (!isObj(b[x.k])) b[x.k] = {}; b[x.k][x.u] = n; }
     }
@@ -147,8 +151,8 @@ export const tradeMethods = {
           try {
             if (!jeq(tradeOffer(arow.data, st.offers[0]), st.offers[0]) || !jeq(tradeOffer(brow.data, st.offers[1]), st.offers[1])) fail("trade_changed");
             if (jeq(st.offers, EMPTY)) fail("trade_empty");
-            const da = { ...tradeExchange(arow.data, st.offers[0], st.offers[1]), ts: arow.trade_seq + 1 };
-            const db = { ...tradeExchange(brow.data, st.offers[1], st.offers[0]), ts: brow.trade_seq + 1 };
+            const da = { ...tradeExchange(arow.data, st.offers[0], st.offers[1], arow.admin), ts: arow.trade_seq + 1 };
+            const db = { ...tradeExchange(brow.data, st.offers[1], st.offers[0], brow.admin), ts: brow.trade_seq + 1 };
             writes.push(
               this.q("UPDATE chars SET data = ?, trade_seq = trade_seq + 1, trade_id = NULL, updated_at = ? WHERE name_key = ?", JSON.stringify(da), now, t.a),
               this.q("UPDATE chars SET data = ?, trade_seq = trade_seq + 1, trade_id = NULL, updated_at = ? WHERE name_key = ?", JSON.stringify(db), now, t.b),

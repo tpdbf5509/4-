@@ -125,7 +125,7 @@ export const marketMethods = {
       if (r.seller === k) return { ok: false, err: "own" };
       if (priceOf(args.price) !== r.price) return { ok: false, err: "changed" };   // 화면이 본 값과 다르면 사지 않는다
       let data;
-      try { data = tradeExchange(c.data, { coins: r.price, items: [] }, { coins: 0, items: [goods(r)] }); }
+      try { data = tradeExchange(c.data, { coins: r.price, items: [] }, { coins: 0, items: [goods(r)] }, c.admin); }
       catch (e) { return { ok: false, err: /^trade_/.test(e.message) ? e.message : "trade_offer" }; }
       await this.batch([
         this.charWrite(c, data, now),
@@ -138,7 +138,7 @@ export const marketMethods = {
     if (op === "cancel") {
       if (!r || r.seller !== k) return { ok: false, err: "gone" };
       let data = null;
-      try { data = tradeExchange(c.data, NONE, { coins: 0, items: [goods(r)] }); } catch { data = null; }   // 가방이 가득 차면 보관함으로
+      try { data = tradeExchange(c.data, NONE, { coins: 0, items: [goods(r)] }, c.admin); } catch { data = null; }   // 가방이 가득 차면 보관함으로
       await this.batch(data
         ? [this.charWrite(c, data, now), this.q("DELETE FROM market WHERE id = ?", r.id)]
         : [this.q("INSERT INTO market_box (owner, why, coins, kind, u, n, item, price, give, at) VALUES (?, 'cancel', 0, ?, ?, ?, ?, ?, 1, ?)",
@@ -151,7 +151,7 @@ export const marketMethods = {
       const took = [];
       for (const b of rows) {
         try {
-          data = tradeExchange(data, NONE, { coins: b.coins, items: b.give ? [goods(b)] : [] });
+          data = tradeExchange(data, NONE, { coins: b.coins, items: b.give ? [goods(b)] : [] }, c.admin);
           took.push(b.id);
         } catch { /* 가방이 가득 찼다 — 이 줄은 보관함에 남긴다 */ }
       }

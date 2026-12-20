@@ -2,7 +2,7 @@
    원본은 흰 바탕이다. 가장자리에서 이어진 흰 바탕만 지운다(흰 옷 · 리본은 윤곽선 안이라 남는다).
    서 있는 시트: 앞 · 뒤 · 옆(왼쪽을 본다) · 옆(오른쪽을 본다). 011 은 한 줄 4칸, 010 은 2 × 2.
    걷는 시트: 4칸 × 4줄, 줄 = 앞 · 뒤 · 왼쪽 · 오른쪽. 셋째 줄을 쓴다(게임이 뒤집어 쓴다).
-   한 벌뿐이라 남 · 여 폴더에 같은 그림을 둔다. 키는 키츠네와 같은 암살자 앞 키 × 1.25(정한 값).
+   남성은 12월 20일 따로 받은 그림(flame-m-* · frost-m-*)을 쓴다. 키는 키츠네와 같은 암살자 앞 키 × 1.25(정한 값).
    무기 그림(홍연 · 월백)은 반투명 부스러기를 버리고 public/assets/game/dancer/ 에 둔다.
    실행: python3 tools/cut-dancer-char.py"""
 import os
@@ -71,6 +71,12 @@ for job, rows, cols in (("frost", 1, 4), ("flame", 2, 2)):
         wkm = {v: [body(grid(wm, r, c, 4, 4)) for c in range(4)] for r, v in ((0, "front"), (1, "back"), (2, "side"))}
         sm = load(os.path.join(SRC, "flame-m-standing-sheet.png"), True)
         cm = [body(grid(sm, i // 2, i % 2, 2, 2)) for i in range(4)]
+        gs["m"] = ({"front": cm[0], "back": cm[1], "side": cm[2], "turn": cm[0]}, wkm)
+    if job == "frost":   # 12월 20일 사용자 「이건 남성」 — 011 남성 새 그림(서기 한 줄 4칸 + 4×4 걷기). 흰 옷이라 구멍 지우기는 끈다
+        wm = load(os.path.join(SRC, "frost-m-walk-sheet.png"), False)
+        wkm = {v: [body(grid(wm, r, c, 4, 4)) for c in range(4)] for r, v in ((0, "front"), (1, "back"), (2, "side"))}
+        sm = load(os.path.join(SRC, "frost-m-standing-sheet.png"), False)
+        cm = [body(grid(sm, 0, i, 1, 4)) for i in range(4)]
         gs["m"] = ({"front": cm[0], "back": cm[1], "side": cm[2], "turn": cm[0]}, wkm)
     for g, (stand, walk) in gs.items():
         ref = Image.open(os.path.join(OUT, f"assassin-{g}", "front.webp")).size[1] - PAD * 2

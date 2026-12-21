@@ -7,6 +7,9 @@ import { advArtPath, dist, JOB_BY_ID, mobName, STATS } from "./game/rpg.js";
 import { MAT_BY_ID } from "./game/itemData.js";
 import { weaponCap, CLASS_POTION_PRICE } from "./game/shopData.js";
 import { keyLabel } from "./game/keys.js";
+import { SxAdvTab } from "./SxQuestPanel.jsx";   // 2차 각성 탭(12월 21일)
+import { SX } from "./game/sxQuestData.js";
+import { sxHas } from "./game/sxJob.js";
 const KN = JOB_TUNE.knight;   // 기사 기본 방어 · 무효화 방어막(jobTuneData.js)
 // 전직 추가 스탯 한 줄 — 체력 +450 · 물리력 +20 (치명타 · 치명타 피해는 %)
 const bonusText = (id) => Object.entries(ADV_BONUS[id] || {}).map(([k, v]) => {
@@ -83,6 +86,7 @@ function bodyText(c) {
 export default function AdvPanel({ self, act, advKey, onClose }) {
   const dialog = useRef(null);
   const [ask, setAsk] = useState(null);             // 확정 전에 묻는 전직 id
+  const [tab, setTab] = useState(() => (self && self.advClass === SX.adv && (self.lv >= SX.lv || sxHas(self, 'acc')) ? 2 : 1));   // 1 1차 전직 · 2 2차 각성
   useEffect(() => { const prev = document.activeElement; dialog.current?.focus(); return () => prev?.focus?.(); }, []);
   if (!self) return null;
   const list = advForJob(self.job);
@@ -102,7 +106,11 @@ export default function AdvPanel({ self, act, advKey, onClose }) {
           <span className="shop-coins"><Coin />{self.admin ? "무제한" : (self.coins || 0).toLocaleString("ko-KR")}</span>
           <button type="button" className="shop-x" aria-label="전직 창 닫기" onClick={onClose}>×</button>
         </header>
-        <div className="shop-body adv-body">
+        <div className="shop-tabs" role="tablist">
+          {[[1, "1차 전직"], [2, "2차 각성"]].map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={`shop-tab ${tab === id ? "on" : ""}`} onClick={() => setTab(id)}>{name}</button>)}
+        </div>
+        {tab === 2 && <div className="shop-body adv-body"><SxAdvTab self={self} act={act} /></div>}
+        {tab === 1 && <div className="shop-body adv-body">
           <p className="adv-now">
             {cur ? <>지금 전직 <b>{cur.name}</b> · 숙련도 {masteryLv(self.advM)}단계 · 전직 스킬 「{cur.active.name}」 키 <kbd>{keyName}</kbd></>
               : pass ? <>전직 초기화 물약을 마셨습니다. <b>시험 없이</b> 새 전직을 바로 고를 수 있습니다.</>
@@ -152,7 +160,7 @@ export default function AdvPanel({ self, act, advKey, onClose }) {
           <p className="adv-rule">전직하면 기본 직업 스킬 · 궁극기 · 무기 스킬은 그대로 둡니다. 전직 스킬은 따로 한 칸(키 {keyName})이고 패시브는 저절로 듣습니다.
             전직을 바꾸려면 물약 상점의 전직 초기화 물약({(CLASS_POTION_PRICE / 10000).toLocaleString("ko-KR")}만 코인)을 마십니다. 그때 숙련도 · 전투 특성은 사라집니다. 시험을 바꾸면 진행은 처음부터입니다.</p>
           {self.admin && cur && <button type="button" className="shop-btn" onClick={() => act("adv", { op: "reset" })}>관리자 — 전직 비우기</button>}
-        </div>
+        </div>}
         {ask && (
           <div className="shop-confirm" role="alertdialog" aria-modal="true" aria-label="전직 확정">
             <div className="shop-confirm-box">

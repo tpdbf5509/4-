@@ -17,6 +17,8 @@ import { KS_JOB, KITSUNE_NAME, KITSUNE_TITLE, KITSUNE_COLORS, KS_TRAIN_NAMES } f
 import { ksJobNeed, ksTrainNeed } from "./game/kitsuneJob.js";
 import { DC_JOB, DC_TRAIN_NAMES, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITLE, FLAME_COLORS, FROST_COLORS, FR_TIERS, dcTrDmg, dcAvatarDur, dcDrainMul } from "./game/dancerData.js";
 import { dcJobNeed, dcTrainNeed } from "./game/dancerJob.js";
+import { SX_JOB, SX_TRAIN_NAMES, SX_TRAIN_FX, SX_PASSIVE, sxJobNeed, sxTrainNeed } from "./game/sxJob.js";
+import { SX } from "./game/sxQuestData.js";
 
 // 직업마다: 수치 묶음 · 이름 · 연마 이름 · 필요 경험치 · 합계 색 셋(기본 · 75 · 130 — 이름과 점 색) · 150 효과 이름 · 머리 글자색 · 막대 색
 const JOBS = {
@@ -53,6 +55,15 @@ const JOBS = {
     head: FROST_COLORS.ice, bar: FROST_COLORS.crack,
     eff: (v) => { const m = dcDrainMul(v); return [...DC_TRAIN_NAMES.frostDancer.map((n, i) => `${n.replace(" 연마", "")} 피해 +${pc(dcTrDmg(v, i))}`),
       `체온 소모 −${pc(1 - m)}`, `절대영도 버티기 ${Math.round(10000 / FR_TIERS[FR_TIERS.length - 1].drain / m * 10) / 10}초`]; } },
+  // 총사 2차 스페셜리스트(12월 21일) — 일반 직업의 2차 각성. 연마는 직업 Lv.20 · 30 · 40 에 열린다. 효과 줄 — 계열 피해 · 대기 · 직업 레벨 몫 · 패시브
+  specialist: { D: SX_JOB, name: SX.name, title: "총사 2차", trains: SX_TRAIN_NAMES, jobNeed: sxJobNeed, trainNeed: sxTrainNeed,
+    head: "#bfe6ff", bar: "#5f8fbf",
+    eff: (v) => {
+      const L = (i) => (v.lv >= SX_JOB.trainLv[i] ? v.tr[i][0] : 0);
+      const on = (lv, name) => (v.lv >= lv ? name : `${name}(Lv.${lv})`);
+      return [`모든 피해 +${pc(SX_TRAIN_FX.job * v.lv)}`, ...SX_TRAIN_NAMES.map((n, i) => `${n.replace(" 연마", "")} 피해 +${pc(SX_TRAIN_FX.dmg[i] * L(i))}${i === 2 ? ` · 대기 −${pc(SX_TRAIN_FX.cd * L(2))}` : ""}${v.lv < SX_JOB.trainLv[i] ? `(Lv.${SX_JOB.trainLv[i]})` : ""}`),
+        on(SX_PASSIVE.swap.lv, "전술 숙련"), on(SX_PASSIVE.weak.lv, "약점 포착"), on(SX_PASSIVE.evo, "주력기 진화"), on(SX_PASSIVE.dom.lv, "전장의 지배자"), on(SX_PASSIVE.wide, "킬 존 강화")];
+    } },
 };
 
 const pc = (v) => `${Math.round(v * 1000) / 10}%`;

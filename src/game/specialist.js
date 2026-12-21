@@ -18,15 +18,23 @@ export const kit = [
   ["skill", "킬 존", 22, 700, "20발 집중 연사 → 삼각 폭파 → 초대형 관통 저격"],
 ].map(([act, name, cd, range, desc], s) => ({ act, name, cd, range, desc, s }));
 
-export function specialist(E, g, h, sy) {
+/* o — 실제 게임 연결(sxJob.js, 12월 21일 2차 각성). 연습장은 빈 값으로 예전과 같다.
+   emit: 연출을 g.fx(kind "sk_sp")로 내보낸다(손님 화면) · allow(s): 쓸 수 있는 기술(각성 시험) · mul(s, 대상): 피해 배율(직업 레벨 · 연마 · 패시브)
+   cdMul(s): 대기 배율(전술 운용 연마) · onCast(s) · onHit(대상, s, 'shot'|'blast', 시전 번호) · evo(): 직업 Lv.100 진화 · wide(): Lv.175 킬 존 확장 */
+export function specialist(E, g, h, sy, o = {}) {
   const cd = kit.map(() => 0),
     effects = [],
     exposed = new WeakMap();
-  const state = { range: kit[0].range, cd, effects, cast, basic, tick, pose: 0, kick: 0, roll: 0, heat: 0 };
-  let active = null;
+  const state = { range: kit[0].range, cd, effects, cast, basic, tick, pose: 0, kick: 0, roll: 0, heat: 0, expose: (m, t) => exposed.set(m, g.t + t) };
+  let active = null, casts = 0;
   const near = (r) => E.near(g, h, h.x, h.y, r);
-  const effect = (kind, x, y, life, data = {}) =>
-    effects.push({ skill: active?.s, seed: Math.random() * 6, kind, x, y, life, t: 0, ...data });
+  const effect = (kind, x, y, life, data = {}) => {
+    const seed = Math.random() * 6;
+    if (!o.emit) return void effects.push({ skill: active?.s, seed, kind, x, y, life, t: 0, ...data });
+    if (kind === "shell") return;   // 탄피는 손님 화면이 총구 불꽃에 붙여 그린다 — 보낼 연출 수를 줄인다
+    const { target, ...rest } = data;
+    E.fx(g, h.map, { kind: "sk_sp", e: kind, x, y, life, t: life, sk: active?.s ?? 0, seed, ...rest, ...(target ? { tid: target.id } : {}) });
+  };
   function basic(force) {
     if (active || (!force && !near(state.range).length)) return;
     cast(0);
@@ -34,7 +42,7 @@ export function specialist(E, g, h, sy) {
     h.fireQ = 0;
   }
   function cast(s, pt) {
-    if (!kit[s] || (active && active.s !== 0) || h.down > 0 || (cd[s] && !h.trn?.nocd)) return;
+    if (!kit[s] || (active && active.s !== 0) || h.down > 0 || (cd[s] && !h.trn?.nocd) || (o.allow && !o.allow(s))) return;
     const { range } = kit[s],
       foes = near(range);
     const distance = (o) => Math.hypot(pt[0] - o.x, (pt[1] - o.y) / sy);
@@ -50,17 +58,20 @@ export function specialist(E, g, h, sy) {
     const events = [];
     state.pose = 0;
     const at = (time, fn) => events.push({ time, fn });
-    cd[s] = s ? kit[s].cd : 0;
+    cd[s] = s ? kit[s].cd * (o.cdMul ? o.cdMul(s) : 1) : 0;
+    const cast = ++casts, evo = !!(o.evo && o.evo());
     active = { s, time: 0, events };
+    o.onCast?.(s);
     if (s) state.heat = 1;
     state.face = Math.cos(angle) < 0 ? -1 : 1;
     state.aimV = Math.sin(angle);   // 위아래로 겨눈 정도 — 무릎 저격 그림의 앞 · 뒤를 고른다(specialistArt.js specialistBody)
-    function hit(o, mul, slow = false, origin = h) {
-      const dmg = E.base(h) * mul * ((exposed.get(o) || 0) > g.t ? 1.25 : 1);
-      if (s === 0) E.basic(g, h, o, dmg);
-      else E.strike(g, h, o, dmg);
-      if (slow) o.slow = Math.max(o.slow || 0, 1.5);
-      effect("hit", o.x, o.y - 30, mul >= 10 ? 0.62 : 0.34, { angle: Math.atan2(o.y - origin.y, o.x - origin.x), mul });
+    function hit(m, mul, slow = false, origin = h) {
+      const dmg = E.base(h) * mul * ((exposed.get(m) || 0) > g.t ? 1.25 : 1) * (o.mul ? o.mul(s, m) : 1);
+      o.onHit?.(m, s, origin === h ? "shot" : "blast", cast, mul);
+      if (s === 0) E.basic(g, h, m, dmg);
+      else E.strike(g, h, m, dmg);
+      if (slow) m.slow = Math.max(m.slow || 0, 1.5);
+      effect("hit", m.x, m.y - 30, mul >= 10 ? 0.62 : 0.34, { angle: Math.atan2(m.y - origin.y, m.x - origin.x), mul });
     }
     function shot(pose, mul, spread = null, heavy = false) {
       state.pose = pose;
@@ -128,6 +139,7 @@ export function specialist(E, g, h, sy) {
       detonate(o?.x ?? x, o?.y ?? y, r, mul);
     }
     const ends = [0.18, 0.87, 1.36, 1.32, 1.2, 1.14, 1.68, 1.39, 1.31, 2.82];
+    if (evo) ends.splice(0, 10, 0.18, 0.95, 1.36, 1.62, 1.2, 1.14, 1.9, 1.5, 1.31, 2.9);
     switch (s) {
       case 0:
         shot(3, 0.65);
@@ -139,9 +151,10 @@ export function specialist(E, g, h, sy) {
             shot(1, t === 0.6 ? 4 : 2.2);
             if (t === 0.6) impact(105, 2);
           });
+        if (evo) at(0.78, () => shot(1, 2.4, 0, true));   // 진화 — 마지막 폭발 뒤 후방까지 꿰뚫는 추가탄
         break;
       case 2:
-        for (let i = 0; i < 18; i++) at(i * 0.048, () => shot(2, 0.43));
+        for (let i = 0; i < 18; i++) at(i * 0.048, () => { shot(2, 0.43); if (evo && i % 6 === 5) impact(60, 0.5); });   // 진화 — 연사 도중 고폭탄
         for (let i = 0; i < 3; i++)
           at(0.94 + i * 0.1, () => {
             shot(2, 0.8);
@@ -159,6 +172,7 @@ export function specialist(E, g, h, sy) {
             life = 0.24 + i * 0.075;
           at(0.45, () => effect("throw", x, y, life, { dx, dy }));
           at(0.45 + life, () => detonate(x + dx, y + dy, 112, 1.35));
+          if (evo) at(0.65 + life, () => detonate(x + dx, y + dy, 60, 0.6));   // 진화 — 자탄 자리에 2차 소형 폭발
         }
         break;
       case 4:
@@ -168,14 +182,17 @@ export function specialist(E, g, h, sy) {
           const ox = h.x,
             oy = h.y;
           for (let i = 1; i <= 8; i++)
-            at(0.42 + 0.065 * i, () =>
-              detonate(ox + i * 100 * Math.cos(angle), oy + i * 100 * Math.sin(angle) * sy, 78, 3.5),
-            );
+            at(0.42 + 0.065 * i, () => {
+              const cx = ox + i * 100 * Math.cos(angle), cy = oy + i * 100 * Math.sin(angle) * sy;
+              detonate(cx, cy, 78, 3.5);
+              if (evo && i % 2 === 0) for (const k of [-1, 1]) detonate(cx - k * 70 * Math.sin(angle), cy + k * 70 * Math.cos(angle) * sy, 48, 1.2);   // 진화 — 양옆 충격파
+            });
         });
         break;
       case 5:
         state.roll = 1;
         h.inv = Math.max(h.inv || 0, 0.48);
+        if (evo) { const gx = h.x, gy = h.y; toss(0, gx, gy); at(0.4, () => detonate(gx, gy, 110, 2)); }   // 진화 — 회피 시작 자리에 수류탄
         effect("wake", h.x, h.y - 16, 0.62, { angle });
         for (let i = 0; i < 8; i++) at(0.35 + 0.055 * i, () => shot(3, 0.86));
         at(0.91, () => shot(1, 6, 0, true));
@@ -183,6 +200,7 @@ export function specialist(E, g, h, sy) {
       case 6:
         for (let i = 0; i < 34; i++) at(i * 0.036, () => shot(2, 1.05, ((i < 17 ? i : 33 - i) / 16 - 0.5) * 1.42));
         for (let i = -2; i <= 2; i++) at(1.3 + 0.04 * (i + 2), () => shot(2, 1.25, i * 0.022));
+        if (evo) for (let i = 0; i < 8; i++) at(1.55 + 0.03 * i, () => shot(2, 0.9, (i - 3.5) * 0.06));   // 진화 — 전방 추가 난사
         break;
       case 7:
         toss(0, x, y, true);
@@ -196,6 +214,7 @@ export function specialist(E, g, h, sy) {
               hit(o, 3.1);
             }
           });
+        if (evo) at(1.4, () => { for (const o of E.near(g, h, x, y, 172)) hit(o, 2); });   // 진화 — 표적별 추가 사격
         break;
       case 8:
         aim(1, true);
@@ -204,6 +223,7 @@ export function specialist(E, g, h, sy) {
         at(1, () => {
           shot(1, 12 * (target?.max ? 2 - target.hp / target.max : 1));
           impact(120, 3);
+          if (evo) impact(170, 1.5);   // 진화 — 처형탄 파편이 주변으로
         });
         break;
       case 9:
@@ -218,8 +238,9 @@ export function specialist(E, g, h, sy) {
         at(1.69, () => aim(0.76, false));
         at(2.45, () => {
           shot(1, 15, 0, true);
-          detonate(x, y, 200, 6);
+          detonate(x, y, o.wide && o.wide() ? 260 : 200, 6);   // Lv.175 — 최종 사격 범위 확장
         });
+        if (evo) for (const t of [2.6, 2.75]) at(t, () => shot(1, 8, 0, true));   // 진화 — 마지막 관통 저격 3연발
         break;
     }
     active.angle = angle;

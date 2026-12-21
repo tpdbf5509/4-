@@ -45,6 +45,7 @@ import { wmqSpotNear, wmqHas } from './wmQuest.js';
 import { drawWaFloor, waGround } from './wmAwakenArt.js';
 import { WA_MAP } from './wmAwakenData.js';
 import { kqSpotsOn, drawKqSpot, drawKqGround, drawKqOver, drawKqMob, drawKqFx } from './kqQuestArt.js';
+import { sxSpotsOn, drawSxSpot, drawSxGround, drawSxMob, drawSxFx, drawSpFx } from './sxQuestArt.js';   // 총사 2차 각성 루트
 import { paintDqGround, dqSpotsOn, drawDqSpot, drawDqGround, drawDqMob, drawDqFx } from './dancerQuestArt.js';   // 010 · 011 획득 루트(도트)   // Kitsune 009 획득 루트
 import { lqSpotNear } from './leviQuest.js';   // Wyvern Knight 006 획득 루트
 import { wqSpotNear, wqView } from './wyvernQuest.js';
@@ -3156,6 +3157,8 @@ export function drawRpg(ctx, g, bgs) {
       const bg = bigBg(`vg:${M.id}`, () => paintDqGround(M));
       if (bg) ctx.drawImage(ground(bg), cam.x, cam.y, VW, VH, 0, 0, VW, VH); else { ctx.fillStyle = '#2a2226'; ctx.fillRect(0, 0, VW, VH); }
     }
+  } else if (M.sx) {                                        // 총사 2차 각성 — Codex 바닥(story/ground/<맵 id>.webp), 못 불러오면 단색
+    if (!drawStoryBackdrop(ctx, M, cam, VW, VH, ground)) { ctx.fillStyle = '#2b2d2a'; ctx.fillRect(0, 0, VW, VH); }
   } else if (M.story) {                                       // 1부 이야기 맵 — 바닥 그림 파일이 있으면 그 그림, 없으면 코드 바닥(storyArt.js)
     if (!drawStoryBackdrop(ctx, M, cam, VW, VH, ground, M.id === WA_MAP.id ? waGround(me) : null)) {
       const bg = bigBg(`vg:${M.id}`, () => {const c=document.createElement('canvas');c.width=M.w;c.height=M.h;paintStory(c.getContext('2d'),M);return c;});
@@ -3268,6 +3271,7 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id) { const ws = wqSpotNear(me); wqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], wqSpot: n, near: n === ws }); }); order.push(...wqBodies(me, M.id)); }   // Wyvern Knight 006 획득 루트 조사 자리 · 문 · 석상 · 와이번
   if (me && me.map === M.id) { const wn = wmqSpotNear(me); wmqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], wmqSpot: n, near: n === wn }); }); }   // Weapon Master 008 획득 루트 조사 자리
   if (me && me.map === M.id) kqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], kqSpot: n }); });
+  if (me && me.map === M.id) sxSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], sxSpot: n }); });   // 총사 2차 각성 — 문 · 레이븐 · 상자
   if (me && me.map === M.id) dqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], dqSpot: n }); });   // 010 · 011 획득 루트 조사 자리 · 소품   // Kitsune 009 획득 루트 조사 자리 · 석등 · 청하
   if (me && me.map === M.id) { const ls = lqSpotNear(me); lqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], lqSpot: n, near: n === ls }); }); lqBodies(me, M.id).forEach((b) => { const x = b.lqBody.x ?? b.lqBody.at[0]; if (inView(x, b.y, 400)) order.push(b); }); }   // Leviathan 007 획득 루트 조사 자리 · 나무 · 장치
   if (me && me.map === M.id && eqCompanion(me)) { const p = eqCompanionAt(me, 1 / 60); order.push({ y: p.y, eqDoll: p }); }   // 자동인형 003 — 곁을 따라온다(화면만)
@@ -3281,13 +3285,13 @@ export function drawRpg(ctx, g, bgs) {
   if (M.id === "plaza") drawDgPit(ctx, time);
   drawDust(ctx, g, M.id, time);
   if (me && me.map === M.id) drawNecroTraces(ctx, me, time);
-  drawEqExits(ctx, me, M, time); drawNqGround(ctx, me, M, time); drawIqGround(ctx, me, M, time); drawWqGround(ctx, me, M, time); drawLqGround(ctx, me, M, time); drawKqGround(ctx, me, M, time); drawDqGround(ctx, me, M, time); if (me && me.map === M.id) { drawEqHazards(ctx, me, M.id, Date.now() / 1000, time); drawEqTrialGround(ctx, me, M.id, time); }   // Engineer 003 획득 루트 — 위험 장치 · 시험 장치(땅)   // Necromancer 004 — 내가 남긴 추출 가능 흔적(땅)
+  drawEqExits(ctx, me, M, time); drawNqGround(ctx, me, M, time); drawIqGround(ctx, me, M, time); drawWqGround(ctx, me, M, time); drawLqGround(ctx, me, M, time); drawKqGround(ctx, me, M, time); drawDqGround(ctx, me, M, time); drawSxGround(ctx, me, M, time); if (me && me.map === M.id) { drawEqHazards(ctx, me, M.id, Date.now() / 1000, time); drawEqTrialGround(ctx, me, M.id, time); }   // Engineer 003 획득 루트 — 위험 장치 · 시험 장치(땅)   // Necromancer 004 — 내가 남긴 추출 가능 흔적(땅)
   order.sort((a, b) => a.y - b.y);
   order.forEach((o) => {
     // 띄움에 걸린 것은 위로 떠서 그린다 · 걸린 표시(경직 · 속박 · 낙인)는 그 위에
     const who = o.m || o.h, lift = who ? liftOf(who, 1 / 60) : 0;
     if (lift) { ctx.save(); ctx.translate(0, -lift); }
-    if (o.m) { (o.m.rq ? drawRqMob : o.m.dq ? drawDqMob : o.m.kq ? drawKqMob : o.m.eq ? drawEqMob : MOB_DRAW[o.m.type] || drawRabbit)(ctx, o.m, time,g); drawAdvMob(ctx, o.m, time, (o.m.rad || 16) * 1.5 + 24); }   // 명사수 약점 표식
+    if (o.m) { (o.m.sx ? drawSxMob : o.m.rq ? drawRqMob : o.m.dq ? drawDqMob : o.m.kq ? drawKqMob : o.m.eq ? drawEqMob : MOB_DRAW[o.m.type] || drawRabbit)(ctx, o.m, time,g); drawAdvMob(ctx, o.m, time, (o.m.rad || 16) * 1.5 + 24); }   // 명사수 약점 표식
     else if (o.h && !leviathanDodge(o.h) && !dancerAirborne(o.h)) {
       const ride = M.race ? drawRaceMount(ctx, g, o.h, time) : 0;   // 몹 레이스 — 탈것을 먼저 그리고 그 위에 올라탄다
       if (ride) { ctx.save(); ctx.translate(0, -ride); }
@@ -3326,6 +3330,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.wmqSpot) drawWmqSpot(ctx, me, o.wmqSpot, time, o.near);
     else if (o.kqSpot) drawKqSpot(ctx, me, o.kqSpot, time);
     else if (o.dqSpot) drawDqSpot(ctx, me, o.dqSpot, time);
+    else if (o.sxSpot) drawSxSpot(ctx, me, o.sxSpot, time);
     else if (o.lqSpot) drawLqSpot(ctx, me, o.lqSpot, time, o.near);
     else if (o.lqBody) drawLqBody(ctx, o.lqBody, time);
     else if (o.eqDoll) drawEqCompanion(ctx, o.eqDoll, time);
@@ -3353,9 +3358,12 @@ export function drawRpg(ctx, g, bgs) {
   drawStoryMarks(ctx, me, M, time);                     // 메인 이야기 — 지금 말 걸 대상 머리 위 느낌표(storyArt.js)
   if (M.dungeon) drawDungeonDark(ctx, me, cam);
   drawWeaponmasterLights(ctx, cam.x - W, cam.y - H, W * 3, H * 3, RPG.squash);   // Weapon Master 008 · Kitsune 009 기술 빛 — 연출 밑, 땅 · 사람 위
+  const spFx = [];                                      // 스페셜리스트 기술 연출 — 모아서 한 번에(specialistArt.js)
   g.fx.forEach((f) => {
     if (!here(f) || behindActors(f)) return;
-    if (f.kind === "rn_p2") drawRuneAwaken(ctx, f, time);   // 룬 던전 2페이즈 각성 — 빛기둥 · 충격파
+    if (f.kind === "sk_sp") { if (!crowd || f.by === g.mySeat || f.e !== "hit") spFx.push(f); }   // 붐비면 남의 적중 불꽃은 뺀다
+    else if (f.kind.startsWith("sk_sx_") || f.kind === "sk_sp_awaken") drawSxFx(ctx, f, time);   // 총사 2차 각성 — 예고 · 사격 · 섬광 · 각성
+    else if (f.kind === "rn_p2") drawRuneAwaken(ctx, f, time);   // 룬 던전 2페이즈 각성 — 빛기둥 · 충격파
     else if (f.kind === "rn_gift" || f.kind === "rn_star") drawXmasRuneFx(ctx, f);
     else if (f.kind === "gift_open") drawGiftOpen(ctx, f);   // 산타 선물 상자가 열렸다   // 크리스마스 룬 — 선물 상자 · 별
     else if (f.kind.startsWith("sk_kq_")) drawKqFx(ctx, f, time);
@@ -3367,6 +3375,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (crowd && f.kind === "call" && f.who >= 0 && f.who !== g.mySeat) return;   // 남의 스킬 이름 외침
     else if (f.kind !== "art" || (FX_ART[f.art] || {}).over) drawFx(ctx, angelCall(f, g) ? { ...f, color: "#E3BC62" } : f);
   });
+  drawSpFx(ctx, spFx, g);
   ctx.globalAlpha = 1;
   // 채팅 말풍선 — 모든 것 위에
   if (g.bubbles) {

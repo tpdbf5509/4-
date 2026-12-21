@@ -12,21 +12,17 @@ const paths = [
   "M6 10l10-6 10 6v11l-10 7-10-7zM11 11l10 10m0-10L11 21",
   "M3 12V4h8m10 0h8v8m0 8v8h-8m-10 0H3v-8M16 7l6 9-6 9-6-9z",
 ];
-export function SpecialistBar({ cd, keyOf, use, fire }) {
-  return (
-    <div className="gm-bar">
-      <div className="gm-top">
-        <span className="gm-name">
-          스페셜리스트 <em>총사 2차 · 특수부대</em>
-        </span>
-      </div>
+// part — "skills"(실제 게임 스킬 판 칸만) · 없으면 머리줄과 함께(연습장). allow — 쓸 수 있는 기술 비트(각성 시험에서 빌린 기술만 밝다)
+export function SpecialistBar({ cd, keyOf, use, fire, part, allow = 1023 }) {
+  const skills = (
       <div className="gm-skills">
         {kit.map((q) => (
           <button
             key={q.s}
             type="button"
-            className={"gm-skill " + (cd[q.s] ? "wait" : "")}
-            onClick={() => (q.s ? use(q.s) : fire())}
+            className={"gm-skill " + (!(allow & (1 << q.s)) ? "lock" : cd[q.s] ? "wait" : "")}
+            disabled={!(allow & (1 << q.s))}
+            onPointerDown={(e) => { e.preventDefault(); if (q.s) use(q.s); else fire(); }}
             title={q.desc + " · " + q.range / 50 + "칸 · " + q.cd + "초"}
           >
             <span className="gm-ico" style={{ background: "linear-gradient(135deg,#193b66,#101426)", padding: 5 }}>
@@ -45,6 +41,16 @@ export function SpecialistBar({ cd, keyOf, use, fire }) {
           </button>
         ))}
       </div>
+  );
+  if (part === "skills") return <div className="gm-bar side">{skills}</div>;
+  return (
+    <div className="gm-bar">
+      <div className="gm-top">
+        <span className="gm-name">
+          스페셜리스트 <em>총사 2차 · 특수부대</em>
+        </span>
+      </div>
+      {skills}
     </div>
   );
 }

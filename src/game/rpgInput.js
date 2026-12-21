@@ -11,13 +11,14 @@ import { leviathanOn } from './leviathanJob.js';
 import { waBusy } from './wmAwaken.js';   // 웨폰마스터 각성 시험(12월 13일 테스트 서버)
 import { kitsuneOn } from './kitsuneJob.js';
 import { dancerOn } from './dancerJob.js';   // 히든 직업 010 · 011(12월 18일 — 연습장)   // Kitsune 009(12월 12일 테스트 서버)   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)   // 히든 직업 Wyvern Knight 006(11월 17일 — 격자 연습장에만)
+import { sxOn } from './sxJob.js';   // 총사 2차 스페셜리스트 — 전용 스킬 바만(일반 스킬 · 전직 스킬 · 무기 스킬은 쓰지 않는다)
 import { illusionOn } from './illusionJob.js';
 import { isXmasWeapon } from './xmasGearData.js';   // 크리스마스 무기 — 히든 직업도 무기 스킬을 쓴다(12월 13일 사용자)   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
 /* ── 받은 입력을 규칙에 넘긴다 — 방장 화면(RpgView.jsx)과 전용 서버(server/)가 같은 것을 쓴다 ──
    d = { cls: 자리, kind, dir, q, aim: 선택적인 스킬 방향, pt: 선택적인 포인터 자리 }. 늦게 도착한 옛 누름 · 뗌 · 이동(hold · mv · fire)은 버린다(freshInput) */
 import {
   rpgHold, rpgMove, rpgSkill, rpgWeaponSkill, rpgWeaponRelease, rpgWeaponAim, rpgTalk, rpgFire, rpgAuto, rpgPvp, rpgHideGear, rpgStat, rpgUseSkill, rpgDash, rpgParty, rpgTitle,
-  rpgRequiem, rpgWorldBoss, rpgGuild, rpgAdv, rpgDeep, rpgAbyss, rpgRace, rpgDuel, rpgBlock, rpgRequest, rpgQuest, rpgDungeon, rpgTrain, rpgHerb, rpgBloodJob, rpgBloodBreak, rpgHidden, rpgEq, rpgNq, rpgIq, rpgWq, rpgLq, rpgWmq, rpgKq, rpgDq, rpgRune, runeHalted, freshInput, setFxBy, heldSpecial,
+  rpgRequiem, rpgWorldBoss, rpgGuild, rpgAdv, rpgDeep, rpgAbyss, rpgRace, rpgDuel, rpgBlock, rpgRequest, rpgQuest, rpgDungeon, rpgTrain, rpgHerb, rpgBloodJob, rpgBloodBreak, rpgHidden, rpgEq, rpgNq, rpgIq, rpgWq, rpgLq, rpgWmq, rpgKq, rpgDq, rpgSx, rpgRune, runeHalted, freshInput, setFxBy, heldSpecial,
 } from "./rpg.js";
 import { rpgShop } from "./shop.js";
 import { rpgAdminCmd } from "./adminCmd.js";
@@ -59,7 +60,8 @@ const ACTS = {
   eq: (g, pi, dir) => rpgEq(g, pi, dir),           // Engineer 003 획득 루트 — 조사 · 퍼즐 · 시험 · 계약(engineerQuest.js)
   nq: (g, pi, dir) => rpgNq(g, pi, dir),           // Necromancer 004 획득 루트 — 조사 · 퍼즐 · 시험 · 계승(necroQuest.js)
   wmq: (g, pi, dir) => rpgWmq(g, pi, dir),
-  dq: (g, pi, dir) => rpgDq(g, pi, dir),           // 010 · 011 획득 루트(dancerQuest.js)
+  dq: (g, pi, dir) => rpgDq(g, pi, dir),   // 010 · 011 획득 루트(dancerQuest.js)
+  sx: (g, pi, dir) => rpgSx(g, pi, dir),           // 총사 2차 각성 「사라진 부대」(sxQuest.js)
   kq: (g, pi, dir) => rpgKq(g, pi, dir),           // Kitsune 009 획득 루트(kqQuest.js)         // Weapon Master 008 획득 루트(wmQuest.js)
   lq: (g, pi, dir) => rpgLq(g, pi, dir),           // Leviathan 007 획득 루트 — 조사 · 퍼즐 · 붕괴 탈출(leviQuest.js)
   wq: (g, pi, dir) => rpgWq(g, pi, dir),           // Wyvern Knight 006 획득 루트 — 조사 · 퍼즐 · 시련 · 결투 · 계승(wyvernQuest.js)
@@ -83,6 +85,7 @@ export function rpgInput(g, d) {
   if (!xw && (gamblerOn(g.heroes[d.cls]) || engineerOn(g.heroes[d.cls]) || necroOn(g.heroes[d.cls]) || illusionOn(g.heroes[d.cls]) || wyvernOn(g.heroes[d.cls]) || leviathanOn(g.heroes[d.cls]) || kitsuneOn(g.heroes[d.cls])) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
   // 010 · 011 — 전용 기술만. X 무기 스킬은 화면이 전용 무기 칸(H)으로 바꿔 보낸다(크리스마스 무기도 함께 쓰지 않는다 — 기획서 6.1)
   if (dancerOn(g.heroes[d.cls]) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
+  if (sxOn(g.heroes[d.cls]) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
   // 공포(레비아탄 종말의 해일, 12월 5일) — 걷기 · 평타 · 대쉬는 되고 스킬 · 큰 기술 · 전직 · 무기 · 히든 직업 스킬은 막힌다
   if (g.heroes[d.cls].cc?.fear > 0 && (['skill', 'use', 'wskill', 'wcharge', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)) || (d.kind === "hidden" && d.dir?.op === "use"))) return;
   const slash = d.kind === "hidden" && d.dir?.s === "slash" && d.dir.op === "use";

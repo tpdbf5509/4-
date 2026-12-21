@@ -93,6 +93,9 @@ export const TITLES = [
   { id: "xmas_snow", name: "첫눈의 기사", xs: 1, need: { xsock: 1 }, up: { atk: 2 } },
   { id: "xmas_sleigh", name: "썰매 길잡이", xs: 1, need: { xsock: 1 }, up: { crit: 2 } },
   { id: "xmas_gift", name: "선물 배달꾼", xs: 1, need: { xsock: 1 }, up: { cdmg: 2 } },
+  // 12월 21일 총사 2차 각성(sxQuest.js) — 각성 확정 칭호 · 직업 Lv.200 과 연마 합계 150 완성 칭호. 기록 rec.sx2 · rec.sx2max. 능력치는 정한 값(어려운 3점 · 가장 어려운 4점)
+  { id: "sx_agent", name: "최후의 특수요원", need: { sx2: 1 }, up: { atk: 3 } },
+  { id: "sx_master", name: "완성된 스페셜리스트", need: { sx2max: 1 }, up: { crit: 4 } },
 ];
 /* 칭호 능력치 보너스 — 얻은 칭호마다 up 을 스탯 값에 더한다(찍은 포인트와 별개 · 스탯 창에 초록 몫, shop.js extraStat).
    up 은 스탯 포인트로 센 양 — 쉬운 칭호 1점 · 중간 2점 · 어려운 3점 · 가장 어려운 4점. 11월 1일 사용자 요청으로 처음 넣음.

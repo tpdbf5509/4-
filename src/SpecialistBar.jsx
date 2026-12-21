@@ -11,6 +11,7 @@ const paths = [
   "M17 2l2 10 10-3-8 8 6 8-10-4-4 9-1-10-10 2 8-7-5-8 9 5z",
   "M6 10l10-6 10 6v11l-10 7-10-7zM11 11l10 10m0-10L11 21",
   "M3 12V4h8m10 0h8v8m0 8v8h-8m-10 0H3v-8M16 7l6 9-6 9-6-9z",
+  "M16 1l14 24H2zM2 9h28L16 31zM16 11v10m-5-5h10",
 ];
 export function SpecialistBar({ cd, keyOf, use, fire }) {
   return (
@@ -24,6 +25,7 @@ export function SpecialistBar({ cd, keyOf, use, fire }) {
         {kit.map((q) => (
           <button
             key={q.s}
+            style={q.s === 10 ? { width: 108, background: "#16253d", borderColor: "#e5b869" } : undefined}
             type="button"
             className={"gm-skill " + (cd[q.s] ? "wait" : "")}
             onClick={() => (q.s ? use(q.s) : fire())}
@@ -33,7 +35,7 @@ export function SpecialistBar({ cd, keyOf, use, fire }) {
               <svg width="34" height="34" viewBox="0 0 32 32">
                 <path
                   d={paths[q.s]}
-                  stroke={[3, 6, 9].includes(q.s) ? "#ffc574" : "#8fe5ff"}
+                  stroke={[3, 6, 9, 10].includes(q.s) ? "#ffc574" : "#8fe5ff"}
                   strokeWidth="2"
                   fill="none"
                 />

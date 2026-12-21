@@ -88,7 +88,7 @@ const EN_BY_ACT = Object.fromEntries(EN_KEY_SLOTS.map((q) => [q.act, q.s]));
 const NC_FIRST = NC_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const NC_BY_ACT = Object.fromEntries(NC_SLOTS.map((q) => [q.act, q.s]));
 // Wyvern Knight 006 — 같은 공통 칸 일곱 + F(천공강습) · X(아르카디온, wyvernData.js WY_SLOTS)
-const SPEC_FIRST = kit.map(q => q.act).filter(a => BLOOD_ACTS.includes(a));
+const SPEC_FIRST = kit.map(q => q.act).filter(a => BLOOD_ACTS.includes(a) || a==="healMode");
 const WY_FIRST = WY_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const WY_BY_ACT = Object.fromEntries(WY_SLOTS.map((q) => [q.act, q.s]));
 // Illusionist 005 — 같은 행동 키 칸을 빌린다(illusionData.js IL_SLOTS)
@@ -622,7 +622,9 @@ export default function Sandbox() {
         for (let left = Math.min(real, 0.25); left > 0; left -= STEP_MAX) {
           const dt = Math.min(left, STEP_MAX);
           g.heroes[0]?.spec?.tick(dt);
-          rpgStep(g, dt);
+          const op=g.heroes[0]?.spec?.operation;
+          rpgStep(g,op && op.t>=3.5 && op.t<4 ? dt*.2 : dt);
+          if(op) Object.assign(g.heroes[0],{x:op.x,y:op.y});
           if (g.heroes[0]?.wy?.sbSlash || g.sbTrails?.length)
             stepSlash(g, dt, followRef.current ? pointerSkillPt(g.heroes[0], g.cam, pointer.current) : null, slashSound);
         }

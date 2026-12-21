@@ -1,3 +1,4 @@
+import { operationArt } from "./operationArt.js";
 // 한 번 뿌린 입자는 같은 초기 조건을 유지한다. 프레임 수와 무관하게 경과 시간으로 이동한다.
 const clouds = new WeakMap();
 function particles(f) {
@@ -114,8 +115,17 @@ export function drawSpecialistFx(c, state, cam) {
     "#76e4ff",
     "#ff365a",
     "#749aff",
+    "#ff9827",
   ];
+  if (state.operation)
+    operationArt(
+      c,
+      state.operation,
+      cam,
+      state.effects.filter((f) => f.kind === "trace"),
+    );
   for (const f of state.effects) {
+    if (f.kind === "trace") continue;
     const p = f.t / f.life,
       k = 1 - p,
       blue = palette[f.skill] || "#62caff",
@@ -165,7 +175,7 @@ export function drawSpecialistFx(c, state, cam) {
         }
       }
       dot(-1, -1, 3, 3, white);
-    } else if (f.kind !== "wake") {
+    } else if (f.kind !== "wake" && !(f.skill === 10 && f.kind === "blast")) {
       c.globalCompositeOperation = "lighter";
       if (f.kind === "shot") {
         const muzzle = [0, 46, 25, 21][f.pose];

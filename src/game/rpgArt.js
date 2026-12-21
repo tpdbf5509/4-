@@ -2664,7 +2664,7 @@ function drawHero(ctx, g, h, time) {
     ctx.scale(side < 0 ? -1 : 1, 1);
     ctx.translate(-kick * (pose === 1 ? 4 : 2), -30);
     ctx.rotate(roll * Math.PI * 2 - kick * .045);
-    ctx.drawImage(tactical, (pose % 2) * 320, pose >= 2 ? 315 : 0, 320, 312,
+    if (!h.spec.operation || h.spec.operation.t<.5 || h.spec.operation.t>=3.03) ctx.drawImage(tactical, (pose % 2) * 320, pose >= 2 ? 315 : 0, 320, 312,
       -[34,24,31,28][pose], -32, 66, 64);
   } else if (im) {
     if (flip) ctx.scale(-1, 1);

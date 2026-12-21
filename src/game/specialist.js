@@ -10,6 +10,7 @@ export const kit = [
   ["bShot", "섬광 돌파", 9, 550, "섬광탄으로 2초 기절 · 범위 내 전원에게 3회 저격"],
   ["wskill", "레드라인", 12, 750, "표적에 두 발을 꽂고 남은 체력이 낮을수록 강한 처형탄 발사"],
   ["skill", "킬 존", 22, 700, "20발 집중 연사 → 삼각 폭파 → 초대형 관통 저격"],
+  ["healMode", "파이널 오퍼레이션", 120, 750, "쌍권총 교차 사격 → 공중 연사 → 삼각 폭파 → 최종 저격"],
 ].map(([act, name, cd, range, desc], s) => ({ act, name, cd, range, desc, s }));
 
 export function specialist(E, g, h, sy) {
@@ -118,7 +119,7 @@ export function specialist(E, g, h, sy) {
       const o = target && near(range).includes(target) ? target : null;
       detonate(o?.x ?? x, o?.y ?? y, r, mul);
     }
-    const ends = [0.18, 0.87, 1.36, 1.32, 1.2, 1.14, 1.68, 1.39, 1.31, 2.82];
+    const ends = [0.18, 0.87, 1.36, 1.32, 1.2, 1.14, 1.68, 1.39, 1.31, 2.82, 5];
     switch (s) {
       case 0:
         shot(3, 0.65);
@@ -212,10 +213,59 @@ export function specialist(E, g, h, sy) {
           detonate(x, y, 200, 6);
         });
         break;
+      case 10: {
+        // 마지막 저격은 처음 조준한 방향으로, 폭약은 표적 중심에 설치한다.
+        const focus = pt ? target : foes[Math.floor(foes.length / 2)];
+        const cx = focus?.x ?? x,
+          cy = focus?.y ?? y;
+        const charges = [
+          [-168, -32],
+          [158, -45],
+          [12, 99],
+        ].map(([u, v]) => [cx + u, cy + v]);
+        const bearing = Math.atan2((cy - h.y) / sy, cx - h.x);
+        state.face = Math.cos(bearing) < 0 ? -1 : 1;
+        state.operation = { x: h.x, y: h.y, cx, cy, charges, angle: bearing, t: 0, side: state.face };
+        h.inv = Math.max(h.inv || 0, 4.6);
+        const sound = (snd) =>
+          E.fx(g, h.map, { kind: "ring", x: h.x, y: h.y, r: 0, color: "transparent", life: 0.07, t: 0.07, snd });
+        for (let i = 0; i < 80; i++) {
+          const pistol = i < 40;
+          at(pistol ? 0.5 + i * 0.025 : 1.5 + (i - 40) * 0.02, () => {
+            const enemies = near(range);
+            const o = enemies[i % Math.max(1, enemies.length)];
+            if (o) {
+              hit(o, pistol ? 0.32 : 0.44);
+              effect("trace", o.x, o.y - 30, 0.135, { pistol, from: active.time });
+            }
+            if (i % 4 === 0) sound("shot");
+          });
+        }
+        charges.forEach(([bx, by], i) => at(2.69 + i * 0.135, () => detonate(bx, by, 205, 4)));
+        at(3.03, () => (state.pose = 1));
+        at(4, () => {
+          sound("cannon");
+          state.kick = 1;
+          g.shake = 0.6;
+          for (const o of near(range)) {
+            const px = o.x - h.x,
+              py = (o.y - h.y) / sy;
+            const center = Math.hypot(o.x - cx, (o.y - cy) / sy) < 200;
+            if (
+              center ||
+              (px * Math.cos(bearing) + py * Math.sin(bearing) >= 0 &&
+                Math.abs(px * Math.sin(bearing) - py * Math.cos(bearing)) < 70)
+            )
+              hit(o, 24);
+          }
+        });
+        break;
+      }
     }
     active.angle = angle;
     at(ends[s], () => {
       state.pose = 0;
+      state.operation = null;
       active = null;
     });
   }
@@ -225,6 +275,7 @@ export function specialist(E, g, h, sy) {
     state.kick = Math.max(0, state.kick - dt * 11);
     if (!active) return;
     if (h.down > 0) {
+      state.operation = null;
       active = null;
       state.roll = state.pose = 0;
       return;
@@ -237,6 +288,7 @@ export function specialist(E, g, h, sy) {
       E.keep(h, h.map);
     }
     active.time += dt;
+    if (state.operation) state.operation.t = active.time;
     const queue = active.events;
     for (const event of queue)
       if (active && event.time <= active.time && !event.done) {

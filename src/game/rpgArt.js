@@ -1,4 +1,5 @@
 import { drawSpecialistAura, specialistBody } from "./specialistArt.js";
+import { SPEC_BODY_SCALE } from "./specialist.js";
 import { TEST_MODE } from "../net/testMode.js";
 import { XMAS_SHOW } from "./xmasLive.js";   // 겨울 꾸밈 — 크리스마스 이벤트 스위치
 import { drawIceFishingLine, drawIceFishingScenery, paintIceFishingGround } from "./iceFishingArt.js";
@@ -2665,6 +2666,7 @@ function drawHero(ctx, g, h, time) {
     if (!down) drawSpecialistAura(ctx, h.spec, "back", time);   // 총사 2차 상시 기운 — 몸 뒤 반
     const body = specialistBody(h);   // 서기 · 걷기 · 무릎 저격은 앞 · 뒤 · 좌 · 우 그림(12월 21일) — 소총 · 권총 · 구르기는 옛 옆모습 시트
     ctx.save();
+    ctx.scale(SPEC_BODY_SCALE, SPEC_BODY_SCALE);
     if (body) {
       ctx.translate(-kick * (pose === 1 ? 4 : 2) * (side < 0 ? -1 : 1), 0);
       ctx.drawImage(body.im, body.x, body.y, body.w, body.h);
@@ -2742,7 +2744,7 @@ function drawHero(ctx, g, h, time) {
   ctx.restore();
 
   // 체력 · 레벨 · 이름
-  const tallK = !down && im && (adminLook(h) || (sk && !sk.base) || gamblerLook(h) || wyvernLook(h) || necroLook(h) || illusionLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || dancerLook(h)) ? Math.max(66, im.naturalHeight * HERO_K - 4) : 66;   // Wyvern Knight 006 — 큰 몸 그림(11월 18일 1.3배)은 체력 줄을 머리 위로 올린다 · Necromancer 004 도 11월 19일 1.4배 · 관리자 스킨 · Gambler 002(1.25배, 11월 22일)
+  const tallK = !down && h.spec ? 64 * SPEC_BODY_SCALE + 4 : !down && im && (adminLook(h) || (sk && !sk.base) || gamblerLook(h) || wyvernLook(h) || necroLook(h) || illusionLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || dancerLook(h)) ? Math.max(66, im.naturalHeight * HERO_K - 4) : 66;   // Wyvern Knight 006 — 큰 몸 그림(11월 18일 1.3배)은 체력 줄을 머리 위로 올린다 · Necromancer 004 도 11월 19일 1.4배 · 관리자 스킨 · Gambler 002(1.25배, 11월 22일)
   const bw = 40, byy = h.y - tallK * bk - 12;
   const r = Math.max(0, Math.min(1, h.hp / (h.max || 1)));
   ctx.save();

@@ -1,3 +1,4 @@
+import { specMuzzle } from "./specialist.js";
 import { SPEC_PX_SRC, SPEC_PX_SHEETS as SH, SPEC_PX_LOOK as L } from "./specialistPxData.js";
 
 // pixelfx 시트 — 못 불러왔으면 null 이고 코드 연출만 그린다
@@ -19,8 +20,7 @@ export function warmSpecialistPx() {
 // 효과 하나에 겹칠 시트 목록 — 하나마다 [이름, x, y, 배수, 돌림, 위아래 뒤집기, 재생 몫]. 좌표는 f.x · f.y 기준
 function pxPlan(f) {
   if (f.kind === "shot") {
-    const x = [0, 46, 25, 21][f.pose] * f.side,
-      y = f.pose === 1 ? 2 : -7,
+    const [x, y] = specMuzzle(f.pose, f.side),
       a = Math.atan2(f.dy - y, f.dx - x),
       heavy = f.pose === 1;
     return [["sp_muzzle" + (heavy ? "_b" : ""), x, y, (heavy ? L.muzzle.kHeavy : L.muzzle.k) * (f.heavy ? 1.3 : 1), a, Math.cos(a) < 0, L.muzzle.play]];
@@ -86,8 +86,7 @@ function particles(f) {
     });
   }
   if (f.kind === "shot") {
-    const x = [0, 46, 25, 21][f.pose] * f.side,
-      y = f.pose === 1 ? 2 : -7;
+    const [x, y] = specMuzzle(f.pose, f.side);
     const dx = f.dx - x,
       dy = f.dy - y,
       a = Math.atan2(dy, dx),
@@ -235,9 +234,7 @@ export function drawSpecialistFx(c, state, cam) {
     } else if (f.kind !== "wake") {
       c.globalCompositeOperation = "lighter";
       if (f.kind === "shot") {
-        const muzzle = [0, 46, 25, 21][f.pose];
-        const x = muzzle * f.side,
-          y = f.pose === 1 ? 2 : -7;
+        const [x, y] = specMuzzle(f.pose, f.side);
         c.translate(x, y);
         c.rotate(Math.atan2(f.dy - y, f.dx - x));
         const len = Math.hypot(f.dx - x, f.dy - y),

@@ -1,6 +1,12 @@
 // 격자 연습장 전용. 사거리와 판정은 바닥 단위, 이펙트는 월드 좌표.
+// 몸 크기 배수 — 무희 010 · 011 서 있는 키(약 79)에 맞춘다(옛 키 62 × 1.27, 12월 21일 사용자 「저번 히든직업 크기에 맞춰」).
+// 그림(rpgArt.js · specialistArt.js)과 총구 · 던지는 손 높이가 함께 따른다
+export const SPEC_BODY_SCALE = 1.27;
+const GUN_Y = 32 * SPEC_BODY_SCALE, HAND_Y = 30 * SPEC_BODY_SCALE;
+// 자세별 총구 자리 — 발밑 기준(총을 쏘는 높이 GUN_Y 에서 더한 값)
+export const specMuzzle = (pose, side) => [[0, 46, 25, 21][pose] * side * SPEC_BODY_SCALE, (pose === 1 ? 2 : -7) * SPEC_BODY_SCALE];
 export const kit = [
-  ["fire", "권총", 0.42, 400, "가까운 적에게 한 발"],
+  ["fire", "권총", 0.42, 450, "가까운 적에게 한 발"],
   ["use1", "트리플 팽", 4, 700, "약점에 저격 3연발 · 마지막 탄은 폭발"],
   ["use2", "브리치 러시", 5, 550, "철갑탄 18연사 후 폭발탄 3점사"],
   ["bSmash", "집속 수류탄", 7, 550, "중심 폭발 후 자탄 6개 연쇄 폭발 · 4초간 피해 25% 증가"],
@@ -67,14 +73,14 @@ export function specialist(E, g, h, sy) {
       state.aimV = v;
       h.dir = state.face;
       const len = lock ? Math.hypot(target.x - h.x, (target.y - h.y) / sy) : range;
-      effect("shot", h.x, h.y - 32, pose === 1 ? 0.32 : 0.17, {
+      effect("shot", h.x, h.y - GUN_Y, pose === 1 ? 0.32 : 0.17, {
         dx: u * len,
         dy: v * len * sy,
         pose,
         heavy,
         side: state.face,
       });
-      effect("shell", h.x, h.y - 32, 0.45, { side: state.face });
+      effect("shell", h.x, h.y - GUN_Y, 0.45, { side: state.face });
       if (lock) hit(target, mul);
       else
         for (const o of near(range)) {
@@ -110,7 +116,7 @@ export function specialist(E, g, h, sy) {
     function toss(t, cx, cy, flash = false) {
       at(t, () => {
         state.pose = 0;
-        effect("throw", h.x, h.y - 30, 0.45, { dx: cx - h.x, dy: cy - h.y + 30, flash });
+        effect("throw", h.x, h.y - HAND_Y, 0.45, { dx: cx - h.x, dy: cy - h.y + HAND_Y, flash });
       });
     }
     function aim(delay, tracked) {
@@ -186,7 +192,7 @@ export function specialist(E, g, h, sy) {
             state.pose = 1;
             state.kick = 1;
             for (const o of E.near(g, h, x, y, 172)) {
-              effect("shot", h.x, h.y - 32, 0.24, { dx: o.x - h.x, dy: o.y - h.y, side: state.face, pose: 1 });
+              effect("shot", h.x, h.y - GUN_Y, 0.24, { dx: o.x - h.x, dy: o.y - h.y, side: state.face, pose: 1 });
               hit(o, 3.1);
             }
           });

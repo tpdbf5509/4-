@@ -1,7 +1,7 @@
 /* ── 총사 2차 각성 「사라진 부대」 그림(12월 21일) ─────────────
    바닥은 Codex 그림(rpg/story/ground/sx_*.webp — rpgArt.js drawStoryBackdrop), 사람 · 적 · 소품은 Codex 낱장(rpg/sx-quest/*.webp, 512칸 · 발 472).
    못 불러오면 코드 도형으로 그린다. 판정과 상관없다 — 내 화면(me)의 진행(sxqView · sxHas)만 그린다.
-   스페셜리스트 기술 연출(kind "sk_sp")은 연습장과 같은 specialistArt.js 로 그린다(drawSpFx). 색은 톤다운 — 코발트 · 회청 · 경고 주황 한 곳. */
+   섬멸자 기술 연출(kind "sk_sp")은 연습장과 같은 specialistArt.js 로 그린다(drawSpFx). 색은 톤다운 — 코발트 · 회청 · 경고 주황 한 곳. */
 import { textUp } from './bodyScale.js';
 import { SX_SPOTS, SX_COMMS as CM, SX_RANGE as RG, sxMap } from './sxQuestData.js';
 import { sxSpotShown, sxqView, sxLightAng } from './sxQuest.js';
@@ -177,12 +177,12 @@ export function drawSxFx(ctx, f, time) {
     ellipse(ctx, f.x, f.y - 60, r, null, '#bfe6ff', 2);
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(a) * (r + 30), f.y - 60 + Math.sin(a) * (r + 30)); ctx.lineTo(f.x + Math.cos(a) * r * 0.6, f.y - 60 + Math.sin(a) * r * 0.6); ctx.stroke(); }
     if (p > 0.72) { ctx.globalAlpha = (1 - p) / 0.28; ellipse(ctx, f.x, f.y - 60, 120, 'rgba(220,240,255,.55)'); }
-    if (p > 0.6) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, (p - 0.6) * 4); label(ctx, f.big ? '완성된 스페셜리스트' : '스페셜리스트', f.x, f.y - 190); }
+    if (p > 0.6) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, (p - 0.6) * 4); label(ctx, f.big ? '완성된 섬멸자' : '섬멸자', f.x, f.y - 190); }
   }
   ctx.restore();
 }
 
-/* ── 스페셜리스트 기술 연출(sk_sp) — 판정이 내보낸 연출을 연습장 그림 함수로(시간은 남은 시간을 지난 시간으로 돌린다) ── */
+/* ── 섬멸자 기술 연출(sk_sp) — 판정이 내보낸 연출을 연습장 그림 함수로(시간은 남은 시간을 지난 시간으로 돌린다) ── */
 let warm = false;
 export function drawSpFx(ctx, list, g) {
   if (!list.length) return;

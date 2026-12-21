@@ -3358,7 +3358,7 @@ export function drawRpg(ctx, g, bgs) {
   drawStoryMarks(ctx, me, M, time);                     // 메인 이야기 — 지금 말 걸 대상 머리 위 느낌표(storyArt.js)
   if (M.dungeon) drawDungeonDark(ctx, me, cam);
   drawWeaponmasterLights(ctx, cam.x - W, cam.y - H, W * 3, H * 3, RPG.squash);   // Weapon Master 008 · Kitsune 009 기술 빛 — 연출 밑, 땅 · 사람 위
-  const spFx = [];                                      // 스페셜리스트 기술 연출 — 모아서 한 번에(specialistArt.js)
+  const spFx = [];                                      // 섬멸자 기술 연출 — 모아서 한 번에(specialistArt.js)
   g.fx.forEach((f) => {
     if (!here(f) || behindActors(f)) return;
     if (f.kind === "sk_sp") { if (!crowd || f.by === g.mySeat || f.e !== "hit") spFx.push(f); }   // 붐비면 남의 적중 불꽃은 뺀다

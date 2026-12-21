@@ -47,7 +47,7 @@ export function SpecialistBar({ cd, keyOf, use, fire, part, allow = 1023 }) {
     <div className="gm-bar">
       <div className="gm-top">
         <span className="gm-name">
-          스페셜리스트 <em>총사 2차 · 특수부대</em>
+          섬멸자 <em>총사 2차 · 특수부대</em>
         </span>
       </div>
       {skills}

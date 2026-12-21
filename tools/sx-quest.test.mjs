@@ -90,9 +90,20 @@ test('각성 확정 — 칭호 기록 · 직업 Lv.1 · 스냅샷으로 손님�
   toNpc(h); run(g, 0.3);
   assert.equal(sxLv(h), 1);
   rpgInput(g, { cls: 0, kind: 'hidden', dir: { op: 'use', s: 1, x: h.x + 200, y: h.y } }); run(g, 0.3);
-  assert.ok(h.spec && h.spec.sx, '광장에서 스페셜리스트 기술을 쓴다');
+  assert.ok(h.spec && h.spec.sx, '광장에서 섬멸자 기술을 쓴다');
   const snap = rpgPack(g);
   const c = makeWorld(); c.mySeat = 1; rpgApply(c, JSON.parse(JSON.stringify(snap)));
   const ch = c.heroes[0];
-  assert.ok(ch && ch.spec && Array.isArray(ch.spec.cd), '손님 화면에 스페셜리스트 상태가 온다');
+  assert.ok(ch && ch.spec && Array.isArray(ch.spec.cd), '손님 화면에 섬멸자 상태가 온다');
+});
+
+test('관리자 명령어 /섬멸자 — 켜기 · 직업 레벨 · 연마 · 루트 · 끄기', () => {
+  const g = world(), h = g.heroes[0];
+  h.admin = 1; g.names = ['시험'];
+  const cmd = (text) => { rpgInput(g, { cls: 0, kind: 'cmd', dir: text }); run(g, 0.1); };
+  toNpc(h); cmd('/섬멸자 나 120');
+  assert.ok(sxAwake(h)); assert.equal(h.bag.sx.lv, 120);
+  cmd('/섬멸자 나 연마 50'); assert.deepEqual(h.bag.sx.tr, [[50, 0], [50, 0], [50, 0]]);
+  cmd('/섬멸자 나 끄기'); assert.ok(!sxAwake(h)); assert.equal(h.bag.sx.lv, 120);
+  cmd('/섬멸자 나 루트 4'); assert.equal(h.map, 'sx_range');
 });

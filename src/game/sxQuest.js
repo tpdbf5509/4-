@@ -1,7 +1,7 @@
-/* ── 총사 2차 각성 「사라진 부대」 판정(12월 21일, 사용자 「총사 2차 각성 — 스페셜리스트 최종 기획서 v1.0」) ─────────────
+/* ── 총사 2차 각성 「사라진 부대」 판정(12월 21일, 사용자 「총사 2차 각성 — 섬멸자 최종 기획서 v1.0」) ─────────────
    자리 · 대사 · 수치는 sxQuestData.js, 직업 · 저장은 sxJob.js. 판정은 방장 · 전용 서버만 하고 화면(SxQuestPanel.jsx · AdvPanel.jsx)은 같은 함수로 창을 띄운다.
    진행은 가방 bag.sx(깃발 · 단서 수) — 장부가 지킨다(protectSx). 중간 값은 h.sxRun(저장하지 않는다) = { R, a(지금 시험 상태), keep }.
-   시험 맵 넷(사격장 · 야드 · 통신실 · 훈련장)에서는 스페셜리스트 기술을 빌린다(sxJob.js sxTrial — 시험마다 SX_KIT 만).
+   시험 맵 넷(사격장 · 야드 · 통신실 · 훈련장)에서는 섬멸자 기술을 빌린다(sxJob.js sxTrial — 시험마다 SX_KIT 만).
    과녁 · 적 · 보스는 허수아비 몸(E.dummyAt)에 m.sx 를 단다 — rpg.js hitMob 이 sxMobHit 로 보낸다. 체력은 「시험 피해」 단위(기술 배율 그대로, 레벨 · 장비와 관계없이).
    쓰러지면 경험치 · 물건 손실 없이 시험마다 정한 자리로(sxRescue — rpg.js hurtHero 가 먼저 부른다).
    입력 kind "sx": { op: 'accept' | 'report' | 'go' | 'awaken' | 'act', id, v }. E(엔진, rpg.js sxEngine): fx · say · goMap · place · dummyAt · hurt */
@@ -517,7 +517,7 @@ export function sxRescue(E, g, h) {
   return true;
 }
 
-/* ── 시간 — 영웅마다(rpg.js 영웅 반복, 스페셜리스트 판정 앞) ── */
+/* ── 시간 — 영웅마다(rpg.js 영웅 반복, 섬멸자 판정 앞) ── */
 export function tickSxQuest(E, g, h, dt) {
   if (!h || !h.bag) return;
   const onMap = sxMap(h.map);

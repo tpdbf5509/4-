@@ -695,7 +695,7 @@ export default function Sandbox() {
   const el = ELEM_BY_ID[elemFor(cfg.job, cfg.elem)];
   const hjName = flame ? FLAME_NAME : frost ? FROST_NAME : kitsune ? KITSUNE_NAME : wmaster ? WEAPONMASTER_NAME : leviathan ? LEVIATHAN_NAME : wyvern ? WYVERN_NAME : engineer ? ENGINEER_NAME : necro ? NECRO_NAME : illusion ? ILLUSION_NAME : gambler ? GAMBLER_NAME : blood ? BLOOD_NAME : "";
   // 히든 직업은 검사 · 마법사 · 궁수 묶음이 아니라 히든 계열로 보인다(11월 20일)
-  const title = spec ? "총사 2차 · 스페셜리스트" : (hjName ? [HIDDEN_FAMILY.name, hjName] : [(ADV_CLASSES.find((q) => q.id === cfg.adv) || {}).name, JOB_BY_ID[cfg.job].name, el.name]).filter(Boolean).join(" · ");
+  const title = spec ? "총사 2차 · 섬멸자" : (hjName ? [HIDDEN_FAMILY.name, hjName] : [(ADV_CLASSES.find((q) => q.id === cfg.adv) || {}).name, JOB_BY_ID[cfg.job].name, el.name]).filter(Boolean).join(" · ");
 
   return (
     <div className="page sb-page">

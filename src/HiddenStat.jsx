@@ -55,7 +55,7 @@ const JOBS = {
     head: FROST_COLORS.ice, bar: FROST_COLORS.crack,
     eff: (v) => { const m = dcDrainMul(v); return [...DC_TRAIN_NAMES.frostDancer.map((n, i) => `${n.replace(" 연마", "")} 피해 +${pc(dcTrDmg(v, i))}`),
       `체온 소모 −${pc(1 - m)}`, `절대영도 버티기 ${Math.round(10000 / FR_TIERS[FR_TIERS.length - 1].drain / m * 10) / 10}초`]; } },
-  // 총사 2차 스페셜리스트(12월 21일) — 일반 직업의 2차 각성. 연마는 직업 Lv.20 · 30 · 40 에 열린다. 효과 줄 — 계열 피해 · 대기 · 직업 레벨 몫 · 패시브
+  // 총사 2차 섬멸자(12월 21일) — 일반 직업의 2차 각성. 연마는 직업 Lv.20 · 30 · 40 에 열린다. 효과 줄 — 계열 피해 · 대기 · 직업 레벨 몫 · 패시브
   specialist: { D: SX_JOB, name: SX.name, title: "총사 2차", trains: SX_TRAIN_NAMES, jobNeed: sxJobNeed, trainNeed: sxTrainNeed,
     head: "#bfe6ff", bar: "#5f8fbf",
     eff: (v) => {

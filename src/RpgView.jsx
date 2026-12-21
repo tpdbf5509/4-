@@ -314,7 +314,7 @@ const WM_FIRST = [...WM_KEYS, WM_MENU_ACT].filter((a) => BLOOD_ACTS.includes(a))
 // Kitsune 009 — 기존 행동 키를 빌린다(kitsuneData.js KS_SLOTS, 연습장과 같다)
 const KS_FIRST = KS_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const KS_BY_ACT = Object.fromEntries(KS_SLOTS.map((q) => [q.act, q.s]));
-// 총사 2차 스페셜리스트 — 연습장과 같은 키(specialist.js kit). 평타는 그대로 fire
+// 총사 2차 섬멸자 — 연습장과 같은 키(specialist.js kit). 평타는 그대로 fire
 const SP_FIRST = SP_KIT.slice(1).map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const SP_BY_ACT = Object.fromEntries(SP_KIT.slice(1).map((q) => [q.act, q.s]));
 // 무희 010 · 011 — 연습장(Sandbox.jsx)과 같은 키 묶음. 011 체온 단계 키도 먼저 받는다
@@ -1591,7 +1591,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     const isKs = () => !!kitsuneView(G.current.heroes[mySeat]);   // Kitsune 009 — 손님은 스냅샷 h.ksv
     const isLv = () => !!leviathanView(G.current.heroes[mySeat]);   // Leviathan 007 — 손님은 스냅샷 h.levv
     const dcJob = () => dancerView(G.current.heroes[mySeat])?.job || "";
-    const isSp = () => !!sxView(G.current.heroes[mySeat]);   // 총사 2차 스페셜리스트(각성 · 각성 시험) — 손님은 스냅샷 h.spec   // 무희 010 · 011 — 손님은 스냅샷 h.dcv
+    const isSp = () => !!sxView(G.current.heroes[mySeat]);   // 총사 2차 섬멸자(각성 · 각성 시험) — 손님은 스냅샷 h.spec   // 무희 010 · 011 — 손님은 스냅샷 h.dcv
     const kmap = () => keyMap(bindsRef.current, nqTr() || iqTr() || wqTr() || lqTr() ? [] : isEn() ? EN_FIRST : isNc() ? NC_FIRST : isIl() ? IL_FIRST : isWy() ? WY_FIRST : isLv() ? LV_FIRST : isWm() ? WM_FIRST : isKs() ? KS_FIRST : isSp() ? SP_FIRST : dcJob() ? DC_FIRST : isGm() ? GM_FIRST : isBlood() ? BLOOD_ACTS : []);
     const BLOOD_OFF = /^(use\d|adv|advUlt|healMode)$/;
     const GM_OFF = /^(use\d|adv|advUlt|healMode|skill|wskill|b[A-Z]\w*)$/;   // 일반 스킬 칸 · 큰 기술 · 전직 · 무기 스킬 · 혈 행동은 쓰지 않는다
@@ -1634,7 +1634,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         if (LV_BY_ACT[a]) return void act("hidden", { op: "use", s: LV_BY_ACT[a] });
         if (GM_OFF.test(a)) return;
       }
-      if (isSp()) {                                 // 총사 2차 스페셜리스트 — 권총 · 대쉬와 주력기 9종만
+      if (isSp()) {                                 // 총사 2차 섬멸자 — 권총 · 대쉬와 주력기 9종만
         if (SP_BY_ACT[a]) return void act("hidden", { op: "use", s: SP_BY_ACT[a] });
         if (GM_OFF.test(a)) return;
       }
@@ -2203,7 +2203,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           il: illusionView(me),                     // 히든 직업 Illusionist 005 — 트릭 · 스킬
           wy: wyvernView(me),                       // 히든 직업 Wyvern Knight 006 — 용혈 · 스킬
           ksj: kitsuneView(me),                     // 히든 직업 Kitsune 009 — 요력 · 스킬
-          spj: sxView(me),                          // 총사 2차 스페셜리스트 — 대기 · 쓸 수 있는 기술
+          spj: sxView(me),                          // 총사 2차 섬멸자 — 대기 · 쓸 수 있는 기술
           sxSpot: (() => { const s = sxSpotNear(me); return s ? { id: s.id, name: s.name, btn: s.btn } : null; })(),   // 총사 2차 각성 기지 조사 자리
           sxqv: sxqView(me), sxMap: SX_ACTS[me.map] ? me.map : "",
           wmj: weaponmasterView(me),                // 히든 직업 Weapon Master 008 — 슬롯 · 손에 든 무기

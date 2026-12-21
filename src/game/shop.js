@@ -48,7 +48,7 @@ import { cleanWu, cleanAu } from "./wyvernQuest.js";   // Wyvern Knight 006 획�
 import { cleanWk } from "./wmQuest.js";
 import { cleanKq } from "./kqQuest.js";   // Kitsune 009 획득 루트(12월 12일)
 import { cleanDq } from "./dancerQuest.js";   // 010 · 011 획득 루트(12월 19일)
-import { cleanSx } from "./sxJob.js";   // 총사 2차 각성 · 스페셜리스트 성장(12월 21일)
+import { cleanSx } from "./sxJob.js";   // 총사 2차 각성 · 섬멸자 성장(12월 21일)
 import { cleanLu } from "./leviQuest.js";   // Leviathan 007 획득 루트 진행(12월 5일)
 import { cleanRq } from "./requiemData.js";
 import { cleanBu } from "./bloodUnlock.js";

@@ -57,7 +57,7 @@ import { DQ_MAPS } from './dancerQuestData.js';   // 히든 직업 010 · 011 �
 import { dqInput, tickDq, packDq, applyDq, dqStage, dqMobHit, dqRescue, dqSkillOk } from './dancerQuest.js';
 import { SX_MAPS } from './sxQuestData.js';   // 총사 2차 각성 「사라진 부대」(12월 21일)
 import { sxQuestInput, tickSxQuest, packSxq, applySxq, sxStage, sxMobHit, sxRescue, sxClueKill } from './sxQuest.js';
-import { sxOn, sxInput, sxBasic, tickSx, sxKill, sxDown, packSx, applySx, sxHas } from './sxJob.js';   // 스페셜리스트(실제 게임)
+import { sxOn, sxInput, sxBasic, tickSx, sxKill, sxDown, packSx, applySx, sxHas } from './sxJob.js';   // 섬멸자(실제 게임)
 import { lqInput, tickLq, packLq, applyLq, lqStage, lqHas, lqOn } from './leviQuest.js';
 import { heroWeekHonor } from './honorData.js';   // 결투 주간 명예 — 남의 화면의 「이기면 +N」(11월 30일)
 import { HIDDEN_FAMILY, hiddenRange } from "./hiddenFamilyData.js";   // 히든 계열 · 전용 사거리(11월 20일)
@@ -1440,7 +1440,7 @@ export function rpgJoin(g, pi, d, who) {
   }
   if (storyCleared(h.bag.sq) && !h.rec.story) h.rec.story = 1;   // 메인 이야기를 마친 기록 — 칭호 「네 갈래의 증인」 조건
   if (sxHas(h, 'aw')) h.rec.sx2 = 1;              // 총사 2차 각성 — 칭호 「최후의 특수요원」(기록 칸이 아니라 가방 깃발에서 다시 센다)
-  if (sxHas(h, 'max')) h.rec.sx2max = 1;          // 직업 Lv.200 · 연마 합계 150 — 「완성된 스페셜리스트」
+  if (sxHas(h, 'max')) h.rec.sx2max = 1;          // 직업 Lv.200 · 연마 합계 150 — 「완성된 섬멸자」
   awardTitles(g, h, true);                        // 예전 캐릭터도 이미 채운 조건의 칭호는 조용히 받는다
   if (d.auto !== undefined) h.auto = d.auto ? 1 : 0;
   if (d.pvp !== undefined) h.pvpOn = d.pvp ? 1 : 0;
@@ -2333,7 +2333,7 @@ function killMob(g, m, pi) {
   weaponmasterKill(leviathanEngine, g, m, got);   // Weapon Master 008 — 직업 레벨 경험치(12월 11일)
   leviathanKill(leviathanEngine, g, m, got);      // Leviathan 007 — 직업 레벨 경험치 · 일반 몬스터 처치 수압 +2
   kitsuneKill(leviathanEngine, g, m, got);
-  sxKill(specEngine, g, m, got);                  // 스페셜리스트 — 직업 경험치 · 연마(닿은 계열)
+  sxKill(specEngine, g, m, got);                  // 섬멸자 — 직업 경험치 · 연마(닿은 계열)
   sxClueKill(sxEngine, g, m, got);                // 총사 2차 각성 1장 — 기밀문서 · 군번줄 · 기사        // Kitsune 009 — 직업 레벨 경험치 · 처치 요력 +5
   dancerKill(dancerEngine, g, m, got);            // 010 · 011 무희 — 직업 레벨 경험치(12월 20일)
   if (m.dg) acOnKill(g, m, pi, got);              // 심연의 탑 강화 카드 — 처치 효과
@@ -2600,7 +2600,7 @@ function hurtHero(g, h, raw, source, kind) {
     weaponmasterDown(leviathanEngine, g, h);      // Weapon Master 008 — 진행 중인 기술 · 날아간 무기
     dancerDown(dancerEngine, g, h);               // 010 · 011 — 꽃 · 진행 중인 기술 · 변신 · 예약(대기 시간은 남긴다)
     kitsuneDown(leviathanEngine, g, h);
-    sxDown(h);                                    // 스페셜리스트 — 진행 중인 자세           // Kitsune 009 — 진행 중인 기술 · 여우불 · 결계 · 현신
+    sxDown(h);                                    // 섬멸자 — 진행 중인 자세           // Kitsune 009 — 진행 중인 기술 · 여우불 · 결계 · 현신
     illusionDown(illusionEngine, g, h);           // Illusionist 005 — 진행 중인 스킬 · 잔상 · 거울 집 · 트릭 해제
     fx(g, h.map, { kind: "burst", x: h.x, y: h.y - 30, r: 40, color: "#ff9a8a", n: 10, t: 0.5, life: 0.5 });
     say(g, h.map, h.x, h.y - 90, isPvp(h.map) ? "쓰러짐" : "쓰러짐 — 광장에서 일어납니다", "#ffbdb2");
@@ -4024,7 +4024,7 @@ export const rpgWmq = (g, pi, req) => wmqInput(eqEngine, g, pi, req);
 /* 010 · 011 획득 루트(dancerQuest.js) — hurt: 시험 공격(공격 주체가 있어 서리거울이 받아칠 수 있다) */
 const dqEngine = { ...eqEngine, hurt: (g, h, dmg, src) => hurtHero(g, h, dmg, src) };
 export const rpgDq = (g, pi, req) => dqInput(dqEngine, g, pi, req);
-/* 총사 2차 각성(sxQuest.js · sxJob.js) — 시험 공격 hurt · 스페셜리스트 판정 엔진(연습장 sandboxCombat 에 squash · say) */
+/* 총사 2차 각성(sxQuest.js · sxJob.js) — 시험 공격 hurt · 섬멸자 판정 엔진(연습장 sandboxCombat 에 squash · say) */
 const sxEngine = { ...eqEngine, hurt: (g, h, dmg, src) => hurtHero(g, h, dmg, src) };
 const specEngine = { near: foesNear, base: engineerEngine.base, strike: strikeAny, basic: engineerEngine.basic, keep: engineerEngine.keep, fx, say, squash: RPG.squash };   // 입력 kind "dq"
 export const rpgSx = (g, pi, req) => sxQuestInput(sxEngine, g, pi, req);   // 입력 kind "sx"
@@ -4527,7 +4527,7 @@ function stepHeroes(g, dt) {
     tickKitsune(leviathanEngine, g, h, cdt);
     tickDq(dqEngine, g, h, cdt);
     tickSxQuest(sxEngine, g, h, cdt);              // 총사 2차 각성 — 시험 · 과녁 · 병사 · 그레이브
-    tickSx(specEngine, g, h, cdt);                 // 스페셜리스트 — 판정 객체 h.spec(각성한 총사 · 시험 맵)                   // 010 · 011 획득 루트 — 진입 의식 · 막 · 계약(빌린 기술은 무희 판정 앞에서)
+    tickSx(specEngine, g, h, cdt);                 // 섬멸자 — 판정 객체 h.spec(각성한 총사 · 시험 맵)                   // 010 · 011 획득 루트 — 진입 의식 · 막 · 계약(빌린 기술은 무희 판정 앞에서)
     tickDancer(dancerEngine, g, h, cdt);           // 010 · 011 — 꽃 · 나비 · 체온 · 기술 진행 · 변신       // Kitsune 009 — 요력 · 요인 · 기술 진행 · 현신
     h.wmt = g.test ? 1 : 0;                       // Weapon Master 008 — 테스트 서버 표시(12월 11일). 12월 15일부터 실제 게임은 WEAPONMASTER.live 로 켜진다
     tickWeaponmaster(leviathanEngine, g, h, cdt);  // Weapon Master 008 — 무기별 대기 · 날아간 무기 · 기술 진행(엔진은 레비아탄과 같다)
@@ -4624,7 +4624,7 @@ function stepHeroes(g, dt) {
     if ((!h.auto || isPvp(h.map)) && !force) return;   // 결투장에서는 자동 평타를 끈다
     if (ccLocked(h)) return;                      // 결투에서 경직 · 띄움 — 치지 못한다
     if (h.spec && h.map === SANDBOX.id) return h.spec.basic(force);
-    if (sxOn(h)) { if (h.map !== "sx_range" || force) sxBasic(specEngine, g, h, force); return; }   // 스페셜리스트 — 권총(사격장은 자동 평타를 끈다)
+    if (sxOn(h)) { if (h.map !== "sx_range" || force) sxBasic(specEngine, g, h, force); return; }   // 섬멸자 — 권총(사격장은 자동 평타를 끈다)
     if (gamblerOn(h)) {                           // Gambler 002 — 평타는 황금 칩(무기 평타 없음 · 간격 0.5초 고정)
       if (gamblerBasic(gamblerEngine, g, h, force)) { h.cd = GM_CHIP.gap; h.swing = 0.25; h.fireQ = 0; }
       return;
@@ -6239,7 +6239,7 @@ export function rpgPack(g) {
           ga:h.gath ? [h.gath.i, r1(h.gath.t)] : 0,
           oa:accWorn(h.bag),xa:cleanXwBits(h.bag),sk:skinWornIdx(h),pe:(h.bag&&h.bag.pt&&h.bag.pt.e)||0,xc:xmasPack(h)},   // pe 데리고 다니는 크리스마스 펫(차례+1, christmas.js)   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
         h.dest ? [Math.round(h.dest.x), Math.round(h.dest.y)] : 0,
-        packBloodJob(h),   // 78 — 스페셜리스트(sxJob.js packSx → h.spec 그림 값, 아니면 0) // 77 — 010 · 011 획득 루트(dancerQuest.js, 아니면 0) // 76 — 010 · 011(dancerJob.js packDancer → h.dcv, 아니면 0) // 75 — Kitsune 009 획득 루트(kqQuest.js, 아니면 0) · 74 — Kitsune 009(kitsuneJob.js packKs → h.ksv, 아니면 0) · 73 — 얼음 낚시 찌 [x, y, 입질](테스트 서버, 아니면 0) · 72 — Weapon Master 008 획득 루트(wmQuest.js, 아니면 0) · 71 — Weapon Master 008(weaponmasterJob.js packWm → h.wmv, 아니면 0) · 70 — 룬 조건 이동 속도(rune.js runeTick, 몫) · 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
+        packBloodJob(h),   // 78 — 섬멸자(sxJob.js packSx → h.spec 그림 값, 아니면 0) // 77 — 010 · 011 획득 루트(dancerQuest.js, 아니면 0) // 76 — 010 · 011(dancerJob.js packDancer → h.dcv, 아니면 0) // 75 — Kitsune 009 획득 루트(kqQuest.js, 아니면 0) · 74 — Kitsune 009(kitsuneJob.js packKs → h.ksv, 아니면 0) · 73 — 얼음 낚시 찌 [x, y, 입질](테스트 서버, 아니면 0) · 72 — Weapon Master 008 획득 루트(wmQuest.js, 아니면 0) · 71 — Weapon Master 008(weaponmasterJob.js packWm → h.wmv, 아니면 0) · 70 — 룬 조건 이동 속도(rune.js runeTick, 몫) · 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
         packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0, packWm(h), packWmq(h), (h.map === ICE_FISHING_MAP.id && h.fsh) || 0, packKs(h), packKq(h), packDancer(h), packDq(h), packSx(h), packSxq(h)] // 79 — 총사 2차 각성(sxQuest.js packSxq, 아니면 0)
       : 0)),
     b: packBags(g),
@@ -6295,7 +6295,7 @@ export function rpgApply(g, s) {
     applyWmq(h, row[72]);
     applyKs(h, row[74]);
     applyDq(h, row[77]);
-    applySx(h, row[78]);                           // 스페셜리스트 — 대기 · 자세 · 쓸 수 있는 기술(화면 값 h.spec)
+    applySx(h, row[78]);                           // 섬멸자 — 대기 · 자세 · 쓸 수 있는 기술(화면 값 h.spec)
     applySxq(h, row[79]);                          // 총사 2차 각성 — 결과 · 시험(화면 값 h.sxqv)                           // 010 · 011 획득 루트 — 화면 값 h.dqv
     applyDancer(h, row[76]);                       // 010 · 011 — 화면 값 h.dcv
     applyKq(h, row[75]);                           // Kitsune 009 획득 루트 — 화면 값 h.kqv                           // Kitsune 009 — 요력 · 대기 · 반격 · 현신(화면 값 h.ksv)

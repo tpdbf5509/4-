@@ -1,4 +1,4 @@
-/* ── 총사 2차 스페셜리스트 연출 — pixelfx(MIT, github.com/patch-gg/pixelfx)로 뽑은 픽셀 시트(12월 21일, 격자 연습장 전용) ─────────────
+/* ── 총사 2차 섬멸자 연출 — pixelfx(MIT, github.com/patch-gg/pixelfx)로 뽑은 픽셀 시트(12월 21일, 격자 연습장 전용) ─────────────
    판정 시각 · 범위는 specialist.js 그대로다. 코드 연출(specialistArt.js) 위에 시트를 겹쳐 보완한다.
    시트는 public/assets/game/rpg/effects/specialist/<이름>.webp. 1배 픽셀 그대로 두고 그릴 때 키운다(흐림 없음).
    뽑는 법 · 색은 design/effects/pixelfx/specialist/make.mjs. sp_lock · sp_exec 는 이 게임용으로 새로 쓴 이펙트(같은 폴더의 lock-on.js · execute-burst.js).

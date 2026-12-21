@@ -1,4 +1,4 @@
-/* ── 총사 2차 각성 스페셜리스트 — 실제 게임 직업(12월 21일, 「최종 기획서 v1.0」 4 · 5장) ─────────────
+/* ── 총사 2차 각성 섬멸자 — 실제 게임 직업(12월 21일, 「최종 기획서 v1.0」 4 · 5장) ─────────────
    전투 판정은 격자 연습장과 같은 specialist.js 를 그대로 쓴다(o 로 연출 내보내기 · 배율 · 대기 · 진화만 끼운다).
    켜지는 때: 각성(bag.sx 깃발 aw)한 총사 · 또는 각성 시험 맵(SX_KIT — 시험마다 빌린 기술만).
    저장 bag.sx = { f: [깃발 비트], c: [문서, 군번줄, 기사], lv, xp, tr: [[연마 레벨, 경험치] × 3] } — 장부는 화면 저장으로 만들 수 없게 지킨다(protectSx).
@@ -65,6 +65,14 @@ export function sxSet(h, ...names) {
   for (const n of names) { const i = FI[n]; if (i == null || sxHas(h, n)) continue; const b = sxBag(h); b.f[0] = (b.f[0] || 0) | (1 << i); any = true; }
   if (any) sxSave(h);
   return any;
+}
+// 깃발 끄기 — 관리자 명령어 /섬멸자 끄기(각성만 끄고 직업 레벨 · 연마는 남긴다)
+export function sxClear(h, name) {
+  const i = FI[name];
+  if (i == null || !sxHas(h, name)) return false;
+  h.bag.sx.f[0] &= ~(1 << i);
+  sxSave(h);
+  return true;
 }
 export const sxCond = (h, c) => !c || [].concat(c).every((n) => (n[0] === '!' ? !sxHas(h, n.slice(1)) : sxHas(h, n)));
 

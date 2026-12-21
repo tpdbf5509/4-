@@ -130,7 +130,7 @@ export function SxAdvTab({ self, act }) {
         <div className="shop-confirm" role="alertdialog" aria-modal="true" aria-label="각성 확정">
           <div className="shop-confirm-box">
             <b className="shop-confirm-title">{SX.name}(으)로 각성할까요?</b>
-            <p>캐릭터 레벨 · 능력치 · 장비는 그대로입니다. 스킬 바가 스페셜리스트 전용으로 바뀝니다.</p>
+            <p>캐릭터 레벨 · 능력치 · 장비는 그대로입니다. 스킬 바가 섬멸자 전용으로 바뀝니다.</p>
             <div className="shop-confirm-acts">
               <button type="button" className="shop-btn" onClick={() => setAsk(false)}>취소</button>
               <button type="button" className="shop-btn main" onClick={() => { act('sx', { op: 'awaken' }); setAsk(false); }}>각성하기</button>

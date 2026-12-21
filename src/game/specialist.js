@@ -48,6 +48,7 @@ export function specialist(E, g, h, sy) {
     active = { s, time: 0, events };
     if (s) state.heat = 1;
     state.face = Math.cos(angle) < 0 ? -1 : 1;
+    state.aimV = Math.sin(angle);   // 위아래로 겨눈 정도 — 무릎 저격 그림의 앞 · 뒤를 고른다(specialistArt.js specialistBody)
     function hit(o, mul, slow = false, origin = h) {
       const dmg = E.base(h) * mul * ((exposed.get(o) || 0) > g.t ? 1.25 : 1);
       if (s === 0) E.basic(g, h, o, dmg);
@@ -63,6 +64,7 @@ export function specialist(E, g, h, sy) {
       const u = Math.cos(a),
         v = Math.sin(a);
       state.face = u < 0 ? -1 : 1;
+      state.aimV = v;
       h.dir = state.face;
       const len = lock ? Math.hypot(target.x - h.x, (target.y - h.y) / sy) : range;
       effect("shot", h.x, h.y - 32, pose === 1 ? 0.32 : 0.17, {

@@ -346,3 +346,40 @@ export function drawSpecialistAura(ctx, state, layer, time) {
   }
   ctx.restore();
 }
+
+/* ── 몸 그림(12월 21일 사용자 그림, tools/cut-specialist.py) ──────────────
+   서기 · 걷기 · 무릎 저격은 앞 · 뒤 · 왼쪽 · 오른쪽 그림이 따로 있다. 소총 · 권총 자세는 옛 옆모습 시트(specialist.webp)만 있다.
+   그림은 게임 크기의 4배 — [발 가로 자리, 발 세로 자리](그림 픽셀) */
+const BODY_SRC = "/assets/characters/rpg/specialist/", BODY_K = 0.25;
+const BODY_FOOT = { "stand-front": [54, 253], "stand-back": [58, 253], "stand-left": [50, 253], "stand-right": [49, 253], "walk-front-0": [53, 253], "walk-front-1": [53, 251], "walk-front-2": [54, 251], "walk-front-3": [54, 251], "walk-back-0": [59, 247], "walk-back-1": [61, 246], "walk-back-2": [62, 247], "walk-back-3": [57, 246], "walk-left-0": [90, 242], "walk-left-1": [54, 242], "walk-left-2": [83, 242], "walk-left-3": [55, 243], "walk-right-0": [67, 243], "walk-right-1": [61, 244], "walk-right-2": [67, 244], "walk-right-3": [68, 244], "kneel-front": [50, 205], "kneel-back": [77, 205], "kneel-left": [162, 198], "kneel-right": [79, 198], };
+const BODY_AIM = 0.6;   // 이보다 위아래로 겨누면 무릎 저격이 앞 · 뒤를 본다(정한 값)
+const bodyImgs = {};
+function bodyImg(name) {
+  if (typeof Image === "undefined") return null;
+  let im = bodyImgs[name];
+  if (im === undefined) {
+    im = bodyImgs[name] = new Image();
+    im.onerror = () => (bodyImgs[name] = null);
+    im.src = `${BODY_SRC}${name}.webp`;
+  }
+  return im && im.complete && im.naturalWidth ? im : null;
+}
+// 그릴 몸 그림 — null 이면 옛 옆모습 시트로 그린다(소총 · 권총 자세, 못 불러온 그림).
+// 서기 · 걷기는 걸어온 쪽(h.face 0 앞 · 1 옆 · 2 뒤), 무릎 저격은 겨눈 쪽을 본다
+export function specialistBody(h) {
+  const { pose, roll, face, aimV = 0 } = h.spec;
+  if (roll || pose >= 2) return null;
+  const lr = (pose ? face : h.dir) < 0 ? "left" : "right";
+  const dir = pose === 1 ? (aimV < -BODY_AIM ? "back" : aimV > BODY_AIM ? "front" : lr)
+    : h.face === 2 ? "back" : h.face === 1 ? lr : "front";
+  const a = h.anim, walk = !pose && a && a.walk >= 0.05;
+  const name = pose === 1 ? `kneel-${dir}` : walk ? `walk-${dir}-${Math.floor((((a.ph / (Math.PI / 2)) % 4) + 4) % 4)}` : `stand-${dir}`;
+  const key = bodyImg(name) ? name : `stand-${dir}`, im = bodyImg(key);
+  if (!im) return null;
+  const [fx, fy] = BODY_FOOT[key];
+  return { im, x: -fx * BODY_K, y: -fy * BODY_K, w: im.naturalWidth * BODY_K, h: im.naturalHeight * BODY_K };
+}
+// 총사가 보이면 미리 받아 둔다 — 처음 위아래로 걸을 때 옆모습이 끼지 않게
+export function warmSpecialistBody() {
+  Object.keys(BODY_FOOT).forEach(bodyImg);
+}

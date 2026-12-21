@@ -1,5 +1,5 @@
 import { kit, specialist } from "./game/specialist.js";
-import { drawSpecialistFx, warmSpecialistPx } from "./game/specialistArt.js";
+import { drawSpecialistFx, warmSpecialistPx, warmSpecialistBody } from "./game/specialistArt.js";
 import { SpecialistBar } from "./SpecialistBar.jsx";
 /* ── 격자 연습장(?sandbox) — 만든 캐릭터를 게임에 넣기 전에 격자 바닥에서 미리 써 본다 ─────────────
    직업 체험(JobTrial.jsx)처럼 이 기기에서만 도는 작은 세계를 만든다. 규칙은 게임과 같은 rpg.js, 그림은 drawRpg.
@@ -212,6 +212,7 @@ function sandboxWorld(c) {
   if (c.adv === "specialist") {
     h.spec = specialist(sandboxCombat, g, h, RPG.squash);
     warmSpecialistPx();
+    warmSpecialistBody();
   }
   if (c.adv === "wyvern") {                       // Wyvern Knight 006 — 직업 레벨 · 연마 셋(연습장에서만 켠다 — WYVERN.live). 용혈은 0 에서 시작(기획안)
     const n = (v, a, b) => Math.max(a, Math.min(b, Math.floor(v) || 0));

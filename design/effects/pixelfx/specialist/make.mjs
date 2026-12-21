@@ -27,13 +27,19 @@ const LIST = [
   { name: "sp_poof", id: "spawn/poof", from: 0, to: 0.9, n: 8, opts: { palette: ["#1c1e26", "#3e4452", "#6e7584", "#a8adb8", "#d4d7de", "#ffffff"], stars: ["#c27032", "#e0a052", "#f2cc8a"], seed: 21 } },
   // 조준 잠금(새 이펙트) — 잠기는 순간까지
   { name: "sp_lock", id: "scifi/lock-on", from: 0, to: 0.78, n: 12, opts: { palette: BLUE, lock: 0.7, seed: 1 } },
+  // 12월 21일 두 번째 — 상시 기운(새 이펙트, 몸 뒤 · 몸 앞 반을 따로) · 밀도용 불꽃 · 바닥 충격 고리
+  { name: "sp_aura_back", id: "scifi/tactical-aura", from: 0, to: 2.4, n: 24, loop: 1, opts: { palette: BLUE, accent: ["#4e2416", "#c27032", "#f2cc8a"], layer: "back", seed: 2 } },
+  { name: "sp_aura_front", id: "scifi/tactical-aura", from: 0, to: 2.4, n: 24, loop: 1, opts: { palette: BLUE, accent: ["#4e2416", "#c27032", "#f2cc8a"], layer: "front", seed: 2 } },
+  { name: "sp_spark", id: "impacts/hit-spark", from: 0, to: 0.4, n: 8, lift: 20, opts: { palette: GOLD.slice(1), height: 20, aim: 0, seed: 4 } },
+  { name: "sp_spark_b", id: "impacts/hit-spark", from: 0, to: 0.4, n: 8, lift: 20, opts: { palette: BLUE, height: 20, aim: 0, seed: 9 } },
+  { name: "sp_ring", id: "impacts/ground-slam", from: 0, to: 0.75, n: 10, opts: { palette: GOLD, seed: 5 } },
 ];
 const man = {};
 for (const s of LIST.filter((s) => s.name.startsWith(ONLY))) {
   const fx = await loadEffect(s.id);
   const r = renderFrames(fx, { fps: 30, actor: false, options: s.opts });
   const pick = [];
-  for (let i = 0; i < s.n; i++) pick.push(r.frames[Math.min(r.n - 1, Math.round((s.from + (i / (s.n - 1)) * (s.to - s.from)) * 30))]);
+  for (let i = 0; i < s.n; i++) pick.push(r.frames[Math.min(r.n - 1, Math.round((s.from + (i / (s.loop ? s.n : s.n - 1)) * (s.to - s.from)) * 30))]);
   const { w, h } = r;
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   pick.forEach((f) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (f.clear[(y * w + x) * 4 + 3] > 6) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } });

@@ -19,6 +19,12 @@ export const SPEC_PX_SHEETS = {
   sp_big: { w: 297, h: 222, cols: 4, n: 14, cx: 154, cy: 194 },      // explosions/big-explosion(금빛) — 킬 존 마지막 폭발
   sp_poof: { w: 83, h: 74, cols: 3, n: 8, cx: 38, cy: 63 },          // spawn/poof(잿빛) — 리버스 킬 구르기 출발 먼지
   sp_lock: { w: 63, h: 63, cols: 4, n: 12, cx: 31, cy: 31 },         // scifi/lock-on(새, 하늘빛) — 조준이 표적에 잠긴다
+  // 12월 21일 두 번째 — 상시 기운(새 이펙트 scifi/tactical-aura, 몸 뒤 · 몸 앞 반) · 밀도용 불꽃 · 바닥 충격 고리
+  sp_aura_back: { w: 57, h: 74, cols: 6, n: 24, cx: 28, cy: 56, loop: 1 },
+  sp_aura_front: { w: 57, h: 59, cols: 5, n: 24, cx: 28, cy: 49, loop: 1 },
+  sp_spark: { w: 118, h: 75, cols: 3, n: 8, cx: 28, cy: 42 },        // impacts/hit-spark(금빛) — 맞을 때마다 한 겹 더
+  sp_spark_b: { w: 119, h: 71, cols: 3, n: 8, cx: 28, cy: 38 },      // impacts/hit-spark(하늘빛)
+  sp_ring: { w: 236, h: 144, cols: 3, n: 10, cx: 118, cy: 101 },     // impacts/ground-slam(금빛) — 큰 폭발 밑 바닥 충격파
 };
 
 /* 그리는 크기 — k 고정 배수, rk 폭발 반지름(f.r)에 맞출 때 시트 1배의 반지름(k = r / rk), play 효과 시간 중 시트를 다 돌리는 몫 */
@@ -31,5 +37,9 @@ export const SPEC_PX_LOOK = {
   big: { rk: 118, from: 180 },       // 이 반지름 이상이면 큰 폭발
   poof: { k: 1.3, play: 0.8 },
   lock: { k: 1.7 },
-  execMul: 10,                       // 이 배율 이상인 레드라인 탄은 처형 폭발
+  execMul: 10,
+  spark: { k: 1.1 },
+  ring: { rk: 104, from: 100 },      // 이 반지름 이상 폭발은 바닥 충격파를 한 겹 더
+  // 상시 기운 — k 배수, loopT 한 바퀴 초, idle 평소 진하기, 스킬을 쓰는 동안 1 까지 올라 heatT 초에 걸쳐 식는다
+  aura: { k: 2, loopT: 2.4, idle: 0.85, heatT: 0.8 },                       // 이 배율 이상인 레드라인 탄은 처형 폭발
 };

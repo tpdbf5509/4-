@@ -16,7 +16,7 @@ export function specialist(E, g, h, sy) {
   const cd = kit.map(() => 0),
     effects = [],
     exposed = new WeakMap();
-  const state = { range: kit[0].range, cd, effects, cast, basic, tick, pose: 0, kick: 0, roll: 0 };
+  const state = { range: kit[0].range, cd, effects, cast, basic, tick, pose: 0, kick: 0, roll: 0, heat: 0 };
   let active = null;
   const near = (r) => E.near(g, h, h.x, h.y, r);
   const effect = (kind, x, y, life, data = {}) =>
@@ -46,6 +46,7 @@ export function specialist(E, g, h, sy) {
     const at = (time, fn) => events.push({ time, fn });
     cd[s] = s ? kit[s].cd : 0;
     active = { s, time: 0, events };
+    if (s) state.heat = 1;
     state.face = Math.cos(angle) < 0 ? -1 : 1;
     function hit(o, mul, slow = false, origin = h) {
       const dmg = E.base(h) * mul * ((exposed.get(o) || 0) > g.t ? 1.25 : 1);
@@ -223,6 +224,7 @@ export function specialist(E, g, h, sy) {
     for (let i = 0; i < cd.length; i++) cd[i] = h.trn?.nocd ? 0 : Math.max(0, cd[i] - dt);
     for (let i = effects.length - 1; i >= 0; i--) if ((effects[i].t += dt) >= effects[i].life) effects.splice(i, 1);
     state.kick = Math.max(0, state.kick - dt * 11);
+    if (!active || !active.s) state.heat = Math.max(0, state.heat - dt / 0.8);
     if (!active) return;
     if (h.down > 0) {
       active = null;

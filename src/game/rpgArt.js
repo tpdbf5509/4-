@@ -1,3 +1,4 @@
+import { drawSpecialistAura } from "./specialistArt.js";
 import { TEST_MODE } from "../net/testMode.js";
 import { XMAS_SHOW } from "./xmasLive.js";   // 겨울 꾸밈 — 크리스마스 이벤트 스위치
 import { drawIceFishingLine, drawIceFishingScenery, paintIceFishingGround } from "./iceFishingArt.js";
@@ -2661,11 +2662,15 @@ function drawHero(ctx, g, h, time) {
   if (tactical) {
     const { pose, kick, roll, face } = h.spec;
     const side = pose || roll ? face : h.dir;
+    if (!down) drawSpecialistAura(ctx, h.spec, "back", time);   // 총사 2차 상시 기운 — 몸 뒤 반
+    ctx.save();
     ctx.scale(side < 0 ? -1 : 1, 1);
     ctx.translate(-kick * (pose === 1 ? 4 : 2), -30);
     ctx.rotate(roll * Math.PI * 2 - kick * .045);
     ctx.drawImage(tactical, (pose % 2) * 320, pose >= 2 ? 315 : 0, 320, 312,
       -[34,24,31,28][pose], -32, 66, 64);
+    ctx.restore();
+    if (!down) drawSpecialistAura(ctx, h.spec, "front", time);  // 몸 앞 반
   } else if (im) {
     if (flip) ctx.scale(-1, 1);
     const ww = im.naturalWidth * HERO_K, hh = im.naturalHeight * HERO_K;

@@ -16,20 +16,21 @@ function sheet(name) {
 export function warmSpecialistPx() {
   Object.keys(SH).forEach(sheet);
 }
-// 효과 하나에 겹칠 시트 — [이름, x, y, 배수, 돌림, 위아래 뒤집기, 재생 몫]. 좌표는 f.x · f.y 기준
+// 효과 하나에 겹칠 시트 목록 — 하나마다 [이름, x, y, 배수, 돌림, 위아래 뒤집기, 재생 몫]. 좌표는 f.x · f.y 기준
 function pxPlan(f) {
   if (f.kind === "shot") {
     const x = [0, 46, 25, 21][f.pose] * f.side,
       y = f.pose === 1 ? 2 : -7,
       a = Math.atan2(f.dy - y, f.dx - x),
       heavy = f.pose === 1;
-    return ["sp_muzzle" + (heavy ? "_b" : ""), x, y, (heavy ? L.muzzle.kHeavy : L.muzzle.k) * (f.heavy ? 1.3 : 1), a, Math.cos(a) < 0, L.muzzle.play];
+    return [["sp_muzzle" + (heavy ? "_b" : ""), x, y, (heavy ? L.muzzle.kHeavy : L.muzzle.k) * (f.heavy ? 1.3 : 1), a, Math.cos(a) < 0, L.muzzle.play]];
   }
   if (f.kind === "hit") {
     const exec = f.skill === 8 && f.mul >= L.execMul,
       blue = exec || [1, 4, 7, 9].includes(f.skill) || f.mul >= 2;
-    if (exec) return ["sp_exec", 0, 0, L.hit.kExec, 0, false, 1];
-    return [blue ? "sp_hit_b" : "sp_hit", 0, 0, blue ? L.hit.kBlue : L.hit.k, f.angle, Math.cos(f.angle) < 0, 1];
+    const spark = [blue ? "sp_spark_b" : "sp_spark", 0, 0, L.spark.k, f.angle + Math.PI, Math.cos(f.angle) > 0, exec ? 0.55 : 1];
+    if (exec) return [["sp_exec", 0, 0, L.hit.kExec, 0, false, 1], spark];
+    return [[blue ? "sp_hit_b" : "sp_hit", 0, 0, blue ? L.hit.kBlue : L.hit.k, f.angle, Math.cos(f.angle) < 0, 1], spark];
   }
   if (f.kind === "blast") {
     if (f.skill === 8) return null; // 레드라인은 처형 X 폭발(sp_exec)이 맡는다
@@ -40,11 +41,12 @@ function pxPlan(f) {
         : [2, 3].includes(f.skill)
           ? ["sp_boom", L.boom]
           : ["sp_plasma", L.plasma];
-    return [name, 0, name === "sp_plasma" ? -f.r * 0.25 : 0, f.r / look.rk, 0, false, 1];
+    const main = [name, 0, name === "sp_plasma" ? -f.r * 0.25 : 0, f.r / look.rk, 0, false, 1];
+    return f.r >= L.ring.from ? [["sp_ring", 0, 0, f.r / L.ring.rk, 0, false, 0.9], main] : [main];
   }
-  if (f.kind === "wake") return ["sp_poof", 0, 16, L.poof.k, 0, false, L.poof.play];
-  if (f.kind === "scope") return ["sp_lock", 0, 0, L.lock.k, 0, false, 1];
-  return null;
+  if (f.kind === "wake") return [["sp_poof", 0, 16, L.poof.k, 0, false, L.poof.play]];
+  if (f.kind === "scope") return [["sp_lock", 0, 0, L.lock.k, 0, false, 1]];
+  return [];
 }
 function drawPx(c, f, plan, at) {
   const [name, x, y, k, rot, flipY, play] = plan,
@@ -90,16 +92,16 @@ function particles(f) {
       dy = f.dy - y,
       a = Math.atan2(dy, dx),
       power = f.heavy ? 1.8 : f.pose === 1 ? 1.25 : 0.85;
-    for (let i = 0; i < 14 * power; i++)
+    for (let i = 0; i < 24 * power; i++)
       emit(x, y, a + spread() * 1.15, (105 + random() * 420) * power, random() * 0.025, 1 + random() * 2, 360, 8);
     // 탄도를 따라 뒤늦게 흩어지는 미세한 불씨
-    const count = Math.min(42, Math.hypot(dx, dy) / 17) * power;
+    const count = Math.min(70, Math.hypot(dx, dy) / 10) * power;
     for (let i = 0; i < count; i++) {
       const u = random();
       emit(x + u * dx, y + u * dy, a + spread() * 1.45, 65 + random() * 145, u * 0.055, 1 + random(), 125, 6);
     }
   } else if (f.kind === "wake") {
-    for (let i = 0; i < 52; i++) {
+    for (let i = 0; i < 90; i++) {
       const u = random(),
         a = f.angle;
       emit(
@@ -115,7 +117,7 @@ function particles(f) {
     }
   } else {
     const blast = f.kind === "blast";
-    const count = blast ? Math.min(112, f.r * 0.79) : 15;
+    const count = blast ? Math.min(190, f.r * 1.35) : 26;
     for (let j = 0; j < count; j++) {
       const ember = blast && random() < 0.26;
       const a = ember
@@ -184,8 +186,8 @@ export function drawSpecialistFx(c, state, cam) {
       blue = palette[f.skill] || "#62caff",
       white = "#efffff",
       gold = "#ffad42";
-    const plan = pxPlan(f),
-      px = plan && sheet(plan[0]);
+    const plans = pxPlan(f).filter((q) => sheet(q[0])),
+      px = plans.length > 0;
     c.save();
     c.translate(f.target?.x ?? f.x, f.target ? f.target.y - 30 : f.y);
     c.globalAlpha = Math.min(1, k * 1.7);
@@ -294,7 +296,7 @@ export function drawSpecialistFx(c, state, cam) {
       }
     }
     c.restore();
-    if (px) drawPx(c, f, plan, f.target ? { x: f.target.x, y: f.target.y - 30 } : f);
+    for (const q of plans) drawPx(c, f, q, f.target ? { x: f.target.x, y: f.target.y - 30 } : f);
     if (!["shot", "blast", "hit", "wake"].includes(f.kind)) continue;
     c.save();
     c.translate(f.x, f.y);
@@ -319,4 +321,28 @@ export function drawSpecialistFx(c, state, cam) {
     c.restore();
   }
   c.restore();
+}
+
+// 상시 기운 — 발밑을 (0, 0) 에 둔 ctx 에 그린다. layer "back" 은 몸 뒤, "front" 는 몸 앞. 스킬을 쓰면 진해지고 몸 앞 반을 한 겹 더 빛으로 겹친다
+export function drawSpecialistAura(ctx, state, layer, time) {
+  const name = layer === "back" ? "sp_aura_back" : "sp_aura_front",
+    T = SH[name],
+    im = sheet(name),
+    A = L.aura;
+  if (!im) return;
+  const i = Math.floor((((time / A.loopT) % 1) + 1) % 1 * T.n) % T.n,
+    heat = state.heat || 0,
+    sx = (i % T.cols) * T.w,
+    sy = Math.floor(i / T.cols) * T.h;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha *= A.idle + (1 - A.idle) * heat;
+  const k = A.k * (1 + 0.12 * heat);
+  ctx.drawImage(im, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+  if (heat > 0 && layer === "front") {
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha *= heat * 0.6;
+    ctx.drawImage(im, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+  }
+  ctx.restore();
 }

@@ -1,3 +1,66 @@
+import { SPEC_PX_SRC, SPEC_PX_SHEETS as SH, SPEC_PX_LOOK as L } from "./specialistPxData.js";
+
+// pixelfx 시트 — 못 불러왔으면 null 이고 코드 연출만 그린다
+const imgs = {};
+function sheet(name) {
+  if (typeof Image === "undefined") return null;
+  let im = imgs[name];
+  if (im === undefined) {
+    im = imgs[name] = new Image();
+    im.onerror = () => (imgs[name] = null);
+    im.src = `${SPEC_PX_SRC}${name}.webp`;
+  }
+  return im && im.complete && im.naturalWidth ? im : null;
+}
+// 총사가 보이면 미리 받아 둔다 — 첫 시전 때 코드 연출만 보이지 않게
+export function warmSpecialistPx() {
+  Object.keys(SH).forEach(sheet);
+}
+// 효과 하나에 겹칠 시트 — [이름, x, y, 배수, 돌림, 위아래 뒤집기, 재생 몫]. 좌표는 f.x · f.y 기준
+function pxPlan(f) {
+  if (f.kind === "shot") {
+    const x = [0, 46, 25, 21][f.pose] * f.side,
+      y = f.pose === 1 ? 2 : -7,
+      a = Math.atan2(f.dy - y, f.dx - x),
+      heavy = f.pose === 1;
+    return ["sp_muzzle" + (heavy ? "_b" : ""), x, y, (heavy ? L.muzzle.kHeavy : L.muzzle.k) * (f.heavy ? 1.3 : 1), a, Math.cos(a) < 0, L.muzzle.play];
+  }
+  if (f.kind === "hit") {
+    const exec = f.skill === 8 && f.mul >= L.execMul,
+      blue = exec || [1, 4, 7, 9].includes(f.skill) || f.mul >= 2;
+    if (exec) return ["sp_exec", 0, 0, L.hit.kExec, 0, false, 1];
+    return [blue ? "sp_hit_b" : "sp_hit", 0, 0, blue ? L.hit.kBlue : L.hit.k, f.angle, Math.cos(f.angle) < 0, 1];
+  }
+  if (f.kind === "blast") {
+    if (f.skill === 8) return null; // 레드라인은 처형 X 폭발(sp_exec)이 맡는다
+    const [name, look] = f.flash
+      ? ["sp_flash", L.flash]
+      : f.r >= L.big.from
+        ? ["sp_big", L.big]
+        : [2, 3].includes(f.skill)
+          ? ["sp_boom", L.boom]
+          : ["sp_plasma", L.plasma];
+    return [name, 0, name === "sp_plasma" ? -f.r * 0.25 : 0, f.r / look.rk, 0, false, 1];
+  }
+  if (f.kind === "wake") return ["sp_poof", 0, 16, L.poof.k, 0, false, L.poof.play];
+  if (f.kind === "scope") return ["sp_lock", 0, 0, L.lock.k, 0, false, 1];
+  return null;
+}
+function drawPx(c, f, plan, at) {
+  const [name, x, y, k, rot, flipY, play] = plan,
+    T = SH[name],
+    im = sheet(name);
+  const i = Math.min(T.n - 1, Math.floor((f.t / f.life / play) * T.n));
+  if (f.t >= f.life * play) return;
+  c.save();
+  c.imageSmoothingEnabled = false;
+  c.translate(at.x + x, at.y + y);
+  if (rot) c.rotate(rot);
+  if (flipY) c.scale(1, -1);
+  c.drawImage(im, (i % T.cols) * T.w, Math.floor(i / T.cols) * T.h, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+  c.restore();
+}
+
 // 한 번 뿌린 입자는 같은 초기 조건을 유지한다. 프레임 수와 무관하게 경과 시간으로 이동한다.
 const clouds = new WeakMap();
 function particles(f) {
@@ -121,6 +184,8 @@ export function drawSpecialistFx(c, state, cam) {
       blue = palette[f.skill] || "#62caff",
       white = "#efffff",
       gold = "#ffad42";
+    const plan = pxPlan(f),
+      px = plan && sheet(plan[0]);
     c.save();
     c.translate(f.target?.x ?? f.x, f.target ? f.target.y - 30 : f.y);
     c.globalAlpha = Math.min(1, k * 1.7);
@@ -198,7 +263,8 @@ export function drawSpecialistFx(c, state, cam) {
         if (blast) {
           c.save();
           c.globalCompositeOperation = "source-over";
-          for (let i = 0; i < 9; i++) {
+          // 시트에 연기가 있으면 코드 연기는 그리지 않는다
+          for (let i = 0; i < (px ? 0 : 9); i++) {
             const a = f.seed + i * 2.4;
             c.save();
             c.translate(Math.cos(a) * r * p * 0.74, Math.sin(a) * r * p * 0.46 - 58 * p);
@@ -220,7 +286,7 @@ export function drawSpecialistFx(c, state, cam) {
             glow(r * (0.19 + 0.22 * k), j % 3 ? color : white);
             c.restore();
           }
-          c.globalAlpha = k * 0.38;
+          c.globalAlpha = k * (px ? 0.22 : 0.38);
         }
         if (blast) c.scale(1, 0.78);
         glow(r * (0.45 + 0.65 * Math.sin(p * Math.PI)), color);
@@ -228,6 +294,7 @@ export function drawSpecialistFx(c, state, cam) {
       }
     }
     c.restore();
+    if (px) drawPx(c, f, plan, f.target ? { x: f.target.x, y: f.target.y - 30 } : f);
     if (!["shot", "blast", "hit", "wake"].includes(f.kind)) continue;
     c.save();
     c.translate(f.x, f.y);

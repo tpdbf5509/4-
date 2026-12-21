@@ -52,7 +52,7 @@ export function specialist(E, g, h, sy) {
       if (s === 0) E.basic(g, h, o, dmg);
       else E.strike(g, h, o, dmg);
       if (slow) o.slow = Math.max(o.slow || 0, 1.5);
-      effect("hit", o.x, o.y - 30, 0.34, { angle: Math.atan2(o.y - origin.y, o.x - origin.x) });
+      effect("hit", o.x, o.y - 30, mul >= 10 ? 0.62 : 0.34, { angle: Math.atan2(o.y - origin.y, o.x - origin.x), mul });
     }
     function shot(pose, mul, spread = null, heavy = false) {
       state.pose = pose;

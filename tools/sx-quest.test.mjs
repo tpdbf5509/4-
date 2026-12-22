@@ -5,7 +5,9 @@ import { rpgInput } from '../src/game/rpgInput.js';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgPack, rpgApply } from '../src/game/rpg.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { ADV } from '../src/game/advData.js';
-import { SX, SX_CLUES, SX_STAGES } from '../src/game/sxQuestData.js';
+import { SX, SX_CLUES, SX_STAGES, SX_RANGE } from '../src/game/sxQuestData.js';
+import { kit } from '../src/game/specialist.js';
+import { dist } from '../src/game/rpg.js';
 import { sxStage, sxClueKill, sxCluesDone } from '../src/game/sxQuest.js';
 import { cleanSx, protectSx, sxHas, sxOn, sxAwake, sxLv, sxAllowed, sxAwaken } from '../src/game/sxJob.js';
 import { eliteId } from '../src/game/highData.js';
@@ -113,4 +115,31 @@ test('광장에서는 섬멸자 기술을 쓸 수 없다(12월 22일)', () => {
   sxAwaken(h); h.map = 'plaza'; h.x = ADV.npc.x; h.y = ADV.npc.y + 200;
   rpgInput(g, { cls: 0, kind: 'hidden', dir: { op: 'use', s: 1 } }); run(g, 0.1);
   assert.ok(!(h.spec && h.spec.cd[1] > 0), '광장에서 기술이 나갔다');
+});
+
+/* 12월 22일 사용자 신고 — 사격선 뒤에서 블루 랜서로도 고정 과녁 열 개 중 여덟이 닿지 않았다 */
+test('정밀 사격 — 모든 과녁이 사격선 뒤에서 사거리 안이다', () => {
+  const L = SX_RANGE.line, R = 13;                          // 과녁 rad 26 의 절반 — nearMobs 가 빼 준다
+  const reach = ([x, y], r) => x > L && dist(L, y, x, y) - R <= r;
+  for (const p of SX_RANGE.zero) assert.ok(reach(p, kit[1].range), `고정 과녁 ${p} — 트리플 팽 밖`);
+  for (const p of SX_RANGE.weak.spots) assert.ok(reach(p, kit[1].range), `식별 과녁 ${p} — 트리플 팽 밖`);
+  const [a, ...rest] = SX_RANGE.pierce.at;
+  for (const p of SX_RANGE.pierce.at) assert.ok(reach(p, kit[4].range) && p[1] === a[1], `관통 과녁 ${p} — 블루 랜서 한 줄 밖`);
+  assert.ok(rest.length === 2);
+  assert.ok(SX_RANGE.move.x[0] - L <= kit[0].range, '이동 과녁 길이 권총 사거리를 지나야 한다');
+  for (const x of SX_RANGE.move.x) assert.ok(x > L);
+});
+
+test('정밀 사격 — 사격선에 서서 블루 랜서로 고정 과녁 열 개를 모두 맞힌다', () => {
+  const g = world(), h = stage(g, '정밀 사격');
+  run(g, 0.5);
+  const a = h.sxRun.a;
+  assert.equal(a.k, 0);
+  for (const [x, y] of SX_RANGE.zero) {
+    h.x = SX_RANGE.line; h.y = y;
+    if (h.spec) h.spec.cd.fill(0);
+    rpgInput(g, { cls: 0, kind: 'hidden', dir: { op: 'use', s: 4, x, y } });
+    run(g, 1.6);
+  }
+  assert.equal(h.sxRun.a.k, 1, `고정 과녁 ${a.n}/${SX_RANGE.zero.length} 에서 멈췄다`);
 });

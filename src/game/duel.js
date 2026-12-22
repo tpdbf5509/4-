@@ -1,20 +1,21 @@
 import {trading} from './tradeData.js';
-/* 1대1·2대2 결투. 팀·소유자·귀환 위치를 통째로 스냅샷에 보존한다. */
+/* 1대1·2대2(파티)·4대4(길드) 결투. 팀·소유자·귀환 위치를 통째로 스냅샷에 보존한다. */
 import { COMBAT_RULES } from './combatRules.js';
 import { blocks } from './block.js';
 import { DUEL } from './duelBalance.js';
+import { isGuildHall } from './guild.js';
 import { honorWin, honorLose, heroWeekHonor } from './honorData.js';   // 총 명예 · 주간 명예(11월 30일)
-// 2대2 팀 색 — 넷 가운데 두 색을 뽑아 팀마다 하나씩. 톤을 낮춘 빨강 · 파랑 · 녹색 · 노랑(11월 2일 사용자 요청)
+// 팀 결투(2대2 · 4대4) 팀 색 — 넷 가운데 두 색을 뽑아 팀마다 하나씩. 톤을 낮춘 빨강 · 파랑 · 녹색 · 노랑(11월 2일 사용자 요청)
 export const DUEL_COLORS=[{id:'red',name:'빨강',c:'#e07a6e'},{id:'blue',name:'파랑',c:'#6f9fd8'},{id:'green',name:'녹색',c:'#7cc08a'},{id:'yellow',name:'노랑',c:'#e8c766'}];
 // rollT: 결투장에 들어가 색이 돌다 멈추기까지 초(이 시간이 지나야 시작 세기가 시작된다)
-// noLimit: 2대2 는 시간 제한 없이 한 팀이 모두 쓰러지거나 기권할 때까지(1대1 은 그대로 DUEL.time 무승부)
+// noLimit: 팀 결투는 시간 제한 없이 한 팀이 모두 쓰러지거나 기권할 때까지(1대1 은 그대로 DUEL.time 무승부)
 export const DUEL_TEAM={rollT:2.4,noLimit:true};
-const endless=d=>d.size===2&&DUEL_TEAM.noLimit;
+export const duelEndless=size=>size>1&&DUEL_TEAM.noLimit;
 // 줄어드는 결투장 — 지금 칸 크기 비율(1 = 원래, 싸움 단계에서만 줄어든다). 판정(rpg.js keepIn)과 화면(rpgArt.js drawArenaFloor)이 같은 값을 쓴다.
-// 단계 dph · 남은 시간 dtl(2대2 는 지난 시간) · 크기 duelSize 는 이미 스냅샷에 실려 관전 · 재접속 화면도 같다
+// 단계 dph · 남은 시간 dtl(팀 결투는 지난 시간) · 크기 duelSize 는 이미 스냅샷에 실려 관전 · 재접속 화면도 같다
 export function duelZoneK(h){
   if(!h||h.dph!==2)return 1;
-  const S=DUEL.shrink,past=h.duelSize===2&&DUEL_TEAM.noLimit?(h.dtl||0):DUEL.time-(h.dtl||0);
+  const S=DUEL.shrink,past=duelEndless(h.duelSize)?(h.dtl||0):DUEL.time-(h.dtl||0);
   return 1-(1-S.min)*Math.min(1,Math.max(0,(past-S.start)/S.span));
 }
 export const duelMembers=d=>d.members||[{pi:d.a,owner:d.wa,team:0},{pi:d.b,owner:d.wb,team:1}];
@@ -26,8 +27,21 @@ const eligible=h=>h?.loaded&&h.down<=0&&h.dvs<0&&!trading(h);
 // 2대2 를 신청 · 수락할 수 있는 곳 — 광장 · 길드 광장 · 사냥터. 던전 · 심연의 탑 · 훈련장 · 월드보스 · 결투장은 뺀다.
 // 예전에는 4명 모두 광장이어야 했다. 1대1 은 어디서나 되는데 2대2 만 조용히 막혀 "신청이 안 온다"고 보였다(11월 2일)
 export const duelSpot=M=>!!M&&!M.pvp&&!M.dungeon&&!M.train&&!M.worldBoss;
-// 2대2 가 안 되는 까닭 — 되면 ''. 화면 버튼 안내와 판정이 같은 글을 쓴다
-export function duelTeamWhy(E,g,a,b){
+// 4대4(12월 22일 사용자) — 길드 광장의 결투 문에서 신청한다. 팀 = 지금 자기 길드 광장에 모인 길드원 넷(길드 정원이 넷)
+export const GUILD_DUEL=4;
+export const hallTeam=(g,id)=>id?g.heroes.filter(o=>o?.loaded&&o.guild?.id===id&&isGuildHall(o.map)):[];
+// 팀 결투가 안 되는 까닭 — 되면 ''. 화면 버튼 안내와 판정이 같은 글을 쓴다
+export function duelTeamWhy(E,g,a,b,size=2){
+  if(size===GUILD_DUEL){
+    const ia=a.guild?.id,ib=b.guild?.id;
+    if(!ia||!ib||ia===ib)return '서로 다른 길드끼리만 4대4 결투를 할 수 있습니다';
+    const sides=[hallTeam(g,ia),hallTeam(g,ib)];
+    if(!sides[0].includes(a))return '길드 광장에서 4대4 결투를 신청하세요';
+    const short=sides.findIndex(s=>s.length!==size);
+    if(short>=0)return `4대4 결투는 ${(short?b:a).guild.name} 길드원 ${size}명이 길드 광장에 모여야 합니다(지금 ${sides[short].length}명)`;
+    const busy=sides.flat().find(h=>!eligible(h));
+    return busy?`${E.name(g,busy.pi)}님이 지금 결투할 수 없는 상태입니다(쓰러짐 · 결투 · 거래 중)`:'';
+  }
   if(!a.pty||!b.pty||a.pty===b.pty)return '서로 다른 2인 파티끼리만 2대2 결투를 할 수 있습니다';
   const sides=[team(g,a),team(g,b)];
   if(!sides.every(s=>s.length===2))return '두 파티 모두 2명이어야 합니다';
@@ -38,8 +52,9 @@ export function duelTeamWhy(E,g,a,b){
   return '';
 }
 function teamsFor(E,g,a,b,size){
-  if(size!==2)return [[a],[b]];
-  return duelTeamWhy(E,g,a,b)?null:[team(g,a),team(g,b)];
+  if(size===1)return [[a],[b]];
+  if(duelTeamWhy(E,g,a,b,size))return null;
+  return size===GUILD_DUEL?[hallTeam(g,a.guild.id),hallTeam(g,b.guild.id)]:[team(g,a),team(g,b)];
 }
 export function duelInput(E,g,pi,req){
   const h=g.heroes[pi],C=E.config;if(!h?.loaded||!req)return false;
@@ -49,11 +64,11 @@ export function duelInput(E,g,pi,req){
   }
   if(req.op==='ask'){
     const o=g.heroes[req.to];if(!o||o===h)return false;
-    const size=req.size===2?2:1,sides=teamsFor(E,g,h,o,size);
-    if(!sides||!sides.flat().every(eligible)){E.sys(g,pi,size===2?duelTeamWhy(E,g,h,o)||'지금 결투를 신청할 수 없습니다':'지금 결투를 신청할 수 없습니다');return false;}
-    // 차단 — 내가 차단한 사람에게는 못 보내고, 나를 차단한 쪽(2대2 는 상대 파티 누구라도)에는 조용히 가지 않는다(block.js)
+    const size=req.size===GUILD_DUEL?GUILD_DUEL:req.size===2?2:1,sides=teamsFor(E,g,h,o,size);
+    if(!sides||!sides.flat().every(eligible)){E.sys(g,pi,size>1?duelTeamWhy(E,g,h,o,size)||'지금 결투를 신청할 수 없습니다':'지금 결투를 신청할 수 없습니다');return false;}
+    // 차단 — 내가 차단한 사람에게는 못 보내고, 나를 차단한 쪽(팀 결투는 상대 팀 누구라도)에는 조용히 가지 않는다(block.js)
     if(blocks(h,E.name(g,o.pi))){E.sys(g,pi,'차단한 사람에게는 결투를 신청할 수 없습니다');return false;}
-    const me=E.name(g,pi),foes=size===2?sides[1]:[o];
+    const me=E.name(g,pi),foes=size>1?sides[1]:[o];
     // 반복 신청 막기 — 아무에게나 DUEL.askGap 초 · 같은 사람에게 DUEL.reaskGap 초 · 답을 기다리는 신청이 있으면 다시 못 보낸다
     const last=h.duelAsk,now=g.t||0,key=o.who||'p'+o.pi;
     if(o.duelInv&&o.duelInv.from===pi){E.sys(g,pi,'이미 신청했습니다. 답을 기다리세요');return false;}
@@ -62,6 +77,12 @@ export function duelInput(E,g,pi,req){
     h.duelAsk={t:now,to:key};
     if(foes.some(q=>blocks(q,me))){E.sys(g,pi,'지금 결투를 신청할 수 없습니다');return false;}
     const members=sides.map(s=>s.map(q=>({pi:q.pi,owner:q.who})));
+    // 4대4 는 상대 넷 모두에게 신청 창이 뜨고 한 명이 수락하면 시작한다
+    if(size===GUILD_DUEL){
+      foes.forEach(q=>{q.duelInv={from:pi,t:C.reqT,size,members};E.sys(g,q.pi,`${h.guild.name} 길드가 4대4 결투를 신청했습니다. 한 명이 수락하면 시작합니다`);});
+      sides[0].forEach(q=>E.sys(g,q.pi,`${me}님이 ${o.guild.name} 길드에 4대4 결투를 신청했습니다`));
+      return true;
+    }
     o.duelInv={from:pi,t:C.reqT,size,members};
     E.sys(g,pi,`${E.name(g,o.pi)}님에게 ${size}대${size} 결투를 신청했습니다`);
     E.sys(g,o.pi,`${E.name(g,pi)}님이 ${size}대${size} 결투를 신청했습니다`);
@@ -72,7 +93,9 @@ export function duelInput(E,g,pi,req){
   if(req.op!=='accept'&&req.op!=='decline')return false;
   const inv=h.duelInv;h.duelInv=null;const o=inv&&g.heroes[inv.from];
   if(!o)return false;
-  if(req.op==='decline'){E.sys(g,o.pi,'결투 신청이 거절됐습니다');return true;}
+  if(req.op==='decline'){
+    if(inv.size===GUILD_DUEL)g.heroes.forEach(q=>{if(q?.duelInv?.size===GUILD_DUEL&&q.duelInv.from===inv.from&&q.guild?.id===h.guild?.id)q.duelInv=null;});   // 한 명이 거절하면 팀 전체가 거절한다
+    E.sys(g,o.pi,'결투 신청이 거절됐습니다');return true;}
   const size=inv.size||1,sides=teamsFor(E,g,o,h,size);
   if(!sides||!sides.flat().every(eligible)||inv.members?.some((s,i)=>s.length!==sides[i].length||s.some(p=>!sides[i].some(q=>p.pi===q.pi&&p.owner===q.who)))){
     E.sys(g,pi,'신청 뒤 참가자나 파티 상태가 바뀌었습니다. 다시 신청하세요');return false;
@@ -82,7 +105,7 @@ export function duelInput(E,g,pi,req){
   const R=E.rings[ring],all=sides.flat();
   o.duelAsk=null;                                  // 받아들여진 신청은 간격을 세지 않는다 — 다시 붙기는 바로 된다
   const c0=Math.floor(Math.random()*DUEL_COLORS.length),c1=(c0+1+Math.floor(Math.random()*(DUEL_COLORS.length-1)))%DUEL_COLORS.length;
-  const colors=size===2?[c0,c1]:[-1,-1],ready=C.ready+(size===2?DUEL_TEAM.rollT:0);
+  const colors=size>1?[c0,c1]:[-1,-1],ready=C.ready+(size>1?DUEL_TEAM.rollT:0);
   const d={a:o.pi,b:h.pi,wa:o.who,wb:h.who,ring,size,phase:'ready',t:ready,cnt:ready+1,colors,
     members:sides.flatMap((s,t)=>s.map(q=>({pi:q.pi,owner:q.who,team:t}))),ret:all.map(q=>({map:q.map,x:q.x,y:q.y}))};
   g.duels.push(d);
@@ -115,8 +138,8 @@ export function tickDuelMatches(E,g,dt){
   g.duels=g.duels.filter(d=>{
     const members=duelMembers(d),live=[0,1].map(t=>members.filter(p=>p.team===t).map(p=>present(g,p)).filter(h=>h&&h.map==='arena'&&h.ring===d.ring&&h.down<=0));
     if(d.phase!=='end'&&(!live[0].length||!live[1].length))finish(E,g,d,live[0].length?0:live[1].length?1:-1,'상대 팀 전원 전투 불가');
-    if(d.phase==='fight'&&endless(d))d.t+=dt;else d.t-=dt;   // 시간 제한 없는 2대2 는 지난 시간을 센다
-    if(d.phase==='ready'&&d.t<=0){d.phase='fight';d.t=endless(d)?0:E.config.time;
+    if(d.phase==='fight'&&duelEndless(d.size))d.t+=dt;else d.t-=dt;   // 시간 제한 없는 팀 결투는 지난 시간을 센다
+    if(d.phase==='ready'&&d.t<=0){d.phase='fight';d.t=duelEndless(d.size)?0:E.config.time;
       members.forEach(p=>{const h=present(g,p);if(h)E.fresh(g,h);});}   // 준비하는 사이 끝난 연계 · 장전이 다시 건 대기까지 비우고 시작한다
     else if(d.phase==='fight'&&d.t<=0)finish(E,g,d,-1,'시간 초과');
     else if(d.phase==='end'&&d.t<=0){

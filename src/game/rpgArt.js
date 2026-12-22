@@ -15,7 +15,7 @@ import {PLAZA_NEW} from "./plazaLayout.js";
 import { PLAZA_LIGHT, plazaLight } from "./plazaLightData.js";
 import { SCREEN_FX } from "./screenFx.js";
 import {drawPowerCircles} from './combatRulesArt.js';
-import {drawGuildStatue,drawGuildBoss,drawGuildGround,warmGuildArt,guildBossTop,drawGuildDoor,drawGuildRaidDoor,drawArchDoor} from './guildArt.js';
+import {drawGuildStatue,drawGuildBoss,drawGuildGround,warmGuildArt,guildBossTop,drawGuildDoor,drawGuildRaidDoor,drawGuildDuelDoor,drawArchDoor} from './guildArt.js';
 import { DEEP, DEEP_MAPS, DEEP_DOOR_ART } from './deepData.js';
 import { MARKET } from "./marketData.js";
 import {warmWorldBossArt,drawWorldBossSprite,drawWorldBossGround,drawWorldBossPortal} from "./worldBossArt.js";
@@ -86,7 +86,7 @@ import { GUARD_IDS } from "./abyssData.js";
 import { drawAbyssUnder, drawAbyssBack, drawAbyssFront, drawAbyssOver, drawAbyssHandGlow, abyssWeapon, setAbyssLookQuality, LOOK_BIT } from "./abyssLookArt.js";
 import { drawRaceTrack, drawRaceNpc, drawRaceAura } from "./raceArt.js";
 import { MOUNT_BY_ID } from "./raceData.js";
-import { DUEL_COLORS, DUEL_TEAM, duelZoneK } from "./duel.js";
+import { DUEL_COLORS, DUEL_TEAM, duelZoneK, duelOpponents } from "./duel.js";
 /* RPG 모드 그리기 — 광장과 사냥터, 영웅, 토끼, 사냥꾼, 문.
    맵은 화면보다 넓다. 내 영웅을 따라 화면(카메라)이 움직인다. */
 import { W, H } from "./world.js";
@@ -1223,6 +1223,7 @@ function drawNpc(ctx, g, n, time, winter) {
   if(n.guild)return drawGuildStatue(ctx,g,n,time);
   if(n.guildDoor)return drawGuildDoor(ctx,g,n,time);
   if(n.guildRaidDoor)return drawGuildRaidDoor(ctx,g,n,time);
+  if(n.guildDuelDoor)return drawGuildDuelDoor(ctx,n,time);
   if(n.worldBoss)return drawWorldBossPortal(ctx,g,n,time);
   if (n.shop) return drawShop(ctx, n, time, winter);
   if (n.board) return drawHonorBoard(ctx, n, time);
@@ -2543,9 +2544,9 @@ function drawDust(ctx, g, map, time) {
   ctx.restore();
 }
 
-// 2대2 팀 색 — 결투장에 들어가면 네 색이 빠르게 돌다가(DUEL_TEAM.rollT) 팀 색에 멈춘다. 멈출 때 고리가 한 번 퍼지고, 그 뒤로 발밑 고리와 머리 위 깃발로 팀을 가린다
+// 팀 결투(2대2 · 4대4) 팀 색 — 결투장에 들어가면 네 색이 빠르게 돌다가(DUEL_TEAM.rollT) 팀 색에 멈춘다. 멈출 때 고리가 한 번 퍼지고, 그 뒤로 발밑 고리와 머리 위 깃발로 팀을 가린다
 function drawDuelTeam(ctx, h, time) {
-  if (h.duelSize !== 2 || !(h.duelColor >= 0) || h.map !== "arena" || !(h.dph >= 1)) return;
+  if (!(h.duelSize > 1) || !(h.duelColor >= 0) || h.map !== "arena" || !(h.dph >= 1)) return;
   const left = h.dph === 1 ? (h.dtl || 0) - DUEL.ready : -9;          // 0 보다 크면 아직 도는 중
   const rolling = left > 0;
   const idx = rolling ? (Math.floor(time * (6 + 10 * Math.min(1, left / DUEL_TEAM.rollT))) + (h.duelTeam || 0) * 2) % DUEL_COLORS.length : h.duelColor;
@@ -2760,10 +2761,10 @@ function drawHero(ctx, g, h, time) {
   const wdt = ctx.measureText(nm).width + 12;
   // 내 파티원은 이름표 테두리를 연두빛으로
   const me = g.mySeat >= 0 ? g.heroes[g.mySeat] : null;
-  const mate = me && me.pty && h.pty === me.pty && h !== me;
+  const mate = me && h !== me && (MAPS[h.map].pvp ? h.duelTeam !== undefined && h.ring === me.ring && h.duelTeam === me.duelTeam : me.pty && h.pty === me.pty);
   ctx.fillStyle = "rgba(20,14,10,0.72)"; roundRect(ctx, h.x - wdt / 2, h.y + 6, wdt, 15, 7); ctx.fill();
   if (mate) { ctx.strokeStyle = "#a9d99a"; ctx.lineWidth = 1; ctx.stroke(); }
-  else if (MAPS[h.map].pvp && me && h !== me && me.dvs === h.pi) { ctx.strokeStyle = "#e9a08a"; ctx.lineWidth = 1; ctx.stroke(); }   // 내 결투 상대
+  else if (MAPS[h.map].pvp && me && h !== me && me.dvs >= 0 && h.ring === me.ring) { ctx.strokeStyle = "#e9a08a"; ctx.lineWidth = 1; ctx.stroke(); }   // 내 결투 상대
   else if (h.pvpOn && fieldPvpMap(h.map)) { ctx.strokeStyle = "#e08a7a"; ctx.lineWidth = 1; ctx.stroke(); }   // 사냥터 PvP 를 켠 사람
   ctx.fillStyle = down ? "#a89a90" : col.light; ctx.fillText(nm, h.x, h.y + 14);
   if (h.title) {                                  // 칭호 — 이름 아래
@@ -3061,8 +3062,10 @@ const execLineOf = (m) => (execSeer && m.map === execSeer.map && !WORLD_BOSS_BY_
 // 내가 칠 수 있는 사람인가 — 결투장 · 둘 다 PvP 를 켠 사냥터, 파티원은 아니다
 function execFoe(g, h) {
   const me = g.mySeat >= 0 ? g.heroes[g.mySeat] : null;
-  if (!me || me.advClass !== "assassin" || h === me || h.map !== me.map || (me.pty && h.pty === me.pty)) return false;
-  return !!(MAPS[h.map].pvp || (fieldPvpMap(h.map) && me.pvpOn && h.pvpOn));
+  if (!me || me.advClass !== "assassin" || h === me || h.map !== me.map) return false;
+  if (MAPS[h.map].pvp) return h.ring === me.ring && h.duelTeam !== me.duelTeam;
+  if (me.pty && h.pty === me.pty) return false;
+  return !!(fieldPvpMap(h.map) && me.pvpOn && h.pvpOn);
 }
 function drawExecMarks(ctx, g, me, M, time, inView) {
   if (!me || me.advClass !== "assassin" || me.down > 0) return;
@@ -3208,9 +3211,8 @@ export function drawRpg(ctx, g, bgs) {
   // 내 사거리 — 토끼가 들어오면 또렷해진다
   if (me && me.down <= 0 && !M.safe) {
     const rr = heroAttackRange(me);
-    const foe = M.pvp && me.dvs >= 0 ? g.heroes[me.dvs] : null;
     const on = M.pvp
-      ? !!(foe && foe.map === M.id && foe.down <= 0 && dist(me.x, me.y, foe.x, foe.y) <= rr)
+      ? duelOpponents(g, me).some((o) => dist(me.x, me.y, o.x, o.y) <= rr)
       : g.mobs.some((m) => m.map === M.id && dist(me.x, me.y, m.x, m.y) <= rr);
     ctx.save();
     ctx.translate(me.x, me.y); ctx.scale(1, RPG.squash);

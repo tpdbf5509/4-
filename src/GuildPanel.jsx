@@ -1,12 +1,13 @@
 import BossHealthBar from './BossHealthBar.jsx';
 import {drawGuildBoss,drawGuildStatue,warmGuildArt,warmStatueArt} from './game/guildArt.js';
 import {useEffect,useRef,useState} from 'react';
+import {GUILD_DUEL} from './game/duel.js';
 import {GUILD as C,GUILD_BOSSES,GUILD_BOSS_ART,GUILD_STATUE_ART,templeCost} from './game/guildData.js';
 const won=n=>(n||0).toLocaleString('ko-KR');
 const tabs=[['home','길드'],['temple','성전'],['raid','토벌전'],['rank','주간 순위']];
-// 어디서 열었나 — find 광장의 길드 문(길드 찾기) · hall 길드 광장의 여신 조각상 · raid 토벌전 문(보스 선택 · 참여 인원) · menu ☰ 메뉴(모든 탭)
-const MODE_TABS={find:['home'],hall:['home','temple','rank'],raid:['raid'],menu:['home','temple','raid','rank']};
-const MODE_TITLE={find:'길드 찾기',raid:'길드 토벌전'};
+// 어디서 열었나 — find 광장의 길드 문(길드 찾기) · hall 길드 광장의 여신 조각상 · raid 토벌전 문(보스 선택 · 참여 인원) · duel 4대4 결투 문 · menu ☰ 메뉴(모든 탭)
+const MODE_TABS={find:['home'],hall:['home','temple','rank'],raid:['raid'],duel:['duel'],menu:['home','temple','raid','rank']};
+const MODE_TITLE={find:'길드 찾기',raid:'길드 토벌전',duel:'4대4 결투'};
 function GuildPortrait({boss}){
  const canvas=useRef(null);
  useEffect(()=>{
@@ -31,6 +32,26 @@ function RaidCrew({g,self,here}){
  {!raid&&<p className="wb-rule">토벌을 시작하면 지금 이 서버에 접속한 길드원이 참여합니다. 다른 서버 · 오프라인 길드원은 참여할 수 없습니다.</p>}
  </div>;
 }
+// 4대4 결투(12월 22일) — 우리 길드 넷과 상대 길드 넷이 저마다 길드 광장에 모이면 신청한다. 판정은 duel.js duelTeamWhy
+const inHall=h=>String(h.map).startsWith('guildhall-');
+function GuildDuel({g,party,names,selfSeat,ready,onAsk}){
+ const [sent,setSent]=useState(0),at=new Map(party.map(h=>[h.pi,h]));
+ useEffect(()=>{if(!sent)return;const t=setTimeout(()=>setSent(0),1500);return()=>clearTimeout(t);},[sent]);   // 연달아 누르기 막기 — 결과는 가운데 알림으로 온다
+ const myId=at.get(selfSeat)?.gid,mine=party.filter(h=>h.gid&&h.gid===myId),full=mine.filter(inHall).length===GUILD_DUEL;
+ const rivals=new Map();party.forEach(h=>{if(h.gid&&h.gid!==myId)rivals.set(h.gid,[...(rivals.get(h.gid)||[]),h]);});
+ const place=h=>h.dvs>=0?'결투 중':inHall(h)?'길드 광장':'다른 곳';
+ return <><p>길드원 {GUILD_DUEL}명이 다른 길드와 겨룹니다. 두 길드 모두 {GUILD_DUEL}명이 자기 길드 광장에 모이면 신청할 수 있습니다.</p>
+ <p className="wb-rule">상대 길드에서 한 명이 수락하면 여덟 명이 함께 결투장으로 갑니다. 네 명이 모두 쓰러진 쪽이 집니다. 한 명이 기권하면 팀 전체가 집니다. 명예는 다른 결투와 같은 규칙으로 오르내립니다.</p>
+ <h3 className="shop-h">우리 팀 <small>{mine.filter(inHall).length}/{GUILD_DUEL}명</small></h3>
+ {g?mine.map(h=><article className={`guild-row ${inHall(h)?'':'off'}`} key={h.pi}><span><b>{names[h.pi]||'모험가'}</b><small>Lv {h.lv} · {place(h)}</small></span><i className={`guild-tag ${inHall(h)?'on':''}`}>{inHall(h)?'준비':'대기'}</i></article>):<p>길드에 가입하면 참여할 수 있습니다.</p>}
+ {g&&mine.length<GUILD_DUEL&&<p className="wb-rule">이 서버에 접속한 길드원이 {mine.length}명입니다. {GUILD_DUEL}명이 같은 서버에 있어야 합니다.</p>}
+ <h3 className="shop-h">상대 길드</h3>
+ {rivals.size?[...rivals].map(([id,list])=>{const n=list.filter(inHall).length,busy=list.some(h=>h.dvs>=0);
+   return <article className="guild-row" key={id}><span><b>{list[0].gname}</b><small>길드 광장 {n}/{GUILD_DUEL}명 · {list.map(h=>names[h.pi]||'모험가').join(' · ')}</small></span>
+   <button type="button" className="shop-btn main" disabled={!ready||!full||n!==GUILD_DUEL||busy||!!sent} onClick={()=>{setSent(Date.now());onAsk(list.find(inHall).pi);}}>{busy?'결투 중':'4대4 신청'}</button></article>;
+ }):<p>이 서버에 다른 길드가 없습니다.</p>}
+ </>;
+}
 // 토벌 진행 칸 — 던전 진행 칸(.rpg-dg)과 같은 틀 · 같은 보스 체력바
 export function GuildHud({run,barRefs,onLeave}){
  if(!run)return null;
@@ -44,7 +65,7 @@ export function GuildHud({run,barRefs,onLeave}){
  {run.phase!=='fight'&&<p className="rpg-dg-end">곧 길드 광장으로 돌아갑니다</p>}
  </div>;
 }
-export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[]}){
+export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[],party=[],names=[],selfSeat=-1,onDuel}){
  const shown=MODE_TABS[mode]||MODE_TABS.menu;
  const [tab,setTab]=useState(shown[0]),[name,setName]=useState(''),[invite,setInvite]=useState(''),[amount,setAmount]=useState('10'),[confirm,setConfirm]=useState('');
  const box=useRef(null),refresh=api.refresh;
@@ -64,8 +85,8 @@ export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[
  <div className="shop-body guild-content" aria-busy={api.busy}>
  {api.error&&<p role="alert" className="shop-result no">{api.error}</p>}
  {!s?<p>길드 기록을 불러오는 중입니다. 서버 계정으로 접속해 주세요.<button type="button" className="shop-btn" onClick={api.refresh}>다시 불러오기</button></p>:<>
- <p className="guild-wallet"><span>제어 불능 코어 <b>{w.cores||0}</b>개</span><span>코어 공격속도 <b>+{((w.used||0)*.5).toFixed(1)}%</b></span></p>
- {!ready&&<p className="wb-rule">길드 관리는 광장 · 길드 광장에서 가능합니다. 거래·전투 중에는 먼저 마쳐 주세요.</p>}
+ {mode!=='duel'&&<p className="guild-wallet"><span>제어 불능 코어 <b>{w.cores||0}</b>개</span><span>코어 공격속도 <b>+{((w.used||0)*.5).toFixed(1)}%</b></span></p>}
+ {!ready&&mode!=='duel'&&<p className="wb-rule">길드 관리는 광장 · 길드 광장에서 가능합니다. 거래·전투 중에는 먼저 마쳐 주세요.</p>}
  {mode==='find'&&g&&<p className="wb-rule">이미 <b>{g.name}</b> 길드에 있습니다. 길드 문으로 들어가면 길드 광장으로 갑니다.</p>}
  {tab==='home'&&mode==='find'&&g?null:tab==='home'&&(!g?<>
  <h3 className="shop-h">새 길드 만들기</h3><p>50레벨 이상 · 생성비 50,000코인 · 정원 4명</p>
@@ -94,6 +115,7 @@ export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[
  <div className="wb-bosses">{GUILD_BOSSES.map(b=><article key={b.id}><GuildPortrait boss={b}/><h3 className="shop-h">{b.name}</h3><p>체력 {won(b.hp)}</p><p>처치 +{b.points}점<br/>참여자마다 길드석 {b.stones}개</p><button type="button" className="shop-btn" disabled={!ready||!g||!!g.raid||g.used>=3} onClick={()=>doAct('start',{boss:b.id})}>토벌 시작</button></article>)}</div>
  {g&&<RaidCrew g={g} self={self} here={here}/>}
  </>}
+ {tab==='duel'&&<GuildDuel g={g} party={party} names={names} selfSeat={selfSeat} ready={ready} onAsk={onDuel}/>}
  {tab==='rank'&&<>
  <h3 className="shop-h">주간 길드 토벌 순위</h3><p>한국 시간 매주 월요일 0시 초기화 · 동점은 공동 순위입니다.</p><p className="wb-rule">다음 초기화 전 지난주 보상을 받아 주세요. 다음 집계: {new Date(s.reset).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</p>
  {s.reward?<div className="guild-row"><span><b>지난주 {s.reward.rank}위 보상</b><small>지난주 토벌에 기여한 길드 기준 · 캐릭터당 한 번</small></span><button type="button" className="shop-btn main" disabled={!ready||s.reward.claimed} onClick={()=>doAct('claim')}>{s.reward.claimed?'수령 완료':'주간 보상 받기'}</button></div>:<p>지난주 토벌 참여 보상이 없습니다.</p>}

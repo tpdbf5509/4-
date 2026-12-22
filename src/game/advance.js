@@ -310,7 +310,7 @@ function healTrial(E, g, h, d) {
 }
 /* 치유 평타(rpg.js heroAttack 이 부른다) — 치유 평타로 나갔으면 true. 결투장 · 다친 사람이 없으면 false(평타가 나가지 않는다) */
 export function advHealShot(E, g, h, rng) {
-  if (!h.healMode || h.advClass !== "healer" || !advOf(h) || (E.pvpMap(h.map)&&h.duelSize!==2)) return null;
+  if (!h.healMode || h.advClass !== "healer" || !advOf(h) || (E.pvpMap(h.map)&&!(h.duelSize>1))) return null;
   const S = ADV_BY_ID.healer.healShot, solo = E.fieldPvp(h);
   const list = [];                                // 사거리 안에서 다친 아군 모두(나 포함) — 즉시 회복한다
   g.heroes.forEach((q) => {
@@ -445,13 +445,13 @@ export function advLowHp(E, g, h) {
   if (!h || !h.loaded || h.down > 0 || h.hp <= 0 || h.hp > h.max * T.hp) return;
   const b = asOf(h);
   if (b.esT > 0) return;
-  const solo = (E.pvpMap(h.map)&&h.duelSize!==2) || E.fieldPvp(h);   // 결투 · 사냥터 PvP — 치유사 자신에게만
+  const solo = (E.pvpMap(h.map)&&!(h.duelSize>1)) || E.fieldPvp(h);   // 결투 · 사냥터 PvP — 치유사 자신에게만
   let best = null, bd = Infinity, bv = null;
   g.heroes.forEach((q) => {
     if (!q || !q.loaded || q.down > 0 || q.map !== h.map) return;
     const c = advOf(q), v = c && c.id === "healer" ? traitOf(q) : null;
     if (!v) return;
-    if (q !== h && (solo || E.fieldPvp(q) || !h.pty || q.pty !== h.pty)) return;
+    if (q !== h && (solo || E.fieldPvp(q) || (E.pvpMap(h.map) ? !E.allies?.(h, q) : !h.pty || q.pty !== h.pty))) return;
     const d = q === h ? 0 : E.dist(h.x, h.y, q.x, q.y);
     if (d > v.r || d >= bd) return;
     best = q; bd = d; bv = v;
@@ -723,7 +723,7 @@ export function advUse(E, g, h) {
     });
     if (n || R) E.say(g, map, h.x, h.y - 120, [n ? `마력 ${n}` : "", R ? `공명 ${R.n}` : ""].filter(Boolean).join(" · "), "#d8c8ff");
   } else if (c.id === "healer") {
-    const solo = (E.pvpMap(map)&&h.duelSize!==2) || E.fieldPvp(h);   // 결투 · 사냥터 PvP 에서는 나에게만
+    const solo = (E.pvpMap(map)&&!(h.duelSize>1)) || E.fieldPvp(h);   // 결투 · 사냥터 PvP 에서는 나에게만
     const T = trialOf(h), before = T ? healDone(T.trial, h.advQ) : 0;
     g.heroes.forEach((o) => {
       if (!o || o.down > 0 || o.map !== map || !o.loaded) return;

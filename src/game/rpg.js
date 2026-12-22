@@ -137,7 +137,7 @@ export const RPG_SERVERS = ["RPG1", "RPG2", "RPG3", "RPG4"];
 // 테스트 모드(?test) 전용 서버 방 — 저장하지 않는다(testData.js · server/src/room.js)
 export const RPG_TEST_SERVER = TEST_SERVER;
 
-// 결투 — 1대1 · 2인 파티의 2대2. 파티 창에서 신청하고 상대가 수락하면 둘만 결투장 칸(MAPS.arena.rings) 하나로 옮겨 간다.
+// 결투 — 1대1 · 2인 파티의 2대2 · 길드 광장의 4대4. 파티 창에서 신청하고 상대가 수락하면 둘만 결투장 칸(MAPS.arena.rings) 하나로 옮겨 간다.
 // ready 초를 센 뒤 싸우고, 한 사람이 쓰러지거나 time 초가 지나면(무승부) 끝난다. end 초 뒤 둘 다 원래 자리로 돌아가고 체력이 찬다.
 // 피해 배율·시전별 상한·회복·보호막은 duelBalance.js의 DUEL로 조절한다. 결투장에서는 자동 평타가 꺼진다. 신청은 reqT 초 동안 기다린다.
 // 명예 — 이기면 진 사람 주간 명예의 honorRate 에 honorBase 를 더한 만큼 주간 명예가 오르고(총 명예에도 기록), 진 사람은 주간 명예에서 같은 만큼 잃는다(honorData.js). 경험치 · 코인은 없다
@@ -379,8 +379,8 @@ for(let slot=0;slot<GUILD_HALL.slots;slot++){
   const id=guildHallMap(slot),H=GUILD_HALL;MAP_IDS.push(id);
   MAPS[id]={id,name:'길드 광장',w:H.w,h:H.h,top:170,safe:true,spawn:H.spawn,bg:'field',tile:2600,tint:'rgba(70,58,96,.28)',guildHall:1,
     gates:[{x:H.exit.x,y:H.exit.y,r:60,to:'plaza',at:[H.door.x+70,H.door.y+90],label:'광장'}],
-    blocks:[{x:H.statue.x,y:H.statue.y,r:40},{x:H.raidDoor.x,y:H.raidDoor.y,r:38}],
-    npcs:[{id:'guild',guild:1,name:'여신 조각상',...H.statue},{id:'guildraid',guildRaidDoor:1,name:'토벌전 문',...H.raidDoor}]};
+    blocks:[{x:H.statue.x,y:H.statue.y,r:40},{x:H.raidDoor.x,y:H.raidDoor.y,r:38},{x:H.duelDoor.x,y:H.duelDoor.y,r:38}],
+    npcs:[{id:'guild',guild:1,name:'여신 조각상',...H.statue},{id:'guildraid',guildRaidDoor:1,name:'토벌전 문',...H.raidDoor},{id:'guildduel',guildDuelDoor:1,name:'4대4 결투 문',...H.duelDoor}]};
 }
 // 400~800레벨 사냥터(deepData.js) — 광장의 계몽의 문으로만 들어간다(rpgDeep). 첫 맵 왼쪽 문은 광장의 문 앞으로, 나머지는 앞뒤 구역으로 잇는다
 DEEP_MAPS.forEach((f, i) => {
@@ -1899,7 +1899,7 @@ export function rpgTalk(g, pi) {
   if (h && h.loaded && bloodSpotTalk(bloodJobEngine, g, h)) return;   // BLOOD-001 단서 조사 자리(bloodUnlock.js)
   if (h && h.loaded && gamblerSpotTalk(gamblerEngine, g, h)) return;   // Gambler 002 단서 조사 자리(gamblerUnlock.js)
   const npc = npcNear(h);
-  if (!h || !npc || h.down > 0 || npc.shop || npc.board || npc.req || npc.dungeon || npc.worldBoss || npc.guild || npc.guildDoor || npc.guildRaidDoor || npc.adv || npc.market || npc.abyss || npc.race || npc.eventMaster || npc.fishShop || npc.village || npc.bbs) return;   // 상점 · 순위판 · 의뢰는 화면에서 창을 연다
+  if (!h || !npc || h.down > 0 || npc.shop || npc.board || npc.req || npc.dungeon || npc.worldBoss || npc.guild || npc.guildDoor || npc.guildRaidDoor || npc.guildDuelDoor || npc.adv || npc.market || npc.abyss || npc.race || npc.eventMaster || npc.fishShop || npc.village || npc.bbs) return;   // 상점 · 순위판 · 의뢰는 화면에서 창을 연다
   if (npc.id === QUEST_NPC) { meetNpc(h, QUEST_NPC); bloodHunterTalk(bloodJobEngine, g, h, npc); }
   if (!h.quest.on) {
     h.quest = { on: true, n: 0, coinOnly:h.lv>QUEST.lv };
@@ -4045,7 +4045,7 @@ const voidEngine = { ...stormEngine, pull: pullMob };
 // 크리스마스 장비(xmasGear.js) — 세트 효과와 무기 6종. allies: 나와 같은 파티원 · duelFoes: 결투 상대만
 const xmasEngine = { ...stormEngine, arc: arcFoes, isPvp, ccHero, ccAny, say, later, newCast, noProc, shield: (h, amt, dur) => advEngine.shield(h, amt, dur),
   duelFoes: (g, h, x, y, r) => (isPvp(h.map) ? nearFoes(g, h, x, y, r) : []),
-  allies: (g, h, x, y, r) => g.heroes.filter((o) => o && o.loaded && o.map === h.map && o.down <= 0 && (o === h || (h.pty && o.pty === h.pty)) && dist(x, y, o.x, o.y) <= r),
+  allies: (g, h, x, y, r) => g.heroes.filter((o) => o && o.loaded && o.map === h.map && o.down <= 0 && (o === h || (isPvp(h.map) ? duelAllies(h, o) : h.pty && o.pty === h.pty)) && dist(x, y, o.x, o.y) <= r),
   mob: (g, id) => g.mobs.find((m) => m.id === id && !m.dead),
   cdCut: (h, k) => { h.sk = (h.sk || 0) * (1 - k); if (h.scd) for (const id in h.scd) h.scd[id] *= 1 - k; if (h.ws) h.ws.wcd = (h.ws.wcd || 0) * (1 - k); } };
 const bloodEngine = { ...stormEngine };             // 크림슨 레퀴엠 — 혈계 추격(bloodGunCombat.js)

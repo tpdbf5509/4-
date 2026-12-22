@@ -64,6 +64,9 @@ export function drawGuildDoor(ctx,g,n,time){
 export function drawGuildRaidDoor(ctx,g,n,time){
  const me=g.heroes[g.mySeat],raid=me?.guild?.raid;drawArchDoor(ctx,n.x,n.y,time,'토벌전 문',raid?'토벌 진행 중':'보스 선택','#e79a7a','#3a1f22');
 }
+export function drawGuildDuelDoor(ctx,n,time){
+ drawArchDoor(ctx,n.x,n.y,time,'4대4 결투 문','다른 길드와 겨루기','#9db7d6','#1f2a3a');
+}
 export function drawGuildBoss(ctx,m,time){
  const B=GUILD_BOSS_BY_TYPE[m.type];if(!B)return;
  ctx.save();ctx.translate(m.x,m.y);ctx.fillStyle='rgba(10,10,12,.3)';ctx.beginPath();ctx.ellipse(0,4,110,32,0,0,TAU);ctx.fill();ctx.strokeStyle='#342c2b';ctx.lineWidth=5;
@@ -101,13 +104,14 @@ export function drawGuildGround(ctx,g,map){
  const r=guildRunOf(g,{map});if(!r?.attack)return;const a=r.attack,p=1-Math.max(0,a.t)/a.life;
  a.areas.forEach(s=>paint(ctx,s,'#edbb79',.12+p*.2));ctx.save();ctx.font="24px 'Do Hyeon',sans-serif";ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#382b21';ctx.fillStyle='#f6e5b9';const text=`${a.name} · ${Math.max(0,a.t).toFixed(1)}초`;ctx.strokeText(text,r.x,r.y+80);ctx.fillText(text,r.x,r.y+80);ctx.restore();
 }
-// 길드 광장 바닥 — 조각상을 가운데 둔 둥근 돌바닥과 문 셋을 잇는 붉은 길(코드로 그린다)
+// 길드 광장 바닥 — 조각상을 가운데 둔 둥근 돌바닥과 문들을 잇는 붉은 길(코드로 그린다)
 function drawHallFloor(ctx){
- const {statue:S,raidDoor:R,exit:E}=HALL,sq=.78;
+ const {statue:S,raidDoor:R,duelDoor:D,exit:E}=HALL,sq=.78;
  ctx.save();
  const road=(x0,y0,x1,y1)=>{ctx.strokeStyle='#8a7a62';ctx.lineWidth=96;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
    ctx.strokeStyle='#7a3f3a';ctx.lineWidth=54;ctx.stroke();ctx.strokeStyle='rgba(230,200,140,.55)';ctx.lineWidth=2;ctx.setLineDash([14,10]);ctx.stroke();ctx.setLineDash([]);};
  road(E.x,E.y,S.x,S.y+170);road(S.x,S.y+170,R.x,R.y+40);
+ road(D.x,D.y+40,S.x,S.y+170);
  ctx.translate(S.x,S.y+60);ctx.scale(1,sq);
  ctx.fillStyle='#b9ae98';ctx.beginPath();ctx.arc(0,0,330,0,TAU);ctx.fill();ctx.strokeStyle='#8d826c';ctx.lineWidth=6;ctx.stroke();
  ctx.strokeStyle='rgba(120,108,88,.55)';ctx.lineWidth=2;

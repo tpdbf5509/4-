@@ -255,7 +255,7 @@ function useSidePanel(touch) {
 }
 import { blocks, BLOCK } from "./game/block.js";
 const BLOCK_PEND_MS = 4000;   // 차단 단추를 누른 뒤 서버 답을 기다리며 바뀐 모습을 지키는 시간
-import { DUEL_COLORS, DUEL_TEAM, duelZoneK } from "./game/duel.js";
+import { DUEL_COLORS, duelEndless, duelZoneK } from "./game/duel.js";
 // 결투 시간 — 5분이 되어 분:초로 보인다(12월 5일)
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -830,7 +830,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   }, [srvNote]);
   const [talk, setTalk] = useState(null);           // 사냥꾼의 말
   const [menu, setMenu] = useState(false);          // 레벨 칸의 ☰ 메뉴
-  const [guildOpen,setGuildOpen]=useState(false);   // false · 'find' 길드 찾기 · 'hall' 여신 조각상 · 'raid' 토벌전 문 · 'menu' ☰
+  const [guildOpen,setGuildOpen]=useState(false);   // false · 'find' 길드 찾기 · 'hall' 여신 조각상 · 'raid' 토벌전 문 · 'duel' 4대4 결투 문 · 'menu' ☰
   const guildDoorRef=useRef(null);
   const [statOpen, setStatOpen] = useState(false);  // 스탯 창
   const [statTab, setStatTab] = useState("stat");   // 스탯 창 탭 — stat · rune(12월 11일 룬)
@@ -894,6 +894,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [bbsOpen, setBbsOpen] = useState(false);       // 에르덴 마을 게시판 창(BoardPanel)
   const [villageOpen, setVillageOpen] = useState(null);
   const [eqOpen, setEqOpen] = useState(null);       // Engineer 003 획득 루트 조사 창 — 자리 id
+  const duelOnRef = useRef(false);
   const eqWonRef = useRef(null);                    // 시험 통과를 이번 접속 중에 봤는지(null 은 아직 모름 — 접속하자마자 열지 않는다)
   const [nqQuitSure, setNqQuitSure] = useState(false);
   const [nqFold, setNqFold] = useState(false);   // 시험 표 접기 — 접으면 시험 체력만 보인다(시험 중 유지)   // 시험 포기 — 한 번 더 눌러야 포기
@@ -1270,6 +1271,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (npc.req) { closeAll(); setReqOpen(npc.req); return; }                // 의뢰 NPC — 창을 열고, 받기 · 완료는 창에서 보낸다
       if(npc.guildDoor){guildDoorRef.current?.();return;}          // 광장의 길드 문
       if(npc.guild){closeAll();setGuildOpen("hall");return;}         // 길드 광장의 여신 조각상
+      if(npc.guildDuelDoor){closeAll();setGuildOpen("duel");return;}  // 4대4 결투 문
       if(npc.guildRaidDoor){closeAll();setGuildOpen("raid");return;}  // 토벌전 문 — 보스 선택 · 참여 인원
       if(npc.worldBoss){closeAll();setWbOpen(true);return;}
       if (npc.dungeon) { closeAll(); setDgOpen("npc"); return; }                 // 던전 관리인 — 입장 창
@@ -2150,6 +2152,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         hudAt = now;
         const me = g.heroes[mySeat];
         // Engineer 003 최종 시험을 막 통과하면 중앙 단말기 창을 연다 — 처음이면 금고 문 컷신 뒤 계약 창(EngineerQuestPanel)
+        if (me) { const on = me.dvs >= 0; if (on && !duelOnRef.current) closeAll(); duelOnRef.current = on; }   // 결투가 시작되면 열어 둔 창을 닫는다 — 4대4 는 길드원이 수락해도 시작한다
         if (me) { const won = VIDEO_CUTS["eq-vault"].live && me.map === "eng-trial" && eqHas(me, "won") && !eqHas(me, "claim"); if (won && eqWonRef.current === false) { closeAll(); setEqOpen("trl-console"); } eqWonRef.current = won; }
         setHud(me ? {
           lv: me.lv, xp: me.xp, need: needXp(me.lv), hp: Math.max(0, Math.round(me.hp)), max: me.max,
@@ -2241,7 +2244,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           ac: me.ac ? { c: { ...me.ac.c }, o: (me.ac.o || []).slice(), ok: me.ac.ok, q: me.ac.q, cq: me.ac.cq, rr: me.ac.rr, sh: Math.round(me.ac.sh || 0), dl: me.ac.dl || 0 } : null,
           acCrew: me.ac ? g.heroes.filter((o) => o && o.map === me.map && o.ac).map((o) => ({ pi: o.pi, done: !(o.ac.o || []).length })) : [],
           party: g.heroes.filter(Boolean).map((h) => ({ pi: h.pi, lv: h.lv, map: h.map, hp: h.hp, max: h.max, pty: h.pty, title: h.title,
-            admin: h.admin, honor: h.honor || 0, wh: heroWeekHonor(h), dvs: h.dvs })),
+            admin: h.admin, honor: h.honor || 0, wh: heroWeekHonor(h), dvs: h.dvs, gid: h.guild?.id || "", gname: h.guild?.name || "" })),
+          duelLive: me.dvs >= 0 && me.duelSize > 1 ? [0, 1].map((k) => g.heroes.filter((o) => o && o.map === "arena" && o.ring === me.ring && o.down <= 0 && (o.duelTeam === me.duelTeam) === !k).length) : null,   // 팀 결투 — 남은 우리 팀 · 상대 팀
           duelSize:me.duelSize||1,duelPotions:me.duelPotions||0,duelTeam:me.duelTeam,duelColor:me.duelColor??-1,
           duelFoeColor:(g.heroes.find((o)=>o&&o.map==='arena'&&o.ring===me.ring&&o.duelTeam!==undefined&&o.duelTeam!==me.duelTeam)||{}).duelColor??-1,duelInvSize:me.duelInv?.size||1,
           honor: me.honor || 0, duelInv: me.duelInv ? me.duelInv.from : -1, dvs: me.dvs, dph: me.dph, dtl: me.dtl || 0,
@@ -2594,8 +2598,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                 파티 창(P)에서 같은 서버 사람을 초대합니다. {PARTY.max}명까지이고, 같은 맵의 파티원이 몹을 잡으면 그 경험치의 {Math.round(PARTY.share * 100)}%를 함께 받습니다.
                 칭호는 레벨 · 사냥 수 · 보스 · 퀘스트 조건을 채우면 얻습니다. 칭호 창(T)에서 하나를 골라 이름 아래에 답니다.
                 ☰ 메뉴의 키 설정에서 키를 바꿀 수 있습니다(PC).
-                파티 창(P)의 "결투"로 다른 사람에게 1대1 결투를 신청합니다. 2인 파티끼리는 2대2로 신청할 수 있습니다. 상대가 수락하면 결투장으로 옮겨 가 {DUEL.ready}초를 센 뒤 싸웁니다.
-                결투장에서는 자동 평타가 꺼지고 공격력이 {Math.round((1 - DUEL.dmgMul) * 100)}% 줄어듭니다. 한 팀이 모두 쓰러지면 끝나고 1대1 은 {DUEL.time / 60}분이 지나면 무승부입니다. 싸움이 {DUEL.shrink.start / 60}분을 넘기면 결투장이 점점 좁아집니다. 2대2 는 시간 제한이 없고 시작 전에 팀 색(빨강 · 파랑 · 녹색 · 노랑 가운데 둘)을 정합니다. 결투용 소형 물약 5개만 쓸 수 있으며 응급 처치는 금지입니다. 끝나면 원래 자리로 돌아가고 남은 결투용 물약은 회수합니다.
+                파티 창(P)의 "결투"로 다른 사람에게 1대1 결투를 신청합니다. 2인 파티끼리는 2대2로 신청할 수 있습니다. 길드원 넷이 길드 광장에 모이면 4대4 결투 문에서 다른 길드에 신청합니다. 상대가 수락하면 결투장으로 옮겨 가 {DUEL.ready}초를 센 뒤 싸웁니다.
+                결투장에서는 자동 평타가 꺼지고 공격력이 {Math.round((1 - DUEL.dmgMul) * 100)}% 줄어듭니다. 한 팀이 모두 쓰러지면 끝나고 1대1 은 {DUEL.time / 60}분이 지나면 무승부입니다. 싸움이 {DUEL.shrink.start / 60}분을 넘기면 결투장이 점점 좁아집니다. 2대2와 4대4는 시간 제한이 없고 시작 전에 팀 색(빨강 · 파랑 · 녹색 · 노랑 가운데 둘)을 정합니다. 결투용 소형 물약 5개만 쓸 수 있으며 응급 처치는 금지입니다. 끝나면 원래 자리로 돌아가고 남은 결투용 물약은 회수합니다.
                 이기면 상대 주간 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 주간 명예가 오르고 지면 그만큼 잃습니다. 총 명예는 얻은 명예를 모은 기록이라 줄지 않습니다. 주간 명예는 매주 월요일 0시에 0이 되고 총 명예는 그대로 남습니다. 지난주 주간 순위 1 · 2 · 3등은 오닉스 {HONOR_WEEK.reward.join(" · ")}개를 받습니다. 광장의 명예 순위판(E)에서 순위를 보고 보상을 받습니다.
               </details>
             </>} />
@@ -2973,7 +2977,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           )}
           {me && codexOpen && <CodexPanel me={{ lv: me.lv, coins: me.coins, rec: me.rec, bag: me.self.bag }} onClose={() => setCodexOpen(false)} />}
           {me&&<GuildHud run={me.guild?.run} barRefs={bossBarRefs} onLeave={()=>act("guild",{op:"leave"})}/>}
-          {me&&guildOpen&&<GuildPanel api={guild} self={me.self} selfName={selfName.current} mode={guildOpen} here={seats.filter((st,i)=>st&&me.party.some((p)=>p.pi===i&&p.map===me.map)).map((st)=>st.name)} onClose={()=>setGuildOpen(false)}/>}
+          {me&&guildOpen&&<GuildPanel api={guild} self={me.self} selfName={selfName.current} mode={guildOpen} here={seats.filter((st,i)=>st&&me.party.some((p)=>p.pi===i&&p.map===me.map)).map((st)=>st.name)} party={me.party} names={names} selfSeat={mySeat} onDuel={(to)=>act('duel',{op:'ask',to,size:4})} onClose={()=>setGuildOpen(false)}/>}
           {(guild.notice||guild.error)&&<div className={`trade-result guild-notice ${guild.notice?.success?"success":""}`} role="status" aria-live="polite" aria-atomic="true"><strong>{guild.error?"길드 안내":guild.notice.title}</strong><span>{guild.error||guild.notice.text}</span></div>}
           {me&&<WorldBossHud state={me.wb} map={me.map} barRefs={bossBarRefs} onOpen={()=>toggleWin(wbOpen,setWbOpen)} onLeave={()=>act("wb",{op:"leave"})}/>}
           {me&&wbOpen&&<WorldBossPanel state={me.wb} self={me.self} act={act} onClose={()=>setWbOpen(false)}/>}
@@ -3154,8 +3158,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           })()}
           {me && me.duelInv >= 0 && me.dvs < 0 && nowMs - duelAt > 1500 && (
             <div className={`rpg-invite duel ${me.inv >= 0 ? "second" : ""}`} role="alertdialog" aria-label="결투 신청">
-              <span><b>{names[me.duelInv] || "모험가"}</b>님이 {me.duelInvSize}대{me.duelInvSize} 결투를 신청했습니다
-                <small>주간 명예 {(me.party.find((h) => h.pi === me.duelInv) || {}).wh ?? 0} · 이기면 +{honorGain((me.party.find((h) => h.pi === me.duelInv) || {}).wh)} · 지면 -{Math.min(myWeekHonor(me.self?.bag, nowMs), honorGain(myWeekHonor(me.self?.bag, nowMs)))}</small>
+              <span>{me.duelInvSize === 4 ? <><b>{me.party.find((h) => h.pi === me.duelInv)?.gname || "상대"}</b> 길드가</> : <><b>{names[me.duelInv] || "모험가"}</b>님이</>} {me.duelInvSize}대{me.duelInvSize} 결투를 신청했습니다
+                {me.duelInvSize === 4 ? <small>한 명이 수락하면 길드원 넷이 함께 들어갑니다</small> : <small>주간 명예 {(me.party.find((h) => h.pi === me.duelInv) || {}).wh ?? 0} · 이기면 +{honorGain((me.party.find((h) => h.pi === me.duelInv) || {}).wh)} · 지면 -{Math.min(myWeekHonor(me.self?.bag, nowMs), honorGain(myWeekHonor(me.self?.bag, nowMs)))}</small>}
               </span>
               <button type="button" className="btn-main" onClick={() => { setDuelAt(nowMs + 1000); act("duel", { op: "accept" }); }}>수락</button>
               <button type="button" className="btn-ghost" onClick={() => { setDuelAt(nowMs + 1000); act("duel", { op: "decline" }); }}>거절</button>
@@ -3164,9 +3168,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           )}
           {me && me.dvs >= 0 && (
             <div className="rpg-duelbar" role="status">
-              <span className="rpg-duelbar-vs">{me.duelSize}대{me.duelSize} 결투 · <b>{names[me.dvs] || "모험가"}</b></span>
+              <span className="rpg-duelbar-vs">{me.duelSize}대{me.duelSize} 결투 · <b>{(me.duelSize === 4 && me.party.find((h) => h.pi === me.dvs)?.gname) || names[me.dvs] || "모험가"}</b>{me.duelLive && ` · 남은 인원 ${me.duelLive[0]} 대 ${me.duelLive[1]}`}</span>
               <span className="rpg-duelbar-t">
-                {me.dph === 1 ? `${Math.ceil(Math.min(me.dtl, DUEL.ready))}초 뒤 시작` : me.dph === 2 ? (me.duelSize === 2 && DUEL_TEAM.noLimit ? `시간 제한 없음 · ${mmss(me.dtl)}` : `남은 시간 ${mmss(Math.ceil(me.dtl))}`) + (duelZoneK(me) < 1 ? " · 결투장이 좁아지는 중" : "") : "끝"}
+                {me.dph === 1 ? `${Math.ceil(Math.min(me.dtl, DUEL.ready))}초 뒤 시작` : me.dph === 2 ? (duelEndless(me.duelSize) ? `시간 제한 없음 · ${mmss(me.dtl)}` : `남은 시간 ${mmss(Math.ceil(me.dtl))}`) + (duelZoneK(me) < 1 ? " · 결투장이 좁아지는 중" : "") : "끝"}
               </span>
               <span className="rpg-duelbar-rule">구매 물약·응급 처치 사용 불가</span>
               <button type="button" className="btn-ghost" disabled={me.dph!==2||me.duelPotions<=0||me.self.hp>=me.self.max||me.self.down>0} onClick={()=>act('shop',{op:'puse',id:'heal_s'})}>회복 물약 (소) {me.duelPotions}/5</button>
@@ -3174,8 +3178,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             </div>
           )}
           {me && me.dph === 1 && me.dtl <= DUEL.ready && <div className="rpg-duel-count" key={Math.ceil(me.dtl)}>{Math.ceil(me.dtl)}</div>}
-          {/* 2대2 팀 색 정하기 — 네 색이 돌다 멈춘다(돌기는 CSS, 멈춘 색은 방장 · 서버가 정한 값) */}
-          {me && me.dvs >= 0 && me.duelSize === 2 && me.duelColor >= 0 && me.dph === 1 && (
+          {/* 팀 결투 팀 색 정하기 — 네 색이 돌다 멈춘다(돌기는 CSS, 멈춘 색은 방장 · 서버가 정한 값) */}
+          {me && me.dvs >= 0 && me.duelSize > 1 && me.duelColor >= 0 && me.dph === 1 && (
             <div className="rpg-duel-roll" role="status">
               <span className="rpg-duel-roll-h">팀 색 정하기</span>
               {[["우리 팀", me.duelColor, 0], ["상대 팀", me.duelFoeColor, 1]].map(([label, ci, k]) => {
@@ -3995,6 +3999,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           )}
           {me?.near?.guild&&!guildOpen&&<div className="rpg-talk"><span className="rpg-talk-who">여신 조각상</span><span className="rpg-talk-line">길드석을 바쳐 여신의 축복을 키우세요.</span><button type="button" className="btn-ghost rpg-talk-btn" onClick={()=>act("talk")}>성전 살펴보기{!touch&&keyOf(binds,"talk")&&<kbd>{keyOf(binds,"talk")}</kbd>}</button></div>}
           {me?.near?.guildDoor&&!guildOpen&&<div className="rpg-talk"><span className="rpg-talk-who">길드 문</span><span className="rpg-talk-line">{me.guild?.id||G.current.heroes[mySeat]?.guild?.id?"내 길드 광장으로 들어갑니다.":"길드가 없으면 길드 찾기 화면이 열립니다."}</span><button type="button" className="btn-ghost rpg-talk-btn" onClick={()=>act("talk")}>들어가기{!touch&&keyOf(binds,"talk")&&<kbd>{keyOf(binds,"talk")}</kbd>}</button></div>}
+          {me?.near?.guildDuelDoor&&!guildOpen&&<div className="rpg-talk"><span className="rpg-talk-who">4대4 결투 문</span><span className="rpg-talk-line">길드원 넷이 모이면 다른 길드에 결투를 신청할 수 있습니다.</span><button type="button" className="btn-ghost rpg-talk-btn" onClick={()=>act("talk")}>상대 길드 보기{!touch&&keyOf(binds,"talk")&&<kbd>{keyOf(binds,"talk")}</kbd>}</button></div>}
           {me?.near?.guildRaidDoor&&!guildOpen&&<div className="rpg-talk"><span className="rpg-talk-who">토벌전 문</span><span className="rpg-talk-line">토벌할 보스를 고르고 참여 인원을 확인하세요.</span><button type="button" className="btn-ghost rpg-talk-btn" onClick={()=>act("talk")}>토벌전 보기{!touch&&keyOf(binds,"talk")&&<kbd>{keyOf(binds,"talk")}</kbd>}</button></div>}
           {me?.near?.worldBoss&&!wbOpen&&<div className="rpg-talk"><span className="rpg-talk-who">월드보스 성역</span><span className="rpg-talk-line">400레벨 3인과 함께 도전하세요. 소환과 보상은 포탈에서 확인합니다.</span><button type="button" className="btn-ghost rpg-talk-btn" onClick={()=>act('talk')}>포탈 살펴보기{!touch&&keyOf(binds,'talk')&&<kbd>{keyOf(binds,'talk')}</kbd>}</button></div>}
           {me?.near?.bbs && !bbsOpen && (
@@ -4076,7 +4081,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </button>
             </div>
           )}
-          {me && !nearShopNpc && !(me.near && (me.near.board || me.near.req || me.near.dungeon || me.near.train || me.near.worldBoss || me.near.guild || me.near.guildDoor || me.near.guildRaidDoor || me.near.adv || me.near.deep || me.near.abyss || me.near.market || me.near.race || me.near.eventMaster || me.near.fishShop || me.near.village || me.near.bbs)) && (talk || me.near) && (
+          {me && !nearShopNpc && !(me.near && (me.near.board || me.near.req || me.near.dungeon || me.near.train || me.near.worldBoss || me.near.guild || me.near.guildDoor || me.near.guildRaidDoor || me.near.guildDuelDoor || me.near.adv || me.near.deep || me.near.abyss || me.near.market || me.near.race || me.near.eventMaster || me.near.fishShop || me.near.village || me.near.bbs)) && (talk || me.near) && (
             <div className="rpg-talk">
               <span className="rpg-talk-who">사냥꾼</span>
               <span className="rpg-talk-line">

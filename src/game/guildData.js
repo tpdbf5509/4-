@@ -6,7 +6,8 @@ export const GUILD={cap:4,minLevel:50,fee:50000,templeMax:70,templePct:.005,core
 // 길드 입장(10월 23일) — 광장의 길드 문 → 길드가 없으면 길드 찾기 창, 있으면 그 길드만의 길드 광장.
 // 길드 광장에는 여신 조각상(성전 창)과 토벌전 문(보스 선택 · 참여 인원)이 있다. 길드마다 칸 하나(guildhall-<칸>)를 방장이 빌려준다
 export const GUILD_HALL={door:pz("guild",560,760),                // 광장의 길드 문 — 예전 성전 조각상 자리
-  w:1800,h:1200,spawn:[900,960],statue:{x:900,y:560},raidDoor:{x:1480,y:700},exit:{x:170,y:820},slots:16};
+  w:1800,h:1200,spawn:[900,960],statue:{x:900,y:560},raidDoor:{x:1480,y:700},duelDoor:{x:420,y:470},   // 4대4 결투 문(12월 22일)
+  exit:{x:170,y:820},slots:16};
 export const guildHallMap=slot=>`guildhall-${slot}`;
 export const GUILD_BOSSES=[
   {id:'slime',type:'guild_slime',name:'강화된 슬라임',hp:10000000,damage:.32,points:100,stones:20,color:'#b9dc8f',patterns:['slam','split']},

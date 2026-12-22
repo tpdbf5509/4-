@@ -59,7 +59,7 @@ export function pickNpc(mapId, x, y) {
   const nk = npcScale(M);   // 건물 안은 주민 그림이 커진다(bodyScale.js) — 누르는 자리도 같이 넓힌다
   let best = null, bestD = Infinity;
   for (const n of M.npcs) {
-    const box = n.worldBoss ? null : (n.shop || n.deep || n.abyss || n.guildDoor || n.guild || n.guildRaidDoor || n.dungeon) ? MV_UI.hitBig : MV_UI.hit;
+    const box = n.worldBoss ? null : (n.shop || n.deep || n.abyss || n.guildDoor || n.guild || n.guildRaidDoor || n.guildDuelDoor || n.dungeon) ? MV_UI.hitBig : MV_UI.hit;
     const inside = n.worldBoss
       ? mapId === "plaza" && portalHit(x, y)
       : Math.abs(x - n.x) <= box.w * nk && y >= n.y - box.up * nk && y <= n.y + box.down;

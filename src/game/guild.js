@@ -87,7 +87,8 @@ export function tickGuild(E,g,dt){
     if(!x&&h.guild?.id){(g.ghalls||=[]).push({guild:h.guild.id,slot:Number(h.map.slice(10))});return;}   // 방장이 바뀌어 짝을 잃었다 — 이 사람의 길드로 다시 짝짓는다
     E.plaza(g,h);
   }});
-  g.ghalls=(g.ghalls||[]).filter(x=>g.heroes.some(h=>h?.map===guildHallMap(x.slot)));
+  // 4대4 결투를 떠난 길드의 칸은 돌아올 때까지 남겨 둔다
+  g.ghalls=(g.ghalls||[]).filter(x=>{const map=guildHallMap(x.slot);return g.heroes.some(h=>h?.map===map)||(g.duels||[]).some(d=>d.ret.some(r=>r.map===map));});
   g.gruns=(g.gruns||[]).filter(r=>{
     const inside=g.heroes.filter(h=>h?.map===r.map),alive=inside.filter(h=>h.loaded&&h.down<=0);
     const close=()=>{inside.forEach(h=>home(E,g,h));g.mobs=g.mobs.filter(m=>m.map!==r.map);return false;};

@@ -24,6 +24,7 @@ import { RUNES, RUNE, RUNE_COST, RUNE_SUBS, RUNE_SLOTS, runeVal } from "./runeDa
 import { REQ_NPCS, QUEST_MASTER } from "./requestData.js";
 import { OX_DAILY } from "./onyxData.js";
 import { HONOR_WEEK } from "./honorData.js";
+import { STAT_SET } from "./statSet.js";
 import { ALCH } from "./alchemyData.js";
 import { JUNK } from "./junkData.js";
 import { HIGH } from "./highData.js";
@@ -51,6 +52,8 @@ const dropAvg = DROP_ROLL.reduce((n, [c, w]) => n + c * w, 0) / total;
 // 10월 26일 (7) 때의 400~800 체력 — 구역 시작 레벨마다(끝 하나 더) · 보스. 같은 날 (8)에서 낮춰 책에는 그때 값을 적는다
 const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650, 725900, 821100], boss: [3689000, 4462500, 5355000, 6426000, 7616000, 8925000, 10412500, 11900000] };
 const PATCH_RAW = [
+  { id: "patch-2026-12-22-stat-set", title: "패치노트 · 12월 22일", sub: "스탯 세팅 저장", color: "#d9c08a",
+    pages: [{ h: "스탯 세팅 저장", p: ["스탯 창에 「세팅」 탭이 생겼습니다. 지금 찍은 스탯을 칸에 저장하고 불러옵니다.", `칸은 0개로 시작합니다. 한 칸에 오닉스 ${STAT_SET.price}개이고 ${STAT_SET.max}칸까지 엽니다.`, "불러오면 저장한 대로 스탯이 다시 찍힙니다. 값은 들지 않습니다. 결투 중에는 불러올 수 없습니다."] }] },
   { id: "patch-2026-12-22-sx-range", title: "패치노트 · 12월 22일", sub: "섬멸자 정밀 사격", color: "#b8c8d8",
     pages: [{ h: "정밀 사격", p: ["사격선 뒤에서 닿지 않던 과녁을 앞으로 옮겼습니다. 고정 과녁 열 개를 모두 맞힐 수 있습니다.", "이동 과녁과 식별 과녁, 관통 과녁도 사격선 뒤에서 닿는 거리로 당겼습니다."] }] },
   { id: "patch-2026-12-22-sx-fix", title: "패치노트 · 12월 22일", sub: "섬멸자 고침", color: "#b8c8d8",
@@ -1231,6 +1234,7 @@ export const GUIDE_BOOKS = [
         `${COMBAT_RULES.highStatLevel}레벨부터는 레벨마다 ${COMBAT_RULES.highStatPoints}포인트입니다. ${LV_MAX}레벨이면 모두 ${won(statEarned(LV_MAX))}포인트입니다.`,
         `스탯 하나에는 ${STAT_MAX}까지 찍습니다. 스탯 창(C)에서 찍습니다.`,
         `찍은 포인트는 되돌릴 수 없습니다. 스탯 초기화 물약(${won(POTIONS.find((p) => p.id === "reset").price)}코인)으로 모두 돌려받습니다.`,
+        `스탯 창의 세팅 탭에서 찍은 스탯을 저장하고 불러옵니다. 한 칸에 오닉스 ${STAT_SET.price}개이고 ${STAT_SET.max}칸까지 엽니다.`,
       ] },
       { h: "스탯 다섯", p: [
         ...STATS.map((s) => `${s.name} · ${s.note} · 기본 ${s.fmt(s.base)} · 포인트당 +${s.id === "crit" || s.id === "cdmg" ? `${s.per}%` : s.per}`),

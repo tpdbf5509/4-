@@ -17,7 +17,7 @@ import { isXmasWeapon } from './xmasGearData.js';   // 크리스마스 무기 �
 /* ── 받은 입력을 규칙에 넘긴다 — 방장 화면(RpgView.jsx)과 전용 서버(server/)가 같은 것을 쓴다 ──
    d = { cls: 자리, kind, dir, q, aim: 선택적인 스킬 방향, pt: 선택적인 포인터 자리 }. 늦게 도착한 옛 누름 · 뗌 · 이동(hold · mv · fire)은 버린다(freshInput) */
 import {
-  rpgHold, rpgMove, rpgSkill, rpgWeaponSkill, rpgWeaponRelease, rpgWeaponAim, rpgTalk, rpgFire, rpgAuto, rpgPvp, rpgHideGear, rpgStat, rpgUseSkill, rpgDash, rpgParty, rpgTitle,
+  rpgHold, rpgMove, rpgSkill, rpgWeaponSkill, rpgWeaponRelease, rpgWeaponAim, rpgTalk, rpgFire, rpgAuto, rpgPvp, rpgHideGear, rpgStat, rpgStatSet, rpgUseSkill, rpgDash, rpgParty, rpgTitle,
   rpgRequiem, rpgWorldBoss, rpgGuild, rpgAdv, rpgDeep, rpgAbyss, rpgRace, rpgDuel, rpgBlock, rpgRequest, rpgQuest, rpgDungeon, rpgTrain, rpgHerb, rpgBloodJob, rpgBloodBreak, rpgHidden, rpgEq, rpgNq, rpgIq, rpgWq, rpgLq, rpgWmq, rpgKq, rpgDq, rpgSx, rpgRune, runeHalted, freshInput, setFxBy, heldSpecial,
 } from "./rpg.js";
 import { rpgShop } from "./shop.js";
@@ -39,6 +39,7 @@ const ACTS = {
   pvp: (g, pi, dir) => rpgPvp(g, pi, !!dir),
   gear: (g, pi, dir) => rpgHideGear(g, pi, dir),   // 장비 외형 숨기기 — 비트 묶음(rpg.js HIDE_GEAR)
   stat: (g, pi, dir) => rpgStat(g, pi, dir),
+  sset: (g, pi, dir) => rpgStatSet(g, pi, dir),   // 스탯 세팅 칸 — 열기 · 저장 · 불러오기(statSet.js)
   use: (g, pi, dir) => rpgUseSkill(g, pi, dir),
   dash: (g, pi, dir) => rpgDash(g, pi, dir),
   shop: (g, pi, dir) => rpgShop(g, pi, dir),

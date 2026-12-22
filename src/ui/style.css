@@ -1351,6 +1351,16 @@ kbd {
 .rpg-stat-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .rpg-stat-foot .btn-main { padding: 8px 16px; font-size: 13.5px; }
 .rpg-stat-warn { font-size: 10.5px; color: #e9b98a; letter-spacing: -0.02em; }
+/* 스탯 창 세팅 탭(StatSetPanel.jsx, 12월 22일) */
+.stat-sets { --sh-line: rgba(214, 186, 140, 0.18); --sh-text: #f2e3c2; --sh-mute: #a8987a; --sh-faint: #7f7360; --sh-gold: #e3c48a; }
+.stat-set-now { display: flex; gap: 10px; margin: 0 0 10px; font-size: 12px; line-height: 1.4; color: #e8dcc0; letter-spacing: -0.02em; }
+.stat-set-now b { flex: none; font-weight: 400; color: #a8987a; }
+.stat-set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; padding: 7px 0; border-bottom: 1px solid rgba(214, 186, 140, 0.18); }
+.stat-set-row .rpg-stat-name em { display: block; white-space: normal; }
+.stat-set-row .rpg-stat-name b small { font-size: 10.5px; color: #a8987a; }
+.stat-set-row.locked .rpg-stat-name b { color: #8d8068; }
+.stat-set-acts { flex: none; display: flex; gap: 6px; }
+.stat-set-acts .shop-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 6px 10px; font-size: 12px; white-space: nowrap; }
 .rpg-lv-sk.ready { color: #ffe08a; }
 
 /* 레벨 칸의 ☰ — 누르면 설정이 펼쳐진다 */

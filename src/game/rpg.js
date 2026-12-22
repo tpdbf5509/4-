@@ -99,6 +99,7 @@ import { SANDBOX } from "./sandboxData.js";
 import { TEST_SERVER, TEST_GROUPS } from "./testData.js";
 import { TITLES, TITLE_BY_ID, REC_IDS, PARTY, TITLE_BITS, titleUp, titleUpText, titleStat } from "./socialData.js";
 import { accWorn, oxOf } from "./onyxData.js";
+import { STAT_SET, statSets } from "./statSet.js";   // 스탯 세팅 저장 칸(12월 22일)
 import { cleanXwBits } from "./christmasData.js";   // 단 산타 장신구 — 남의 화면도 그린다(스냅샷 extra.xa)
 import { skinLookOf, skinArtPath, skinWornIdx } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
 import { oxCount, claimOxDaily, addOx } from "./onyxSource.js";   // 오닉스 얻는 곳 — 일일 의뢰 · 레이스 · 월드보스(11월 27일)
@@ -1591,6 +1592,44 @@ export function rpgStat(g, pi, add) {
   if (wasFull && h.down <= 0) h.hp = h.max;        // 가득 차 있었으면 늘어난 만큼도 채운다
   fx(g, h.map, { kind: "call", x: h.x, y: h.y - 96, text: `스탯 +${n}`, color: "#ffe08a", t: 0.8, life: 0.8,
     snd: "build", who: pi });
+  return true;
+}
+
+/* 스탯 세팅 칸(statSet.js) — req { op: buy 칸 열기 | save 지금 스탯 저장 | load 불러오기, i 칸 }.
+   불러오면 저장한 포인트로 바꾼다. 지금 레벨 몫과 상한을 넘는 몫은 버리고 남는 포인트는 그대로 남는다 */
+export function rpgStatSet(g, pi, req) {
+  const h = g.heroes[pi];
+  if (!h || !h.loaded || !h.bag || !req || typeof req !== "object") return false;
+  const ss = statSets(h.bag), i = Number(req.i);
+  const done = (msg) => { h.bag.ss = ss; h.bag.v += 1; sys(g, pi, msg); return true; };
+  if (req.op === "buy") {
+    if (!g.server) return void sys(g, pi, "세팅 칸은 전용 서버에서만 열 수 있습니다.");
+    if (i !== ss.n || ss.n >= STAT_SET.max) return false;   // 화면이 본 다음 칸과 같을 때만 — 두 번 눌러도 한 칸만 산다
+    if (!h.admin) {
+      const have = oxOf(h.bag);
+      if (have < STAT_SET.price) return void sys(g, pi, "오닉스가 모자랍니다.");
+      h.bag.ox = have - STAT_SET.price;
+      if (!h.bag.ox) delete h.bag.ox;
+    }
+    ss.n += 1; ss.l.push(0);
+    return done(`세팅 ${ss.n} 칸을 열었습니다.`);
+  }
+  if (!Number.isInteger(i) || i < 0 || i >= ss.n) return false;
+  if (req.op === "save") {
+    ss.l[i] = STAT_IDS.map((k) => h.st[k] || 0);
+    return done(`지금 스탯을 세팅 ${i + 1}에 저장했습니다.`);
+  }
+  if (req.op !== "load" || !ss.l[i]) return false;
+  if (inDuel(h) || isPvp(h.map)) return void sys(g, pi, "결투 중에는 세팅을 불러올 수 없습니다.");
+  if (h.admin) return void sys(g, pi, "관리자는 스탯이 늘 최대입니다.");
+  const want = Object.fromEntries(STAT_IDS.map((k, n) => [k, ss.l[i][n]]));
+  if (hiddenOf(h)) { want.int += want.str; want.str = 0; }   // 히든 직업은 공격력 하나
+  STAT_IDS.forEach((k) => { want[k] = Math.min(want[k], statCap(g)); });
+  const wasFull = h.hp >= h.max;
+  h.st = cleanStats(want, h.lv);
+  refreshHp(h, false);
+  if (wasFull && h.down <= 0) h.hp = h.max;
+  sys(g, pi, `세팅 ${i + 1}을 불러왔습니다.`);
   return true;
 }
 

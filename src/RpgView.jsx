@@ -70,6 +70,7 @@ import { GAMBLER_NAME, GM_SLOTS } from "./game/gamblerData.js";
 import { gamblerHud, GamblerBar, GamblerButtons, GamblerStat } from "./GamblerHud.jsx";
 import { HiddenStat } from "./HiddenStat.jsx";   // 엔지니어 · 네크로맨서 · 마술사 · 와이번 나이트 스탯 창 칸(11월 24일)
 import RunePanel from "./RunePanel.jsx";
+import StatSetPanel from "./StatSetPanel.jsx";
 import { runeSum } from "./game/rune.js";
 import DungeonPanel from "./DungeonPanel.jsx";   // 던전 창(12월 11일 탭 · 칸으로 다시 짬)   // 스탯 창 룬 탭(12월 11일)
 import { RUNES } from "./game/runeData.js";
@@ -2853,15 +2854,16 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                 <div className="rpg-menu-back" onClick={() => setStatOpen(false)} />
                 <div className={`rpg-stat ${statTab === "rune" ? "rune-wide" : ""}`} role="dialog" aria-label="스탯">
                   <div className="rpg-stat-head">
-                    <b>{statTab === "rune" ? "룬" : "스탯"}</b>
+                    <b>{statTab === "rune" ? "룬" : statTab === "set" ? "스탯 세팅" : "스탯"}</b>
+                    {statTab === "set" && <span><OnyxIcon /> {me.admin ? "무제한" : oxOf(me.self?.bag).toLocaleString("ko-KR")}</span>}
                     {statTab === "stat" && <span>남은 포인트 <em>{room}</em></span>}
                   </div>
                   <div className="shop-tabs rpg-stat-tabs" role="tablist">
-                    {[["stat", "스탯"], ["rune", "룬"]].map(([id, nm]) => (
+                    {[["stat", "스탯"], ["set", "세팅"], ["rune", "룬"]].map(([id, nm]) => (
                       <button key={id} type="button" role="tab" aria-selected={statTab === id} className={statTab === id ? "on" : ""} onClick={() => setStatTab(id)}>{nm}</button>
                     ))}
                   </div>
-                  {statTab === "rune" ? <RunePanel hero={me.self} act={act} /> : <>
+                  {statTab === "rune" ? <RunePanel hero={me.self} act={act} /> : statTab === "set" ? <StatSetPanel hero={me.self} hidden={!!me.hid} act={(k, d) => { if (d.op === "load") setPlan(noStats()); act(k, d); }} /> : <>
                   <p className="rpg-stat-rule">
                     400레벨까지 레벨당 2포인트 · 이후 3포인트 · 스탯마다 최대 {STAT_MAX} · {LV_MAX}레벨까지 모두 {statEarned(LV_MAX)}포인트
                   </p>
@@ -2916,7 +2918,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                       적용하기{planned > 0 ? ` (${planned})` : ""}
                     </button>
                     <button type="button" className="btn-ghost" disabled={planned <= 0} onClick={() => setPlan(noStats())}>다시 고르기</button>
-                    <span className="rpg-stat-warn">적용하면 되돌릴 수 없습니다.</span>
+                    <span className="rpg-stat-warn">적용한 포인트는 하나씩 뺄 수 없습니다.</span>
                   </div>
                   </>}
                 </div>

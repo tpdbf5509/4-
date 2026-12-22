@@ -2858,7 +2858,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                 <div className="rpg-menu-back" onClick={() => setStatOpen(false)} />
                 <div className={`rpg-stat ${statTab === "rune" ? "rune-wide" : ""}`} role="dialog" aria-label="스탯">
                   <div className="rpg-stat-head">
-                    <b>{statTab === "rune" ? "룬" : statTab === "set" ? "스탯 세팅" : "스탯"}</b>
+                    <b>{statTab === "rune" ? "룬" : statTab === "set" ? "룬 · 방어구 세팅" : "스탯"}</b>
                     {statTab === "set" && <span><OnyxIcon /> {me.admin ? "무제한" : oxOf(me.self?.bag).toLocaleString("ko-KR")}</span>}
                     {statTab === "stat" && <span>남은 포인트 <em>{room}</em></span>}
                   </div>
@@ -2867,7 +2867,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                       <button key={id} type="button" role="tab" aria-selected={statTab === id} className={statTab === id ? "on" : ""} onClick={() => setStatTab(id)}>{nm}</button>
                     ))}
                   </div>
-                  {statTab === "rune" ? <RunePanel hero={me.self} act={act} /> : statTab === "set" ? <StatSetPanel hero={me.self} hidden={!!me.hid} act={(k, d) => { if (d.op === "load") setPlan(noStats()); act(k, d); }} /> : <>
+                  {statTab === "rune" ? <RunePanel hero={me.self} act={act} /> : statTab === "set" ? <StatSetPanel hero={me.self} act={act} /> : <>
                   <p className="rpg-stat-rule">
                     400레벨까지 레벨당 2포인트 · 이후 3포인트 · 스탯마다 최대 {STAT_MAX} · {LV_MAX}레벨까지 모두 {statEarned(LV_MAX)}포인트
                   </p>
@@ -2922,7 +2922,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                       적용하기{planned > 0 ? ` (${planned})` : ""}
                     </button>
                     <button type="button" className="btn-ghost" disabled={planned <= 0} onClick={() => setPlan(noStats())}>다시 고르기</button>
-                    <span className="rpg-stat-warn">적용한 포인트는 하나씩 뺄 수 없습니다.</span>
+                    <span className="rpg-stat-warn">적용하면 되돌릴 수 없습니다.</span>
                   </div>
                   </>}
                 </div>

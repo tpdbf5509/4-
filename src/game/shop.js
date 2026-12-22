@@ -335,7 +335,7 @@ export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(admi
   const rn = cleanRn(d.rn, admin);
   if (rn) b.rn = rn;                              // 룬 — 가진 룬 · 낀 칸(rune.js, 12월 11일)
   const ss = cleanSs(d.ss);
-  if (ss) b.ss = ss;                              // 스탯 세팅 칸(statSet.js, 12월 22일)
+  if (ss) b.ss = ss;                              // 룬 · 방어구 세팅 칸(statSet.js, 12월 22일)
   cleanOx(d, b);                                  // 오닉스 · 산 장신구 · 단 장신구(onyxData.js, 11월 27일)
   cleanXmas(d, b);                                // 크리스마스 이벤트 — 양말 · 이벤트 보관함 · 선물 상자 기록(santaGift.js, 12월 12일)
   return b;

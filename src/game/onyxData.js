@@ -4,7 +4,7 @@
    판매 · 상자 지급은 전용 서버(g.server)만 판정한다. 화면 저장(rpg_save) · 계정 만들기로는 오닉스와 산 물건을 늘릴 수 없다(protectOx).
    목록은 저장 값의 차례라 뒤에만 더한다(장신구는 비트, 칭호 id 는 기록에 남는다). */
 
-import { protectSs } from "./statSet.js";   // 스탯 세팅 칸(12월 22일) — 오닉스로 연 칸 수
+import { protectSs } from "./statSet.js";   // 룬 · 방어구 세팅 칸(12월 22일) — 오닉스로 연 칸 수
 import { protectSkin } from "./skinData.js";   // 캐릭터 스킨(11월 29일) — 저장 지킴을 함께 한다
 
 export const ONYX = {
@@ -86,7 +86,7 @@ export function protectOx(data, old) {
   if (oa) bag.oa = oa; else delete bag.oa;
   if (ow) bag.ow = ow; else delete bag.ow;
   protectSkin(bag, ob);                            // 가진 스킨도 장부에 있는 만큼만(skinData.js)
-  protectSs(bag, ob);                              // 오닉스로 연 스탯 세팅 칸(statSet.js)
+  protectSs(bag, ob);                              // 오닉스로 연 룬 · 방어구 세팅 칸(statSet.js)
   const od = cleanOxd(ob.oxd);                     // 오늘 진행 · 받은 것은 장부에 있던 그대로
   if (od) bag.oxd = od; else delete bag.oxd;
   const p = bag.p && typeof bag.p === "object" ? { ...bag.p } : null;

@@ -33,7 +33,7 @@ function pxPlan(f) {
     return [[blue ? "sp_hit_b" : "sp_hit", 0, 0, blue ? L.hit.kBlue : L.hit.k, f.angle, Math.cos(f.angle) < 0, 1], spark];
   }
   if (f.kind === "blast") {
-    if (f.skill === 8) return null; // 레드라인은 처형 X 폭발(sp_exec)이 맡는다
+    if (f.skill === 8) return []; // 레드라인은 처형 X 폭발(sp_exec)이 맡는다 — null 이면 .filter 에서 그리기가 멈췄다(12월 22일 X키 멈춤)
     const [name, look] = f.flash
       ? ["sp_flash", L.flash]
       : f.r >= L.big.from

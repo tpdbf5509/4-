@@ -15,7 +15,7 @@ export function SpecialistBar({ cd, keyOf, use, fire, part, allow = 1023 }) {
             className={"gm-skill " + (!(allow & (1 << q.s)) ? "lock" : cd[q.s] ? "wait" : "")}
             disabled={!(allow & (1 << q.s))}
             onPointerDown={(e) => { e.preventDefault(); if (q.s) use(q.s); else fire(); }}
-            title={q.desc + " · " + q.range / 50 + "칸 · " + q.cd + "초"}
+            title={`${q.name} — ${q.desc} · ${q.range / 50}칸 · ${q.cd}초`}
           >
             <span className="gm-ico" style={iconStyle(q.s)}>
               {cd[q.s] > 0 && <b>{cd[q.s].toFixed(1)}</b>}

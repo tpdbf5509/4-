@@ -4026,7 +4026,7 @@ const dqEngine = { ...eqEngine, hurt: (g, h, dmg, src) => hurtHero(g, h, dmg, sr
 export const rpgDq = (g, pi, req) => dqInput(dqEngine, g, pi, req);
 /* 총사 2차 각성(sxQuest.js · sxJob.js) — 시험 공격 hurt · 섬멸자 판정 엔진(연습장 sandboxCombat 에 squash · say) */
 const sxEngine = { ...eqEngine, hurt: (g, h, dmg, src) => hurtHero(g, h, dmg, src) };
-const specEngine = { near: foesNear, base: engineerEngine.base, strike: strikeAny, basic: engineerEngine.basic, keep: engineerEngine.keep, fx, say, squash: RPG.squash };   // 입력 kind "dq"
+const specEngine = { fight: bloodJobEngine.fight, locked: ccLocked, near: foesNear, base: engineerEngine.base, strike: strikeAny, basic: engineerEngine.basic, keep: engineerEngine.keep, fx, say, squash: RPG.squash };   // 입력 kind "dq"
 export const rpgSx = (g, pi, req) => sxQuestInput(sxEngine, g, pi, req);   // 입력 kind "sx"
 export const rpgKq = (g, pi, req) => kqInput(eqEngine, g, pi, req);   // 입력 kind "kq" — Kitsune 009 획득 루트(kqQuest.js)   // 입력 kind "wmq" — Weapon Master 008 획득 루트(wmQuest.js)
 export const rpgLq = (g, pi, req) => lqInput(eqEngine, g, pi, req);   // 입력 kind "lq" — Leviathan 007 획득 루트(leviQuest.js)

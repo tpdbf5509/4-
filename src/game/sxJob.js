@@ -112,6 +112,7 @@ function make(E, g, h) {
       P.boost = lv >= SX_PASSIVE.swap.lv && f >= 0 && P.fam >= 0 && f !== P.fam ? SX_PASSIVE.swap.mul : 1;
       if (f >= 0) P.fam = f;
       P.hitN = 0;
+      if (s) E.fx(g, h.map, { kind: 'call', x: h.x, y: h.y - 104, text: kit[s].name, color: '#bfe6ff', who: h.pi, t: 0.7, life: 0.7 });   // 기술 이름 — 다른 직업처럼 머리 위에(12월 22일 사용자)
     },
     mul: (s, m) => sxDmgMul(h, s) * (s ? P.boost : 1) * ((g.t || 0) < P.dom ? SX_PASSIVE.dom.mul : 1),
     onHit: (m, s, part, cast, mul) => {
@@ -153,6 +154,9 @@ export function sxInput(E, g, pi, req) {
   if (!h || !h.loaded || !req || typeof req !== 'object' || !sxOn(h) || req.op !== 'use') return false;
   const s = Math.floor(Number(req.s));
   if (!(s >= 1 && s <= 9)) return false;
+  const w = E.fight ? E.fight(h) : '';             // 광장 · 마을 · 결투 준비 — 다른 직업처럼 막는다(rpg.js bloodJobEngine.fight)
+  if (w) { if (w !== '-') E.say(g, h.map, h.x, h.y - 90, w, '#d9c9a6'); return false; }
+  if (E.locked && E.locked(h)) return false;       // 결투 경직 · 띄움
   const spec = mine(h) ? h.spec : make(E, g, h);
   const pt = Number.isFinite(req.x) && Number.isFinite(req.y) ? [req.x, req.y] : Array.isArray(h.inputPt) ? [h.inputPt[0], h.inputPt[1]] : undefined;   // 포인터 자리(rpgInput.js h.inputPt)
   spec.cast(s, pt);

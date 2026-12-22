@@ -7,7 +7,7 @@ import { RESET, GIFT } from '../src/game/itemData.js';
 import { ADV } from '../src/game/advData.js';
 import { SX, SX_CLUES, SX_STAGES } from '../src/game/sxQuestData.js';
 import { sxStage, sxClueKill, sxCluesDone } from '../src/game/sxQuest.js';
-import { cleanSx, protectSx, sxHas, sxOn, sxAwake, sxLv, sxAllowed } from '../src/game/sxJob.js';
+import { cleanSx, protectSx, sxHas, sxOn, sxAwake, sxLv, sxAllowed, sxAwaken } from '../src/game/sxJob.js';
 import { eliteId } from '../src/game/highData.js';
 
 const run = (g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) rpgStep(g, 1 / 60); };
@@ -106,4 +106,11 @@ test('관리자 명령어 /섬멸자 — 켜기 · 직업 레벨 · 연마 · �
   cmd('/섬멸자 나 연마 50'); assert.deepEqual(h.bag.sx.tr, [[50, 0], [50, 0], [50, 0]]);
   cmd('/섬멸자 나 끄기'); assert.ok(!sxAwake(h)); assert.equal(h.bag.sx.lv, 120);
   cmd('/섬멸자 나 루트 4'); assert.equal(h.map, 'sx_range');
+});
+
+test('광장에서는 섬멸자 기술을 쓸 수 없다(12월 22일)', () => {
+  const g = world(), h = g.heroes[0];
+  sxAwaken(h); h.map = 'plaza'; h.x = ADV.npc.x; h.y = ADV.npc.y + 200;
+  rpgInput(g, { cls: 0, kind: 'hidden', dir: { op: 'use', s: 1 } }); run(g, 0.1);
+  assert.ok(!(h.spec && h.spec.cd[1] > 0), '광장에서 기술이 나갔다');
 });

@@ -15,6 +15,8 @@ export const SX_JOB = {
   trainLv: [20, 30, 40],                                                 // 정밀 사격 · 화력 집중 · 전술 운용이 열리는 직업 레벨
   tint: [50, 100, 150],                                                  // 연마 합계 — 스코프 · 총기 발광 / 사격 잔광 / 전술 오라
 };
+// 기술 피해 배율 — 12월 22일 사용자 「스킬 전반적 데미지를 늘리자」 → 1.3(정한 값, 권총 평타는 그대로). 숫자는 여기 한 곳만 고친다
+export const SX_SKILL_DMG = 1.3;
 export const SX_TRAIN_NAMES = ['정밀 사격 연마', '화력 집중 연마', '전술 운용 연마'];
 // 기술 계열 — 0 정밀(트리플 팽 · 블루 랜서 · 레드라인) · 1 화력(브리치 러시 · 리버스 킬 · 크로스 파이어) · 2 전술(집속 수류탄 · 섬광 돌파 · 킬 존). 권총은 없음
 export const SX_FAM = [-1, 0, 1, 2, 0, 1, 1, 2, 0, 2];
@@ -114,8 +116,14 @@ function make(E, g, h) {
       P.hitN = 0;
       if (s) E.fx(g, h.map, { kind: 'call', x: h.x, y: h.y - 104, text: kit[s].name, color: '#bfe6ff', who: h.pi, t: 0.7, life: 0.7 });   // 기술 이름 — 다른 직업처럼 머리 위에(12월 22일 사용자)
     },
-    mul: (s, m) => sxDmgMul(h, s) * (s ? P.boost : 1) * ((g.t || 0) < P.dom ? SX_PASSIVE.dom.mul : 1),
+    mul: (s, m) => sxDmgMul(h, s) * (s ? P.boost * SX_SKILL_DMG : 1) * ((g.t || 0) < P.dom ? SX_PASSIVE.dom.mul : 1),
     onHit: (m, s, part, cast, mul) => {
+      // 결투 상한은 시전 객체마다 센다(rpg.js hitFoe) — 기술 한 번마다 새 객체. 없으면 남은 h.cast 하나에 모든 피해가 쌓여 상한을 다 쓰고 0 이 됐다(12월 22일)
+      if (E.cast) {
+        const C = P.cs || (P.cs = new Map());
+        if (!C.has(cast)) { C.set(cast, E.cast(h, s ? (s === 9 ? 'ult' : 'sx') : 'basic')); if (C.size > 6) C.delete(C.keys().next().value); }
+        h.cast = C.get(cast);
+      }
       h.spTag = { s, part, cast, mul };                   // 각성 시험 과녁이 읽는다(sxQuest.js sxMobHit)
       if (SX_FAM[s] >= 0 && !m.hero) m.spf = (m.spf || 0) | (1 << SX_FAM[s]);   // 연마 — 이 적에 닿은 계열
       const lv = sxLv(h);

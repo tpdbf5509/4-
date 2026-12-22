@@ -1,8 +1,8 @@
 /* ── 결투장 명예 — 총 명예 · 주간 명예 · 주간 순위 보상(11월 30일 사용자 기획) ─────────────
    - 주간 명예 = 이번 주 명예(가방 bag.hw). 한국 시간 월요일 0시에 갈린다(심연의 탑 · 길드와 같은 주).
-     이기면 상대 주간 명예의 10% + 10 을 얻고(duelBalance.js honorRate · honorBase), 지면 상대가 얻은 만큼 잃는다(0 아래 없음).
+     이기면 상대 주간 명예의 10% + 100 을 얻고(duelBalance.js honorRate · honorBase), 지면 상대가 얻은 만큼 잃는다(0 아래 없음).
    - 총 명예 = 주간 명예로 얻은 명예를 모두 더한 기록(영웅 h.honor, 예전 「명예」 그대로). 얻을 때만 오르고 잃지도 초기화되지도 않는다(11월 30일 사용자).
-   - 주간 명예가 1 이상인 사람만 주간 순위에 든다(0 은 미참여). 지난주 1 · 2 · 3등은 오닉스를 받는다.
+   - 주간 명예가 1 이상인 사람만 주간 순위에 든다(0 은 미참여). 지난주 1 · 2 · 3등은 명예 순위판의 「보상 받기」로 오닉스를 받는다(12월 22일 사용자 — 예전에는 접속할 때 저절로).
    규칙은 duel.js finish, 순위 · 지급은 장부(server/src/ledger-honor.js), 창은 RpgView.jsx 명예 순위판 */
 import { abyssWeek as honorWeek, prevWeek, weekReset } from "./abyssData.js";
 import { addOx } from "./onyxSource.js";

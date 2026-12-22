@@ -35,7 +35,7 @@ test('이기면 총 · 주간이 함께 오르고 지면 주간에서만 잃는�
   // 얻는 양은 상대 주간 명예 기준 — 손님 화면 값(whv)도 같은 함수로 읽는다
   assert.equal(heroWeekHonor(a, MON), 7);
   assert.equal(heroWeekHonor({ whv: 42 }), 42);
-  assert.equal(honorGain(heroWeekHonor(a, MON)), Math.round(7 * 0.1) + 10);
+  assert.equal(honorGain(heroWeekHonor(a, MON)), Math.round(7 * 0.1) + 100);
 });
 
 test('보상 표 — 1 · 2 · 3등만', () => {
@@ -46,7 +46,7 @@ test('보상 표 — 1 · 2 · 3등만', () => {
 const rec = (name, n, at = SUN, o = {}) => ({ v: 3, name, lv: 10, xp: 0, coins: 0, quest: { on: false, n: 0 }, rs: RESET.id, honor: n,
   bag: n ? { hw: { w: '2026-11-23', n, at } } : {}, ...o });
 
-test('주간 순위 — 1 이상만, 지난주 1~3등은 다음 불러올 때 오닉스를 한 번 받는다', async () => {
+test('주간 순위 — 1 이상만, 지난주 1~3등은 「보상 받기」를 눌러야 오닉스를 한 번 받는다', async () => {
   const clock = { t: SUN - 3600e3 };
   const core = new LedgerCore(fakeD1(), { now: () => clock.t });
   const tok = {};
@@ -70,7 +70,10 @@ test('주간 순위 — 1 이상만, 지난주 1~3등은 다음 불러올 때 �
   assert.equal(w.top.length, 0);                    // 새 주는 비어 있다
   const got = {};
   for (const name of ['나', '다', '가', '라']) {
-    const r = await core.call('rpg_srv_load', { p_name: name, p_token: tok[name] });
+    const a = { p_name: name, p_token: tok[name] };
+    assert.equal((await core.call('rpg_srv_load', a)).data.bag.ox || 0, 0);   // 접속만으로는 들어오지 않는다
+    assert.equal((await core.call('rpg_honor_claim', a)).changed, name !== '라');
+    const r = await core.call('rpg_srv_load', a);
     got[name] = r.data.bag.ox || 0;
   }
   assert.deepEqual(got, { 나: 50, 다: 25, 가: 10, 라: 0 });

@@ -396,7 +396,7 @@ export class RpgRoom {
       if (r && r.ok && r.changed) await this.reload(c.id);   // 장부가 기록을 고쳤다(차례 ts 가 올라 그 전 저장은 stale 로 막힌다)
       return r;
     }
-    if (d.fn === "honor_claim") {                    // 결투장 지난주 순위 보상(11월 30일) — 순위판을 열 때. 받을 것이 없으면 장부가 그대로 둔다
+    if (d.fn === "honor_claim") {                    // 결투장 지난주 순위 보상(11월 30일) — 순위판의 「보상 받기」(12월 22일). 받을 것이 없으면 장부가 그대로 둔다
       const h = this.g && this.g.heroes[this.seatOf(c.id)];
       if (!h || !h.loaded) return { ok: false, err: "token" };
       if (trading(h)) return { ok: false, err: "trade" };

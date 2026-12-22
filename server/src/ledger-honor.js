@@ -1,7 +1,7 @@
 /* ── 결투장 주간 명예 순위 · 주간 보상(11월 30일 사용자 — src/game/honorData.js) ─────────────
    - 순위는 저장된 기록의 가방 bag.hw 에서 바로 셈한다. 주간 명예 1 이상만, 동점이면 먼저 닿은 쪽(at)이 위. 관리자 · 초기화 전 기록은 뺀다.
    - 끝난 주는 월요일 0시 + HONOR_WEEK.freezeMin 분 뒤 처음 부를 때 한 번 셈해 honor_boards 표에 굳힌다(심연의 탑과 같은 방식).
-   - 보상은 불러올 때(rpg_srv_load — 접속하지 않았던 사람도 다음 접속에) · 순위판을 열 때(rpg_honor_claim) 자동으로 넣는다.
+   - 보상은 순위판의 「보상 받기」(rpg_honor_claim)로만 넣는다(12월 22일 사용자 — 예전에는 불러올 때 · 순위판을 열 때 저절로). 지난주 몫만 이번 주 안에 받는다.
      받은 것은 honor_claims 표(캐릭터 · 주 고유 키)에 남겨 두 번 받지 않는다. 기록을 고치므로 trade_seq · ts 를 올린다 */
 import { HONOR_WEEK, honorWeek, prevWeek, weekReset, weekHonor, honorWeekReward, payHonorWeek } from "../../src/game/honorData.js";
 import { RESET } from "../../src/game/itemData.js";
@@ -67,6 +67,7 @@ export const honorMethods = {
     if (await this.first("SELECT 1 AS y FROM honor_claims WHERE char_key = ? AND week = ?", c.name_key, prev)) return c.data;
     const data = JSON.parse(JSON.stringify(c.data));
     const put = payHonorWeek(data, mine.rank);
+    if (!put) return c.data;                         // 오닉스가 가득 — 받은 것으로 적지 않는다
     const now = this.now();
     data.ts = (c.trade_seq || 0) + 1;
     try {
@@ -95,7 +96,7 @@ export const honorMethods = {
       me: key ? { now: mineNow ? mineNow.rank : 0, n: mineNow ? mineNow.n : 0, prev: mineLast ? mineLast.rank : 0, got: got ? got.ox : 0 } : null,
     };
   },
-  // 접속 중 받기 — 전용 서버(room.js honor_claim)만 부른다. 순위판을 열 때 화면이 부탁한다
+  // 접속 중 받기 — 전용 서버(room.js honor_claim)만 부른다. 순위판의 「보상 받기」
   async fn_rpg_honor_claim(a) {
     const c = await this.authChar(a.p_name, a.p_token);
     if (!c) return { ok: false, err: "token" };

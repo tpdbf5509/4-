@@ -91,6 +91,7 @@ export function duelInput(E,g,pi,req){
     q.dir=t?-1:1;q.face=0;q.hold=[];q.dest=null;q.fire=0;q.dash=0;q.hp=q.max;q.down=0;q.duelInv=null;
     q.dvs=sides[1-t][0].pi;q.dph=1;q.dtl=ready;q.duelColor=colors[t];q.ring=ring;q.duelTeam=t;q.duelSize=size;q.duelPotions=COMBAT_RULES.duelPotions;
     q.calm=0;q.cast=null;q.bf={};q.buff=0;q.guard=0;q.tauntBy=-1;q.tauntT=0;
+    E.fresh(g,q,true);                             // 대기 시간 0 · 체력과 직업 자원 가득(12월 22일 사용자)
     E.sys(g,q.pi,`${size}대${size} 결투 시작 · 결투용 회복 물약 (소) 5개 지급`);
   }));return true;
 }
@@ -115,12 +116,13 @@ export function tickDuelMatches(E,g,dt){
     const members=duelMembers(d),live=[0,1].map(t=>members.filter(p=>p.team===t).map(p=>present(g,p)).filter(h=>h&&h.map==='arena'&&h.ring===d.ring&&h.down<=0));
     if(d.phase!=='end'&&(!live[0].length||!live[1].length))finish(E,g,d,live[0].length?0:live[1].length?1:-1,'상대 팀 전원 전투 불가');
     if(d.phase==='fight'&&endless(d))d.t+=dt;else d.t-=dt;   // 시간 제한 없는 2대2 는 지난 시간을 센다
-    if(d.phase==='ready'&&d.t<=0){d.phase='fight';d.t=endless(d)?0:E.config.time;}
+    if(d.phase==='ready'&&d.t<=0){d.phase='fight';d.t=endless(d)?0:E.config.time;
+      members.forEach(p=>{const h=present(g,p);if(h)E.fresh(g,h);});}   // 준비하는 사이 끝난 연계 · 장전이 다시 건 대기까지 비우고 시작한다
     else if(d.phase==='fight'&&d.t<=0)finish(E,g,d,-1,'시간 초과');
     else if(d.phase==='end'&&d.t<=0){
       members.forEach((p,i)=>{const h=present(g,p);if(!h)return;const r=d.ret[i];
         const back=E.map(r.map)&&r.map!=='arena'?r:E.plaza;h.map=back.map;h.x=back.x;h.y=back.y;h.dest=null;
-        h.down=0;h.hp=h.max;h.dvs=-1;h.dph=0;h.dtl=0;h.ring=-1;h.duelPotions=0;delete h.duelTeam;h.duelColor=-1;h.duelSize=0;h.gateCd=1;
+        h.down=0;h.hp=h.max;h.dvs=-1;h.dph=0;h.dtl=0;h.ring=-1;h.duelPotions=0;delete h.duelTeam;h.duelColor=-1;h.duelSize=0;h.gateCd=1;E.back(g,h);
       });return false;
     }
     for(const p of members){const h=present(g,p);if(h){h.dph=d.phase==='ready'?1:d.phase==='fight'?2:3;h.dtl=Math.max(0,d.t);}}

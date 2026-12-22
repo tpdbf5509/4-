@@ -16,7 +16,7 @@ export const DUEL = {
   // 원거리 히든 직업 평타(12월 5일 사용자 「원거리 히든 직업 결투장 평타 데미지 올리자」) — 결투장에서만.
   // 평타 피해 ×mul, 평타 한 대 상한도 basicPct → pct. 사거리 400 넘는 평타(hiddenFamilyData.js HIDDEN_RANGE)만.
   // BLOOD-001 은 이미 모든 결투 피해 ×2(bloodMul)라 넣지 않았다
-  rangedBasic: { jobs: ['gambler', 'engineer', 'illusionist'], mul: 1.5, pct: 0.06 }, reqT: 30, honorRate: 0.1, honorBase: 10,
+  rangedBasic: { jobs: ['gambler', 'engineer', 'illusionist'], mul: 1.5, pct: 0.06 }, reqT: 30, honorRate: 0.1, honorBase: 100,   // honorBase — 이길 때 기본 명예(12월 22일 사용자 10 → 100). 진 쪽 주간 명예도 같은 양만큼 줄어든다
   askGap: 5, reaskGap: 20,                                  // 결투 신청 간격 — 아무에게나 5초에 한 번 · 같은 사람에게는 20초에 한 번(11월 7일 반복 신청으로 렉)
 };
 // BLOOD-001 탈진(11월 28일 사용자) — 체력 회복 -95%. 모든 회복 길이 이 값을 곱한다(h.bd.rg.k 2 = 탈진)

@@ -1703,6 +1703,7 @@ kbd {
 .rpg-honor-last { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 8px; padding: 7px 0 7px 10px; border-left: 1px solid rgba(227, 196, 138, 0.4); font-size: 12.5px; color: #a8987a; }
 .rpg-honor-last b { color: #f2e3c2; font-weight: 600; }
 .rpg-honor-last .on { color: #e3c48a; }
+.rpg-honor-last .btn-main { align-self: flex-start; margin-top: 4px; }
 .rpg-honor-cap { font-size: 11.5px; letter-spacing: -0.01em; color: #7f7360; }
 
 /* 파티 초대 — 화면 위쪽 가운데 */

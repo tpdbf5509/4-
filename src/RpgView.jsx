@@ -227,7 +227,7 @@ import InquiryPanel from "./InquiryPanel.jsx";
 import { compareBuild, BUILD } from "./net/version.js";
 import { adminRedeem, joinAdminLink } from "./net/admin.js";
 import { cloudQueue, cloudFlush, cloudStart, deleteRemote, errText, honorTop, honorWeekTop } from "./net/rpgSave.js";
-import { HONOR_WEEK, myWeekHonor, heroWeekHonor } from "./game/honorData.js";   // 총 명예 · 주간 명예(11월 30일)
+import { HONOR_WEEK, honorWeekReward, myWeekHonor, heroWeekHonor } from "./game/honorData.js";   // 총 명예 · 주간 명예(11월 30일)
 import { drawRpg, setLowFx, fxLoaded } from "./game/rpgArt.js";
 import { perfDraw, perfFrame } from "./game/perfProbe.js";
 import { MAP_LOAD, watchImages, loadStart, loadStep } from "./game/mapLoad.js";
@@ -972,17 +972,19 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const reqRef = useRef(null);                       // 루프가 보는 열린 의뢰 창
   const [rank, setRank] = useState({ list: null, week: null, err: "", busy: false });
   const [honorTab, setHonorTab] = useState("week");   // 명예 순위판 탭 — 주간 명예 · 총 명예
-  // 명예 순위 — 창을 열 때마다 서버에서 새로 읽는다. 지난주 1~3등 보상을 아직 안 받았으면 전용 서버에 받기를 부탁한다(ledger-honor.js)
-  const loadRank = useCallback(async (again) => {
+  // 명예 순위 — 창을 열 때마다 서버에서 새로 읽는다. 지난주 보상은 claimHonor 단추로 받는다(ledger-honor.js)
+  const loadRank = useCallback(async () => {
     setRank((r) => ({ ...r, busy: true, err: "" }));
     const [res, wk] = await Promise.all([honorTop(20), honorWeekTop(selfName.current)]);
-    const m = wk.ok && wk.me;
-    if (!again && m && wk.fixed && m.prev >= 1 && m.prev <= HONOR_WEEK.reward.length && !m.got && room && room.viaServer) {
-      const r = await room.ledger("honor_claim", {});
-      if (r && r.ok && r.changed) return loadRank(true);
-    }
     setRank({ list: res.ok ? res.list : null, week: wk.ok ? wk : null, err: res.ok && wk.ok ? "" : errText(res.ok ? wk : res), busy: false });
-  }, [room]);
+  }, []);
+  // 지난주 1~3등 보상 받기 — 명예 순위판 단추(12월 22일 사용자, 예전에는 저절로 들어왔다)
+  const claimHonor = async () => {
+    setRank((r) => ({ ...r, busy: true, note: "" }));
+    const r = await room.ledger("honor_claim", {});
+    await loadRank();
+    if (!r?.ok || !r.changed) setRank((q) => ({ ...q, note: r?.err === "trade" ? "거래 중에는 받을 수 없습니다." : "보상을 받지 못했습니다. 잠시 뒤 다시 눌러 주세요." }));
+  };
   const [binds, setBinds] = useState(loadKeys);      // 행동마다 키 두 칸
   const bindsRef = useRef(binds);
   const [keysAll, setKeysAll] = useState(false);       // 키 설정 창 — 안 쓰는 행동도 잠긴 줄로 보기
@@ -2593,7 +2595,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                 ☰ 메뉴의 키 설정에서 키를 바꿀 수 있습니다(PC).
                 파티 창(P)의 "결투"로 다른 사람에게 1대1 결투를 신청합니다. 2인 파티끼리는 2대2로 신청할 수 있습니다. 상대가 수락하면 결투장으로 옮겨 가 {DUEL.ready}초를 센 뒤 싸웁니다.
                 결투장에서는 자동 평타가 꺼지고 공격력이 {Math.round((1 - DUEL.dmgMul) * 100)}% 줄어듭니다. 한 팀이 모두 쓰러지면 끝나고 1대1 은 {DUEL.time / 60}분이 지나면 무승부입니다. 싸움이 {DUEL.shrink.start / 60}분을 넘기면 결투장이 점점 좁아집니다. 2대2 는 시간 제한이 없고 시작 전에 팀 색(빨강 · 파랑 · 녹색 · 노랑 가운데 둘)을 정합니다. 결투용 소형 물약 5개만 쓸 수 있으며 응급 처치는 금지입니다. 끝나면 원래 자리로 돌아가고 남은 결투용 물약은 회수합니다.
-                이기면 상대 주간 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 주간 명예가 오르고 지면 그만큼 잃습니다. 총 명예는 얻은 명예를 모은 기록이라 줄지 않습니다. 주간 명예는 매주 월요일 0시에 0이 되고 총 명예는 그대로 남습니다. 지난주 주간 순위 1 · 2 · 3등은 오닉스 {HONOR_WEEK.reward.join(" · ")}개를 받습니다. 광장의 명예 순위판(E)에서 순위를 봅니다.
+                이기면 상대 주간 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 주간 명예가 오르고 지면 그만큼 잃습니다. 총 명예는 얻은 명예를 모은 기록이라 줄지 않습니다. 주간 명예는 매주 월요일 0시에 0이 되고 총 명예는 그대로 남습니다. 지난주 주간 순위 1 · 2 · 3등은 오닉스 {HONOR_WEEK.reward.join(" · ")}개를 받습니다. 광장의 명예 순위판(E)에서 순위를 보고 보상을 받습니다.
               </details>
             </>} />
 
@@ -3223,7 +3225,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                     <>
                       <p className="rpg-stat-rule">
                         결투에서 이기면 상대 주간 명예의 {Math.round(DUEL.honorRate * 100)}% + {DUEL.honorBase} 만큼 얻고 지면 그만큼 잃습니다. 1 이상이면 순위에 듭니다. {reset ? `${reset}에` : "매주 월요일 0시에"} 0이 되고 총 명예는 그대로 남습니다.
-                        지난주 1 · 2 · 3등은 오닉스 {HONOR_WEEK.reward.join(" · ")}개를 받습니다. 접속하지 않았어도 다음 접속 때 들어옵니다.
+                        지난주 1 · 2 · 3등은 오닉스 {HONOR_WEEK.reward.join(" · ")}개를 여기서 받습니다. 다음 월요일 0시까지 받지 않으면 사라집니다.
                       </p>
                       {!!wk?.last?.length && (
                         <div className="rpg-honor-last">
@@ -3231,6 +3233,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                           {wk.last.map((r) => (
                             <span key={r.name} className={r.name === myName ? "on" : ""}>{r.rank}위 <b>{r.name}</b> {won(r.n)} · 오닉스 {HONOR_WEEK.reward[r.rank - 1]}</span>
                           ))}
+                          {wk.fixed && honorWeekReward(wk.me?.prev) > 0 && !wk.me.got && room?.viaServer && (
+                            <button type="button" className="btn-main" disabled={rank.busy} onClick={claimHonor}>{wk.me.prev}위 보상 받기 · 오닉스 {honorWeekReward(wk.me.prev)}개</button>
+                          )}
+                          {rank.note && <span className="rpg-stat-warn">{rank.note}</span>}
                           {wk.me?.got > 0 && <span className="on">지난주 {wk.me.prev}위 보상으로 오닉스 {wk.me.got}개를 받았습니다.</span>}
                         </div>
                       )}

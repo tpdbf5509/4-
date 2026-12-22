@@ -2144,8 +2144,42 @@ const EXEC_RAW = 10;
 const newCast = (h) => (h.cast = makeCast());
 const pvpSoft = (raw, cap) => cap * (1 - Math.exp(-raw / (cap * FIELD_PVP.skillSoft)));
 
+/* 결투 시작 상태(12월 22일 사용자) — 모든 스킬 대기 0 · 체력과 직업 자원 가득.
+   결투로 보스전 스킬 대기를 비우지 못하게, 결투 전에 남아 있던 대기는 적어 두었다가 끝나면 지난 시간만큼 뺀 값으로 되돌린다(h.duelCd, 저장 · 스냅샷에는 없다).
+   새 직업 상태를 더하면 CD_STATES 에 이름을 더한다 */
+const CD_STATES = ["bd", "gm", "en", "wy", "nc", "il", "lev", "ks", "wm", "dc", "spec"];   // 히든 직업 · 섬멸자 — 저마다 cd 묶음을 갖는다
+function cdSlots(h) {                              // 대기 시간이 든 칸들 [객체, 열쇠]
+  const out = [[h, "sk"], [h, "dashCd"]], add = (o, keys) => { if (o) keys.forEach((k) => out.push([o, k])); };
+  add(h.scd, Object.keys(h.scd || {}));
+  add(h.ws, ["wcd"]);
+  add(h.as, ["cd", "tcd", "esT", "ucd"]);
+  add(h.arm, ["criCd", "revCd"]);
+  const sets = h.arm && h.arm.sets;
+  add(sets, Object.keys(sets || {}).filter((k) => k.endsWith("Cd")));
+  add(h.xg, ["cd2", "gCd"]);
+  CD_STATES.forEach((s) => { const cd = h[s] && h[s].cd; add(cd, Object.keys(cd || {})); });
+  return out;
+}
+function duelFresh(g, h, first) {
+  const slots = cdSlots(h);
+  if (first) h.duelCd = { t: g.t, list: slots.filter(([o, k]) => o[k] > 0).map(([o, k]) => [o, k, o[k]]) };
+  slots.forEach(([o, k]) => { o[k] = 0; });
+  h.cd = 0;
+  if (h.as) { h.as.rl = 0; h.as.ammo = -1; }       // 총사 — 장전 끝 · 탄창 가득
+  if (h.wm) h.wm.away = {};                        // 웨폰마스터 — 던진 무기가 모두 돌아와 있다
+  if (h.en) { h.en.lock = 0; h.en.heat = 0; }      // 엔지니어 — 과열 없음
+  if (h.bd && h.bd.rg && h.bd.rg.k === 2) h.bd.rg = null;   // BLOOD-001 — 탈진 풀림
+  bloodJobFill(h); gamblerFill(h); engineerFill(h); wyvernFill(h); necroFill(h); illusionFill(h); leviathanFill(h); kitsuneFill(h);
+  h.hp = h.max;
+}
+function duelBack(g, h) {
+  const S = h.duelCd;
+  h.duelCd = null;
+  if (S) S.list.forEach(([o, k, v]) => { o[k] = Math.max(o[k] || 0, v - (g.t - S.t)); });
+}
+
 /* 결투 신청 · 답 — req = { op: "ask", to } · { op: "accept" } · { op: "decline" } · { op: "giveup" } */
-const duelEngine={config:DUEL,keep:h=>keepIn(h,MAPS[h.map],20),rings:MAPS.arena.rings,sys,name:(g,pi)=>nameOf(g,pi),fx,honorGain,win:(g,h)=>advDuelWin(advEngine,g,h),map:id=>MAPS[id],plaza:{map:'plaza',x:MAPS.plaza.spawn[0],y:MAPS.plaza.spawn[1]}};
+const duelEngine={config:DUEL,keep:h=>keepIn(h,MAPS[h.map],20),rings:MAPS.arena.rings,sys,name:(g,pi)=>nameOf(g,pi),fx,honorGain,fresh:duelFresh,back:duelBack,win:(g,h)=>advDuelWin(advEngine,g,h),map:id=>MAPS[id],plaza:{map:'plaza',x:MAPS.plaza.spawn[0],y:MAPS.plaza.spawn[1]}};
 export const rpgDuel=(g,pi,req)=>duelInput(duelEngine,g,pi,req);
 export const rpgBlock=(g,pi,req)=>blockInput({name:nameOf,sys},g,pi,req);   // 차단 목록 추가 · 해제(block.js)
 const tickDuels=(g,dt)=>tickDuelMatches(duelEngine,g,dt);

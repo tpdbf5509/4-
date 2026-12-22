@@ -371,7 +371,7 @@ export class LedgerCore {
     if (!c) return { ok: false, err: "token" };
     const data = await this.giftApply(c);            // 모두에게 선물 — 아직 안 받은 것이 있으면 넣어 돌려준다
     const c2 = data === c.data ? c : await this.charRow(c.name_key);
-    return { ok: true, name: c.name, data: await this.honorPay(c2), admin: c.admin };   // 결투장 지난주 순위 보상 — 접속하지 않았던 사람도 다음 접속에 받는다
+    return { ok: true, name: c.name, data: c2.data, admin: c.admin };
   }
   async fn_rpg_srv_save(a) {
     const p = a.p_data;

@@ -301,7 +301,7 @@ export const GAMBLER_GROUND = new Set(["sk_gm_veil", "sk_gm_veilally", "sk_gm_ta
 // 연마 합계 색 줄 — 방장은 가방, 손님은 스냅샷(h.gmv) 값(gamblerView 가 같은 모양으로 준다)
 function rowOf(h) { const v = h ? gamblerView(h) : null; return v ? ROW[v.tint] || 0 : 0; }
 
-// 화려한 연출 시안(12월 23일, 격자 연습장에만) — Sandbox.jsx 가 gamblerShowArt.js 를 끼우고 연출에 f.show 를 단다. 실제 게임에서는 늘 비어 있다
+// 새 연출(12월 23일) — RpgView.jsx · Sandbox.jsx 가 gamblerShowArt.js 를 끼우고 연출에 f.show 를 단다. 아래 예전 그림은 새 연출이 없는 종류(warn)와 오류 때의 대체
 let SHOW = null;
 export const setGamblerShow = (fn) => { SHOW = fn; };
 export function drawGamblerFx(ctx, f, p, sq, g, time, q = 1) {

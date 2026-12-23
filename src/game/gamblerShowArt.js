@@ -1,10 +1,9 @@
-/* ── Gambler 002 화려한 연출 시안 「하이롤러 쇼」(12월 23일 사용자 "도박꾼 스킬 너무 밋밋해 화려하게 만들어보자, 격자연습장에만") ─────────────
-   격자 연습장(Sandbox.jsx)만 불러온다 — setGamblerShow 로 끼우고 연출마다 f.show 를 단다. 실제 게임은 이 파일을 싣지 않고 gamblerArt.js 그림 그대로다.
-   판정 · 수치 · 서버는 건드리지 않는다. 시각과 크기는 연출에 실려 온 판정 값(r · d · gap · hit …)을 그대로 쓴다.
+/* ── Gambler 002 화려한 연출 「하이롤러 쇼」(12월 23일 사용자 — 격자 연습장에서 확인한 뒤 같은 날 "실제 게임에 적용해줘") ─────────────
+   연습장(Sandbox.jsx)과 게임 화면(RpgView.jsx)이 setGamblerShow 로 끼우고, 연출을 처음 볼 때 gamblerShowOn 이 f.show 와 잔광 시간을 단다.
+   화면에서만 하는 일이라 판정 · 수치 · 서버 코드는 그대로다(서버가 다시 배포되지 않는다). 시각과 크기는 연출에 실려 온 판정 값(r · d · gap · hit …)을 그대로 쓴다.
    한 연출을 두 겹으로 그린다 — 땅(f.under, 사람 · 몹 아래: 고리 · 룰렛 · 빛살)과 위(코인 · 카드 · 섬광).
    빛 · 고리는 반 크기 판(pix)에 그려 2배로 키운다 — 기존 도트 시트(K = 2)와 알갱이 크기가 같다. 외부 이펙트 라이브러리는 쓰지 않는다.
-   붓(pix · glow · rays · trail · mark · pillar …)은 마술사 시안(illusionShowArt.js)도 같이 쓴다.
-   실제 게임에 옮길 때: GM_SHOW_TAIL 만큼 연출 시간을 rpg.js 쪽에서 늘리고 GAMBLER_CAP · 남의 연출 줄이기(q)를 다시 본다. */
+   느린 기기 · 남의 연출은 알갱이(nq)와 판 크기(COARSE)를 줄인다. 무대가 어두워지는 것은 시전한 사람 화면에만(dim). */
 import { GM_DOPA, GAMBLER } from "./gamblerData.js";
 import { cell } from "./gamblerArt.js";
 import { GAMBLER_PX as SH } from "./gamblerPxData.js";
@@ -20,11 +19,11 @@ export const env = (t, a, b, c) => (t < 0 || t >= c ? 0 : t < a ? t / a : t < b 
 const GOLD = "#E8BE5C", LIGHT = "#F9E9B4", CREAM = "#FFF8E2", PLUM = "#A25A92", PINK = "#E9BEDF", DARK = "#241A0C", BRONZE = "#8A6534", RED = "#C95F58", FELT = "#3E6B56", DULLC = "#94805C";
 const PAL = { gold: [GOLD, LIGHT, PLUM], plum: [PLUM, PINK, GOLD], pale: [PINK, CREAM, LIGHT], dull: [BRONZE, DULLC, "#5E4A34"], red: [RED, "#F3B9A6", GOLD] };
 
-/* 연출이 끝난 뒤 남는 코인 · 잔광 시간(초) — 연습장이 연출을 처음 볼 때 한 번 더한다(판정과 무관) */
+/* 연출이 끝난 뒤 남는 코인 · 잔광 시간(초) — 화면이 연출을 처음 볼 때 한 번 더한다(판정과 무관) */
 export const GM_SHOW_TAIL = { sk_gm_hit: 0.3, sk_gm_full: 0.4, sk_gm_bet: 0.6, sk_gm_veilend: 0.35, sk_gm_block: 0.2, sk_gm_dicehit: 0.75, sk_gm_rain: 0.5, sk_gm_dd: 0.6,
   sk_gm_tabletick: 0.35, sk_gm_tableend: 0.9, sk_gm_edgeend: 0.35, sk_gm_shock: 0.25, sk_gm_777end: 1.2, sk_gm_dopahit: 0.8 };
 export function gamblerShowOn(f) {
-  if (!f.kind.startsWith("sk_gm_") || f.show) return;
+  if (!KINDS[f.kind] || f.show) return;                    // 해금 시험 예고(warn) · 소리만(hush)은 예전 그림
   f.show = 1;
   const add = GM_SHOW_TAIL[f.kind] || 0;
   f.t += add; f.life += add;
@@ -37,15 +36,17 @@ const make = (w, h) => { const c = document.createElement("canvas"); c.width = w
 let buf = null, bx = null;
 /* 반 크기 판 — (x, y) 가운데로 좌우 hw · 위 up · 아래 dn(게임 거리)만큼 그려 2배로 옮긴다. fn 안의 좌표는 (x, y) 기준 게임 거리 그대로 */
 const BW = 640, BH = 640;
+let S = K;   // 한 점 크기 — 기기가 느리거나 붐비는 화면의 남 연출이면 COARSE 로 굵게 찍어 칠하는 넓이를 1/4 로 줄인다
+const COARSE = { q: 0.6, s: 4 };
 export function pix(ctx, x, y, hw, up, dn, fn, mode = "source-over", alpha = 1) {
   if (!buf) { buf = make(BW, BH); bx = buf.getContext("2d"); }
-  const w = Math.min(BW, Math.ceil(hw)), h = Math.min(BH, Math.ceil((up + dn) / K)), x0 = Math.round((x - hw) / K) * K, y0 = Math.round((y - up) / K) * K;
+  const w = Math.min(BW, Math.ceil(hw * 2 / S)), h = Math.min(BH, Math.ceil((up + dn) / S)), x0 = Math.round((x - hw) / S) * S, y0 = Math.round((y - up) / S) * S;
   bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalAlpha = 1; bx.globalCompositeOperation = "source-over"; bx.setLineDash([]);
   bx.clearRect(0, 0, w + 1, h + 1);
-  bx.setTransform(1 / K, 0, 0, 1 / K, (x - x0) / K, (y - y0) / K);
+  bx.setTransform(1 / S, 0, 0, 1 / S, (x - x0) / S, (y - y0) / S);
   fn(bx);
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = mode; ctx.globalAlpha *= alpha;
-  ctx.drawImage(buf, 0, 0, w, h, x0, y0, w * K, h * K); ctx.restore();
+  ctx.drawImage(buf, 0, 0, w, h, x0, y0, w * S, h * S); ctx.restore();
 }
 // 둥근 빛 — 색마다 한 번 그려 둔 계단식 번짐(더하기 섞기로 찍는다)
 const glows = {};
@@ -524,10 +525,15 @@ function machine(ctx, x, y, t, f) {
   const lit = Math.floor(NOW * (win ? 12 : 4)) % 2; for (let i = 0; i < 3; i++) suit(ctx, i * 2 + lit, x + jit + (i - 1) * 40, Y - 86, K, a, 1);
   return a;
 }
-function jack(ctx, f, t, sq) {
+// 무대 어둡게 — 시전한 사람 화면에만. 남의 싸움 화면을 가리지 않는다
+function dim(ctx, x, y, a, g, f) {
+  if (g && f.pi !== g.mySeat) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#0E0812"; ctx.fillRect(x - 2200, y - 1500, 4400, 3000); ctx.restore();
+}
+function jack(ctx, f, t, sq, g) {
   const seed = Math.round(f.x * 3 + f.y * 5), a = env(t, 0.2, f.life - 0.4, f.life);
   if (f.under) {
-    ctx.save(); ctx.globalAlpha = 0.55 * a; ctx.fillStyle = "#0E0812"; ctx.fillRect(f.x - 2200, f.y - 1500, 4400, 3000); ctx.restore();   // 무대가 어두워진다
+    dim(ctx, f.x, f.y, 0.55 * a, g, f);
     pix(ctx, f.x, f.y, f.r * 1.08, f.r * sq * 1.08, f.r * sq * 1.08, (c) => {
       const ch = clamp(t / f.show); glow(c, 0, 0, f.r, f.r * sq, ch > 0.99 && f.res === 2 ? PLUM : GOLD, a * (0.3 + 0.5 * ch)); const u = out(t / 0.35);
       chipRing(c, f.r * u, 22, sq, GOLD, PLUM, t * (0.8 + ch), a, 28); chipRing(c, f.r * 0.62 * u, 12, sq, PLUM, GOLD, -t * (1 + ch * 2), a * 0.9, 20);
@@ -565,7 +571,7 @@ function dopa(ctx, f, t, sq, g) {
   const R = GM_DOPA.res[f.res | 0] || GM_DOPA.res[1], L = R.lock, h = g && g.heroes && g.heroes[f.pi], here = h && h.map === f.map && Number.isFinite(h.x), hx = here ? h.x : f.x, hy = here ? h.y : f.y;
   const P = PAL[DTONE[R.id]], done = t >= L[2], ry = hy - 168, tail = f.life - t, a = t < 0.1 ? t / 0.1 : t > R.hit + 0.4 ? clamp(tail / (f.life - R.hit - 0.4)) : 1, good = done && R.id !== "miss" && R.id !== "can";
   if (f.under) {
-    if (R.hush && done && t < R.hit + 0.3) { ctx.save(); ctx.globalAlpha = 0.6 * env(t - L[2], 0.12, R.hit - L[2], R.hit - L[2] + 0.3); ctx.fillStyle = "#0E0812"; ctx.fillRect(f.x1 - 2200, f.y1 - 1500, 4400, 3000); ctx.restore(); }
+    if (R.hush && done && t < R.hit + 0.3) dim(ctx, f.x1, f.y1, 0.6 * env(t - L[2], 0.12, R.hit - L[2], R.hit - L[2] + 0.3), g, f);
     if (t < R.hit + 0.1) pix(ctx, f.x1, f.y1, 70, 56, 56, (c) => { const u = clamp(t / R.hit), r = 64 - 26 * u; glow(c, 0, 0, 60, 46, done ? P[0] : GOLD, 0.7); chipRing(c, r, 8, sq, GOLD, done ? P[2] : PLUM, t * 6, 1, 8); rays(c, 0, 0, r * 0.2, r * 0.8, 4, -t * 5, sq, CREAM, 0.7, 0.4, 1); });   // 조여드는 조준 고리
     return;
   }
@@ -606,10 +612,13 @@ function dopaHit(ctx, f, t, sq) {
 const KINDS = { sk_gm_chip: chip, sk_gm_hit: hit, sk_gm_full: full, sk_gm_bet: bet, sk_gm_veil: veil, sk_gm_veilally: veilAlly, sk_gm_veilend: veilEnd, sk_gm_block: block, sk_gm_dice: dice, sk_gm_dicehit: diceHit, sk_gm_rain: rain, sk_gm_dd: dd,
   sk_gm_table: table, sk_gm_tabletick: tableTick, sk_gm_tableend: tableEnd, sk_gm_edge: edge, sk_gm_edgeend: edgeEnd, sk_gm_777: jack, sk_gm_shock: shock, sk_gm_777end: jackEnd, sk_gm_dopa: dopa, sk_gm_dopahit: dopaHit };
 const HOLD = new Set(["sk_gm_veil", "sk_gm_edge"]);   // 0.25~0.3초마다 새로 오는 유지 장
-/* gamblerArt.js drawGamblerFx 가 f.show 인 연출을 넘긴다. t — 지난 초(연출 줄이기 q 는 알갱이 수에만 쓴다) */
+/* gamblerArt.js drawGamblerFx 가 f.show 인 연출을 넘긴다. t — 지난 초. q — 연출 품질(알갱이 수 · 점 크기) */
 export function drawGamblerShow(ctx, f, t, sq, g, now, q = 1) {
   const fn = KINDS[f.kind]; if (!fn) return false;
-  NOW = now; Q = q;
+  NOW = now; Q = q; S = q < COARSE.q ? COARSE.s : K;
+  try { return paint(ctx, f, t, sq, g, fn); } finally { S = K; }   // pix 는 마술사 연출도 쓴다 — 굵기를 되돌린다
+}
+function paint(ctx, f, t, sq, g, fn) {
   let s = f;
   if (HOLD.has(f.kind) && g) {               // 겹친 유지 장은 가장 새 것 하나만 — 두 번 겹쳐 밝아지지 않게. 시작 연출은 이어 준다
     let first = t;

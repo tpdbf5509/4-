@@ -5,7 +5,7 @@ import { rpgInput } from '../src/game/rpgInput.js';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgPack, rpgApply } from '../src/game/rpg.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { ADV } from '../src/game/advData.js';
-import { SX, SX_CLUES, SX_STAGES, SX_RANGE } from '../src/game/sxQuestData.js';
+import { SX, SX_CLUES, SX_STAGES, SX_RANGE, SX_YARD, SX_ACTS } from '../src/game/sxQuestData.js';
 import { kit } from '../src/game/specialist.js';
 import { dist } from '../src/game/rpg.js';
 import { sxStage, sxClueKill, sxCluesDone } from '../src/game/sxQuest.js';
@@ -142,4 +142,24 @@ test('정밀 사격 — 사격선에 서서 블루 랜서로 고정 과녁 열 �
     run(g, 1.6);
   }
   assert.equal(h.sxRun.a.k, 1, `고정 과녁 ${a.n}/${SX_RANGE.zero.length} 에서 멈췄다`);
+});
+
+test('돌격 섬멸 — 전체 제한 210초, 120초가 지나도 계속되고 210초에 재시작한다', () => {
+  const g = world(), h = stage(g, '돌격 섬멸');
+  assert.equal(SX_YARD.limit, 210);
+  assert.match(SX_ACTS.sx_yard[1], /210초/);
+  run(g, 3);
+  const a = h.sxRun.a;
+  assert.equal(a.k, 0);
+  assert.ok(a.t > 209 && a.t <= 210);
+  // 시간만 확인하는 시험이므로 피격으로 인한 재시작은 막는다.
+  h.inv = 300;
+  run(g, 120);
+  assert.ok(a.k < SX_YARD.waves.length);
+  assert.ok(a.t > 89 && a.t <= 90);
+  assert.ok(!sxHas(h, 't2'));
+  run(g, 90);
+  assert.ok(a.wait > 0);
+  assert.equal(a.t, 0);
+  assert.equal(a.k, 0);
 });

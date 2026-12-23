@@ -3243,7 +3243,7 @@ export function drawRpg(ctx, g, bgs) {
   const skFx = pickSkillFx(g.fx.filter((f) => here(f) && f.kind.startsWith("sk_") && fxSeen(f)), crowd, g.mySeat);
   g.fx.forEach((f) => {
     if (!skFx.has(f)) return;
-    if (f.show) drawSkillTuned(ctx, { ...f, under: 1 }, time, g, crowd);   // 도박꾼 연출 시안(연습장에만) — 땅 겹을 먼저, 위 겹은 아래에서
+    if (f.show) drawSkillTuned(ctx, { ...f, under: 1 }, time, g, crowd);   // 도박꾼 · 마술사 연출 시안(연습장에만) — 땅 겹을 먼저, 위 겹은 아래에서
     else if (behindActors(f)) drawSkillTuned(ctx, f, time, g, crowd);   // 빙판길 · 잔화 · 균열 — 땅에 깔린다
     else if (BLOOD_JOB_UNDER[f.kind]) drawSkillTuned(ctx, { ...f, kind: BLOOD_JOB_UNDER[f.kind] }, time, g, crowd);   // 원초적 지배 발밑 문양 — 몸보다 먼저(나머지는 아래에서)
   });

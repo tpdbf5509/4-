@@ -262,3 +262,12 @@ test('그림 규격 — 시트 · 아이콘 · 연출 덜어내기 · 바닥 연
   assert.ok([...ILLUSION_GROUND].every(k => GROUND_FX.has(k)));
   assert.ok(IL_BITS.perFx > 0 && IL_BITS.perFx <= 64 && IL_BITS.perFrame <= 400, '입자 수 상한');
 });
+
+test('화려한 연출 시안 — 격자 연습장만 싣고, 규칙이 내는 종류를 모두 그린다(12월 23일)', () => {
+  const read = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
+  const show = read('game/illusionShowArt.js'), job = read('game/illusionJob.js');
+  for (const p of ['RpgView.jsx', 'game/rpg.js', 'game/rpgArt.js', 'game/skillArt.js', 'game/illusionArt.js']) assert.ok(!/from ["']\.\/(game\/)?illusionShowArt/.test(read(p)), `${p} 는 시안을 불러오지 않는다`);
+  assert.ok(/illusionShowArt/.test(read('Sandbox.jsx')));
+  const table = show.slice(show.indexOf('const KINDS'));
+  for (const [, k] of job.matchAll(/kind: "(sk_il_\w+)"/g)) assert.ok(table.includes(`${k}:`), k);
+});

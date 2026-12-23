@@ -29,7 +29,7 @@ let warmed = 0;
 export function warmIllusion() { if (warmed) return; warmed = 1; for (const k of Object.keys(SH)) sheet(k); }
 
 // 한 칸 — i 칸 · row 색 줄 · k 정수 배 · flip 좌우 뒤집기 · rot 회전(라디안)
-function cell(ctx, name, i, x, y, k = K, alpha = 1, row = 0, flip = false, rot = 0) {
+export function cell(ctx, name, i, x, y, k = K, alpha = 1, row = 0, flip = false, rot = 0) {
   const T = SH[name], im = sheet(name); if (!im || alpha <= 0) return false;
   const j = clamp(i | 0, 0, T.n - 1), kk = Math.max(1, Math.round(k));
   const sx = (j % T.cols) * T.w, sy = (Math.floor(j / T.cols) + (T.rows ? row : 0)) * T.h;
@@ -333,6 +333,9 @@ export const ILLUSION_GROUND = new Set(["sk_il_mirror"]);
 
 function rowOf(h) { const v = h ? illusionView(h) : null; return v ? ROW[v.tint] || 0 : 0; }
 
+// 화려한 연출 시안(12월 23일, 격자 연습장에만) — Sandbox.jsx 가 illusionShowArt.js 를 끼우고 연출에 f.show 를 단다. 실제 게임에서는 늘 비어 있다
+let SHOW = null;
+export const setIllusionShow = (fn) => { SHOW = fn; };
 export function drawIllusionFx(ctx, f, p, sq, g, time, quality = 1) {
   const fn = KINDS[f.kind]; if (!fn) return false;
   NOW = Number.isFinite(time) ? time : performance.now() / 1000;
@@ -341,6 +344,7 @@ export function drawIllusionFx(ctx, f, p, sq, g, time, quality = 1) {
   const h = g && Number.isInteger(f.pi) ? g.heroes && g.heroes[f.pi] : null;
   if (FOLLOW.has(f.kind) && h && h.map === f.map && Number.isFinite(h.x)) f = { ...f, x: h.x, y: h.y, dir: h.dir };
   if (f.row === undefined) { const row = rowOf(h); if (row) f = { ...f, row }; }
+  if (f.show && SHOW) { ctx.save(); try { if (SHOW(ctx, f, clamp(p) * f.life, sq, h && Number.isFinite(h.x) ? h : null, NOW, DETAIL)) return true; } finally { ctx.restore(); } }
   ctx.save(); ctx.imageSmoothingEnabled = false;
   try { fn(ctx, f, clamp(p) * f.life, sq, h && Number.isFinite(h.x) ? h : null); } finally { ctx.restore(); }
   return true;

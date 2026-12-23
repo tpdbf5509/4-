@@ -3,18 +3,19 @@
    판정 · 수치 · 서버는 건드리지 않는다. 시각과 크기는 연출에 실려 온 판정 값(r · d · gap · hit …)을 그대로 쓴다.
    한 연출을 두 겹으로 그린다 — 땅(f.under, 사람 · 몹 아래: 고리 · 룰렛 · 빛살)과 위(코인 · 카드 · 섬광).
    빛 · 고리는 반 크기 판(pix)에 그려 2배로 키운다 — 기존 도트 시트(K = 2)와 알갱이 크기가 같다. 외부 이펙트 라이브러리는 쓰지 않는다.
+   붓(pix · glow · rays · trail · mark · pillar …)은 마술사 시안(illusionShowArt.js)도 같이 쓴다.
    실제 게임에 옮길 때: GM_SHOW_TAIL 만큼 연출 시간을 rpg.js 쪽에서 늘리고 GAMBLER_CAP · 남의 연출 줄이기(q)를 다시 본다. */
 import { GM_DOPA, GAMBLER } from "./gamblerData.js";
 import { cell } from "./gamblerArt.js";
 import { GAMBLER_PX as SH } from "./gamblerPxData.js";
 
 const TAU = Math.PI * 2, K = 2;
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const out = (u) => 1 - (1 - clamp(u)) ** 3;                         // 빠르게 나가 천천히 선다
-const inn = (u) => clamp(u) ** 2;
-const rnd = (a, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const out = (u) => 1 - (1 - clamp(u)) ** 3;                         // 빠르게 나가 천천히 선다
+export const inn = (u) => clamp(u) ** 2;
+export const rnd = (a, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 // 켜졌다 꺼지는 정도 — a 초에 다 켜지고 b 초부터 c 초까지 꺼진다
-const env = (t, a, b, c) => (t < 0 || t >= c ? 0 : t < a ? t / a : t < b ? 1 : 1 - (t - b) / (c - b));
+export const env = (t, a, b, c) => (t < 0 || t >= c ? 0 : t < a ? t / a : t < b ? 1 : 1 - (t - b) / (c - b));
 
 const GOLD = "#E8BE5C", LIGHT = "#F9E9B4", CREAM = "#FFF8E2", PLUM = "#A25A92", PINK = "#E9BEDF", DARK = "#241A0C", BRONZE = "#8A6534", RED = "#C95F58", FELT = "#3E6B56", DULLC = "#94805C";
 const PAL = { gold: [GOLD, LIGHT, PLUM], plum: [PLUM, PINK, GOLD], pale: [PINK, CREAM, LIGHT], dull: [BRONZE, DULLC, "#5E4A34"], red: [RED, "#F3B9A6", GOLD] };
@@ -36,7 +37,7 @@ const make = (w, h) => { const c = document.createElement("canvas"); c.width = w
 let buf = null, bx = null;
 /* 반 크기 판 — (x, y) 가운데로 좌우 hw · 위 up · 아래 dn(게임 거리)만큼 그려 2배로 옮긴다. fn 안의 좌표는 (x, y) 기준 게임 거리 그대로 */
 const BW = 640, BH = 640;
-function pix(ctx, x, y, hw, up, dn, fn, mode = "source-over", alpha = 1) {
+export function pix(ctx, x, y, hw, up, dn, fn, mode = "source-over", alpha = 1) {
   if (!buf) { buf = make(BW, BH); bx = buf.getContext("2d"); }
   const w = Math.min(BW, Math.ceil(hw)), h = Math.min(BH, Math.ceil((up + dn) / K)), x0 = Math.round((x - hw) / K) * K, y0 = Math.round((y - up) / K) * K;
   bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalAlpha = 1; bx.globalCompositeOperation = "source-over"; bx.setLineDash([]);
@@ -54,13 +55,13 @@ function glowImg(c) {
   for (let i = 7; i > 0; i--) { g.globalAlpha = 0.05 + 0.032 * (8 - i); g.fillStyle = c; g.beginPath(); g.arc(16, 16, i * 2.25, 0, TAU); g.fill(); }
   return (glows[c] = im);
 }
-function glow(c, x, y, rx, ry, color, a = 1) {
+export function glow(c, x, y, rx, ry, color, a = 1, soft = false) {
   if (a <= 0 || rx <= 0) return;
-  c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha *= clamp(a); c.imageSmoothingEnabled = false;
+  c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha *= clamp(a); c.imageSmoothingEnabled = soft;
   c.drawImage(glowImg(color), x - rx, y - ry, rx * 2, ry * 2); c.restore();
 }
 // 빛살 — 가운데에서 뻗는 세모 n 줄(sq 로 눌러 바닥에 눕히거나 1 로 세운다)
-function rays(c, x, y, r0, r1, n, rot, sq, color, a, wide = 0.5, alt = 0.62) {
+export function rays(c, x, y, r0, r1, n, rot, sq, color, a, wide = 0.5, alt = 0.62) {
   if (a <= 0) return;
   c.save(); c.translate(x, y); c.scale(1, sq); c.globalCompositeOperation = "lighter"; c.globalAlpha *= clamp(a); c.fillStyle = color; c.beginPath();
   for (let i = 0; i < n; i++) {
@@ -93,7 +94,7 @@ function bulbs(c, pts, a = 1, speed = 8, A = LIGHT, B = PLUM) {
 }
 const ringPts = (r, sq, n, rot = 0) => Array.from({ length: n }, (_, i) => [Math.cos(rot + i * TAU / n) * r, Math.sin(rot + i * TAU / n) * r * sq]);
 // 꼬리 — 앞은 굵고 뒤는 가는 빛줄기
-function trail(c, x0, y0, x1, y1, w, color, a = 1) {
+export function trail(c, x0, y0, x1, y1, w, color, a = 1) {
   const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (d < 1 || a <= 0) return;
   const nx = -dy / d * w / 2, ny = dx / d * w / 2;
   c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = color;
@@ -102,7 +103,7 @@ function trail(c, x0, y0, x1, y1, w, color, a = 1) {
 }
 
 /* 무늬 · 글자 — 점으로 찍은 그림. 한 번 구워 정수 배로 찍는다 */
-const BITS = {
+export const BITS = {
   heart: ["01100110", "11111111", "11111111", "11111111", "01111110", "00111100", "00011000"],
   dia: ["00010000", "00111000", "01111100", "11111110", "01111100", "00111000", "00010000"],
   spade: ["00010000", "00111000", "01111100", "11111110", "11111110", "01010100", "00111000"],
@@ -125,7 +126,7 @@ function bit(name, color) {
   g.fillStyle = "rgba(255,255,255,.55)"; R.forEach((r, y) => { if (y < 2) for (let x = 0; x < w; x++) if (r[x] === "1") g.fillRect(x + 1, y + 1, 1, 1); });
   return (bits[key] = im);
 }
-function mark(ctx, name, color, x, y, k = K, a = 1, flip = 1) {
+export function mark(ctx, name, color, x, y, k = K, a = 1, flip = 1) {
   if (a <= 0) return;
   const im = bit(name, color), w = Math.max(1, Math.round(im.width * k * Math.abs(flip)));
   ctx.save(); ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = false;
@@ -201,7 +202,7 @@ function boom(ctx, under, x, y, R, t, sq, o) {
   spray(ctx, x, y, t, sq, { n: o.coins ?? 14, R: R * 0.95, h: 70 + R * 0.55 * big, dur: o.dur || 1, seed, row: o.row, suits: o.suits ?? 6, chips: o.chips || 0, sparks: o.sparks ?? 16, colors: PAL[o.pal || "gold"] });
 }
 // 빛기둥 — 아래에서 솟아 가늘어지며 사라진다. 안에서 무늬가 떠오른다
-function pillar(ctx, x, y, w, h, t, dur, A, B, seed = 1) {
+export function pillar(ctx, x, y, w, h, t, dur, A, B, seed = 1, suits = 4) {
   const a = env(t, 0.06, dur * 0.55, dur); if (a <= 0) return;
   const k = w * (0.35 + 0.65 * out(t / 0.12)) * (1 - 0.7 * inn(t / dur));
   pix(ctx, x, y, w * 1.7, h, 40, (c) => {
@@ -215,7 +216,7 @@ function pillar(ctx, x, y, w, h, t, dur, A, B, seed = 1) {
     const k2 = c.createLinearGradient(0, -h, 0, -h * 0.3); k2.addColorStop(0, A); k2.addColorStop(1, "rgba(0,0,0,0)");   // 옅어지는 위쪽이 회색으로 뜨지 않게 색을 입힌다
     c.globalCompositeOperation = "source-atop"; c.fillStyle = k2; c.fillRect(-w * 2, -h, w * 4, h);
   }, "lighter");
-  for (let i = 0; i < 4; i++) { const v = (i / 4 + t * 0.9) % 1; suit(ctx, i, x + Math.sin(v * 7 + i * 2) * k * 1.3, y - v * h * 0.75, K, a * (1 - v), Math.cos(NOW * 5 + i)); }
+  for (let i = 0; i < suits; i++) { const v = (i / 4 + t * 0.9) % 1; suit(ctx, i, x + Math.sin(v * 7 + i * 2) * k * 1.3, y - v * h * 0.75, K, a * (1 - v), Math.cos(NOW * 5 + i)); }
 }
 
 /* ── 황금 칩(평타) ─────────────────────────────── */

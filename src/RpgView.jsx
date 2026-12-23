@@ -63,7 +63,8 @@ import { gamblerView } from "./game/gamblerJob.js";
 import SkillInfoPanel from "./SkillInfoPanel.jsx";   // 스킬 설명 창(11월 17일 — 격자 연습장 창을 실제 게임에)
 import { gameSkillInfo } from "./game/gameSkillInfo.js";
 import { kitsuneIconStyle } from "./game/kitsuneArt.js";   // 키츠네 스킬 설명 창 아이콘(12월 15일)
-import { gamblerIconStyle } from "./game/gamblerArt.js";
+import { gamblerIconStyle, setGamblerShow } from "./game/gamblerArt.js";
+import { drawGamblerShow, gamblerShowOn } from "./game/gamblerShowArt.js";   // 도박꾼 새 연출(12월 23일)
 import { GAMBLER_ICON } from "./game/gamblerPxData.js";            // 히든 직업 Gambler 002(11월 16일)
 import { gmSpotNear, gmSpotLine } from "./game/gamblerUnlock.js";
 import { GAMBLER_NAME, GM_SLOTS } from "./game/gamblerData.js";
@@ -675,6 +676,7 @@ function OxDailyRows({ bag, act }) {
   );
 }
 
+setGamblerShow(drawGamblerShow);
 export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onLeave, onHandoff, onKick, onRelook, servers, onMoveServer }) {
   const relookRef = useRef(onRelook);
   relookRef.current = onRelook;
@@ -1994,6 +1996,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     for (const f of g.fx) {
       if (f.played) continue;
       f.played = true;
+      gamblerShowOn(f);                                 // 도박꾼 새 연출 — 처음 볼 때 한 번(잔광 시간도 화면에서만 더한다)
       illusionShowOn(f);                                // 마술사 — 처음 볼 때 두 겹 표시와 잔광 시간을 더한다(소리와 상관없이)
       if (!f.snd || sfx.isMuted()) continue;
       if (f.map && me && f.map !== me.map) continue;

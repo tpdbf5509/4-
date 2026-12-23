@@ -170,5 +170,5 @@ test('천공 지배는 결투에서 폭격마다 피해가 들어가고 합계�
  rpgInput(g,{cls:0,kind:'hidden',dir:{op:'use',s:'sky'},aim:[1,0],pt:[o.x,o.y]});
  for(let n=0;n<260;n++){const b=o.hp;rpgStep(g,.01);if(o.hp<b)seen.push(b-o.hp);}
  assert(seen.length>=SK.n-1,`폭격 ${seen.length}번만 들어감`);
- assert(hp-o.hp<=o.max*SK.duelCap+1e-6,'합계 한도');
+ assert(hp-o.hp<=o.max*SK.duelCap*DUEL.jobMul.wyvern+1e-6,'합계 한도(와이번 결투 배율)');
 });

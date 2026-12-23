@@ -2,7 +2,7 @@
    illusionArt.js drawIllusionFx 가 부른다. 잔광 시간은 화면이 연출을 처음 볼 때 illusionShowOn 이 더한다(RpgView.jsx · Sandbox.jsx) — 서버는 모른다.
    판정 · 수치 · 서버는 건드리지 않는다. 시각과 크기는 연출에 실려 온 판정 값(r · w · len · hits · end …)을 그대로 쓴다.
    한 연출을 두 겹으로 그린다 — 땅(f.under, 사람 · 몹 아래: 마법진 · 빛살 · 뒤쪽 카드)과 위(앞쪽 카드 · 절단선 · 유리 조각 · 나비).
-   붓은 도박꾼 시안(gamblerShowArt.js)의 것을 같이 쓰고, 이 직업만의 것(트럼프 · 유리 조각 · 빛 나비 · 마법진 · 절단선)만 여기 있다.
+   붓은 도박꾼 연출(gamblerShowArt.js)의 것을 같이 쓰고, 이 직업만의 것(트럼프 · 유리 조각 · 빛 나비 · 마법진 · 절단선)만 여기 있다.
    그리기가 밀리거나(LOD) 남의 연출을 줄일 때(Q < 1)는 알갱이와 함께 큰 판(곁 기둥 · 겹 고리 · 만화경)도 덜어 낸다. 무대 어둠은 시전자 본인 화면에만 깔린다. */
 import { cell } from "./illusionArt.js";
 import { ILLUSION_PX as SH } from "./illusionPxData.js";

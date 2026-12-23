@@ -7,6 +7,7 @@ import { rpgInput } from '../src/game/rpgInput.js';
 import { duelZoneK } from '../src/game/duel.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { unlockEngineer } from '../src/game/engineerJob.js';
+import { unlockWyvern } from '../src/game/wyvernJob.js';
 Math.random = () => 0.999;
 const near = (a, b, e = 1e-6) => assert(Math.abs(a - b) < e, `${a} != ${b}`);
 const run = (g, t) => { for (let n = 0; n < Math.round(t / .01); n++) rpgStep(g, .01); };
@@ -51,3 +52,16 @@ test('원거리 히든 직업(엔지니어) 결투 평타 한 대 한도는 6%',
   near(hp - o.hp, o.max * DUEL.rangedBasic.pct, 1e-3);
 });
 const R0 = (g) => MAPS.arena.rings[g.duels[0].ring].x - 75;
+test('와이번 나이트 결투 평타는 피해와 상한이 5% 높다', () => {
+  assert.equal(DUEL.jobMul.wyvern, 1.05);
+  const hit = (wyv) => {
+    const { g, h, o } = setup();
+    g.heroes.filter(Boolean).forEach((q, i) => { q.x = R0(g) + i * 100; q.inv = 0; q.calm = 0; q.auto = 0; q.fire = 0; });
+    if (wyv) { unlockWyvern(h, { lv: 200, tr: [[0, 0], [0, 0], [0, 0]] }); rpgStep(g, .01); } h.buff = 100; h.buffAmt = 100000; h.look = [1, 0]; h.dir = 1; h.cd = 0;
+    const hp = o.hp;
+    rpgInput(g, { cls: 0, kind: 'fire', dir: true }); rpgStep(g, .01); rpgInput(g, { cls: 0, kind: 'fire', dir: false }); run(g, .6);
+    return (hp - o.hp) / o.max;
+  };
+  near(hit(0), DUEL.basicPct, 1e-3);
+  near(hit(1), DUEL.basicPct * 1.05, 1e-3);
+});

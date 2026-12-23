@@ -30,7 +30,7 @@ let warmed = 0;
 export function warmGambler() { if (warmed) return; warmed = 1; for (const k of Object.keys(SH)) sheet(k); }
 
 // 한 칸 그리기 — i 칸 · row 색 줄 · k 정수 배 · flip 좌우 뒤집기 · filter 캔버스 필터(옅은 복제 · 자주 충격파)
-function cell(ctx, name, i, x, y, k = K, alpha = 1, row = 0, flip = false, filter = "") {
+export function cell(ctx, name, i, x, y, k = K, alpha = 1, row = 0, flip = false, filter = "") {
   const T = SH[name], im = sheet(name); if (!im || alpha <= 0) return false;
   const j = clamp(i | 0, 0, T.n - 1), kk = Math.max(1, Math.round(k));
   const sx = (j % T.cols) * T.w, sy = (Math.floor(j / T.cols) + (T.rows ? row : 0)) * T.h;
@@ -301,7 +301,10 @@ export const GAMBLER_GROUND = new Set(["sk_gm_veil", "sk_gm_veilally", "sk_gm_ta
 // 연마 합계 색 줄 — 방장은 가방, 손님은 스냅샷(h.gmv) 값(gamblerView 가 같은 모양으로 준다)
 function rowOf(h) { const v = h ? gamblerView(h) : null; return v ? ROW[v.tint] || 0 : 0; }
 
-export function drawGamblerFx(ctx, f, p, sq, g, time) {
+// 화려한 연출 시안(12월 23일, 격자 연습장에만) — Sandbox.jsx 가 gamblerShowArt.js 를 끼우고 연출에 f.show 를 단다. 실제 게임에서는 늘 비어 있다
+let SHOW = null;
+export const setGamblerShow = (fn) => { SHOW = fn; };
+export function drawGamblerFx(ctx, f, p, sq, g, time, q = 1) {
   const fn = KINDS[f.kind]; if (!fn) return false;
   NOW = Number.isFinite(time) ? time : performance.now() / 1000;
   warmGambler();
@@ -313,6 +316,7 @@ export function drawGamblerFx(ctx, f, p, sq, g, time) {
   if (f.kind === "sk_gm_veilend") ended.set(`v${f.pi}`, wall); else if (f.kind === "sk_gm_edgeend") ended.set(`e${f.pi}`, wall);
   else if (key) { if (f.start && clamp(p) * f.life < 0.1) ended.delete(key); else if (gone(key, wall)) return true; }
   if (f.row === undefined) { const row = rowOf(h); if (row) f = { ...f, row }; }
+  if (f.show && SHOW) { ctx.save(); try { if (SHOW(ctx, f, clamp(p) * f.life, sq, g, NOW, q)) return true; } finally { ctx.restore(); } }
   ctx.save(); ctx.imageSmoothingEnabled = false;
   try { fn(ctx, f, clamp(p) * f.life, sq, g); } finally { ctx.restore(); }
   return true;

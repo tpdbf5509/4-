@@ -23,7 +23,8 @@ import { unlockBlood, bloodView, stableCap } from "./game/bloodJob.js";
 import { bloodHud, BloodSkillBar } from "./BloodHud.jsx";
 import { GAMBLER, GAMBLER_NAME, GAMBLER_TITLE, GM_SLOTS, GM_SKILLS, GM_CHIP, GM_TRAIN_NAMES } from "./game/gamblerData.js";
 import { unlockGambler, gamblerView, gmLock } from "./game/gamblerJob.js";
-import { gamblerIconStyle } from "./game/gamblerArt.js";
+import { gamblerIconStyle, setGamblerShow } from "./game/gamblerArt.js";
+import { drawGamblerShow, gamblerShowOn } from "./game/gamblerShowArt.js";   // 도박꾼 화려한 연출 시안(12월 23일 — 연습장에만)
 import { GAMBLER_ICON, GAMBLER_PX_SRC } from "./game/gamblerPxData.js";
 import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_SKILLS, EN_KEY_SLOTS, EN_KEY_SKILLS, EN_FORM_ACT, EN_PULSE, EN_TRAIN_NAMES } from "./game/engineerData.js";   // 히든 직업 Engineer 003(11월 17일 — 연습장에만)
 import { unlockEngineer, engineerView, enLock } from "./game/engineerJob.js";
@@ -72,6 +73,7 @@ import { SANDBOX, SANDBOX_LAYOUTS } from "./game/sandboxData.js";
 import { useTouch } from "./ui/touch.js";
 import "./ui/style.css";
 
+setGamblerShow(drawGamblerShow);
 const STEP_MAX = 0.05;   // 한 번에 돌리는 판정 시간(초) — RpgView 와 같다
 const HUD_MS = 160;      // 숫자 칸을 다시 그리는 간격(ms)
 const MOVE = { up: "up", down: "down", left: "left", right: "right" };
@@ -639,6 +641,7 @@ export default function Sandbox() {
         for (const f of g.fx) {                   // 소리 — 게임 화면(RpgView playSounds)과 같은 규칙
           if (f.played) continue;
           f.played = true;
+          gamblerShowOn(f);                       // 도박꾼 연출 시안 — 처음 볼 때 한 번 표시하고 잔광 시간을 더한다
           if (!f.snd || sfx.isMuted() || (f.who !== undefined && f.who !== 0)) continue;
           if (f.snd === "shot") sfx.shot("arrow"); else if (f.snd === "orb") sfx.shot("orb"); else if (f.snd === "slash") sfx.shot("blade"); else if (f.snd === "cannon") sfx.shot("shell"); else sfx.play(f.snd);
         }

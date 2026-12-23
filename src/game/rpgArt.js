@@ -3243,7 +3243,8 @@ export function drawRpg(ctx, g, bgs) {
   const skFx = pickSkillFx(g.fx.filter((f) => here(f) && f.kind.startsWith("sk_") && fxSeen(f)), crowd, g.mySeat);
   g.fx.forEach((f) => {
     if (!skFx.has(f)) return;
-    if (behindActors(f)) drawSkillTuned(ctx, f, time, g, crowd);   // 빙판길 · 잔화 · 균열 — 땅에 깔린다
+    if (f.show) drawSkillTuned(ctx, { ...f, under: 1 }, time, g, crowd);   // 도박꾼 연출 시안(연습장에만) — 땅 겹을 먼저, 위 겹은 아래에서
+    else if (behindActors(f)) drawSkillTuned(ctx, f, time, g, crowd);   // 빙판길 · 잔화 · 균열 — 땅에 깔린다
     else if (BLOOD_JOB_UNDER[f.kind]) drawSkillTuned(ctx, { ...f, kind: BLOOD_JOB_UNDER[f.kind] }, time, g, crowd);   // 원초적 지배 발밑 문양 — 몸보다 먼저(나머지는 아래에서)
   });
 
@@ -3362,7 +3363,7 @@ export function drawRpg(ctx, g, bgs) {
   drawWeaponmasterLights(ctx, cam.x - W, cam.y - H, W * 3, H * 3, RPG.squash);   // Weapon Master 008 · Kitsune 009 기술 빛 — 연출 밑, 땅 · 사람 위
   const spFx = [];                                      // 섬멸자 기술 연출 — 모아서 한 번에(specialistArt.js)
   g.fx.forEach((f) => {
-    if (!here(f) || behindActors(f)) return;
+    if (!here(f) || (behindActors(f) && !f.show)) return;
     if (f.kind === "sk_sp") { if (!crowd || f.by === g.mySeat || f.e !== "hit") spFx.push(f); }   // 붐비면 남의 적중 불꽃은 뺀다
     else if (f.kind.startsWith("sk_sx_") || f.kind === "sk_sp_awaken") drawSxFx(ctx, f, time);   // 총사 2차 각성 — 예고 · 사격 · 섬광 · 각성
     else if (f.kind === "rn_p2") drawRuneAwaken(ctx, f, time);   // 룬 던전 2페이즈 각성 — 빛기둥 · 충격파

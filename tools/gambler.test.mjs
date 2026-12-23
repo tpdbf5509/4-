@@ -353,3 +353,12 @@ test('도파민(11월 27일 사용자 표) — 확률 합 100% · 결과마다 �
   use(g, 'dopa', [far.x, far.y]); run(g, 1.5);
   assert.equal(far.hp, HP, '사거리 밖은 겨누지 않는다');
 });
+
+test('화려한 연출 시안 — 격자 연습장만 싣고, 규칙이 내는 종류를 모두 그린다(12월 23일)', () => {
+  const read = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
+  const show = read('game/gamblerShowArt.js'), job = read('game/gamblerJob.js');
+  for (const p of ['RpgView.jsx', 'game/rpg.js', 'game/rpgArt.js', 'game/skillArt.js', 'game/gamblerArt.js']) assert.ok(!/from ["']\.\/(game\/)?gamblerShowArt/.test(read(p)), `${p} 는 시안을 불러오지 않는다`);
+  assert.ok(/gamblerShowArt/.test(read('Sandbox.jsx')));
+  const table = show.slice(show.indexOf('const KINDS'));
+  for (const [, k] of job.matchAll(/kind: "(sk_gm_\w+)"/g)) if (k !== 'sk_gm_hush') assert.ok(table.includes(`${k}:`), k);
+});

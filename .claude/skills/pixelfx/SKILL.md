@@ -96,5 +96,5 @@ node tools/render.mjs ice/frost-nova            # records/ice/frost-nova/contact
 1. 시트 `Read` 로 칸 수 · 기준점 · 색을 확인한다.
 2. `npm run build` · `npm run lint` · 관련 시험(`node --test tools/<기능>.test.mjs`).
 3. `timeout 120 npx vite --port 5199` 로 띄우고 Playwright 로 연출 순간을 스크린샷해 본다(`/opt/pw-browsers`, `playwright install` 금지).
-4. 커밋(한국어 한 줄) · push · four-lane 배포 READY 확인(CLAUDE.md 2 · 7장).
+4. 커밋(한국어 한 줄) · push · four-lane.pages.dev 배포 성공 확인(CLAUDE.md 2 · 7장).
 5. 보고에 **어느 pixelfx 이펙트를 어떤 옵션으로 뽑았는지 · 화면으로 본 것과 못 본 것**을 적는다.

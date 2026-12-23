@@ -1,9 +1,9 @@
-/* ── Illusionist 005 화려한 연출 시안 「거울 무대」(12월 23일 사용자 "일루셔니스트도 같이 작업해줘" — 도박꾼 시안과 같이 격자 연습장에만) ─────────────
-   격자 연습장(Sandbox.jsx)만 불러온다 — setIllusionShow 로 끼우고 연출마다 f.show 를 단다. 실제 게임은 illusionArt.js 그림 그대로다.
+/* ── Illusionist 005 스킬 연출 「거울 무대」(12월 23일 — 연습장 시안을 같은 날 사용자 "둘 다 실제 게임에 적용해줘"로 실제 게임에 열었다) ─────────────
+   illusionArt.js drawIllusionFx 가 부른다. 잔광 시간은 화면이 연출을 처음 볼 때 illusionShowOn 이 더한다(RpgView.jsx · Sandbox.jsx) — 서버는 모른다.
    판정 · 수치 · 서버는 건드리지 않는다. 시각과 크기는 연출에 실려 온 판정 값(r · w · len · hits · end …)을 그대로 쓴다.
    한 연출을 두 겹으로 그린다 — 땅(f.under, 사람 · 몹 아래: 마법진 · 빛살 · 뒤쪽 카드)과 위(앞쪽 카드 · 절단선 · 유리 조각 · 나비).
    붓은 도박꾼 시안(gamblerShowArt.js)의 것을 같이 쓰고, 이 직업만의 것(트럼프 · 유리 조각 · 빛 나비 · 마법진 · 절단선)만 여기 있다.
-   실제 게임에 옮길 때: IL_SHOW_TAIL 만큼 연출 시간을 illusionJob.js 쪽에서 늘리고 ILLUSION_CAP · 남의 연출 줄이기(q)를 다시 본다. */
+   그리기가 밀리거나(LOD) 남의 연출을 줄일 때(Q < 1)는 알갱이와 함께 큰 판(곁 기둥 · 겹 고리 · 만화경)도 덜어 낸다. 무대 어둠은 시전자 본인 화면에만 깔린다. */
 import { cell } from "./illusionArt.js";
 import { ILLUSION_PX as SH } from "./illusionPxData.js";
 import { BITS, clamp, env, glow, inn, mark, out, pillar, pix, rays, rnd, trail } from "./gamblerShowArt.js";
@@ -11,9 +11,10 @@ import { BITS, clamp, env, glow, inn, mark, out, pillar, pix, rays, rnd, trail }
 const TAU = Math.PI * 2, K = 2;
 const DEEP = "#2A1C3A", VIO = "#8455B8", LAV = "#B7A9D8", CREAM = "#FFF4E6", BLUE = "#9CC3E8", ROSE = "#E3B7C8", NIGHT = "#0F0A18";
 const PAL = { violet: [VIO, LAV, ROSE], cream: [LAV, CREAM, VIO], blue: ["#5F8FC4", BLUE, LAV] };
+const idx = (i, n) => ((Math.floor(i) % n) + n) % n;             // 그림 번호 — 자리값(소수)이 들어와도 정수로
 const SUITS = ["heart", "spade", "dia", "club"];
 
-/* 연출이 끝난 뒤 남는 조각 · 잔광 시간(초) — 연습장이 연출을 처음 볼 때 한 번 더한다(판정과 무관) */
+/* 연출이 끝난 뒤 남는 조각 · 잔광 시간(초) — 화면이 연출을 처음 볼 때 한 번 더한다(판정과 무관) */
 export const IL_SHOW_TAIL = { sk_il_hit: 0.3, sk_il_ready: 0.2, sk_il_spend: 0.25, sk_il_shuffle: 0.65, sk_il_slash: 0.1, sk_il_cut: 0.4, sk_il_prison: 0.75, sk_il_blink: 0.55, sk_il_fist: 0.7, sk_il_ghost: 0.3, sk_il_final: 1.2 };
 export function illusionShowOn(f) {
   if (!f.kind.startsWith("sk_il_") || f.show) return;
@@ -23,28 +24,29 @@ export function illusionShowOn(f) {
 }
 
 /* ── 이 직업의 그림 조각 — 한 번 구워 정수 배로 찍는다 ─────────── */
-let NOW = 0, Q = 1;
+let NOW = 0, Q = 1, ROW = 0;   // ROW — 연마 합계 색(0 기본 · 1 카드 테두리가 푸른빛 · 2 뒷면에 거울 무늬까지)
 const nq = (n) => Math.max(1, Math.round(n * Q));
 const baked = {};
 const bake = (key, w, h, fn) => { if (!baked[key]) { const c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d")); baked[key] = c; } return baked[key]; };
-// 트럼프(22×30) — 앞은 크림 바탕에 무늬, 뒤는 보랏빛 거울 무늬
-const face = (i) => bake(`f${i}`, 22, 30, (g) => {
+// 트럼프(22×30) — 앞은 크림 바탕에 무늬, 뒤는 보랏빛 격자. 연마 합계 색(ROW)에 따라 테두리와 뒷면 무늬가 바뀐다
+const face = (i) => bake(`f${i}${ROW ? 1 : 0}`, 22, 30, (g) => {
+  const edge = ROW ? BLUE : LAV;
   g.fillStyle = DEEP; g.fillRect(1, 0, 20, 30); g.fillRect(0, 1, 22, 28);
-  g.fillStyle = CREAM; g.fillRect(1, 1, 20, 28); g.fillStyle = LAV; g.fillRect(1, 27, 20, 2); g.fillRect(19, 1, 2, 28);
+  g.fillStyle = CREAM; g.fillRect(1, 1, 20, 28); g.fillStyle = edge; g.fillRect(1, 27, 20, 2); g.fillRect(19, 1, 2, 28); if (ROW) { g.fillRect(1, 1, 20, 1); g.fillRect(1, 1, 1, 28); }
   const col = i % 2 ? "#4A2F6E" : "#B5607F"; g.fillStyle = col;
   BITS[SUITS[i]].forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === "1") g.fillRect(7 + x, 11 + y, 1, 1); });
   for (const [x, y, d] of [[3, 3, 1], [17, 25, -1]]) ["010", "101", "111", "101", "101"].forEach((r, j) => { for (let q = 0; q < 3; q++) if (r[q] === "1") g.fillRect(x + q * d, y + j * d, 1, 1); });   // 귀퉁이 A
 });
-const back = () => bake("b", 22, 30, (g) => {
+const back = () => bake(`b${ROW}`, 22, 30, (g) => {
   g.fillStyle = DEEP; g.fillRect(1, 0, 20, 30); g.fillRect(0, 1, 22, 28);
-  g.fillStyle = LAV; g.fillRect(1, 1, 20, 28); g.fillStyle = "#5C3A86"; g.fillRect(3, 3, 16, 24);
-  g.fillStyle = VIO; for (let y = 0; y < 24; y++) for (let x = 0; x < 16; x++) if ((x + y) % 6 === 0 || (x - y + 48) % 6 === 0) g.fillRect(3 + x, 3 + y, 1, 1);
+  g.fillStyle = ROW ? BLUE : LAV; g.fillRect(1, 1, 20, 28); g.fillStyle = "#5C3A86"; g.fillRect(3, 3, 16, 24);
+  g.fillStyle = ROW === 2 ? ROSE : VIO; for (let y = 0; y < 24; y++) for (let x = 0; x < 16; x++) if ((x + y) % 6 === 0 || (x - y + 48) % 6 === 0) g.fillRect(3 + x, 3 + y, 1, 1);
   g.fillStyle = CREAM; for (let y = -4; y <= 4; y++) { const w = 4 - Math.abs(y); g.fillRect(11 - w, 15 + y, w * 2, 1); } g.fillStyle = BLUE; g.fillRect(10, 13, 2, 4);
 });
 // 카드 한 장 — rot 기울기, turn(라디안) 앞뒤로 도는 정도
 function card(ctx, i, x, y, k = 1, rot = 0, turn = 0, a = 1) {
   if (a <= 0) return;
-  const c = Math.cos(turn), im = c >= 0 ? face(((i % 4) + 4) % 4) : back();
+  const c = Math.cos(turn), im = c >= 0 ? face(idx(i, 4)) : back();
   ctx.save(); ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); if (rot) ctx.rotate(rot); ctx.scale(Math.max(0.14, Math.abs(c)), 1);
   ctx.drawImage(im, -11 * k, -15 * k, 22 * k, 30 * k); ctx.restore();
 }
@@ -52,7 +54,7 @@ function card(ctx, i, x, y, k = 1, rot = 0, turn = 0, a = 1) {
 const GLASS = [[[1, 11], [6, 0], [12, 9]], [[0, 4], [11, 1], [8, 12]], [[3, 0], [9, 5], [4, 13]]];
 function shard(ctx, i, x, y, k, rot, a, warm) {
   if (a <= 0) return;
-  const j = ((i % 3) + 3) % 3, im = bake(`g${j}${warm ? 1 : 0}`, 14, 14, (g) => {
+  const j = idx(i, 3), im = bake(`g${j}${warm ? 1 : 0}`, 14, 14, (g) => {
     const p = GLASS[j], poly = (q, col) => { g.fillStyle = col; g.beginPath(); q.forEach(([X, Y]) => g.lineTo(X, Y)); g.fill(); };
     poly(p, warm ? LAV : BLUE); poly([p[0], p[1], [(p[1][0] + p[2][0]) / 2, (p[1][1] + p[2][1]) / 2]], "#FFFFFF");
     g.strokeStyle = warm ? VIO : "#5F8FC4"; g.beginPath(); p.forEach(([X, Y]) => g.lineTo(X, Y)); g.closePath(); g.stroke();
@@ -63,7 +65,7 @@ function shard(ctx, i, x, y, k, rot, a, warm) {
 const WING = ["0111000", "1222100", "1232210", "0122210", "0012221", "0122210", "1232100", "0121000", "0010000"];
 function fly(ctx, i, x, y, k, a) {
   if (a <= 0) return;
-  const pal = [PAL.violet, PAL.blue, PAL.cream][((i % 3) + 3) % 3], im = bake(`w${((i % 3) + 3) % 3}`, 7, 9, (g) => WING.forEach((r, Y) => { for (let X = 0; X < 7; X++) if (r[X] !== "0") { g.fillStyle = [0, pal[0], pal[1], "#FFFFFF"][r[X]]; g.fillRect(6 - X, Y, 1, 1); } }));
+  const pal = [PAL.violet, PAL.blue, PAL.cream][idx(i, 3)], im = bake(`w${idx(i, 3)}`, 7, 9, (g) => WING.forEach((r, Y) => { for (let X = 0; X < 7; X++) if (r[X] !== "0") { g.fillStyle = [0, pal[0], pal[1], "#FFFFFF"][r[X]]; g.fillRect(6 - X, Y, 1, 1); } }));
   const w = Math.max(2, Math.round(7 * k * (0.3 + 0.7 * Math.abs(Math.sin(NOW * 13 + i * 1.7)))));
   ctx.save(); ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(Math.sin(NOW * 3 + i) * 0.35);
   ctx.drawImage(im, 0, -4 * k, w, 9 * k); ctx.scale(-1, 1); ctx.drawImage(im, 0, -4 * k, w, 9 * k); ctx.restore();
@@ -119,12 +121,12 @@ function burst(ctx, x, y, t, sq, { cards = 0, glass = 0, flies = 0, sparks = 0, 
 /* 큰 폭발 — 땅: 마법진 · 충격파 · 빛살 / 위: 십자 섬광 · 꽃처럼 펼쳐지는 카드 · 조각들. 바깥 고리는 판정 반지름 R 에서 멎는다 */
 function boom(ctx, under, x, y, R, t, sq, o = {}) {
   if (t < 0) return;
-  const P = o.P || PAL.violet, seed = Math.round(x * 3 + y) + (o.seed || 0);
+  const P = o.P || PAL.violet, rings = Q < 1 ? 1 : o.rings || 2, seed = Math.round(x * 3 + y) + (o.seed || 0);
   if (under) return void pix(ctx, x, y, R * 1.12 + 8, R * sq * 1.12 + 8, R * sq * 1.12 + 8, (c) => {
     glow(c, 0, 0, R * 1.1, R * 1.1 * sq, P[0], env(t, 0.04, 0.2, 0.95) * 0.8, R > 250);
     rays(c, 0, 0, R * 0.1, R * (0.4 + 0.7 * out(t / 0.22)), o.rays || 16, seed + t * 0.6, sq, P[1], env(t, 0.03, 0.14, 0.65) * 0.8);
     sigil(c, R * out(t / 0.25), sq, seed + t * 1.5, env(t, 0.02, 0.4, 0.95), P);
-    for (let i = 0; i < (o.rings || 2); i++) { const tt = t - i * 0.1; if (tt > 0) wave(c, R * 0.98 * out(tt / 0.4), Math.max(3, Math.min(24, R * 0.14) * (1 - tt / 0.6)), sq, P[i % 3], env(tt, 0.02, 0.2, 0.6)); }
+    for (let i = 0; i < rings; i++) { const tt = t - i * 0.1; if (tt > 0) wave(c, R * 0.98 * out(tt / 0.4), Math.max(3, Math.min(24, R * 0.14) * (1 - tt / 0.6)), sq, P[i % 3], env(tt, 0.02, 0.2, 0.6)); }
   });
   const f = env(t, 0.02, 0.08, 0.36) * (R > 250 ? 0.55 : 1), r = R * (0.3 + 0.4 * out(t / 0.12));
   if (f > 0) pix(ctx, x, y - 16, R * 1.1, R * 1.05, R * 0.9, (c) => {
@@ -326,7 +328,7 @@ function mirror(ctx, f, t, sq) {
     pix(ctx, f.x, f.y, R * 1.06, R * sq * 1.06, R * sq * 1.06, (c) => {
       glow(c, 0, 0, R, R * sq, VIO, a * 0.45);
       c.save(); c.scale(1, sq);
-      for (let r = 0; r < 3; r++) for (let i = 0; i < 16; i++) {       // 만화경 — 세 겹의 세모가 엇갈려 돌며 차례로 밝아진다
+      for (let r = Q < 1 ? 2 : 0; r < 3; r++) for (let i = 0; i < 16; i++) {       // 만화경 — 세 겹의 세모가 엇갈려 돌며 차례로 밝아진다
         const w = TAU / 16, p = (r % 2 ? -1 : 1) * t * 0.22 + i * w, r0 = R * up * (0.22 + r * 0.25), r1 = R * up * (0.44 + r * 0.25), lit = 0.5 + 0.5 * Math.sin(t * 2.6 + i * 1.57 + r * 2.1);
         c.globalAlpha = a * (0.07 + 0.3 * lit ** 3); c.fillStyle = [BLUE, LAV, ROSE][(i + r) % 3]; c.beginPath(); c.moveTo(Math.cos(p) * r0, Math.sin(p) * r0); c.lineTo(Math.cos(p + w / 2) * r1, Math.sin(p + w / 2) * r1); c.lineTo(Math.cos(p + w) * r0, Math.sin(p + w) * r0); c.fill();
       }
@@ -342,7 +344,7 @@ function mirror(ctx, f, t, sq) {
   for (let i = 0; i < n; i++) {
     const [px, py, s] = pos(i); if (s < 0 !== !!f.under) continue;
     const x = f.x + px, y = f.y + py, at = t - i * 0.025, al = a * (s < 0 ? 1 : 0.72);
-    pix(ctx, x, y, 70, 130, 26, (c) => { glow(c, 0, -56, 60, 76, i % 2 ? "#5F8FC4" : VIO, al * 0.75); glow(c, 0, 0, 52, 22, BLUE, al * 0.8); }, "lighter");
+    if (Q >= 1) pix(ctx, x, y, 70, 130, 26, (c) => { glow(c, 0, -56, 60, 76, i % 2 ? "#5F8FC4" : VIO, al * 0.75); glow(c, 0, 0, 52, 22, BLUE, al * 0.8); }, "lighter");
     cell(ctx, "il_mirror", at < f.rise ? clamp(at / f.rise * 4, 0, 3) : 4 + Math.floor(((t / 0.8 + i * 0.25) % 1) * 4), x, y, 3, al);
     twinkle(ctx, x + (i % 2 ? 20 : -20), y - 92, ((t * 0.7 + i * 0.31) % 1) * 2, K);
   }
@@ -362,11 +364,11 @@ function ghost(ctx, f, t, sq) {
 }
 
 /* ── 최후의 셔플 — 무대가 어두워지고 큰 카드 열두 장이 돈다. 카드마다 무대를 가르는 절단선 → 큰 거울에 금이 가고 → 파쇄 ── */
-function final(ctx, f, t, sq) {
+function final(ctx, f, t, sq, h, mine) {
   const R = f.r, n = f.n || 12, hitEnd = f.first + (n - 1) * f.gap, et = t - f.end, conv = clamp((t - hitEnd) / (f.mirror - hitEnd)), up = out(t / 0.5), spin = t * 0.9 + conv * 2.5, rr = R * 0.86 * (0.4 + 0.6 * up) * (1 - conv);
   const P = f.full ? PAL.cream : PAL.violet, pos = (i, s = spin) => { const p = s + i * TAU / n; return [f.x + Math.cos(p) * rr, f.y - 44 + Math.sin(p) * rr * sq, Math.sin(p), p]; };
   if (f.under) {
-    const dark = env(t, 0.25, f.end + 0.2, f.life - 0.3);
+    const dark = mine ? env(t, 0.25, f.end + 0.2, f.life - 0.3) : 0;
     if (dark > 0) { ctx.save(); ctx.globalAlpha = 0.62 * dark; ctx.fillStyle = NIGHT; ctx.fillRect(f.x - 2200, f.y - 1500, 4400, 3000); ctx.restore(); }
     if (t < f.end) pix(ctx, f.x, f.y, R * 1.06, R * sq * 1.06, R * sq * 1.06, (c) => {
       const ch = clamp(t / f.end); glow(c, 0, 0, R, R * sq, VIO, 0.35 + 0.5 * ch, true); rays(c, 0, 0, 24, R * 0.8 * up, 24, -t * 0.8, sq, LAV, 0.2 + 0.35 * ch, 0.35);
@@ -375,7 +377,7 @@ function final(ctx, f, t, sq) {
     });
     if (t >= f.mirror && t < f.end) pix(ctx, f.x, f.y - 190, 330, 300, 260, (c) => { const e = clamp((t - f.mirror) / 0.08); glow(c, 0, 0, 280, 270, VIO, e, true); rays(c, 0, 0, 60, 320, 20, NOW * 1.4, 1, LAV, e * 0.8, 0.4); }, "lighter");
     boom(ctx, 1, f.x, f.y, R, et, sq, { rings: 4, rays: 28, P });
-    if (et > 0) { pillar(ctx, f.x, f.y, 130, 620, et, 1.2, VIO, LAV, 7, 0); for (const s of [-1, 1]) pillar(ctx, f.x + s * R * 0.55, f.y + 10, 34, 440, et - 0.1, 0.9, "#5F8FC4", BLUE, 8 + s, 0); }
+    if (et > 0) { pillar(ctx, f.x, f.y, 130, 620, et, 1.2, VIO, LAV, 7, 0); if (Q >= 1) for (const s of [-1, 1]) pillar(ctx, f.x + s * R * 0.55, f.y + 10, 34, 440, et - 0.1, 0.9, "#5F8FC4", BLUE, 8 + s, 0); }
   }
   if (t < f.mirror) for (let i = 0; i < n; i++) {
     const [x, y, s, p] = pos(i); if (s < 0 !== !!f.under) continue;
@@ -414,10 +416,10 @@ function final(ctx, f, t, sq) {
 
 const KINDS = { sk_il_card: throwCard, sk_il_hit: hit, sk_il_ready: ready, sk_il_spend: spend, sk_il_shuffle: shuffle, sk_il_slash: slash, sk_il_cut: cut,
   sk_il_prison: prison, sk_il_blink: blink, sk_il_fist: fist, sk_il_mirror: mirror, sk_il_ghost: ghost, sk_il_final: final };
-/* illusionArt.js drawIllusionFx 가 f.show 인 연출을 넘긴다. t — 지난 초, h — 시전자(없으면 null), q — 연출 줄이기(알갱이 수에만 쓴다) */
-export function drawIllusionShow(ctx, f, t, sq, h, now, q = 1) {
+/* t — 지난 초, h — 시전자(없으면 null), q — 연출 줄이기 몫, mine — 내가 쓴 연출인가 */
+export function drawIllusionShow(ctx, f, t, sq, h, now, q = 1, mine = true) {
   const fn = KINDS[f.kind]; if (!fn) return false;
-  NOW = now; Q = q;
-  fn(ctx, f, t, sq, h);
+  NOW = now; Q = q; ROW = f.row || 0;
+  fn(ctx, f, t, sq, h, mine);
   return true;
 }

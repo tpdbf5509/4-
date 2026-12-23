@@ -3,7 +3,7 @@
    판정 · 수치 · 서버는 건드리지 않는다. 시각과 크기는 연출에 실려 온 판정 값(r · d · gap · hit …)을 그대로 쓴다.
    한 연출을 두 겹으로 그린다 — 땅(f.under, 사람 · 몹 아래: 고리 · 룰렛 · 빛살)과 위(코인 · 카드 · 섬광).
    빛 · 고리는 반 크기 판(pix)에 그려 2배로 키운다 — 기존 도트 시트(K = 2)와 알갱이 크기가 같다. 외부 이펙트 라이브러리는 쓰지 않는다.
-   붓(pix · glow · rays · trail · mark · pillar …)은 마술사 시안(illusionShowArt.js)도 같이 쓴다.
+   붓(pix · glow · rays · trail · mark · pillar …)은 마술사 연출(illusionShowArt.js)도 같이 쓴다.
    실제 게임에 옮길 때: GM_SHOW_TAIL 만큼 연출 시간을 rpg.js 쪽에서 늘리고 GAMBLER_CAP · 남의 연출 줄이기(q)를 다시 본다. */
 import { GM_DOPA, GAMBLER } from "./gamblerData.js";
 import { cell } from "./gamblerArt.js";

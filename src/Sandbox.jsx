@@ -45,8 +45,8 @@ import { drawSlash } from "./game/sandboxSlashArt.js";
 import { WyvernBar, SlashButton, wySkillIcon } from "./WyvernHud.jsx";   // 11월 24일 실제 게임과 같이 쓰려고 옮겼다
 import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_SKILLS, IL_CARD, IL_TRAIN_NAMES, IL_TRICKED } from "./game/illusionData.js";   // 히든 직업 Illusionist 005(11월 17일 — 연습장에만)
 import { unlockIllusion, illusionView, ilLock } from "./game/illusionJob.js";
-import { illusionIconStyle, setIllusionShow } from "./game/illusionArt.js";
-import { drawIllusionShow, illusionShowOn } from "./game/illusionShowArt.js";   // 마술사 화려한 연출 시안(12월 23일 — 연습장에만)
+import { illusionIconStyle } from "./game/illusionArt.js";
+import { illusionShowOn } from "./game/illusionShowArt.js";
 import { IllusionBar } from "./IllusionHud.jsx";
 import { ILLUSION_ICON } from "./game/illusionPxData.js";
 import { LEVIATHAN_NAME, LV_SLOTS, LV_SKILLS, LV_SLASH, LV_JOB, LV_TRAIN_NAMES, lvPressureMax } from "./game/leviathanData.js";   // 히든 직업 Leviathan 007(11월 30일 — 연습장에만)
@@ -75,7 +75,6 @@ import { useTouch } from "./ui/touch.js";
 import "./ui/style.css";
 
 setGamblerShow(drawGamblerShow);
-setIllusionShow(drawIllusionShow);
 const STEP_MAX = 0.05;   // 한 번에 돌리는 판정 시간(초) — RpgView 와 같다
 const HUD_MS = 160;      // 숫자 칸을 다시 그리는 간격(ms)
 const MOVE = { up: "up", down: "down", left: "left", right: "right" };
@@ -644,7 +643,7 @@ export default function Sandbox() {
           if (f.played) continue;
           f.played = true;
           gamblerShowOn(f);                       // 도박꾼 연출 시안 — 처음 볼 때 한 번 표시하고 잔광 시간을 더한다
-          illusionShowOn(f);                      // 마술사 연출 시안 — 같은 방식
+          illusionShowOn(f);                      // 마술사 — 처음 볼 때 잔광 시간을 더한다
           if (!f.snd || sfx.isMuted() || (f.who !== undefined && f.who !== 0)) continue;
           if (f.snd === "shot") sfx.shot("arrow"); else if (f.snd === "orb") sfx.shot("orb"); else if (f.snd === "slash") sfx.shot("blade"); else if (f.snd === "cannon") sfx.shot("shell"); else sfx.play(f.snd);
         }

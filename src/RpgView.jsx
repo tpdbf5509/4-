@@ -104,6 +104,7 @@ import { WQ_TRIAL, WQ_BOOK } from "./game/wyvernQuestData.js";
 import { IL_SKILLS, IL_CARD, IL_SLOTS, ILLUSION_NAME } from "./game/illusionData.js";
 import { illusionView } from "./game/illusionJob.js";   // 히든 직업 Illusionist 005(11월 23일 실제 게임에 이음)
 import { IllusionBar } from "./IllusionHud.jsx";
+import { illusionShowOn } from "./game/illusionShowArt.js";
 import { SLASH, WY_SLOTS, WY_KEYS, WYVERN_NAME } from "./game/wyvernData.js";
 import { wyvernView } from "./game/wyvernJob.js";   // 히든 직업 Wyvern Knight 006(11월 24일 실제 게임에 이음 — 관리자 명령어)
 import { WyvernBar, SlashButton, wySkillIcon } from "./WyvernHud.jsx";
@@ -1993,6 +1994,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     for (const f of g.fx) {
       if (f.played) continue;
       f.played = true;
+      illusionShowOn(f);                                // 마술사 — 처음 볼 때 두 겹 표시와 잔광 시간을 더한다(소리와 상관없이)
       if (!f.snd || sfx.isMuted()) continue;
       if (f.map && me && f.map !== me.map) continue;
       if (f.who !== undefined && f.who !== mySeat) continue;

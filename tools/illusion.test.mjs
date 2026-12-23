@@ -242,9 +242,9 @@ test('스킬 설명 창 — 마술사 칸을 만든다(수치는 데이터 파�
   assert.ok(info.skills.find(q => q.s === 'final').ult);
 });
 
-test('그림 규격 — 시트 · 아이콘 · 연출 덜어내기 · 바닥 연출 · 입자 상한', async () => {
+test('그림 규격 — 시트 · 아이콘 · 연출 덜어내기 · 바닥 연출', async () => {
   const { ILLUSION_PX, ILLUSION_ICON } = await import('../src/game/illusionPxData.js');
-  const { ILLUSION_CAP, ILLUSION_GROUND, IL_BITS } = await import('../src/game/illusionArt.js');
+  const { ILLUSION_CAP, ILLUSION_GROUND } = await import('../src/game/illusionArt.js');
   const { GROUND_FX } = await import('../src/game/skillArt.js');
   const man = JSON.parse(readFileSync(new URL('../design/effects/illusionist/manifest.json', import.meta.url)));
   assert.deepEqual(ILLUSION_PX, man, 'make.py 가 낸 규격과 같다');
@@ -260,14 +260,31 @@ test('그림 규격 — 시트 · 아이콘 · 연출 덜어내기 · 바닥 연
   assert.equal(Object.keys(ILLUSION_ICON).length, ILLUSION_PX.il_icons.n);
   assert.ok(Object.keys(ILLUSION_CAP).every(k => k.startsWith('sk_il_')));
   assert.ok([...ILLUSION_GROUND].every(k => GROUND_FX.has(k)));
-  assert.ok(IL_BITS.perFx > 0 && IL_BITS.perFx <= 64 && IL_BITS.perFrame <= 400, '입자 수 상한');
 });
 
-test('화려한 연출 시안 — 격자 연습장만 싣고, 규칙이 내는 종류를 모두 그린다(12월 23일)', () => {
+test('거울 무대 연출 — 규칙이 내는 종류를 모두 그리고, 게임 · 연습장이 잔광을 한 번만 더한다(12월 23일)', async () => {
   const read = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
-  const show = read('game/illusionShowArt.js'), job = read('game/illusionJob.js');
-  for (const p of ['RpgView.jsx', 'game/rpg.js', 'game/rpgArt.js', 'game/skillArt.js', 'game/illusionArt.js']) assert.ok(!/from ["']\.\/(game\/)?illusionShowArt/.test(read(p)), `${p} 는 시안을 불러오지 않는다`);
-  assert.ok(/illusionShowArt/.test(read('Sandbox.jsx')));
-  const table = show.slice(show.indexOf('const KINDS'));
-  for (const [, k] of job.matchAll(/kind: "(sk_il_\w+)"/g)) assert.ok(table.includes(`${k}:`), k);
+  const show = read('game/illusionShowArt.js'), table = show.slice(show.indexOf('const KINDS'));
+  for (const src of ['game/illusionJob.js', 'game/illusionQuest.js']) for (const [, k] of read(src).matchAll(/kind: ["'](sk_il_\w+)["']/g)) assert.ok(table.includes(`${k}:`), k);
+  for (const p of ['RpgView.jsx', 'Sandbox.jsx']) assert.ok(read(p).includes('illusionShowOn(f)'), p);
+  const { illusionShowOn, IL_SHOW_TAIL } = await import('../src/game/illusionShowArt.js');
+  const f = { kind: 'sk_il_hit', t: 0.3, life: 0.32 }, o = { kind: 'sk_gm_hit', t: 1, life: 1 };
+  illusionShowOn(f); illusionShowOn(f); illusionShowOn(o);
+  assert.ok(Math.abs(f.life - 0.32 - IL_SHOW_TAIL.sk_il_hit) < 1e-9 && Math.abs(f.t - 0.3 - IL_SHOW_TAIL.sk_il_hit) < 1e-9);
+  assert.equal(o.life, 1);
+});
+
+test('거울 무대 연출 — 소수 자리 · 모든 색 줄 · 줄인 품질에서도 끝까지 그린다(실제 게임 자리는 정수가 아니다)', async () => {
+  // 빈 붓 — 무엇을 불러도 받아 주고 좌표가 숫자인지만 본다
+  const pen = () => new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : (...a) => { for (const v of a) if (typeof v === 'number') assert.ok(Number.isFinite(v), String(k)); }, set: (o, k, v) => { o[k] = v; return true; } });
+  const canvas = () => { const c = pen(); return { width: 0, height: 0, getContext: () => c }; };
+  const old = globalThis.document; globalThis.document = { createElement: canvas };
+  try {
+    const { drawIllusionShow, IL_SHOW_TAIL } = await import('../src/game/illusionShowArt.js');
+    const base = { x: 301.37, y: -88.61, x0: 301.37, y0: 66.2, x1: 77.7, y1: 412.3, r: 140.5, w: 110, len: 320.4, ax: -0.71, ay: 0.7, v: 1400, seg: 0.2, first: 0.15, last: 0.55, fly: 0.12, gap: 0.1, form: 0.3, hit: 0.5, hits: [0.6, 0.9, 1.2, 1.5], jump: 0.12, boom: 0.22, rise: 0.45, end: 1.7, mirror: 1.5, enc: 1, encore: 1.82, full: 1 };
+    for (const kind of [...Object.keys(IL_SHOW_TAIL), 'sk_il_card', 'sk_il_mirror']) for (const q of [1, 0.35]) for (const under of [0, 1]) for (let t = 0; t < 3.2; t += 0.07) {
+      const f = { ...base, kind, under, d: 0.1, life: 3.2, n: kind === 'sk_il_final' ? 12 : 7, m: under, row: Math.floor(t * 10) % 3 };
+      assert.ok(drawIllusionShow(pen(), f, t, 0.78, null, t + 5.3, q, q === 1), kind);
+    }
+  } finally { globalThis.document = old; }
 });

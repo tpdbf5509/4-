@@ -65,5 +65,5 @@ python3 tools/key-green.py 이름.png public/assets/game/.../이름.webp --cols 
 ## 6. 확인하고 끝낸다
 1. 게임 화면에서 직접 본다: `timeout 120 npx vite --port 5199` 를 띄우고 Playwright 로 캔버스에 그려 스크린샷(`/opt/pw-browsers`, `playwright install` 금지).
 2. `npm run build` · `npm run lint` · 관련 시험.
-3. 업데이트 노트 · 패치노트 · 커밋(한국어 한 줄) · push · 배포 READY 확인(CLAUDE.md 2 · 7장).
+3. 업데이트 노트 · 패치노트 · 커밋(한국어 한 줄) · push · 배포 성공 확인(CLAUDE.md 2 · 7장).
 4. 보고에 **무엇을 만들었는지 · 어떤 조건으로 뽑았는지 · 화면으로 본 것과 못 본 것**을 적는다.

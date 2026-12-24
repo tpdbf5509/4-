@@ -52,8 +52,8 @@ test('원거리 히든 직업(엔지니어) 결투 평타 한 대 한도는 6%',
   near(hp - o.hp, o.max * DUEL.rangedBasic.pct, 1e-3);
 });
 const R0 = (g) => MAPS.arena.rings[g.duels[0].ring].x - 75;
-test('와이번 나이트 결투 평타는 피해와 상한이 5% 높다', () => {
-  assert.equal(DUEL.jobMul.wyvern, 1.05);
+test('와이번 나이트 결투 평타는 피해와 상한에 직업 배율이 곱해진다', () => {
+  near(DUEL.jobMul.wyvern, 1.05 * 1.15);
   const hit = (wyv) => {
     const { g, h, o } = setup();
     g.heroes.filter(Boolean).forEach((q, i) => { q.x = R0(g) + i * 100; q.inv = 0; q.calm = 0; q.auto = 0; q.fire = 0; });
@@ -63,5 +63,5 @@ test('와이번 나이트 결투 평타는 피해와 상한이 5% 높다', () =>
     return (hp - o.hp) / o.max;
   };
   near(hit(0), DUEL.basicPct, 1e-3);
-  near(hit(1), DUEL.basicPct * 1.05, 1e-3);
+  near(hit(1), DUEL.basicPct * DUEL.jobMul.wyvern, 1e-3);
 });

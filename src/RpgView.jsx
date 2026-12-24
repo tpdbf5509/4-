@@ -320,6 +320,7 @@ const KS_BY_ACT = Object.fromEntries(KS_SLOTS.map((q) => [q.act, q.s]));
 // 총사 2차 섬멸자 — 연습장과 같은 키(specialist.js kit). 평타는 그대로 fire
 const SP_FIRST = SP_KIT.slice(1).map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const SP_BY_ACT = Object.fromEntries(SP_KIT.slice(1).map((q) => [q.act, q.s]));
+const SP_KEYS = { slots: SP_KIT.slice(1), skills: SP_KIT, fire: SP_KIT[0].name };   // 키 설정 창(keyScope.js) — 없으면 일반 총사 칸만 보여 전용 기술 키를 못 바꾼다
 // 무희 010 · 011 — 연습장(Sandbox.jsx)과 같은 키 묶음. 011 체온 단계 키도 먼저 받는다
 const DC_FIRST = [...new Set([...FL_SLOTS.map((q) => q.act), ...FR_TEMP_ACTS])].filter((a) => BLOOD_ACTS.includes(a));
 const FL_BY_ACT = { ...Object.fromEntries(FL_SLOTS.map((q) => [q.act, q.s])), [DC_WEAPON_ACT2]: "flWeapon" };
@@ -3102,7 +3103,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {keysOpen && (() => {
             const kh = G.current.heroes[mySeat];
             const adv = kh && ADV_BY_ID[kh.advClass];
-            const who = kh ? { blood: !!bloodView(kh), gambler: !!gamblerView(kh), adv: adv && adv.job === kh.job ? adv.id : "", hidden: dancerView(kh) ? dcKeys(dancerView(kh).job) : engineerView(kh) ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name } : necroView(kh) ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusionView(kh) ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name } : wyvernView(kh) ? WY_KEYS : kitsuneView(kh) ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : weaponmasterView(kh) ? WM_KEY_HIDDEN : leviathanView(kh) ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : undefined } : null;   // Engineer 003 — 빌린 행동 키
+            const who = kh ? { blood: !!bloodView(kh), gambler: !!gamblerView(kh), adv: adv && adv.job === kh.job ? adv.id : "", hidden: dancerView(kh) ? dcKeys(dancerView(kh).job) : engineerView(kh) ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name } : necroView(kh) ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusionView(kh) ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name } : wyvernView(kh) ? WY_KEYS : kitsuneView(kh) ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : weaponmasterView(kh) ? WM_KEY_HIDDEN : leviathanView(kh) ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : sxView(kh) ? SP_KEYS : undefined } : null;   // Engineer 003 — 빌린 행동 키
             const layout = keyLayout(binds, who, keysAll);
             const off = offCount(who);
             const bad = layout.flatMap((sec) => sec.rows).filter((r) => r.on && (r.conflict.length || r.empty)).length;

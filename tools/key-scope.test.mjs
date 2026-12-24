@@ -62,3 +62,15 @@ test("연습장 키 설정은 고른 직업의 행동만 보인다", () => {
   assert.ok(!normal.has("skills") && normal.has("use1"));
   assert.equal(offCount(who), ids(keyLayout(defaultKeys(), who, true)).length - on.size);
 });
+
+// 섬멸자(12월 24일) — 키 설정 창에 전용 기술 아홉 칸이 모두 보이고 바꿀 수 있다
+import { kit as SP_KIT } from "../src/game/specialist.js";
+test("섬멸자는 전용 기술 칸이 모두 보인다", () => {
+  const who = { blood: false, adv: "gunner", hidden: { slots: SP_KIT.slice(1), skills: SP_KIT, fire: SP_KIT[0].name } };
+  const rows = keyLayout(defaultKeys(), who).flatMap((s) => s.rows);
+  SP_KIT.slice(1).forEach((q) => {
+    const r = rows.find((x) => x.a.id === q.act);
+    assert.ok(r && r.on && r.note === (q.short || q.name), q.name);
+    assert.ok(!r.conflict.length && !r.empty, q.name);
+  });
+});

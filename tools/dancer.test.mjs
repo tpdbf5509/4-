@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rpgInput } from '../src/game/rpgInput.js';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandboxDummies, hiddenOf, rpgSandboxHit, rpgDuel, RPG, DUEL } from '../src/game/rpg.js';
+import { rpgShop } from '../src/game/shop.js';
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { DANCER, FLAME_ID, FROST_ID, FL_FLOWER, FR_TIERS, FR_SKILLS, FR_SLOTS, FR_REM } from '../src/game/dancerData.js';
@@ -302,6 +303,16 @@ test('011 결투 — 사람에게 주는 피해는 pvp 배율(절대영도 ×3, 
   const a = dmg(0), b = dmg(7);
   assert.ok(a > 0);
   assert.ok(Math.abs(b / a - 3) < 0.01, `${b} / ${a}`);
+});
+test('011 결투 — 만화동천 중에도 결투용 물약은 회복된다(다른 회복은 그대로 0)', () => {
+  const { g, h } = duel();
+  h.hp = h.max; cast(g, 'frUlt'); run(g, 1.4); assert.ok(h.dc.ult > 0); assert.equal(h.dc.tier, 7);
+  h.hp = h.dc.hpPrev = h.max * 0.4; run(g, 0.05);
+  const n = h.duelPotions, a = h.hp;
+  assert.ok(rpgShop(g, 0, { op: 'puse', id: 'heal_s' }).ok); const got = h.hp - a; assert.ok(got > 0);
+  run(g, 0.1);
+  assert.equal(h.duelPotions, n - 1); assert.ok(h.hp - a > got * 0.9, `물약 ${got} · 남은 몫 ${h.hp - a}`);
+  const b = h.hp; h.hp += h.max * 0.1; run(g, 0.05); assert.ok(h.hp <= b, '물약이 아닌 회복은 막힌다');
 });
 test('011 결투 — 사슬이 걸린 상대가 돌진하면 터져 속박 · 각인이 쌓이면 둔화 · 다섯이면 빙결', () => {
   const { g, h, o } = duel();

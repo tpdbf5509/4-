@@ -34,6 +34,7 @@ import { cleanBlocks } from "./block.js";
 import { cleanBd, bloodOn, dropBlood, bloodWeaponOk } from "./bloodJob.js";
 import { gamblerOn, dropGambler, cleanHj } from "./gamblerJob.js";
 import { engineerOn } from "./engineerJob.js";
+import { dancerDuelPotion } from "./dancerJob.js";
 import { necroOn, ncWeaponOk } from "./necroJob.js";
 import { isXmasWeapon } from "./xmasGearData.js";   // 크리스마스 무기 — 히든 직업도 든다
 import { wyvernOn, wyWeaponOk } from "./wyvernJob.js";
@@ -891,6 +892,7 @@ export function rpgShop(g, pi, req) {
     if (p.kind === "heal") {
       const before = h.hp;
       h.hp = Math.min(h.max, h.hp + duelHealing(h, h.max * p.pct * mul));
+      if (duel) dancerDuelPotion(h, h.hp - before);
       const got = Math.round(h.hp - before);
       fx(g, h.map, { kind: "heal", x: h.x, y: h.y - 56, text: `+${got}`, t: 0.9, life: 0.9, snd: "bless", who: pi });
       msg = `체력을 ${got} 되찾았습니다`;

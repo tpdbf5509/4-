@@ -384,7 +384,7 @@ function frostDancer() {
       stats: [["거리", S.frSwap.dash], ["폭발", `반지름 ${S.frSwap.boomR} · ${dP(S.frSwap.boomMul)}`]] },
     frRecall: { desc: ["얼음꽃과 꽃잎을 모두 거둬 날아오는 길의 적을 뚫고, 둘레를 밀어냅니다.", `체온이 36.5℃ 로 돌아오고 최근 ${S.frRecall.log}초 동안 체온으로 잃은 체력의 ${pct(S.frRecall.heal)}를 되찾습니다(최대 체력 ${pct(S.frRecall.healCap)}까지).`, "만화동천 중에는 쓸 수 없습니다."],
       stats: [["피해", `길 ${dP(S.frRecall.passMul)} · 둘레 ${dP(S.frRecall.mul)}`]] },
-    frUlt: { ult: 1, desc: [`${S.frUlt.cast}초 뒤 절대영도 구역을 엽니다. 걸은 길에 얼음꽃, 적이 걸은 길에 서리가 남습니다.`, "그동안 체온을 바꿀 수 없고 회복도 받지 않습니다.", `다시 누르면 납도하며 종화 — 남은 얼음꽃 하나에 +${dP(S.frUlt.perFlower)} · 설화각인 하나에 +${dP(S.frUlt.perMark)}.`, "끝나면 36.5℃ 로 돌아옵니다."],
+    frUlt: { ult: 1, desc: [`${S.frUlt.cast}초 뒤 절대영도 구역을 엽니다. 걸은 길에 얼음꽃, 적이 걸은 길에 서리가 남습니다.`, "그동안 체온을 바꿀 수 없고 회복도 받지 않습니다. 결투용 회복 물약은 듣습니다.", `다시 누르면 납도하며 종화 — 남은 얼음꽃 하나에 +${dP(S.frUlt.perFlower)} · 설화각인 하나에 +${dP(S.frUlt.perMark)}.`, "끝나면 36.5℃ 로 돌아옵니다."],
       stats: [["범위", `반지름 ${S.frUlt.r}`], ["피해", `개방 ${dP(S.frUlt.openMul)} · 종화 ${dP(S.frUlt.endMul)}`]] },
     frWeapon: { ult: 1, desc: ["잠시 자세를 잡은 뒤 꿰뚫고 지나가고, 납도할 때 참격이 터집니다.", "처음 발도를 피한 적에게는 참격이 없습니다."],
       stats: [["길이", `${S.frWeapon.len} × ${S.frWeapon.w}`], ["피해", `관통 ${dP(S.frWeapon.pierceMul)} · 참격 ${dP(S.frWeapon.mul)}`]] },

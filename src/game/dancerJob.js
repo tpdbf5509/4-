@@ -1246,6 +1246,11 @@ function tickTemp(E, g, h, s, dt) {
   } else if (s.tier === 0 && s.idle >= FR_REGEN.wait && h.hp < h.max) h.hp = Math.min(h.max, h.hp + h.max * FR_REGEN.per * dt);
   if (s.pend != null && s.sw <= 0 && s.lock <= 0 && s.ultCast <= 0 && !(s.ult > 0)) setTier(E, g, h, s.pend);
 }
+// 결투용 물약 — 만화동천 중에도 회복된다(12월 24일 사용자). 다음 틱의 체온 회복 깎기가 물약 몫은 건너뛴다
+export function dancerDuelPotion(h, got) {
+  const s = h.dc;
+  if (s && s.hpPrev != null && s.ult > 0 && frostOn(h)) s.hpPrev += got;
+}
 // 쓰러짐 — 꽃 · 진행 중인 기술 · 변신 · 예약 · 거울을 지우고 대기 시간은 남긴다. 부활하면 36.5℃
 export function dancerDown(E, g, h) {
   const s = h.dc;

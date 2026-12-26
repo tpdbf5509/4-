@@ -55,6 +55,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-26-casino-bet", title: "패치노트 · 12월 26일 (8)", sub: "도박장 베팅 한도", color: "#c9b37c",
+    pages: [{ h: "베팅 한도", p: ["주사위 홀짝과 슬롯머신에 한 번에 걸 수 있는 코인이 1,000 → 1,000,000입니다.", "하루 횟수와 확률, 배수는 그대로입니다."] }] },
   { id: "patch-2026-12-26-astral-soft", title: "패치노트 · 12월 26일 (7)", sub: "별의 순례길 일반 몬스터 스킬 피해", color: "#a8a4d8",
     pages: [
       { h: "일반 몬스터 스킬", p: ["별의 순례길 12곳의 일반 몬스터 스킬 피해를 낮췄습니다.", "장비 없이 체력 스탯만 만렙인 캐릭터가 기준입니다. 태초의 옥좌에서 스킬 하나에 잃는 체력은 최대 20%입니다. 앞 사냥터는 더 적어 별똥별 평원은 약 11%입니다.", "스킬 하나에 여러 번 맞아도 합쳐서 이만큼까지만 잃습니다. 기준 체력은 직업마다 따로 잡습니다."] },

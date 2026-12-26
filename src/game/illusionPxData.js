@@ -18,7 +18,7 @@ export const ILLUSION_PX = {
   il_ghost: { w: 64, h: 64, cols: 6, n: 6, cx: 32, cy: 32, rows: 2 },   // 잔상 — 줄 0 트릭(라벤더) · 1 거울(청백)
   il_flash: { w: 32, h: 32, cols: 6, n: 6, cx: 16, cy: 16 },   // 순간이동 섬광
   il_bits: { w: 16, h: 16, cols: 8, n: 8, cx: 8, cy: 8, rows: 6 },   // 범위를 채우는 작은 입자 — 줄 0 크림 카드 · 1 보라 카드 · 2 라벤더 반짝임 · 3 크림 반짝임 · 4 유리 조각 · 5 연기
-  il_icons: { w: 24, h: 24, cols: 8, n: 8, cx: 0, cy: 0 },   // 스킬 아이콘 8칸 — 카드 · 셔플 · 슬래시 · 프리즌 · 블링크 · 피스트 · 미러 · 최후
+  il_icons: { w: 24, h: 24, cols: 9, n: 9, cx: 0, cy: 0 },   // 스킬 아이콘 9칸 — 카드 · 셔플 · 슬래시 · 프리즌 · 블링크 · 피스트 · 미러 · 최후 · 트릭 레인
 };
 // 아이콘 칸 차례(il_icons)
-export const ILLUSION_ICON = { card: 0, shuffle: 1, slash: 2, prison: 3, blink: 4, fist: 5, mirror: 6, final: 7 };
+export const ILLUSION_ICON = { card: 0, shuffle: 1, slash: 2, prison: 3, blink: 4, fist: 5, mirror: 6, final: 7, rain: 8 };

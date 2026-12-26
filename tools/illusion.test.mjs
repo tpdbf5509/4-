@@ -7,11 +7,11 @@ import { rpgInput } from '../src/game/rpgInput.js';
 import { whyEquip } from '../src/game/shop.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { SANDBOX } from '../src/game/sandboxData.js';
-import { ILLUSION as IL, IL_TRICK as TK, IL_CARD as CD, IL_SHUFFLE as SH, IL_SLASH as SL, IL_PRISON as PR, IL_BLINK as BL, IL_FIST as FI, IL_MIRROR as MR, IL_FINAL as FN, IL_RAIN as RN, IL_SLOTS, IL_SANDBOX_SLOTS } from '../src/game/illusionData.js';
-import { unlockIllusion, dropIllusion, illusionOn, illusionView, illusionDown, rainKeys } from '../src/game/illusionJob.js';
+import { ILLUSION as IL, IL_TRICK as TK, IL_CARD as CD, IL_SHUFFLE as SH, IL_SLASH as SL, IL_PRISON as PR, IL_BLINK as BL, IL_FIST as FI, IL_MIRROR as MR, IL_FINAL as FN, IL_RAIN as RN, IL_SLOTS } from '../src/game/illusionData.js';
+import { unlockIllusion, dropIllusion, illusionOn, illusionView, illusionDown, rainKeys, packIllusion, applyIllusion } from '../src/game/illusionJob.js';
 import { hiddenHeld } from '../src/game/hiddenUnique.js';
 import { KEY_ACTIONS, defaultKeys, bindKey } from '../src/game/keys.js';
-import { hiddenSkillInfo, rainInfo } from '../src/game/hiddenSkillInfo.js';
+import { hiddenSkillInfo } from '../src/game/hiddenSkillInfo.js';
 import { readFileSync, existsSync } from 'node:fs';
 Math.random = () => 0.999;   // 치명타 · 회피 없음
 const proto = (() => { const g = makeWorld(); return structuredClone(g.mobs.find(m => m.type === 'rabbit' && !m.boss)); })();
@@ -225,7 +225,7 @@ test('최후의 셔플 — 12번 ×8 + 최종 ×90(합 ×186) · 트릭 5개면 
   near(dmg(m), FN.n * FN.mul + FN.endMul + FN.encoreMul, 0.02, '끝없는 앙코르');
 });
 
-// 트릭 레인(12월 26일 — 연습장에만)
+// 트릭 레인(12월 26일)
 const rainEnd = (n) => RN.first + n * RN.gap + RN.fly + 0.3;
 test('트릭 레인 — 기획 표대로: 6장 ×18 · 카드 연마 30 ×27.6 · 트릭 연마 50 ×29.1 · 풀연마 ×42.3 · 거울 집 +40%', () => {
   for (const [card, trk, trick, n, mul, left] of [[0, 0, 0, 6, 18, 2], [30, 0, 0, 10, 27.6, 2], [0, 50, 2, 8, 29.1, 2], [30, 50, 2, 12, 42.3, 2], [30, 50, 1, 10, 27.6, 3], [30, 49, 3, 10, 27.6, 5]]) for (const house of [0, 1]) {
@@ -270,17 +270,20 @@ test('트릭 레인 — 걸으면서 쓴다 · 먼저 쓰러진 대상의 카드
   near(dmg(m), RN.mul + RN.mul * RN.add * 2, 0.01);
   assert.equal(h.il.trick, 1); assert.equal(h.il.chain, 'rain');
 });
-test('트릭 레인 — 연습장에만 있다: 실제 맵에서는 쓰지 못하고 게임 칸 · 설명에 보이지 않는다 · 키는 WASD 로 걷지 않을 때 A', () => {
+test('트릭 레인 — 실제 맵에서도 쓴다 · 대기가 스냅샷으로 간다 · 레벨 80 · 설명 · 키는 WASD 로 걷지 않을 때 A', () => {
   const { g, h } = setup(200, [0, 0, 0], 'field');
-  const m = mob(g, h.x + 200, h.y, { map: 'field' });
-  use(g, 'rain'); assert.ok(!h.il.acts.length && !h.il.cd.rain && m.hp === HP);
-  assert.ok(!IL_SLOTS.some((q) => q.s === 'rain') && !hiddenSkillInfo('illusionist').skills.some((q) => q.s === 'rain'));
-  const q = rainInfo();
+  g.mobs = []; const m = mob(g, h.x + 200, h.y, { map: 'field' });
+  use(g, 'rain'); run(g, rainEnd(6)); near(dmg(m), 18, 0.01);
+  const c = { ...h, il: null }; applyIllusion(c, JSON.parse(JSON.stringify(packIllusion(h))));
+  assert.ok(illusionView(c).cd.rain > 7);
+  const low = setup(79); mob(low.g, low.h.x + 200, low.h.y); use(low.g, 'rain'); assert.equal(low.h.il.acts.length, 0);
+  const q = hiddenSkillInfo('illusionist').skills.find((s) => s.s === 'rain');
   assert.equal(q.lv, 80); assert.ok(q.stats.some(([, v]) => v === '×6 + 추가 타 ×2.4'));
-  const acts = IL_SANDBOX_SLOTS.map((s) => s.act), base = defaultKeys(), mouse = bindKey(base, 'use2', 0, 'KeyW');
-  assert.equal(rainKeys(base, acts), base, 'WASD 는 그대로');
-  assert.deepEqual(rainKeys(mouse, acts).bVeil, ['KeyA', '']); assert.ok(!rainKeys(mouse, acts).left.includes('KeyA'));
-  assert.equal(rainKeys(bindKey(mouse, 'use5', 0, 'KeyA'), acts).bVeil[0], 'KeyB', 'A 를 다른 스킬에 썼으면 그대로');
+  const base = defaultKeys(), alt = bindKey(base, 'use2', 0, 'KeyW');
+  assert.equal(rainKeys(base), base, 'WASD 로 걸으면 그대로 B');
+  assert.equal(rainKeys(base, false).bVeil[0], 'KeyA', '마우스 이동이면 A');
+  assert.deepEqual(rainKeys(alt).bVeil, ['KeyA', '']); assert.ok(!rainKeys(alt).left.includes('KeyA'));
+  assert.equal(rainKeys(bindKey(alt, 'bag', 0, 'KeyA')).bVeil[0], 'KeyB', 'A 를 다른 행동에 썼으면 그대로');
 });
 
 test('잠긴 스킬은 레벨을 알려 준다 · 쓰러지면 트릭 · 진행 중인 스킬을 걷는다', () => {
@@ -296,7 +299,7 @@ test('잠긴 스킬은 레벨을 알려 준다 · 쓰러지면 트릭 · 진행 
 
 test('스킬 설명 창 — 마술사 칸을 만든다(수치는 데이터 파일에서)', () => {
   const info = hiddenSkillInfo('illusionist');
-  assert.ok(info && info.skills.length === 7 && info.basic.name === CD.name);
+  assert.ok(info && info.skills.length === 8 && info.basic.name === CD.name);
   assert.ok(info.skills.find(q => q.s === 'final').ult);
 });
 

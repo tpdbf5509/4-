@@ -7,8 +7,9 @@
    싸우는 동안의 상태 h.il — 트릭 · 대기 · 연계 기록 · 날아가는 카드 · 진행 중인 스킬 · 잔상 · 거울 집. 저장하지 않는다.
    E(엔진, rpg.js illusionEngine): engineerEngine 것(keep · open) + stop(걷기 멈춤) */
 import { faceAim } from './faceDir.js';
+import { activeActs } from './keyScope.js';
 import { ILLUSION as IL, ILLUSION_ID, ILLUSION_NAME, ILLUSION_TINT, IL_TRAIN_NAMES, IL_TRICK as TK, IL_CARD as CD, IL_SHUFFLE as SH, IL_SLASH as SL,
-  IL_PRISON as PR, IL_BLINK as BL, IL_FIST as FI, IL_MIRROR as MR, IL_FINAL as FN, IL_RAIN as RN, IL_SKILLS, IL_TRICKED, IL_ATTACKS } from "./illusionData.js";
+  IL_PRISON as PR, IL_BLINK as BL, IL_FIST as FI, IL_MIRROR as MR, IL_FINAL as FN, IL_RAIN as RN, IL_SKILLS, IL_TRICKED, IL_ATTACKS, IL_SLOTS } from "./illusionData.js";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -50,11 +51,13 @@ export function rainPlan(J, trick) {
   const boost = J.tr[2][0] >= RN.sp50 && trick >= RN.cost;
   return { n: (J.tr[0][0] >= RN.sp30 ? RN.n30 : RN.n) + (boost ? RN.plus : 0), add: boost ? RN.add50 : RN.add, cost: boost ? RN.cost : 0 };
 }
-/* 연습장 키 — 트릭 레인 칸을 손대지 않았고(기본 B) 이동에 W 를 쓰지 않으며 A 가 왼쪽 이동 말고 다른 스킬(acts)에 없으면 A 로 쓴다.
+/* 트릭 레인 키 — 칸을 손대지 않았고(기본 B) 이동에 W 를 쓰지 않으며(walk 가 거짓이면 이동키가 꺼진 마우스 이동) A 가 왼쪽 이동 말고 이 직업의 다른 행동에 없으면 A 로 쓴다.
    WASD 로 걷는 사람의 왼쪽 이동은 빼앗지 않는다. 저장된 키는 그대로 둔다 */
-export function rainKeys(binds, acts) {
+const RAIN_ACTS = activeActs({ hidden: { slots: IL_SLOTS } });
+RAIN_ACTS.delete("left");
+export function rainKeys(binds, walk = true) {
   const own = binds.bVeil || [];
-  if (own[0] !== "KeyB" || own[1] || binds.up.includes("KeyW") || acts.some((a) => (binds[a] || []).includes("KeyA"))) return binds;
+  if (own[0] !== "KeyB" || own[1] || (walk && binds.up.includes("KeyW")) || [...RAIN_ACTS].some((a) => (binds[a] || []).includes("KeyA"))) return binds;
   return { ...binds, bVeil: ["KeyA", ""], left: binds.left.map((k) => (k === "KeyA" ? "" : k)) };
 }
 
@@ -478,7 +481,6 @@ function tickFinal(E, g, h, q) {
 /* ── 트릭 레인 — 둘레의 적에게 추적 카드를 고르게 나눈다(걸으면서 쓴다 · 적이 없으면 아무것도 쓰지 않는다) ──
    카드마다 떠나는 시각 + fly 에 배정된 대상을 친다. 그 전에 사라진 대상의 카드는 마지막 자리에서 헛돈다(잔상과 같은 규칙) */
 function rainUse(E, g, h) {
-  if (!RN.live && h.map !== "sandbox") return;
   if (blocked(E, g, h, "rain")) return;
   const s = st(h), P = rainPlan(jobOf(h), s.trick);
   const to = foes(E, g, h, h.x, h.y, RN.r, h.map).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b)).slice(0, P.n);
@@ -514,7 +516,7 @@ function tickRain(E, g, h, q) {
   return false;
 }
 
-/* ── 입력 — req = { op: "use", s: "shuffle" | "slash" | "prison" | "blink" | "fist" | "mirror" | "final" | "rain"(연습장만) } ── */
+/* ── 입력 — req = { op: "use", s: "shuffle" | "slash" | "prison" | "blink" | "fist" | "mirror" | "final" | "rain" } ── */
 const USE = { shuffle: shuffleUse, slash: slashUse, prison: prisonUse, blink: blinkUse, fist: fistUse, mirror: mirrorUse, final: finalUse, rain: rainUse };
 export function illusionInput(E, g, pi, req) {
   const h = g.heroes[pi];

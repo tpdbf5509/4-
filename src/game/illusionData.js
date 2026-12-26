@@ -79,12 +79,12 @@ export const IL_MIRROR = { name: "미러 하우스", cd: 50, r: 320, dur: 8, ris
 export const IL_FINAL = { name: "최후의 셔플", cd: 95, reach: 650, r: 350, n: 12, first: 0.6, gap: 0.1, mul: 8.0, mirror: 1.8, end: 2.0, endMul: 90.0, full: 0.5,
   encore: 2.12, encoreMul: 30.0, tail: 0.6, near: 300 };
 
-/* 트릭 레인(직업 레벨 80, 12월 26일 사용자 기획) — 지금은 격자 연습장에서만(live: true 로 바꾸면 실제 게임 규칙이 받는다. 칸 · 키 · 설명은 그때 RpgView · gameSkillInfo 에 잇는다).
+/* 트릭 레인(직업 레벨 80, 12월 26일 사용자 기획 — 연습장에서 본 뒤 같은 날 실제 게임에 열었다).
    둘레 반지름 480 안의 적에게 추적 카드를 가까운 적부터 한 장씩 돌아가며 나눈다. 첫 장 ×6, 같은 대상 둘째 장부터 ×6 의 40%.
    카드 연마 30 — 10장. 트릭 연마 50 이고 트릭이 2개 이상이면 2개를 쓰고 +2장 · 추가 타 55%. 맞히면 트릭 +1, 한 대상에 4장이면 합쳐 +2.
    트릭 3개 자동 강화는 받지 않는다(제 트릭 규칙을 따른다). 거울 집 잔상은 첫 적중 대상이 받은 피해 합의 40%(기획 표 ×18 → ×25.2).
    밸런스를 낮출 때 기획안 — cd 12 또는 add50 0.45. first · gap · fly 는 첫 발 · 발사 간격 · 날아가는 시간 */
-export const IL_RAIN = { live: false, name: "트릭 레인", cd: 10, r: 480, n: 6, mul: 6.0, add: 0.4, sp30: 30, n30: 10, sp50: 50, cost: 2, plus: 2, add50: 0.55,
+export const IL_RAIN = { name: "트릭 레인", cd: 10, r: 480, n: 6, mul: 6.0, add: 0.4, sp30: 30, n30: 10, sp50: 50, cost: 2, plus: 2, add50: 0.55,
   trick: 1, many: 4, trickMany: 2, first: 0.05, gap: 0.045, fly: 0.45, tail: 0.1 };
 
 /* 조작 — 새 키 칸 없이 기존 행동 키를 빌린다(Gambler 002 · Engineer 003 과 같은 칸, 기획안 "002~006 은 공통 슬롯"). 평타 키는 절단 카드 */
@@ -93,12 +93,11 @@ export const IL_SLOTS = [
   { s: "slash", act: "use2" },     // 일반 스킬 칸 2(기본 2)
   { s: "prison", act: "bSmash" },  // 기본 3
   { s: "blink", act: "bSword" },   // 기본 4
+  { s: "rain", act: "bVeil" },     // 트릭 레인(기본 B) — 이동에 WASD 를 쓰지 않으면 A 로 바뀐다(illusionJob.js rainKeys)
   { s: "fist", act: "use5" },      // 직업 스킬 칸(기본 R)
   { s: "mirror", act: "adv" },     // 전직 스킬(기본 Z)
   { s: "final", act: "skill" },    // 큰 기술(기본 Shift)
 ];
-// 격자 연습장 칸 — 트릭 레인까지. 빌린 키(혈막, 기본 B)는 이동에 WASD 를 쓰지 않으면 A 로 바뀐다(illusionJob.js rainKeys)
-export const IL_SANDBOX_SLOTS = [...IL_SLOTS.slice(0, 4), { s: "rain", act: "bVeil" }, ...IL_SLOTS.slice(4)];
 export const IL_SKILLS = { shuffle: IL_SHUFFLE, slash: IL_SLASH, prison: IL_PRISON, blink: IL_BLINK, fist: IL_FIST, mirror: IL_MIRROR, final: IL_FINAL, rain: IL_RAIN };
 // 트릭 자동 강화(3개)를 쓰는 공격 스킬 — 미러 하우스는 공격이 아니고, 최후의 셔플은 트릭을 모두 쓰는 제 규칙을 따른다
 export const IL_TRICKED = ["shuffle", "slash", "prison", "blink", "fist"];

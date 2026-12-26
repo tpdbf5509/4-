@@ -470,7 +470,7 @@ def bit_cells():
             out.append(c)
     return out
 
-# ── 스킬 아이콘(24×24) 8칸 — 절단 카드 · 폭렬 셔플 · 덱 슬래시 · 카드 프리즌 · 카드 블링크 · 팬텀 피스트 · 미러 하우스 · 최후의 셔플 ──
+# ── 스킬 아이콘(24×24) 9칸 — 절단 카드 · 폭렬 셔플 · 덱 슬래시 · 카드 프리즌 · 카드 블링크 · 팬텀 피스트 · 미러 하우스 · 최후의 셔플 · 트릭 레인 ──
 def icon_cells():
     def base():
         c = Cv(24, 24); c.rect(1, 1, 22, 22, P[1]); c.rect(1, 1, 22, 1, P[3]); c.rect(1, 22, 22, 1, P[0])
@@ -495,6 +495,13 @@ def icon_cells():
     c = base()
     for i in range(8): a = i * TAU / 8; card(c, 12 + math.cos(a) * 8 - 1, 12 + math.sin(a) * 8 - 2, 3, 4, "white", face=i % 2 == 0, pip=False)
     star(c, 12, 12, 3, C[4], P[5]); out.append(c)                                                                                                 # 최후의 셔플
+    c = base()
+    for x, y, back, D, L in [(4, 9, 0, P[3], P[5]), (10, 15, 1, B[1], B[2]), (16, 10, 0, P[3], P[5])]:      # 비스듬히 쏟아지는 카드 셋 — 꼬리는 보라 · 푸른빛
+        for k in range(2, 9):
+            if y - k > 1:
+                q = min(21, x + 1 + k // 2); c.px(q, y - k, L if k < 6 else D); c.px(q - 1, y - k, D)
+        card(c, x, y, 4, 5, "blue" if back else "white", face=not back, pip=False)
+    star(c, 18, 19, 1, C[4], P[5]); star(c, 5, 18, 1, C[4], P[5]); out.append(c)                                                                                                 # 트릭 레인(12월 26일)
     return out
 
 def main():

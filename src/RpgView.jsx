@@ -103,8 +103,10 @@ import { KQ_STAGES, KQ_TRIAL, KQ_LINES } from "./game/kqQuestData.js";
 import { wqSpotNear, wqSpotLine, wqView, WQ_STAGE_LIST } from "./game/wyvernQuest.js";
 import { WQ_TRIAL, WQ_BOOK } from "./game/wyvernQuestData.js";
 import { IL_SKILLS, IL_CARD, IL_SLOTS, ILLUSION_NAME } from "./game/illusionData.js";
-import { illusionView } from "./game/illusionJob.js";   // 히든 직업 Illusionist 005(11월 23일 실제 게임에 이음)
+import { illusionView, rainKeys } from "./game/illusionJob.js";   // 히든 직업 Illusionist 005(11월 23일 실제 게임에 이음)
 import { IllusionBar } from "./IllusionHud.jsx";
+import { illusionIconStyle } from "./game/illusionArt.js";
+import { ILLUSION_ICON } from "./game/illusionPxData.js";
 import { illusionShowOn } from "./game/illusionShowArt.js";
 import { SLASH, WY_SLOTS, WY_KEYS, WYVERN_NAME } from "./game/wyvernData.js";
 import { wyvernView } from "./game/wyvernJob.js";   // 히든 직업 Wyvern Knight 006(11월 24일 실제 게임에 이음 — 관리자 명령어)
@@ -992,7 +994,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     await loadRank();
     if (!r?.ok || !r.changed) setRank((q) => ({ ...q, note: r?.err === "trade" ? "거래 중에는 받을 수 없습니다." : "보상을 받지 못했습니다. 잠시 뒤 다시 눌러 주세요." }));
   };
-  const [binds, setBinds] = useState(loadKeys);      // 행동마다 키 두 칸
+  const [savedBinds, setBinds] = useState(loadKeys);      // 행동마다 키 두 칸
+  const rainWalk = !mouseMoveOn || !!hud?.inRace, isIllusion = !!hud?.il;
+  const binds = useMemo(() => (isIllusion ? rainKeys(savedBinds, rainWalk) : savedBinds), [isIllusion, rainWalk, savedBinds]);   // 마술사 트릭 레인 키 — WASD 로 걷지 않으면 A(저장된 키는 그대로)
   const bindsRef = useRef(binds);
   const [keysAll, setKeysAll] = useState(false);       // 키 설정 창 — 안 쓰는 행동도 잠긴 줄로 보기
   const [waitKey, setWaitKey] = useState(null);      // 키 설정 창에서 새 키를 기다리는 칸 { id, slot }
@@ -1031,7 +1035,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     g.camFocus = { x: h.x + 60, y: h.y - 20, map: h.map, lift: STORY_FX.lift, until: performance.now() + STORY_FX.focus * 1000 };
     setStoryPv({ step: id, npc });
   };
-  useEffect(() => { bindsRef.current = binds; saveKeys(binds); }, [binds]);
+  useEffect(() => { bindsRef.current = binds; }, [binds]);
+  useEffect(() => { saveKeys(savedBinds); }, [savedBinds]);
 
   // 서버 저장 — 코드를 정한 캐릭터만. 다른 기기가 나중에 들어오면 이 기기의 서버 저장을 멈추고 알린다
   const acctRef = useRef(null);                     // { name, tok }
@@ -2228,6 +2233,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           blood: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) || dancerView(me) || sxView(me) ? null : bloodHud(bloodView(me)),   // 히든 직업 BLOOD-001 — 혈량 게이지 · 적혈탄 · 혈량 전환(Gambler 002 시험 중에는 숨긴다)
           wb:worldBossView(g,me),guild:guildView(g,me),
           gift: giftNear(g, me), gifts: g.gifts ? { n: g.gifts.n ?? g.gifts.l.length } : null,   // 산타 선물 상자 — 곁의 상자 · 이 서버에 남은 수
+          inRace: me?.map === "race",               // 몹 레이스 트랙 — 마우스 이동이어도 이동키를 쓴다(rainKeys)
           race: raceView(g, me),                    // 몹 레이스 — 모집 · 내 체력 · 순위(race.js)
           trn: trainView(g, me),                    // 훈련장 — 켜기/끄기 · 초당 피해
           story: storyView(me),                     // 메인 스토리 1부 진행 — 위쪽 줄 · 퀘스트 창 · 대화 창(storyQuest.js)
@@ -2945,7 +2951,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               <>
                 <div className="rpg-menu-back" onClick={() => setSkOpen(false)} />
                 <SkillInfoPanel info={r.info} lv={r.lv} keyOf={kOf} onClose={() => setSkOpen(false)}
-                  icon={r.info.id === "wyvern" ? (s) => wySkillIcon(s, 40) : gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : ks ? (s) => kitsuneIconStyle(s, 40) : dc ? (s) => dancerIconStyle(r.info.id, s, 40) : en ? (s) => engineerSkillIcon(s, 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
+                  icon={r.info.id === "illusionist" ? (s) => illusionIconStyle(ILLUSION_ICON[s], 40) : r.info.id === "wyvern" ? (s) => wySkillIcon(s, 40) : gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : ks ? (s) => kitsuneIconStyle(s, 40) : dc ? (s) => dancerIconStyle(r.info.id, s, 40) : en ? (s) => engineerSkillIcon(s, 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
               </>
             );
           })()}

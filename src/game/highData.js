@@ -13,11 +13,12 @@
 export const highOn = (g) => !!(HIGH.live || (g && (g.test || g.high)));
 export const HIGH = {
   live: true,            // 실제 게임에 열었나(11월 8일 사용자 확인 뒤 연다) — false 면 테스트 서버에서만(rpg.js highOn)
-  lv: 1600, stat: 1600,  // 연 뒤의 최고 레벨 · 스탯 하나의 상한 — 1200 → 1600(12월 15일 사용자 「1600렙까지 확장 · 스텟도 포함」, 크리스마스 사냥터 XMAS_MAPS)
+  lv: 2200, stat: 2200,  // 연 뒤의 최고 레벨 · 스탯 하나의 상한 — 1200 → 1600(12월 15일, 크리스마스 사냥터 XMAS_MAPS) → 2200(12월 26일 사용자 「2200렙까지 확장」, 별의 순례길 ASTRAL_MAPS. 스탯 상한은 지난 확장처럼 레벨과 같이)
   liveLv: 800, liveStat: 800,   // 열기 전 일반 서버의 최고 레벨 · 스탯 상한(지금 값 그대로)
   from: "fallen",        // 이 맵 오른쪽 문에서 첫 지역으로 이어진다
   enterLv: 800,          // 타락한 천궁 → 첫 지역 문 · 워프로 들어가는 레벨(관리자는 통과). 기존 사냥터는 막지 않는다
   xmasLv: 1200,          // 최초의 명령실 → 크리스마스 첫 지역 문 · 워프로 들어가는 레벨(12월 15일, 정한 값)
+  astralLv: 1600,        // 검은 성탄의 종탑 → 별의 순례길 첫 지역 문 · 워프로 들어가는 레벨(12월 26일, 정한 값)
 };
 
 /* 지역 8곳 — lv [시작, 끝], w 맵 폭.
@@ -99,18 +100,74 @@ export const XMAS_MAPS = [
     elite: { name: "종지기 망령", size: 1.3 },
     boss: { name: "크람푸스", lv: 1590, hp: 6400000, dmg: 30300, xp: 920000, coin: 700000, size: 2.05 }, drop: "xf_chain" },
 ];
-// 지역 전체 — 판정 · 그림 · 수치는 16곳을 함께 본다. 스냅샷 차례(맵 · 몹 · 기록)는 800~1200 자리에 _1200, 크리스마스는 맨 끝에 XMAS_ 를 붙인다
-export const HIGH_MAPS = [...HIGH_MAPS_1200, ...XMAS_MAPS];
+/* ── 1600~2200레벨 「별의 순례길」 사냥터 12곳(12월 26일 사용자 「레벨 2200렙까지 확장하자, 몬스터 이미지는 코덱스로 뽑아서 적용해줘」) ──
+   검은 성탄의 종탑 오른쪽 문에서 이어진다. 틀 · 판정은 앞 구역과 같고 몹은 Codex 그림(rpg/high/<지역>-mobs.webp)이다.
+   테마 · 수치는 요청에 없어 정한 값 — 체력 지역마다 +1만 · 공격 +1,200(스탯 상한이 느는 폭에 맞춰 앞 구역 +1,500 보다 완만하게) ·
+   경험치 배수 +0.25 · 코인 +0.1 · 보스 체력 +25만 · 보스 경험치 · 코인 +5%씩 */
+export const ASTRAL_MAPS = [
+  { id: "ast_meteor", name: "별똥별 평원", lv: [1600, 1650], w: 7800,
+    mob: { name: "운석 전갈", rad: 26, hp: [310000, 320000], dmg: [27500, 28700], xp: 19.25, coin: 8.1, size: [1.3, 1.42] },
+    elite: { name: "달궈진 운석 전갈", size: 1.3 },
+    boss: { name: "별똥별 여왕 안타레스", lv: 1640, hp: 6650000, dmg: 31600, xp: 966000, coin: 735000, size: 1.95 }, drop: "ast_shard" },
+  { id: "ast_moon", name: "달그늘 사구", lv: [1650, 1700], w: 7800,
+    mob: { name: "달토끼 무사", rad: 22, hp: [320000, 330000], dmg: [28700, 29900], xp: 19.5, coin: 8.2, size: [1.2, 1.32] },
+    elite: { name: "절굿공이 달토끼", size: 1.3 },
+    boss: { name: "달의 대장군 옥토", lv: 1690, hp: 6900000, dmg: 32920, xp: 1014000, coin: 772000, size: 1.95 }, drop: "ast_mortar" },
+  { id: "ast_coral", name: "별바다 산호초", lv: [1700, 1750], w: 7800,
+    mob: { name: "별빛 해파리", rad: 24, hp: [330000, 340000], dmg: [29900, 31100], xp: 19.75, coin: 8.3, size: [1.25, 1.37] },
+    elite: { name: "번개 해파리", size: 1.3 },
+    boss: { name: "별을 삼킨 고래 세투스", lv: 1740, hp: 7150000, dmg: 34240, xp: 1065000, coin: 810000, size: 1.95 }, drop: "ast_pearl" },
+  { id: "ast_zodiac", name: "잊힌 별자리 신전", lv: [1750, 1800], w: 7800,
+    mob: { name: "별자리 석상 병사", rad: 24, hp: [340000, 350000], dmg: [31100, 32300], xp: 20, coin: 8.4, size: [1.3, 1.42] },
+    elite: { name: "별자리 석상 기사", size: 1.3 },
+    boss: { name: "사자자리 레굴루스", lv: 1790, hp: 7400000, dmg: 35560, xp: 1118000, coin: 851000, size: 1.95 }, drop: "ast_mane" },
+  { id: "ast_train", name: "유령 은하 철도", lv: [1800, 1850], w: 7800,
+    mob: { name: "유령 차장", rad: 22, hp: [350000, 360000], dmg: [32300, 33500], xp: 20.25, coin: 8.5, size: [1.25, 1.37] },
+    elite: { name: "화부 망령", size: 1.3 },
+    boss: { name: "폭주 기관차 폴라리스", lv: 1840, hp: 7650000, dmg: 36880, xp: 1174000, coin: 893000, size: 1.95 }, drop: "ast_whistle" },
+  { id: "ast_storm", name: "폭풍의 부유섬", lv: [1850, 1900], w: 7800,
+    mob: { name: "폭풍 그리핀", rad: 28, hp: [360000, 370000], dmg: [33500, 34700], xp: 20.5, coin: 8.6, size: [1.35, 1.47] },
+    elite: { name: "벼락 갈기 그리핀", size: 1.3 },
+    boss: { name: "태풍룡 티포에우스", lv: 1890, hp: 7900000, dmg: 38200, xp: 1233000, coin: 938000, size: 1.95 }, drop: "ast_plume" },
+  { id: "ast_crystal", name: "수정 사슴의 숲", lv: [1900, 1950], w: 7800,
+    mob: { name: "수정 사슴", rad: 26, hp: [370000, 380000], dmg: [34700, 35900], xp: 20.75, coin: 8.7, size: [1.35, 1.47] },
+    elite: { name: "서리뿔 수정 사슴", size: 1.3 },
+    boss: { name: "수정 여왕 셀레네", lv: 1940, hp: 8150000, dmg: 39520, xp: 1295000, coin: 985000, size: 1.95 }, drop: "ast_prism" },
+  { id: "ast_bloom", name: "밤에 피는 정원", lv: [1950, 2000], w: 7800,
+    mob: { name: "밤나팔 식인꽃", rad: 26, hp: [380000, 390000], dmg: [35900, 37100], xp: 21, coin: 8.8, size: [1.3, 1.42] },
+    elite: { name: "가시 덩굴 식인꽃", size: 1.3 },
+    boss: { name: "밤의 여왕 녹스", lv: 1990, hp: 8400000, dmg: 40840, xp: 1359000, coin: 1034000, size: 1.95 }, drop: "ast_petal" },
+  { id: "ast_forge", name: "태양의 대장간", lv: [2000, 2050], w: 7800,
+    mob: { name: "태양 대장장이", rad: 26, hp: [390000, 400000], dmg: [37100, 38300], xp: 21.25, coin: 8.9, size: [1.3, 1.42] },
+    elite: { name: "용광로 대장장이", size: 1.3 },
+    boss: { name: "태양 거신 헬리오스", lv: 2040, hp: 8650000, dmg: 42160, xp: 1427000, coin: 1086000, size: 1.95 }, drop: "ast_ingot" },
+  { id: "ast_eclipse", name: "일식의 성채", lv: [2050, 2100], w: 7800,
+    mob: { name: "일식 기사", rad: 24, hp: [400000, 410000], dmg: [38300, 39500], xp: 21.5, coin: 9.0, size: [1.3, 1.42] },
+    elite: { name: "일식 창기병", size: 1.3 },
+    boss: { name: "검은 태양왕 에클립스", lv: 2090, hp: 8900000, dmg: 43480, xp: 1499000, coin: 1140000, size: 1.95 }, drop: "ast_corona" },
+  { id: "ast_serpent", name: "별이 지는 심연", lv: [2100, 2150], w: 7800,
+    mob: { name: "별 먹는 벌레", rad: 26, hp: [410000, 420000], dmg: [39500, 40700], xp: 21.75, coin: 9.1, size: [1.35, 1.47] },
+    elite: { name: "별 먹는 이무기", size: 1.3 },
+    boss: { name: "세계를 감은 뱀 우로보로스", lv: 2140, hp: 9150000, dmg: 44800, xp: 1574000, coin: 1197000, size: 1.95 }, drop: "ast_scale" },
+  { id: "ast_throne", name: "태초의 옥좌", lv: [2150, 2200], w: 7800,
+    mob: { name: "태초의 수호자", rad: 26, hp: [420000, 430000], dmg: [40700, 41900], xp: 22, coin: 9.2, size: [1.35, 1.47] },
+    elite: { name: "태초의 심판관", size: 1.3 },
+    boss: { name: "별을 빚는 자 아스테리온", lv: 2190, hp: 9400000, dmg: 46120, xp: 1652000, coin: 1257000, size: 2.1 }, drop: "ast_origin" },
+];
+// 지역 전체 — 판정 · 그림 · 수치는 28곳을 함께 본다. 스냅샷 차례(맵 · 몹 · 기록)는 800~1200 자리에 _1200, 크리스마스는 XMAS_, 1600~2200 은 맨 끝에 ASTRAL_ 을 붙인다
+export const HIGH_MAPS = [...HIGH_MAPS_1200, ...XMAS_MAPS, ...ASTRAL_MAPS];
 export const HIGH_IDS_1200 = HIGH_MAPS_1200.map((d) => d.id);
 export const XMAS_IDS = XMAS_MAPS.map((d) => d.id);
+export const ASTRAL_IDS = ASTRAL_MAPS.map((d) => d.id);
 export const HIGH_IDS = HIGH_MAPS.map((d) => d.id);
 export const HIGH_BY_ID = Object.fromEntries(HIGH_MAPS.map((d) => [d.id, d]));
 export const eliteId = (id) => `${id}_elite`;          // 정예 몹 종류 — 일반 몹과 따로 세고(기록 · 도감) 따로 그린다
 export const HIGH_ELITE_IDS = HIGH_IDS.map(eliteId);
 export const HIGH_ELITE_IDS_1200 = HIGH_IDS_1200.map(eliteId);
 export const XMAS_ELITE_IDS = XMAS_IDS.map(eliteId);
+export const ASTRAL_ELITE_IDS = ASTRAL_IDS.map(eliteId);
 // 이 지역에 들어가는 레벨 — 첫 지역 문 · 워프가 본다(관리자 통과)
-export const highEnterLv = (id) => (XMAS_IDS.includes(id) ? HIGH.xmasLv : HIGH.enterLv);
+export const highEnterLv = (id) => (ASTRAL_IDS.includes(id) ? HIGH.astralLv : XMAS_IDS.includes(id) ? HIGH.xmasLv : HIGH.enterLv);
 
 // 무리 — 맵마다 일반 n · 정예 eliteN · 보스 bossN, 다시 나오는 초. 일반 · 보스는 400~800 사냥터(DEEP_SPAWN)와 같다
 export const HIGH_SPAWN = { n: 22, respawn: 4.5, eliteN: 2, eliteRespawn: 20, bossN: 2, bossRespawn: 30 };
@@ -138,6 +195,19 @@ export const HIGH_BRUTE = {
   xf_pine: { aggro: 600, walk: 180, punchCd: 1, slamRange: 0, call: 340, leash: 1800 },
   xf_candy: { aggro: 640, walk: 220, punchCd: 0.9, slamRange: 0, call: 360, leash: 1900 },
   xf_bell: { aggro: 680, walk: 240, punchCd: 0.85, slamRange: 0, call: 380, leash: 1900 },
+  // 1600~2200 별의 순례길 — 1200~1600 끝 값 둘레에서 몹 성격대로(정한 값)
+  ast_meteor: { aggro: 600, walk: 215, punchCd: 0.9, slamRange: 0, call: 340, leash: 1900 },
+  ast_moon: { aggro: 660, walk: 270, punchCd: 0.8, slamRange: 0, call: 360, leash: 1900 },
+  ast_coral: { aggro: 620, walk: 190, punchCd: 1, slamRange: 0, call: 340, leash: 1800 },
+  ast_zodiac: { aggro: 620, walk: 200, punchCd: 0.95, slamRange: 0, call: 340, leash: 1800 },
+  ast_train: { aggro: 640, walk: 225, punchCd: 0.9, slamRange: 0, call: 360, leash: 1900 },
+  ast_storm: { aggro: 700, walk: 285, punchCd: 0.8, slamRange: 0, call: 380, leash: 2000 },
+  ast_crystal: { aggro: 680, walk: 280, punchCd: 0.85, slamRange: 0, call: 360, leash: 2000 },
+  ast_bloom: { aggro: 600, walk: 180, punchCd: 1, slamRange: 0, call: 340, leash: 1800 },
+  ast_forge: { aggro: 620, walk: 200, punchCd: 0.95, slamRange: 0, call: 360, leash: 1900 },
+  ast_eclipse: { aggro: 680, walk: 240, punchCd: 0.85, slamRange: 0, call: 380, leash: 1900 },
+  ast_serpent: { aggro: 680, walk: 230, punchCd: 0.85, slamRange: 0, call: 380, leash: 2000 },
+  ast_throne: { aggro: 700, walk: 240, punchCd: 0.85, slamRange: 0, call: 400, leash: 2000 },
 };
 
 /* 기술 — 몹 하나가 쓰는 차례 목록. 대기(cd)가 끝나고 거리(range · min) 안이면 앞에서부터 하나를 쓴다. 뜻은 highCombat.js 맨 위.
@@ -366,6 +436,164 @@ export const HIGH_MOVES = {
       phaseAt: [0.75, 0.5, 0.25],
     },
   },
+  // ── 1600~2200 별의 순례길(12월 26일, 정한 값) — 있는 기술 종류만 몹 성격대로 엮었다. 부하는 그 지역 일반 몹
+  // 17. 별똥별 평원 — 전갈은 집게로 덮치고, 달궈진 전갈은 쓰러질 때 터진다. 안타레스는 별똥별 비 · 꼬리 휩쓸기 · 집게 돌진
+  ast_meteor: {
+    mob: [{ k: "leap", range: 440, min: 140, warn: 0.8, cd: 4.5, mul: 1.5, r: 100 }],
+    elite: [{ k: "slash", range: 260, warn: 0.8, cd: 4.5, mul: 1.8, r: 230, arc: 1.2 }],
+    eliteDeath: { k: "blast", r: 180, warn: 1.1, mul: 2.2 },
+    boss: [
+      C({ n: 5, warn: 1.1, r: 115, mul: 1.9, cd: 6, range: 760, waves: 2, gap: 0.7 }),
+      { k: "slash", range: 320, warn: 0.9, cd: 5, mul: 1.9, r: 280, arc: 1.4 },
+      { k: "dash", range: 600, min: 160, warn: 0.8, cd: 8, mul: 1.8, len: 580, w: 116, speed: 1100 },
+    ],
+  },
+  // 18. 달그늘 사구 — 달토끼는 뛰어 찍고, 절굿공이 토끼는 땅을 울린다. 옥토는 병사 부르기 · 큰 도약 · 달무리
+  ast_moon: {
+    mob: [{ k: "leap", range: 500, min: 150, warn: 0.7, cd: 4.5, mul: 1.5, r: 100 }],
+    elite: [{ k: "ring", range: 260, warn: 0.9, cd: 5, mul: 1.8, r: 220, inner: 0 },
+      { k: "leap", range: 520, min: 160, warn: 0.75, cd: 6, mul: 1.6, r: 120 }],
+    boss: [
+      { k: "summon", type: "ast_moon", n: 2, cap: 4, hp: 0.04, life: 26, cd: 13, range: 740 },
+      { k: "leap", range: 640, min: 150, warn: 0.95, cd: 6, mul: 1.9, r: 165 },
+      { k: "ring", range: 560, warn: 1.8, cd: 10, mul: 2.2, r: 430, inner: 110 },
+    ],
+  },
+  // 19. 별바다 산호초 — 해파리는 빛 방울을 떨구고, 번개 해파리는 세 갈래 번개. 세투스는 별빛 숨결 · 물거품 막 · 해일
+  ast_coral: {
+    mob: [C({ warn: 1.1, r: 100, mul: 1.5, cd: 4.2, range: 540 })],
+    elite: [{ k: "laser", range: 540, min: 90, warn: 0.85, cd: 4.5, mul: 1.7, len: 520, w: 64, n: 3, spread: 0.4 }],
+    boss: [
+      { k: "laser", range: 740, warn: 1.1, cd: 6, mul: 1.9, len: 740, w: 96, n: 3, spread: 0.45 },
+      { k: "barrier", amt: 0.06, t: 8, cd: 18, range: 740 },
+      { k: "ring", range: 580, warn: 1.8, cd: 11, mul: 2.2, r: 440, inner: 0 },
+    ],
+  },
+  // 20. 잊힌 별자리 신전 — 석상 병사는 창을 곧게 찌르고, 석상 기사는 크게 벤다. 레굴루스는 돌 갑옷 · 사자 도약 · 포효
+  ast_zodiac: {
+    mob: [{ k: "laser", range: 480, min: 100, warn: 0.8, cd: 4.5, mul: 1.5, len: 460, w: 58, n: 1, spread: 0 }],
+    elite: [{ k: "slash", range: 270, warn: 0.8, cd: 4.5, mul: 1.8, r: 240, arc: 1.3 }],
+    elitePassive: { aura: { r: 380, mul: 1.2 } },
+    boss: [
+      { k: "shield", cd: 14, t: 4, cut: 0.7, range: 740 },
+      { k: "leap", range: 640, min: 150, warn: 0.9, cd: 6, mul: 1.9, r: 160 },
+      { k: "ring", range: 420, warn: 1.2, cd: 8, mul: 2.1, r: 340, inner: 0 },
+    ],
+  },
+  // 21. 유령 은하 철도 — 차장은 순간이동해 검표하고, 화부는 불씨를 두 번 던진다. 폴라리스는 폭주 돌진 · 전조등 · 증기 선로
+  ast_train: {
+    mob: [{ k: "blink", range: 520, min: 180, near: 90, warn: 0.7, cd: 5, mul: 1.5, r: 100 }],
+    elite: [C({ n: 2, warn: 0.95, r: 110, mul: 1.6, cd: 4, range: 560 })],
+    eliteDeath: { k: "blast", r: 180, warn: 1.1, mul: 2.2 },
+    boss: [
+      { k: "dash", range: 720, min: 140, warn: 0.9, cd: 6, mul: 1.9, len: 700, w: 130, speed: 1300 },
+      { k: "laser", range: 740, warn: 1.1, cd: 7, mul: 1.9, len: 740, w: 100, n: 1, spread: 0 },
+      { k: "trail", range: 740, warn: 0.9, cd: 8, mul: 1.8, r: 100, n: 6, gap: 0.16, span: 1.8 },
+    ],
+  },
+  // 22. 폭풍의 부유섬 — 그리핀은 내리꽂고, 벼락 갈기는 부채꼴 번개. 티포에우스는 회오리 · 벼락 비 · 활강
+  ast_storm: {
+    mob: [{ k: "dash", range: 520, min: 150, warn: 0.65, cd: 4.5, mul: 1.5, len: 460, w: 78, speed: 1200 }],
+    elite: [{ k: "laser", range: 540, min: 100, warn: 0.8, cd: 4.5, mul: 1.7, len: 520, w: 62, n: 3, spread: 0.35 },
+      { k: "dash", range: 540, min: 140, warn: 0.6, cd: 6, mul: 1.6, len: 500, w: 90, speed: 1250 }],
+    boss: [
+      { k: "sweep", range: 740, warn: 0.9, cd: 9, mul: 1.8, n: 4, arc: 0.55, len: 540, step: 0.45 },
+      C({ at: "predict", ahead: 1.1, n: 4, warn: 1.1, r: 120, mul: 1.9, cd: 5, range: 760 }),
+      { k: "leap", range: 660, min: 180, warn: 0.95, cd: 8, mul: 1.9, r: 170 },
+    ],
+  },
+  // 23. 수정 사슴의 숲 — 사슴은 뿔로 돌진하고, 서리뿔은 얼음 틈을 낸다. 셀레네는 수정 껍질 · 수정 창 · 수정 틈
+  ast_crystal: {
+    mob: [{ k: "dash", range: 480, min: 140, warn: 0.7, cd: 4.8, mul: 1.5, len: 420, w: 74, speed: 1100 }],
+    elite: [{ k: "rift", range: 560, warn: 1, cd: 6, mul: 1.5, n: 2, len: 340, w: 64, life: 2 }],
+    boss: [
+      { k: "barrier", amt: 0.06, t: 8, cd: 18, range: 740 },
+      { k: "laser", range: 740, warn: 1.1, cd: 6, mul: 1.8, len: 720, w: 78, n: 5, spread: 0.36 },
+      { k: "rift", range: 740, warn: 1, cd: 8, mul: 1.8, n: 4, len: 440, w: 72, life: 2.4 },
+    ],
+  },
+  // 24. 밤에 피는 정원 — 식인꽃은 지나온 자리를 물고, 가시 덩굴은 길을 따라 솟는다. 녹스는 꽃 피우기 · 꿀 샘 · 가시 길
+  ast_bloom: {
+    mob: [C({ at: "past", back: 1, warn: 1, r: 100, mul: 1.6, cd: 4.5 })],
+    elite: [{ k: "trail", range: 560, warn: 0.9, cd: 6, mul: 1.6, r: 90, n: 5, gap: 0.18, span: 1.6 }],
+    eliteDeath: { k: "empower", r: 420, t: 8, mul: 1.25 },
+    boss: [
+      { k: "summon", type: "ast_bloom", n: 2, cap: 4, hp: 0.04, life: 26, cd: 14, range: 740 },
+      { k: "zone", r: 220, life: 7, heal: 0.012, cd: 16, range: 740 },
+      { k: "trail", range: 740, warn: 0.9, cd: 7, mul: 1.8, r: 105, n: 7, gap: 0.15, span: 1.9 },
+    ],
+  },
+  // 25. 태양의 대장간 — 대장장이는 체력이 줄수록 빨리 치고, 용광로 대장장이는 땅을 내려친다. 헬리오스는 절반에서 갑옷을 벗고 불탄다
+  ast_forge: {
+    mob: [{ k: "slash", range: 230, warn: 0.8, cd: 4.5, mul: 1.6, r: 195, arc: 1.1 }],
+    passive: { rage: 0.4 },
+    elite: [{ k: "ring", range: 280, warn: 0.95, cd: 5, mul: 1.8, r: 240, inner: 0 },
+      C({ n: 2, warn: 1, r: 105, mul: 1.6, cd: 5, range: 560 })],
+    boss: {
+      forms: [
+        [{ k: "shield", cd: 14, t: 4, cut: 0.7, range: 740 },
+          { k: "slash", range: 320, warn: 0.9, cd: 5, mul: 1.9, r: 280, arc: 1.4 },
+          { k: "ring", range: 420, warn: 1.3, cd: 8, mul: 2.1, r: 350, inner: 0 }],
+        [C({ n: 5, warn: 1.1, r: 120, mul: 1.9, cd: 5, range: 760, waves: 2, gap: 0.7 }),
+          { k: "sweep", range: 740, warn: 0.9, cd: 9, mul: 1.8, n: 4, arc: 0.55, len: 540, step: 0.42 },
+          { k: "ring", range: 560, warn: 1.8, cd: 10, mul: 2.2, r: 430, inner: 0 }],
+      ],
+      formAt: 0.5,
+    },
+  },
+  // 26. 일식의 성채 — 기사는 근접 ↔ 원거리, 창기병은 길게 돌격하며 둘레 몹을 강화. 에클립스는 그림자 도약 · 검은 불꽃 · 일식
+  ast_eclipse: {
+    mob: [{ k: "slash", range: 220, warn: 0.75, cd: 4.2, mul: 1.6, r: 190, arc: 1.1, only: 0 },
+      C({ warn: 0.95, r: 95, mul: 1.5, cd: 3.8, only: 1, range: 560 })],
+    passive: { switch: 7, keep: 320 },
+    elite: [{ k: "dash", range: 560, min: 130, warn: 0.65, cd: 4.5, mul: 1.7, len: 540, w: 84, speed: 1250 }],
+    elitePassive: { aura: { r: 380, mul: 1.2 } },
+    boss: [
+      { k: "blink", range: 680, min: 220, near: 120, warn: 0.8, cd: 7, mul: 1.8, r: 150 },
+      { k: "slash", range: 330, warn: 0.85, cd: 5, mul: 1.9, r: 290, arc: 1.4 },
+      { k: "ring", range: 580, warn: 1.8, cd: 10, mul: 2.3, r: 450, inner: 120 },
+    ],
+  },
+  // 27. 별이 지는 심연 — 벌레는 땅속으로 파고들어 솟고, 이무기는 시간을 되감는다. 우로보로스는 별 삼키기 · 심연 틈 · 똬리 · 별빛 숨결
+  ast_serpent: {
+    mob: [{ k: "blink", range: 540, min: 170, near: 80, warn: 0.75, cd: 4.8, mul: 1.6, r: 105 }],
+    elite: [{ k: "rewind", range: 540, warn: 1.2, cd: 7, back: 1.2, r: 125, mul: 1.9, boom: 0.9 },
+      { k: "leap", range: 520, min: 140, warn: 0.75, cd: 5, mul: 1.6, r: 120 }],
+    boss: [
+      { k: "zone", r: 220, life: 7, heal: 0.012, cd: 17, range: 740 },
+      { k: "rift", range: 740, warn: 1, cd: 7, mul: 1.8, n: 5, len: 440, w: 72, life: 2.4 },
+      { k: "ring", range: 420, warn: 1.2, cd: 8, mul: 2.1, r: 360, inner: 0 },
+      { k: "laser", range: 740, warn: 1.1, cd: 9, mul: 1.9, len: 740, w: 92, n: 3, spread: 0.5 },
+    ],
+  },
+  // 28. 태초의 옥좌 — 수호자는 근접 ↔ 원거리, 심판관은 걸어온 길을 치고 둘레 몹을 강화. 아스테리온은 4단계
+  ast_throne: {
+    mob: [{ k: "dash", range: 440, min: 140, warn: 0.7, cd: 5, mul: 1.5, len: 380, w: 74, speed: 1000, only: 0 },
+      C({ warn: 0.95, r: 100, mul: 1.5, cd: 3.8, only: 1, range: 560 })],
+    passive: { switch: 7, keep: 320 },
+    elite: [{ k: "trail", range: 580, warn: 0.9, cd: 6, mul: 1.7, r: 95, n: 5, gap: 0.18, span: 1.6 },
+      { k: "slash", range: 270, warn: 0.8, cd: 5, mul: 1.8, r: 240, arc: 1.3 }],
+    elitePassive: { aura: { r: 380, mul: 1.2 } },
+    boss: {
+      // 아스테리온 — 체력 100~75% · 75~50% · 50~25% · 25~0%
+      phases: [
+        [{ k: "slash", range: 330, warn: 0.9, cd: 5, mul: 1.9, r: 290, arc: 1.4 },
+          { k: "laser", range: 740, warn: 1.1, cd: 6, mul: 1.9, len: 740, w: 88, n: 3, spread: 0.5 }],
+        [C({ at: "predict", ahead: 1.1, n: 4, warn: 1.1, r: 120, mul: 1.9, cd: 5, range: 760, waves: 2, gap: 0.8 }),
+          { k: "sweep", range: 740, warn: 0.9, cd: 9, mul: 1.8, n: 4, arc: 0.55, len: 540, step: 0.42 }],
+        [{ k: "summon", type: "ast_throne", n: 2, cap: 4, hp: 0.03, life: 26, cd: 12, range: 760 },
+          { k: "rift", range: 740, warn: 1, cd: 8, mul: 1.8, n: 5, len: 440, w: 72, life: 2.4 },
+          { k: "ring", range: 580, warn: 1.8, cd: 9, mul: 2.2, r: 440, inner: 0 }],
+        [{ k: "combo", range: 760, cd: 7, list: [
+          { k: "dash", warn: 0.75, mul: 1.7, len: 540, w: 114, speed: 1150 },
+          { k: "ring", warn: 0.9, mul: 1.9, r: 270, inner: 0 },
+          C({ n: 5, warn: 1, r: 120, mul: 1.8 })] },
+          { k: "summon", type: "ast_throne", n: 2, cap: 4, hp: 0.03, life: 26, cd: 14, range: 760 },
+          { k: "ring", range: 580, warn: 1.7, cd: 10, mul: 2.3, r: 450, inner: 0 }],
+      ],
+      phaseAt: [0.75, 0.5, 0.25],
+    },
+  },
 };
 
 /* 소환물 — 보스 · 정예가 부르는 것. 보상(경험치 · 코인 · 기록)이 없고 다시 나오지 않는다. 부른 몹이 쓰러지면 함께 사라진다.
@@ -399,6 +627,19 @@ export const HIGH_MATS = [
   { id: "xf_topstar", name: "빛바랜 트리 꼭대기 별", color: "#f0dca0", sell: 38000, note: "천 년 전나무 이그드라가 떨군다" },
   { id: "xf_sugar", name: "끈적한 사탕 결정", color: "#f0b8c4", sell: 40000, note: "녹아내린 사탕 여왕이 떨군다" },
   { id: "xf_chain", name: "크람푸스의 쇠사슬", color: "#a8a0a8", sell: 42000, note: "크람푸스가 떨군다" },
+  // 1600~2200 별의 순례길 보스 재료(12월 26일) — 되팔기 값은 2,000씩 이어 정한 값
+  { id: "ast_shard", name: "식지 않는 운석 조각", color: "#e8a878", sell: 44000, note: "별똥별 여왕 안타레스가 떨군다" },
+  { id: "ast_mortar", name: "달의 절구 파편", color: "#d8dce8", sell: 46000, note: "달의 대장군 옥토가 떨군다" },
+  { id: "ast_pearl", name: "별빛 고래 진주", color: "#b8b8e8", sell: 48000, note: "별을 삼킨 고래 세투스가 떨군다" },
+  { id: "ast_mane", name: "레굴루스의 황금 갈기", color: "#ecd08c", sell: 50000, note: "사자자리 레굴루스가 떨군다" },
+  { id: "ast_whistle", name: "은하 기관차 기적", color: "#b8a8d0", sell: 52000, note: "폭주 기관차 폴라리스가 떨군다" },
+  { id: "ast_plume", name: "태풍룡의 비늘깃", color: "#a8b8c8", sell: 54000, note: "태풍룡 티포에우스가 떨군다" },
+  { id: "ast_prism", name: "셀레네의 수정 프리즘", color: "#e8c0d4", sell: 56000, note: "수정 여왕 셀레네가 떨군다" },
+  { id: "ast_petal", name: "지지 않는 밤꽃잎", color: "#a88cc0", sell: 58000, note: "밤의 여왕 녹스가 떨군다" },
+  { id: "ast_ingot", name: "태양 쇳물 주괴", color: "#f0c070", sell: 60000, note: "태양 거신 헬리오스가 떨군다" },
+  { id: "ast_corona", name: "검은 태양의 고리", color: "#d89060", sell: 62000, note: "검은 태양왕 에클립스가 떨군다" },
+  { id: "ast_scale", name: "우로보로스의 은하 비늘", color: "#8c90d0", sell: 64000, note: "세계를 감은 뱀 우로보로스가 떨군다" },
+  { id: "ast_origin", name: "태초의 별 조각", color: "#f4ead0", sell: 66000, note: "별을 빚는 자 아스테리온이 떨군다" },
 ];
 
 // 보스가 기술을 쓸 때 머리 위에 띄우는 이름 — 지역 id → 기술 kind → 글
@@ -421,6 +662,19 @@ export const HIGH_CALLS = {
   xf_candy: { slash: "지팡이 휘두르기", circle: "사탕 비", shield: "설탕 껍질", zone: "녹은 사탕 웅덩이", rift: "끈적한 틈", form: "녹아내림" },
   xf_bell: { slash: "쇠사슬 채찍", dash: "뿔 돌진", trail: "발자국 추적", circle: "검은 종소리", summon: "병정 행진", rift: "지옥 틈", ring: "종탑 울림", combo: "검은 성탄",
     p1: "검은 종이 울린다", p2: "병정들이여 나와라", p3: "착한 아이는 없다" },
+  ast_meteor: { circle: "별똥별 비", slash: "꼬리 휩쓸기", dash: "집게 돌진" },
+  ast_moon: { summon: "달토끼 소집", leap: "달 도약", ring: "달무리" },
+  ast_coral: { laser: "별빛 숨결", barrier: "물거품 막", ring: "별바다 해일" },
+  ast_zodiac: { shield: "돌 갑옷", leap: "사자 도약", ring: "별자리 포효" },
+  ast_train: { dash: "폭주", laser: "전조등", trail: "증기 선로" },
+  ast_storm: { sweep: "회오리", circle: "벼락 비", leap: "활강" },
+  ast_crystal: { barrier: "수정 껍질", laser: "수정 창", rift: "수정 틈" },
+  ast_bloom: { summon: "꽃 피우기", zone: "밤꿀 샘", trail: "가시 길" },
+  ast_forge: { shield: "청동 갑옷", slash: "태양 망치", ring: "모루 울림", circle: "쇳물 비", sweep: "불꽃 고리", form: "갑옷을 벗는다" },
+  ast_eclipse: { blink: "그림자 도약", slash: "검은 불꽃", ring: "일식" },
+  ast_serpent: { zone: "별 삼키기", rift: "심연 틈", ring: "똬리", laser: "은하 숨결" },
+  ast_throne: { slash: "별 가르기", laser: "태초의 빛", circle: "별 떨구기", sweep: "하늘 돌리기", summon: "수호자 빚기", rift: "하늘 틈", ring: "별의 탄생", dash: "별빛 돌진", combo: "천지창조",
+    p1: "별들이 자리를 바꾼다", p2: "수호자여 깨어나라", p3: "처음으로 되돌린다" },
 };
 
 /* 그림 — rpg/high/<지역>-mobs.webp(1536×512, 3열 × 1행, 칸 512: 일반 · 정예 · 보스) · rpg/high/summons.webp(1280×256, 5열, 칸 256)
@@ -447,6 +701,19 @@ export const HIGH_ART = {
     xf_pine: { shape: "xtree", c: ["#3f6e4e", "#284a34", "#f0c860"], code: 1 },
     xf_candy: { shape: "candy", c: ["#f2eeee", "#d04a58", "#8ad0b0"], code: 1 },
     xf_bell: { shape: "nutcracker", c: ["#9a3a40", "#2e2a30", "#e8c070"], code: 1 },
+    // 1600~2200 별의 순례길 — 몹은 그림 파일, 뒤 풍경은 그림 없이 코드(noBack). 몹 그림을 못 불러오면 앞 구역 코드 꼴로 그린다
+    ast_meteor: { shape: "crab", c: ["#5e5450", "#3c3430", "#e8a070"], noBack: 1 },
+    ast_moon: { shape: "soldier", c: ["#d8dae2", "#8088a0", "#c8d4f0"], noBack: 1 },
+    ast_coral: { shape: "wraith", c: ["#a8a0cc", "#6c6898", "#e8dca8"], noBack: 1 },
+    ast_zodiac: { shape: "soldier", c: ["#e0d8c8", "#a89c88", "#f0d088"], noBack: 1 },
+    ast_train: { shape: "wraith", c: ["#8c9cb8", "#3c4868", "#f0b888"], noBack: 1 },
+    ast_storm: { shape: "beast", c: ["#8a929c", "#5c6470", "#f0dc98"], noBack: 1 },
+    ast_crystal: { shape: "reindeer", c: ["#9a94a4", "#686274", "#e8c0dc"], noBack: 1 },
+    ast_bloom: { shape: "wraith", c: ["#84689c", "#4c3a5c", "#d8b8e8"], noBack: 1 },
+    ast_forge: { shape: "soldier", c: ["#8a6c48", "#5c4630", "#f8c868"], noBack: 1 },
+    ast_eclipse: { shape: "soldier", c: ["#3c3840", "#242028", "#f0a060"], noBack: 1 },
+    ast_serpent: { shape: "beast", c: ["#4c4c7c", "#303058", "#b8b8f8"], noBack: 1 },
+    ast_throne: { shape: "soldier", c: ["#ece6d8", "#b4a888", "#f8e4a8"], noBack: 1 },
   },
   sumLook: { hi_plant: "#9fd8b0", hi_device: "#bfe8c8", hi_drone: "#f0a890", hi_echo: "#f0a890", hi_sclone: "#9fd8c8" },
 };

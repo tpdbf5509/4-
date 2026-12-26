@@ -19,9 +19,9 @@ const sysOf = (g, pi) => g.out.filter((o) => o.k === 'sys' && o.who === pi).map(
 const atDoor = (h) => { h.map = 'plaza'; h.x = DEEP.door.x + 40; h.y = DEEP.door.y + 20; };
 const full = () => Object.fromEntries(DEEP.recipe.map(([id, n]) => [id, n + 3]));
 
-test('최고 레벨 1600 · 스탯 상한 1600(12월 15일) — 400레벨 이후 3포인트로 800레벨 2000', () => {
-  assert.equal(LV_MAX, 1600);
-  assert.equal(STAT_MAX, 1600);
+test('최고 레벨 2200 · 스탯 상한 2200(12월 26일) — 400레벨 이후 3포인트로 800레벨 2000', () => {
+  assert.equal(LV_MAX, 2200);
+  assert.equal(STAT_MAX, 2200);
   assert.equal(statEarned(800), 2000);
 });
 

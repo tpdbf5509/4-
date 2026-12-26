@@ -83,6 +83,11 @@ export const NC_KIND_OF = {
   // 1200~1600 크리스마스(12월 15일, 정한 값)
   xf_gift: "knight", xf_sled: "assassin", xf_toy: "assassin", xf_ginger: "knight", xf_snowman: "caster", xf_pine: "giant", xf_candy: "knight", xf_bell: "knight",
   xf_gift_elite: "giant", xf_sled_elite: "assassin", xf_toy_elite: "caster", xf_ginger_elite: "knight", xf_snowman_elite: "archer", xf_pine_elite: "archer", xf_candy_elite: "caster", xf_bell_elite: "caster",
+  // 1600~2200 별의 순례길(12월 26일, 정한 값)
+  ast_meteor: "giant", ast_moon: "assassin", ast_coral: "caster", ast_zodiac: "knight", ast_train: "assassin", ast_storm: "assassin",
+  ast_crystal: "knight", ast_bloom: "caster", ast_forge: "knight", ast_eclipse: "knight", ast_serpent: "assassin", ast_throne: "knight",
+  ast_meteor_elite: "giant", ast_moon_elite: "giant", ast_coral_elite: "caster", ast_zodiac_elite: "knight", ast_train_elite: "caster", ast_storm_elite: "archer",
+  ast_crystal_elite: "archer", ast_bloom_elite: "caster", ast_forge_elite: "giant", ast_eclipse_elite: "knight", ast_serpent_elite: "giant", ast_throne_elite: "caster",
 };
 
 /* 기본 공격 — 그림자 낫(11월 17일 사용자: "네크로맨서 평타 없애고 근거리 무기 낫으로 바꾸자" — 흑영탄을 뺐다).

@@ -1,4 +1,4 @@
-/* ── RPG 800~1200레벨 몹 그림 — 일반 · 정예 · 보스 · 소환물 ─────────────
+/* ── RPG 800~2200레벨 몹 그림 — 일반 · 정예 · 보스 · 소환물 ─────────────
    그림 파일(rpg/high/*.webp, 규격은 highData.js HIGH_ART)이 오면 그 그림, 못 오면 지역마다 다른 코드 그림으로 그린다.
    상태 겉모습(강철 방패 · 방어막 · 강화 · 형태 B · 도약 · 알파 단계)은 스냅샷의 m.hs 비트로 손님도 같게 본다(highCombat.js highFlags). */
 import { HIGH_ART, HIGH_IDS, HIGH_ELITE_IDS, HIGH_SUMMON_IDS } from "./highData.js";
@@ -12,7 +12,9 @@ const mobSheet = (id) => mapImg(`${ROOT}/${HIGH_ART.dir}/${id}-mobs.webp`);
 const sumSheet = () => mapImg(`${ROOT}/${HIGH_ART.dir}/summons.webp`);
 // code 표시 지역(1200~1600 크리스마스)은 그림 파일이 아직 없다 — 불러오지 않고 코드 그림 · 코드 풍경만
 const codeOnly = (reg) => !!(HIGH_ART.look[reg] && HIGH_ART.look[reg].code);
-export const highBackImg = (id) => (REGION[id] && !codeOnly(id) ? mapImg(`${ROOT}/${HIGH_ART.dir}/${id}-back.webp`) : null);
+// noBack 표시 지역(1600~2200 별의 순례길)은 몹 그림만 있다 — 뒤 풍경은 코드(fieldLookData.js)
+const noBack = (reg) => codeOnly(reg) || !!(HIGH_ART.look[reg] && HIGH_ART.look[reg].noBack);
+export const highBackImg = (id) => (REGION[id] && !noBack(id) ? mapImg(`${ROOT}/${HIGH_ART.dir}/${id}-back.webp`) : null);
 export const isHighArt = (type) => !!REGION[type] || HIGH_SUMMON_IDS.includes(type);
 export const highElite = (m) => HIGH_ELITE_IDS.includes(m.type);
 // 미리 불러 두기 — 맵에 들어가기 전에 시트를 요청해 맵 불러오기 화면이 기다리게 한다

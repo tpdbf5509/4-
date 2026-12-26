@@ -542,4 +542,182 @@ export const FIELD_LOOKS = {
     ],
     path: ["#8e929c", "#b0b4bc"],
   },
+  // ── 1600~2200 별의 순례길(12월 26일) — 밤하늘이 배경. 뒤 풍경 sky { n 별 수, c 빛깔, moon 달 · 해 빛깔 } 은 하늘에만 찍는다(정한 값)
+  // 별똥별 평원 — 노을 진 흙벌 · 운석 구덩이 · 달아오른 금
+  ast_meteor: {
+    seed: 138, ground: ["#7d6a66", "#8e7a74", "#685653"],
+    tex: { k: "speck", c: "#a8928a", n: 1700 },
+    back: { k: "cliff", c: ["#5a4f6c", "#7a6470", "#544450"], strata: 1, sky: { n: 90, c: "#f8e4c8" } },
+    edge: { k: "rock", c: ["#4c3e40", "#6a585a"] },
+    decor: [
+      { k: "scorch", n: 34, c: "#4c3e3e" },
+      { k: "lava", n: 14, c: ["#4a3634", "#f0b080"] },
+      { k: "stone", n: 34, c: ["#574848", "#8a7672"] },
+      { k: "ember", n: 90, c: "#ffd0a4" },
+      { k: "star", n: 40, c: "#fbe6c0" },
+    ],
+    path: ["#5e4e4c", "#94807a"],
+  },
+  // 달그늘 사구 — 은빛 모래 물결 · 큰 달
+  ast_moon: {
+    seed: 139, ground: ["#8f97a8", "#a1a9b9", "#7a8294"],
+    tex: { k: "speck", c: "#c0c7d4", n: 2400 },
+    back: { k: "cliff", c: ["#3f4a68", "#7f89a2", "#646e88"], sky: { n: 120, c: "#e8eefc", moon: "#f0f2f8", y: 0.14 } },
+    edge: { k: "rock", c: ["#5e667a", "#848ca0"] },
+    decor: [
+      { k: "ripple", n: 70, c: "#a9b1c2" },
+      { k: "stone", n: 18, c: ["#6c7488", "#a8b0c2"] },
+      { k: "reed", n: 24, c: ["#8a93a4", "#c8cede"] },
+      { k: "star", n: 40, c: "#eef2fc" },
+    ],
+    path: ["#747c90", "#aab2c2"],
+  },
+  // 별바다 산호초 — 남보랏빛 바닷바닥 · 산호 · 별빛 방울
+  ast_coral: {
+    seed: 140, ground: ["#626a8c", "#727a9c", "#525a7a"],
+    tex: { k: "speck", c: "#8c94b4", n: 1600 },
+    back: { k: "cliff", c: ["#3c4468", "#6a6f98", "#505680"], reef: 1, sky: { n: 90, c: "#dcd8f8" } },
+    edge: { k: "coral", c: ["#b8a0cc", "#9cb0d0"] },
+    decor: [
+      { k: "ripple", n: 40, c: "#7e86a8" },
+      { k: "coral", n: 60, c: ["#d8b0d0", "#b8b8e8", "#e8d0b8", "#a8c8dc"] },
+      { k: "shell", n: 50, c: ["#ece4e8", "#cfc4dc"] },
+      { k: "bubble", n: 140, c: "#d4d8f4" },
+      { k: "star", n: 60, c: "#f0e6c4" },
+    ],
+    path: ["#555c7a", "#7f87a6"],
+  },
+  // 잊힌 별자리 신전 — 상아빛 대리석 · 금빛 별자리 문양
+  ast_zodiac: {
+    seed: 141, ground: ["#9a917f", "#aaa18f", "#857d6c"],
+    tex: { k: "grain", c: "#b8af9d", n: 760 },
+    back: { k: "ruin", c: ["#4a5070", "#b0a690", "#8c836f"], pillar: 1, sky: { n: 90, c: "#f8ecc8" } },
+    edge: { k: "rock", c: ["#6a6253", "#8a8170"] },
+    decor: [
+      { k: "tiles", n: 14, c: ["#a0977f", "#aca38f", "#948b77"] },
+      { k: "rune", n: 20, c: "#f6e2a4" },
+      { k: "crack", n: 26, c: "#746b5a" },
+      { k: "block", n: 14, c: ["#7f7665", "#a0977f", "#b8af9d"] },
+      { k: "star", n: 50, c: "#fbeec4" },
+    ],
+    path: ["#7b7262", "#a89f8c"],
+  },
+  // 유령 은하 철도 — 어두운 자갈 바닥 · 톱니 · 불 켜진 역
+  ast_train: {
+    seed: 142, ground: ["#626977", "#727987", "#515764"],
+    tex: { k: "speck", c: "#8a91a0", n: 2200 },
+    back: { k: "city", c: ["#2f3854", "#535c78", "#3f4660"], lit: 0.24, win: "#f4d8a0", stack: 0.3, tower: 1, sky: { n: 110, c: "#dfe8fc" } },
+    edge: { k: "rock", c: ["#3f4552", "#5b6271"] },
+    decor: [
+      { k: "panel", n: 14, c: ["#6a7180", "#565c6a"] },
+      { k: "gear", n: 22, c: "#9a92a0" },
+      { k: "pebble", n: 160, c: ["#7f8694", "#4d5360"] },
+      { k: "fog", n: 12, c: "#d0dcf2" },
+      { k: "star", n: 30, c: "#e6eefc" },
+    ],
+    path: ["#4e5461", "#7c8392"],
+  },
+  // 폭풍의 부유섬 — 회청색 고원 풀밭 · 떠 있는 땅 조각 · 떨어진 깃털
+  ast_storm: {
+    seed: 143, ground: ["#6f7f84", "#7f8f94", "#5d6c71"],
+    tex: { k: "blade", c: "#9cadb0", n: 1900 },
+    back: { k: "cliff", c: ["#46546a", "#6f7e8e", "#566474"], sky: { n: 40, c: "#e8f0f8" } },
+    edge: { k: "rock", c: ["#4b585e", "#68767c"] },
+    decor: [
+      { k: "shard", n: 34, c: ["#7f8c92", "#a2aeb2", "#5f6c72"] },
+      { k: "tuft", n: 60, c: "#93a5a6" },
+      { k: "feather", n: 90, c: ["#eceff0", "#a8b2ba", "#f0dfa8"] },
+      { k: "fog", n: 14, c: "#dfe8ee" },
+    ],
+    path: ["#5e6a6e", "#8d999d"],
+  },
+  // 수정 사슴의 숲 — 연분홍 서리 땅 · 수정 · 은빛 나무
+  ast_crystal: {
+    seed: 144, ground: ["#9a90a4", "#aba1b4", "#857b90"],
+    tex: { k: "blade", c: "#c4bacb", n: 1700 },
+    back: { k: "forest", c: ["#5e5a80", "#9489a4", "#736a88"], pine: 0.6, sky: { n: 80, c: "#f4e4f4" } },
+    edge: { k: "bush", c: ["#786e88", "#a096ae"] },
+    decor: [
+      { k: "crystal", n: 64, c: ["#d8b4d0", "#f6eaf4"] },
+      { k: "crystal", n: 34, c: ["#a4b8e0", "#eaf0fc"] },
+      { k: "flower", n: 160, c: ["#f2dcea", "#dfe4f8", "#f8f2f8"] },
+      { k: "star", n: 40, c: "#fbeef8" },
+    ],
+    path: ["#7f758a", "#b0a6b8"],
+  },
+  // 밤에 피는 정원 — 짙은 보랏빛 풀밭 · 밤꽃 · 가시 뿌리
+  ast_bloom: {
+    seed: 145, ground: ["#5d5672", "#6d6682", "#4d4762"],
+    tex: { k: "blade", c: "#857c9a", n: 2200 },
+    back: { k: "forest", c: ["#2f2c4c", "#544c70", "#3f3958"], pine: 0.1, dense: 1, sky: { n: 100, c: "#e8dcf8", moon: "#e8dcf0", y: 0.14 } },
+    edge: { k: "bush", c: ["#403a56", "#5f5778"] },
+    decor: [
+      { k: "flower", n: 420, c: ["#d8b8e8", "#b8a4e0", "#f0e0f4", "#e0a8c8"] },
+      { k: "root", n: 24, c: "#443c58" },
+      { k: "mushroom", n: 50, c: ["#e4d8ec", "#a888c4"] },
+      { k: "fern", n: 40, c: ["#6e6a8c", "#58587a"] },
+      { k: "star", n: 50, c: "#efe0fa" },
+    ],
+    path: ["#4f4862", "#7c7392"],
+  },
+  // 태양의 대장간 — 구릿빛 쇠 바닥 · 흐르는 쇳물 · 톱니
+  ast_forge: {
+    seed: 146, ground: ["#846a50", "#957a5e", "#6e5741"],
+    tex: { k: "grain", c: "#a98d6e", n: 800 },
+    back: { k: "city", c: ["#c08a5c", "#7c5c42", "#5a4232"], stack: 0.6, lit: 0.3, win: "#ffd890", sky: { n: 0, c: "#fff0c8", moon: "#fce4a8" } },
+    edge: { k: "rock", c: ["#54402f", "#735a44"] },
+    decor: [
+      { k: "panel", n: 18, c: ["#8d7257", "#735c46"] },
+      { k: "lava", n: 26, c: ["#5c4231", "#ffcc80"] },
+      { k: "gear", n: 24, c: "#c49a60" },
+      { k: "ember", n: 150, c: "#ffdc9c" },
+      { k: "scrap", n: 20, c: ["#9c7f5e", "#b89868", "#6c5642"] },
+    ],
+    path: ["#66503c", "#a08463"],
+  },
+  // 일식의 성채 — 숯빛 돌바닥 · 주황 틈 · 가려진 해
+  ast_eclipse: {
+    seed: 147, ground: ["#5c5860", "#6b6770", "#4c4850"],
+    tex: { k: "grain", c: "#7d7982", n: 760 },
+    back: { k: "ruin", c: ["#5e4248", "#4c4650", "#38333c"], castle: 1, sky: { n: 30, c: "#f8d8b0", moon: "#2a2428", rim: "#f8b878" } },
+    edge: { k: "rock", c: ["#38343c", "#524e58"] },
+    decor: [
+      { k: "tiles", n: 14, c: ["#65616a", "#706c76", "#58545c"] },
+      { k: "lava", n: 20, c: ["#39343b", "#f0a868"] },
+      { k: "rune", n: 10, c: "#f4b884" },
+      { k: "ember", n: 80, c: "#ffc896" },
+      { k: "fog", n: 6, c: "#e8d4c8" },
+    ],
+    path: ["#48444c", "#75717a"],
+  },
+  // 별이 지는 심연 — 짙은 남빛 바위 · 은하 틈 · 부서진 별
+  ast_serpent: {
+    seed: 148, ground: ["#545a80", "#646a90", "#444a6c"],
+    tex: { k: "grain", c: "#787ea4", n: 720 },
+    back: { k: "cliff", c: ["#23264a", "#474c78", "#34385f"], sky: { n: 160, c: "#dcdcff" } },
+    edge: { k: "rock", c: ["#34385a", "#4e5378"] },
+    decor: [
+      { k: "rift", n: 24, c: ["#2a2c50", "#b8c0ff"] },
+      { k: "shard", n: 24, c: ["#666c96", "#8b91ba", "#4b507a"] },
+      { k: "crystal", n: 26, c: ["#9aa0e4", "#e0e4fc"] },
+      { k: "star", n: 110, c: "#dfe2ff" },
+      { k: "fog", n: 6, c: "#c8ccf0" },
+    ],
+    path: ["#444968", "#717798"],
+  },
+  // 태초의 옥좌 — 흰빛 대리석 · 금빛 별 문양 · 떠 있는 돌
+  ast_throne: {
+    seed: 149, ground: ["#aaa494", "#bab4a4", "#948e7f"],
+    tex: { k: "grain", c: "#ccc6b6", n: 760 },
+    back: { k: "ruin", c: ["#5c6088", "#cfc7b2", "#a89f8a"], pillar: 1, sky: { n: 140, c: "#fff4d8", moon: "#fdf0cc" } },
+    edge: { k: "rock", c: ["#7c7566", "#a09885"] },
+    decor: [
+      { k: "tiles", n: 18, c: ["#b2ac9b", "#beb8a8", "#a59f8f"] },
+      { k: "rune", n: 24, c: "#fbe8b0" },
+      { k: "shard", n: 20, c: ["#b8b09c", "#dcd4c0", "#8c8573"] },
+      { k: "feather", n: 50, c: ["#f8f4ea", "#f0e2b8"] },
+      { k: "star", n: 90, c: "#fff2cc" },
+    ],
+    path: ["#8a8474", "#c2bba9"],
+  },
 };

@@ -9,6 +9,7 @@ ap.add_argument("src"); ap.add_argument("dst")
 ap.add_argument("--cols", type=int, default=3); ap.add_argument("--cell", type=int, default=512)
 ap.add_argument("--foot", type=float, default=0.95); ap.add_argument("--margin", type=int, default=10)
 ap.add_argument("--despill", default="", help="초록 번짐을 걷을 칸 번호(쉼표)")
+ap.add_argument("--bits", type=float, default=0.004, help="가장 큰 덩어리의 이 비율보다 작은 조각은 버린다(떠 있는 보석 · 파편을 남기려면 낮춘다)")
 a = ap.parse_args()
 C, F, M = a.cell, a.foot, a.margin
 A = np.array(Image.open(a.src).convert("RGBA")).astype(np.int32)
@@ -24,7 +25,7 @@ lab, n = ndimage.label(alpha, structure=np.ones((3, 3)))
 area = ndimage.sum(alpha, lab, range(1, n + 1))
 cell_of = {}
 for k in range(1, n + 1):
-    if area[k - 1] < max(60, area.max() * 0.004): continue   # 티끌은 버린다
+    if area[k - 1] < max(60, area.max() * a.bits): continue   # 티끌은 버린다
     xs = np.nonzero(lab == k)[1]
     cell_of[k] = int(np.bincount(np.minimum(xs // C, a.cols - 1), minlength=a.cols).argmax())
 for ci in range(a.cols):

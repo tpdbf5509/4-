@@ -3,7 +3,7 @@
    제작 레벨 · 경험치 · 의뢰는 가방 bag.al 에 남는다(shop.js cleanBag). 판정은 전용 서버(방장)가 한다.
    11월 9일 사용자 기획 — 물약 상점 중심에서 채집 · 제작 중심으로 바꾼다. 제작 레벨 50부터 일반 물약을 산다 */
 import { DEEP_MAPS } from "./deepData.js";
-import { HIGH_IDS } from "./highData.js";
+import { HIGH_IDS_1200, XMAS_IDS, ASTRAL_IDS } from "./highData.js";
 
 export const ALCH = {
   maxLv: 60,             // 최고 제작 레벨(12월 26일 사용자 50 → 60)
@@ -123,6 +123,8 @@ export const GATHER = {
 export const gatherN = (kind) => (ALCH_MAT_BY_ID[kind] && ALCH_MAT_BY_ID[kind].rare ? [1, 1] : GATHER.n);
 // 자리 — 맵 왼쪽 입구(문 x 90 · 도착 260,920)를 비켜 위 · 아래로. 모든 사냥터가 같은 틀(높이 1700~1800)이다
 const SPOTS = [[260, 420], [420, 560], [420, 1280], [260, 1440]];   // 나무는 x 500 부터(rpgArt.js MAP_TREES) · 사냥꾼(430, 740)과도 떨어진다
+// 800~1600 사냥터 16곳 — 채집물 번호가 밀리지 않게 묶음을 고정한다. 그 뒤에 생긴 지역은 HERBS 맨 뒤에 따로 더한다
+const HIGH_OLD = [...HIGH_IDS_1200, ...XMAS_IDS];
 // 사냥터 묶음마다 자리 넷에 나는 채집물 — 높은 사냥터일수록 희귀한 풀이 많다. 초보 사냥터에도 약초가 둘 있다
 const TIERS = [
   { maps: ["field", "wolf"], kinds: ["herb", "herb_red", "herb_blue", "herb"] },
@@ -130,7 +132,7 @@ const TIERS = [
   { maps: ["goblin"], kinds: ["herb", "herb_blue", "wind_grass", "life_flower"] },
   { maps: ["orc", "ogre"], kinds: ["herb", "herb_red", "wind_grass", "life_flower"] },
   { maps: ["skeletal", "zombie", "necro", "golem", "chimera", "spider"], kinds: ["herb", "wind_grass", "shadow_grass", "life_flower"] },
-  { maps: [...DEEP_MAPS.map((d) => d.id), ...HIGH_IDS], kinds: ["life_flower", "wind_grass", "shadow_grass", "shadow_grass"] },
+  { maps: [...DEEP_MAPS.map((d) => d.id), ...HIGH_OLD], kinds: ["life_flower", "wind_grass", "shadow_grass", "shadow_grass"] },
 ];
 // 새 약초 자리(12월 26일) — 문 위 · 문 아래 · 맨 위. 앞 자리 넷과 200px 넘게 떨어진다
 const SPOTS2 = [[180, 660], [180, 1180], [440, 280]];
@@ -141,7 +143,7 @@ const TIERS2 = [
   { maps: ["orc", "ogre"], kinds: ["power_root", "star_flower"] },
   { maps: ["skeletal", "zombie", "necro", "golem", "chimera", "spider"], kinds: ["power_root", "rune_moss", "wisdom_leaf"] },
   { maps: DEEP_MAPS.map((d) => d.id), kinds: ["clock_flower", "wisdom_leaf", "rune_moss"] },
-  { maps: HIGH_IDS, kinds: ["clock_flower", "dawn_lotus"] },
+  { maps: HIGH_OLD, kinds: ["clock_flower", "dawn_lotus"] },
 ];
 // 조합 약초 자리(12월 26일) — 아래 구석 · 문 오른쪽 아래 · 왼쪽 위
 const SPOTS3 = [[460, 1500], [430, 1075], [180, 215]];
@@ -152,11 +154,14 @@ const TIERS3 = [
   { maps: ["orc", "ogre"], kinds: ["moon_dew", "frost_mint"] },
   { maps: ["skeletal", "zombie", "necro", "golem", "chimera", "spider"], kinds: ["moon_dew", "frost_mint", "gold_clover"] },
   { maps: DEEP_MAPS.map((d) => d.id), kinds: ["gold_clover", "crystal_orchid", "frost_mint"] },
-  { maps: HIGH_IDS, kinds: ["crystal_orchid", "old_ginseng"] },
+  { maps: HIGH_OLD, kinds: ["crystal_orchid", "old_ginseng"] },
 ];
 // 채집물 목록 — 차례(i)가 채집물 번호다(스냅샷 hb · 채집 입력). 새 자리는 맨 뒤에만 더한다
 const spots = (tiers, at) => tiers.flatMap((t) => t.maps.flatMap((map) => t.kinds.map((kind, k) => ({ map, kind, x: at[k][0], y: at[k][1] }))));
-export const HERBS = [...spots(TIERS, SPOTS), ...spots(TIERS2, SPOTS2), ...spots(TIERS3, SPOTS3)]
+// 1600~2200 별의 순례길(12월 26일) — 800~1600 과 같은 약초 · 같은 자리
+const astral = (kinds, at) => spots([{ maps: ASTRAL_IDS, kinds }], at);
+export const HERBS = [...spots(TIERS, SPOTS), ...spots(TIERS2, SPOTS2), ...spots(TIERS3, SPOTS3),
+  ...astral(["life_flower", "wind_grass", "shadow_grass", "shadow_grass"], SPOTS), ...astral(["clock_flower", "dawn_lotus"], SPOTS2), ...astral(["crystal_orchid", "old_ginseng"], SPOTS3)]
   .map((n, i) => ({ ...n, i }));
 export const HERBS_BY_MAP = HERBS.reduce((o, n) => { (o[n.map] || (o[n.map] = [])).push(n); return o; }, {});
 

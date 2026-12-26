@@ -61,7 +61,7 @@ export default function DeepPanel({ self, act, onClose }) {
               <ul className="deep-zones">
                 {HIGH_MAPS.map((d) => <li key={d.id}><span>{d.name}</span><small>{d.mob.name} · {d.lv[0]}~{d.lv[1]}레벨</small></li>)}
               </ul>
-              <p className="adv-why">타락한 천궁 오른쪽 문으로 이어집니다(800레벨). 1200~{HIGH.lv} 크리스마스 사냥터는 최초의 명령실 오른쪽 문으로 이어집니다({HIGH.xmasLv}레벨).</p>
+              <p className="adv-why">타락한 천궁 오른쪽 문으로 이어집니다(800레벨). 1200~{HIGH.astralLv} 크리스마스 사냥터는 최초의 명령실 오른쪽 문으로 이어집니다({HIGH.xmasLv}레벨). {HIGH.astralLv}~{HIGH.lv} 별의 순례길은 검은 성탄의 종탑 오른쪽 문으로 이어집니다({HIGH.astralLv}레벨).</p>
             </>
           )}
         </div>

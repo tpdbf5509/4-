@@ -239,6 +239,13 @@ const DECOR = {
     gr.addColorStop(0, rgba(d.c, 0.55)); gr.addColorStop(0.7, rgba(d.c, 0.25)); gr.addColorStop(1, rgba(d.c, 0));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.restore();
   },
+  star(ctx, x, y, d, rnd) {                   // 땅에 내려앉은 별빛 — 네 갈래 반짝임과 옅은 빛무리(1600~2200)
+    const r = 3 + rnd() * 4;
+    ctx.fillStyle = rgba(d.c, 0.14); ctx.beginPath(); ctx.ellipse(x, y, r * 2.6, r * 1.5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba(d.c, 0.75); ctx.beginPath();
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU, q = k % 2 ? r * 0.28 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.7); }
+    ctx.closePath(); ctx.fill();
+  },
   ember(ctx, x, y, d, rnd) {
     const r = 1.4 + rnd() * 1.8;
     const gr = ctx.createRadialGradient(x, y, 0, x, y, r * 4);
@@ -444,12 +451,29 @@ const DECOR = {
 };
 // 땅 위에 깔리는 것부터 — 세워진 것(돌 · 묘비 · 수정 · 산호)은 위에서 아래 차례로 그려 앞뒤가 맞게
 const FLAT = new Set(["patch", "moss", "pool", "mud", "tiles", "rune", "ripple", "scorch", "lava", "crack", "web", "root", "fog",
-  "panel", "circuit", "gear", "clockface", "rift", "eyeglyph", "cable", "snowdrift", "lights", "bauble", "cookie"]);
+  "panel", "circuit", "gear", "clockface", "rift", "eyeglyph", "cable", "snowdrift", "lights", "bauble", "cookie", "star"]);
 
 /* ── 위쪽 뒤 풍경 ───────────────────── */
+// 하늘의 별 · 달 — 뒤 풍경의 하늘(b.sky)을 칠한 바로 뒤에만 찍어 앞 산 · 건물에 가려진다. rim 은 일식 테두리 빛(1600~2200)
+function backSky(ctx, TW, top, b, rnd) {
+  const S = b.sky; if (!S) return;
+  for (let i = 0; i < S.n; i++) {
+    const x = rnd() * TW, y = rnd() * top * 0.62, r = 0.7 + rnd() * 1.3;
+    ctx.fillStyle = rgba(S.c, 0.4 + rnd() * 0.5); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    if (rnd() < 0.14) { ctx.strokeStyle = rgba(S.c, 0.6); ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5); ctx.stroke(); }
+  }
+  if (S.moon) {
+    const x = TW * 0.36, y = top * (S.y || 0.3), r = top * (S.y ? 0.12 : 0.17);   // y 를 적으면 높이 뜬 작은 달(산 · 숲 위)
+    const g = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 2.6);
+    g.addColorStop(0, rgba(S.rim || S.moon, 0.5)); g.addColorStop(1, rgba(S.rim || S.moon, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, TAU); ctx.fill();
+    ctx.fillStyle = S.moon; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    if (S.rim) { ctx.strokeStyle = S.rim; ctx.lineWidth = 3; ctx.stroke(); }
+  }
+}
 function backForest(ctx, TW, top, b, rnd) {
   const rows = [{ y: top * 0.42, s: 0.8, c: b.c[0] }, { y: top * 0.7, s: 1, c: b.c[1] }, { y: top * 0.98, s: 1.2, c: b.c[2] }];
-  ctx.fillStyle = b.c[0]; ctx.fillRect(0, 0, TW, top * 0.5);
+  ctx.fillStyle = b.c[0]; ctx.fillRect(0, 0, TW, top * 0.5); backSky(ctx, TW, top, b, rnd);
   rows.forEach((row, ri) => {
     const step = (b.dense ? 22 : 30) * row.s;
     ctx.fillStyle = row.c; ctx.strokeStyle = row.c;
@@ -478,7 +502,7 @@ function backCliff(ctx, TW, top, b, rnd) {
   };
   const sky = ctx.createLinearGradient(0, 0, 0, top);
   sky.addColorStop(0, rgba(b.c[0], 0.75)); sky.addColorStop(1, b.c[0]);
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, TW, top);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, TW, top); backSky(ctx, TW, top, b, rnd);
   layer(b.c[1], top * 0.12, top * 0.45, 90);
   layer(b.c[2], top * 0.5, top * 0.78, 50);
   ctx.strokeStyle = "rgba(255,255,255,0.10)"; ctx.lineWidth = 2;  // 바위 면 결
@@ -496,7 +520,7 @@ function backCliff(ctx, TW, top, b, rnd) {
   }
 }
 function backRuin(ctx, TW, top, b, rnd) {
-  ctx.fillStyle = b.c[0]; ctx.fillRect(0, 0, TW, top);
+  ctx.fillStyle = b.c[0]; ctx.fillRect(0, 0, TW, top); backSky(ctx, TW, top, b, rnd);
   // 먼 벽 — 무너진 윗선
   ctx.fillStyle = b.c[1]; ctx.beginPath(); ctx.moveTo(0, top);
   for (let x = 0; x <= TW + 60; x += 30 + rnd() * 50) ctx.lineTo(x, top * (0.25 + rnd() * 0.25));
@@ -532,7 +556,7 @@ function backRuin(ctx, TW, top, b, rnd) {
 }
 // 기계 도시 · 공장 · 연구소 — 네모난 건물 줄 · 불 켜진 창 · 굴뚝 · 시계탑 · 둥근 지붕 · 늘어진 전선(800~1200)
 function backCity(ctx, TW, top, b, rnd) {
-  ctx.fillStyle = b.c[0]; ctx.fillRect(0, 0, TW, top);
+  ctx.fillStyle = b.c[0]; ctx.fillRect(0, 0, TW, top); backSky(ctx, TW, top, b, rnd);
   const row = (c, lo, hi, wmin, wmax, lit) => {
     for (let x = -20; x < TW + 40;) {
       const w = wmin + rnd() * (wmax - wmin), h = top * (lo + rnd() * (hi - lo));

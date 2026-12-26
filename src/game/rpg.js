@@ -111,7 +111,7 @@ import { DUNGEON, DUNGEONS, DG_BY_ID, dgMapId, BOSS_AI, BOSS_NAMES, isRuneDg, RU
 import { runeAtkMul, runeHpMul, runeAspdMul, runeCdMul, runeArea, runeFly, runeDashDist, runeDashCd, runeSpd, runeCritAdd, runeCdmgAdd, runeDeal, runeAfterHit, runeOnKill, runeOnSkill, runeOnDash, runeTake, runeAfterHurt, runeRegen, runeTick, runeSum, runeInput, giveRune, runeName, runeUnique } from "./rune.js";   // 룬(12월 11일)
 import { ADV, cleanAdvClass, cleanAdvQ, cleanAdvM, ADV_BY_ID } from "./advData.js";
 import { DEEP, DEEP_MAPS, DEEP_SPAWN, DEEP_BRUTE, DEEP_SKILL } from "./deepData.js";
-import { HIGH, highOn, HIGH_MAPS, HIGH_IDS_1200, HIGH_ELITE_IDS_1200, XMAS_IDS, XMAS_ELITE_IDS, HIGH_SUMMON, HIGH_SUMMON_IDS, HIGH_SPAWN, HIGH_ELITE, HIGH_BRUTE, eliteId } from "./highData.js";
+import { HIGH, highOn, HIGH_MAPS, HIGH_IDS_1200, HIGH_ELITE_IDS_1200, XMAS_IDS, XMAS_ELITE_IDS, ASTRAL_IDS, ASTRAL_ELITE_IDS, highEnterLv, HIGH_SUMMON, HIGH_SUMMON_IDS, HIGH_SPAWN, HIGH_ELITE, HIGH_BRUTE, eliteId } from "./highData.js";
 export { highOn } from "./highData.js";
 import { isHighMob, stepHigh, tickHigh, highDeath, highTake, highFlags } from "./highCombat.js";
 import { ABYSS, ABYSS_SCALE, ABYSS_REWARD, ABYSS_SHOP_BY_ID, GUARD_BASE, GUARD_IDS, SHARD, floorHp, floorDmg, floorMobs, floorMob, floorGuard, floorTime,
@@ -454,21 +454,23 @@ STORY_GATES.forEach((q) => MAPS[VILLAGE.id].gates.push({x: q.x, y: q.y, r: 46, t
    high 표시가 있는 문은 열렸을 때만 보이고 지나간다(highOn — 지금은 테스트 서버만). 맵 차례는 뒤에만 더한다 */
 const highLabel = (d) => `${d.name} · ${d.lv[0]}~${d.lv[1]}레벨`;
 /* 12월 15일 — 1200~1600 크리스마스 8곳(XMAS_MAPS)이 최초의 명령실 오른쪽 문에서 이어진다. 그 문은 HIGH.xmasLv(1200)부터 지나간다(minLv).
-   크리스마스 맵 차례(MAP_IDS)는 맨 끝(웨폰마스터 각성 시험장 다음)에 더한다 */
+   크리스마스 맵 차례(MAP_IDS)는 맨 끝(웨폰마스터 각성 시험장 다음)에 더한다.
+   12월 26일 — 1600~2200 별의 순례길 12곳(ASTRAL_MAPS)이 검은 성탄의 종탑 오른쪽 문에서 이어진다(HIGH.astralLv 1600부터). 맵 차례는 총사 각성 맵 다음 맨 끝 */
 HIGH_MAPS.forEach((f, i) => {
   const prev = i ? HIGH_MAPS[i - 1] : { id: HIGH.from, name: MAPS[HIGH.from].name, w: MAPS[HIGH.from].w }, next = HIGH_MAPS[i + 1];
-  const xmas = XMAS_IDS.includes(f.id), nextX = next && XMAS_IDS.includes(next.id) && !xmas;
+  const xmas = XMAS_IDS.includes(f.id), astral = ASTRAL_IDS.includes(f.id), minLv = highEnterLv(f.id);
+  const nextLv = next ? highEnterLv(next.id) : minLv;   // 다음 구역이 더 높은 레벨부터면 그 문에 레벨을 건다
   MAPS[f.id] = {
     id: f.id, name: f.name, w: f.w, h: 1800, top: 170, spawn: [260, 920], bg: "field", tile: 2600, deep: 1, high: 1,
-    ...(xmas ? { xmasField: 1, minLv: HIGH.xmasLv } : { minLv: HIGH.enterLv }),
+    ...(xmas ? { xmasField: 1 } : {}), ...(astral ? { astralField: 1 } : {}), minLv,
     gates: [
       { x: 90, y: 920, r: 64, to: prev.id, at: [prev.w - 410, 920], label: prev.name, high: 1 },
-      next ? { x: f.w - 90, y: 920, r: 64, to: next.id, at: [260, 920], label: highLabel(next), high: 1, ...(nextX ? { minLv: HIGH.xmasLv } : {}) }
+      next ? { x: f.w - 90, y: 920, r: 64, to: next.id, at: [260, 920], label: highLabel(next), high: 1, ...(nextLv > minLv ? { minLv: nextLv } : {}) }
         : { x: f.w - 90, y: 920, r: 64, to: "plaza", at: MAPS.plaza.spawn, label: "광장으로 귀환", high: 1 },
     ],
     blocks: [], npcs: [], zone: [520, f.w - 150],
   };
-  if (!xmas) MAP_IDS.push(f.id);
+  if (!xmas && !astral) MAP_IDS.push(f.id);
 });
 /* BLOOD-001 폐쇄 연구시설(bloodJobData.js BLOOD_LAB) — 단서 두 개로 연 입구에서만 들어온다. 1인 시험 표적은 들어온 사람마다 세운다. 맵 차례는 뒤에만 */
 MAPS[BLOOD_LAB.id] = {
@@ -584,6 +586,7 @@ XMAS_IDS.forEach((id) => MAP_IDS.push(id));   // 1200~1600 크리스마스 사�
 DQ_MAPS.forEach((m) => { MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: false, story: 1, dq: 1, spawn: m.spawn, gates: [], blocks: [], walk: m.walk, npcs: [] }; MAP_IDS.push(m.id); });
 /* 총사 2차 각성 「사라진 부대」(sxQuestData.js, 12월 21일) — 군사기지 전용 맵 6곳(문은 조사 단추로 오간다). 시험 맵은 빌린 기술로 싸운다. 맵 차례는 뒤에만 — 무희 루트 다음 */
 SX_MAPS.forEach((m) => { MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: false, story: 1, sx: 1, spawn: m.spawn, gates: [], blocks: [], npcs: [] }; MAP_IDS.push(m.id); });
+ASTRAL_IDS.forEach((id) => MAP_IDS.push(id));   // 1600~2200 별의 순례길 사냥터(12월 26일) — 맵 차례는 맨 끝에만
 // 지금 보이는 문 — 열리지 않은 high 문은 빼고(그림 · 흙길 · 문 판정이 같이 쓴다)
 export const gatesOf = (g, M) => M.gates.filter((q) => (!q.high || highOn(g)) && (!q.wild || wildsOn(g)));   // 바깥 장소 문도 열린 곳에서만
 
@@ -839,7 +842,8 @@ const MOB_TYPES = ["rabbit", "wolf", "boar", "gorilla", "goblin", "orc", "ogre",
   "skeletal", "zombie", "necro", "golem", "chimera", "spider", ...WORLD_BOSSES.filter(b=>!['thunderbird','void','turtle'].includes(b.id)).map(b=>b.type),...GUILD_BOSSES.map(b=>b.type),
   ...DEEP_MAPS.map((d) => d.id), 'world_thunderbird', ...GUARD_IDS, 'world_void',
   ...HIGH_IDS_1200, ...HIGH_ELITE_IDS_1200, ...HIGH_SUMMON_IDS, 'world_turtle', 'rn_crystal', 'rn_shatter', 'rn_weak', 'rn_gale', 'rn_bulwark', 'world_santa',
-  ...XMAS_IDS, ...XMAS_ELITE_IDS];   // 1200~1600 크리스마스 일반 · 정예(12월 15일)   // 산타 보스(12월 11일)   // 룬 던전(12월 11일)   // 스냅샷 차례 — 새 몹은 맨 뒤에 붙여 기존 몹 번호를 보존한다(800~1200 일반 · 정예 · 소환물).
+  ...XMAS_IDS, ...XMAS_ELITE_IDS,
+  ...ASTRAL_IDS, ...ASTRAL_ELITE_IDS];   // 1600~2200 별의 순례길 일반 · 정예(12월 26일)   // 1200~1600 크리스마스 일반 · 정예(12월 15일)   // 산타 보스(12월 11일)   // 룬 던전(12월 11일)   // 스냅샷 차례 — 새 몹은 맨 뒤에 붙여 기존 몹 번호를 보존한다(800~1200 일반 · 정예 · 소환물).
 // 스냅샷 차례 목록 — 시험(tools/high.test.mjs)이 예전 차례가 그대로인지 견준다
 export const SNAP_ORDER = { maps: MAP_IDS, mobs: MOB_TYPES };
 // 보스 모습이 없는 몹(제단 보스로 쓰는 허수아비 몸 등)은 보스 표시가 있어도 보통 모습 — 없으면 손님 스냅샷 적용이 통째로 멈췄다(12월 12일)
@@ -1002,7 +1006,7 @@ export function dist(ax, ay, bx, by) { return Math.hypot(bx - ax, (by - ay) / RP
 
 /* ── 성장 ──────────────────────────────────────────────── */
 export const needXp = (lv) => 30 * lv;         // 1→2 는 30, 그다음부터 30씩 는다
-/* 최고 레벨 — 200 → 400 → 800(10월 26일) → 1200(11월 8일, 800~1200 사냥터 highData.js) → 1600(12월 15일, 크리스마스 사냥터).
+/* 최고 레벨 — 200 → 400 → 800(10월 26일) → 1200(11월 8일, 800~1200 사냥터 highData.js) → 1600(12월 15일, 크리스마스 사냥터) → 2200(12월 26일, 별의 순례길).
    LV_MAX 는 일반 서버의 지금 상한(HIGH.live 전에는 800), LV_TOP 은 테스트 서버까지 포함한 끝. 판정은 lvCap(g) 를 쓴다 */
 export const LV_MAX = HIGH.live ? HIGH.lv : HIGH.liveLv;
 export const LV_TOP = HIGH.lv;
@@ -1011,7 +1015,7 @@ export const lvCap = (g) => (highOn(g) ? HIGH.lv : HIGH.liveLv);
 /* ── 스탯 — 처음 2포인트. 400레벨까지 레벨당 2개, 이후 3개를 받는다.
    스탯 하나에는 STAT_MAX 까지 찍는다. 400레벨 이후에는 3포인트를 받아 800레벨 누적 2,000포인트다.
    물리력은 전사 · 궁수의 공격력, 마법력은 마법사의 공격력과 모든 직업의 화상 · 독 피해를 올린다. */
-// 스탯 하나의 상한 — 250 → 400 → 800 → 1200 → 1600(800레벨 누적 2,000 · 1200레벨 3,200 · 1600레벨 4,400포인트. 효과는 포인트당 그대로). 판정은 statCap(g)
+// 스탯 하나의 상한 — 250 → 400 → 800 → 1200 → 1600 → 2200(800레벨 누적 2,000 · 1200레벨 3,200 · 1600레벨 4,400 · 2200레벨 6,200포인트. 효과는 포인트당 그대로). 판정은 statCap(g)
 export const STAT_MAX = HIGH.live ? HIGH.stat : HIGH.liveStat;
 export const STAT_TOP = HIGH.stat;
 export const statCap = (g) => (highOn(g) ? HIGH.stat : HIGH.liveStat);

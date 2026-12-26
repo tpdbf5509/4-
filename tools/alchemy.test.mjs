@@ -6,7 +6,7 @@ import { RESET, GIFT, MAT_BY_ID, MATERIALS } from '../src/game/itemData.js';
 import { SHOPS, POTIONS, POTION, CLASS_POTION_PRICE } from '../src/game/shopData.js';
 import { cleanBag, whyPotionBuy, todayKey } from '../src/game/shop.js';
 import { ALCH, ALCH_MATS, RECIPES, RECIPE_BY_ID, HERBS, HERBS_BY_MAP, GATHER, ALCH_REQ, needCraftXp, SPECIAL_POTIONS } from '../src/game/alchemyData.js';
-import { cleanAl, craftXp, addCraftXp, craftOnce, craftMany, greatChance, rollAlchReq, reqPool, newAl } from '../src/game/alchemy.js';
+import { cleanAl, craftXp, addCraftXp, craftOnce, craftMany, greatChance, rollAlchReq, reqPool, newAl, reqCount } from '../src/game/alchemy.js';
 import { TITLE_BY_ID, REC_IDS } from '../src/game/socialData.js';
 import { MAPS } from '../src/game/rpg.js';
 
@@ -293,4 +293,17 @@ test('예전 물약 정리: 코인 한도를 넘지 않는다', () => {
   const r = convertOldPotions(h);
   assert.equal(r.n, 2); assert.equal(h.coins, 999999999999 - 5000); assert.equal(r.left, 168 - 2);
   assert.equal(h.bag.p.heal_s, 97); assert.equal(h.bag.p.heal_m, 99);
+});
+
+test('제작 의뢰 수 — 30레벨 4개 · 50레벨 8개, 같은 날 레벨이 오르면 받은 의뢰는 두고 뒤에만 더한다', () => {
+  assert.deepEqual([1, 29, 30, 49, 50, 60].map(reqCount), [3, 3, 4, 4, 8, 8]);
+  const now = Date.parse('2026-12-26T12:00:00+09:00'), bag = { v: 0, al: { lv: 29, xp: 0, n: 0 } };
+  rollAlchReq(bag, now); bag.al.q.l[0].ok = 1;
+  const first = JSON.stringify(bag.al.q.l);
+  bag.al.lv = 50;
+  assert.equal(rollAlchReq(bag, now), true);
+  assert.equal(bag.al.q.l.length, 8);
+  assert.equal(JSON.stringify(bag.al.q.l.slice(0, 3)), first, '끝낸 의뢰가 되살아나지 않는다');
+  assert.equal(rollAlchReq(bag, now), false, '더는 늘지 않는다');
+  assert.equal(cleanAl(bag.al).q.l.length, 8, '저장했다 불러와도 여덟');
 });

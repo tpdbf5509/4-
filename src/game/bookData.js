@@ -55,6 +55,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-26-req", title: "패치노트 · 12월 26일 (3)", sub: "제작 의뢰", color: "#8fb59a",
+    pages: [{ h: "제작 의뢰 수", p: ["하루 제작 의뢰가 제작 30레벨부터 3개 → 4개, 50레벨부터 3개 → 8개입니다.", "오늘 의뢰를 이미 받았어도 물약 상점을 열면 모자란 만큼 더 나옵니다."] }] },
   { id: "patch-2026-12-26-mix", title: "패치노트 · 12월 26일 (2)", sub: "약초 조합", color: "#8fb59a",
     pages: [
       { h: "약초 조합", p: ["새 물약 열넷을 약초 조합으로 만듭니다. 서로 다른 약초를 2~5개 하나씩 섞습니다.", "물과 정제수는 들지 않습니다. 물약 효과와 제작 레벨, 제작 경험치는 바뀌지 않았습니다."] },

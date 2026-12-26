@@ -983,7 +983,7 @@ export function rpgShop(g, pi, req) {
   }
 
   /* 연금술 — 약사 곁에서. 결과 · 확률 · 경험치는 여기서 정한다(화면이 보낸 것은 id · 횟수 · 의뢰 차례뿐) */
-  if (op === "aday") {                            // 물약 상점 창을 열 때 — 오늘의 제작 의뢰를 정한다(날짜가 바뀌었을 때만)
+  if (op === "aday") {                            // 물약 상점 창을 열 때 — 오늘의 제작 의뢰를 정한다(날짜가 바뀌었거나 레벨이 올라 수가 늘었을 때만)
     if (!h.loaded) return { ok: false };
     rollAlchReq(h.bag);
     return { ok: true };

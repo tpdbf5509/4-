@@ -100,6 +100,8 @@ export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 // 레벨별 해금 — 제작 정보 탭에 보인다(레시피 해금은 RECIPES 에서 만든다)
 export const ALCH_PERKS = [
   { lv: 30, text: "추가 제작 경험치 보너스 없이 정상 성장" },
+  { lv: 30, text: "제작 의뢰 하루 4개" },
+  { lv: 50, text: "제작 의뢰 하루 8개" },
   { lv: 40, text: "제작 대성공 확률 8%" },
   { lv: 45, text: "제작 재료 절약 5%" },
   { lv: 50, text: "일반 물약 상점 구매 해금 · 제작 대성공 10% · 칭호 「마스터 연금술사」" },
@@ -158,11 +160,11 @@ export const HERBS = [...spots(TIERS, SPOTS), ...spots(TIERS2, SPOTS2), ...spots
   .map((n, i) => ({ ...n, i }));
 export const HERBS_BY_MAP = HERBS.reduce((o, n) => { (o[n.map] || (o[n.map] = [])).push(n); return o; }, {});
 
-/* ── 제작 의뢰 — 약사에게 하루 3개(한국 시간 자정에 새로) ───────────
+/* ── 제작 의뢰 — 약사에게 하루 3개 · 30레벨 4개 · 50레벨 8개(한국 시간 자정에 새로) ───────────
    오늘 처음 물약 상점을 쓸 때 그때의 제작 레벨로 정한다. 해금한 레시피 가운데 최근 range 레벨 안의 것만 고른다(초보는 회복 물약 (소)).
    정한 물약을 n 개 가지고 있으면 납품한다 — 물약을 실제로 빼고 제작 경험치 · 재료를 준다. 하나는 한 번만 받는다 */
 export const ALCH_REQ = {
-  perDay: 3,
+  perDay: [{ lv: 1, n: 3 }, { lv: 30, n: 4 }, { lv: 50, n: 8 }],   // 제작 레벨마다 하루 의뢰 수(12월 26일 사용자 — 30레벨 4개 · 50레벨 8개, 그전에는 늘 3개)
   range: 14,             // 내 레벨 − 레시피 해금 레벨이 이 안인 것만(경험치가 깎이지 않는 것)
   n: [2, 4],             // 납품할 수(레벨이 오를수록 큰 쪽이 나온다)
   xpMul: 1.5,            // 보상 경험치 = 레시피 경험치 × 납품 수 × xpMul

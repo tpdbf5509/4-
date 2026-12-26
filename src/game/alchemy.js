@@ -25,7 +25,7 @@ export function cleanAl(d) {
   a.n = int(d.n, 0, 1e9);
   const q = d.q;
   if (q && typeof q === "object" && typeof q.d === "string" && Array.isArray(q.l)) {
-    const l = q.l.slice(0, ALCH_REQ.perDay).filter((it) => it && RECIPE_BY_ID[it.r])
+    const l = q.l.slice(0, reqCount(ALCH.maxLv)).filter((it) => it && RECIPE_BY_ID[it.r])
       .map((it) => ({ r: it.r, n: int(it.n, 1, POTION.stackMax), x: int(it.x, 0, 1e6), ok: it.ok ? 1 : 0 }));
     a.q = { d: q.d.slice(0, 10), l };
   }
@@ -150,20 +150,22 @@ export function whyAlchBuy(h, id, n) {
 }
 
 /* ── 제작 의뢰 ── */
+// 이 제작 레벨이 하루에 받는 의뢰 수
+export const reqCount = (lv) => ALCH_REQ.perDay.reduce((n, s) => (lv >= s.lv ? s.n : n), 0);
 // 지금 레벨로 고를 수 있는 레시피 — 해금했고 경험치가 깎이지 않는 것. 초보(5레벨 전)는 회복 물약 (소)뿐
 export function reqPool(lv) {
   const own = RECIPES.filter((r) => r.lv <= lv && !r.noReq);
   const near = own.filter((r) => lv - r.lv <= ALCH_REQ.range);
   return near.length ? near : own.slice(-3);
 }
-// 오늘의 의뢰를 정한다(날짜가 바뀌었을 때만). 서버가 정하고 가방에 남는다. 바뀌었으면 true
+// 오늘의 의뢰를 정한다(날짜가 바뀌었을 때, 또는 레벨이 올라 하루 수가 늘었을 때 모자란 만큼 뒤에 더한다). 서버가 정하고 가방에 남는다. 바뀌었으면 true
 export function rollAlchReq(bag, now = Date.now(), rng = Math.random) {
   const al = bag.al || (bag.al = newAl());
   const d = dayOf(now);
-  if (al.q && al.q.d === d) return false;
+  const l = al.q && al.q.d === d ? [...al.q.l] : [], total = reqCount(al.lv);
+  if (l.length >= total) return false;
   const pool = reqPool(al.lv);
-  const l = [];
-  for (let i = 0; i < ALCH_REQ.perDay; i++) {
+  while (l.length < total) {
     const r = pool[Math.floor(rng() * pool.length) % pool.length];
     const [lo, hi] = ALCH_REQ.n;
     const n = lo + Math.min(hi - lo, Math.floor(rng() * (hi - lo + 1) * Math.min(1, 0.5 + al.lv / ALCH.maxLv)));

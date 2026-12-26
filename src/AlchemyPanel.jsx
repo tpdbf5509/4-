@@ -6,7 +6,7 @@ import { Tabs, Item, Head, Empty, Price, potionText } from "./ShopPanel.jsx";
 import { POTION_BY_ID, whyPotionCraft, whyAlchMatBuy, whyAlchReqDone, todayKey } from "./game/shop.js";
 import { MAT_BY_ID } from "./game/itemData.js";
 import { ALCH, ALCH_MATS, ALCH_SHOP_MATS, ALCH_BUY_N, ALCH_PERKS, ALCH_REQ, RECIPES, GATHER, needCraftXp } from "./game/alchemyData.js";
-import { alOf, craftXp, greatChance, reqMats, canBuyPotion } from "./game/alchemy.js";
+import { alOf, craftXp, greatChance, reqMats, canBuyPotion, reqCount } from "./game/alchemy.js";
 
 const won = (n) => Math.round(n).toLocaleString("ko-KR");
 const pct = (v) => `${Math.round(v * 1000) / 10}%`;
@@ -99,7 +99,7 @@ function ReqTab({ h, send }) {
   const today = q && q.d === todayKey();
   return (
     <>
-      <p className="shop-note">약사가 하루 {ALCH_REQ.perDay}개의 제작 의뢰를 냅니다. 한국 시간 자정에 새로 바뀝니다. 정한 물약을 가지고 오면 납품하고 제작 경험치와 재료를 받습니다.</p>
+      <p className="shop-note">약사가 하루 {reqCount(alOf(h.bag).lv)}개의 제작 의뢰를 냅니다. {ALCH_REQ.perDay.slice(1).map((s) => `제작 ${s.lv}레벨이면 ${s.n}개`).join(", ")}입니다. 한국 시간 자정에 새로 바뀝니다. 정한 물약을 가지고 오면 납품하고 제작 경험치와 재료를 받습니다.</p>
       <Head sub={today ? q.d : ""}>오늘의 제작 의뢰</Head>
       {!today && <Empty>의뢰를 불러오는 중입니다.</Empty>}
       {today && q.l.map((it, i) => {
@@ -154,7 +154,8 @@ function InfoTab() {
 
 export function AlchemyShop({ h, send, Buy }) {
   const [tab, setTab] = useState("craft");
-  useEffect(() => { send({ op: "aday" }); }, [send]);   // 창을 열 때 — 오늘의 의뢰를 정해 달라고 한다(서버가 날짜가 바뀌었을 때만 정한다)
+  const lv = alOf(h.bag).lv;
+  useEffect(() => { send({ op: "aday" }); }, [send, lv]);   // 창을 열 때 — 오늘의 의뢰를 정해 달라고 한다. 창을 연 채 제작 레벨이 올라도 다시 부탁한다(늘어난 의뢰를 서버가 더한다)
   const q = alOf(h.bag).q, reqLeft = q && q.d === todayKey() ? q.l.filter((it) => !it.ok).length : undefined;
   return (
     <>

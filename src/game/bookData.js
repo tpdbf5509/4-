@@ -55,6 +55,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-26-guild-boss", title: "패치노트 · 12월 26일 (9)", sub: "길드 토벌 보스 체력", color: "#a9bf9a",
+    pages: [{ h: "보스 체력", p: ["성전 레벨 1마다 토벌 보스의 체력이 1억씩 늘어납니다.", "0레벨은 그대로입니다. 70레벨이면 강화된 슬라임 1,000만 → 70억 1,000만, 바다세이렌 2,000만 → 70억 2,000만, 불사조 4,000만 → 70억 4,000만입니다.", "점수와 길드석 보상은 그대로입니다."] }] },
   { id: "patch-2026-12-26-casino-bet", title: "패치노트 · 12월 26일 (8)", sub: "도박장 베팅 한도", color: "#c9b37c",
     pages: [{ h: "베팅 한도", p: ["주사위 홀짝과 슬롯머신에 한 번에 걸 수 있는 코인이 1,000 → 1,000,000입니다.", "하루 횟수와 확률, 배수는 그대로입니다."] }] },
   { id: "patch-2026-12-26-astral-soft", title: "패치노트 · 12월 26일 (7)", sub: "별의 순례길 일반 몬스터 스킬 피해", color: "#a8a4d8",

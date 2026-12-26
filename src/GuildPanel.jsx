@@ -2,7 +2,7 @@ import BossHealthBar from './BossHealthBar.jsx';
 import {drawGuildBoss,drawGuildStatue,warmGuildArt,warmStatueArt} from './game/guildArt.js';
 import {useEffect,useRef,useState} from 'react';
 import {GUILD_DUEL} from './game/duel.js';
-import {GUILD as C,GUILD_BOSSES,GUILD_BOSS_ART,GUILD_STATUE_ART,templeCost} from './game/guildData.js';
+import {GUILD as C,GUILD_BOSSES,GUILD_BOSS_ART,GUILD_STATUE_ART,templeCost,guildBossHp} from './game/guildData.js';
 const won=n=>(n||0).toLocaleString('ko-KR');
 const tabs=[['home','길드'],['temple','성전'],['raid','토벌전'],['rank','주간 순위']];
 // 어디서 열었나 — find 광장의 길드 문(길드 찾기) · hall 길드 광장의 여신 조각상 · raid 토벌전 문(보스 선택 · 참여 인원) · duel 4대4 결투 문 · menu ☰ 메뉴(모든 탭)
@@ -109,10 +109,10 @@ export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[
  <h3 className="shop-h">제어 불능 코어</h3><p>1개 사용 시 공격속도 +0.5%. 누적 최대 +20%입니다. 길드를 옮겨도 사용한 효과는 유지합니다.</p><button type="button" className="shop-btn" disabled={!ready||!w.cores||w.used>=40} onClick={()=>doAct('core')}>코어 1개 사용 · {(w.used||0)/2}% → {Math.min(20,((w.used||0)+1)/2)}%</button>
  </>}
  {tab==='raid'&&<>
- <h3 className="shop-h">길드 토벌전</h3><p>길드원끼리 같은 서버에서 도전합니다. 토벌은 길드 전체 하루 3회 · 제한 10분입니다. 시작하면 실패해도 횟수를 씁니다.</p><p className="wb-rule">전투는 해당 서버에 유지됩니다. 방장 승계는 지원하며 모두 퇴장하거나 시간 초과면 실패합니다. 실제 피해를 준 최초 참여자에게 길드석을 지급합니다. 토벌 중 새로 가입한 길드원은 다음 토벌부터 참여합니다.</p>
+ <h3 className="shop-h">길드 토벌전</h3><p>길드원끼리 같은 서버에서 도전합니다. 토벌은 길드 전체 하루 3회 · 제한 10분입니다. 시작하면 실패해도 횟수를 씁니다. 성전 레벨이 1 오를 때마다 보스 체력이 1억씩 늘어납니다.</p><p className="wb-rule">전투는 해당 서버에 유지됩니다. 방장 승계는 지원하며 모두 퇴장하거나 시간 초과면 실패합니다. 실제 피해를 준 최초 참여자에게 길드석을 지급합니다. 토벌 중 새로 가입한 길드원은 다음 토벌부터 참여합니다.</p>
  <p>오늘 사용 {g?.used||0}/3회 · 이번 주 {won(g?.points)}점</p>
  {g?.raid&&<article className="guild-row"><b>토벌 진행 중 · 서버 {g.raid.server.slice(3)}</b><button type="button" className="shop-btn main" disabled={!ready||g.raid.server!==self.server||!g.raid.members.includes(myKey)} onClick={api.joinRaid}>토벌 합류</button></article>}
- <div className="wb-bosses">{GUILD_BOSSES.map(b=><article key={b.id}><GuildPortrait boss={b}/><h3 className="shop-h">{b.name}</h3><p>체력 {won(b.hp)}</p><p>처치 +{b.points}점<br/>참여자마다 길드석 {b.stones}개</p><button type="button" className="shop-btn" disabled={!ready||!g||!!g.raid||g.used>=3} onClick={()=>doAct('start',{boss:b.id})}>토벌 시작</button></article>)}</div>
+ <div className="wb-bosses">{GUILD_BOSSES.map(b=><article key={b.id}><GuildPortrait boss={b}/><h3 className="shop-h">{b.name}</h3><p>체력 {won(guildBossHp(b,g?.level))}</p><p>처치 +{b.points}점<br/>참여자마다 길드석 {b.stones}개</p><button type="button" className="shop-btn" disabled={!ready||!g||!!g.raid||g.used>=3} onClick={()=>doAct('start',{boss:b.id})}>토벌 시작</button></article>)}</div>
  {g&&<RaidCrew g={g} self={self} here={here}/>}
  </>}
  {tab==='duel'&&<GuildDuel g={g} party={party} names={names} selfSeat={selfSeat} ready={ready} onAsk={onDuel}/>}

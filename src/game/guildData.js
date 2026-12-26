@@ -2,6 +2,7 @@ import { pz, pzA } from "./plazaLayout.js";   // 광장 새 배치(11월 28일) 
 /* 길드 시험 수치. DB의 guild.sql 설정과 함께 맞춘다. */
 export const GUILD={cap:4,minLevel:50,fee:50000,templeMax:70,templePct:.005,coreStep:.005,coreMax:40,
   dailyStones:10,dailyRaids:3,raidSeconds:600,raidLevel:400,wind:1.8,gap:3,rageGap:1.8,rageAt:.3,exitWait:15,slots:16,w:2200,h:1500,squash:.78,
+  bossHpPerLevel:1e8,   // 성전 1레벨마다 토벌 보스 체력 +1억(12월 26일 사용자) — 성장한 길드일수록 보스가 단단하다
   statue:{x:560,y:760},spawn:[850,1000],center:[1250,1050]};
 // 길드 입장(10월 23일) — 광장의 길드 문 → 길드가 없으면 길드 찾기 창, 있으면 그 길드만의 길드 광장.
 // 길드 광장에는 여신 조각상(성전 창)과 토벌전 문(보스 선택 · 참여 인원)이 있다. 길드마다 칸 하나(guildhall-<칸>)를 방장이 빌려준다
@@ -15,6 +16,7 @@ export const GUILD_BOSSES=[
   {id:'phoenix',type:'guild_phoenix',name:'불사조',hp:40000000,damage:.5,points:300,stones:50,color:'#efb16c',patterns:['feather','nova']},
 ];
 export const GUILD_BOSS_BY_ID=Object.fromEntries(GUILD_BOSSES.map(b=>[b.id,b]));
+export const guildBossHp=(boss,level)=>boss.hp+Math.min(GUILD.templeMax,Math.max(0,level||0))*GUILD.bossHpPerLevel;
 export const GUILD_BOSS_BY_TYPE=Object.fromEntries(GUILD_BOSSES.map(b=>[b.type,b]));
 export const guildMap=slot=>`guildraid-${slot}`;
 export const templeCost=lv=>20+lv*10;

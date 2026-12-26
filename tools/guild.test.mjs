@@ -63,3 +63,8 @@ test('길드 소식이 늦게 와도 체력 비율을 지킨다 — 광장에서
  rpgGuild(g,0,{op:'sync',state:{id:'test-guild',name:'시험',level:70,used:0}});assert.equal(h.hp,h.max);   // 가득 찬 채로 성전 체력이 붙는다
  h.hp=Math.round(h.max/2);rpgGuild(g,0,{op:'sync',state:{id:'test-guild',name:'시험',level:0,used:0}});assert(Math.abs(h.hp/h.max-.5)<.01);   // 반만 남았으면 반 그대로(공짜 회복 없음)
 });
+test('토벌 보스 체력은 성전 레벨마다 1억씩 늘고 다시 그려도 유지된다',()=>{
+ const g=setup('siren');rpgGuild(g,0,{op:'sync',state:{...g.heroes[0].guild,level:3}});assert(rpgGuild(g,0,{op:'enter'}));
+ const r=g.gruns[0];assert.equal(r.max,320000000);
+ const guest=makeWorld();rpgSyncSeats(guest,seats);rpgApply(guest,rpgPack(g));const m=guest.mobs.find(m=>m.id===r.mob);assert.equal(m.max,r.max);assert.equal(m.hp,r.max);
+});

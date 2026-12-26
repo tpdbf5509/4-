@@ -1,5 +1,5 @@
 /* 길드 토벌 판정은 방장만 돌린다. 영속 소속·화폐·순위는 guild.sql의 입장권 RPC가 맡는다. */
-import {GUILD as C,GUILD_BOSS_BY_ID,GUILD_BOSS_BY_TYPE,guildMap,guildKey,GUILD_HALL as H,guildHallMap} from './guildData.js';
+import {GUILD as C,GUILD_BOSS_BY_ID,GUILD_BOSS_BY_TYPE,guildMap,guildKey,GUILD_HALL as H,guildHallMap,guildBossHp} from './guildData.js';
 import {worldBossAreaContains} from './worldBoss.js';
 import {trading} from './tradeData.js';
 export const isGuildBoss=m=>!!GUILD_BOSS_BY_TYPE[m?.type];
@@ -19,7 +19,7 @@ function toHall(E,g,h){
 // 토벌을 마치면 그 길드의 광장으로, 길드가 없으면 광장으로
 const home=(E,g,h)=>{if(!toHall(E,g,h))E.plaza(g,h);};
 const area=(shape,x,y,extra)=>({shape,x,y,...extra});
-function bossBody(E,g,r){const b=GUILD_BOSS_BY_ID[r.boss],m=E.body(r.mob,-1,b.type,1,C.raidLevel,r.map,r.x,r.y,{hp:b.hp,dmg:1,xp:0,coin:0});m.hp=r.hp;m.max=b.hp;m.pose=r.attack?1:0;return m;}
+function bossBody(E,g,r){const b=GUILD_BOSS_BY_ID[r.boss],m=E.body(r.mob,-1,b.type,1,C.raidLevel,r.map,r.x,r.y,{hp:r.max,dmg:1,xp:0,coin:0});m.hp=r.hp;m.max=r.max;m.pose=r.attack?1:0;return m;}
 export function guildRestore(E,g){
   g.mobs=g.mobs.filter(m=>!isGuildBoss(m));
   for(const r of g.gruns||[])if(r.phase==='fight')g.mobs.push(bossBody(E,g,r));
@@ -52,8 +52,8 @@ export function guildInput(E,g,pi,d){
   if(run&&run.phase!=='fight')return false;
   if(!run){
     let slot=0;while((g.gruns||[]).some(r=>r.slot===slot))slot++;if(slot>=C.slots){notice(E,g,h,'토벌 공간을 준비하고 있습니다','잠시 뒤 토벌 합류를 눌러 주세요');return false;}
-    const [x,y]=C.center,B=GUILD_BOSS_BY_ID[t.boss];
-    run={id:t.id,guild:t.guild,boss:t.boss,members:[...t.members],slot,map:guildMap(slot),mob:g.nextId++,x,y,hp:B.hp,max:B.hp,expires:t.expires,
+    const [x,y]=C.center,hp=guildBossHp(GUILD_BOSS_BY_ID[t.boss],h.guild.level);   // 시작할 때의 성전 레벨로 굳는다
+    run={id:t.id,guild:t.guild,boss:t.boss,members:[...t.members],slot,map:guildMap(slot),mob:g.nextId++,x,y,hp,max:hp,expires:t.expires,
       t:Math.min(C.raidSeconds,(t.expires-Date.now())/1000),phase:'fight',end:0,seq:0,cd:2,attack:null,contrib:[],reported:false};
     (g.gruns||=[]).push(run);g.mobs=g.mobs.filter(m=>m.map!==run.map);g.mobs.push(bossBody(E,g,run));
   }

@@ -155,6 +155,21 @@ test('새 스킬 — 가만히 서면 맞고, 걷기만으로 대부분 피하�
   });
 });
 
+test('일반 몹 기술 — 체력 스탯 만렙이면 장비가 없어도 태초의 옥좌에서 기술 하나를 다 맞고 80% 가 남는다', () => {
+  for (const job of ['warrior', 'mage', 'archer']) for (const id of ASTRAL_IDS) {
+    const g = makeWorld(); g.mySeat = 0; g.out = [];
+    rpgSyncSeats(g, [{ id: 'p0', name: 'a', hero: { name: 'a', job, elem: 'flame', gender: 'm' } }]);
+    rpgJoin(g, 0, { name: 'a', rs: RESET.id, gift: GIFT.id, lv: LV_MAX, xp: 0, ts: 0, coins: 0, stats: { hp: STAT_MAX }, bag: { oc: 1, w: [], n: 1, m: {} } }, 'p0');
+    const h = g.heroes[0], M = MAPS[id], b = g.mobs.filter((m) => m.map === id && m.type === id && !m.boss).sort((p, q) => q.dmg - p.dmg)[0];
+    g.mobs = [b]; h.map = id; h.auto = 0; b.x = M.w / 2; b.y = (M.top + M.h) / 2; h.x = b.x + 190; h.y = b.y + 20; h.hp = h.max; h.inv = 0;
+    b.dmg *= 1.5;                                  // 정예가 쓰러지며 공격력을 올려 줘도 넘지 않는다
+    highTest.startMove(highEngine, g, b, HIGH_MOVES[id].mob[0], h);
+    let lost = 0;
+    for (let t = 0; t < 8; t += 0.05) { g.mobs = [b]; g.respawn = []; b.hbusy = 9; h.hp = h.max; rpgStep(g, 0.05); lost += Math.max(0, h.max - h.hp); }
+    assert.ok(lost > 0 && lost <= h.max * 0.2, `${job} ${id} 잃은 몫 ${(lost / h.max * 100).toFixed(1)}%`);
+  }
+});
+
 test('움직이면 맞는 눈 — 걷고 있으면 맞는다', () => {
   const g = world(2200), h = g.heroes[0], b = g.mobs.find((m) => m.type === 'ast_zodiac_elite');
   g.mobs = [b]; h.map = 'ast_zodiac'; h.x = b.x + 150; h.y = b.y; h.max = h.hp = 1e12;

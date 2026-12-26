@@ -8,7 +8,7 @@
      보스  starfall 떨어져 갈라지는 별 · halves 반달 · wall 틈 있는 해일 · stars 별자리 잇기 · rails 선로와 열차 · grid 바둑판 벼락
            prism 수정에 꺾이는 빛 · petal 번갈아 피는 꽃 · spin 도는 햇살 · safe 그늘만 안전 · coil 조여드는 고리 · orrery 도는 행성 */
 import { ONE, touch, orbAt, lifeOf } from "./astralShapes.js";
-import { ASTRAL_IDS, ASTRAL_CAP } from "./highData.js";
+import { ASTRAL_IDS, ASTRAL_CAP, ASTRAL_MOB_SKILL } from "./highData.js";
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -19,7 +19,7 @@ const STILL = { look: 0.2, move: 12 };            // 응시 — 마지막 0.2초
 const live = (h, map) => h && h.map === map && h.down <= 0;
 
 /* 모양 하나를 깐다 — 같은 값을 화면(fx)과 판정(g.asHz)에 함께 넘긴다 */
-function cast(E, g, m, f, mul, more = {}) {
+function lay(E, g, m, f, mul, more = {}) {
   const st = ASTRAL_IDS.indexOf(m.hreg0), life = lifeOf(f);
   const o = { kind: "sk_as", st, ...f, t: life, life };
   if (o.x1 === undefined && more.tx !== undefined) { o.x1 = more.tx; o.y1 = more.ty; }
@@ -29,6 +29,17 @@ function cast(E, g, m, f, mul, more = {}) {
   return z;
 }
 const boom = (E, g, z) => E.fx(g, z.map, { ...z.f, kind: "sk_as", hit: 1, warn: 0, t: 0.5, life: 0.5, ...(z.quiet ? {} : { snd: "boom" }) });
+
+/* 한 대 — 일반 몹 기술(z.bud)은 기술 하나가 한 사람에게서 깎는 몫이 정해져 있다(ASTRAL_MOB_SKILL). 몫을 다 깎으면 그 기술에는 더 맞지 않는다 */
+function strike(E, g, h, z) {
+  const B = z.bud;
+  if (!B) { E.hurtHero(g, h, z.dmg, z.src, "sk"); return; }
+  const cap = ASTRAL_MOB_SKILL.share * E.statHp(h) * Math.min(1, B.pow / ASTRAL_MOB_SKILL.full), used = B.used[h.pi] || 0;
+  const dmg = Math.min(cap * Math.min(1, z.dmg / B.pow), cap - used);
+  if (dmg < 1) return;
+  if (!(h.inv > 0)) B.used[h.pi] = used + dmg;      // 대쉬로 피한 것은 세지 않는다
+  E.hurtHero(g, h, dmg, z.src, "sk");
+}
 
 export function tickAstral(E, g, dt) {
   const L = g.asHz;
@@ -44,7 +55,7 @@ export function tickAstral(E, g, dt) {
         if (!live(h, z.map) || touch(f, z.e, h.x, h.y, sq) < 0) return;
         if (f.sh === "gaze") { const a = z.at && z.at[h.pi]; if (!a || Math.hypot(h.x - a[0], h.y - a[1]) <= STILL.move) return; }
         const inv = h.inv > 0;
-        E.hurtHero(g, h, z.dmg, z.src, "sk");
+        strike(E, g, h, z);
         if (z.on && !inv) z.on(h);
       });
       boom(E, g, z);
@@ -68,7 +79,7 @@ export function tickAstral(E, g, dt) {
       if (z.e >= f.warn) g.heroes.forEach((h) => { if (live(h, z.map) && !(h.inv > 0) && Math.hypot(h.x - f.x, (h.y - f.y) / sq) <= f.r) E.pull(g, h, f.x, f.y, f.v * dt); });
       if (z.e < lifeOf(f)) return true;
       const c = { ...f, sh: "c", r: f.rb };
-      g.heroes.forEach((h) => { if (live(h, z.map) && touch(c, 0, h.x, h.y, sq) >= 0) E.hurtHero(g, h, z.dmg, z.src, "sk"); });
+      g.heroes.forEach((h) => { if (live(h, z.map) && touch(c, 0, h.x, h.y, sq) >= 0) strike(E, g, h, z); });
       boom(E, g, { ...z, f: c });
       return false;
     }
@@ -85,7 +96,7 @@ export function tickAstral(E, g, dt) {
       const H = z.hit[h.pi] || (z.hit[h.pi] = { t: -9, k: [] });
       if (TICK[f.sh] ? z.e - H.t < TICK[f.sh] : H.k.includes(i) || z.e - H.t < HIT_GAP) return;
       H.t = z.e; H.k.push(i);
-      E.hurtHero(g, h, z.dmg, z.src, "sk");
+      strike(E, g, h, z);
     });
     return true;
   });
@@ -96,6 +107,8 @@ export function tickAstral(E, g, dt) {
 export function startAstral(E, g, m, mv, tg, M, H) {
   const map = m.map, SQ = E.squash, warn = mv.warn || 0.8, mul = mv.mul || 1.5;
   if ((g.asHz || []).filter((z) => z.map === map).length >= (m.boss ? ASTRAL_CAP.boss : ASTRAL_CAP.mob)) return false;   // 너무 많이 깔리지 않게
+  const bud = m.boss || m.type.endsWith("_elite") ? null : { pow: m.dmg * mul, used: {} };   // 일반 몹 — 기술 하나가 깎는 몫
+  const cast = (e, w, b, f, k, more) => lay(e, w, b, f, k, bud ? { ...more, bud } : more);
   m.hreg0 = m.hreg0 || m.type.replace("_elite", "");
   const at = (x, y) => H.landAt(E, M, x, y, 0);
   const off = (x, y, a, d) => [x + Math.cos(a) * d, y + Math.sin(a) * d * SQ];

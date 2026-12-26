@@ -736,6 +736,10 @@ export function play(name) {
     for (let i = 0; i < 6; i++) noise({ t: 0.03, gain: 0.05, f: 4800, q: 3, delay: 0.02 + i * 0.03 });
     noise({ t: 0.3, gain: 0.16, f: 700, q: 0.6, delay: 0.7 });
     tone({ type: "sine", f0: 220, f1: 70, t: 0.3, gain: 0.12, delay: 0.7 });
+  } else if (name === "ilRain") {           // 트릭 레인 — 카드가 잇달아 떠나는 소리
+    if (!gate("ilRain", 300)) return;
+    for (let i = 0; i < 8; i++) noise({ t: 0.04, gain: 0.05, f: 4600 + i * 200, q: 2.5, delay: 0.05 + i * 0.045 });
+    tone({ type: "triangle", f0: 700, f1: 1500, t: 0.35, gain: 0.03 });
   } else if (name === "ilSlash" || name === "ilSlash2") {   // 덱 슬래시 — 날카로운 두 번 베기
     if (!gate(name, 120)) return;
     noise({ t: 0.12, gain: 0.12, f: name === "ilSlash" ? 5200 : 3800, q: 1.2, delay: name === "ilSlash" ? 0.1 : 0 });

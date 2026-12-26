@@ -1,11 +1,12 @@
-import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_SKILLS, IL_CARD, IL_TRICKED } from "./game/illusionData.js";
-import { ilLock } from "./game/illusionJob.js";
+import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_SKILLS, IL_CARD, IL_TRICKED, IL_RAIN } from "./game/illusionData.js";
+import { ilLock, rainPlan } from "./game/illusionJob.js";
 import { illusionIconStyle } from "./game/illusionArt.js";
 import { ILLUSION_ICON } from "./game/illusionPxData.js";
 
 /* 11월 23일 — 격자 연습장(Sandbox.jsx)에서 옮겼다. 실제 게임(RpgView.jsx)도 같은 칸을 쓴다 */
 /* Illusionist 005 칸 — 트릭 다섯 · 연계 · 거울 집 · 스킬 일곱(누르면 쓴다). 그림은 직접 그린 도트 시트(il_icons) */
-export function IllusionBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"(트릭 · 메모) · "skills"(스킬 칸만, 스킬 탭용) · 없으면 둘 다(연습장)
+export function IllusionBar({ v, keyOf: key, onUse, onFire, part, slots = IL_SLOTS }) {   // slots — 연습장은 트릭 레인까지(IL_SANDBOX_SLOTS)
+    // part: "stat"(트릭 · 메모) · "skills"(스킬 칸만, 스킬 탭용) · 없으면 둘 다(연습장)
   const ready = v.trick >= v.cost;
   const notes = [
     v.chain && `연계 ${v.chain.name} ${v.chain.left.toFixed(1)}초`,
@@ -20,12 +21,12 @@ export function IllusionBar({ v, keyOf: key, onUse, onFire, part }) {   // part:
         <span className="gm-label">{IL_CARD.name}</span>
         {key("fire") && <kbd>{key("fire")}</kbd>}
       </button>
-      {IL_SLOTS.map((q) => {
-        const D = IL_SKILLS[q.s], lock = ilLock({ lv: v.lv }, q.s), cd = v.cd[q.s] || 0, boost = ready && IL_TRICKED.includes(q.s);
+      {slots.map((q) => {
+        const D = IL_SKILLS[q.s], lock = ilLock({ lv: v.lv }, q.s), cd = v.cd[q.s] || 0, boost = q.s === "rain" ? rainPlan(v, v.trick).cost > 0 : ready && IL_TRICKED.includes(q.s), ico = illusionIconStyle(ILLUSION_ICON[q.s], 48);
         return (
           <button key={q.s} type="button" className={`gm-skill ${lock ? "lock" : ""} ${!lock && cd > 0 ? "wait" : ""} ${!lock && !cd && boost ? "boost" : ""}`} disabled={!!lock} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }}
-            title={lock || (q.s === "final" ? `${D.name} · 트릭 전부` : boost ? `${D.name} · 트릭 ${v.cost}개로 강화` : D.name)}>
-            <span className="gm-ico" style={illusionIconStyle(ILLUSION_ICON[q.s], 48)}>{!lock && cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}</span>
+            title={lock || (q.s === "final" ? `${D.name} · 트릭 전부` : boost ? `${D.name} · 트릭 ${q.s === "rain" ? IL_RAIN.cost : v.cost}개로 강화` : D.name)}>
+            <span className="gm-ico" style={ico || { display: "grid", placeItems: "center", width: 48, height: 48, fontSize: 20, color: "#EDE6F7", background: "#3A2752" }}>{!ico && !(cd > 0) && D.name[0]}{!lock && cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}</span>
             <span className="gm-label">{lock ? `레벨 ${ILLUSION.unlock[q.s]}` : q.s === "slash" && v.slash ? `${D.name} ${v.slash.left}회` : D.name}</span>
             {key(q.act) && <kbd>{key(q.act)}</kbd>}
           </button>

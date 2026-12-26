@@ -10,7 +10,7 @@ import { KITSUNE_NAME, KITSUNE_TITLE, KS_BASE_MUL, KS_FOX, KS_MARK, KS_BACK, KS_
   KS_SLOTS, KS_JOB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX } from "./kitsuneData.js";
 import { FLAME_ID, FROST_ID, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITLE, DC_BASE_MUL, DC_FREEZE, DC_JOB, FL_FLOWER, FL_BASIC, FL_EMP, FL_SKILLS, FL_SLOTS,
   FR_TIERS, FR_SWITCH, FR_REGEN, FR_BONUS, FR_MARK, FR_REM, FR_BASIC, FR_SKILLS, FR_SLOTS } from "./dancerData.js";
-import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL } from "./illusionData.js";
+import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_TRAIN_NAMES, IL_TRICK, IL_CARD, IL_SHUFFLE, IL_SLASH, IL_PRISON, IL_BLINK, IL_FIST, IL_MIRROR, IL_FINAL, IL_RAIN, IL_SANDBOX_SLOTS } from "./illusionData.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 // 수압 구간 설명 — LV_PRESSURE.tiers 에서 만든다(배율 1 구간은 뺀다). 예: 75%를 넘으면 스킬 피해 +15%, … 25% 이하면 −15%
@@ -192,6 +192,15 @@ function wyvern() {
   };
 }
 
+// 트릭 레인 — 연습장 설명 창에만 끼운다(Sandbox.jsx). 실제 게임에 열면 illusion() 안으로 옮긴다
+export function rainInfo() {
+  const R = IL_RAIN;
+  return { ...IL_SANDBOX_SLOTS.find((q) => q.s === "rain"), name: R.name, lv: ILLUSION.unlock.rain,
+    desc: [`주변 범위 안의 적들에게 추적 카드 ${R.n}장을 고르게 나눠 쏩니다.`, `같은 대상에게 두 번째부터 맞는 카드는 ${pct(R.add)} 피해를 줍니다.`,
+      `이동하면서 쓸 수 있으며, 맞히면 트릭 +${R.trick} (한 대상에 ${R.many}장 이상이면 +${R.trickMany}).`],
+    stats: [["대기", `${R.cd}초`], ["범위", `반지름 ${R.r}`], ["카드 수", `${R.n}장`], ["피해", `${x(R.mul)} + 추가 타 ${x(R.mul * R.add)}`], ["트릭", `+${R.trick} (단일 ${R.many}장 이상 +${R.trickMany})`]],
+    train: [`카드 연마 ${R.sp30} — 카드 ${R.n30}장`, `트릭 연마 ${R.sp50} — 트릭 ${R.cost}개 소모 시 카드 +${R.plus}장 · 추가 타 ${pct(R.add50)}`] };
+}
 function illusion() {
   const U = ILLUSION.unlock, T = IL_TRICK;
   return {

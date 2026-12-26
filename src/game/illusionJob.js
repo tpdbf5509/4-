@@ -8,7 +8,7 @@
    E(엔진, rpg.js illusionEngine): engineerEngine 것(keep · open) + stop(걷기 멈춤) */
 import { faceAim } from './faceDir.js';
 import { ILLUSION as IL, ILLUSION_ID, ILLUSION_NAME, ILLUSION_TINT, IL_TRAIN_NAMES, IL_TRICK as TK, IL_CARD as CD, IL_SHUFFLE as SH, IL_SLASH as SL,
-  IL_PRISON as PR, IL_BLINK as BL, IL_FIST as FI, IL_MIRROR as MR, IL_FINAL as FN, IL_SKILLS, IL_TRICKED, IL_ATTACKS } from "./illusionData.js";
+  IL_PRISON as PR, IL_BLINK as BL, IL_FIST as FI, IL_MIRROR as MR, IL_FINAL as FN, IL_RAIN as RN, IL_SKILLS, IL_TRICKED, IL_ATTACKS } from "./illusionData.js";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -45,6 +45,19 @@ export const blinkR = (J) => (J && J.tr[1][0] >= BL.sp50 ? BL.r50 : BL.r);
 export const chainWindow = (J) => (J && J.tr[2][0] >= TK.sp25 ? TK.window25 : TK.window);
 export const trickGhost = (J) => (J && J.tr[2][0] >= TK.sp50 ? TK.ghost50 : TK.ghost);
 
+/* 트릭 레인 — 지금 연마 · 트릭으로 쏠 카드 수(n) · 추가 타 비율(add) · 쓸 트릭(cost). J 는 직업 칸이나 화면 값(tr 만 본다) */
+export function rainPlan(J, trick) {
+  const boost = J.tr[2][0] >= RN.sp50 && trick >= RN.cost;
+  return { n: (J.tr[0][0] >= RN.sp30 ? RN.n30 : RN.n) + (boost ? RN.plus : 0), add: boost ? RN.add50 : RN.add, cost: boost ? RN.cost : 0 };
+}
+/* 연습장 키 — 트릭 레인 칸을 손대지 않았고(기본 B) 이동에 W 를 쓰지 않으며 A 가 왼쪽 이동 말고 다른 스킬(acts)에 없으면 A 로 쓴다.
+   WASD 로 걷는 사람의 왼쪽 이동은 빼앗지 않는다. 저장된 키는 그대로 둔다 */
+export function rainKeys(binds, acts) {
+  const own = binds.bVeil || [];
+  if (own[0] !== "KeyB" || own[1] || binds.up.includes("KeyW") || acts.some((a) => (binds[a] || []).includes("KeyA"))) return binds;
+  return { ...binds, bVeil: ["KeyA", ""], left: binds.left.map((k) => (k === "KeyA" ? "" : k)) };
+}
+
 /* 켜기 — 1차 전직 · BLOOD-001 · 다른 히든 직업과 함께 쓰지 못한다(한 번에 하나). 든 무기는 내려놓는다(지우지 않는다).
    init 이 있으면 그 레벨 · 연마로(연습장) */
 export function unlockIllusion(h, init) {
@@ -66,7 +79,7 @@ export function dropIllusion(h) {
 }
 
 /* ── 싸우는 동안의 상태 h.il ───────────────────────── */
-const NO_CD = { shuffle: 0, slash: 0, prison: 0, blink: 0, fist: 0, mirror: 0, final: 0 };
+const NO_CD = { shuffle: 0, slash: 0, prison: 0, blink: 0, fist: 0, mirror: 0, final: 0, rain: 0 };   // 스냅샷 차례 — 뒤에만 더한다
 function st(h) {
   return h.il || (h.il = { trick: 0, cd: { ...NO_CD }, cards: [], acts: [], ghosts: [], house: null, chain: null, calm: 0, xm: [0, 0], q: 0 });
 }
@@ -191,7 +204,7 @@ function strike(E, g, h, src, o, mul) {
 // 공격 스킬의 첫 유효 적중 — 연계(다른 이름이면 트릭 +1) · 트릭 잔상 · 미러 잔상(각 한 번, 같은 시전 객체)
 function firstHit(E, g, h, src, o) {
   const s = st(h), J = jobOf(h);
-  if (s.chain && s.chain !== src.sk) {
+  if (s.chain && s.chain !== src.sk && src.sk !== "rain") {   // 트릭 레인은 제 트릭 규칙(+1 · +2)만 따른다 — 연계 기록만 남긴다
     if (gainTrick(E, g, h, TK.chain)) E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 124, text: "연계 +1", color: PURPLE, who: h.pi, t: 0.7, life: 0.7 });
     if (!E.dummy(o) && !src.chainXp) { src.chainXp = 1; trainXp(E, g, h, 2); }
   }
@@ -462,8 +475,47 @@ function tickFinal(E, g, h, q) {
   return true;
 }
 
-/* ── 입력 — req = { op: "use", s: "shuffle" | "slash" | "prison" | "blink" | "fist" | "mirror" | "final" } ── */
-const USE = { shuffle: shuffleUse, slash: slashUse, prison: prisonUse, blink: blinkUse, fist: fistUse, mirror: mirrorUse, final: finalUse };
+/* ── 트릭 레인 — 둘레의 적에게 추적 카드를 고르게 나눈다(걸으면서 쓴다 · 적이 없으면 아무것도 쓰지 않는다) ──
+   카드마다 떠나는 시각 + fly 에 배정된 대상을 친다. 그 전에 사라진 대상의 카드는 마지막 자리에서 헛돈다(잔상과 같은 규칙) */
+function rainUse(E, g, h) {
+  if (!RN.live && h.map !== "sandbox") return;
+  if (blocked(E, g, h, "rain")) return;
+  const s = st(h), P = rainPlan(jobOf(h), s.trick);
+  const to = foes(E, g, h, h.x, h.y, RN.r, h.map).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b)).slice(0, P.n);
+  if (!to.length) return void no(E, g, h, "둘레에 적이 없습니다", WARN);
+  const src = makeSrc(E, h, s, "rain", RN.mul), mirror = src.mirror;
+  src.mirror = 0;                                      // 거울 잔상은 첫 타격이 아니라 피해 합으로 끝에 한 번 준다(tickRain)
+  s.trick -= P.cost;
+  s.cd.rain = RN.cd;
+  s.acts.push({ k: "rain", t: 0, i: 0, n: P.n, add: P.add, to: to.map(keyOf), hit: {}, got: 0, k0: "", sum: 0, mirror, src });
+  h.swing = 0.3;
+  const life = RN.first + (P.n - 1) * RN.gap + RN.fly + RN.tail;
+  E.fx(g, h.map, { kind: "sk_il_rain", x: Math.round(h.x), y: Math.round(h.y), lift: IL.lift, r: RN.r, n: P.n, first: RN.first, gap: RN.gap, fly: RN.fly,
+    tg: to.map((o) => [keyOf(o), Math.round(o.x), Math.round(o.y)]), from: [], tk: P.cost ? 1 : 0, pi: h.pi, t: life, life, snd: "ilRain" });
+  announce(E, g, h, RN, { trick: P.cost, mirror });
+}
+function tickRain(E, g, h, q) {
+  while (q.i < q.n && q.t >= RN.first + q.i * RN.gap + RN.fly) {
+    const k = q.to[q.i++ % q.to.length], o = find(g, k);
+    if (!o || !E.alive(g, h, o, q.src.map)) continue;
+    const had = q.hit[k] || 0, mul = had ? RN.mul * q.add : RN.mul;
+    q.hit[k] = had + 1;
+    q.k0 = q.k0 || k;
+    if (k === q.k0) q.sum += mul;
+    strike(E, g, h, q.src, o, mul);
+    const want = had + 1 >= RN.many ? RN.trickMany : RN.trick;   // 이 시전에서 받을 트릭 — 1명 이상 +1, 한 대상 4장이면 합쳐 +2
+    if (want > q.got) { gainTrick(E, g, h, want - q.got); q.got = want; }
+    const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1;
+    E.fx(g, q.src.map, { kind: "sk_il_hit", x: Math.round(o.x), y: Math.round(o.y), ax: r2(dx / d), ay: r2(dy / d), pi: h.pi, t: 0.32, life: 0.32, snd: "ilHit" });
+  }
+  if (q.i < q.n) return true;
+  if (q.mirror && q.k0) st(h).ghosts.push({ k: q.k0, t: 0, mul: q.sum * MR.ghost, cast: q.src.cast, base: q.src.base, map: q.src.map, ghost: 1, big: q.src.big, kind: 1 });
+  if (q.src.xp) trainXp(E, g, h, 0);
+  return false;
+}
+
+/* ── 입력 — req = { op: "use", s: "shuffle" | "slash" | "prison" | "blink" | "fist" | "mirror" | "final" | "rain"(연습장만) } ── */
+const USE = { shuffle: shuffleUse, slash: slashUse, prison: prisonUse, blink: blinkUse, fist: fistUse, mirror: mirrorUse, final: finalUse, rain: rainUse };
 export function illusionInput(E, g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req || typeof req !== "object" || !illusionOn(h)) return false;
@@ -472,7 +524,7 @@ export function illusionInput(E, g, pi, req) {
 }
 
 /* ── 시간 ─────────────────────────────────────────── */
-const TICK = { shuffle: tickShuffle, slash: tickSlash, prison: tickPrison, blink: tickBlink, fist: tickFist, final: tickFinal };
+const TICK = { shuffle: tickShuffle, slash: tickSlash, prison: tickPrison, blink: tickBlink, fist: tickFist, final: tickFinal, rain: tickRain };
 export function tickIllusion(E, g, h, dt) {
   if (!illusionOn(h)) { if (h.il) h.il = null; return; }
   const s = st(h);
@@ -521,7 +573,7 @@ export function illusionView(h) {
   if (!h || !illusionOn(h)) return null;
   const J = jobOf(h), s = h.il || h.ilv;
   return { trick: s ? s.trick : 0, max: TK.max, cost: TK.cost, lv: J.lv, xp: J.xp, tr: J.tr, cd: s ? { ...s.cd } : { ...NO_CD },
-    cdMax: { shuffle: SH.cd, slash: SL.cd, prison: PR.cd, blink: BL.cd, fist: FI.cd, mirror: MR.cd, final: FN.cd },
+    cdMax: { shuffle: SH.cd, slash: SL.cd, prison: PR.cd, blink: BL.cd, fist: FI.cd, mirror: MR.cd, final: FN.cd, rain: RN.cd },
     house: s && s.house ? { x: s.house.x, y: s.house.y, left: r1(MR.dur - s.house.t), in: s.house.map === h.map && Math.hypot(h.x - s.house.x, (h.y - s.house.y) / SQUASH) <= MR.r } : null,
     chain: s && s.chain ? { sk: s.chain, name: IL_SKILLS[s.chain].name, left: r1(Math.max(0, chainWindow(J) - s.calm)) } : null,
     slash: s && s.sl ? { left: SL.uses - s.sl.n, win: r1(Math.max(0, SL.chain - s.sl.t)) } : null,

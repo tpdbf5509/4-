@@ -15,7 +15,7 @@ const idx = (i, n) => ((Math.floor(i) % n) + n) % n;             // 그림 번�
 const SUITS = ["heart", "spade", "dia", "club"];
 
 /* 연출이 끝난 뒤 남는 조각 · 잔광 시간(초) — 화면이 연출을 처음 볼 때 한 번 더한다(판정과 무관) */
-export const IL_SHOW_TAIL = { sk_il_hit: 0.3, sk_il_ready: 0.2, sk_il_spend: 0.25, sk_il_shuffle: 0.65, sk_il_slash: 0.1, sk_il_cut: 0.4, sk_il_prison: 0.75, sk_il_blink: 0.55, sk_il_fist: 0.7, sk_il_ghost: 0.3, sk_il_final: 1.2 };
+export const IL_SHOW_TAIL = { sk_il_hit: 0.3, sk_il_ready: 0.2, sk_il_spend: 0.25, sk_il_shuffle: 0.65, sk_il_slash: 0.1, sk_il_cut: 0.4, sk_il_prison: 0.75, sk_il_blink: 0.55, sk_il_fist: 0.7, sk_il_ghost: 0.3, sk_il_final: 1.2, sk_il_rain: 0.3 };
 export function illusionShowOn(f) {
   if (!f.kind.startsWith("sk_il_") || f.show) return;
   f.show = 1;
@@ -414,8 +414,43 @@ function final(ctx, f, t, sq, h, mine) {
   }
 }
 
+/* ── 트릭 레인 — 등 뒤 좌우로 카드가 부채처럼 퍼졌다가 휘어 들어가 대상에게 꽂힌다. 보랏빛 · 청록빛이 번갈아 난다 ──
+   f.tg 대상 [열쇠, x, y, 살아 있나](illusionArt.js 가 지금 자리로 고친다) · f.from 카드가 떠난 자리(걸으면서 쏘니 떠나는 순간 한 번 적는다) */
+const CYAN = "#5FB8D8";
+function rain(ctx, f, t, sq, h) {
+  const tg = f.tg || [], n = f.n || 0; if (!tg.length) return;
+  const hx = h ? h.x : f.x, hy = h ? h.y : f.y, end = f.first + (n - 1) * f.gap, on = env(t, 0.05, end, end + 0.2);
+  if (f.under) {
+    if (t < 0.45) pix(ctx, f.x, f.y, f.r * 1.05, f.r * sq * 1.05, f.r * sq * 1.05, (c) => wave(c, f.r * out(t / 0.3), 8 * (1 - t / 0.45), sq, VIO, (1 - t / 0.45) * 0.7));   // 판정 반지름까지 퍼지는 테
+    if (on > 0) pix(ctx, hx, hy, 90, 74, 74, (c) => { glow(c, 0, 0, 80, 62, f.tk ? CYAN : VIO, on * 0.7); sigil(c, 68 * out(t / 0.12), sq, t * 6, on, f.tk ? PAL.blue : PAL.violet); });
+    for (let i = 0; i < n; i++) if (t < f.first + i * f.gap) {      // 차례를 기다리는 등 뒤 좌우 부채
+      const q = tg[i % tg.length], side = i % 2 ? 1 : -1, p = Math.atan2(q[2] - hy, q[1] - hx) + Math.PI + side * (0.35 + (i >> 1) * 0.24), d = 56 * out(t / 0.12);
+      card(ctx, i, hx + Math.cos(p) * d, hy - f.lift + Math.sin(p) * d * 0.8, 1, p + Math.PI / 2, 0, on);
+    }
+    return;
+  }
+  for (let i = 0; i < n; i++) {
+    const v = t - f.first - i * f.gap; if (v < 0) continue;
+    const q = tg[i % tg.length], side = i % 2 ? 1 : -1, j = i >> 1, A = i % 2 ? CYAN : VIO, B = i % 2 ? BLUE : LAV;
+    const o = f.from[i] || (f.from[i] = [hx, hy - f.lift, Math.atan2(q[2] - hy, q[1] - hx)]), u = v / f.fly, ex = q[1], ey = q[2] - 28;
+    if (u >= 1) {      // 사라진 대상 — 마지막 자리에서 유리로 흩어진다(맞은 불꽃은 sk_il_hit)
+      if (!q[3]) burst(ctx, ex, ey, v - f.fly, sq, { glass: 2, sparks: 2, R: 30, h: 24, dur: 0.3, seed: i });
+      continue;
+    }
+    const p0 = o[2] + Math.PI + side * (0.55 + j * 0.16), p1 = o[2] + side * (1.45 - j * 0.12), d0 = 300 + j * 20, d1 = 300 + j * 24;   // 바깥 뒤 → 바깥 옆 → 대상
+    const cx0 = o[0] + Math.cos(p0) * d0, cy0 = o[1] + Math.sin(p0) * d0 * sq, cx1 = o[0] + Math.cos(p1) * d1, cy1 = o[1] + Math.sin(p1) * d1 * sq;
+    const at = (w) => { const b = clamp(w) ** 1.35, a = 1 - b, k0 = a * a * a, k1 = 3 * a * a * b, k2 = 3 * a * b * b, k3 = b * b * b; return [o[0] * k0 + cx0 * k1 + cx1 * k2 + ex * k3, o[1] * k0 + cy0 * k1 + cy1 * k2 + ey * k3]; };
+    const p = at(u);
+    pix(ctx, p[0], p[1], 200, 180, 180, (c) => {
+      for (let s = 0; s < 4; s++) { const b = at(u - s * 0.07), e = at(u - s * 0.07 - 0.08); trail(c, e[0] - p[0], e[1] - p[1], b[0] - p[0], b[1] - p[1], 22 - s * 5, A, 0.95 - s * 0.2); if (s < 2) trail(c, e[0] - p[0], e[1] - p[1], b[0] - p[0], b[1] - p[1], 7 - s * 3, CREAM, 0.9 - s * 0.3); }
+      glow(c, 0, 0, 30, 30, B, 0.8);
+    }, "lighter");
+    const w = at(u + 0.03); card(ctx, i, p[0], p[1], 1, Math.atan2(w[1] - p[1], w[0] - p[0]) + Math.PI / 2, t * 16 + i);
+  }
+}
+
 const KINDS = { sk_il_card: throwCard, sk_il_hit: hit, sk_il_ready: ready, sk_il_spend: spend, sk_il_shuffle: shuffle, sk_il_slash: slash, sk_il_cut: cut,
-  sk_il_prison: prison, sk_il_blink: blink, sk_il_fist: fist, sk_il_mirror: mirror, sk_il_ghost: ghost, sk_il_final: final };
+  sk_il_prison: prison, sk_il_blink: blink, sk_il_fist: fist, sk_il_mirror: mirror, sk_il_ghost: ghost, sk_il_final: final, sk_il_rain: rain };
 /* t — 지난 초, h — 시전자(없으면 null), q — 연출 줄이기 몫, mine — 내가 쓴 연출인가 */
 export function drawIllusionShow(ctx, f, t, sq, h, now, q = 1, mine = true) {
   const fn = KINDS[f.kind]; if (!fn) return false;

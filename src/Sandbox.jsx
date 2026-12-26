@@ -43,8 +43,8 @@ import { slashInfo } from "./game/hiddenSkillInfo.js";
 import { SLASH, slashInput, stepSlash } from "./game/sandboxSlash.js";
 import { drawSlash } from "./game/sandboxSlashArt.js";
 import { WyvernBar, SlashButton, wySkillIcon } from "./WyvernHud.jsx";   // 11월 24일 실제 게임과 같이 쓰려고 옮겼다
-import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SLOTS, IL_SKILLS, IL_CARD, IL_TRAIN_NAMES, IL_TRICKED } from "./game/illusionData.js";   // 히든 직업 Illusionist 005(11월 17일 — 연습장에만)
-import { unlockIllusion, illusionView, ilLock } from "./game/illusionJob.js";
+import { ILLUSION, ILLUSION_NAME, ILLUSION_TITLE, IL_SANDBOX_SLOTS as IL_SLOTS, IL_SKILLS, IL_CARD, IL_TRAIN_NAMES, IL_TRICKED } from "./game/illusionData.js";   // 히든 직업 Illusionist 005(11월 17일 — 연습장에만)
+import { unlockIllusion, illusionView, ilLock, rainKeys } from "./game/illusionJob.js";
 import { illusionIconStyle } from "./game/illusionArt.js";
 import { illusionShowOn } from "./game/illusionShowArt.js";
 import { IllusionBar } from "./IllusionHud.jsx";
@@ -65,7 +65,7 @@ import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT, WM_BASIC, WM_KEY_HIDDEN } from
 import { unlockWeaponmaster, weaponmasterView, WM_ALL } from "./game/weaponmasterJob.js";
 import { WeaponmasterBar, WeaponmasterMenu } from "./WeaponmasterHud.jsx";
 import SkillInfoPanel from "./SkillInfoPanel.jsx";
-import { hiddenSkillInfo, withLvLocks } from "./game/hiddenSkillInfo.js";
+import { hiddenSkillInfo, withLvLocks, rainInfo } from "./game/hiddenSkillInfo.js";
 import sfx from "./game/sfx.js";
 import { pointerSkillAim, pointerSkillPt, aimedSkillInput, engineerAimPt } from "./game/skillAim.js";
 import { KEY_ACTIONS, BLOOD_ACTS, SANDBOX_KEYS, loadKeys, saveKeys, keyMap, keyOf, mouseCode } from "./game/keys.js";
@@ -96,6 +96,7 @@ const WY_FIRST = WY_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a)
 const WY_BY_ACT = Object.fromEntries(WY_SLOTS.map((q) => [q.act, q.s]));
 // Illusionist 005 — 같은 행동 키 칸을 빌린다(illusionData.js IL_SLOTS)
 const IL_FIRST = IL_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
+const IL_KEY_ACTS = ["up", "down", "right", "fire", "dash", "skills", ...IL_SLOTS.map((q) => q.act)];
 const IL_BY_ACT = Object.fromEntries(IL_SLOTS.map((q) => [q.act, q.s]));
 // Leviathan 007 — 기존 행동 키를 빌린다(leviathanData.js LV_SLOTS)
 const LV_FIRST = LV_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
@@ -332,11 +333,11 @@ export default function Sandbox() {
   const pointer = useRef(null);                   // 판 위 포인터(판 좌표) — 스킬이 이쪽으로 나간다
   const chargeRef = useRef(false);
   const lastWaim = useRef(null);
-  const [binds, setBinds] = useState(() => loadKeys(SANDBOX_KEYS));   // 연습장 키 — 게임 키와 따로(처음엔 게임 키에서 시작)
+  const [savedBinds, setBinds] = useState(() => loadKeys(SANDBOX_KEYS));   // 연습장 키 — 게임 키와 따로(처음엔 게임 키에서 시작)
   const [keysOpen, setKeysOpen] = useState(false);          // 키 설정 창
   const keysOpenRef = useRef(false);
   keysOpenRef.current = keysOpen;
-  useEffect(() => { saveKeys(binds, SANDBOX_KEYS); }, [binds]);
+  useEffect(() => { saveKeys(savedBinds, SANDBOX_KEYS); }, [savedBinds]);
   const [autoOn, setAutoOn] = useState(loadAuto);           // 자동 평타
   const autoRef = useRef(autoOn);
   autoRef.current = autoOn;
@@ -347,11 +348,13 @@ export default function Sandbox() {
   const set = (patch) => setCfg((c) => ({ ...c, ...patch }));
 
   const blood = cfg.adv === "blood", engineer = cfg.adv === "engineer", gambler = cfg.adv === "gambler" || engineer, necro = cfg.adv === "necro", illusion = cfg.adv === "illusion", wyvern = cfg.adv === "wyvern", leviathan = cfg.adv === "leviathan", wmaster = cfg.adv === "weaponmaster", kitsune = cfg.adv === "kitsune", flame = cfg.adv === FLAME_ID, frost = cfg.adv === FROST_ID, dancer = flame || frost;   // gambler — 무기 없는 히든 직업(002~) 공통 칸
+  const binds = useMemo(() => (illusion ? rainKeys(savedBinds, IL_KEY_ACTS) : savedBinds), [illusion, savedBinds]);   // 트릭 레인 키 — WASD 로 걷지 않으면 A
   const spec = cfg.adv === "specialist";
   const hidden = spec || gambler || necro || illusion || wyvern || leviathan || wmaster || kitsune || dancer;    // 무기 · 일반 스킬 칸이 없는 히든 직업
   const skJob = dancer ? cfg.adv : kitsune ? "kitsune" : leviathan ? "leviathan" : wyvern ? "wyvern" : engineer ? "engineer" : necro ? "necromancer" : illusion ? "illusionist" : gambler ? "gambler" : "";   // 스킬 설명 창을 쓰는 히든 직업
   const skInfo = useMemo(() => {
     const info = hiddenSkillInfo(skJob);
+    if (skJob === "illusionist") info.skills.splice(4, 0, rainInfo());   // 트릭 레인 — 연습장에만(12월 26일)
     if (skJob === "wyvern") info.skills.push(slashInfo(hud?.wy?.sync));
     return info;
   }, [skJob, hud?.wy?.sync]);
@@ -487,7 +490,7 @@ export default function Sandbox() {
         if (a === "fire") A("fire", true); else if (a === "dash") A("dash"); else if (WY_BY_ACT[a]) A("hidden", { op: "use", s: WY_BY_ACT[a] });
         return;
       }
-      if (isIl()) {                                // Illusionist 005 — 평타 · 대쉬와 전용 스킬 일곱만
+      if (isIl()) {                                // Illusionist 005 — 평타 · 대쉬와 전용 스킬만
         if (a === "fire") A("fire", true); else if (a === "dash") A("dash"); else if (IL_BY_ACT[a]) A("hidden", { op: "use", s: IL_BY_ACT[a] });
         return;
       }
@@ -782,7 +785,7 @@ export default function Sandbox() {
             {dancer && hud && hud.dc && <DancerBar v={hud.dc} keyOf={key} onUse={gmUse} onTemp={(i) => act("hidden", { op: "temp", tier: i })} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {kitsune && hud && hud.ks && <KitsuneBar v={hud.ks} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {leviathan && hud && hud.lv && <LeviathanBar v={hud.lv} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
-            {illusion && hud && hud.il && <IllusionBar v={hud.il} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
+            {illusion && hud && hud.il && <IllusionBar slots={IL_SLOTS} v={hud.il} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {necro && hud && hud.nc && <NecroBar v={hud.nc} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {touch && !hidden && <div className="jt-pads">
               <button type="button" className="btn-ghost" onClick={() => act("skill")}>큰 기술{hud && hud.sk > 0 ? ` ${Math.ceil(hud.sk)}초` : ""}</button>

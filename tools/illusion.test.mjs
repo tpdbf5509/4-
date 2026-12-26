@@ -7,11 +7,11 @@ import { rpgInput } from '../src/game/rpgInput.js';
 import { whyEquip } from '../src/game/shop.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { SANDBOX } from '../src/game/sandboxData.js';
-import { ILLUSION as IL, IL_TRICK as TK, IL_CARD as CD, IL_SHUFFLE as SH, IL_SLASH as SL, IL_PRISON as PR, IL_BLINK as BL, IL_FIST as FI, IL_MIRROR as MR, IL_FINAL as FN, IL_SLOTS } from '../src/game/illusionData.js';
-import { unlockIllusion, dropIllusion, illusionOn, illusionView, illusionDown } from '../src/game/illusionJob.js';
+import { ILLUSION as IL, IL_TRICK as TK, IL_CARD as CD, IL_SHUFFLE as SH, IL_SLASH as SL, IL_PRISON as PR, IL_BLINK as BL, IL_FIST as FI, IL_MIRROR as MR, IL_FINAL as FN, IL_RAIN as RN, IL_SLOTS, IL_SANDBOX_SLOTS } from '../src/game/illusionData.js';
+import { unlockIllusion, dropIllusion, illusionOn, illusionView, illusionDown, rainKeys } from '../src/game/illusionJob.js';
 import { hiddenHeld } from '../src/game/hiddenUnique.js';
-import { KEY_ACTIONS } from '../src/game/keys.js';
-import { hiddenSkillInfo } from '../src/game/hiddenSkillInfo.js';
+import { KEY_ACTIONS, defaultKeys, bindKey } from '../src/game/keys.js';
+import { hiddenSkillInfo, rainInfo } from '../src/game/hiddenSkillInfo.js';
 import { readFileSync, existsSync } from 'node:fs';
 Math.random = () => 0.999;   // 치명타 · 회피 없음
 const proto = (() => { const g = makeWorld(); return structuredClone(g.mobs.find(m => m.type === 'rabbit' && !m.boss)); })();
@@ -225,6 +225,64 @@ test('최후의 셔플 — 12번 ×8 + 최종 ×90(합 ×186) · 트릭 5개면 
   near(dmg(m), FN.n * FN.mul + FN.endMul + FN.encoreMul, 0.02, '끝없는 앙코르');
 });
 
+// 트릭 레인(12월 26일 — 연습장에만)
+const rainEnd = (n) => RN.first + n * RN.gap + RN.fly + 0.3;
+test('트릭 레인 — 기획 표대로: 6장 ×18 · 카드 연마 30 ×27.6 · 트릭 연마 50 ×29.1 · 풀연마 ×42.3 · 거울 집 +40%', () => {
+  for (const [card, trk, trick, n, mul, left] of [[0, 0, 0, 6, 18, 2], [30, 0, 0, 10, 27.6, 2], [0, 50, 2, 8, 29.1, 2], [30, 50, 2, 12, 42.3, 2], [30, 50, 1, 10, 27.6, 3], [30, 49, 3, 10, 27.6, 5]]) for (const house of [0, 1]) {
+    const { g, h } = setup(200, [card, 0, trk]);
+    const m = mob(g, h.x + 300, h.y);
+    if (house) use(g, 'mirror');
+    h.il.trick = trick;
+    use(g, 'rain'); run(g, rainEnd(n));
+    near(dmg(m), mul * (house ? 1 + MR.ghost : 1), 0.01, `카드 ${card} 트릭 ${trk}/${trick} 집 ${house}`);
+    assert.equal(h.il.trick, left, `트릭 ${trick} → ${left}`);
+    assert.ok(h.il.cd.rain > RN.cd - 2);
+  }
+});
+test('트릭 레인 — 적이 없으면 대기 · 트릭을 쓰지 않는다 · 반지름 480 밖은 치지 않는다', () => {
+  const { g, h } = setup(200, [50, 0, 50]);
+  h.il.trick = 4;
+  const far = mob(g, h.x + RN.r + 60, h.y);
+  use(g, 'rain'); run(g, 1.5);
+  assert.equal(h.il.cd.rain, 0); assert.equal(h.il.trick, 4); assert.equal(h.il.acts.length, 0); assert.equal(far.hp, HP);
+});
+test('트릭 레인 — 여럿이면 고르게(셋 · 10장 → 4 · 3 · 3), 카드보다 많으면 가까운 순서로 한 장씩', () => {
+  let { g, h } = setup(200, [30, 0, 0]);
+  const ms = [150, 250, 350].map((d) => mob(g, h.x + d, h.y));
+  use(g, 'rain'); run(g, rainEnd(10));
+  [4, 3, 3].forEach((n, i) => near(dmg(ms[i]), RN.mul + RN.mul * RN.add * (n - 1), 0.01, `${i}번`));
+  assert.equal(h.il.trick, 2, '한 대상 4장 → +2');
+  ({ g, h } = setup());
+  const many = Array.from({ length: 8 }, (_, i) => mob(g, h.x + 100 + i * 40, h.y));
+  use(g, 'rain'); run(g, rainEnd(6));
+  many.forEach((m, i) => { if (i < 6) near(dmg(m), RN.mul); else assert.equal(m.hp, HP); });
+  assert.equal(h.il.trick, 1);
+});
+test('트릭 레인 — 걸으면서 쓴다 · 먼저 쓰러진 대상의 카드는 사라진다 · 연계 덤은 받지 않고 다음 스킬에 잇는다', () => {
+  const { g, h } = setup();
+  const m = mob(g, h.x + 300, h.y), weak = mob(g, h.x + 200, h.y, { hp: 1 });
+  h.il.chain = 'fist';
+  rpgInput(g, { cls: 0, kind: 'hold', dir: ['down'] }); run(g, 0.1);
+  const y = h.y; use(g, 'rain'); run(g, 0.3);
+  assert.ok(h.y - y > 20, '계속 걷는다');
+  run(g, rainEnd(6));
+  assert.ok(weak.dead || weak.hp <= 0);
+  near(dmg(m), RN.mul + RN.mul * RN.add * 2, 0.01);
+  assert.equal(h.il.trick, 1); assert.equal(h.il.chain, 'rain');
+});
+test('트릭 레인 — 연습장에만 있다: 실제 맵에서는 쓰지 못하고 게임 칸 · 설명에 보이지 않는다 · 키는 WASD 로 걷지 않을 때 A', () => {
+  const { g, h } = setup(200, [0, 0, 0], 'field');
+  const m = mob(g, h.x + 200, h.y, { map: 'field' });
+  use(g, 'rain'); assert.ok(!h.il.acts.length && !h.il.cd.rain && m.hp === HP);
+  assert.ok(!IL_SLOTS.some((q) => q.s === 'rain') && !hiddenSkillInfo('illusionist').skills.some((q) => q.s === 'rain'));
+  const q = rainInfo();
+  assert.equal(q.lv, 80); assert.ok(q.stats.some(([, v]) => v === '×6 + 추가 타 ×2.4'));
+  const acts = IL_SANDBOX_SLOTS.map((s) => s.act), base = defaultKeys(), mouse = bindKey(base, 'use2', 0, 'KeyW');
+  assert.equal(rainKeys(base, acts), base, 'WASD 는 그대로');
+  assert.deepEqual(rainKeys(mouse, acts).bVeil, ['KeyA', '']); assert.ok(!rainKeys(mouse, acts).left.includes('KeyA'));
+  assert.equal(rainKeys(bindKey(mouse, 'use5', 0, 'KeyA'), acts).bVeil[0], 'KeyB', 'A 를 다른 스킬에 썼으면 그대로');
+});
+
 test('잠긴 스킬은 레벨을 알려 준다 · 쓰러지면 트릭 · 진행 중인 스킬을 걷는다', () => {
   const { g, h } = setup(60);
   use(g, 'fist');
@@ -281,7 +339,7 @@ test('거울 무대 연출 — 소수 자리 · 모든 색 줄 · 줄인 품질�
   const old = globalThis.document; globalThis.document = { createElement: canvas };
   try {
     const { drawIllusionShow, IL_SHOW_TAIL } = await import('../src/game/illusionShowArt.js');
-    const base = { x: 301.37, y: -88.61, x0: 301.37, y0: 66.2, x1: 77.7, y1: 412.3, r: 140.5, w: 110, len: 320.4, ax: -0.71, ay: 0.7, v: 1400, seg: 0.2, first: 0.15, last: 0.55, fly: 0.12, gap: 0.1, form: 0.3, hit: 0.5, hits: [0.6, 0.9, 1.2, 1.5], jump: 0.12, boom: 0.22, rise: 0.45, end: 1.7, mirror: 1.5, enc: 1, encore: 1.82, full: 1 };
+    const base = { x: 301.37, y: -88.61, x0: 301.37, y0: 66.2, x1: 77.7, y1: 412.3, r: 140.5, w: 110, len: 320.4, ax: -0.71, ay: 0.7, v: 1400, seg: 0.2, first: 0.15, last: 0.55, fly: 0.12, gap: 0.1, form: 0.3, hit: 0.5, hits: [0.6, 0.9, 1.2, 1.5], tg: [['m1', 401.3, 52.7, 1], ['m2', 201.9, -250.2, 0]], from: [], lift: 34, jump: 0.12, boom: 0.22, rise: 0.45, end: 1.7, mirror: 1.5, enc: 1, encore: 1.82, full: 1 };
     for (const kind of [...Object.keys(IL_SHOW_TAIL), 'sk_il_card', 'sk_il_mirror']) for (const q of [1, 0.35]) for (const under of [0, 1]) for (let t = 0; t < 3.2; t += 0.07) {
       const f = { ...base, kind, under, d: 0.1, life: 3.2, n: kind === 'sk_il_final' ? 12 : 7, m: under, row: Math.floor(t * 10) % 3 };
       assert.ok(drawIllusionShow(pen(), f, t, 0.78, null, t + 5.3, q, q === 1), kind);

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, MAPS, MOB, SNAP_ORDER, LV_MAX, STAT_MAX, statEarned, rpgStat } from '../src/game/rpg.js';
 import { RESET, GIFT, DROPS, MAT_BY_ID } from '../src/game/itemData.js';
 import { DEEP } from '../src/game/deepData.js';
-import { HIGH, HIGH_IDS_1200, XMAS_IDS, ASTRAL_MAPS, ASTRAL_IDS, ASTRAL_ELITE_IDS, HIGH_ART, HIGH_MOVES, HIGH_CALLS, HIGH_BRUTE, highEnterLv } from '../src/game/highData.js';
+import { HIGH, HIGH_IDS_1200, XMAS_IDS, ASTRAL_MAPS, ASTRAL_IDS, ASTRAL_ELITE_IDS, HIGH_ART, HIGH_MOVES, HIGH_CALLS, HIGH_BRUTE, HIGH_CAP, highEnterLv } from '../src/game/highData.js';
 import { highBackImg } from '../src/game/highArt.js';
 import { FIELD_LOOKS } from '../src/game/fieldLookData.js';
 import { REC_IDS, NEED_NAME } from '../src/game/socialData.js';
@@ -79,9 +79,52 @@ test('몹 · 정예 · 보스 · 재료 · 기록 · 풍경 · 도감 · 그림�
 
 test('보스마다 기술 이름이 빠짐없이 있다', () => {
   ASTRAL_IDS.forEach((id) => {
-    const B = HIGH_MOVES[id].boss, all = (Array.isArray(B) ? B : (B.forms || B.phases).flat()).map((m) => m.k);
+    const B = HIGH_MOVES[id].boss, all = (B.forms || B.phases).flat().flatMap((m) => [m, ...(m.list || [])]).map((m) => m.k);
     all.forEach((k) => assert(HIGH_CALLS[id][k], `${id} ${k}`));
+    if (B.phases) B.phaseAt.forEach((_, i) => assert(HIGH_CALLS[id][`p${i + 1}`], `${id} 단계 ${i + 1}`));
   });
+});
+
+const flat = (l) => l.flatMap((m) => (m.k === 'combo' ? m.list : [m]));
+test('어렵게 — 일반 몹도 기술이 둘 이상이고 보스는 모두 2단계 이상 · 연속기를 쓴다(12월 26일 사용자)', () => {
+  ASTRAL_IDS.forEach((id) => {
+    const D = HIGH_MOVES[id], L = D.boss.phases || D.boss.forms;
+    assert(D.mob.length >= 2 && D.elite.length >= 2, id);
+    assert(L.length >= 2 && L[L.length - 1].some((m) => m.k === 'combo'), `${id} 마지막 단계 연속기`);
+  });
+});
+
+test('피할 틈 — 걷기(250px/초)만으로 예고 안에 벗어난다', () => {
+  const WALK = 250, NEAR = 60;   // NEAR — 보스에 붙어 치는 거리
+  ASTRAL_IDS.forEach((id) => {
+    const D = HIGH_MOVES[id];
+    [...flat(D.mob), ...flat(D.elite), ...flat((D.boss.phases || D.boss.forms).flat())].forEach((m) => {
+      if (!m.warn) return;
+      const tag = `${id} ${JSON.stringify(m)}`, go = m.warn * WALK;
+      if (['circle', 'leap', 'blink', 'trail'].includes(m.k)) assert(go >= m.r, tag);
+      if (m.k === 'rewind') assert(m.boom * WALK >= m.r, tag);
+      if (m.k === 'ring' && !m.inner) assert(go >= m.r - NEAR, tag);
+      if (m.k === 'slash') assert(go >= Math.min(m.r - NEAR, 400), tag);
+      if (m.k === 'dash' || m.k === 'laser' || m.k === 'rift') assert(go >= m.w, tag);
+      if (m.sc) assert(m.sr * 0.95 * 0.78 >= m.r * 1.5, `${tag} 원 사이 틈`);
+    });
+    // 안 → 바깥으로 잇는 고리 — 앞 고리를 피한 자리에서 다음 고리의 안쪽으로 들어갈 수 있다
+    [...D.elite, ...(D.boss.phases || D.boss.forms).flat()].filter((m) => m.k === 'combo').forEach((c) => c.list.forEach((m, i) => {
+      const p = c.list[i - 1];
+      if (m.k === 'ring' && m.inner && p && p.k === 'ring') assert((p.r - m.inner) + 40 <= m.warn * WALK, `${id} 고리 ${i}`);
+    }));
+  });
+});
+
+test('흩뿌리는 원 — 혼자여도 여러 개가 깔리고 상한을 넘지 않는다', () => {
+  const g = world(2200), h = g.heroes[0], b = g.mobs.find((m) => m.map === 'ast_meteor' && m.boss);
+  h.map = 'ast_meteor'; h.x = b.x + 200; h.y = b.y; g.mobs = [b]; h.hp = h.max = 1e9;
+  let most = 0;
+  for (let t = 0; t < 25; t += 0.05) {
+    h.hp = 1e9; b.hp = b.max; rpgStep(g, 0.05);
+    const n = g.out.filter((o) => o.k === 'fx' && o.kind === 'sk_hi_warn' && o.sh === 'c').length; most = Math.max(most, n); g.out.length = 0;
+  }
+  assert(most >= 4, `원 ${most}`); assert(most <= HIGH_CAP.circles, `상한 ${most}`);
 });
 
 test('강해지는 정도 — 체력 · 공격 · 경험치 · 코인이 지역마다 끊기지 않고 오른다', () => {

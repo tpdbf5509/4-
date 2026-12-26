@@ -1,7 +1,7 @@
 /* ── RPG 800~2200레벨 몹 그림 — 일반 · 정예 · 보스 · 소환물 ─────────────
    그림 파일(rpg/high/*.webp, 규격은 highData.js HIGH_ART)이 오면 그 그림, 못 오면 지역마다 다른 코드 그림으로 그린다.
    상태 겉모습(강철 방패 · 방어막 · 강화 · 형태 B · 도약 · 알파 단계)은 스냅샷의 m.hs 비트로 손님도 같게 본다(highCombat.js highFlags). */
-import { HIGH_ART, HIGH_IDS, HIGH_ELITE_IDS, HIGH_SUMMON_IDS } from "./highData.js";
+import { HIGH_MOVES, HIGH_ART, HIGH_IDS, HIGH_ELITE_IDS, HIGH_SUMMON_IDS } from "./highData.js";
 import { mapImg } from "./art.js";
 import { XMAS_SHAPES } from "./xmasMobArt.js";
 
@@ -132,8 +132,8 @@ function drawState(ctx, m, time, back) {
   if (back) {
     if (hs & 4) { ctx.fillStyle = "rgba(240,140,120,0.28)"; ctx.beginPath(); ctx.ellipse(0, 0, 30 + Math.sin(time * 6) * 3, 9, 0, 0, TAU); ctx.fill(); }   // 강화 — 발밑 붉은 빛
     if (hs >> 6) {                                     // 알파 단계 — 발밑 눈금
-      const n = hs >> 6;
-      for (let k = 0; k < 4; k++) { ctx.fillStyle = k <= n ? "rgba(240,168,144,0.85)" : "rgba(60,56,66,0.5)"; ctx.beginPath(); ctx.arc(-15 + k * 10, 6, 3, 0, TAU); ctx.fill(); }
+      const n = hs >> 6, B = HIGH_MOVES[REGION[m.type]]?.boss, N = (B && B.phases && B.phases.length) || 4;   // 단계 수만큼
+      for (let k = 0; k < N; k++) { ctx.fillStyle = k <= n ? "rgba(240,168,144,0.85)" : "rgba(60,56,66,0.5)"; ctx.beginPath(); ctx.arc((k - (N - 1) / 2) * 10, 6, 3, 0, TAU); ctx.fill(); }
     }
     return;
   }

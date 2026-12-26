@@ -2,7 +2,7 @@
    rpg.js 가 엔진(E)으로 공용 함수를 넘긴다(맞히기 · 연출 · 늦게 하기 · 쫓기 걸음). 판정은 방장 · 전용 서버만 한다.
 
    기술 kind — 모든 공격은 예고 동안 바닥에 범위(sk_hi_warn)를 보이고, 터질 때 그 범위 안에 선 사람만 맞는다.
-     circle 원 — at now 지금 자리 · past back 초 전 자리 · predict ahead 초 뒤 자리(걷던 쪽). n 명까지 · waves 번(gap 초 간격)
+     circle 원 — at now 지금 자리 · past back 초 전 자리 · predict ahead 초 뒤 자리(걷던 쪽). n 명까지 · waves 번(gap 초 간격) · sc 노린 자리 둘레 sr 거리에 원을 sc 개 더(혼자여도 퍼진다)
      laser  곧은 줄 n 개(spread 간격) — 몹 자리에서 노린 쪽으로 len · w
      slash  부채꼴 — 반지름 r · 반각 arc
      ring   몹 둘레 원(inner 안쪽은 안전)
@@ -16,7 +16,7 @@
      shield 받는 피해 cut 만큼 줄임(t 초) · barrier 최대 체력의 amt 만큼 피해를 먼저 막는다(t 초)
      zone   몹 회복 구역(life 초 · 초당 최대 체력의 heal) — 안에 선 몹이 찬다
      summon · clone  부하를 부른다(cap 까지 · life 초). 보상이 없고 부른 몹이 쓰러지면 사라진다
-     combo  list 를 차례로 잇는다(알파 4단계)
+     combo  list 를 차례로 잇는다(알파 4단계 · 별의 순례길). local 이면 이어지는 기술도 combo 의 range 안 사람만 노린다
    정예 쓰러짐(eliteDeath): blast 그 자리 폭발(예고 뒤) · empower 둘레 몹 공격력 강화(겹치지 않는다) */
 import { shieldAbsorption } from "./combatRules.js";
 import { HIGH_MOVES, HIGH_BRUTE, HIGH_SUMMON, HIGH_CAP, HIGH_IDS, HIGH_ELITE_IDS, HIGH_SUMMON_IDS, HIGH_CALLS } from "./highData.js";
@@ -231,6 +231,9 @@ function vanish(E, g, m) {
   E.fx(g, m.map, { kind: "poof", x: m.x, y: m.y - 6, t: 0.45, life: 0.45, color: "rgba(236,230,216,1)" });
 }
 
+// combo — 여러 번 나누어 치는 기술은 다 깔린 뒤에 다음으로 잇는다
+const moreT = (s) => (s.k === "sweep" ? ((s.n || 4) - 1) * (s.step || 0.45) : s.k === "circle" ? ((s.waves || 1) - 1) * (s.gap || 0.8) : s.k === "trail" ? ((s.n || 5) - 1) * (s.gap || 0.18) : 0);
+
 /* ── 기술 쓰기 ─────────────────────── */
 const heroesOn = (E, g, m) => g.heroes.filter((h) => h && h.map === m.map && h.down <= 0 && E.notices(m, h));
 const callOf = (m, k) => (m.boss ? HIGH_CALLS[regionOf(m)]?.[k] : "");
@@ -265,13 +268,20 @@ function startMove(E, g, m, mv, tg, M) {
       for (let wv = 0; wv < waves; wv++) E.later(g, wv * (mv.gap || 0.8), () => {
         if (m.dead && wv > 0) return;
         const list = [tg, ...heroesOn(E, g, m).filter((h) => h !== tg && E.dist(m.x, m.y, h.x, h.y) <= mv.range * 1.2)].slice(0, mv.n || 1);
+        let left = HIGH_CAP.circles;
         list.forEach((h) => {
           if (h.map !== map) return;
           let [x, y] = [h.x, h.y];
           if (mv.at === "past") [x, y] = histAt(g, h, mv.back || 1);
           else if (mv.at === "predict") { const [vx, vy] = velOf(g, h); x += vx * (mv.ahead || 1); y += vy * (mv.ahead || 1); }
           [x, y] = landAt(E, M, x, y, 0);
-          blastAt(E, g, m, map, x, y, mv.r, mv.mul, warn, mv.at);
+          blastAt(E, g, m, map, x, y, mv.r, mv.mul, warn, mv.at); left--;
+          const a0 = mv.sc ? Math.random() * TAU : 0;   // 둘레 원 — 고르게 벌려 사이사이 빈틈이 남는다
+          for (let i = 0; i < (mv.sc || 0) && left > 0; i++, left--) {
+            const a = a0 + (i / mv.sc) * TAU, d = mv.sr * (0.95 + Math.random() * 0.15);
+            const [sx, sy] = landAt(E, M, x + Math.cos(a) * d, y + Math.sin(a) * d * SQ, 0);
+            blastAt(E, g, m, map, sx, sy, mv.r, mv.mul, warn, mv.at);
+          }
         });
       });
       m.hbusy = Math.min(warn, 1) * 0.8;
@@ -433,9 +443,9 @@ function startMove(E, g, m, mv, tg, M) {
     case "combo": {
       let at = 0;
       mv.list.forEach((sub, i) => {
-        const go = () => { if (m.dead) return; const t = m.tgt >= 0 ? g.heroes[m.tgt] : null; if (t && t.map === map && t.down <= 0) startMove(E, g, m, { ...sub, range: 9999 }, t, M); };
+        const go = () => { if (m.dead) return; const t = m.tgt >= 0 ? g.heroes[m.tgt] : null; if (t && t.map === map && t.down <= 0) startMove(E, g, m, { ...sub, range: mv.local ? mv.range : 9999 }, t, M); };
         if (i === 0) go(); else E.later(g, at, go);
-        at += (sub.warn || 0.9) + (sub.k === "dash" ? (sub.len || 400) / (sub.speed || 1000) : 0) + 0.25;
+        at += (sub.warn || 0.9) + (sub.k === "dash" ? (sub.len || 400) / (sub.speed || 1000) : 0) + 0.25 + moreT(sub);
       });
       m.hlock = at;
       sayIt(); return true;

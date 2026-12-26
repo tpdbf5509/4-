@@ -143,7 +143,7 @@ import { herbNear, duelSupply } from "./game/alchemy.js";
 import { giftNear } from "./game/santaGiftArt.js";   // 산타 선물 상자(테스트 서버)
 import { SANTA_GIFT } from "./game/santaGiftData.js";
 import { giftView, giftNextAt } from "./game/santaGift.js";
-import { HERBS_BY_MAP, GATHER } from "./game/alchemyData.js";
+import { HERBS_BY_MAP, GATHER, gatherN } from "./game/alchemyData.js";
 import { POTION } from "./game/shopData.js";
 import { WEAPON_SKILLS } from "./game/skillData.js";
 import { TRAIN, TRAIN_TOGGLES, TRIAL } from "./game/trainData.js";
@@ -3785,7 +3785,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me && me.herb && !nearShopNpc && !shopOpen && !bagOpen && MAT_BY_ID[me.herb.kind] && (
             <div className="rpg-talk">
               <span className="rpg-talk-who">채집</span>
-              <span className="rpg-talk-line">{me.gath ? "채집하는 중입니다. 움직이면 멈춥니다." : `${MAT_BY_ID[me.herb.kind].name} · ${GATHER.time}초 동안 가만히 있으면 ${GATHER.n[0]}~${GATHER.n[1]}개를 얻습니다.`}</span>
+              <span className="rpg-talk-line">{me.gath ? "채집하는 중입니다. 움직이면 멈춥니다." : `${MAT_BY_ID[me.herb.kind].name} · ${GATHER.time}초 동안 가만히 있으면 ${[...new Set(gatherN(me.herb.kind))].join("~")}개를 얻습니다.`}</span>
               <button className="btn-ghost rpg-talk-btn" disabled={me.gath} onClick={() => act("herb", { op: "go", i: me.herb.i })}>
                 채집하기{!touch && keyOf(binds, "talk") && <kbd>{keyOf(binds, "talk")}</kbd>}
               </button>

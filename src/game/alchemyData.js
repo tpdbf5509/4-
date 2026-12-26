@@ -51,12 +51,22 @@ export const ALCH_MATS = [
   { id: "rune_moss", name: "룬이끼", color: "#8fb8b0", sell: 0, alch: 1, note: "200 ~ 800레벨 사냥터에서 채집한다" },
   { id: "wisdom_leaf", name: "깨달음잎", color: "#a9b7e0", sell: 0, alch: 1, note: "200 ~ 800레벨 사냥터에서 채집한다" },
   { id: "clock_flower", name: "시계꽃", color: "#b7a0d2", sell: 0, alch: 1, note: "400레벨 넘는 사냥터에서 채집한다" },
-  { id: "dawn_lotus", name: "여명연꽃", color: "#f2c3b4", sell: 0, alch: 1, note: "800레벨 넘는 사냥터에서 채집한다. 가장 드물다" },
+  { id: "dawn_lotus", name: "여명연꽃", color: "#f2c3b4", sell: 0, alch: 1, rare: 1, note: "800레벨 넘는 사냥터에서 채집한다 · 한 번에 1개" },
+  // 같은 날 약초 여덟 더 — 새 물약 열넷을 약초 2~5개 조합으로 바꾸면서(사용자). rare 는 한 번에 1개만 나는 귀한 것
+  { id: "bear_fern", name: "곰고사리", color: "#b9bd7e", sell: 0, alch: 1, note: "토끼 ~ 고릴라 사냥터에서 채집한다" },
+  { id: "wind_bell", name: "방울꽃", color: "#9fc3dc", sell: 0, alch: 1, note: "토끼 · 늑대 · 고블린 사냥터에서 채집한다" },
+  { id: "thorn_rose", name: "칼날장미", color: "#c97b86", sell: 0, alch: 1, note: "멧돼지 ~ 고블린 사냥터에서 채집한다" },
+  { id: "moon_dew", name: "달맞이꽃", color: "#e4e2a6", sell: 0, alch: 1, note: "오크 사냥터부터 400레벨 전 사냥터에서 채집한다" },
+  { id: "frost_mint", name: "서리박하", color: "#9fd6cf", sell: 0, alch: 1, note: "오크 사냥터부터 800레벨 전 사냥터에서 채집한다" },
+  { id: "gold_clover", name: "황금토끼풀", color: "#dcbf62", sell: 0, alch: 1, note: "200 ~ 800레벨 사냥터에서 채집한다" },
+  { id: "crystal_orchid", name: "수정난초", color: "#c3b4ea", sell: 0, alch: 1, rare: 1, note: "400레벨 넘는 사냥터에서 채집한다 · 한 번에 1개" },
+  { id: "old_ginseng", name: "천년삼", color: "#d9b98c", sell: 0, alch: 1, rare: 1, note: "800레벨 넘는 사냥터에서 채집한다 · 한 번에 1개" },
 ];
 export const ALCH_MAT_BY_ID = Object.fromEntries(ALCH_MATS.map((m) => [m.id, m]));
 export const ALCH_SHOP_MATS = ALCH_MATS.filter((m) => m.price).map((m) => m.id);   // 약사가 파는 재료
 export const ALCH_BUY_N = [1, 10];        // 재료 사기 단추 — 한 번에 사는 수
 
+const mix = (...ids) => Object.fromEntries(ids.map((id) => [id, 1]));   // 약초 조합 — 종류마다 하나씩
 /* 레시피 — 결과 물약(shopData.js POTIONS id) · 해금 레벨 · 재료 · 제작 경험치. 차례는 화면 차례다 */
 export const RECIPES = [
   { id: "heal_s", lv: 1, mats: { herb: 2, water: 1 }, xp: 10 },
@@ -69,21 +79,21 @@ export const RECIPES = [
   { id: "speed2", lv: 25, mats: { wind_grass: 6, pure_water: 2 }, xp: 50 },
   { id: "hide1", lv: 25, mats: { shadow_grass: 4, pure_water: 2 }, xp: 55 },
   { id: "hide2", lv: 35, mats: { shadow_grass: 7, pure_water: 3 }, xp: 70 },
-  // 12월 26일 새 물약 — 제작으로만 얻는다(shopData.js craft). diff 는 화면 난이도 표시, noReq 는 제작 의뢰에 나오지 않는 것
-  { id: "hpmax1", lv: 28, mats: { pig_mushroom: 3, herb: 2, water: 2 }, xp: 55 },
-  { id: "sight", lv: 30, mats: { eagle_grass: 4, herb_blue: 2, pure_water: 1 }, xp: 60 },
-  { id: "cdmg1", lv: 32, mats: { star_flower: 3, herb_red: 3, pure_water: 1 }, xp: 62 },
-  { id: "heal_rune", lv: 35, mats: { rune_moss: 3, life_flower: 2, herb: 4, pure_water: 2 }, xp: 75, diff: "보통" },
-  { id: "cdr1", lv: 38, mats: { clock_flower: 3, herb_blue: 4, pure_water: 2 }, xp: 78 },
-  { id: "cdmg2", lv: 40, mats: { star_flower: 6, herb_red: 4, shadow_grass: 1, pure_water: 2 }, xp: 85 },
-  { id: "atk2", lv: 42, mats: { power_root: 5, herb_red: 5, herb_blue: 5, pure_water: 2 }, xp: 90 },
-  { id: "speed3", lv: 44, mats: { wind_grass: 10, eagle_grass: 3, pure_water: 3 }, xp: 92 },
-  { id: "xp15", lv: 46, mats: { wisdom_leaf: 6, life_flower: 4, rune_moss: 2, pure_water: 3 }, xp: 105, diff: "조금 어려움", noReq: 1 },
-  { id: "jobup", lv: 50, mats: { rune_moss: 5, wisdom_leaf: 4, clock_flower: 3, pure_water: 4 }, xp: 115, noReq: 1 },
-  { id: "hpmax2", lv: 52, mats: { pig_mushroom: 10, life_flower: 6, dawn_lotus: 1, pure_water: 3 }, xp: 120 },
-  { id: "cdr2", lv: 54, mats: { clock_flower: 8, shadow_grass: 5, dawn_lotus: 1, pure_water: 4 }, xp: 125 },
-  { id: "cdmg3", lv: 56, mats: { star_flower: 12, power_root: 4, dawn_lotus: 2, pure_water: 4 }, xp: 130 },
-  { id: "xp20", lv: 58, mats: { wisdom_leaf: 14, rune_moss: 6, clock_flower: 5, dawn_lotus: 3, pure_water: 5 }, xp: 150, diff: "어려움", noReq: 1 },
+  // 12월 26일 새 물약 — 제작으로만 얻는다(shopData.js craft). 서로 다른 약초 2~5개를 하나씩 섞는다(같은 날 사용자). diff 는 화면 난이도 표시, noReq 는 제작 의뢰에 나오지 않는 것
+  { id: "hpmax1", lv: 28, mats: mix("pig_mushroom", "bear_fern"), xp: 55 },
+  { id: "sight", lv: 30, mats: mix("eagle_grass", "moon_dew"), xp: 60 },
+  { id: "cdmg1", lv: 32, mats: mix("star_flower", "thorn_rose"), xp: 62 },
+  { id: "heal_rune", lv: 35, mats: mix("rune_moss", "life_flower", "herb"), xp: 75, diff: "보통" },
+  { id: "cdr1", lv: 38, mats: mix("frost_mint", "clock_flower", "herb_blue"), xp: 78 },
+  { id: "cdmg2", lv: 40, mats: mix("star_flower", "thorn_rose", "herb_red"), xp: 85 },
+  { id: "atk2", lv: 42, mats: mix("power_root", "herb_red", "bear_fern"), xp: 90 },
+  { id: "speed3", lv: 44, mats: mix("wind_grass", "wind_bell", "eagle_grass"), xp: 92 },
+  { id: "xp15", lv: 46, mats: mix("wisdom_leaf", "gold_clover", "life_flower", "rune_moss"), xp: 105, diff: "조금 어려움", noReq: 1 },
+  { id: "jobup", lv: 50, mats: mix("rune_moss", "wisdom_leaf", "clock_flower", "crystal_orchid"), xp: 115, noReq: 1 },
+  { id: "hpmax2", lv: 52, mats: mix("pig_mushroom", "bear_fern", "life_flower", "dawn_lotus"), xp: 120 },
+  { id: "cdr2", lv: 54, mats: mix("frost_mint", "clock_flower", "shadow_grass", "dawn_lotus"), xp: 125 },
+  { id: "cdmg3", lv: 56, mats: mix("star_flower", "thorn_rose", "power_root", "dawn_lotus", "old_ginseng"), xp: 130 },
+  { id: "xp20", lv: 58, mats: mix("wisdom_leaf", "gold_clover", "clock_flower", "crystal_orchid", "old_ginseng"), xp: 150, diff: "어려움", noReq: 1 },
 ];
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 
@@ -97,16 +107,18 @@ export const ALCH_PERKS = [
 ];
 
 /* ── 채집 ─────────────────────────────────────────────────
-   사냥터마다 입구 둘레(몹이 나오는 구간 zone 앞쪽 · 문 · 도착 자리와 떨어진 곳)에 넷, 새 약초 자리(TIERS2)가 셋까지. 몹이 몰리는 가운데 · 끝쪽에는 두지 않는다.
+   사냥터마다 입구 둘레(몹이 나오는 구간 zone 앞쪽 · 문 · 도착 자리와 떨어진 곳)에 넷, 새 약초 자리(TIERS2 · TIERS3)가 여섯까지. 몹이 몰리는 가운데 · 끝쪽에는 두지 않는다.
    가까이(reach) 가서 상호작용 키(E)나 화면 단추 · 오른쪽 클릭으로 채집한다. time 초 동안 움직이지 않으면 n 개를 받는다.
    채집한 자리는 respawn 초 뒤에 다시 난다. 판정 · 보상은 서버가 하고, 먼저 끝낸 사람 하나만 받는다 */
 export const GATHER = {
   reach: 100,            // 채집 거리(px)
   time: 1,               // 채집에 걸리는 초
   respawn: 60,           // 다시 나기까지 초
-  n: [1, 3],             // 한 번에 받는 수
+  n: [1, 3],             // 한 번에 받는 수(귀한 약초 rare 는 1개 — gatherN)
   moveCancel: 6,         // 채집을 시작한 자리에서 이만큼(px) 넘게 움직이면 취소
 };
+// 약초마다 한 번에 받는 수 [적어도, 많아야]
+export const gatherN = (kind) => (ALCH_MAT_BY_ID[kind] && ALCH_MAT_BY_ID[kind].rare ? [1, 1] : GATHER.n);
 // 자리 — 맵 왼쪽 입구(문 x 90 · 도착 260,920)를 비켜 위 · 아래로. 모든 사냥터가 같은 틀(높이 1700~1800)이다
 const SPOTS = [[260, 420], [420, 560], [420, 1280], [260, 1440]];   // 나무는 x 500 부터(rpgArt.js MAP_TREES) · 사냥꾼(430, 740)과도 떨어진다
 // 사냥터 묶음마다 자리 넷에 나는 채집물 — 높은 사냥터일수록 희귀한 풀이 많다. 초보 사냥터에도 약초가 둘 있다
@@ -129,9 +141,20 @@ const TIERS2 = [
   { maps: DEEP_MAPS.map((d) => d.id), kinds: ["clock_flower", "wisdom_leaf", "rune_moss"] },
   { maps: HIGH_IDS, kinds: ["clock_flower", "dawn_lotus"] },
 ];
+// 조합 약초 자리(12월 26일) — 아래 구석 · 문 오른쪽 아래 · 왼쪽 위
+const SPOTS3 = [[460, 1500], [430, 1075], [180, 215]];
+const TIERS3 = [
+  { maps: ["field", "wolf"], kinds: ["bear_fern", "wind_bell"] },
+  { maps: ["boar", "gorilla"], kinds: ["bear_fern", "thorn_rose"] },
+  { maps: ["goblin"], kinds: ["wind_bell", "thorn_rose"] },
+  { maps: ["orc", "ogre"], kinds: ["moon_dew", "frost_mint"] },
+  { maps: ["skeletal", "zombie", "necro", "golem", "chimera", "spider"], kinds: ["moon_dew", "frost_mint", "gold_clover"] },
+  { maps: DEEP_MAPS.map((d) => d.id), kinds: ["gold_clover", "crystal_orchid", "frost_mint"] },
+  { maps: HIGH_IDS, kinds: ["crystal_orchid", "old_ginseng"] },
+];
 // 채집물 목록 — 차례(i)가 채집물 번호다(스냅샷 hb · 채집 입력). 새 자리는 맨 뒤에만 더한다
 const spots = (tiers, at) => tiers.flatMap((t) => t.maps.flatMap((map) => t.kinds.map((kind, k) => ({ map, kind, x: at[k][0], y: at[k][1] }))));
-export const HERBS = [...spots(TIERS, SPOTS), ...spots(TIERS2, SPOTS2)]
+export const HERBS = [...spots(TIERS, SPOTS), ...spots(TIERS2, SPOTS2), ...spots(TIERS3, SPOTS3)]
   .map((n, i) => ({ ...n, i }));
 export const HERBS_BY_MAP = HERBS.reduce((o, n) => { (o[n.map] || (o[n.map] = [])).push(n); return o; }, {});
 

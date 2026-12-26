@@ -2,7 +2,7 @@
    수치는 alchemyData.js. 판정은 전용 서버(방장)가 shop.js rpgShop(op craft · abuy · areq)과 rpg.js(채집 입력 herb)에서 한다.
    화면(AlchemyPanel.jsx)은 같은 why* 함수로 막힌 이유만 미리 보여 준다. 화면이 보낸 수량 · 결과 · 확률은 쓰지 않는다.
    가방 bag.al = { lv 제작 레벨, xp 이 레벨에서 모은 경험치, n 만든 수, q 오늘의 의뢰 { d 날짜, l [{ r 레시피, n 수, x 경험치, ok 받았나 }] } } */
-import { ALCH, ALCH_MAT_BY_ID, ALCH_REQ, RECIPES, RECIPE_BY_ID, SPECIAL_POTIONS, POTION_CONVERT, needCraftXp, GATHER, HERBS } from "./alchemyData.js";
+import { ALCH, ALCH_MAT_BY_ID, ALCH_REQ, RECIPES, RECIPE_BY_ID, SPECIAL_POTIONS, POTION_CONVERT, needCraftXp, GATHER, HERBS, gatherN } from "./alchemyData.js";
 import { MAT_BY_ID, matMax } from "./itemData.js";
 import { POTIONS, POTION, DAY_TZ_HOURS } from "./shopData.js";
 import { COIN_MAX } from "./abyssReward.js";
@@ -250,7 +250,7 @@ export function tickGather(g, h, dt, rng = Math.random) {
   if (s.t > 0) return null;
   h.gath = null;
   if (!herbUp(g, s.i)) return { cancel: "다른 사람이 먼저 채집했습니다" };
-  const [lo, hi] = GATHER.n;
+  const [lo, hi] = gatherN(n.kind);
   const want = lo + Math.floor(rng() * (hi - lo + 1));
   const got = Math.min(want, Math.max(0, matMax(n.kind) - haveMat(h.bag, n.kind)));
   (g.herbs || (g.herbs = {}))[s.i] = GATHER.respawn;   // 받기 전에 자리를 먼저 비운다 — 같은 순간 다른 사람은 받지 못한다

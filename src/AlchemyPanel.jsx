@@ -54,7 +54,7 @@ function CraftTab({ h, send }) {
     const why = lock ? [`제작 Lv ${r.lv} 필요`] : whyPotionCraft(h, r.id);
     return (
       <Item key={r.id} dim={lock} name={p.name}
-        meta={<span className="shop-meta"><span>Lv {r.lv}</span><span>가진 수 {h.bag.p[r.id] || 0}</span>{r.diff && <span className="shop-tag">난이도 {r.diff}</span>}
+        meta={<span className="shop-meta"><span>Lv {r.lv}</span><span>가진 수 {h.bag.p[r.id] || 0}</span>{p.craft && <span className="shop-tag">약초 {Object.keys(r.mats).length}개 조합</span>}{r.diff && <span className="shop-tag">난이도 {r.diff}</span>}
           {!lock && <span className="shop-tag">{lv >= ALCH.maxLv ? "경험치 없음" : xp ? `경험치 +${xp}${xp < r.xp ? " (50%)" : ""}` : "경험치 없음"}</span>}</span>}
         desc={<><span className="shop-need">{potionText(p)}</span><MatNeed h={h} mats={r.mats} /><span className="shop-need">결과 {p.name} 1개 · 대성공이면 2개</span></>}
         acts={lock ? [] : [
@@ -65,7 +65,7 @@ function CraftTab({ h, send }) {
   };
   return (
     <>
-      <p className="shop-note">사냥터 입구 둘레에서 약초를 채집하고 물 · 정제수는 구매 탭에서 삽니다. 연속 제작은 재료가 떨어지거나 가방이 차면 그 자리에서 멈춥니다.</p>
+      <p className="shop-note">사냥터 입구 둘레에서 약초를 채집하고 물 · 정제수는 구매 탭에서 삽니다. 돼지의 물약부터는 서로 다른 약초 2~5개만 조합합니다. 연속 제작은 재료가 떨어지거나 가방이 차면 그 자리에서 멈춥니다.</p>
       <Head sub={`${open.length}종`}>만들 수 있는 물약</Head>
       {open.map((r) => row(r, false))}
       {locked.length > 0 && <Head sub={`${locked.length}종`}>잠긴 레시피</Head>}
@@ -143,7 +143,7 @@ function InfoTab() {
       <Head>채집</Head>
       <p className="shop-note">
         사냥터 입구 둘레에 약초가 납니다. 가까이 가서 상호작용 키나 화면 단추를 누릅니다. 마우스 이동 방식이면 약초를 오른쪽 클릭해도 됩니다.
-        {GATHER.time}초 동안 움직이지 않으면 {GATHER.n[0]}~{GATHER.n[1]}개를 얻습니다. 채집한 자리는 {GATHER.respawn}초 뒤에 다시 납니다.
+        {GATHER.time}초 동안 움직이지 않으면 {GATHER.n[0]}~{GATHER.n[1]}개를 얻습니다. 귀한 약초는 1개입니다. 채집한 자리는 {GATHER.respawn}초 뒤에 다시 납니다.
       </p>
       <table className="shop-odds"><tbody>
         {herbs.map((m) => <tr key={m.id}><td><i className="shop-mat" style={{ background: m.color }} />{m.name}</td><td>{m.note}</td></tr>)}

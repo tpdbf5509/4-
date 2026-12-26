@@ -26,7 +26,7 @@ export const MATERIALS = [
   ...DEEP_MATS, EYE_MAT,                       // 400~800레벨 보스 재료 · 계몽의 눈(deepData.js)
   ...ABYSS_MATS,                               // 심연의 파편 · 탑의 인장(abyssData.js)
   ...HIGH_MATS,                                // 800~1200레벨 보스 재료(highData.js) — 되팔기만, 제작은 아직 없다
-  ...ALCH_MATS,                                // 연금술 재료 — 채집하는 약초 여섯 · 약사가 파는 물 · 정제수(alchemyData.js, 11월 9일). 되팔 수 없다
+  ...ALCH_MATS,                                // 연금술 재료 — 채집하는 약초 · 약사가 파는 물 · 정제수(alchemyData.js, 11월 9일). 되팔 수 없다
 ];
 export const MAT_BY_ID = Object.fromEntries(MATERIALS.map((m) => [m.id, m]));
 export const MAT_MAX = 999;

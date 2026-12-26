@@ -25,7 +25,7 @@ import { REQ_NPCS, QUEST_MASTER } from "./requestData.js";
 import { OX_DAILY } from "./onyxData.js";
 import { HONOR_WEEK } from "./honorData.js";
 import { STAT_SET } from "./statSet.js";
-import { ALCH, RECIPE_BY_ID } from "./alchemyData.js";
+import { ALCH, RECIPE_BY_ID, ALCH_MAT_BY_ID } from "./alchemyData.js";
 import { JUNK } from "./junkData.js";
 import { HIGH } from "./highData.js";
 import { TRADE } from "./tradeData.js";
@@ -51,7 +51,16 @@ const dropAvg = DROP_ROLL.reduce((n, [c, w]) => n + c * w, 0) / total;
 /* ── 패치노트 — 새 책은 맨 위에 더한다 ───────────────────────── */
 // 10월 26일 (7) 때의 400~800 체력 — 구역 시작 레벨마다(끝 하나 더) · 보스. 같은 날 (8)에서 낮춰 책에는 그때 값을 적는다
 const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650, 725900, 821100], boss: [3689000, 4462500, 5355000, 6426000, 7616000, 8925000, 10412500, 11900000] };
+// 새 물약의 약초 조합 — "돼지의 물약 · 통통버섯, 곰고사리"
+const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
+  .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-26-mix", title: "패치노트 · 12월 26일 (2)", sub: "약초 조합", color: "#8fb59a",
+    pages: [
+      { h: "약초 조합", p: ["새 물약 열넷을 약초 조합으로 만듭니다. 서로 다른 약초를 2~5개 하나씩 섞습니다.", "물과 정제수는 들지 않습니다. 물약 효과와 제작 레벨, 제작 경험치는 바뀌지 않았습니다."] },
+      { h: "조합표", p: mixLines() },
+      { h: "새 약초", p: ["곰고사리와 방울꽃, 칼날장미, 달맞이꽃, 서리박하, 황금토끼풀, 수정난초, 천년삼이 사냥터 입구 둘레에 더 납니다.", "여명연꽃과 수정난초, 천년삼은 귀한 약초입니다. 한 번에 1개만 얻습니다. 여명연꽃은 1~3개 → 1개."] },
+    ] },
   { id: "patch-2026-12-26-potions", title: "패치노트 · 12월 26일", sub: "새 약초와 물약", color: "#8fb59a",
     pages: [
       { h: "새 약초", p: ["사냥터 입구 둘레에 통통버섯과 매눈풀, 별꽃, 힘줄뿌리, 룬이끼, 깨달음잎, 시계꽃, 여명연꽃이 납니다.", "어느 사냥터에서 나는지는 물약 상점 「제작 정보」 탭에서 봅니다."] },
@@ -1477,9 +1486,11 @@ export const GUIDE_BOOKS = [
             : p.kind === "speed" ? `${durText(p.dur)} 동안 이동 속도 +${Math.round(p.amt * 100)}%`
               : p.kind === "xp" ? `${p.dur / 60}분 동안 얻는 경험치 ${p.mul}배`
                 : p.kind === "job" ? `직업 레벨과 열린 연마 +${p.lv}, 직업 레벨이 없으면 전직 숙련도 +${p.mastery}` : boostText(p)}`) },
+      { h: "약초 조합표", p: mixLines() },
       { h: "연금술", p: [
         "물약 상점의 약사에게서 물약을 직접 만듭니다.",
         "약초는 사냥터에서 채집하고 물과 정제수는 약사에게 삽니다.",
+        "제작으로만 얻는 물약은 서로 다른 약초 2~5개를 하나씩 조합합니다.",
         `만들수록 제작 레벨이 오릅니다. 최고 ${ALCH.maxLv}레벨이고 ${ALCH.buyLv}레벨부터 일반 물약을 상점에서 삽니다.`,
         `${ALCH.duel.lv}레벨이면 결투장에서 회복 물약 (소)를 ${ALCH.duel.potions}개 쓰고 가방의 원하는 물약도 ${ALCH.duel.pick}개 마십니다.`,
         `제작 대성공이면 하나를 더 받습니다. 확률은 ${per100(ALCH.great[0].p)}에서 ${per100(ALCH.great[ALCH.great.length - 1].p)}까지 오릅니다.`,

@@ -4,7 +4,7 @@ import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgDuel, rpgPack, rpgApply, 
 import { rpgShop, xpMul, speedMul, whyPotionBuy, whyPotionUse, boostOf } from '../src/game/shop.js';
 import { RESET, GIFT, MAT_BY_ID } from '../src/game/itemData.js';
 import { POTIONS } from '../src/game/shopData.js';
-import { ALCH, RECIPES, RECIPE_BY_ID, HERBS } from '../src/game/alchemyData.js';
+import { ALCH, RECIPES, RECIPE_BY_ID, HERBS, gatherN } from '../src/game/alchemyData.js';
 import { reqPool } from '../src/game/alchemy.js';
 import { POTION_ICONS, potionIconOf } from '../src/game/skillIconData.js';
 
@@ -117,4 +117,17 @@ test('결투 — 제작 60은 회복 물약 10개와 원하는 물약 하나, 59
   assert.match(use(g, 'speed3').msg, /결투마다 1개/); assert.equal(a.bag.p.speed3, 5);
   a.hp = 1; assert.equal(use(g, 'heal_s').ok, true);
   assert.deepEqual([a.duelPotions, a.bag.p.heal_s], [9, 9], '결투용은 가방에서 빼지 않는다');
+});
+
+test('약초 조합 — 새 물약은 서로 다른 약초 2~5개를 하나씩만 쓰고 조합이 겹치지 않는다', () => {
+  const seen = new Set();
+  CRAFT.forEach((p) => {
+    const m = Object.entries(RECIPE_BY_ID[p.id].mats);
+    assert.ok(m.length >= 2 && m.length <= 5, p.id);
+    m.forEach(([id, n]) => assert.ok(n === 1 && MAT_BY_ID[id].alch && !MAT_BY_ID[id].price, `${p.id} ${id}`));
+    const key = m.map(([id]) => id).sort().join();
+    assert.ok(!seen.has(key), `${p.id} 조합이 겹친다`); seen.add(key);
+  });
+  assert.deepEqual([gatherN('old_ginseng'), gatherN('herb')], [[1, 1], [1, 3]], '귀한 약초는 한 번에 1개');
+  assert.deepEqual([HERBS[148].kind, HERBS[235].kind, HERBS[236].kind], ['pig_mushroom', 'dawn_lotus', 'bear_fern'], '앞선 채집 번호는 그대로');
 });

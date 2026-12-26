@@ -13,12 +13,79 @@ const LOOK = {
   // 12월 26일 새 약초
   pig_mushroom: { leaves: 0, h: 16, cap: 1 },
   eagle_grass: { leaves: 8, h: 22, thin: 1 },
-  star_flower: { leaves: 3, h: 20, bloom: "#f6ecc4" },
-  power_root: { leaves: 3, h: 15 },
+  star_flower: { leaves: 0, h: 24, art: "star" },
+  power_root: { leaves: 0, h: 16, art: "root" },
   rune_moss: { leaves: 9, h: 10 },
   wisdom_leaf: { leaves: 4, h: 25 },
   clock_flower: { leaves: 5, h: 18, bloom: "#d9cbea" },
   dawn_lotus: { leaves: 7, h: 13, bloom: "#fbe3d8" },
+  bear_fern: { leaves: 0, h: 24, art: "fern" },
+  wind_bell: { leaves: 0, h: 24, art: "bell" },
+  thorn_rose: { leaves: 0, h: 24, art: "rose" },
+  moon_dew: { leaves: 0, h: 24, art: "moon" },
+  frost_mint: { leaves: 0, h: 22, art: "mint" },
+  gold_clover: { leaves: 0, h: 20, art: "clover" },
+  crystal_orchid: { leaves: 0, h: 24, art: "crystal" },
+  old_ginseng: { leaves: 0, h: 22, art: "ginseng" },
+};
+
+/* 모양이 따로 있는 약초 — (0, 0)이 땅, 위가 음수. c 는 그 약초 빛깔(ALCH_MATS) */
+const STEM = "#4f6e45";
+const line = (x, pts, w = 2, col = STEM) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(pts[0], pts[1]); x.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); x.stroke(); };
+const oval = (x, cx, cy, a, b, r, col) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, a, b, r, 0, Math.PI * 2); x.fill(); };
+const poly = (x, pts, col) => { x.fillStyle = col; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.fill(); };
+const ART = {
+  star(x, c) {
+    line(x, [0, 0, -2, -10, 0, -18]); oval(x, -6, -5, 5, 2.2, 0.5, STEM); oval(x, 6, -7, 5, 2.2, -0.5, STEM);
+    poly(x, Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 4.2 : 10, a = -Math.PI / 2 + (i * Math.PI) / 5; return [Math.cos(a) * r, -20 + Math.sin(a) * r]; }), c);
+    oval(x, 0, -20, 2.6, 2.6, 0, "#fbf3d2");
+  },
+  root(x, c) {
+    line(x, [0, -10, -3, -16, -7, -20]); line(x, [0, -10, 3, -16, 6, -21]); oval(x, -8, -20, 4.5, 2.4, 0.6, "#5f7d4a"); oval(x, 7, -21, 4.5, 2.4, -0.6, "#5f7d4a");
+    [[-12, 0, -9, -8], [-4, 2, -4, -6], [5, 2, 4, -6], [13, 0, 9, -8]].forEach(([a, b, u, v]) => line(x, [0, -11, u, v, a, b], 4.5, c));
+    oval(x, 0, -11, 5, 4, 0, c); line(x, [-3, -12, 0, -10.5, 3, -12], 1, "rgba(60,30,20,0.4)");
+  },
+  fern(x, c) {
+    [[-1, 11, 17], [1, 11, 17], [-1, 3, 25]].forEach(([s, w, h]) => { line(x, [0, 0, s * w * 0.2, -h * 0.8, s * w, -h], 3, c); x.strokeStyle = c; x.lineWidth = 2.6; x.beginPath(); x.arc(s * w, -h + 3.6, 3.6, -Math.PI / 2, s > 0 ? Math.PI * 0.8 : Math.PI * 0.2, s < 0); x.stroke(); });
+    [[-5, -9, 0.7], [5, -9, -0.7], [-6, -15, 0.4], [4, -15, -0.4]].forEach(([a, b, r]) => oval(x, a, b, 3.6, 1.5, r, STEM));
+  },
+  bell(x, c) {
+    line(x, [0, 0, -3, -26, 11, -20]); oval(x, -6, -5, 6, 2.2, 0.7, STEM);
+    [[-1, -15], [5, -19], [11, -16]].forEach(([a, b]) => { x.fillStyle = c; x.beginPath(); x.moveTo(a - 1.5, b); x.quadraticCurveTo(a - 4, b + 3, a - 4.6, b + 8); x.lineTo(a + 4.6, b + 8); x.quadraticCurveTo(a + 4, b + 3, a + 1.5, b); x.fill(); oval(x, a, b + 8.6, 1.4, 1.4, 0, "#f3e7b8"); });
+  },
+  rose(x, c) {
+    line(x, [0, 0, 2, -9, 0, -16], 2.6); poly(x, [[1, -5], [6, -7], [1, -8]], STEM); poly(x, [[0, -9], [-5, -11], [0, -12]], STEM);
+    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i * Math.PI * 2) / 7, p = (r, d) => [Math.cos(a + d) * r, -20 + Math.sin(a + d) * r]; poly(x, [p(11, 0), p(5, 0.55), p(1, 0), p(5, -0.55)], c); }
+    oval(x, 0, -20, 4.2, 4.2, 0, "#a95d6a"); oval(x, 0, -20, 1.8, 1.8, 0, "#e2a3aa");
+  },
+  moon(x, c) {
+    line(x, [0, 0, -4, -10, 0, -16]); oval(x, -6, -5, 5.5, 2.2, 0.5, STEM); oval(x, 5, -8, 5, 2, -0.6, STEM);
+    x.fillStyle = c; x.beginPath(); x.arc(0, -21, 8.5, 0.25 * Math.PI, 1.75 * Math.PI); x.quadraticCurveTo(-4, -21, 6, -15); x.fill();
+    oval(x, 3, -21, 1.8, 1.8, 0, "#fbf8dc");
+  },
+  mint(x, c) {
+    line(x, [0, 0, 1, -10, 0, -21], 2.4);
+    [[-4, 8], [-11, 6.5], [-17, 5]].forEach(([b, w]) => { oval(x, -w * 0.8, b - 1, w * 0.8, 3, 0.35, c); oval(x, w * 0.8, b - 1, w * 0.8, 3, -0.35, c); });
+    oval(x, 0, -22, 2.6, 4, 0, c);
+    x.strokeStyle = "#f2fbfa"; x.lineWidth = 1; [0, 1, 2].forEach((i) => { const a = (i * Math.PI) / 3; x.beginPath(); x.moveTo(9 - Math.cos(a) * 3.4, -18 - Math.sin(a) * 3.4); x.lineTo(9 + Math.cos(a) * 3.4, -18 + Math.sin(a) * 3.4); x.stroke(); });
+  },
+  clover(x, c) {
+    [[0, -17, 1], [-10, -8, 0.7], [10, -8, 0.7]].forEach(([a, b, k]) => {
+      line(x, [0, 0, a * 0.3, b * 0.6, a, b], 2);
+      [-Math.PI / 2, Math.PI / 6, (Math.PI * 5) / 6].forEach((r) => { const u = a + Math.cos(r) * 5 * k, v = b + Math.sin(r) * 5 * k; oval(x, u - Math.sin(r) * 2 * k, v + Math.cos(r) * 2 * k, 4 * k, 3.4 * k, r, c); oval(x, u + Math.sin(r) * 2 * k, v - Math.cos(r) * 2 * k, 4 * k, 3.4 * k, r, c); });
+      oval(x, a, b, 1.3 * k, 1.3 * k, 0, "#fbf0c0");
+    });
+  },
+  crystal(x, c) {
+    line(x, [0, 0, 3, -9, 0, -17]); oval(x, -7, -3, 8, 2.2, 0.4, STEM); oval(x, 7, -3, 8, 2.2, -0.4, STEM);
+    [-Math.PI / 2, -2.75, -0.4, 2.3, 0.85].forEach((a, i) => { const u = Math.cos(a), v = Math.sin(a), L = i ? 10 : 12, q = [[0, 0], [u * L * 0.55 - v * 3.4, v * L * 0.55 + u * 3.4], [u * L, v * L], [u * L * 0.55 + v * 3.4, v * L * 0.55 - u * 3.4]].map(([p, r]) => [p, r - 19]); poly(x, q, c); poly(x, [q[0], q[1], q[2]], "rgba(255,255,255,0.35)"); });
+    oval(x, 0, -19, 2, 2, 0, "#f7f1ff");
+  },
+  ginseng(x, c) {
+    line(x, [0, -12, 0, -17, 0, -20]); [-1, 0, 1].forEach((s) => oval(x, s * 6, -21 - (s ? 0 : 3), 5, 2.4, s ? s * -0.5 : Math.PI / 2, "#5f7d4a")); [[-2, -25], [2, -25], [0, -27]].forEach(([a, b]) => oval(x, a, b, 1.8, 1.8, 0, "#c9685c"));
+    line(x, [-2, -4, -5, -1, -7, 2], 4, c); line(x, [2, -4, 5, -1, 7, 2], 4, c); line(x, [-3, -9, -8, -9, -11, -5], 2.4, c); line(x, [3, -9, 8, -9, 11, -5], 2.4, c);
+    oval(x, 0, -8, 5, 6, 0, c); [-10, -7].forEach((b) => line(x, [-3, b, 0, b + 1, 3, b], 0.8, "rgba(90,60,30,0.45)"));
+  },
 };
 
 const SCALE = 1.4;                                  // 사람 키에 맞춘 크기
@@ -59,6 +126,7 @@ export function drawHerb(ctx, n, up, time) {
       ctx.beginPath(); ctx.arc(x + dx - 4 * k, y - 15 * k, 1.8 * k, 0, Math.PI * 2); ctx.arc(x + dx + 4 * k, y - 14 * k, 1.5 * k, 0, Math.PI * 2); ctx.fill();
     });
   }
+  if (L.art) { ctx.save(); ctx.translate(x, y); ctx.rotate(sway * 0.02); ART[L.art](ctx, m.color); ctx.restore(); }
   if (L.bloom) {
     ctx.fillStyle = L.bloom;
     ctx.beginPath(); ctx.arc(x + sway, y - L.h - 2, 5, 0, Math.PI * 2); ctx.fill();

@@ -2,7 +2,7 @@
    기존 상점 틀(.shop · Tabs · Item)을 그대로 쓴다. 판정은 서버가 한다(shop.js rpgShop op craft · abuy · areq · pbuy).
    막힌 이유는 같은 why* 함수로 미리 보여 준다. 수치는 alchemyData.js */
 import { useEffect, useState } from "react";
-import { Tabs, Item, Head, Empty, Price } from "./ShopPanel.jsx";
+import { Tabs, Item, Head, Empty, Price, potionText } from "./ShopPanel.jsx";
 import { POTION_BY_ID, whyPotionCraft, whyAlchMatBuy, whyAlchReqDone, todayKey } from "./game/shop.js";
 import { MAT_BY_ID } from "./game/itemData.js";
 import { ALCH, ALCH_MATS, ALCH_SHOP_MATS, ALCH_BUY_N, ALCH_PERKS, ALCH_REQ, RECIPES, GATHER, needCraftXp } from "./game/alchemyData.js";
@@ -54,9 +54,9 @@ function CraftTab({ h, send }) {
     const why = lock ? [`제작 Lv ${r.lv} 필요`] : whyPotionCraft(h, r.id);
     return (
       <Item key={r.id} dim={lock} name={p.name}
-        meta={<span className="shop-meta"><span>Lv {r.lv}</span><span>가진 수 {h.bag.p[r.id] || 0}</span>
+        meta={<span className="shop-meta"><span>Lv {r.lv}</span><span>가진 수 {h.bag.p[r.id] || 0}</span>{r.diff && <span className="shop-tag">난이도 {r.diff}</span>}
           {!lock && <span className="shop-tag">{lv >= ALCH.maxLv ? "경험치 없음" : xp ? `경험치 +${xp}${xp < r.xp ? " (50%)" : ""}` : "경험치 없음"}</span>}</span>}
-        desc={<><MatNeed h={h} mats={r.mats} /><span className="shop-need">결과 {p.name} 1개 · 대성공이면 2개</span></>}
+        desc={<><span className="shop-need">{potionText(p)}</span><MatNeed h={h} mats={r.mats} /><span className="shop-need">결과 {p.name} 1개 · 대성공이면 2개</span></>}
         acts={lock ? [] : [
           { label: "제작", main: true, why, onClick: () => send({ op: "craft", id: r.id, n: 1 }) },
           { label: `${ALCH.repeat}번`, quiet: true, why, onClick: () => send({ op: "craft", id: r.id, n: ALCH.repeat }) },
@@ -88,7 +88,7 @@ function BuyTab({ h, send, Buy }) {
             acts={ALCH_BUY_N.map((n, k) => ({ label: `${n}개`, quiet: k > 0, why: whyAlchMatBuy(h, id, n), onClick: () => send({ op: "abuy", id, n }) }))} />
         );
       })}
-      {!ok && <p className="shop-note alch-lock"><b>물약 제작 레벨 {ALCH.buyLv}부터 구매할 수 있습니다.</b> 가진 물약은 그대로 마십니다. 특별 물약 셋은 지금도 삽니다.</p>}
+      {!ok && <p className="shop-note alch-lock"><b>물약 제작 레벨 {ALCH.buyLv}부터 일반 물약을 구매할 수 있습니다.</b> 가진 물약은 그대로 마십니다. 특별 물약 셋은 지금도 삽니다.</p>}
       <Buy h={h} send={send} />
     </>
   );

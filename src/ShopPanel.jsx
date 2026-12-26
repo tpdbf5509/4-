@@ -24,7 +24,7 @@ import { WEAPON_SKILLS } from "./game/skillData.js";
 import { DEEP_MAPS } from "./game/deepData.js";
 import {
   SHOPS, GRADES, WEAPON_TIERS, WEAPON, DEAL, SPECIALS, SKILL_FAMS, SKILLS, POTIONS, POTION,
-  CASINO, BOX, DICE, SLOT, SCROLLS, WARP, GUARD, RENAME, WEAPON_TYPES, weaponCap,
+  CASINO, BOX, DICE, SLOT, SCROLLS, WARP, GUARD, RENAME, WEAPON_TYPES, weaponCap, boostText, durText,
 } from "./game/shopData.js";
 import {
   SHOP_BY_ID, POTION_BY_ID, FAM_BY_ID, SKILL_BY_ID, todayKey, usedToday, tierOf, weaponName,
@@ -201,10 +201,12 @@ function armorGroups(bag) {
   });
 }
 
-function potionText(p) {
-  if (p.kind === "heal") return `최대 체력의 ${pct(p.pct, 0)} 회복`;
-  if (p.kind === "buff") return `${p.dur}초 동안 ${statDef(p.stat).name} +${statDef(p.stat).fmt(p.amt)}`;
-  if (p.kind === "speed") return `${p.dur >= 60 ? `${p.dur / 60}분` : `${p.dur}초`} 동안 이동 속도 +${Math.round(p.amt * 100)}%`;
+export function potionText(p) {
+  if (p.kind === "heal") return `최대 체력의 ${pct(p.pct, 0)} 회복${p.rune ? ` · 룬 던전에서만 마십니다 · 다시 마시기까지 ${p.wait}초` : ""}`;
+  if (p.kind === "boost") return boostText(p);
+  if (p.kind === "job") return `직업 레벨과 열린 연마가 모두 ${p.lv}씩 오릅니다 · 직업 레벨이 없는 전직은 전직 숙련도 +${p.mastery}`;
+  if (p.kind === "buff") return `${durText(p.dur)} 동안 ${statDef(p.stat).name} +${statDef(p.stat).fmt(p.amt)}`;
+  if (p.kind === "speed") return `${durText(p.dur)} 동안 이동 속도 +${Math.round(p.amt * 100)}%`;
   if (p.kind === "hide") return `${p.dur}초 동안 보스도 몹도 알아채지 못합니다 · 공격해도 풀리지 않습니다 · 결투장 · 던전에서는 못 마십니다`;
   if (p.kind === "adv") return "전직을 비웁니다 · 숙련도와 전투 특성이 사라집니다 · 전직 교관에게서 시험 없이 다른 전직을 고릅니다";
   if (p.kind === "elem") return "마법사의 원소를 다른 원소로 바꿉니다 · 마실 때 원소를 고릅니다";
@@ -391,7 +393,7 @@ function SkillShop({ h, send }) {
 }
 
 /* ── 물약 상점 — 제작 · 구매 · 의뢰 · 정보 탭(AlchemyPanel.jsx). 구매 탭의 물약 목록은 종류별로 묶는다 ── */
-const POTION_GROUPS = [["heal", "회복 물약"], ["buff", "버프 물약"], ["speed", "이속 물약"], ["hide", "투명화 물약"], ["reset", "스탯 초기화"], ["adv", "전직 초기화"], ["elem", "원소 전환"]];
+const POTION_GROUPS = [["heal", "회복 물약"], ["buff", "버프 물약"], ["speed", "이속 물약"], ["hide", "투명화 물약"], ["boost", "강화 물약"], ["xp", "경험치 물약"], ["job", "직업 물약"], ["reset", "스탯 초기화"], ["adv", "전직 초기화"], ["elem", "원소 전환"]];
 function PotionShop({ h, send }) {
   return <AlchemyShop h={h} send={send} Buy={PotionBuy} />;
 }
@@ -399,7 +401,8 @@ function PotionShop({ h, send }) {
 function PotionBuy({ h, send }) {
   const [ask, setAsk] = useState(null);              // 마시기 전에 묻는 물약(전직 초기화 · 원소 전환)
   const [kd, setKd] = useKept("flg:pbuyKind", "all");   // 물약 종류 단추
-  const groups = POTION_GROUPS.filter(([kind]) => POTIONS.some((p) => p.kind === kind));
+  const sold = POTIONS.filter((p) => !p.craft && !p.noBuy);   // 제작으로만 얻는 물약은 제작 탭에서 본다
+  const groups = POTION_GROUPS.filter(([kind]) => sold.some((p) => p.kind === kind));
   const on = groups.some(([k]) => k === kd) ? kd : "all";
   return (
     <>
@@ -409,7 +412,7 @@ function PotionBuy({ h, send }) {
       {groups.filter(([kind]) => on === "all" || on === kind).map(([kind, title]) => (
         <div key={kind}>
           <Head>{title}</Head>
-          {POTIONS.filter((p) => p.kind === kind).map((p) => (
+          {sold.filter((p) => p.kind === kind).map((p) => (
             <Item key={p.id} name={p.name}
               meta={<span className="shop-meta"><span>가진 수 {h.bag.p[p.id] || 0}</span></span>}
               desc={potionText(p)} price={<Price n={p.price} />}

@@ -6,6 +6,7 @@ import { ALCH, ALCH_MAT_BY_ID, ALCH_REQ, RECIPES, RECIPE_BY_ID, SPECIAL_POTIONS,
 import { MAT_BY_ID, matMax } from "./itemData.js";
 import { POTIONS, POTION, DAY_TZ_HOURS } from "./shopData.js";
 import { COIN_MAX } from "./abyssReward.js";
+import { COMBAT_RULES } from "./combatRules.js";
 
 const POTION_NAME = Object.fromEntries(POTIONS.map((p) => [p.id, p.name]));
 const potionName = (id) => POTION_NAME[id] || id;
@@ -56,6 +57,8 @@ export function convertOldPotions(h) {
   return { coins, n, left };
 }
 export const isSpecialPotion = (id) => SPECIAL_POTIONS.includes(id);
+// 결투에서 쓰는 물약 수(ALCH.duel) — 회복 물약 (소) potions 개 · 가방에서 고른 물약 pick 개
+export const duelSupply = (h) => (alchLv(h) >= ALCH.duel.lv ? { potions: ALCH.duel.potions, pick: ALCH.duel.pick } : { potions: COMBAT_RULES.duelPotions, pick: 0 });
 // 일반 물약을 상점에서 살 수 있나 — 제작 레벨 50부터
 export const canBuyPotion = (h) => alchLv(h) >= ALCH.buyLv;
 
@@ -67,7 +70,7 @@ export function craftXp(lv, r) {
   if (gap >= ALCH.zeroGap) return 0;
   return gap >= ALCH.halfGap ? Math.floor(r.xp * 0.5) : r.xp;
 }
-// 경험치를 더한다 — 여러 레벨을 한 번에 오를 수 있고, 50레벨에서 멈춘다. 오른 레벨 수를 돌려준다
+// 경험치를 더한다 — 여러 레벨을 한 번에 오를 수 있고, 최고 레벨에서 멈춘다. 오른 레벨 수를 돌려준다
 export function addCraftXp(al, xp) {
   const from = al.lv;
   if (al.lv >= ALCH.maxLv) { al.xp = 0; return 0; }
@@ -149,7 +152,7 @@ export function whyAlchBuy(h, id, n) {
 /* ── 제작 의뢰 ── */
 // 지금 레벨로 고를 수 있는 레시피 — 해금했고 경험치가 깎이지 않는 것. 초보(5레벨 전)는 회복 물약 (소)뿐
 export function reqPool(lv) {
-  const own = RECIPES.filter((r) => r.lv <= lv);
+  const own = RECIPES.filter((r) => r.lv <= lv && !r.noReq);
   const near = own.filter((r) => lv - r.lv <= ALCH_REQ.range);
   return near.length ? near : own.slice(-3);
 }
@@ -199,7 +202,7 @@ export function alchReqDone(h, i, now = Date.now()) {
   it.ok = 1;
   const mats = reqMats(it);
   Object.entries(mats).forEach(([m, n]) => { bag.m[m] = Math.min(matMax(m), haveMat(bag, m) + n); });
-  const xp = al.lv >= ALCH.maxLv ? 0 : it.x;      // 50레벨이면 경험치는 더 쌓지 않는다
+  const xp = al.lv >= ALCH.maxLv ? 0 : it.x;      // 최고 레벨이면 경험치는 더 쌓지 않는다
   const up = addCraftXp(al, xp);
   bag.v += 1;
   return { xp, up, mats };

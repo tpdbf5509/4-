@@ -31,18 +31,18 @@ test('1 · 14. 새 캐릭터 · 옛 캐릭터 모두 제작 Lv 1 · 경험치 0 
   assert.equal(b.p.heal_s, 7); assert.equal(b.p.hide2, 3); assert.equal(b.p.reset, 1); assert.equal(b.m.heart, 5);
   const g = world([{}]);
   assert.deepEqual([g.heroes[0].bag.al.lv, g.heroes[0].bag.al.xp], [1, 0]);
-  assert.deepEqual(cleanAl({ lv: 99, xp: 5 }), { lv: 50, xp: 0, n: 0 }, '50을 넘지 않는다');
+  assert.deepEqual(cleanAl({ lv: 99, xp: 5 }), { lv: 60, xp: 0, n: 0 }, '60을 넘지 않는다');
   assert.equal(cleanAl({ lv: 3, xp: 99999 }).xp, needCraftXp(3) - 1, '경험치는 그 레벨 몫을 넘지 않는다');
 });
 
-test('경험치 공식 · 연속 레벨업 · 50레벨 정지 · 레벨 차이 감소', () => {
+test('경험치 공식 · 연속 레벨업 · 60레벨 정지 · 레벨 차이 감소', () => {
   assert.equal(needCraftXp(1), 80); assert.equal(needCraftXp(2), 100); assert.equal(needCraftXp(49), 1040);
   const al = newAl();
   assert.equal(addCraftXp(al, 80 + 100 + 120 + 5), 3, '한 번에 여러 레벨');
   assert.deepEqual([al.lv, al.xp], [4, 5]);
-  const top = { lv: 49, xp: 0, n: 0 };
+  const top = { lv: 59, xp: 0, n: 0 };
   addCraftXp(top, 999999);
-  assert.deepEqual([top.lv, top.xp], [50, 0], '50에서 멈추고 더 쌓지 않는다');
+  assert.deepEqual([top.lv, top.xp], [60, 0], '60에서 멈추고 더 쌓지 않는다');
   assert.equal(addCraftXp(top, 500), 0);
   const r = RECIPE_BY_ID.heal_s;   // 해금 1 · 경험치 10
   assert.equal(craftXp(15, r), 10); assert.equal(craftXp(16, r), 5, '차이 15 → 50%'); assert.equal(craftXp(26, r), 0, '차이 25 → 0');
@@ -89,7 +89,7 @@ test('4. 제작으로 50레벨에 닿으면 칭호 「마스터 연금술사」�
 test('5 · 6 · 7. Lv 49 는 일반 물약을 못 사고(서버도) Lv 50 은 산다 · 특별 물약은 늘 산다', () => {
   const g = world([{ al: { lv: 49 } }, { al: { lv: 50 } }]);
   const [a, b] = g.heroes;
-  const gen = POTIONS.filter((p) => !SPECIAL_POTIONS.includes(p.id) && !p.ox);   // 오닉스 물약(성전환)은 황금 진열장 상점에서만
+  const gen = POTIONS.filter((p) => !SPECIAL_POTIONS.includes(p.id) && !p.ox && !p.craft);   // 오닉스 물약(성전환)은 황금 진열장 상점에서만
   gen.forEach((p) => assert.deepEqual(whyPotionBuy(a, p.id), ['물약 제작 레벨 50부터 구매할 수 있습니다.'], p.id));
   const c0 = a.coins;
   shop(g, 0, { op: 'pbuy', id: 'heal_s' });
@@ -101,7 +101,7 @@ test('5 · 6 · 7. Lv 49 는 일반 물약을 못 사고(서버도) Lv 50 은 �
   a.coins = CLASS_POTION_PRICE;
   shop(g, 0, { op: 'pbuy', id: 'adv_reset' });
   assert.equal(lastNote(g, 0).ok, true); assert.equal(a.coins, 0, '전직 초기화 150만 그대로');
-  assert.deepEqual(POTIONS.map((p) => [p.id, p.price]), [['heal_s', 30], ['heal_m', 80], ['heal_l', 200], ['buff_str', 150], ['buff_int', 150], ['buff_crit', 200], ['reset', 5000],
+  assert.deepEqual(POTIONS.filter((p) => !p.craft).map((p) => [p.id, p.price]), [['heal_s', 30], ['heal_m', 80], ['heal_l', 200], ['buff_str', 150], ['buff_int', 150], ['buff_crit', 200], ['reset', 5000],
     ['speed1', 300], ['speed2', 900], ['hide1', 1750], ['hide2', 3000], ['adv_reset', 1500000], ['elem_swap', 1500000], ['gender_swap', 0], ['xp2', 0]], '가격 그대로(성전환 물약은 오닉스 420)');
 });
 
@@ -115,7 +115,7 @@ test('8. 가진 물약은 제작 레벨과 상관없이 마신다 · 효과 그�
   assert.ok(h.hp > 1);
   shop(g, 0, { op: 'puse', id: 'buff_str' });
   assert.equal(h.bf.str.t, 60); assert.ok([20, 40].includes(h.bf.str.a));
-  assert.deepEqual(POTIONS.filter((p) => p.kind === 'heal').map((p) => p.pct), [0.25, 0.5, 0.8]);
+  assert.deepEqual(POTIONS.filter((p) => p.kind === 'heal' && !p.rune).map((p) => p.pct), [0.25, 0.5, 0.8]);
   assert.equal(POTION.greatChance, 0.05); assert.equal(POTION.stackMax, 99);
 });
 
@@ -264,13 +264,13 @@ test('15 · 16. 저장 · 재접속 · 서버를 옮겨도 제작 레벨 · 경�
 });
 
 test('레시피 표는 기획대로', () => {
-  assert.deepEqual(RECIPES.map((r) => [r.id, r.lv, r.mats, r.xp]), [
+  assert.deepEqual(RECIPES.slice(0, 10).map((r) => [r.id, r.lv, r.mats, r.xp]), [
     ['heal_s', 1, { herb: 2, water: 1 }, 10], ['heal_m', 5, { herb: 4, water: 2 }, 18],
     ['buff_str', 10, { herb_red: 3, water: 2 }, 22], ['buff_int', 10, { herb_blue: 3, water: 2 }, 22],
     ['heal_l', 15, { herb: 6, life_flower: 1 }, 30], ['buff_crit', 15, { herb_blue: 4, pure_water: 1 }, 30],
     ['speed1', 20, { wind_grass: 3, water: 2 }, 35], ['speed2', 25, { wind_grass: 6, pure_water: 2 }, 50],
     ['hide1', 25, { shadow_grass: 4, pure_water: 2 }, 55], ['hide2', 35, { shadow_grass: 7, pure_water: 3 }, 70]]);
-  assert.equal(ALCH.maxLv, 50); assert.equal(ALCH.buyLv, 50);
+  assert.equal(ALCH.maxLv, 60); assert.equal(ALCH.buyLv, 50);
   RECIPES.forEach((r) => assert.ok(!SPECIAL_POTIONS.includes(r.id)));
 });
 

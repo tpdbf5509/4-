@@ -200,7 +200,27 @@ export const POTIONS = [
   { id: "gender_swap", name: "성전환 물약", kind: "gender", price: 0, ox: 420, noSlot: 1 },
   // 경험치 2배권(11월 30일) — 팔지 않고 선물 · 관리자 지급으로만 얻는다. 마시면 dur 초 동안 얻는 경험치가 mul 배(다시 마시기는 막는다)
   { id: "xp2", name: "경험치 2배권", kind: "xp", mul: 2, dur: 900, price: 0, noBuy: 1, noSlot: 1 },
+  /* 12월 26일 새 물약 — 이름과 효과는 사용자, 수치 · 시간은 정한 값. craft: 상점에서 팔지 않고 제작으로만 얻는다.
+     boost 는 key 의 효과를 amt 만큼(0.15 = 15%) — atk 주 공격력 · hpm 최대 체력 · cdr 스킬 쿨타임 · sight 시야(shop.js boostOf) */
+  { id: "xp15", name: "경험치 1.5배 물약", kind: "xp", mul: 1.5, dur: 600, price: 0, craft: 1, noSlot: 1 },
+  { id: "xp20", name: "경험치 2배 물약", kind: "xp", mul: 2, dur: 600, price: 0, craft: 1, noSlot: 1 },
+  { id: "atk2", name: "힘힘의 물약", kind: "boost", key: "atk", amt: 0.15, dur: 120, price: 0, craft: 1 },
+  { id: "speed3", name: "이쏚의 물약", kind: "speed", amt: 0.8, dur: 120, price: 0, craft: 1 },
+  { id: "cdmg1", name: "일격의 물약", kind: "buff", stat: "cdmg", amt: 15, dur: 120, price: 0, craft: 1 },
+  { id: "cdmg2", name: "이격의 물약", kind: "buff", stat: "cdmg", amt: 30, dur: 120, price: 0, craft: 1 },
+  { id: "cdmg3", name: "삼격의 물약", kind: "buff", stat: "cdmg", amt: 60, dur: 120, price: 0, craft: 1 },
+  { id: "jobup", name: "직업의 물약", kind: "job", lv: 1, mastery: 60, price: 0, craft: 1, noSlot: 1 },   // mastery — 1차 전직은 직업 레벨이 없어 전직 숙련도로(몹 60마리 몫)
+  { id: "hpmax1", name: "돼지의 물약", kind: "boost", key: "hpm", amt: 0.1, dur: 180, price: 0, craft: 1 },
+  { id: "hpmax2", name: "또왜지의 물약", kind: "boost", key: "hpm", amt: 0.3, dur: 180, price: 0, craft: 1 },
+  { id: "sight", name: "시야 증가의 물약", kind: "boost", key: "sight", amt: 0.35, dur: 300, price: 0, craft: 1 },
+  { id: "cdr1", name: "스킬 쿨 감소 물약", kind: "boost", key: "cdr", amt: 0.1, dur: 120, price: 0, craft: 1 },
+  { id: "cdr2", name: "스킬 쿨 깜소의 물약", kind: "boost", key: "cdr", amt: 0.25, dur: 120, price: 0, craft: 1 },
+  // 룬 던전에서만 마신다. wait 초 뒤에 다시 — 잇달아 마셔 보스 공격을 그냥 버티지 못하게(정한 값)
+  { id: "heal_rune", name: "룬 던전용 체력의 물약", kind: "heal", pct: 0.5, rune: 1, wait: 20, price: 0, craft: 1 },
 ];
+export const durText = (s) => (s >= 60 && s % 60 === 0 ? `${s / 60}분` : `${s}초`);
+// boost 물약 효과 글 — 가방 · 가이드 · 마셨을 때 안내가 같이 쓴다
+export const boostText = (p) => `${durText(p.dur)} 동안 ${{ atk: "주 공격력 +", hpm: "최대 체력 +", cdr: "스킬 쿨타임 -", sight: "보이는 범위 +" }[p.key]}${Math.round(p.amt * 100)}%`;
 export const POTION = {
   stackMax: 99,          // 한 종류를 이만큼까지 가질 수 있다
   slots: 3,              // 물약 칸 — 가방에서 물약을 넣어 두고 숫자키(5 · 6 · 7)나 화면 칸으로 바로 마신다

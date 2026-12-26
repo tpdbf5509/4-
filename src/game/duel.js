@@ -1,6 +1,6 @@
 import {trading} from './tradeData.js';
 /* 1대1·2대2(파티)·4대4(길드) 결투. 팀·소유자·귀환 위치를 통째로 스냅샷에 보존한다. */
-import { COMBAT_RULES } from './combatRules.js';
+import { duelSupply } from './alchemy.js';
 import { blocks } from './block.js';
 import { DUEL } from './duelBalance.js';
 import { isGuildHall } from './guild.js';
@@ -112,10 +112,10 @@ export function duelInput(E,g,pi,req){
   sides.forEach((side,t)=>side.forEach((q,i)=>{
     q.ret=null;q.map='arena';q.x=R.x+(t?1:-1)*R.rx*.3;q.y=R.y+(i-(size-1)/2)*130;
     q.dir=t?-1:1;q.face=0;q.hold=[];q.dest=null;q.fire=0;q.dash=0;q.hp=q.max;q.down=0;q.duelInv=null;
-    q.dvs=sides[1-t][0].pi;q.dph=1;q.dtl=ready;q.duelColor=colors[t];q.ring=ring;q.duelTeam=t;q.duelSize=size;q.duelPotions=COMBAT_RULES.duelPotions;
+    q.dvs=sides[1-t][0].pi;q.dph=1;q.dtl=ready;q.duelColor=colors[t];q.ring=ring;q.duelTeam=t;q.duelSize=size;const sup=duelSupply(q);q.duelPotions=sup.potions;q.duelPick=sup.pick;
     q.calm=0;q.cast=null;q.bf={};q.buff=0;q.guard=0;q.tauntBy=-1;q.tauntT=0;
     E.fresh(g,q,true);                             // 대기 시간 0 · 체력과 직업 자원 가득(12월 22일 사용자)
-    E.sys(g,q.pi,`${size}대${size} 결투 시작 · 결투용 회복 물약 (소) 5개 지급`);
+    E.sys(g,q.pi,`${size}대${size} 결투 시작 · 결투용 회복 물약 (소) ${q.duelPotions}개 지급${q.duelPick?` · 가방의 원하는 물약 ${q.duelPick}개 사용 가능`:''}`);
   }));return true;
 }
 function finish(E,g,d,win,why){
@@ -124,7 +124,7 @@ function finish(E,g,d,win,why){
   const now=Date.now(),honor=losers.reduce((n,h)=>n+heroWeekHonor(h,now),0)/Math.max(1,losers.length);
   const gain=E.honorGain(honor);   // 이긴 쪽이 얻는 명예 = 진 쪽이 잃는 주간 명예(진 쪽 주간 명예 평균으로 한 번 셈한다)
   for(const p of members){const h=present(g,p);if(!h)continue;
-    h.dph=3;h.dtl=E.config.end;h.duelPotions=0;h.tauntBy=-1;h.tauntT=0;
+    h.dph=3;h.dtl=E.config.end;h.duelPotions=0;h.duelPick=0;h.tauntBy=-1;h.tauntT=0;
     if(win<0){E.sys(g,h.pi,'결투 무승부. 명예는 그대로입니다');continue;}
     if(p.team===win){honorWin(h,gain,now);h.rec.pvp++;E.win(g,h);
       E.fx(g,'arena',{kind:'call',x:h.x,y:h.y-110,text:`승리! 명예 +${gain}`,color:'#ffd873',t:1.6,life:1.6,snd:'clear',who:h.pi});
@@ -145,7 +145,7 @@ export function tickDuelMatches(E,g,dt){
     else if(d.phase==='end'&&d.t<=0){
       members.forEach((p,i)=>{const h=present(g,p);if(!h)return;const r=d.ret[i];
         const back=E.map(r.map)&&r.map!=='arena'?r:E.plaza;h.map=back.map;h.x=back.x;h.y=back.y;h.dest=null;
-        h.down=0;h.hp=h.max;h.dvs=-1;h.dph=0;h.dtl=0;h.ring=-1;h.duelPotions=0;delete h.duelTeam;h.duelColor=-1;h.duelSize=0;h.gateCd=1;E.back(g,h);
+        h.down=0;h.hp=h.max;h.dvs=-1;h.dph=0;h.dtl=0;h.ring=-1;h.duelPotions=0;h.duelPick=0;delete h.duelTeam;h.duelColor=-1;h.duelSize=0;h.gateCd=1;E.back(g,h);
       });return false;
     }
     for(const p of members){const h=present(g,p);if(h){h.dph=d.phase==='ready'?1:d.phase==='fight'?2:3;h.dtl=Math.max(0,d.t);}}

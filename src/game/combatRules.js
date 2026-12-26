@@ -4,7 +4,7 @@ export const COMBAT_RULES = {
   dungeonScaleLevel: 300, lowAreaXp: .01,
   highStatLevel: 400, highStatPoints: 3,
   circle: { radius: 180, duration: 20, cooldown: 25, attack: .2, healing: .2 },
-  duelPotions: 5,
+  duelPotions: 5,                         // 제작 레벨 60부터는 10개(alchemyData.js ALCH.duel)
 };
 export const duelAllies=(a,b)=>!!a&&!!b&&a.map===b.map&&a.ring===b.ring&&a.duelTeam!==undefined&&a.duelTeam===b.duelTeam&&a.dvs>=0&&b.dvs>=0;
 export const circleAlly=(a,b)=>a===b||(a.map===b.map&&(a.dvs>=0||b.dvs>=0?duelAllies(a,b):!(a.pvpOn||b.pvpOn)||(a.pty&&a.pty===b.pty)));

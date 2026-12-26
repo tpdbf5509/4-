@@ -10,6 +10,15 @@ const LOOK = {
   life_flower: { leaves: 4, h: 16, bloom: "#f7d7e4" },
   wind_grass: { leaves: 7, h: 24, thin: 1 },
   shadow_grass: { leaves: 6, h: 20, thin: 1 },
+  // 12월 26일 새 약초
+  pig_mushroom: { leaves: 0, h: 16, cap: 1 },
+  eagle_grass: { leaves: 8, h: 22, thin: 1 },
+  star_flower: { leaves: 3, h: 20, bloom: "#f6ecc4" },
+  power_root: { leaves: 3, h: 15 },
+  rune_moss: { leaves: 9, h: 10 },
+  wisdom_leaf: { leaves: 4, h: 25 },
+  clock_flower: { leaves: 5, h: 18, bloom: "#d9cbea" },
+  dawn_lotus: { leaves: 7, h: 13, bloom: "#fbe3d8" },
 };
 
 const SCALE = 1.4;                                  // 사람 키에 맞춘 크기
@@ -39,6 +48,16 @@ export function drawHerb(ctx, n, up, time) {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + (ex - x) * 0.3, y - len * 0.5, ex, ey); ctx.stroke();
     ctx.fillStyle = m.color;
     ctx.beginPath(); ctx.ellipse(ex, ey, L.thin ? 2.5 : 4.5, L.thin ? 6 : 7, a + Math.PI / 2, 0, Math.PI * 2); ctx.fill();
+  }
+  if (L.cap) {                                      // 버섯 — 큰 것과 작은 것
+    [[0, 1], [11, 0.6]].forEach(([dx, k]) => {
+      ctx.fillStyle = "#efe2cc";
+      ctx.fillRect(x + dx - 4 * k, y - 11 * k, 8 * k, 11 * k);
+      ctx.fillStyle = m.color;
+      ctx.beginPath(); ctx.ellipse(x + dx, y - 11 * k, 12 * k, 9 * k, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#fbf0e2";
+      ctx.beginPath(); ctx.arc(x + dx - 4 * k, y - 15 * k, 1.8 * k, 0, Math.PI * 2); ctx.arc(x + dx + 4 * k, y - 14 * k, 1.5 * k, 0, Math.PI * 2); ctx.fill();
+    });
   }
   if (L.bloom) {
     ctx.fillStyle = L.bloom;

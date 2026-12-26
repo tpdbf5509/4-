@@ -15,11 +15,11 @@ import { waSpOk, waName, weaponNoTrade } from "./wmAwakenData.js";   // 웨폰�
    가방(h.bag)은 이름과 함께 이 기기에 남고, 바뀔 때만 손님에게 보낸다. */
 import {
   SHOPS, SHOP_REACH, DAY_TZ_HOURS, WEAPON_TYPES, GRADES, WEAPON_TIERS, WEAPON, DEAL, SPECIAL, SPECIALS,
-  SKILL_FAMS, SKILLS, POTIONS, POTION, CASINO, BOX, DICE, SLOT, SCROLLS, WARP, GUARD, RENAME, weaponCap,
+  SKILL_FAMS, SKILLS, POTIONS, POTION, CASINO, BOX, DICE, SLOT, SCROLLS, WARP, GUARD, RENAME, weaponCap, boostText,
 } from "./shopData.js";
 import { MATERIALS, MAT_BY_ID, matMax, ENHANCE, enhRate, enhDown } from "./itemData.js";
 // rpg.js 와 서로 불러 쓴다 — 아래 이름들은 함수 안에서만 쓴다(불러오는 순서에 기대지 않게)
-import { STATS, statValue, statSpent, noStats, maxStats, statCap, refreshHp, fx, dist, MAPS, ELEMS, ELEM_BY_ID, hasElem, hasEye, highOn, hiddenOf } from "./rpg.js";
+import { STATS, statValue, statSpent, noStats, maxStats, statCap, refreshHp, speedCds, fx, dist, MAPS, ELEMS, ELEM_BY_ID, hasElem, hasEye, highOn, hiddenOf } from "./rpg.js";
 import { isRuneDg } from "./dungeonData.js";
 import { cleanRn } from "./rune.js";   // 룬 던전 — 물약을 못 쓰고 효과도 멈춘다
 import { DEEP } from "./deepData.js";
@@ -54,7 +54,8 @@ import { cleanSx } from "./sxJob.js";   // 총사 2차 각성 · 섬멸자 성�
 import { cleanLu } from "./leviQuest.js";   // Leviathan 007 획득 루트 진행(12월 5일)
 import { cleanRq } from "./requiemData.js";
 import { cleanBu } from "./bloodUnlock.js";
-import { cleanAl, canBuyPotion, isSpecialPotion, craftMany, whyCraft, whyAlchBuy, rollAlchReq, alchReqDone, whyAlchReq } from "./alchemy.js";
+import { cleanAl, canBuyPotion, isSpecialPotion, craftMany, whyCraft, whyAlchBuy, rollAlchReq, alchReqDone, whyAlchReq, alchLv } from "./alchemy.js";
+import { whyJobUp, jobUp } from "./jobPotion.js";
 import { ALCH, ALCH_MAT_BY_ID } from "./alchemyData.js";
 import { SKIN_BY_ID, SKIN_BIT, skinOwned, skinSeen, skinFits, skinBits, cleanSkin, skinGenderText } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
 import { ONYX, OX_ACC, OX_ACC_BIT, OX_TITLE_BY_ID, OX_GOOD_BY_ID, cleanOx, oxOf, accOwned, accWorn } from "./onyxData.js";   // 오닉스 · 황금 진열장 상점(11월 27일)
@@ -101,7 +102,9 @@ export const SPECIAL_BY_ID = Object.fromEntries(SPECIALS.map((sp) => [sp.id, sp]
 export const SCROLL_BY_ID = Object.fromEntries(SCROLLS.map((sc) => [sc.id, sc]));
 const BUFF_STATS = ["str", "int", "crit"];          // 버프 물약이 올릴 수 있는 스탯
 // 시간이 흐르고 손님에게 보내는 물약 효과 — 스탯 셋 + spd 이속(a = 빨라지는 몫) · hide 투명화. 뒤에만 더한다(스냅샷 차례)
-export const BUFF_KEYS = [...BUFF_STATS, "spd", "hide", "xp"];   // 스냅샷 차례 — 뒤에만 더한다
+export const BUFF_KEYS = [...BUFF_STATS, "spd", "hide", "xp", "cdmg", "atk", "hpm", "cdr", "sight", "rheal"];   // 스냅샷 차례 — 뒤에만 더한다. rheal 은 룬 던전용 체력의 물약을 다시 마시기까지 남은 초
+// boost 물약(shopData.js) 효과의 크기 — 0.15 = 15%. 없거나 룬 던전이면 0
+export const boostOf = (h, k) => (h && h.bf && h.bf[k] && h.bf[k].t > 0 && !isRuneDg(h.map) ? h.bf[k].a : 0);
 // 물약 효과가 남아 있는가 — 이속은 빨라지는 몫, 투명화는 1 또는 0
 export const buffLeft = (h, k) => (h && h.bf && h.bf[k] && h.bf[k].t > 0 ? h.bf[k].a || 1 : 0);
 // 경험치 배율 — 경험치 2배권이 남아 있으면 그 배수(shopData.js xp2), 아니면 1. 사냥 · 의뢰 · 퀘스트 경험치에 곱한다
@@ -374,6 +377,8 @@ export function extraStat(h, id) {
 export function tickBuffs(h, dt) {
   if (!h.bf) return;
   if (h.bf.hide && noHide(h)) delete h.bf.hide;   // 결투장 · 던전에 들어가면 투명화가 풀린다
+  const cdr = boostOf(h, "cdr");
+  if (cdr > 0) speedCds(h, dt * (1 / (1 - cdr) - 1));   // 스킬 쿨 물약 — 대기 시간이 그만큼 빨리 흐른다(25% 줄면 1.33배)
   BUFF_KEYS.forEach((k) => {
     const b = h.bf[k];
     if (b && b.t > 0) { b.t = Math.max(0, b.t - dt); if (b.t <= 0) delete h.bf[k]; }
@@ -583,6 +588,7 @@ export function whyPotionBuy(h, id) {
   const p = POTION_BY_ID[id];
   if (!p) { out.push("없는 물약입니다"); return out; }
   if (p.ox) { out.push("황금 진열장 상점에서 오닉스로 삽니다"); return out; }
+  if (p.craft) { out.push("제작으로만 얻는 물약입니다"); return out; }
   if (p.noBuy) { out.push("팔지 않는 물품입니다"); return out; }
   if (!h || !h.bag) return out;
   // 일반 물약은 제작 레벨 50부터 산다(11월 9일). 특별 물약 셋(스탯 · 전직 초기화 · 원소 전환)은 그대로 산다 — 서버도 이 함수로 막는다
@@ -610,6 +616,11 @@ export function whyAlchReqDone(h, i) {
   if (out.length) return out;
   return whyAlchReq(h, i);
 }
+// 같은 효과의 센 물약이 이미 듣고 있나 — 약한 물약으로 센 효과의 시간만 늘리지 못하게 막는다
+const effOf = (p) => p.stat || p.key || (p.kind === "speed" ? "spd" : "");
+const strongerOn = (h, p) => !!effOf(p) && buffLeft(h, effOf(p)) > p.amt && POTIONS.some((q) => effOf(q) === effOf(p) && q.amt > p.amt);
+// 결투에서 고를 수 있는 물약(제작 레벨 60) — 회복 · 버프 · 이속 · 강화. 투명화 · 초기화 · 경험치 · 룬 던전용은 뺀다
+export const duelPotionOk = (p) => !!p && !p.rune && ["heal", "buff", "speed", "boost"].includes(p.kind);
 export function whyPotionUse(h, id, el) {
   const out = [];
   base(h, null, out);
@@ -617,13 +628,19 @@ export function whyPotionUse(h, id, el) {
   if (!p) { out.push("없는 물약입니다"); return out; }
   if (!h || !h.bag) return out;
   if(MAPS[h.map]?.pvp){
-    if(id!=='heal_s')out.push('결투용 회복 물약 (소)만 사용할 수 있습니다');
+    const own=id==='heal_s',can=alchLv(h)>=ALCH.duel.lv;
+    if(!own&&!can)out.push(`결투용 회복 물약 (소)만 사용할 수 있습니다. 제작 레벨 ${ALCH.duel.lv}부터 원하는 물약을 ${ALCH.duel.pick}개 씁니다`);
+    else if(!own&&!duelPotionOk(p))out.push('결투장에서는 마실 수 없습니다');
     else if(h.dph!==2)out.push('결투 시작 후 사용할 수 있습니다');
-    else if(!(h.duelPotions>0))out.push('결투용 물약을 모두 사용했습니다');
-    else if(h.hp>=h.max)out.push('체력이 이미 가득 찼습니다');
+    else if(own&&!(h.duelPotions>0))out.push('결투용 물약을 모두 사용했습니다');
+    else if(!own&&!(h.duelPick>0))out.push(`원하는 물약은 결투마다 ${ALCH.duel.pick}개만 사용합니다`);
+    else if(!own&&!(h.bag.p[id]>0))out.push('가지고 있지 않습니다');
+    else if(p.kind==='heal'&&h.hp>=h.max)out.push('체력이 이미 가득 찼습니다');
+    else if(strongerOn(h,p))out.push('더 강한 효과가 적용 중입니다');
     return out;
   }
-  if (isRuneDg(h.map)) { out.push("룬 던전에서는 물약을 쓸 수 없습니다"); return out; }
+  if (isRuneDg(h.map) !== !!p.rune) { out.push(p.rune ? "룬 던전에서만 마실 수 있습니다" : "룬 던전에서는 룬 던전용 체력의 물약만 쓸 수 있습니다"); return out; }
+  if (p.rune && buffLeft(h, "rheal")) { out.push(`${Math.ceil(h.bf.rheal.t)}초 뒤에 다시 마실 수 있습니다`); return out; }
   if (!(h.bag.p[id] > 0)) out.push("가지고 있지 않습니다");
   else if (p.kind === "heal" && h.hp >= h.max) out.push("체력이 이미 가득 찼습니다");
   else if (p.kind === "reset" && statSpent(h.st) <= 0) out.push("돌려받을 스탯 포인트가 없습니다");
@@ -633,7 +650,9 @@ export function whyPotionUse(h, id, el) {
   else if (p.kind === "elem" && el !== undefined && !ELEMS.some((e) => e.id === el)) out.push("바꿀 원소를 골라 주세요");
   else if (p.kind === "elem" && el === h.elem) out.push("지금 원소와 같습니다");
   else if (p.kind === "gender" && (h.dvs !== undefined && h.dvs >= 0)) out.push("결투 중에는 마실 수 없습니다");
-  else if (p.kind === "xp" && buffLeft(h, "xp") > 0) out.push("이미 경험치 2배 효과가 적용 중입니다");   // 겹쳐 마셔 헛되이 쓰지 않게
+  else if (p.kind === "xp" && buffLeft(h, "xp") > 0) out.push("이미 경험치 물약 효과가 적용 중입니다");   // 겹쳐 마셔 헛되이 쓰지 않게
+  else if (strongerOn(h, p)) out.push("더 강한 효과가 적용 중입니다");
+  else if (p.kind === "job" && whyJobUp(h)) out.push(whyJobUp(h));
   return out;
 }
 
@@ -883,8 +902,8 @@ export function rpgShop(g, pi, req) {
     const p = POTION_BY_ID[id];
     if ((why = whyPotionUse(h, id, p && p.kind === "elem" ? String(req.el || "") : undefined)).length) return no(g, pi, why);
     const duel=!!MAPS[h.map]?.pvp;
-    if(duel)h.duelPotions--;
-    else { h.bag.p[id] -= 1;if (h.bag.p[id] <= 0) delete h.bag.p[id]; }
+    if(duel&&id==='heal_s')h.duelPotions--;
+    else { h.bag.p[id] -= 1;if (h.bag.p[id] <= 0) delete h.bag.p[id]; if(duel)h.duelPick--; }
     bump(h);
     const great = !duel && (p.kind === "heal" || p.kind === "buff") && Math.random() < POTION.greatChance;
     const mul = great ? POTION.greatMul : 1;
@@ -895,6 +914,7 @@ export function rpgShop(g, pi, req) {
       if (duel) dancerDuelPotion(h, h.hp - before);
       const got = Math.round(h.hp - before);
       fx(g, h.map, { kind: "heal", x: h.x, y: h.y - 56, text: `+${got}`, t: 0.9, life: 0.9, snd: "bless", who: pi });
+      if (p.wait) h.bf.rheal = { t: p.wait, a: 1 };
       msg = `체력을 ${got} 되찾았습니다`;
     } else if (p.kind === "buff") {
       const wasFull = h.hp >= h.max;
@@ -910,6 +930,15 @@ export function rpgShop(g, pi, req) {
     } else if (p.kind === "xp") {                  // 경험치 2배권(11월 30일) — 효과가 남아 있으면 마실 수 없다(whyPotionUse)
       h.bf.xp = { t: p.dur, a: p.mul };
       msg = `${Math.round(p.dur / 60)}분 동안 얻는 경험치가 ${p.mul}배가 됩니다`;
+    } else if (p.kind === "boost") {               // 12월 26일 새 물약 — 주 공격력 · 최대 체력 · 쿨타임 · 시야
+      const wasFull = h.hp >= h.max, cur = h.bf[p.key];
+      h.bf[p.key] = { t: p.dur, a: Math.max(p.amt, cur && cur.t > 0 ? cur.a : 0) };   // 다시 마시면 시간은 새로, 양은 큰 쪽
+      if (p.key === "hpm") hpChanged(h, wasFull);
+      fx(g, h.map, { kind: "nova", x: h.x, y: h.y - 20, r: 44, color: "#e8d7a8", n: 8, t: 0.5, life: 0.5, snd: "bless", who: pi });
+      msg = boostText({ ...p, amt: h.bf[p.key].a });
+    } else if (p.kind === "job") {
+      msg = jobUp(g, h, p, fx);
+      fx(g, h.map, { kind: "call", x: h.x, y: h.y - 140, text: msg, color: "#ffd873", t: 1.6, life: 1.6, snd: "lvup", who: pi });
     } else if (p.kind === "hide") {
       const cur = h.bf.hide;
       h.bf.hide = { t: Math.max(p.dur, cur && cur.t > 0 ? cur.t : 0), a: 1 };     // 다시 마시면 남은 시간과 새 시간 가운데 긴 쪽

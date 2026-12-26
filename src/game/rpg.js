@@ -90,7 +90,7 @@ import { RACE_MAP, newRace, raceInput, tickRace } from "./race.js";
 import { P, towerIdx } from "./world.js";
 import { MARKET } from "./marketData.js";
 import { SHOPS, SKILLS as SHOP_SKILLS, SKILL_USE, POTION, WEAPON_FAMILY, JOB_FAMILY, OFF_HAND, SPECIALS, WARP, GUARD, weaponCap } from "./shopData.js";
-import { usedToday, bumpToday, specialTier, specialPrice, skillEquipped, autoSlot, newBag, cleanBag, extraStat, tickBuffs, packBuffs, applyBuffs, equipped, addMat, matCount, jo, speedMul, buffLeft, giveHide, xpMul } from "./shop.js";
+import { usedToday, bumpToday, specialTier, specialPrice, skillEquipped, autoSlot, newBag, cleanBag, extraStat, tickBuffs, packBuffs, applyBuffs, equipped, addMat, matCount, jo, speedMul, buffLeft, giveHide, xpMul, boostOf } from "./shop.js";
 import { rollArmor, armorHpMul, armorTakeMul, armorAtkMul, armorAspd, armorSpeed, armorTick, armorOnHit, armorOnKill, armorOnHurt, packArmor, applyArmor, wearOf } from "./armor.js";
 import { BUILD } from "../net/version.js";
 import { WEAPON_SKILLS } from "./skillData.js";
@@ -1331,14 +1331,14 @@ export const statTotal = (h, id) => (hiddenOf(h) && (id === "int" || id === "str
   ? statValue("int", Math.min(STAT_TOP, h.st.int + h.st.str)) + hiddenAtkExtra(h)
   : statValue(id, h.st[id]) + extraStat(h, id));
 // 최대 체력 = 체력 스탯 × 직업 배율 — 레벨은 포인트로만 오른다
-const heroMaxHp = (h) => Math.round(statTotal(h, "hp") * jobOf(h).hp * armorHpMul(h) * guildBuff(h) * advHpMul(h) * acHpMul(h) * runeHpMul(h));   // 심연의 탑 강화 카드(abyssCards.js)   // 암살자 · 엘프는 체력이 낮다(advData.js ADV_BODY)   // 투구가 최대 체력을 올린다
+const heroMaxHp = (h) => Math.round(statTotal(h, "hp") * jobOf(h).hp * armorHpMul(h) * guildBuff(h) * advHpMul(h) * acHpMul(h) * runeHpMul(h) * (1 + boostOf(h, "hpm")));   // 심연의 탑 강화 카드(abyssCards.js)   // 암살자 · 엘프는 체력이 낮다(advData.js ADV_BODY)   // 투구가 최대 체력을 올린다
 export function refreshHp(h, full) {
   h.max = heroMaxHp(h);
   if (full) h.hp = h.max;
   else h.hp = Math.min(h.max, h.hp);
 }
 // 공격력 배율 — 스탯 10 이 1배. 마법사는 마법력, 전사 · 궁수는 물리력을 쓴다
-const buffMul = (h) => (h.buff > 0 ? 1 + h.buffAmt : 1);
+const buffMul = (h) => (h.buff > 0 ? 1 + h.buffAmt : 1) * (1 + boostOf(h, "atk"));   // 힘힘의 물약
 export const physMul = (h) => (statTotal(h, "str") / 10) * buffMul(h) * armorAtkMul(h) * guildBuff(h) * empowerAttack(h) * acAtkMul(h) * runeAtkMul(h);   // 바지 · 전설 신발이 공격력을 올린다
 export const magMul = (h) => (statTotal(h, "int") / 10) * buffMul(h) * armorAtkMul(h) * guildBuff(h) * empowerAttack(h) * acAtkMul(h) * runeAtkMul(h);   // 룬 — 주 공격력
 export const heroDmgMul = (h) => (jobOf(h).id === "mage" ? magMul(h) : physMul(h)) * bloodJobAtk(h);   // BLOOD-001 폭주 +25% · 탈진 -90%
@@ -2184,16 +2184,28 @@ const pvpSoft = (raw, cap) => cap * (1 - Math.exp(-raw / (cap * FIELD_PVP.skillS
    결투로 보스전 스킬 대기를 비우지 못하게, 결투 전에 남아 있던 대기는 적어 두었다가 끝나면 지난 시간만큼 뺀 값으로 되돌린다(h.duelCd, 저장 · 스냅샷에는 없다).
    새 직업 상태를 더하면 CD_STATES 에 이름을 더한다 */
 const CD_STATES = ["bd", "gm", "en", "wy", "nc", "il", "lev", "ks", "wm", "dc", "spec"];   // 히든 직업 · 섬멸자 — 저마다 cd 묶음을 갖는다
-function cdSlots(h) {                              // 대기 시간이 든 칸들 [객체, 열쇠]
-  const out = [[h, "sk"], [h, "dashCd"]], add = (o, keys) => { if (o) keys.forEach((k) => out.push([o, k])); };
-  add(h.scd, Object.keys(h.scd || {}));
-  add(h.ws, ["wcd"]);
-  add(h.as, ["cd", "tcd", "esT", "ucd"]);
+const addCds = (out, o, keys) => { if (o) keys.forEach((k) => out.push([o, k])); };
+function skillSlots(h) {                           // 스킬 대기 시간이 든 칸들 [객체, 열쇠]
+  const out = [[h, "sk"]];
+  addCds(out, h.scd, Object.keys(h.scd || {}));
+  addCds(out, h.ws, ["wcd"]);
+  addCds(out, h.as, ["cd", "ucd"]);
+  CD_STATES.forEach((s) => { const cd = h[s] && h[s].cd; addCds(out, cd, Object.keys(cd || {})); });
+  return out;
+}
+// 스킬 쿨 물약 — 스킬 대기만 t 초 더 흐르게 한다(대쉬 · 방어구 · 장신구 대기는 그대로)
+export function speedCds(h, t) {
+  skillSlots(h).forEach(([o, k]) => {
+    if (o[k] > 0 && !(k === "contract" && h.wy && h.wy.u)) o[k] = Math.max(0, o[k] - t);   // 와이번 계약은 변신이 끝나야 대기가 흐른다(wyvernJob.js)
+  });
+}
+function cdSlots(h) {                              // 대기 시간이 든 모든 칸
+  const out = [...skillSlots(h), [h, "dashCd"]], add = (o, keys) => addCds(out, o, keys);
+  add(h.as, ["tcd", "esT"]);
   add(h.arm, ["criCd", "revCd"]);
   const sets = h.arm && h.arm.sets;
   add(sets, Object.keys(sets || {}).filter((k) => k.endsWith("Cd")));
   add(h.xg, ["cd2", "gCd"]);
-  CD_STATES.forEach((s) => { const cd = h[s] && h[s].cd; add(cd, Object.keys(cd || {})); });
   return out;
 }
 function duelFresh(g, h, first) {
@@ -4573,6 +4585,8 @@ function stepHeroes(g, dt) {
     h.swing = Math.max(0, h.swing - dt);
     h.buff = Math.max(0, h.buff - cdt);
     tickBuffs(h, cdt);                             // 버프 물약 시간
+    const hpm = boostOf(h, "hpm");                 // 최대 체력 물약 — 끝나거나 룬 던전에 들어가면 최대 체력을 되돌린다
+    if (hpm !== (h.hpmOn || 0)) { h.hpmOn = hpm; refreshHp(h, false); }
     armorTick(h, cdt, (id) => g.mobs.find((m) => m.id === id && !m.dead && m.map === h.map));   // 방어구 효과 시간
     if (h.scd) for (const k in h.scd) h.scd[k] = Math.max(0, h.scd[k] - cdt);   // 산 스킬 대기 시간
     tickWeapon(g, h, cdt);                         // 전설 무기 · 직업 스킬 효과 시간
@@ -6195,7 +6209,7 @@ function tickSocial(g, dt) {
   g.titleT -= dt;
   if (g.titleT <= 0) {
     g.titleT = 0.5;
-    g.heroes.forEach((h) => { if (h && h.loaded && !trading(h)) { if (alchLv(h) >= ALCH.maxLv && !h.rec.alch) h.rec.alch = 1; awardTitles(g, h, false); awardAchieves(g, h); givePersonal(g, h); giveAdminLegends(g, h); giveAdminKit(g, h); } });
+    g.heroes.forEach((h) => { if (h && h.loaded && !trading(h)) { if (alchLv(h) >= ALCH.titleLv && !h.rec.alch) h.rec.alch = 1; awardTitles(g, h, false); awardAchieves(g, h); givePersonal(g, h); giveAdminLegends(g, h); giveAdminKit(g, h); } });
   }
 }
 
@@ -6303,7 +6317,7 @@ export function rpgPack(g) {
         TITLES.reduce((bits, t, i) => (i >= TITLE_BITS && i < TITLE_BITS * 2 && h.titles.includes(t.id) ? bits | (1 << (i - TITLE_BITS)) : bits), 0),
         packSkillState(h), packTrain(g, h), h.rs === RESET.id ? 1 : 0, h.pvpOn ? 1 : 0, h.ts || 0, trading(h) ? h.trade : null,h.guild||null,
         packAdv(h),                             // 53 — 전직 상태
-        {team:h.duelTeam,size:h.duelSize||0,color:h.duelColor??-1,potions:h.duelPotions||0,tauntBy:h.tauntBy??-1,tauntT:h.tauntT||0,inv:h.duelInv||null,questCoinOnly:h.quest.coinOnly,empower:h.empower||0,wear:wearOf(h),hideGear:h.hideGear||0,
+        {team:h.duelTeam,size:h.duelSize||0,color:h.duelColor??-1,potions:h.duelPotions||0,pick:h.duelPick||0,tauntBy:h.tauntBy??-1,tauntT:h.tauntT||0,inv:h.duelInv||null,questCoinOnly:h.quest.coinOnly,empower:h.empower||0,wear:wearOf(h),hideGear:h.hideGear||0,
           t3:TITLES.reduce((bits, t, i) => (i >= TITLE_BITS * 2 && h.titles.includes(t.id) ? bits | (1 << (i - TITLE_BITS * 2)) : bits), 0),   // 63번째 칭호부터(11월 9일)
           al:lookBits(h.bag, Date.now()),
           ga:h.gath ? [h.gath.i, r1(h.gath.t)] : 0,
@@ -6349,7 +6363,7 @@ export function rpgApply(g, s) {
     const map = MAP_IDS[row[10]] || "plaza";
     let h = g.heroes[pi];
     if (!h) { h = g.heroes[pi] = makeHero(pi, g.looks[pi], map); h.x = row[0]; h.y = row[1]; }
-    if(row[54]){const extra=row[54];h.duelTeam=extra.team;h.duelSize=extra.size;h.duelColor=extra.color??-1;h.duelPotions=extra.potions;h.tauntBy=extra.tauntBy;h.tauntT=extra.tauntT;h.empower=extra.empower;h.wear=extra.wear||null;h.hideGear=cleanHideGear(extra.hideGear);h.duelInv=extra.inv?structuredClone(extra.inv):null;h.alook=Number(extra.al)||0;h.t3=Number(extra.t3)||0;h.oxw=Number(extra.oa)||0;h.xaw=Number(extra.xa)||0;h.skv=Number(extra.sk)||0;h.pev=Number(extra.pe)||0;h.xgv=Array.isArray(extra.xc)?extra.xc:0;h.gath=Array.isArray(extra.ga)&&HERBS[extra.ga[0]]?{i:extra.ga[0],t:Number(extra.ga[1])||0,x:h.x,y:h.y,at:Date.now()}:null;}
+    if(row[54]){const extra=row[54];h.duelTeam=extra.team;h.duelSize=extra.size;h.duelColor=extra.color??-1;h.duelPotions=extra.potions;h.duelPick=extra.pick||0;h.tauntBy=extra.tauntBy;h.tauntT=extra.tauntT;h.empower=extra.empower;h.wear=extra.wear||null;h.hideGear=cleanHideGear(extra.hideGear);h.duelInv=extra.inv?structuredClone(extra.inv):null;h.alook=Number(extra.al)||0;h.t3=Number(extra.t3)||0;h.oxw=Number(extra.oa)||0;h.xaw=Number(extra.xa)||0;h.skv=Number(extra.sk)||0;h.pev=Number(extra.pe)||0;h.xgv=Array.isArray(extra.xc)?extra.xc:0;h.gath=Array.isArray(extra.ga)&&HERBS[extra.ga[0]]?{i:extra.ga[0],t:Number(extra.ga[1])||0,x:h.x,y:h.y,at:Date.now()}:null;}
     h.rqRun = row[59] || null;
     applyBloodJob(h, row[56]);                     // BLOOD-001 — 혈량 · 직업 레벨 · 차징 · 내 혈흔(화면 값 h.bdv)
     applyGambler(h, row[57]);                      // Gambler 002 — 칩 · 직업 레벨 · 대기 · 보호막(화면 값 h.gmv)

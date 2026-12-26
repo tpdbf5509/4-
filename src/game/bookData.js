@@ -16,7 +16,7 @@ import { BLOCK } from "./block.js";
 import { ARMOR_SLOTS, ARMOR_GRADES, ARMOR_BASE } from "./armorData.js";
 import { DUNGEONS, DUNGEON } from "./dungeonData.js";
 import { UPDATES } from "./updates.js";
-import { CLASS_POTION_PRICE, SKILLS, WEAPON_TYPES, GRADES, WEAPON_TIERS, WEAPON, DEAL, POTIONS, POTION, SCROLLS, GUARD, RENAME, SHOPS, CASINO } from "./shopData.js";
+import { CLASS_POTION_PRICE, SKILLS, WEAPON_TYPES, GRADES, WEAPON_TIERS, WEAPON, DEAL, POTIONS, POTION, SCROLLS, GUARD, RENAME, SHOPS, CASINO, boostText, durText } from "./shopData.js";
 import { ENHANCE } from "./itemData.js";
 import { COMBAT_RULES } from "./combatRules.js";
 import { CODEX_GROUPS } from "./codexData.js";
@@ -25,7 +25,7 @@ import { REQ_NPCS, QUEST_MASTER } from "./requestData.js";
 import { OX_DAILY } from "./onyxData.js";
 import { HONOR_WEEK } from "./honorData.js";
 import { STAT_SET } from "./statSet.js";
-import { ALCH } from "./alchemyData.js";
+import { ALCH, RECIPE_BY_ID } from "./alchemyData.js";
 import { JUNK } from "./junkData.js";
 import { HIGH } from "./highData.js";
 import { TRADE } from "./tradeData.js";
@@ -52,6 +52,15 @@ const dropAvg = DROP_ROLL.reduce((n, [c, w]) => n + c * w, 0) / total;
 // 10월 26일 (7) 때의 400~800 체력 — 구역 시작 레벨마다(끝 하나 더) · 보스. 같은 날 (8)에서 낮춰 책에는 그때 값을 적는다
 const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650, 725900, 821100], boss: [3689000, 4462500, 5355000, 6426000, 7616000, 8925000, 10412500, 11900000] };
 const PATCH_RAW = [
+  { id: "patch-2026-12-26-potions", title: "패치노트 · 12월 26일", sub: "새 약초와 물약", color: "#8fb59a",
+    pages: [
+      { h: "새 약초", p: ["사냥터 입구 둘레에 통통버섯과 매눈풀, 별꽃, 힘줄뿌리, 룬이끼, 깨달음잎, 시계꽃, 여명연꽃이 납니다.", "어느 사냥터에서 나는지는 물약 상점 「제작 정보」 탭에서 봅니다."] },
+      { h: "제작 레벨 60", p: ["최고 제작 레벨 50 → 60.", "60레벨이면 결투장 회복 물약 (소)를 5개 → 10개 받습니다. 가방의 원하는 물약도 결투마다 1개 마십니다.", "투명화 물약과 경험치 물약, 초기화 물약은 결투장에서 마실 수 없습니다."] },
+      { h: "새 물약", p: ["새 물약 열넷은 제작으로만 얻습니다.", ...POTIONS.filter((p) => p.kind === "boost").map((p) => `${p.name} · ${boostText(p)}`), "이쏚의 물약 · 2분 동안 이동 속도 +80%", "일격 · 이격 · 삼격의 물약 · 2분 동안 치명타 피해 +15% · +30% · +60%"] },
+      { h: "경험치와 직업", p: ["경험치 1.5배 물약과 경험치 2배 물약은 10분 동안 듣습니다. 서로 겹치지 않습니다.", "직업의 물약은 직업 레벨과 열린 연마를 모두 1씩 올립니다. 직업 레벨이 없는 전직은 전직 숙련도가 60 오릅니다."] },
+      { h: "룬 던전", p: ["룬 던전용 체력의 물약은 최대 체력의 50%를 되찾습니다. 한 번 마시면 20초 뒤에 다시 마십니다.", "다른 물약은 룬 던전에서 계속 쓸 수 없습니다."] },
+      { h: "약한 물약", p: ["센 물약 효과가 남아 있으면 같은 효과의 약한 물약은 마실 수 없습니다."] },
+    ] },
   { id: "patch-2026-12-24-sx-keys", title: "패치노트 · 12월 24일", sub: "섬멸자 키 설정", color: "#b8c8d8",
     pages: [{ h: "섬멸자 키 설정", p: ["키 설정 창에 섬멸자 전용 기술 칸이 보이지 않아 키를 바꿀 수 없던 문제를 고쳤습니다."] }] },
   { id: "patch-2026-12-23-sx-yard", title: "패치노트 · 12월 23일", sub: "섬멸자 돌격 섬멸", color: "#b8c8d8",
@@ -1433,7 +1442,7 @@ export const GUIDE_BOOKS = [
         "길드원 넷이 길드 광장에 모이면 4대4 결투 문에서 다른 길드에 4대4 결투를 신청합니다.",
         `${DUEL.ready}초 뒤 쿨타임이 모두 풀리고 체력과 직업 자원이 가득 찬 채로 시작합니다. 자동 평타는 꺼지고 피해는 평소의 ${Math.round(DUEL.dmgMul * 100)}%로 줄어듭니다.`,
         `한 번에 들어가는 피해는 평타 ${DUEL.basicPct * 100}% · 스킬 ${DUEL.skillPct * 100}% · 궁극기 ${DUEL.ultPct * 100}%까지입니다.`,
-        `회복은 ${DUEL.healMul * 100}% · 보호막은 ${DUEL.shieldMul * 100}%로 줄어듭니다. 결투용 회복 물약 (소) ${COMBAT_RULES.duelPotions}개만 씁니다.`,
+        `회복은 ${DUEL.healMul * 100}% · 보호막은 ${DUEL.shieldMul * 100}%로 줄어듭니다. 결투용 회복 물약 (소)는 ${COMBAT_RULES.duelPotions}개입니다. 제작 ${ALCH.duel.lv}레벨부터는 ${ALCH.duel.potions}개이고 원하는 물약도 ${ALCH.duel.pick}개 씁니다.`,
         `1대1 은 ${DUEL.time / 60}분 안에 끝나지 않으면 무승부이고 2대2와 4대4는 시간 제한이 없습니다. ${DUEL.shrink.start / 60}분이 지나면 결투장이 좁아집니다.`,
       ] },
       { h: "명예", p: [
@@ -1455,17 +1464,24 @@ export const GUIDE_BOOKS = [
       { h: "물약 쓰기", p: [
         `가방에서 물약 칸 ${POTION.slots}개에 넣어 두면 5 · 6 · 7 로 마십니다. 한 종류는 ${POTION.stackMax}개까지 가집니다.`,
         `회복 · 버프 물약은 마실 때 ${Math.round(POTION.greatChance * 100)}% 확률로 효과가 두 배입니다.`,
-        "투명화 물약은 결투장 · 던전에서 마시지 못합니다. 룬 던전에서는 모든 물약을 못 씁니다.",
+        "투명화 물약은 결투장 · 던전에서 마시지 못합니다. 룬 던전에서는 룬 던전용 체력의 물약만 씁니다.",
       ] },
-      { h: "물약 종류", p: POTIONS.filter((p) => !p.noSlot && p.kind !== "reset").map((p) =>
+      { h: "물약 종류", p: POTIONS.filter((p) => !p.noSlot && !p.craft && p.kind !== "reset").map((p) =>
         p.kind === "heal" ? `${p.name} · 최대 체력 ${Math.round(p.pct * 100)}% 회복`
           : p.kind === "buff" ? `${p.name} · ${p.dur}초 동안 ${statOf(p.stat).name} +${p.amt}${p.stat === "crit" ? "%" : ""}`
             : p.kind === "speed" ? `${p.name} · ${p.dur}초 동안 이동 속도 +${Math.round(p.amt * 100)}%`
               : `${p.name} · ${p.dur}초 동안 몹이 알아채지 못합니다`) },
+      { h: "제작으로만 얻는 물약", p: POTIONS.filter((p) => p.craft).map((p) => `${p.name} · 제작 ${RECIPE_BY_ID[p.id].lv}레벨 · ${
+        p.kind === "heal" ? `최대 체력 ${Math.round(p.pct * 100)}% 회복, 룬 던전 전용`
+          : p.kind === "buff" ? `${durText(p.dur)} 동안 ${statOf(p.stat).name} +${p.amt}%`
+            : p.kind === "speed" ? `${durText(p.dur)} 동안 이동 속도 +${Math.round(p.amt * 100)}%`
+              : p.kind === "xp" ? `${p.dur / 60}분 동안 얻는 경험치 ${p.mul}배`
+                : p.kind === "job" ? `직업 레벨과 열린 연마 +${p.lv}, 직업 레벨이 없으면 전직 숙련도 +${p.mastery}` : boostText(p)}`) },
       { h: "연금술", p: [
         "물약 상점의 약사에게서 물약을 직접 만듭니다.",
         "약초는 사냥터에서 채집하고 물과 정제수는 약사에게 삽니다.",
         `만들수록 제작 레벨이 오릅니다. 최고 ${ALCH.maxLv}레벨이고 ${ALCH.buyLv}레벨부터 일반 물약을 상점에서 삽니다.`,
+        `${ALCH.duel.lv}레벨이면 결투장에서 회복 물약 (소)를 ${ALCH.duel.potions}개 쓰고 가방의 원하는 물약도 ${ALCH.duel.pick}개 마십니다.`,
         `제작 대성공이면 하나를 더 받습니다. 확률은 ${per100(ALCH.great[0].p)}에서 ${per100(ALCH.great[ALCH.great.length - 1].p)}까지 오릅니다.`,
       ] },
       { h: "특별 물약", p: [

@@ -14,7 +14,7 @@ const TAB_KEY = "flg:dgTab";
 const GROUP_NOTE = {   // 탭마다 그 종류에만 해당하는 규칙 한두 줄
   0: () => ["보스를 잡으면 강화석을 받습니다. 높은 던전일수록 좋은 강화석을 줍니다."],
   1: () => [`그 부위 방어구 하나를 받습니다. 등급 확률은 ${ARMOR_GRADES.map((q) => `${q.name} ${q.drop}%`).join(" · ")}입니다.`],
-  2: () => ["룬 하나를 받습니다. 던전마다 나오는 룬이 다릅니다.", "안에서는 물약과 자동 회복을 쓸 수 없습니다. 스킬로 직접 하는 회복과 보호막은 됩니다."],
+  2: () => ["룬 하나를 받습니다. 던전마다 나오는 룬이 다릅니다.", "안에서는 자동 회복이 없고 물약은 룬 던전용 체력의 물약만 쓸 수 있습니다. 스킬로 직접 하는 회복과 보호막은 됩니다."],
 };
 const prizeOf = (d) => (d.reward.rune ? `룬 하나 · ${d.reward.rune.map((i) => RUNES[i].name).join(" · ")}`
   : d.reward.armor ? `${ARMOR_SLOTS.find((q) => q.id === d.reward.armor).name} 하나`

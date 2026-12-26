@@ -186,7 +186,7 @@ function jobXp(E, g, h, n) {
   if (J.lv >= SX_JOB.maxLv) J.xp = 0;
   sxSave(h);
   if (up) E.fx(g, h.map, { kind: 'call', x: h.x, y: h.y - 140, text: `${SX.name} 직업 레벨 ${J.lv}`, color: '#bfe6ff', t: 1.4, life: 1.4, snd: 'lvup', who: h.pi });
-  done(E, g, h);
+  sxDone(E, g, h);
 }
 function trainXp(E, g, h, i) {
   const J = job(h), q = J.tr[i];
@@ -197,10 +197,10 @@ function trainXp(E, g, h, i) {
   if (q[0] >= SX_JOB.train.max) q[1] = 0;
   sxSave(h);
   if (up) E.fx(g, h.map, { kind: 'call', x: h.x, y: h.y - 160, text: `${SX_TRAIN_NAMES[i]} ${q[0]}`, color: '#bfe6ff', t: 1.2, life: 1.2, who: h.pi });
-  done(E, g, h);
+  sxDone(E, g, h);
 }
 // 직업 Lv.200 · 연마 합계 150 — 완성 칭호 · 연출 한 번(h.rec.sx2max)
-function done(E, g, h) {
+export function sxDone(E, g, h) {
   const J = job(h);
   if (sxHas(h, 'max') || J.lv < SX_JOB.maxLv || sxTrainSum(h) < SX_JOB.train.max * 3) return;
   sxSet(h, 'max');

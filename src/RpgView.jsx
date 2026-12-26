@@ -138,8 +138,8 @@ import NecroRosterPanel, { NecroNamer } from "./NecroRosterPanel.jsx";
 import { bloodHud, BloodBar, BloodButtons, BloodStat, SkillIco } from "./BloodHud.jsx";
 import { POTION_ICON_SHEET, POTION_ICONS, potionIconOf, iconStyle, SKILL_ICON_SHEET, SKILL_ICONS, JOB_ICON_SHEET, JOB_ICONS } from "./game/skillIconData.js";   // 스킬 · 물약 아이콘 칸(11월 15일)   // 히든 직업 BLOOD-001(11월 14일)
 import { canvasToWorld, pickNpc, npcStopPoint, MV_UI, loadMoveMode, saveMoveMode, effectiveMoveMode, moveKeysOn, mouseMoveOn as isMouseMode, moveSwitchTasks } from "./game/mouseMove.js";
-import { nearShop, extraStat, SHOP_BY_ID, POTION_BY_ID } from "./game/shop.js";
-import { herbNear } from "./game/alchemy.js";
+import { nearShop, extraStat, SHOP_BY_ID, POTION_BY_ID, duelPotionOk } from "./game/shop.js";
+import { herbNear, duelSupply } from "./game/alchemy.js";
 import { giftNear } from "./game/santaGiftArt.js";   // 산타 선물 상자(테스트 서버)
 import { SANTA_GIFT } from "./game/santaGiftData.js";
 import { giftView, giftNextAt } from "./game/santaGift.js";
@@ -272,7 +272,8 @@ const SNAP_MIN_SEATED = 2; // 앉은 사람이 이보다 적으면(혼자) 스�
 let sendSeq = Date.now();
 const nextSeq = () => ++sendSeq;
 // 화면 오른쪽에 남은 시간을 띄우는 물약 효과 — h.bf 의 열쇠와 보이는 이름
-const BUFF_SHOW = [["str", "힘의 물약"], ["int", "지혜의 물약"], ["crit", "집중의 물약"], ["spd", "이속 물약"], ["hide", "투명화"]];
+const BUFF_SHOW = [["str", "힘의 물약"], ["int", "지혜의 물약"], ["crit", "집중의 물약"], ["spd", "이속 물약"], ["hide", "투명화"],
+  ["xp", "경험치 물약"], ["cdmg", "치명타 피해 물약"], ["atk", "힘힘의 물약"], ["hpm", "최대 체력 물약"], ["cdr", "스킬 쿨 물약"], ["sight", "시야 물약"], ["rheal", "룬 물약 다시 마시기"]];
 const ARMOR_SHOW = [["cht", "신발 추격"], ["cri", "갑옷 위기 방어"], ["revCd", "부활 대기"]];
 const fmtLeft = (t) => { const n = Math.ceil(t); return n >= 60 ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}` : `${n}초`; };   // 2:00 · 59초
 // 스냅샷 한 통에 싣는 연출 수 · 밀려도 남겨 두는 수 — 여럿이 스킬을 몰아 쓰면 한 통에 60개를 넘어 연출이 늦게 보였다
@@ -2174,7 +2175,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           // 물약 칸 — 넣어 둔 물약과 가진 수
           pots: Array.from({ length: POTION.slots }, (_, i) => {
             const id = (me.bag.qs || [])[i];
-            return id && POTION_BY_ID[id] ? { id, name: POTION_BY_ID[id].name, n: me.dvs>=0?(id==="heal_s"?me.duelPotions||0:0):me.bag.p[id]||0 } : null;
+            return id && POTION_BY_ID[id] ? { id, name: POTION_BY_ID[id].name, n: me.dvs>=0&&id==="heal_s"?me.duelPotions||0:me.dvs>=0&&!(me.duelPick>0&&duelPotionOk(POTION_BY_ID[id]))?0:me.bag.p[id]||0 } : null;
           }),
           extra: Object.fromEntries(STAT_IDS.map((k) => [k, extraOf(me, k)])),
           rnCrit: runeSum(me)?.crit || 0,              // 룬 치명타 확률(본 능력치 + 부가) — 스탯 창 「적용」 합계
@@ -2234,7 +2235,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           self: {rqRun: me.rqRun ? structuredClone(me.rqRun) : null, rqBoss: (() => {const b=g.mobs.find(m=>m.rq==="boss" && m.map===me.map && !m.dead); return b ? {hp:b.hp,max:b.max,phase:b.rqPhase,shield:b.rqShield} : null;})(), server:g.wbServer, wyt: me.wyt || 0, trade: me.trade, ts: me.ts, loaded: me.loaded, down: me.down, map: me.map, x: me.x, y: me.y, lv: me.lv, coins: me.coins, admin: !!me.admin,
             advClass: me.advClass || "", advQ: me.advQ ? { ...me.advQ } : null, advM: me.advM || 0,
             hp: me.hp, max: me.max, st: { ...me.st }, bag: me.bag, bf: { ...me.bf }, job: me.job, titles: me.titles || [], gender: me.gender,   // 칭호 · 성별 — 황금 진열장 상점 창(11월 27일)
-            dvs: me.dvs, dph:me.dph,duelPotions:me.duelPotions,
+            dvs: me.dvs, dph:me.dph,duelPotions:me.duelPotions,duelPick:me.duelPick,
             reqs: Object.fromEntries(Object.entries(me.reqs || {}).map(([k, v]) => [k, { ...v }])),
             rec: { ...me.rec }, aruns: (g.aruns || []).map((r) => ({ slot: r.slot })) },
           // 심연의 탑 — 들어가 있는 칸(층 · 남은 시간 · 단계)과 함께 들어갈 사람
@@ -2252,7 +2253,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           party: g.heroes.filter(Boolean).map((h) => ({ pi: h.pi, lv: h.lv, map: h.map, hp: h.hp, max: h.max, pty: h.pty, title: h.title,
             admin: h.admin, honor: h.honor || 0, wh: heroWeekHonor(h), dvs: h.dvs, gid: h.guild?.id || "", gname: h.guild?.name || "" })),
           duelLive: me.dvs >= 0 && me.duelSize > 1 ? [0, 1].map((k) => g.heroes.filter((o) => o && o.map === "arena" && o.ring === me.ring && o.down <= 0 && (o.duelTeam === me.duelTeam) === !k).length) : null,   // 팀 결투 — 남은 우리 팀 · 상대 팀
-          duelSize:me.duelSize||1,duelPotions:me.duelPotions||0,duelTeam:me.duelTeam,duelColor:me.duelColor??-1,
+          duelSize:me.duelSize||1,duelPotions:me.duelPotions||0,duelPick:me.duelPick||0,duelMax:duelSupply(me),duelTeam:me.duelTeam,duelColor:me.duelColor??-1,
           duelFoeColor:(g.heroes.find((o)=>o&&o.map==='arena'&&o.ring===me.ring&&o.duelTeam!==undefined&&o.duelTeam!==me.duelTeam)||{}).duelColor??-1,duelInvSize:me.duelInv?.size||1,
           honor: me.honor || 0, duelInv: me.duelInv ? me.duelInv.from : -1, dvs: me.dvs, dph: me.dph, dtl: me.dtl || 0,
           pty: me.pty, inv: me.invite ? me.invite.from : -1, title: me.title, titles: me.titles.slice(), rec: { ...me.rec },
@@ -3178,8 +3179,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               <span className="rpg-duelbar-t">
                 {me.dph === 1 ? `${Math.ceil(Math.min(me.dtl, DUEL.ready))}초 뒤 시작` : me.dph === 2 ? (duelEndless(me.duelSize) ? `시간 제한 없음 · ${mmss(me.dtl)}` : `남은 시간 ${mmss(Math.ceil(me.dtl))}`) + (duelZoneK(me) < 1 ? " · 결투장이 좁아지는 중" : "") : "끝"}
               </span>
-              <span className="rpg-duelbar-rule">구매 물약·응급 처치 사용 불가</span>
-              <button type="button" className="btn-ghost" disabled={me.dph!==2||me.duelPotions<=0||me.self.hp>=me.self.max||me.self.down>0} onClick={()=>act('shop',{op:'puse',id:'heal_s'})}>회복 물약 (소) {me.duelPotions}/5</button>
+              <span className="rpg-duelbar-rule">{me.duelMax.pick ? (me.duelPick > 0 ? `원하는 물약 ${me.duelPick}개 사용 가능(물약 칸 · 가방)` : "원하는 물약 사용함") : "구매 물약 사용 불가"} · 응급 처치 사용 불가</span>
+              <button type="button" className="btn-ghost" disabled={me.dph!==2||me.duelPotions<=0||me.self.hp>=me.self.max||me.self.down>0} onClick={()=>act('shop',{op:'puse',id:'heal_s'})}>회복 물약 (소) {me.duelPotions}/{me.duelMax.potions}</button>
               {me.dph !== 3 && <button type="button" className="btn-ghost" onClick={() => act("duel", { op: "giveup" })}>기권</button>}
             </div>
           )}
@@ -3398,7 +3399,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   <span className={`rpg-dg-time ${left <= 30 && r.phase !== "clear" ? "low" : ""}`}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>
                   <button type="button" className="rpg-win-btn" onClick={() => act("dg", { op: "leave" })}>나가기</button>
                 </div>
-                {d.reward.rune && r.phase !== "clear" && r.phase !== "fail" && <p className="rpg-dg-end">물약과 자동 회복을 쓸 수 없습니다</p>}
+                {d.reward.rune && r.phase !== "clear" && r.phase !== "fail" && <p className="rpg-dg-end">자동 회복이 없고 룬 던전용 체력의 물약만 쓸 수 있습니다</p>}
                 {r.boss && (
                   <BossHealthBar key={r.boss.id} {...r.boss} {...bossBarRefs}/>
                 )}

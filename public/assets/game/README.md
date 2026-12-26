@@ -214,7 +214,7 @@ python3 tools/png-to-webp.py             # public/assets/game 에 WebP 와 manif
 - `rpg/effects/hidden-jobs/gambler/px/gm_*.webp` 투명 시트 17장(11월 16일, Gambler 002) — pixelfx 를 쓰지 않고 `design/effects/gambler/make.py` 가 직접 그린 도트 시트. `gm_chip` · `gm_coin`(줄 = 금 · 청백 · 자주) · `gm_glint` · `gm_spark` · `gm_dice`(0~3 구름 · 4~9 눈) · `gm_hex`(장막) · `gm_shard` · `gm_burst` · `gm_rainhit` · `gm_jack` · `gm_jacktop`(그림 속 반지름 46 · 80 · 150 · 150) · `gm_card` · `gm_slot` · `gm_table`(0~4 펼침 · 5~8 유지 · 9~13 접힘) · `gm_pillar` · `gm_icons`(스킬 아이콘 8칸) · `gm_props`(해금 자리 그림 5칸 48×52 · 기준점 24,48 — 닫힌 상자 · 열린 상자 · 계약서 판 · 망가진 기계 · 고친 기계). 칸 · 기준점은 `gamblerPxData.js`(= `design/effects/gambler/manifest.json`), 그리기는 `gamblerArt.js`.
 - `rpg/ui/side-panel.webp` — Codex 로 뽑은 640×1600 투명 판(갈색 · 금빛 선 · 위 머리판 · 혈방울 장식). CSS `border-image` 9칸(190 40 70 40)으로 늘려 `.rpg-side` 바탕에 쓴다. 원본 줄인 것 `design/ui/side-panel.webp`.
 
-| `rpg/ui/skill-icons.webp` · `rpg/ui/potion-icons.webp` | 스킬 512×384 · 4열 × 3행(셋째 줄 혈류 파동 · 혈쇄 갈고리, 11월 15일) · 물약 512×256 · 4열 × 2행 · 칸 128 | 투명 | 오른쪽 스킬 판 아이콘 칸(BLOOD-001, 11월 15일 Codex). 칸 차례는 `skillIconData.js` · 원본은 `design/ui/skill-icons/` |
+| `rpg/ui/skill-icons.webp` · `rpg/ui/potion-icons.webp` | 스킬 512×384 · 4열 × 3행(셋째 줄 혈류 파동 · 혈쇄 갈고리, 11월 15일) · 물약 512×768 · 4열 × 6행 · 칸 128(셋째 줄부터 12월 26일 새 물약, `make-potion-new.py`) | 투명 | 오른쪽 스킬 판 아이콘 칸(BLOOD-001, 11월 15일 Codex). 칸 차례는 `skillIconData.js` · 원본은 `design/ui/skill-icons/` |
 
 ### Engineer 003 연출 (11월 17일, 격자 연습장 전용)
 

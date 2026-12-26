@@ -42,7 +42,7 @@ test('상자 — 확률 합 100% · 모든 물약이 들어간다(성전환 물�
     assert.ok(Math.abs(s.special + s.weapon + s.onyx + s.potion - 1) < 1e-9);
   }
   const ids = Object.keys(BOX.potions);
-  assert.deepEqual(POTIONS.filter((p) => !p.ox && !p.noBuy).map((p) => p.id).sort(), [...ids].sort());
+  assert.deepEqual(POTIONS.filter((p) => !p.ox && !p.noBuy && !p.craft).map((p) => p.id).sort(), [...ids].sort());
   assert.ok(Math.abs(Object.values(BOX.potions).reduce((a, b) => a + b, 0) - 45) < 1e-9);
 });
 

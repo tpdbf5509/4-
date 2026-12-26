@@ -108,7 +108,7 @@ import { SKILL_PX_CAP } from "./skillPxData.js";
 import { heroScale, npcScale, mapSpeed, camZoom, textScreen, VIEW, textUp } from "./bodyScale.js";
 import { drawSkillFx, drawHeroSkill, drawCcMark, liftOf, GROUND_FX, setFxQuality } from "./skillArt.js";
 import { setWbIntroQuality } from "./worldBossIntro.js";
-import { SHOP_BY_ID, SPECIAL_BY_ID, specialArt } from "./shop.js";
+import { SHOP_BY_ID, SPECIAL_BY_ID, specialArt, boostOf } from "./shop.js";
 import { HERBS_BY_MAP } from "./alchemyData.js";
 import { herbUp, herbNear } from "./alchemy.js";
 import { drawHerb, drawHerbLabel, drawGatherBar } from "./alchemyArt.js";
@@ -2958,7 +2958,7 @@ function follow(g, M) {
   // 연습장 궁극기는 물길을 프레임 안에 넣도록 잠시 뒤로 빠진다.
   const hunt = me && M.id === "sandbox" && !lowFx ? g.fx.findLast((f) => f.kind === "sk_lv_hunt" && f.pi === me.pi && f.map === M.id) : null;
   const framing = hunt ? Math.min(1, hunt.t / LV_HUNT.camera.fade) : 0;
-  const zoom = (g.zoomK || 1) * (1 - (1 - LV_HUNT.camera.zoom) * framing);
+  const zoom = (g.zoomK || 1) / (1 + boostOf(me, "sight")) * (1 - (1 - LV_HUNT.camera.zoom) * framing);
   const zt = wide ? Math.min(1, W / M.w, H / M.h) : zoomBack(camZoom(M), zoom, M);
   const z0 = g.cam && g.cam.map === M.id ? g.cam.z || 1 : zt;
   const z = Math.abs(zt - z0) < 0.003 ? zt : z0 + (zt - z0) * 0.06, vw = W / z, vh = H / z;

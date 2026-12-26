@@ -6,7 +6,8 @@ import { DEEP_MAPS } from "./deepData.js";
 import { HIGH_IDS } from "./highData.js";
 
 export const ALCH = {
-  maxLv: 50,             // 최고 제작 레벨
+  maxLv: 60,             // 최고 제작 레벨(12월 26일 사용자 50 → 60)
+  titleLv: 50,           // 칭호 「마스터 연금술사」를 받는 레벨 — 최고 레벨이 올라도 그대로
   buyLv: 50,             // 이 레벨부터 일반 물약을 상점에서 산다(특별 물약 셋은 늘 산다)
   needBase: 80,          // 필요 경험치 = needBase + needStep × (레벨 − 1)
   needStep: 20,
@@ -15,6 +16,8 @@ export const ALCH = {
   saveLv: 45,            // 이 레벨부터 재료 절약
   saveChance: 0.05,      // 제작할 때 5% 확률로 재료 한 종류를 1개 덜 쓴다(그 재료가 2개 이상 들 때만 — 모든 재료는 1개 이상 쓴다)
   repeat: 10,            // 연속 제작 한 번에 하는 수
+  // 결투 특전(12월 26일 사용자) — lv 부터 결투용 회복 물약 (소)를 potions 개 받고, 원하는 물약을 가방에서 pick 개 마신다(결투 한 번에)
+  duel: { lv: 60, potions: 10, pick: 1 },
   // 제작 대성공 — 결과물을 하나 더 받는다(경험치는 한 번 몫). 물약을 마실 때의 대성공(POTION.greatChance)과 다른 것
   great: [{ lv: 1, p: 0.03 }, { lv: 20, p: 0.05 }, { lv: 40, p: 0.08 }, { lv: 50, p: 0.1 }],
 };
@@ -40,6 +43,15 @@ export const ALCH_MATS = [
   { id: "shadow_grass", name: "그림자풀", color: "#8a7fa8", sell: 0, alch: 1, note: "200레벨 넘는 사냥터에서 채집한다" },
   { id: "water", name: "물", color: "#bcd8e8", sell: 0, alch: 1, price: 10, note: "약사에게 산다" },
   { id: "pure_water", name: "정제수", color: "#d8eef6", sell: 0, alch: 1, price: 60, note: "약사에게 산다" },
+  // 12월 26일 새 약초 여덟 — 제작 레벨 28부터의 새 물약에 쓴다
+  { id: "pig_mushroom", name: "통통버섯", color: "#e3b79a", sell: 0, alch: 1, note: "토끼 ~ 고릴라 사냥터에서 채집한다" },
+  { id: "eagle_grass", name: "매눈풀", color: "#c9b56a", sell: 0, alch: 1, note: "토끼 · 늑대 · 고블린 사냥터에서 채집한다" },
+  { id: "star_flower", name: "별꽃", color: "#e9d38a", sell: 0, alch: 1, note: "멧돼지 ~ 오우거 사냥터에서 채집한다" },
+  { id: "power_root", name: "힘줄뿌리", color: "#b9785c", sell: 0, alch: 1, note: "오크 사냥터부터 400레벨 전 사냥터에서 채집한다" },
+  { id: "rune_moss", name: "룬이끼", color: "#8fb8b0", sell: 0, alch: 1, note: "200 ~ 800레벨 사냥터에서 채집한다" },
+  { id: "wisdom_leaf", name: "깨달음잎", color: "#a9b7e0", sell: 0, alch: 1, note: "200 ~ 800레벨 사냥터에서 채집한다" },
+  { id: "clock_flower", name: "시계꽃", color: "#b7a0d2", sell: 0, alch: 1, note: "400레벨 넘는 사냥터에서 채집한다" },
+  { id: "dawn_lotus", name: "여명연꽃", color: "#f2c3b4", sell: 0, alch: 1, note: "800레벨 넘는 사냥터에서 채집한다. 가장 드물다" },
 ];
 export const ALCH_MAT_BY_ID = Object.fromEntries(ALCH_MATS.map((m) => [m.id, m]));
 export const ALCH_SHOP_MATS = ALCH_MATS.filter((m) => m.price).map((m) => m.id);   // 약사가 파는 재료
@@ -57,6 +69,21 @@ export const RECIPES = [
   { id: "speed2", lv: 25, mats: { wind_grass: 6, pure_water: 2 }, xp: 50 },
   { id: "hide1", lv: 25, mats: { shadow_grass: 4, pure_water: 2 }, xp: 55 },
   { id: "hide2", lv: 35, mats: { shadow_grass: 7, pure_water: 3 }, xp: 70 },
+  // 12월 26일 새 물약 — 제작으로만 얻는다(shopData.js craft). diff 는 화면 난이도 표시, noReq 는 제작 의뢰에 나오지 않는 것
+  { id: "hpmax1", lv: 28, mats: { pig_mushroom: 3, herb: 2, water: 2 }, xp: 55 },
+  { id: "sight", lv: 30, mats: { eagle_grass: 4, herb_blue: 2, pure_water: 1 }, xp: 60 },
+  { id: "cdmg1", lv: 32, mats: { star_flower: 3, herb_red: 3, pure_water: 1 }, xp: 62 },
+  { id: "heal_rune", lv: 35, mats: { rune_moss: 3, life_flower: 2, herb: 4, pure_water: 2 }, xp: 75, diff: "보통" },
+  { id: "cdr1", lv: 38, mats: { clock_flower: 3, herb_blue: 4, pure_water: 2 }, xp: 78 },
+  { id: "cdmg2", lv: 40, mats: { star_flower: 6, herb_red: 4, shadow_grass: 1, pure_water: 2 }, xp: 85 },
+  { id: "atk2", lv: 42, mats: { power_root: 5, herb_red: 5, herb_blue: 5, pure_water: 2 }, xp: 90 },
+  { id: "speed3", lv: 44, mats: { wind_grass: 10, eagle_grass: 3, pure_water: 3 }, xp: 92 },
+  { id: "xp15", lv: 46, mats: { wisdom_leaf: 6, life_flower: 4, rune_moss: 2, pure_water: 3 }, xp: 105, diff: "조금 어려움", noReq: 1 },
+  { id: "jobup", lv: 50, mats: { rune_moss: 5, wisdom_leaf: 4, clock_flower: 3, pure_water: 4 }, xp: 115, noReq: 1 },
+  { id: "hpmax2", lv: 52, mats: { pig_mushroom: 10, life_flower: 6, dawn_lotus: 1, pure_water: 3 }, xp: 120 },
+  { id: "cdr2", lv: 54, mats: { clock_flower: 8, shadow_grass: 5, dawn_lotus: 1, pure_water: 4 }, xp: 125 },
+  { id: "cdmg3", lv: 56, mats: { star_flower: 12, power_root: 4, dawn_lotus: 2, pure_water: 4 }, xp: 130 },
+  { id: "xp20", lv: 58, mats: { wisdom_leaf: 14, rune_moss: 6, clock_flower: 5, dawn_lotus: 3, pure_water: 5 }, xp: 150, diff: "어려움", noReq: 1 },
 ];
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 
@@ -66,10 +93,11 @@ export const ALCH_PERKS = [
   { lv: 40, text: "제작 대성공 확률 8%" },
   { lv: 45, text: "제작 재료 절약 5%" },
   { lv: 50, text: "일반 물약 상점 구매 해금 · 제작 대성공 10% · 칭호 「마스터 연금술사」" },
+  { lv: ALCH.duel.lv, text: `결투장에서 회복 물약 (소) ${ALCH.duel.potions}개 · 원하는 물약 ${ALCH.duel.pick}개 사용` },
 ];
 
 /* ── 채집 ─────────────────────────────────────────────────
-   사냥터마다 입구 둘레(몹이 나오는 구간 zone 앞쪽 · 문 · 도착 자리와 떨어진 곳)에 넷. 몹이 몰리는 가운데 · 끝쪽에는 두지 않는다.
+   사냥터마다 입구 둘레(몹이 나오는 구간 zone 앞쪽 · 문 · 도착 자리와 떨어진 곳)에 넷, 새 약초 자리(TIERS2)가 셋까지. 몹이 몰리는 가운데 · 끝쪽에는 두지 않는다.
    가까이(reach) 가서 상호작용 키(E)나 화면 단추 · 오른쪽 클릭으로 채집한다. time 초 동안 움직이지 않으면 n 개를 받는다.
    채집한 자리는 respawn 초 뒤에 다시 난다. 판정 · 보상은 서버가 하고, 먼저 끝낸 사람 하나만 받는다 */
 export const GATHER = {
@@ -90,8 +118,20 @@ const TIERS = [
   { maps: ["skeletal", "zombie", "necro", "golem", "chimera", "spider"], kinds: ["herb", "wind_grass", "shadow_grass", "life_flower"] },
   { maps: [...DEEP_MAPS.map((d) => d.id), ...HIGH_IDS], kinds: ["life_flower", "wind_grass", "shadow_grass", "shadow_grass"] },
 ];
-// 채집물 목록 — 차례(i)가 채집물 번호다(스냅샷 hb · 채집 입력). 새 사냥터는 TIERS 뒤에만 더한다
-export const HERBS = TIERS.flatMap((t) => t.maps.flatMap((map) => t.kinds.map((kind, k) => ({ map, kind, x: SPOTS[k][0], y: SPOTS[k][1] }))))
+// 새 약초 자리(12월 26일) — 문 위 · 문 아래 · 맨 위. 앞 자리 넷과 200px 넘게 떨어진다
+const SPOTS2 = [[180, 660], [180, 1180], [440, 280]];
+const TIERS2 = [
+  { maps: ["field", "wolf"], kinds: ["pig_mushroom", "eagle_grass"] },
+  { maps: ["boar", "gorilla"], kinds: ["pig_mushroom", "star_flower"] },
+  { maps: ["goblin"], kinds: ["eagle_grass", "star_flower"] },
+  { maps: ["orc", "ogre"], kinds: ["power_root", "star_flower"] },
+  { maps: ["skeletal", "zombie", "necro", "golem", "chimera", "spider"], kinds: ["power_root", "rune_moss", "wisdom_leaf"] },
+  { maps: DEEP_MAPS.map((d) => d.id), kinds: ["clock_flower", "wisdom_leaf", "rune_moss"] },
+  { maps: HIGH_IDS, kinds: ["clock_flower", "dawn_lotus"] },
+];
+// 채집물 목록 — 차례(i)가 채집물 번호다(스냅샷 hb · 채집 입력). 새 자리는 맨 뒤에만 더한다
+const spots = (tiers, at) => tiers.flatMap((t) => t.maps.flatMap((map) => t.kinds.map((kind, k) => ({ map, kind, x: at[k][0], y: at[k][1] }))));
+export const HERBS = [...spots(TIERS, SPOTS), ...spots(TIERS2, SPOTS2)]
   .map((n, i) => ({ ...n, i }));
 export const HERBS_BY_MAP = HERBS.reduce((o, n) => { (o[n.map] || (o[n.map] = [])).push(n); return o; }, {});
 

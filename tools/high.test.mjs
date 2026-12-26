@@ -284,7 +284,7 @@ test('8. 보스 패턴 — 모든 지역 보스가 기술을 쓰고, 예고(sk_h
     let kinds = new Set(), maxSum = 0, out = 0;
     for (let t = 0; t < 60; t += 0.05) {
       rpgStep(g, 0.05);
-      g.out.forEach((o) => { if (o.k === 'fx' && o.kind.startsWith('sk_hi_')) kinds.add(o.kind); });
+      g.out.forEach((o) => { if (o.k === 'fx' && (o.kind.startsWith('sk_hi_') || o.kind === 'sk_as')) kinds.add(o.kind); });
       g.out.length = 0;
       const sums = g.mobs.filter((m) => !m.dead && m.map === d.id && m.sum);
       maxSum = Math.max(maxSum, sums.length);
@@ -293,7 +293,7 @@ test('8. 보스 패턴 — 모든 지역 보스가 기술을 쓰고, 예고(sk_h
       if (t > 35 && t < 35.06 && d.id === 'origin_command') bosses.forEach((b) => { b.hp = b.max * 0.4; });
       if (t > 45 && t < 45.06) bosses.forEach((b) => { b.hp = b.max * 0.2; });
     }
-    assert(kinds.has('sk_hi_warn'), `${d.id} 예고`);
+    assert(kinds.has(d.id.startsWith('ast_') ? 'sk_as' : 'sk_hi_warn'), `${d.id} 예고`);
     assert(maxSum <= HIGH_CAP.summonPerMap, `${d.id} 소환 상한 ${maxSum}`);
     assert.equal(out, 0, `${d.id} 몹이 맵 밖으로`);
     if (d.id === 'origin_command') assert(bosses.some((b) => b.hph === 3), '알파 4단계까지');

@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, MAPS, MOB, SNAP_ORDER, LV_MAX, STAT_MAX, statEarned, rpgStat } from '../src/game/rpg.js';
+import { highTest } from '../src/game/highCombat.js';
+import { ONE, touch, lifeOf } from '../src/game/astralShapes.js';
+import { highEngine, makeWorld, rpgSyncSeats, rpgJoin, rpgStep, MAPS, MOB, SNAP_ORDER, LV_MAX, STAT_MAX, statEarned, rpgStat } from '../src/game/rpg.js';
 import { RESET, GIFT, DROPS, MAT_BY_ID } from '../src/game/itemData.js';
 import { DEEP } from '../src/game/deepData.js';
-import { HIGH, HIGH_IDS_1200, XMAS_IDS, ASTRAL_MAPS, ASTRAL_IDS, ASTRAL_ELITE_IDS, HIGH_ART, HIGH_MOVES, HIGH_CALLS, HIGH_BRUTE, HIGH_CAP, highEnterLv } from '../src/game/highData.js';
+import { HIGH, HIGH_IDS_1200, XMAS_IDS, ASTRAL_MAPS, ASTRAL_IDS, ASTRAL_ELITE_IDS, HIGH_ART, HIGH_MOVES, HIGH_CALLS, HIGH_BRUTE, ASTRAL_CAP, highEnterLv } from '../src/game/highData.js';
 import { highBackImg } from '../src/game/highArt.js';
 import { FIELD_LOOKS } from '../src/game/fieldLookData.js';
 import { REC_IDS, NEED_NAME } from '../src/game/socialData.js';
@@ -85,46 +87,81 @@ test('보스마다 기술 이름이 빠짐없이 있다', () => {
   });
 });
 
-const flat = (l) => l.flatMap((m) => (m.k === 'combo' ? m.list : [m]));
-test('어렵게 — 일반 몹도 기술이 둘 이상이고 보스는 모두 2단계 이상 · 연속기를 쓴다(12월 26일 사용자)', () => {
+// 12월 26일 사용자 「스킬 재탕하지말고 새롭게 해」 — 앞 사냥터가 쓰는 기술은 하나도 쓰지 않고, 36종의 기술이 다 다르다
+const movesIn = (D) => { const L = D.boss.phases || D.boss.forms; return { boss: L.flat().flatMap((m) => (m.k === 'combo' ? m.list : [m])), L }; };
+test('새 스킬 — 앞 사냥터 기술을 쓰지 않고 일반 · 정예 · 보스 대표 기술 36가지가 모두 다르다', () => {
+  const old = new Set();
+  Object.entries(HIGH_MOVES).filter(([id]) => !id.startsWith('ast_')).forEach(([, D]) => JSON.stringify(D, (k, v) => { if (k === 'k') old.add(v); return v; }));
+  const main = [];
   ASTRAL_IDS.forEach((id) => {
-    const D = HIGH_MOVES[id], L = D.boss.phases || D.boss.forms;
-    assert(D.mob.length >= 2 && D.elite.length >= 2, id);
+    const D = HIGH_MOVES[id], { boss, L } = movesIn(D);
+    [...D.mob, ...D.elite, ...boss, ...(D.eliteDeath ? [D.eliteDeath] : [])].forEach((m) => assert(!old.has(m.k), `${id} ${m.k} 는 앞 사냥터 기술`));
+    main.push(D.mob[0].k, D.elite[0].k, L[0].flatMap((m) => m.list || [m])[0].k);
     assert(L.length >= 2 && L[L.length - 1].some((m) => m.k === 'combo'), `${id} 마지막 단계 연속기`);
   });
+  assert.equal(main.length, 36); assert.equal(new Set(main).size, 36);
 });
 
-test('피할 틈 — 걷기(250px/초)만으로 예고 안에 벗어난다', () => {
-  const WALK = 250, NEAR = 60;   // NEAR — 보스에 붙어 치는 거리
+/* 기술 하나를 바로 쓰고 걸어서(250px/초) 피해 본다. walk 가 거짓이면 가만히 선다 */
+function trial(id, who, mv, seed, walk) {
+  const real = Math.random; let sd = seed; Math.random = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  try {
+    const g = world(2200), h = g.heroes[0], M = MAPS[id], SQ = 0.78, DT = 0.05;
+    const b = g.mobs.find((m) => m.map === id && (who === 'boss' ? m.boss : who === 'elite' ? m.type === `${id}_elite` : m.type === id && !m.boss));
+    g.mobs = [b]; h.map = id; h.auto = 0; b.x = M.w / 2; b.y = (M.top + M.h) / 2; h.x = b.x + 190; h.y = b.y + 20; h.max = h.hp = 1e12;
+    highTest.startMove(highEngine, g, b, mv, h);
+    let hits = 0, seen = 0, blind = 0;
+    for (let t = 0; t < 9 && (t < 0.2 || g.asHz.length || g.later?.length); t += DT) {
+      
+      g.mobs = [b]; g.respawn = []; b.hbusy = 9; b.hlock = 0; h.max = h.hp = 1e12; h.inv = 0; h.down = 0;
+      const shown = g.fx.some((f) => f.kind === 'sk_as');
+      rpgStep(g, DT); seen = Math.max(seen, (g.asHz || []).length);
+      if (h.hp < 1e12 - 1) { hits++; if (!shown) blind++; }
+      if (!walk) continue;
+      const V = (g.asHz || []).filter((z) => z.e >= 0.2);
+      if (V.some((z) => z.f.sh === 'gaze' && z.e > z.f.warn - 0.3)) continue;
+      const bad = (z, s, x, y) => { const f = z.f, e = z.e + s, end = lifeOf(f), d = Math.hypot(x - f.x, (y - f.y) / SQ);
+        if (f.sh === 'mine') return e > f.warn && e < end && d < f.near + 10;
+        if (f.sh === 'pull') return Math.abs(e - end) < 0.1 && d < f.rb + 14;
+        if (f.path === 'conv' && Math.abs(e - end) < 0.12 && d < f.rb + 8) return true;
+        if (['mark', 'link', 'drag', 'gaze'].includes(f.sh)) return false;
+        return ONE.has(f.sh) ? Math.abs(e - f.warn) < 0.06 && touch(f, e, x, y, SQ, 8) >= 0 : e >= f.warn && e < end && touch(f, e, x, y, SQ, 6) >= 0; };
+      let best = null;
+      for (let k = 0; k <= 16; k++) for (const s of k ? [0.3, 0.4, 0.7, 1.4] : [0]) {
+        const ca = Math.cos(k / 16 * 6.2832), sa = Math.sin(k / 16 * 6.2832); let c = s * 0.15;
+        for (let u = DT; u <= 1.9; u += DT * 2) { const v = Math.min(u, s) * 250; for (const z of V) if (bad(z, u, h.x + ca * v, h.y + sa * v * SQ)) c += 3 / (0.4 + u); }
+        if (!best || c < best.c) best = { c, ca, sa, s };
+      }
+      if (best.s) { h.x += best.ca * 250 * DT; h.y += best.sa * 250 * SQ * DT; }
+    }
+    return { hits, seen, blind };
+  } finally { Math.random = real; }
+}
+test('새 스킬 — 가만히 서면 맞고, 걷기만으로 대부분 피하고, 예고 없이 맞지 않는다', () => {
+  const N = 6;
   ASTRAL_IDS.forEach((id) => {
     const D = HIGH_MOVES[id];
-    [...flat(D.mob), ...flat(D.elite), ...flat((D.boss.phases || D.boss.forms).flat())].forEach((m) => {
-      if (!m.warn) return;
-      const tag = `${id} ${JSON.stringify(m)}`, go = m.warn * WALK;
-      if (['circle', 'leap', 'blink', 'trail'].includes(m.k)) assert(go >= m.r, tag);
-      if (m.k === 'rewind') assert(m.boom * WALK >= m.r, tag);
-      if (m.k === 'ring' && !m.inner) assert(go >= m.r - NEAR, tag);
-      if (m.k === 'slash') assert(go >= Math.min(m.r - NEAR, 400), tag);
-      if (m.k === 'dash' || m.k === 'laser' || m.k === 'rift') assert(go >= m.w, tag);
-      if (m.sc) assert(m.sr * 0.95 * 0.78 >= m.r * 1.5, `${tag} 원 사이 틈`);
-    });
-    // 안 → 바깥으로 잇는 고리 — 앞 고리를 피한 자리에서 다음 고리의 안쪽으로 들어갈 수 있다
-    [...D.elite, ...(D.boss.phases || D.boss.forms).flat()].filter((m) => m.k === 'combo').forEach((c) => c.list.forEach((m, i) => {
-      const p = c.list[i - 1];
-      if (m.k === 'ring' && m.inner && p && p.k === 'ring') assert((p.r - m.inner) + 40 <= m.warn * WALK, `${id} 고리 ${i}`);
+    [['mob', D.mob], ['elite', D.elite], ['boss', movesIn(D).boss]].forEach(([who, L]) => L.forEach((mv) => {
+      let stand = 0, walked = 0;
+      for (let s = 1; s <= N; s++) {
+        const a = trial(id, who, mv, s * 7919, false), b = trial(id, who, mv, s * 7919, true);
+        stand += a.hits; if (!b.hits) walked++;
+        assert.equal(a.blind + b.blind, 0, `${id} ${who} ${mv.k} 예고 없이 맞음`);
+        assert(a.seen <= ASTRAL_CAP.boss, `${id} ${mv.k} 한꺼번에 ${a.seen}`);
+      }
+      if (!['gaze', 'mine'].includes(mv.k)) assert(stand > 0, `${id} ${who} ${mv.k} 가만히 서도 안 맞는다`);   // 눈은 서 있으면 안전, 알은 밟아야 터진다
+      assert(walked >= N - 2, `${id} ${who} ${mv.k} 피한 횟수 ${walked}/${N}`);
     }));
   });
 });
 
-test('흩뿌리는 원 — 혼자여도 여러 개가 깔리고 상한을 넘지 않는다', () => {
-  const g = world(2200), h = g.heroes[0], b = g.mobs.find((m) => m.map === 'ast_meteor' && m.boss);
-  h.map = 'ast_meteor'; h.x = b.x + 200; h.y = b.y; g.mobs = [b]; h.hp = h.max = 1e9;
-  let most = 0;
-  for (let t = 0; t < 25; t += 0.05) {
-    h.hp = 1e9; b.hp = b.max; rpgStep(g, 0.05);
-    const n = g.out.filter((o) => o.k === 'fx' && o.kind === 'sk_hi_warn' && o.sh === 'c').length; most = Math.max(most, n); g.out.length = 0;
-  }
-  assert(most >= 4, `원 ${most}`); assert(most <= HIGH_CAP.circles, `상한 ${most}`);
+test('움직이면 맞는 눈 — 걷고 있으면 맞는다', () => {
+  const g = world(2200), h = g.heroes[0], b = g.mobs.find((m) => m.type === 'ast_zodiac_elite');
+  g.mobs = [b]; h.map = 'ast_zodiac'; h.x = b.x + 150; h.y = b.y; h.max = h.hp = 1e12;
+  highTest.startMove(highEngine, g, b, HIGH_MOVES.ast_zodiac.elite[0], h);
+  let hit = 0;
+  for (let t = 0; t < 1.8; t += 0.05) { h.max = h.hp = 1e12; h.x += t % 1 < 0.5 ? 10 : -10; b.hbusy = 9; rpgStep(g, 0.05); if (h.hp < 1e12 - 1) hit++; }
+  assert.equal(hit, 1);
 });
 
 test('강해지는 정도 — 체력 · 공격 · 경험치 · 코인이 지역마다 끊기지 않고 오른다', () => {

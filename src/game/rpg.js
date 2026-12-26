@@ -6605,7 +6605,7 @@ export function rpgStepVisual(g, dt) {
 // 공허의 관측자 중력 붕괴 — 장판 안의 사람을 중심 쪽으로 끌어당긴다(맵 가장자리·막힌 곳 안에서만). 걷던 목적지는 버린다
 const worldBossPull=(g,h,x,y,px)=>{const d=dist(x,y,h.x,h.y);if(d<4)return;const k=Math.min(px,d)/d;h.x+=(x-h.x)*k;h.y+=(y-h.y)*k;keepIn(h,MAPS[h.map],20);h.dest=null;};
 // 800~1200레벨 판정(highCombat.js)에 넘기는 공용 함수
-export const highEngine = { MAPS, squash: RPG.squash, edge: RPG.edge, dist, fx, say, later, notices, nearestHero, stepBrute, keepIn,
+export const highEngine = { pull: worldBossPull, MAPS, squash: RPG.squash, edge: RPG.edge, dist, fx, say, later, notices, nearestHero, stepBrute, keepIn,
   hurtHero: (g, h, raw, src, kind) => hurtHero(g, h, raw, src, kind),
   newMob: (g, type, lv, map, x, y) => bodyOf(g.nextId++, -1, type, 0, lv, map, x, y, null) };
 const worldBossEngine={pull:worldBossPull,body:bodyOf,fx,hurt:(g,h,raw)=>hurtHero(g,h,raw,{boss:true}),kill:(g,h)=>hurtHero(g,h,h.max,{boss:true,doom:1}),cc:ccHero,unslow:h=>{if(h.cc){h.cc.slow=0;h.cc.slowAmt=0;}},plaza:toPlaza,notice:(g,n)=>fx(g,"plaza",{kind:"raid_notice",x:0,y:0,...n}),loot:lootShow};

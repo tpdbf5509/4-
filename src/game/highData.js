@@ -437,311 +437,185 @@ export const HIGH_MOVES = {
       phaseAt: [0.75, 0.5, 0.25],
     },
   },
-  // ── 1600~2200 별의 순례길(12월 26일, 정한 값) — 부하는 그 지역 일반 몹.
-  // 같은 날 사용자 「몬스터 스킬 좀 어렵게 만들어줘」 — 피하기를 어렵게 하고, 맞으면 더 아프게(ASTRAL_SKILL_MUL) 했다:
-  //   일반 몹도 기술 둘 · 예고 0.7~1.1 → 0.55~0.9초 · 정예 연속기 · 보스는 체력 절반에서 2단계(연속기 combo) · 흩뿌리는 원(sc) · 바깥 고리(inner, 보스 곁이 안전)
-  //   피할 틈은 남긴다 — 걷기(250px/초)만으로 벗어날 수 있는 예고 시간(tools/astral-field.test.mjs 가 지킨다)
-  // 17. 별똥별 평원 — 전갈은 덮친 뒤 집게로 집고, 달궈진 전갈은 두 번 베고 쓰러질 때 터진다. 안타레스는 별똥별 비 · 꼬리 휩쓸기 · 집게 돌진
+  // ── 1600~2200 별의 순례길(12월 26일) — 사용자 「몬스터 스킬 좀 어렵게 만들어줘」 · 「스킬 재탕하지말고 새롭게 해」.
+  //   앞 사냥터 기술(원 · 줄 · 부채꼴 · 돌진 · 도약 …)을 쓰지 않는다. 판정은 astralSkills.js, 모양은 astralShapes.js, 그림은 astralFxArt.js.
+  //   일반 · 정예 기술은 지역마다 다 다르고(24가지), 보스 대표 기술도 보스마다 다르다(12가지). 수치는 정한 값
+  // 17. 별똥별 평원 — 전갈의 불길이 땅속으로 쫓아온다. 달궈진 전갈은 밟으면 터지는 알을 깔고, 쓰러지면 또 깐다. 안타레스는 떨어져 갈라지는 별
   ast_meteor: {
-    mob: [{ k: "leap", range: 440, min: 140, warn: 0.62, cd: 4, mul: 1.5, r: 100 },
-      { k: "slash", range: 180, warn: 0.6, cd: 5, mul: 1.5, r: 160, arc: 0.9 }],
-    elite: [{ k: "combo", range: 260, cd: 6, list: [
-      { k: "slash", warn: 0.7, mul: 1.6, r: 220, arc: 1.2 }, { k: "slash", warn: 0.6, mul: 1.8, r: 200, arc: 1.6 }] },
-      C({ sc: 2, sr: 230, warn: 0.9, r: 105, mul: 1.6, cd: 6, range: 560 })],
-    eliteDeath: { k: "blast", r: 200, warn: 1, mul: 2.2 },
-    boss: {
-      phases: [
-        [C({ n: 5, sc: 3, sr: 250, warn: 0.95, r: 115, mul: 1.9, cd: 6, range: 760, waves: 2, gap: 0.75 }),
-          { k: "slash", range: 320, warn: 0.9, cd: 5, mul: 1.9, r: 280, arc: 1.5 },
-          { k: "dash", range: 600, min: 160, warn: 0.7, cd: 7, mul: 1.8, len: 600, w: 120, speed: 1250 }],
-        [{ k: "combo", range: 700, cd: 9, list: [
-          { k: "dash", warn: 0.65, mul: 1.7, len: 600, w: 120, speed: 1300 },
-          { k: "slash", warn: 0.85, mul: 1.9, r: 270, arc: 1.7 },
-          C({ n: 5, sc: 3, sr: 250, warn: 0.9, r: 115, mul: 1.8 })] },
-          C({ n: 5, sc: 3, sr: 250, warn: 0.9, r: 115, mul: 1.9, cd: 7, range: 760, waves: 3, gap: 0.7 }),
-          { k: "slash", range: 320, warn: 0.9, cd: 5, mul: 1.9, r: 280, arc: 1.7 }],
-      ],
-      phaseAt: [0.5],
-    },
+    mob: [{ k: "chase", range: 460, warn: 0.5, cd: 5, mul: 1.5, n: 5, gap: 0.3, step: 95, r: 62 }],
+    elite: [{ k: "mine", range: 520, warn: 0.6, cd: 5, mul: 2.4, n: 3, cap: 6, r: 115, near: 72, fuse: 0.5, T: 8 }],
+    eliteDeath: { k: "mine", death: 1, warn: 0.6, mul: 2.4, n: 4, cap: 10, r: 115, near: 72, fuse: 0.5, T: 5 },
+    boss: { phases: [
+      [{ k: "starfall", range: 760, warn: 0.95, cd: 6.5, mul: 2.4, n: 4, gap: 0.45, r: 115, bits: 6, v: 230, T: 1.3, rb: 22 },
+        { k: "chase", range: 700, warn: 0.5, cd: 5, mul: 2.2, n: 9, gap: 0.27, step: 105, r: 72 }],
+      [{ k: "combo", range: 720, cd: 9, list: [
+        { k: "mine", warn: 0.6, mul: 2.4, n: 4, cap: 8, r: 120, near: 74, fuse: 0.5, T: 8 },
+        { k: "starfall", warn: 0.9, mul: 2.4, n: 6, gap: 0.4, r: 115, bits: 8, v: 240, T: 1.3, rb: 22 }] },
+        { k: "chase", range: 700, warn: 0.52, cd: 5, mul: 2.2, n: 12, gap: 0.27, step: 105, r: 68 }],
+    ], phaseAt: [0.5] },
   },
-  // 18. 달그늘 사구 — 달토끼는 뛰어 찍고 곁을 울린다. 절굿공이 토끼는 찍고 바로 울린다. 옥토는 병사 부르기 · 큰 도약 · 달무리(곁이 안전)
+  // 18. 달그늘 사구 — 달토끼의 초승달은 나갔다가 돌아온다. 절굿공이 토끼는 틈 있는 물결을 일으킨다. 옥토는 반달을 번갈아 채운다
   ast_moon: {
-    mob: [{ k: "leap", range: 500, min: 150, warn: 0.58, cd: 4, mul: 1.5, r: 95 },
-      { k: "ring", range: 140, warn: 0.75, cd: 5.5, mul: 1.5, r: 155, inner: 0 }],
-    elite: [{ k: "combo", range: 540, cd: 6.5, list: [
-      { k: "leap", warn: 0.65, mul: 1.6, r: 115 }, { k: "ring", warn: 0.85, mul: 1.8, r: 240, inner: 0 }] },
-      { k: "leap", range: 540, min: 160, warn: 0.62, cd: 5, mul: 1.6, r: 115 }],
-    boss: {
-      phases: [
-        [{ k: "summon", type: "ast_moon", n: 2, cap: 4, hp: 0.04, life: 26, cd: 13, range: 740 },
-          { k: "leap", range: 660, min: 150, warn: 0.8, cd: 5, mul: 1.9, r: 160 },
-          { k: "ring", range: 560, warn: 1.4, cd: 9, mul: 2.2, r: 470, inner: 130 }],
-        [{ k: "combo", range: 700, cd: 10, list: [
-          { k: "leap", warn: 0.75, mul: 1.9, r: 155 },
-          { k: "ring", warn: 1.1, mul: 2, r: 300, inner: 0 },
-          { k: "ring", warn: 1, mul: 2.1, r: 540, inner: 230 }] },
-          { k: "summon", type: "ast_moon", n: 3, cap: 5, hp: 0.04, life: 26, cd: 13, range: 740 },
-          C({ n: 5, sc: 3, sr: 250, warn: 0.9, r: 115, mul: 1.8, cd: 6, range: 760, waves: 2, gap: 0.7 })],
-      ],
-      phaseAt: [0.5],
-    },
+    mob: [{ k: "boom", range: 420, warn: 0.5, cd: 4, mul: 1.9, n: 1, L: 400, W: 90, T: 1.7, r: 34 }],
+    elite: [{ k: "wave", range: 420, warn: 0.6, cd: 5.5, mul: 2.2, n: 2, gap: 0.8, r: 400, T: 1.5, w: 34, ng: 3, gw: 0.4 }],
+    boss: { phases: [
+      [{ k: "halves", range: 520, warn: 1.05, cd: 6, mul: 2.6, n: 3, gap: 0.95, r: 430 },
+        { k: "boom", range: 700, warn: 0.6, cd: 3.6, mul: 2.3, n: 3, da: 0.8, L: 520, W: 130, T: 2, r: 42 }],
+      [{ k: "combo", range: 600, cd: 9, list: [
+        { k: "wave", warn: 0.7, mul: 2.3, n: 3, gap: 0.75, r: 480, T: 1.7, w: 36, ng: 3, gw: 0.38 },
+        { k: "halves", warn: 1.05, mul: 2.6, n: 4, gap: 0.9, r: 450, turn: 1.5708 }] },
+        { k: "boom", range: 700, warn: 0.55, cd: 3.6, mul: 2.3, n: 5, da: 1.2566, L: 480, W: 150, T: 2, r: 42 }],
+    ], phaseAt: [0.5] },
   },
-  // 19. 별바다 산호초 — 해파리는 걷는 앞쪽에 빛 방울을 떨구고 한 줄 번개를 쏜다. 번개 해파리는 세 갈래. 세투스는 별빛 숨결 · 물거품 막 · 해일
+  // 19. 별바다 산호초 — 해파리 방울은 떠다니다 터진다. 번개 해파리는 소용돌이로 끌어당긴다. 세투스는 한 군데만 틈이 있는 해일을 보낸다
   ast_coral: {
-    mob: [C({ at: "predict", ahead: 0.8, warn: 0.85, r: 100, mul: 1.5, cd: 4, range: 540 }),
-      { k: "laser", range: 460, min: 90, warn: 0.75, cd: 6, mul: 1.5, len: 480, w: 58, n: 1, spread: 0 }],
-    elite: [{ k: "laser", range: 560, min: 90, warn: 0.72, cd: 4.5, mul: 1.7, len: 560, w: 64, n: 4, spread: 0.36 },
-      C({ sc: 3, sr: 240, warn: 0.9, r: 105, mul: 1.6, cd: 6, range: 560 })],
-    boss: {
-      phases: [
-        [{ k: "laser", range: 740, warn: 0.95, cd: 6, mul: 1.9, len: 760, w: 96, n: 4, spread: 0.42 },
-          { k: "barrier", amt: 0.06, t: 8, cd: 18, range: 740 },
-          { k: "ring", range: 580, warn: 1.65, cd: 10, mul: 2.2, r: 440, inner: 0 }],
-        [{ k: "combo", range: 700, cd: 10, list: [
-          { k: "laser", warn: 0.9, mul: 1.8, len: 760, w: 92, n: 5, spread: 0.4 },
-          { k: "ring", warn: 1.1, mul: 2, r: 300, inner: 0 },
-          { k: "ring", warn: 1, mul: 2.1, r: 560, inner: 230 }] },
-          { k: "barrier", amt: 0.07, t: 8, cd: 18, range: 740 },
-          C({ at: "predict", ahead: 0.9, n: 5, sc: 3, sr: 250, warn: 0.95, r: 115, mul: 1.9, cd: 6, range: 760, waves: 2, gap: 0.75 })],
-      ],
-      phaseAt: [0.5],
-    },
+    mob: [{ k: "bubble", range: 480, warn: 0.5, cd: 4.5, mul: 1.9, n: 3, v: 150, T: 1.8, r: 24, rb: 88 }],
+    elite: [{ k: "pull", range: 480, warn: 0.6, cd: 6, mul: 2.6, r: 270, rb: 115, v: 130, T: 1.8 }],
+    boss: { phases: [
+      [{ k: "wall", range: 740, warn: 0.9, cd: 6, mul: 2.6, n: 2, gap: 1.4, D: 430, H: 430, T: 2.6, w: 54, gw: 78, turn: 3.1416 },
+        { k: "bubble", range: 700, warn: 0.5, cd: 3.4, mul: 2.3, n: 6, v: 180, T: 2, r: 28, rb: 100 }],
+      [{ k: "combo", range: 700, cd: 10, list: [
+        { k: "pull", warn: 0.7, mul: 2.8, r: 380, rb: 130, v: 122, T: 1.9 },
+        { k: "wall", warn: 0.8, mul: 2.6, n: 3, gap: 1.2, D: 430, H: 430, T: 2.5, w: 54, gw: 76, turn: 1.5708 }] },
+        { k: "bubble", range: 700, warn: 0.5, cd: 3.2, mul: 2.3, n: 9, v: 190, T: 2, r: 28, rb: 100 }],
+    ], phaseAt: [0.5] },
   },
-  // 20. 잊힌 별자리 신전 — 석상 병사는 찌르고 벤다. 석상 기사는 두 번 베고 별 모양으로 빛을 쏜다. 레굴루스는 돌 갑옷 · 사자 도약 · 포효 · 별자리 선
+  // 20. 잊힌 별자리 신전 — 창이 꽂힌 자리에 십자와 엇십자. 석상 기사가 노려볼 때 움직이면 맞는다. 레굴루스는 별자리를 잇는다
   ast_zodiac: {
-    mob: [{ k: "laser", range: 500, min: 100, warn: 0.65, cd: 4, mul: 1.5, len: 490, w: 60, n: 1, spread: 0 },
-      { k: "slash", range: 190, warn: 0.65, cd: 5, mul: 1.5, r: 170, arc: 1 }],
-    elite: [{ k: "combo", range: 270, cd: 6, list: [
-      { k: "slash", warn: 0.7, mul: 1.6, r: 220, arc: 1.3 }, { k: "slash", warn: 0.65, mul: 1.8, r: 220, arc: 1.6 }] },
-      { k: "laser", range: 540, min: 90, warn: 0.85, cd: 6, mul: 1.6, len: 520, w: 58, n: 6, spread: 1.0472 }],
-    elitePassive: { aura: { r: 400, mul: 1.2 } },
-    boss: {
-      phases: [
-        [{ k: "shield", cd: 14, t: 4, cut: 0.7, range: 740 },
-          { k: "leap", range: 660, min: 150, warn: 0.78, cd: 5, mul: 1.9, r: 155 },
-          { k: "ring", range: 420, warn: 1.2, cd: 7, mul: 2.1, r: 340, inner: 0 },
-          { k: "laser", range: 740, warn: 1, cd: 8, mul: 1.8, len: 720, w: 74, n: 8, spread: 0.7854 }],
-        [{ k: "combo", range: 700, cd: 10, list: [
-          { k: "leap", warn: 0.72, mul: 1.8, r: 150 },
-          { k: "leap", warn: 0.72, mul: 1.8, r: 150 },
-          { k: "ring", warn: 1.15, mul: 2.1, r: 330, inner: 0 },
-          { k: "laser", warn: 0.9, mul: 1.9, len: 720, w: 74, n: 8, spread: 0.7854 }] },
-          { k: "shield", cd: 13, t: 4, cut: 0.7, range: 740 },
-          { k: "ring", range: 560, warn: 1.2, cd: 8, mul: 2.1, r: 540, inner: 220 }],
-      ],
-      phaseAt: [0.5],
-    },
+    mob: [{ k: "cross", range: 480, warn: 0.62, cd: 4.5, mul: 1.9, n: 2, gap: 0.55, len: 210, w: 56 }],
+    elite: [{ k: "gaze", range: 380, warn: 1.4, cd: 7, mul: 2.8, r: 420 }],
+    boss: { phases: [
+      [{ k: "stars", range: 740, warn: 0.95, cd: 6, mul: 2.4, n: 5, gap: 0.22, ring: 270, w: 50, r: 100 },
+        { k: "gaze", range: 520, warn: 1.4, cd: 10, mul: 3, r: 560 },
+        { k: "cross", range: 700, warn: 0.62, cd: 4, mul: 2.2, n: 3, gap: 0.5, len: 330, w: 70 }],
+      [{ k: "combo", range: 700, cd: 9, list: [
+        { k: "stars", warn: 0.9, mul: 2.4, n: 7, gap: 0.18, ring: 310, w: 50, r: 100 },
+        { k: "gaze", warn: 1.3, mul: 3, r: 600 }] },
+        { k: "cross", range: 700, warn: 0.6, cd: 5, mul: 2.2, n: 5, gap: 0.45, len: 330, w: 68 }],
+    ], phaseAt: [0.5] },
   },
-  // 21. 유령 은하 철도 — 차장은 순간이동해 검표하고 등불을 던진다. 화부는 불씨를 흩뿌리고 걸어온 길에 불을 놓는다. 폴라리스는 폭주 · 전조등 · 증기 선로
+  // 21. 유령 은하 철도 — 검표 표식이 따라다니다 발밑에 떨어진다. 화부의 석탄은 튕겨 다니고 쓰러져도 쏟아진다. 폴라리스는 선로로 열차를 보낸다
   ast_train: {
-    mob: [{ k: "blink", range: 540, min: 170, near: 90, warn: 0.6, cd: 4.5, mul: 1.5, r: 100 },
-      C({ warn: 0.75, r: 90, mul: 1.4, cd: 5.5, range: 500 })],
-    elite: [C({ n: 2, sc: 3, sr: 240, warn: 0.85, r: 108, mul: 1.6, cd: 4.5, range: 580 }),
-      { k: "trail", range: 560, warn: 0.75, cd: 6.5, mul: 1.6, r: 90, n: 6, gap: 0.16, span: 1.6 }],
-    eliteDeath: { k: "blast", r: 200, warn: 1, mul: 2.2 },
-    boss: {
-      phases: [
-        [{ k: "dash", range: 740, min: 140, warn: 0.75, cd: 5.5, mul: 1.9, len: 740, w: 130, speed: 1450 },
-          { k: "laser", range: 760, warn: 0.95, cd: 7, mul: 1.9, len: 780, w: 100, n: 2, spread: 0.5 },
-          { k: "trail", range: 740, warn: 0.8, cd: 7, mul: 1.8, r: 105, n: 7, gap: 0.15, span: 1.9 }],
-        [{ k: "combo", range: 740, cd: 10, list: [
-          { k: "dash", warn: 0.72, mul: 1.8, len: 740, w: 126, speed: 1450 },
-          { k: "dash", warn: 0.65, mul: 1.8, len: 740, w: 126, speed: 1500 },
-          { k: "dash", warn: 0.6, mul: 1.9, len: 740, w: 126, speed: 1550 }] },
-          { k: "laser", range: 760, warn: 0.95, cd: 7, mul: 1.9, len: 780, w: 96, n: 4, spread: 1.5708 },
-          { k: "trail", range: 740, warn: 0.75, cd: 6, mul: 1.8, r: 108, n: 9, gap: 0.13, span: 2.2 }],
-      ],
-      phaseAt: [0.5],
-    },
+    mob: [{ k: "mark", range: 520, warn: 0.72, cd: 5, mul: 2, n: 1, r: 100, T: 1.3 }],
+    elite: [{ k: "bounce", range: 520, warn: 0.6, cd: 6, mul: 2, n: 4, v: 270, bx: 300, by: 280, T: 3, r: 26 }],
+    eliteDeath: { k: "bounce", death: 1, warn: 0.6, mul: 2, n: 6, v: 260, bx: 280, by: 260, T: 2.6, r: 26 },
+    boss: { phases: [
+      [{ k: "rails", range: 760, warn: 0.95, cd: 7, mul: 2.8, n: 5, gap: 0.4, lane: 108, L: 1100, body: 300, w: 86, T: 0.95 },
+        { k: "mark", range: 740, warn: 0.78, cd: 6, mul: 2.4, n: 4, r: 120, T: 0.9, times: 3, gap: 0.85 }],
+      [{ k: "combo", range: 740, cd: 9, list: [
+        { k: "bounce", warn: 0.6, mul: 2.2, n: 7, v: 290, bx: 400, by: 360, T: 3.6, r: 28 },
+        { k: "rails", warn: 0.9, mul: 2.8, n: 7, gap: 0.34, lane: 108, L: 1100, body: 300, w: 86, T: 0.9 }] },
+        { k: "mark", range: 740, warn: 0.8, cd: 6, mul: 2.4, n: 4, r: 125, T: 0.8, times: 5, gap: 0.8 }],
+    ], phaseAt: [0.5] },
   },
-  // 22. 폭풍의 부유섬 — 그리핀은 내리꽂고 걷는 앞쪽에 벼락을 떨군다. 벼락 갈기는 부채꼴 번개 뒤 돌진. 티포에우스는 회오리 · 벼락 비 · 활강
+  // 22. 폭풍의 부유섬 — 그리핀의 회오리는 비틀거리며 온다. 벼락 갈기는 나선 번개. 티포에우스는 바둑판으로 벼락을 떨군다
   ast_storm: {
-    mob: [{ k: "dash", range: 540, min: 150, warn: 0.55, cd: 4, mul: 1.5, len: 480, w: 78, speed: 1300 },
-      C({ at: "predict", ahead: 0.7, warn: 0.75, r: 90, mul: 1.4, cd: 6, range: 540 })],
-    elite: [{ k: "combo", range: 540, cd: 6.5, list: [
-      { k: "laser", warn: 0.75, mul: 1.6, len: 540, w: 62, n: 4, spread: 0.34 },
-      { k: "dash", warn: 0.55, mul: 1.7, len: 520, w: 90, speed: 1350 }] },
-      { k: "dash", range: 540, min: 140, warn: 0.55, cd: 5, mul: 1.6, len: 520, w: 90, speed: 1350 }],
-    boss: {
-      phases: [
-        [{ k: "sweep", range: 740, warn: 0.8, cd: 9, mul: 1.8, n: 5, arc: 0.5, len: 560, step: 0.42, rot: 0.65 },
-          C({ at: "predict", ahead: 1, n: 5, sc: 3, sr: 260, warn: 0.95, r: 118, mul: 1.9, cd: 5.5, range: 760 }),
-          { k: "leap", range: 680, min: 180, warn: 0.82, cd: 7, mul: 1.9, r: 165 }],
-        [{ k: "combo", range: 700, cd: 11, list: [
-          { k: "ring", warn: 1.1, mul: 2, r: 300, inner: 0 },
-          { k: "ring", warn: 1, mul: 2.1, r: 560, inner: 230 },
-          { k: "sweep", warn: 0.8, mul: 1.8, n: 4, arc: 0.5, len: 560, step: 0.42, rot: -0.65 }] },
-          C({ at: "predict", ahead: 1, n: 5, sc: 3, sr: 260, warn: 0.9, r: 118, mul: 1.9, cd: 7, range: 760, waves: 3, gap: 0.7 }),
-          { k: "leap", range: 680, min: 180, warn: 0.78, cd: 5.5, mul: 1.9, r: 160 }],
-      ],
-      phaseAt: [0.5],
-    },
+    mob: [{ k: "gust", range: 480, warn: 0.5, cd: 4, mul: 1.9, n: 2, da: 0.6, v: 230, W: 70, T: 2.2, r: 42 }],
+    elite: [{ k: "spiral", range: 480, warn: 0.6, cd: 5, mul: 1.9, n: 18, da: 0.5, dt: 0.08, v: 240, T: 1.9, r: 20 }],
+    boss: { phases: [
+      [{ k: "grid", range: 740, warn: 0.9, cd: 7, mul: 2.6, n: 3, gap: 0.8, s: 130, cells: 7 },
+        { k: "gust", range: 700, warn: 0.55, cd: 5, mul: 2.2, n: 5, da: 0.5, v: 250, W: 90, T: 2.6, r: 50 }],
+      [{ k: "combo", range: 700, cd: 9, list: [
+        { k: "spiral", warn: 0.6, mul: 2, arms: 2, n: 20, da: 0.42, dt: 0.09, v: 250, T: 2.1, r: 22 },
+        { k: "grid", warn: 0.85, mul: 2.6, n: 5, gap: 0.72, s: 130, cells: 7 }] },
+        { k: "gust", range: 700, warn: 0.5, cd: 5, mul: 2.2, n: 8, da: 0.7854, v: 250, W: 100, T: 2.6, r: 50 }],
+    ], phaseAt: [0.5] },
   },
-  // 23. 수정 사슴의 숲 — 사슴은 뿔로 돌진하고 수정 창 셋을 쏜다. 서리뿔은 얼음 틈 셋을 내고 들이받는다. 셀레네는 수정 껍질 · 수정 창 · 수정 틈
+  // 23. 수정 사슴의 숲 — 수정 조각은 날아와 갈라진다. 서리뿔은 기둥으로 가두고 한쪽만 연다. 셀레네는 수정에 빛을 꺾는다
   ast_crystal: {
-    mob: [{ k: "dash", range: 500, min: 140, warn: 0.58, cd: 4.2, mul: 1.5, len: 450, w: 76, speed: 1200 },
-      { k: "laser", range: 480, warn: 0.75, cd: 5, mul: 1.4, len: 470, w: 50, n: 3, spread: 0.45 }],
-    elite: [{ k: "rift", range: 580, warn: 0.85, cd: 6, mul: 1.5, n: 3, len: 360, w: 66, life: 2.6 },
-      { k: "dash", range: 520, min: 140, warn: 0.58, cd: 5, mul: 1.6, len: 480, w: 88, speed: 1250 }],
-    boss: {
-      phases: [
-        [{ k: "barrier", amt: 0.06, t: 8, cd: 18, range: 740 },
-          { k: "laser", range: 740, warn: 0.95, cd: 5.5, mul: 1.8, len: 740, w: 78, n: 6, spread: 0.33 },
-          { k: "rift", range: 740, warn: 0.9, cd: 7.5, mul: 1.8, n: 5, len: 460, w: 74, life: 3 }],
-        [{ k: "combo", range: 700, cd: 10, local: 1, list: [
-          { k: "rift", warn: 0.9, mul: 1.7, n: 4, len: 440, w: 72, life: 3.2 },
-          { k: "laser", warn: 0.95, mul: 1.8, len: 740, w: 76, n: 8, spread: 0.7854 },
-          { k: "ring", warn: 1.15, mul: 2.1, r: 330, inner: 0 }] },
-          { k: "barrier", amt: 0.07, t: 8, cd: 17, range: 740 },
-          { k: "laser", range: 740, warn: 0.9, cd: 6, mul: 1.8, len: 740, w: 78, n: 7, spread: 0.32 }],
-      ],
-      phaseAt: [0.5],
-    },
+    mob: [{ k: "split", range: 500, warn: 0.5, cd: 4.2, mul: 1.9, v: 430, r: 26, n: 6, v2: 250, T: 0.9 }],
+    elite: [{ k: "cage", range: 520, warn: 0.6, cd: 6.5, mul: 2.2, ring: 175, rp: 34, r: 128, hold: 0.95, T: 1.3 }],
+    boss: { phases: [
+      [{ k: "prism", range: 740, warn: 0.85, cd: 6.5, mul: 2.4, n: 4, ring: 230, rays: 3, fan: 0.42, len: 620, w: 46, gap: 0.7 },
+        { k: "split", range: 700, warn: 0.55, cd: 5, mul: 2.2, v: 460, r: 34, n: 10, v2: 260, T: 1.2 }],
+      [{ k: "combo", range: 700, cd: 9, list: [
+        { k: "cage", warn: 0.6, mul: 2.4, ring: 192, rp: 36, r: 130, hold: 0.95, T: 1.3 },
+        { k: "prism", warn: 0.85, mul: 2.4, n: 6, ring: 250, rays: 3, fan: 0.4, len: 640, w: 44, gap: 0.7 }] },
+        { k: "split", range: 700, warn: 0.5, cd: 4.5, mul: 2.2, v: 480, r: 34, n: 14, v2: 260, T: 1.2 }],
+    ], phaseAt: [0.5] },
   },
-  // 24. 밤에 피는 정원 — 식인꽃은 지나온 자리와 지금 자리를 번갈아 문다. 가시 덩굴은 길을 따라 솟고 씨앗을 흩뿌린다. 녹스는 꽃 피우기 · 꿀 샘 · 가시 길
+  // 24. 밤에 피는 정원 — 발밑 꽃망울이 부풀다 터진다. 가시 덩굴은 꺾이며 쫓아 자란다. 녹스는 꽃잎을 번갈아 피운다
   ast_bloom: {
-    mob: [C({ at: "past", back: 0.7, warn: 0.8, r: 105, mul: 1.6, cd: 4.5 }),
-      C({ warn: 0.75, r: 95, mul: 1.5, cd: 5.5 })],
-    elite: [{ k: "trail", range: 580, warn: 0.75, cd: 5.5, mul: 1.6, r: 95, n: 6, gap: 0.16, span: 1.8 },
-      C({ sc: 4, sr: 230, warn: 0.9, r: 100, mul: 1.6, cd: 6.5, range: 560 })],
-    eliteDeath: { k: "empower", r: 440, t: 8, mul: 1.25 },
-    boss: {
-      phases: [
-        [{ k: "summon", type: "ast_bloom", n: 2, cap: 4, hp: 0.04, life: 26, cd: 14, range: 740 },
-          { k: "zone", r: 220, life: 7, heal: 0.012, cd: 16, range: 740 },
-          { k: "trail", range: 740, warn: 0.78, cd: 6, mul: 1.8, r: 108, n: 8, gap: 0.14, span: 2.1 },
-          C({ n: 5, sc: 4, sr: 250, warn: 0.95, r: 112, mul: 1.8, cd: 7, range: 760 })],
-        [{ k: "combo", range: 700, cd: 10, list: [
-          { k: "trail", warn: 0.75, mul: 1.7, r: 105, n: 7, gap: 0.14, span: 1.9 },
-          C({ n: 5, sc: 4, sr: 250, warn: 0.9, r: 112, mul: 1.8, waves: 2, gap: 0.7 }),
-          { k: "ring", warn: 1.15, mul: 2.1, r: 330, inner: 0 }] },
-          { k: "zone", r: 230, life: 7, heal: 0.012, cd: 15, range: 740 },
-          { k: "summon", type: "ast_bloom", n: 3, cap: 5, hp: 0.04, life: 26, cd: 14, range: 740 }],
-      ],
-      phaseAt: [0.5],
-    },
+    mob: [{ k: "grow", range: 480, warn: 0.5, cd: 4.5, mul: 2, r: 135, T: 1.1 }],
+    elite: [{ k: "vine", range: 520, warn: 0.5, cd: 5, mul: 2, arms: 2, fan: 1.1, n: 8, gap: 0.17, step: 92, w: 50 }],
+    eliteDeath: { k: "grow", death: 1, warn: 0.5, mul: 2, r: 170, T: 1 },
+    boss: { phases: [
+      [{ k: "petal", range: 500, warn: 0.9, cd: 6.5, mul: 2.6, n: 3, gap: 0.8, petals: 5, r: 460 },
+        { k: "vine", range: 720, warn: 0.5, cd: 5.5, mul: 2.2, arms: 3, fan: 0.8, n: 10, gap: 0.15, step: 100, w: 56 }],
+      [{ k: "combo", range: 700, cd: 9, list: [
+        { k: "grow", warn: 0.5, mul: 2.4, r: 160, T: 1.1 },
+        { k: "petal", warn: 0.85, mul: 2.6, n: 5, gap: 0.72, petals: 6, r: 480 }] },
+        { k: "vine", range: 720, warn: 0.48, cd: 5, mul: 2.2, arms: 5, fan: 0.7, n: 10, gap: 0.15, step: 100, w: 56 }],
+    ], phaseAt: [0.5] },
   },
-  // 25. 태양의 대장간 — 대장장이는 체력이 줄수록 빨리 치고 불씨를 던진다. 용광로 대장장이는 땅을 두 번 울린다. 헬리오스는 절반에서 갑옷을 벗고 불탄다
+  // 25. 태양의 대장간 — 쇳물은 웅덩이로 남는다. 용광로 대장장이의 울림은 안팎으로 옮겨 간다. 헬리오스는 도는 햇살을 띄운다
   ast_forge: {
-    mob: [{ k: "slash", range: 230, warn: 0.65, cd: 4, mul: 1.6, r: 190, arc: 1.1 },
-      C({ warn: 0.8, r: 95, mul: 1.4, cd: 5.5, range: 500 })],
-    passive: { rage: 0.5 },
-    elite: [{ k: "combo", range: 280, cd: 6.5, list: [
-      { k: "ring", warn: 0.85, mul: 1.7, r: 230, inner: 0 }, { k: "ring", warn: 0.8, mul: 1.8, r: 380, inner: 170 }] },
-      C({ n: 2, sc: 3, sr: 240, warn: 0.88, r: 105, mul: 1.6, cd: 5, range: 580 })],
-    boss: {
-      forms: [
-        [{ k: "combo", range: 330, cd: 8, list: [
-          { k: "slash", warn: 0.85, mul: 1.8, r: 270, arc: 1.4 },
-          { k: "slash", warn: 0.8, mul: 1.8, r: 260, arc: 1.6 },
-          { k: "ring", warn: 1.2, mul: 2.1, r: 350, inner: 0 }] },
-          { k: "shield", cd: 14, t: 4, cut: 0.7, range: 740 },
-          C({ n: 5, sc: 3, sr: 250, warn: 0.95, r: 115, mul: 1.8, cd: 6.5, range: 760 })],
-        [{ k: "combo", range: 700, cd: 11, list: [
-          { k: "ring", warn: 1.1, mul: 2, r: 310, inner: 0 },
-          { k: "ring", warn: 1, mul: 2.1, r: 560, inner: 230 },
-          C({ n: 5, sc: 4, sr: 260, warn: 0.9, r: 118, mul: 1.9, waves: 2, gap: 0.7 })] },
-          { k: "sweep", range: 740, warn: 0.8, cd: 9, mul: 1.8, n: 5, arc: 0.5, len: 560, step: 0.4, rot: 0.65 },
-          C({ n: 5, sc: 3, sr: 250, warn: 0.9, r: 118, mul: 1.9, cd: 6, range: 760, waves: 3, gap: 0.7 })],
-      ],
-      formAt: 0.5,
-    },
+    mob: [{ k: "puddle", range: 480, warn: 0.7, cd: 4.5, mul: 1.9, n: 1, r: 95, T: 3.5 }],
+    elite: [{ k: "bands", range: 330, warn: 0.7, cd: 5.5, mul: 2.2, n: 3, gap: 0.55, w: 120 }],
+    boss: { forms: [
+      [{ k: "spin", range: 520, warn: 0.9, cd: 8, mul: 2.2, n: 3, L: 460, w: 46, om: 0.75, T: 4 },
+        { k: "puddle", range: 700, warn: 0.75, cd: 5, mul: 2.2, n: 4, r: 110, T: 4 }],
+      [{ k: "combo", range: 600, cd: 10, list: [
+        { k: "spin", warn: 0.8, mul: 2.2, n: 4, L: 500, w: 46, om: 0.8, T: 5 },
+        { k: "bands", warn: 0.75, mul: 2.4, n: 4, gap: 0.55, w: 125 }] },
+        { k: "puddle", range: 700, warn: 0.72, cd: 5, mul: 2.2, n: 6, r: 110, T: 4.5 }],
+    ], formAt: 0.5 },
   },
-  // 26. 일식의 성채 — 기사는 근접 ↔ 원거리, 창기병은 돌격한 뒤 휩쓸고 둘레 몹을 강화. 에클립스는 그림자 도약 · 검은 불꽃 · 일식(곁이 안전)
+  // 26. 일식의 성채 — 그림자가 세 번 긋는다. 창기병은 사람과 자리를 바꾼다. 에클립스의 일식은 그늘 안만 안전하다
   ast_eclipse: {
-    mob: [{ k: "slash", range: 220, warn: 0.6, cd: 3.8, mul: 1.6, r: 180, arc: 1.1, only: 0 },
-      { k: "dash", range: 460, min: 180, warn: 0.6, cd: 6, mul: 1.5, len: 420, w: 76, speed: 1200, only: 0 },
-      C({ sc: 1, sr: 210, warn: 0.8, r: 95, mul: 1.5, cd: 3.6, only: 1, range: 580 })],
-    passive: { switch: 6, keep: 320 },
-    elite: [{ k: "combo", range: 560, cd: 6.5, list: [
-      { k: "dash", warn: 0.58, mul: 1.6, len: 560, w: 86, speed: 1350 }, { k: "slash", warn: 0.7, mul: 1.8, r: 220, arc: 1.6 }] },
-      { k: "dash", range: 580, min: 130, warn: 0.55, cd: 5, mul: 1.7, len: 560, w: 86, speed: 1350 }],
-    elitePassive: { aura: { r: 400, mul: 1.2 } },
-    boss: {
-      phases: [
-        [{ k: "blink", range: 700, min: 200, near: 120, warn: 0.72, cd: 6, mul: 1.8, r: 145 },
-          { k: "slash", range: 330, warn: 0.9, cd: 4.5, mul: 1.9, r: 285, arc: 1.6 },
-          { k: "ring", range: 580, warn: 1.35, cd: 9, mul: 2.3, r: 500, inner: 150 }],
-        [{ k: "combo", range: 740, cd: 10, list: [
-          { k: "blink", near: 120, warn: 0.7, mul: 1.7, r: 145 },
-          { k: "blink", near: 120, warn: 0.65, mul: 1.7, r: 140 },
-          { k: "ring", warn: 1.1, mul: 2, r: 310, inner: 0 },
-          { k: "ring", warn: 1, mul: 2.3, r: 560, inner: 230 }] },
-          { k: "slash", range: 330, warn: 0.85, cd: 4.5, mul: 1.9, r: 270, arc: 1.8 },
-          C({ n: 5, sc: 3, sr: 250, warn: 0.9, r: 115, mul: 1.8, cd: 6.5, range: 760, waves: 2, gap: 0.7 })],
-      ],
-      phaseAt: [0.5],
-    },
+    mob: [{ k: "cuts", range: 460, warn: 0.5, cd: 4.2, mul: 1.9, n: 3, gap: 0.32, len: 360, w: 48 }],
+    elite: [{ k: "swap", range: 420, warn: 0.8, cd: 6, mul: 2.6, reach: 460, r: 125, fuse: 0.78 }],
+    boss: { phases: [
+      [{ k: "safe", range: 740, warn: 1.7, cd: 9, mul: 3, n: 3, r: 620, rs: 92, far: 240 },
+        { k: "cuts", range: 720, warn: 0.5, cd: 5, mul: 2.2, n: 5, gap: 0.27, len: 620, w: 56 }],
+      [{ k: "combo", range: 700, cd: 9, list: [
+        { k: "cuts", warn: 0.5, mul: 2.2, n: 5, gap: 0.27, len: 620, w: 56 },
+        { k: "safe", warn: 1.5, mul: 3, n: 2, r: 640, rs: 86, far: 220 }] },
+        { k: "swap", range: 640, warn: 0.75, cd: 7, mul: 2.8, reach: 680, r: 150, fuse: 0.88 }],
+    ], phaseAt: [0.5] },
   },
-  // 27. 별이 지는 심연 — 벌레는 땅속으로 파고들어 솟고 지나온 자리를 삼킨다. 이무기는 시간을 되감고 덮친다. 우로보로스는 별 삼키기 · 심연 틈 · 똬리 · 은하 숨결 · 되감기
+  // 27. 별이 지는 심연 — 땅이 앞으로 갈라진다. 이무기의 이빨에 걸리면 끌려간다. 우로보로스는 똬리를 조인다
   ast_serpent: {
-    mob: [{ k: "blink", range: 560, min: 160, near: 80, warn: 0.62, cd: 4.3, mul: 1.6, r: 105 },
-      C({ at: "past", back: 0.6, warn: 0.75, r: 95, mul: 1.5, cd: 5.5, range: 500 })],
-    elite: [{ k: "rewind", range: 560, warn: 1, cd: 6.5, back: 1.2, r: 120, mul: 1.9, boom: 0.72 },
-      { k: "leap", range: 540, min: 140, warn: 0.62, cd: 4.5, mul: 1.6, r: 115 }],
-    boss: {
-      phases: [
-        [{ k: "zone", r: 220, life: 7, heal: 0.012, cd: 17, range: 740 },
-          { k: "rift", range: 740, warn: 0.9, cd: 6.5, mul: 1.8, n: 6, len: 460, w: 74, life: 3 },
-          { k: "ring", range: 420, warn: 1.25, cd: 7, mul: 2.1, r: 360, inner: 0 },
-          { k: "laser", range: 740, warn: 0.95, cd: 8, mul: 1.9, len: 760, w: 92, n: 4, spread: 0.44 }],
-        [{ k: "combo", range: 700, cd: 11, local: 1, list: [
-          { k: "rift", warn: 0.9, mul: 1.7, n: 4, len: 440, w: 72, life: 3 },
-          { k: "rewind", warn: 1, mul: 1.9, r: 125, boom: 0.8 },
-          { k: "ring", warn: 1.45, mul: 2.1, r: 340, inner: 0 },
-          { k: "ring", warn: 1, mul: 2.2, r: 580, inner: 240 }] },
-          { k: "zone", r: 230, life: 7, heal: 0.012, cd: 16, range: 740 },
-          { k: "laser", range: 740, warn: 0.9, cd: 6.5, mul: 1.9, len: 760, w: 88, n: 6, spread: 1.0472 }],
-      ],
-      phaseAt: [0.5],
-    },
+    mob: [{ k: "fissure", range: 500, warn: 0.5, cd: 4.2, mul: 1.9, n: 6, gap: 0.13, step: 78, r: 52, up: 5 }],
+    elite: [{ k: "hook", range: 500, warn: 0.62, cd: 5, mul: 1.9, len: 540, w: 62, bite: 130, fuse: 0.6 }],
+    boss: { phases: [
+      [{ k: "coil", range: 720, warn: 0.7, cd: 7.5, mul: 2.4, n: 3, gap: 1.15, r: 430, T: 2.3, w: 36, ng: 2, gw: 0.5 },
+        { k: "fissure", range: 720, warn: 0.6, cd: 5, mul: 2.2, fan: 3, n: 8, gap: 0.12, step: 84, r: 58, up: 5 }],
+      [{ k: "combo", range: 720, cd: 10, list: [
+        { k: "hook", warn: 0.7, mul: 2, len: 720, w: 72, bite: 145, fuse: 0.65 },
+        { k: "coil", warn: 0.7, mul: 2.4, n: 4, gap: 1.05, r: 440, T: 2.2, w: 36, ng: 2, gw: 0.48 }] },
+        { k: "fissure", range: 720, warn: 0.62, cd: 5, mul: 2.2, fan: 5, n: 8, gap: 0.12, step: 84, r: 56, up: 4 }],
+    ], phaseAt: [0.5] },
   },
-  // 28. 태초의 옥좌 — 수호자는 근접 ↔ 원거리, 심판관은 걸어온 길을 치고 두 번 베며 둘레 몹을 강화. 아스테리온은 4단계, 단계마다 연속기
+  // 28. 태초의 옥좌 — 사방의 별이 모여든다. 심판관은 번호를 매기고 그 차례로 터뜨린다. 아스테리온은 행성을 돌리고 단계마다 다른 별을 빚는다
   ast_throne: {
-    mob: [{ k: "dash", range: 480, min: 140, warn: 0.58, cd: 4.5, mul: 1.5, len: 430, w: 76, speed: 1200, only: 0 },
-      { k: "slash", range: 200, warn: 0.62, cd: 4.5, mul: 1.6, r: 180, arc: 1.1, only: 0 },
-      C({ at: "predict", ahead: 0.7, sc: 1, sr: 210, warn: 0.82, r: 98, mul: 1.5, cd: 3.6, only: 1, range: 580 })],
-    passive: { switch: 6, keep: 320 },
-    elite: [{ k: "trail", range: 600, warn: 0.75, cd: 5.5, mul: 1.7, r: 98, n: 7, gap: 0.15, span: 1.9 },
-      { k: "combo", range: 280, cd: 6, list: [
-        { k: "slash", warn: 0.7, mul: 1.6, r: 225, arc: 1.3 }, { k: "slash", warn: 0.65, mul: 1.8, r: 220, arc: 1.7 }] }],
-    elitePassive: { aura: { r: 400, mul: 1.25 } },
+    mob: [{ k: "converge", range: 500, warn: 0.6, cd: 4.5, mul: 1.9, n: 8, miss: 3, L: 290, T: 1.5, r: 22, rb: 70 }],
+    elite: [{ k: "memory", range: 520, warn: 1.3, cd: 6, mul: 2.4, n: 5, gap: 0.35, ring: 150, r: 112 }],
     boss: {
       // 아스테리온 — 체력 100~75% · 75~50% · 50~25% · 25~0%
       phases: [
-        [{ k: "combo", range: 340, cd: 8, list: [
-          { k: "slash", warn: 0.9, mul: 1.8, r: 285, arc: 1.5 },
-          { k: "laser", warn: 0.9, mul: 1.9, len: 760, w: 86, n: 5, spread: 0.4 }] },
-          { k: "laser", range: 740, warn: 0.95, cd: 6, mul: 1.9, len: 760, w: 86, n: 4, spread: 0.44 }],
-        [C({ at: "predict", ahead: 1, n: 5, sc: 3, sr: 260, warn: 0.95, r: 118, mul: 1.9, cd: 6, range: 760, waves: 3, gap: 0.75 }),
-          { k: "sweep", range: 740, warn: 0.8, cd: 9, mul: 1.8, n: 6, arc: 0.48, len: 580, step: 0.4, rot: 0.62 },
-          { k: "ring", range: 560, warn: 1.2, cd: 8, mul: 2.1, r: 560, inner: 220 }],
-        [{ k: "summon", type: "ast_throne", n: 2, cap: 4, hp: 0.03, life: 26, cd: 13, range: 760 },
-          { k: "combo", range: 700, cd: 10, local: 1, list: [
-            { k: "rift", warn: 0.9, mul: 1.7, n: 5, len: 460, w: 74, life: 3 },
-            { k: "ring", warn: 1.15, mul: 2.1, r: 330, inner: 0 },
-            { k: "ring", warn: 1, mul: 2.2, r: 580, inner: 240 }] },
-          { k: "laser", range: 740, warn: 0.9, cd: 7, mul: 1.9, len: 760, w: 78, n: 8, spread: 0.7854 }],
-        [{ k: "combo", range: 760, cd: 11, list: [
-          { k: "dash", warn: 0.65, mul: 1.7, len: 600, w: 118, speed: 1350 },
-          { k: "ring", warn: 1.1, mul: 1.9, r: 310, inner: 0 },
-          { k: "ring", warn: 1, mul: 2.2, r: 580, inner: 230 },
-          C({ n: 5, sc: 4, sr: 260, warn: 0.9, r: 118, mul: 1.8, waves: 2, gap: 0.7 }),
-          { k: "laser", warn: 0.9, mul: 1.9, len: 760, w: 78, n: 8, spread: 0.7854 }] },
-          { k: "sweep", range: 740, warn: 0.78, cd: 9, mul: 1.8, n: 6, arc: 0.48, len: 580, step: 0.38, rot: -0.62 },
-          { k: "summon", type: "ast_throne", n: 2, cap: 4, hp: 0.03, life: 26, cd: 14, range: 760 }],
+        [{ k: "orrery", range: 560, warn: 0.9, cd: 9, mul: 2.2, n: 6, r0: 100, dr: 64, v: 210, T: 5.5, r: 34 },
+          { k: "memory", range: 740, warn: 1.25, cd: 6, mul: 2.4, n: 7, gap: 0.3, ring: 170, r: 118 }],
+        [{ k: "combo", range: 740, cd: 9, list: [
+          { k: "converge", warn: 0.6, mul: 2.2, n: 11, miss: 4, L: 380, T: 1.6, r: 26, rb: 90 },
+          { k: "converge", warn: 0.6, mul: 2.2, n: 11, miss: 4, L: 380, T: 1.6, r: 26, rb: 90 },
+          { k: "memory", warn: 1.2, mul: 2.4, n: 7, gap: 0.28, ring: 175, r: 118 }] },
+          { k: "orrery", range: 560, warn: 0.9, cd: 9, mul: 2.2, n: 7, r0: 100, dr: 60, v: 225, T: 5.5, r: 34 }],
+        [{ k: "nova", range: 740, warn: 1, cd: 8, mul: 2.4, n: 4, gap: 0.85, r: 540, T: 1.6, w: 38, ng: 4, gw: 0.3 },
+          { k: "converge", range: 740, warn: 0.6, cd: 5, mul: 2.2, n: 12, miss: 4, L: 400, T: 1.6, r: 26, rb: 95 }],
+        [{ k: "combo", range: 760, cd: 12, list: [
+          { k: "orrery", warn: 0.85, mul: 2.2, n: 7, r0: 100, dr: 62, v: 225, T: 6, r: 34 },
+          { k: "nova", warn: 0.9, mul: 2.4, n: 3, gap: 0.8, r: 540, T: 1.6, w: 38, ng: 4, gw: 0.32 },
+          { k: "memory", warn: 1.2, mul: 2.6, n: 7, gap: 0.28, ring: 175, r: 118 }] },
+          { k: "converge", range: 740, warn: 0.55, cd: 5, mul: 2.2, n: 12, miss: 4, L: 400, T: 1.55, r: 26, rb: 95 }],
       ],
       phaseAt: [0.75, 0.5, 0.25],
     },
   },
 };
 
-// 별의 순례길 기술 피해 — 위에 적은 mul 에 곱한다(12월 26일). 기술을 쓰는 동안 평타를 멈춰 받는 피해가 오히려 줄던 것을 메운다
-export const ASTRAL_SKILL_MUL = 1.3;
-{
-  const up = (v) => { if (Array.isArray(v)) v.forEach(up); else if (v && typeof v === "object") { if (v.k && v.k !== "empower" && v.mul) v.mul = Math.round(v.mul * ASTRAL_SKILL_MUL * 100) / 100; Object.values(v).forEach(up); } };
-  Object.keys(HIGH_MOVES).filter((id) => id.startsWith("ast_")).forEach((id) => up(HIGH_MOVES[id]));
-}
+// 별의 순례길 — 한 맵에 깔린 새 기술 모양이 이만큼이면 더 쓰지 않는다(보스는 더 넉넉히). 화면과 서버가 버거워지지 않게
+export const ASTRAL_CAP = { mob: 60, boss: 110 };
 
 /* 소환물 — 보스 · 정예가 부르는 것. 보상(경험치 · 코인 · 기록)이 없고 다시 나오지 않는다. 부른 몹이 쓰러지면 함께 사라진다.
    hp 는 부른 몹 최대 체력에 곱하는 몫(HIGH_MOVES 의 hp), dmg 는 부른 몹 공격력에 곱한다 */
@@ -753,7 +627,7 @@ export const HIGH_SUMMON = {
   hi_sclone: { name: "사냥꾼의 분신", rad: 26, size: 1.3, dmg: 0.4 },
 };
 export const HIGH_SUMMON_IDS = Object.keys(HIGH_SUMMON);
-export const HIGH_CAP = { summonPerMap: 10, circles: 16 };   // circles — 원 기술 한 번에 깔리는 원의 상한(흩뿌리는 원 sc 까지)   // 한 맵의 소환물 전체 상한 — 보스 둘이 동시에 불러도 넘지 않는다
+export const HIGH_CAP = { summonPerMap: 10 };   // 한 맵의 소환물 전체 상한 — 보스 둘이 동시에 불러도 넘지 않는다
 
 // 보스 재료 — itemData.js MATERIALS 뒤에 붙는다(되팔기 값). 제작은 이번에 넣지 않았다
 export const HIGH_MATS = [
@@ -809,19 +683,19 @@ export const HIGH_CALLS = {
   xf_candy: { slash: "지팡이 휘두르기", circle: "사탕 비", shield: "설탕 껍질", zone: "녹은 사탕 웅덩이", rift: "끈적한 틈", form: "녹아내림" },
   xf_bell: { slash: "쇠사슬 채찍", dash: "뿔 돌진", trail: "발자국 추적", circle: "검은 종소리", summon: "병정 행진", rift: "지옥 틈", ring: "종탑 울림", combo: "검은 성탄",
     p1: "검은 종이 울린다", p2: "병정들이여 나와라", p3: "착한 아이는 없다" },
-  ast_meteor: { circle: "별똥별 비", slash: "꼬리 휩쓸기", dash: "집게 돌진", combo: "유성우 사냥", p1: "별이 쏟아진다" },
-  ast_moon: { summon: "달토끼 소집", leap: "달 도약", ring: "달무리", circle: "달 조각", combo: "보름달 방아", p1: "보름달이 뜬다" },
-  ast_coral: { laser: "별빛 숨결", barrier: "물거품 막", ring: "별바다 해일", circle: "별 방울", combo: "삼킨 별을 토한다", p1: "바다가 뒤집힌다" },
-  ast_zodiac: { shield: "돌 갑옷", leap: "사자 도약", ring: "별자리 포효", laser: "별자리 선", combo: "사자의 사냥", p1: "별자리가 깨어난다" },
-  ast_train: { dash: "폭주", laser: "전조등", trail: "증기 선로", combo: "막차 폭주", p1: "막차가 출발한다" },
-  ast_storm: { sweep: "회오리", circle: "벼락 비", leap: "활강", ring: "폭풍의 눈", combo: "태풍 상륙", p1: "하늘이 갈라진다" },
-  ast_crystal: { barrier: "수정 껍질", laser: "수정 창", rift: "수정 틈", ring: "수정 파문", combo: "수정 감옥", p1: "숲이 얼어붙는다" },
-  ast_bloom: { summon: "꽃 피우기", zone: "밤꿀 샘", trail: "가시 길", circle: "씨앗 뿌리기", ring: "꽃잎 폭풍", combo: "한밤의 만개", p1: "밤꽃이 만개한다" },
-  ast_forge: { shield: "청동 갑옷", slash: "태양 망치", ring: "모루 울림", circle: "쇳물 비", sweep: "불꽃 고리", combo: "연속 담금질", form: "갑옷을 벗는다" },
-  ast_eclipse: { blink: "그림자 도약", slash: "검은 불꽃", ring: "일식", circle: "검은 햇살", combo: "개기 일식", p1: "해가 가려진다" },
-  ast_serpent: { zone: "별 삼키기", rift: "심연 틈", ring: "똬리", laser: "은하 숨결", rewind: "끝과 시작", combo: "영원한 고리", p1: "세계가 조여든다" },
-  ast_throne: { slash: "별 가르기", laser: "태초의 빛", circle: "별 떨구기", sweep: "하늘 돌리기", summon: "수호자 빚기", rift: "하늘 틈", ring: "별의 탄생", dash: "별빛 돌진", combo: "천지창조",
-    p1: "별들이 자리를 바꾼다", p2: "수호자여 깨어나라", p3: "처음으로 되돌린다" },
+  ast_meteor: { starfall: "갈라지는 별똥별", chase: "땅속 불길", mine: "불씨 알", combo: "유성우 사냥", p1: "별이 쏟아진다" },
+  ast_moon: { halves: "반달", boom: "돌아오는 초승달", wave: "방아 물결", combo: "보름달 방아", p1: "보름달이 뜬다" },
+  ast_coral: { wall: "별바다 해일", bubble: "떠도는 물방울", pull: "삼키는 소용돌이", combo: "바다를 들이켠다", p1: "바다가 뒤집힌다" },
+  ast_zodiac: { stars: "별자리 잇기", gaze: "사자의 눈", cross: "별빛 십자", combo: "사자자리", p1: "별자리가 깨어난다" },
+  ast_train: { rails: "열차가 들어옵니다", mark: "검표", bounce: "튀는 석탄", combo: "막차 폭주", p1: "막차가 출발한다" },
+  ast_storm: { grid: "바둑판 벼락", gust: "비틀대는 회오리", spiral: "나선 번개", combo: "태풍 상륙", p1: "하늘이 갈라진다" },
+  ast_crystal: { prism: "꺾이는 빛", split: "갈라지는 수정", cage: "수정 우리", combo: "거울 숲", p1: "숲이 얼어붙는다" },
+  ast_bloom: { petal: "번갈아 피는 꽃", vine: "쫓는 덩굴", grow: "부푸는 꽃망울", combo: "한밤의 만개", p1: "밤꽃이 만개한다" },
+  ast_forge: { spin: "도는 햇살", puddle: "쇳물 웅덩이", bands: "모루 울림", combo: "작은 태양", form: "갑옷을 벗는다" },
+  ast_eclipse: { safe: "일식 · 그늘로", cuts: "그림자 난무", swap: "자리 바꾸기", combo: "개기 일식", p1: "해가 가려진다" },
+  ast_serpent: { coil: "조이는 똬리", fissure: "갈라지는 심연", hook: "별 삼키는 이빨", combo: "영원한 고리", p1: "세계가 조여든다" },
+  ast_throne: { orrery: "도는 행성", memory: "별의 차례", converge: "모여드는 별", nova: "별의 탄생", combo: "천지창조",
+    p1: "별들이 자리를 바꾼다", p2: "첫 별이 태어난다", p3: "처음으로 되돌린다" },
 };
 
 /* 그림 — rpg/high/<지역>-mobs.webp(1536×512, 3열 × 1행, 칸 512: 일반 · 정예 · 보스) · rpg/high/summons.webp(1280×256, 5열, 칸 256)

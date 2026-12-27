@@ -13,6 +13,7 @@ import { faceAim } from './faceDir.js';
 import { NECRO as NC, NECRO_ID, NECRO_NAME, NECRO_TINT, NC_TRAIN_NAMES, NC_SOUL as SOUL, NC_ROSTER as RS, NC_TRACE as TR, NC_KINDS, NC_KIND_OF,
   NC_SCYTHE as SC, NC_EXTRACT as EX, NC_SUMMON as SM, NC_AI as AI, NC_SWAP as SW, NC_DOMAIN as DM, NC_MARCH as MC, NC_BURN as BN, NC_LEGION as LG,
   NC_ETERNAL as ET, NC_SKILLS, NC_BOSS_SKILL, NC_BOSS_SK as BSK, NC_NAME, NC_WEAPON_ITEM } from "./necroData.js";
+import { foeAt } from "./combatRules.js";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -115,7 +116,7 @@ function st(h) {
     dom: null, boss: {}, lock: {}, xm: [0, 0], q: 0 });
 }
 const keyOf = (o) => (o.type ? `m${o.id}` : `h${o.pi}`);
-const find = (g, k) => (k[0] === "m" ? g.mobs.find((m) => String(m.id) === k.slice(1)) : g.heroes[Number(k.slice(1))]);
+const find = (g, k) => (k[0] === "m" ? g.mobs.find((m) => String(m.id) === k.slice(1)) : foeAt(g, Number(k.slice(1))));
 const sq = (E, x, y, o) => Math.hypot(o.x - x, (o.y - y) / E.squash);
 const sqd = (E, x0, y0, x1, y1) => Math.hypot(x1 - x0, (y1 - y0) / E.squash);
 const no = (E, g, h, text, color = DIM) => void E.say(g, h.map, h.x, h.y - 90, text, color);

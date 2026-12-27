@@ -8,7 +8,7 @@
    싸우는 동안의 상태 h.gm — 칩 · 대기 · 보호막 · 불운 보정 · 직전 공격 · 날아가는 것들. 칩은 저장하지 않는다(스냅샷으로만 이어받는다).
    E(엔진, rpg.js gamblerEngine): fx · say · sys · near · strike · basic · alive · base · face · locked · fight · squash · blocks ·
    cast(h, sid) · dummy · cdOff · rand(g) · allies · shield · shieldAmt · boss */
-import { shieldAbsorption } from './combatRules.js';
+import { shieldAbsorption, foeAt } from './combatRules.js';
 import { faceAim } from './faceDir.js';
 import { cleanEnJob } from './engineerJob.js';   // Engineer 003(11월 19일 실제 게임) — 같은 bag.hj 칸에 함께 저장한다
 import { ENGINEER_ID } from './engineerData.js';
@@ -102,7 +102,7 @@ function st(h) {
 const keyOf = (o) => (o.type ? `m${o.id}` : `h${o.pi}`);
 // 해금 시험(gamblerUnlock.js h.gt) — 시험 중에만 무엇을 해냈는지 적는다. o 가 있으면 내 시험 표적일 때만
 const mark = (h, k, o) => { if (h.gt && (!o || o.own === h.pi)) h.gt[k] = 1; };
-const find = (g, k) => (k[0] === "m" ? g.mobs.find((m) => String(m.id) === k.slice(1)) : g.heroes[Number(k.slice(1))]);
+const find = (g, k) => (k[0] === "m" ? g.mobs.find((m) => String(m.id) === k.slice(1)) : foeAt(g, Number(k.slice(1))));
 const sq = (E, x, y, o) => Math.hypot(o.x - x, (o.y - y) / E.squash);
 const no = (E, g, h, text, color = DIM) => void E.say(g, h.map, h.x, h.y - 90, text, color);
 const call = (E, g, h, text) => E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text, color: GOLD, who: h.pi, t: 0.7, life: 0.7 });

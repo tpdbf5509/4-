@@ -7,6 +7,7 @@
    - 유도 혈탄 목표는 서버가 정한다: 혈흔 많은 적 → 최초 혈탄에 맞은 적 → 가까운 적 → 남은 체력이 낮은 적. 적 수에 따라 고르게 나눈다(6발이 모자라거나 넘지 않게). */
 import { BLOOD_SKILLS, bloodBend } from './bloodGunData.js';
 import { duelHealing } from './duelBalance.js';
+import { foeAt } from './combatRules.js';
 
 const ID = 'blood_gun';
 const W = BLOOD_SKILLS.blood_gun, S = W.skill, P = W.passive, H = S.hold;
@@ -17,7 +18,7 @@ const state = (h) => {
   return b;
 };
 const keyOf = (o) => (o.type ? `m${o.id}` : `h${o.pi}`);
-const find = (g, k) => (k[0] === 'm' ? g.mobs.find((m) => String(m.id) === k.slice(1)) : g.heroes[Number(k.slice(1))]);
+const find = (g, k) => (k[0] === 'm' ? g.mobs.find((m) => String(m.id) === k.slice(1)) : foeAt(g, Number(k.slice(1))));
 const r2 = (v) => Math.round(v * 100) / 100;
 
 /* ── 혈흔 ─────────────────────────────────────────────── */

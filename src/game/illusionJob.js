@@ -10,6 +10,7 @@ import { faceAim } from './faceDir.js';
 import { activeActs } from './keyScope.js';
 import { ILLUSION as IL, ILLUSION_ID, ILLUSION_NAME, ILLUSION_TINT, IL_TRAIN_NAMES, IL_TRICK as TK, IL_CARD as CD, IL_SHUFFLE as SH, IL_SLASH as SL,
   IL_PRISON as PR, IL_BLINK as BL, IL_FIST as FI, IL_MIRROR as MR, IL_FINAL as FN, IL_RAIN as RN, IL_SKILLS, IL_TRICKED, IL_ATTACKS, IL_SLOTS } from "./illusionData.js";
+import { foeAt } from "./combatRules.js";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -90,7 +91,7 @@ const sq = (E, x, y, o) => Math.hypot(o.x - x, (o.y - y) / E.squash);
 const no = (E, g, h, text, color = DIM) => void E.say(g, h.map, h.x, h.y - 90, text, color);
 const call = (E, g, h, text, color = TEXT) => E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text, color, who: h.pi, t: 0.7, life: 0.7 });
 const keyOf = (o) => (o.type ? `m${o.id}` : `h${o.pi}`);
-const find = (g, k) => (k[0] === "m" ? g.mobs.find((m) => String(m.id) === k.slice(1)) : g.heroes[Number(k.slice(1))]);
+const find = (g, k) => (k[0] === "m" ? g.mobs.find((m) => String(m.id) === k.slice(1)) : foeAt(g, Number(k.slice(1))));
 // 막힌 곳(벽 · 나무 · 가게)까지의 거리 — 카드 · 돌진 · 주먹이 벽 너머로 가지 않는다
 function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   let cut = len;

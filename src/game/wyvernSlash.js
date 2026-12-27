@@ -166,7 +166,7 @@ export function advanceSlash(E, g, h, owner, dt, pt, sound, wallCut) {
     if (f.p === 1)
       for (const [o, v] of f.hit) {
         const age = f.t - D.boom - v.at * (D.end - D.boom);
-        if (age < 0 || !valid(E, g, h, o) || !(g.mobs.includes(o) || g.heroes.includes(o))) continue;
+        if (age < 0 || !valid(E, g, h, o) || !(g.mobs.includes(o) || g.heroes.includes(o) || o.clone)) continue;
         if (!v.blast) {
           v.blast = true;
           damage(E, g, h, f, o, D.blast);

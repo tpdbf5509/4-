@@ -181,7 +181,7 @@ function bloodInfo(h) {
         stats: [["혈량", bc(BLOOD_PIERCE.cost)], ["대기", sec(BLOOD_PIERCE.cd)], ["사거리", BLOOD_PIERCE.range], ["피해", `${x(BLOOD_PIERCE.mul)} + 잔상 ${x(BLOOD_PIERCE.ghostMul)} × ${BLOOD_PIERCE.ghosts}`]] },
       { s: "sea", act: "bSea", name: BLOOD_SEA.name, ...nl(BLOOD_SEA), desc: [`내 자리를 ${sec(BLOOD_SEA.dur)} 동안 피의 바다로 바꿉니다.`, `안에 있는 동안 내 다른 혈액 공격 +${pct(BLOOD_SEA.dmg)}.`],
         stats: [["혈량", bc(BLOOD_SEA.cost)], ["대기", sec(BLOOD_SEA.cd)], ["범위", `반지름 ${BLOOD_SEA.r}`], ["피해", `${x(BLOOD_SEA.mul)} × ${BLOOD_SEA.dur} + 끝 ${x(BLOOD_SEA.endMul)}`]] },
-      { s: "legion", act: "bLegion", name: BLOOD_LEGION.name, ...nl(BLOOD_LEGION), desc: [`분신 ${BLOOD_LEGION.n}을 ${sec(BLOOD_LEGION.dur)} 동안 부릅니다.`, `끝날 때 셋이 함께 목표를 꿰뚫습니다(${x(BLOOD_LEGION.endMul)}).`],
+      { s: "legion", act: "bLegion", name: BLOOD_LEGION.name, ...nl(BLOOD_LEGION), desc: [`분신 ${BLOOD_LEGION.n}을 ${sec(BLOOD_LEGION.dur)} 동안 부릅니다.`, `끝날 때 남은 분신이 함께 목표를 꿰뚫습니다(셋이면 ${x(BLOOD_LEGION.endMul)}).`, `분신은 다른 플레이어에게 ${BLOOD_LEGION.hp}번 맞으면 사라집니다.`],
         stats: [["혈량", bc(BLOOD_LEGION.cost)], ["대기", sec(BLOOD_LEGION.cd)], ["분신 공격", `${x(BLOOD_LEGION.mul)} × ${BLOOD_LEGION.hits}`]] },
       { s: "origin", act: "bOrigin", name: BLOOD_ORIGIN.name, ult: 1, ...nl(BLOOD_ORIGIN), desc: [`${sec(BLOOD_ORIGIN.full)} 모은 뒤 혈액 창 ${BLOOD_ORIGIN.spears}개를 내리꽂고 하나로 모아 터뜨립니다.`, `보스에게는 최대 체력 ${pct(BLOOD_ORIGIN.bossPct)}를 더합니다.`],
         stats: [["혈량", bc(BLOOD_ORIGIN.cost)], ["대기", sec(BLOOD_ORIGIN.cd)], ["피해", `${x(BLOOD_ORIGIN.spearMul)} × ${BLOOD_ORIGIN.spears} + ${x(BLOOD_ORIGIN.endMul)}`]] },

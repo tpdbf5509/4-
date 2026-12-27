@@ -2,9 +2,10 @@
    E는 기존 RPG의 대상 선택·피해·이동·연출 함수다. 피해와 PvP 제한은 기존 판정을 그대로 거친다. */
 import { WORLD_WEAPON_SKILLS, WORLD_SET_BY_ID } from './worldEquipmentData.js';
 import { worldArmorOnHit, worldCooldownMul, worldVoidRift } from './armor.js';
+import { foeAt } from './combatRules.js';
 const key = o => o.type ? `m${o.id}` : `h${o.pi}`;
 const state = h => h.ws.world || (h.ws.world = { cast: null, venom: [], marks: [], flights: [] });
-const target = (g, k) => k[0] === 'm' ? g.mobs.find(m => m.id === Number(k.slice(1))) : g.heroes[Number(k.slice(1))];
+const target = (g, k) => k[0] === 'm' ? g.mobs.find(m => m.id === Number(k.slice(1))) : foeAt(g, Number(k.slice(1)));
 const effect = (E, g, h, kind, data, life = 0.5) => E.fx(g, h.map, { kind, x: h.x, y: h.y, t: life, life, ...data });
 // 새 스킬이 중간에 사용돼도 연속 공격 전체의 PvP 피해 상한을 보존한다.
 function damage(E, g, h, o, amount, c, dot = false) {

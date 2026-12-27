@@ -19,7 +19,7 @@ import {DUEL, inDuel, duelHealing, duelShield, healCut, withCast, makeCast, rest
 export {DUEL} from './duelBalance.js';
 import {duelInput,tickDuelMatches,duelOpponents,duelMembers,duelZoneK} from './duel.js';
 import { blocks, blockInput } from './block.js';
-import {COMBAT_RULES, refreshPowerCircles, empowerAttack, empowerHealing, duelAllies, circleAlly, shieldAbsorption} from './combatRules.js';
+import {COMBAT_RULES, refreshPowerCircles, empowerAttack, empowerHealing, duelAllies, circleAlly, shieldAbsorption, legionOf, foeAt} from './combatRules.js';
 import {GUILD,GUILD_BOSSES,guildMap,guildBuff,guildAspd,GUILD_HALL,guildHallMap} from './guildData.js';
 import {isGuildBoss,guildInput,guildHit,guildKilled,guildRestore,tickGuild} from './guild.js';
 import { WORLD_BOSS, WORLD_BOSSES, EVENT_BOSSES } from "./worldBossData.js";
@@ -31,7 +31,7 @@ import { RQ, RQ_MAPS, rqMap } from './requiemData.js';
 import { rqInput, rqTalk, rqSkillHit, rqDamage, rqKilled, tickRq, tickRqBoss, packRq } from './requiem.js';
 import { BLOOD_LAB } from './bloodJobData.js';
 import { bloodSpotTalk, bloodHunterTalk, bloodSeqHit, tickBloodTrial } from './bloodUnlock.js';   // BLOOD-001 해금 경로(4단계)
-import { bloodJobInput, bloodJobOnHit, tickBloodJob, bloodJobKill, bloodRaidKill, bloodJobDown, bloodJobFill, packBloodJob, applyBloodJob, bloodJobAim, bloodJobAimLock, bloodJobSlow, bloodTired, bloodJobTake, bloodJobBreak, bloodJobAtk, bloodOn, bloodSwordPress, bloodSwordOn } from './bloodJob.js';   // 히든 직업 BLOOD-001(11월 14일)
+import { bloodJobInput, bloodJobOnHit, tickBloodJob, bloodJobKill, bloodRaidKill, bloodJobDown, bloodJobFill, packBloodJob, applyBloodJob, bloodJobAim, bloodJobAimLock, bloodJobSlow, bloodTired, bloodJobTake, bloodJobBreak, bloodJobAtk, bloodOn, bloodSwordPress, bloodSwordOn, bloodCloneHit } from './bloodJob.js';   // 히든 직업 BLOOD-001(11월 14일)
 import { gamblerInput, gamblerBasic, tickGambler, gamblerTake, gamblerDown, gamblerFill, gamblerKill, gamblerRaidKill, gamblerOn, gamblerLook, packGambler, applyGambler } from './gamblerJob.js';   // 히든 직업 Gambler 002(11월 16일 — 연습장에서 확인한 뒤 실제 게임에)
 import { gamblerSpotTalk, gamblerDummyHit, tickGamblerTrial } from './gamblerUnlock.js';   // Gambler 002 해금 경로
 import { GM_CHIP, GM_CASINO } from './gamblerData.js';
@@ -2113,8 +2113,10 @@ function fieldFoes(g, h, x, y, range) {
   g.heroes.forEach((o) => {
     if (!o || o === h || !fieldPvpOn(o) || o.map !== h.map || o.down > 0) return;
     if (h.pty && o.pty === h.pty) return;          // 같은 파티는 칠 수 없다
-    const d = dist(x, y, o.x, o.y) - 7;
-    if (d <= range) out.push([d, o]);
+    for (const q of [o, ...legionOf(o)]) {         // 혈형 군단 분신도 주인과 같은 조건으로 맞는다
+      const d = dist(x, y, q.x, q.y) - 7;
+      if (d <= range) out.push([d, q]);
+    }
   });
   out.sort((a, b) => a[0] - b[0]);
   return out.map((q) => q[1]);
@@ -2123,7 +2125,7 @@ function fieldFoes(g, h, x, y, range) {
 function nearFoes(g, h, x, y, range) {
   if (!isPvp(h.map)) return fieldFoes(g, h, x, y, range);
   if (h.dph !== 2) return [];
-  let foes=duelOpponents(g,h);
+  let foes=duelOpponents(g,h).flatMap(o=>[o,...legionOf(o)]);
   const forced=g.heroes[h.tauntBy];if(h.tauntT>0&&foes.includes(forced))foes=[forced];
   return foes.filter(o=>dist(x,y,o.x,o.y)-7<=range).sort((a,b)=>dist(x,y,a.x,a.y)-dist(x,y,b.x,b.y));
 }
@@ -2133,6 +2135,7 @@ function nearFoes(g, h, x, y, range) {
 const hasDefense = (o) => armorTakeMul(o) < 1 || classCut(o, advOf(o)?.id, "phys") > 0;
 function hitFoe(g, h, o, raw, basic, dot) {
   if (!o || o.down > 0) return;
+  if (o.clone) return void (!dot && aliveFoe(g, h, o, h.map) && bloodCloneHit(bloodJobEngine, g, g.heroes[o.own], o));   // 분신 — 피해량과 상관없이 맞은 횟수만 센다(화상 · 독 같은 지속 피해는 뺀다)
   if(isPvp(h.map)&&!duelOpponents(g,h).includes(o))return;
   const field = !isPvp(h.map);
   if (field && !(fieldPvpOn(h) && fieldPvpOn(o) && o.map === h.map)) return;   // 그 사이 꺼졌거나 광장으로 들어갔다
@@ -2877,7 +2880,7 @@ function pvpAttack(g, h, job, el, dmg, rng, hy, force) {
 }
 // 결투장에서 날아간 것이 닿았다 — 그 사이 맵을 떠났거나 쓰러졌으면 빗나간다
 function landFoe(g, s, h) {
-  const o = g.heroes[s.hid];
+  const o = foeAt(g, s.hid);
   const el = elemOf(h);
   if (!o || o.map !== s.map || o.down > 0) return;
   if (s.prec) { const a = h.as || {}; a.pNow = 1; try { hitFoe(g, h, o, s.dmg, true); } finally { a.pNow = 0; } return; }   // 정밀 사격 — 약점 노출과 겹치지 않게
@@ -3393,7 +3396,7 @@ function ccMob(m, c) {
   }
 }
 function ccHero(o, c) {
-  if (!o || o.down > 0 || HOLD.has(o.map)) return;
+  if (!o || o.clone || o.down > 0 || HOLD.has(o.map)) return;
   if (o.ac) c = acCc(o, c);                       // 심연의 탑 강화 카드 — 둔화 · 기절 · 밀치기 저항
   const q = ccOf(o);
   if (c.stun) q.stun = Math.max(q.stun, c.stun);
@@ -3412,7 +3415,8 @@ const ccAny = (g, h, o, c) => (isHeroT(o) ? ccHero(o, c) : ccMob(o, c));
 const ccOn = (o) => !!o && (o.cc ? o.cc.stun > 0 || o.cc.air > 0 || o.cc.root > 0 : o.stun > 0 || o.air > 0 || o.bind > 0 || o.freeze > 0);
 const branded = (o) => !!o && (o.cc ? o.cc.brand > 0 : o.brand > 0);
 const unbrand = (o) => { if (o.cc) o.cc.brand = 0; else o.brand = 0; };
-const aliveFoe = (g,h,o,map)=>!!o&&o.map===map&&(isHeroT(o)?o.down<=0&&(!isPvp(map)||duelOpponents(g,h).includes(o)):!o.dead);
+// 분신은 아직 살아 있고 주인을 칠 수 있을 때만
+const aliveFoe = (g,h,o,map)=>!!o&&o.map===map&&(o.clone?legionOf(g.heroes[o.own]).includes(o)&&aliveFoe(g,h,g.heroes[o.own],map)&&(isPvp(map)||(fieldPvpOn(h)&&fieldPvpOn(g.heroes[o.own]))):isHeroT(o)?o.down<=0&&(!isPvp(map)||duelOpponents(g,h).includes(o)):!o.dead);
 // 내 자리에서 o 쪽 — 땅 비율을 뺀 단위 벡터(밀어낼 때)
 const awayFrom = (h, o, ax, ay) => {
   const dx = o.x - h.x, dy = (o.y - h.y) / RPG.squash, d = Math.hypot(dx, dy);
@@ -4762,6 +4766,7 @@ function stepHeroes(g, dt) {
 const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * dancerSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
 const MOB_WALK = { rabbit: 160, wolf: 175, boar: BOAR.walk };   // 그 밖은 BRUTE 값 · 보스 AI 값, 모르면 180
 function moveSpeedOf(o) {
+  if (o.clone) return o.spd;
   if (isHeroT(o)) return heroSpeed(o);
   if (o.stun > 0 || o.freeze > 0 || o.type === "dummy") return 0;
   const base = (BRUTE[o.type] && BRUTE[o.type].walk) || (BOSS_AI[o.type] && BOSS_AI[o.type].walk) || MOB_WALK[o.type] || 180;

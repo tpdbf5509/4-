@@ -10,6 +10,7 @@
 import { BLOOD, BLOOD_SHOT as S, BLOOD_SMASH as M, BLOOD_FORM as F, BLOOD_STATE as Z, BLOOD_FIELD as FD, BLOOD_WAVE as WV, BLOOD_HOOK as HK, BLOOD_TINT, TRAIN_UNLOCK, TRAIN_NAMES, BLOOD_NAME,
   BLOOD_PIERCE as PC, BLOOD_SEA as SEA, BLOOD_LEGION as LG, BLOOD_ORIGIN as OG, BLOOD_AWAKE as AW, BLOOD_AIM as AIM, BLOOD_WEAPON, BLOOD_COST_CUT } from "./bloodJobData.js";
 import { DUEL, inDuel } from "./duelBalance.js";
+import { clonePi, foeAt } from "./combatRules.js";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -82,7 +83,7 @@ function st(h) {
   return s;
 }
 const keyOf = (o) => (o.type ? `m${o.id}` : `h${o.pi}`);
-const find = (g, k) => (k[0] === "m" ? g.mobs.find((m) => String(m.id) === k.slice(1)) : g.heroes[Number(k.slice(1))]);
+const find = (g, k) => (k[0] === "m" ? g.mobs.find((m) => String(m.id) === k.slice(1)) : foeAt(g, Number(k.slice(1))));
 export const bloodAmt = (h) => (bloodOn(h) ? h.bag.bd.b : 0);
 export const bloodCap = (h) => (bloodOn(h) ? stableCap(h.bag.bd.lv) : 0);
 
@@ -953,12 +954,24 @@ function tickSea(E, g, h, s, dt) {
 }
 
 /* ── 혈형 군단(직업 170 · 형상화 45) ─────────────
-   s.lg = { t, cast, base, map, c: [{ x, y, n 친 횟수, next 다음 공격 시각, tk 목표 키 }] } — 목표는 서버가 정한다.
+   s.lg = { t, cast, base, map, c: [{ …cloneBody, n 친 횟수, next 다음 공격 시각 }] } — 목표는 서버가 정한다.
    본체가 마지막으로 공격한 적(s.lt) → 없으면 본체에서 가까운 유효한 적. 분신 공격은 혈흔 · 평타 효과 · 추가 분신이 없다 */
 function legionTarget(E, g, h, s) {
   const o = s.lt ? find(g, s.lt) : null;
   if (o && E.alive(g, h, o, h.map) && sq(E, h.x, h.y, o) <= LG.seek) return o;
   return E.near(g, h, h.x, h.y, LG.seek).filter((q) => E.alive(g, h, q, h.map)).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b))[0] || null;
+}
+// 분신 하나 — PvP 상대에게는 자리 번호(pi)가 음수인 "사람" 표적이다(combatRules.js foeAt). hp 는 남은 맞을 횟수
+const cloneBody = (h, i, x, y, hp) => ({ clone: 1, i, own: h.pi, pi: clonePi(h.pi, i), who: `${h.who}~${i}`, map: h.map, x, y, down: 0, hp, max: LG.hp, spd: LG.spd });
+// 분신이 맞았다(rpg.js hitFoe) — 누가 어떤 세기로 때려도 한 번에 1. 셋이 다 쓰러지면 스킬이 끝난다(합동 관통 없음)
+export function bloodCloneHit(E, g, own, c) {
+  const L = own.bd.lg;
+  c.hp -= 1; L.hT = 0;                               // 체력 칸을 바로 새로 그린다
+  if (c.hp > 0) return;
+  c.down = 1;
+  L.c = L.c.filter((q) => q !== c);
+  E.fx(g, L.map, { kind: "sk_bj_lgend", x: c.x, y: c.y, cp: [[Math.round(c.x), Math.round(c.y)]], hit: 0, g: own.gender === "f" ? 1 : 0, pi: own.pi, t: 0.55, life: 0.55 });
+  if (!L.c.length) own.bd.lg = null;
 }
 function legionPress(E, g, h) {
   const s = st(h);
@@ -968,7 +981,7 @@ function legionPress(E, g, h) {
   if (w) return sayNo(E, g, h, w);
   spend(h, LG.cost);
   s.cd.legion = LG.cd;
-  const c = [0, 1, 2].slice(0, LG.n).map((i) => { const a = -Math.PI / 2 + (i * Math.PI * 2) / LG.n; return { x: h.x + Math.cos(a) * LG.ring, y: h.y + Math.sin(a) * LG.ring * E.squash, n: 0, next: LG.first + i * 0.15, d: 1 }; });
+  const c = [0, 1, 2].slice(0, LG.n).map((i) => { const a = -Math.PI / 2 + (i * Math.PI * 2) / LG.n; return { ...cloneBody(h, i, h.x + Math.cos(a) * LG.ring, h.y + Math.sin(a) * LG.ring * E.squash, LG.hp), n: 0, next: LG.first + i * 0.15, d: 1 }; });
   s.lg = { t: 0, cast: E.cast(h), base: E.base(h), add: dmgAdd(h), map: h.map, c, hT: 0, xp: 0 };
   E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text: LG.name, color: "#c23a8e", who: h.pi, t: 0.8, life: 0.8 });
   E.fx(g, h.map, { kind: "sk_bj_lgform", x: h.x, y: h.y, pi: h.pi, t: 0.5, life: 0.5, snd: "bloodCharge" });
@@ -978,8 +991,8 @@ function endLegion(E, g, h, done) {
   if (!L) return;
   s.lg = null;
   const o = done ? legionTarget(E, g, h, s) : null;
-  if (o) {                                           // 끝 — 세 분신이 함께 목표를 관통(×20 한 번)
-    strike(E, g, h, L, o, LG.endMul * (1 + L.add));
+  if (o) {                                           // 끝 — 남은 분신이 함께 목표를 관통(셋이면 ×20 한 번 · 쓰러진 분신 몫은 빠진다)
+    strike(E, g, h, L, o, LG.endMul * (L.c.length / LG.n) * (1 + L.add));
     g.shake = Math.max(g.shake || 0, 0.3);
   }
   E.fx(g, L.map, { kind: "sk_bj_lgend", x: o ? o.x : h.x, y: o ? o.y : h.y, cp: L.c.map((q) => [Math.round(q.x), Math.round(q.y)]), hit: o ? 1 : 0, g: h.gender === "f" ? 1 : 0, pi: h.pi, t: 0.55, life: 0.55, snd: o ? "bloodBoom" : undefined });
@@ -990,7 +1003,8 @@ function tickLegion(E, g, h, s, dt) {
   if (h.down > 0 || L.map !== h.map) return void endLegion(E, g, h, false);   // 쓰러지거나 맵을 옮기면 사라진다(본체가 기절해도 분신은 싸운다)
   L.t += dt;
   const o = legionTarget(E, g, h, s);
-  L.c.forEach((c, i) => {
+  L.c.forEach((c) => {
+    const i = c.i;
     let tx, ty;
     if (o) { const a = (i - 1) * 0.9; tx = o.x + Math.cos(a + (o.x < c.x ? 0 : Math.PI)) * LG.reach * 0.6; ty = o.y + Math.sin(a) * LG.reach * 0.4; }
     else { const a = -Math.PI / 2 + (i * Math.PI * 2) / LG.n + L.t * 0.8; tx = h.x + Math.cos(a) * LG.ring; ty = h.y + Math.sin(a) * LG.ring * E.squash; }
@@ -1009,7 +1023,7 @@ function tickLegion(E, g, h, s, dt) {
   if (L.t >= LG.dur) return void endLegion(E, g, h, true);
   if ((L.hT -= dt) <= 0) {
     L.hT = LG.hint;
-    L.c.forEach((c, i) => E.fx(g, L.map, { kind: "sk_bj_clone", x: Math.round(c.x), y: Math.round(c.y), vx: Math.round(c.vx || 0), vy: Math.round(c.vy || 0), d: c.d, i, g: h.gender === "f" ? 1 : 0, u: r2(L.t / LG.dur), pi: h.pi, t: LG.hint + 0.12, life: LG.hint + 0.12 }));
+    L.c.forEach((c) => E.fx(g, L.map, { kind: "sk_bj_clone", hp: c.hp, x: Math.round(c.x), y: Math.round(c.y), vx: Math.round(c.vx || 0), vy: Math.round(c.vy || 0), d: c.d, i: c.i, g: h.gender === "f" ? 1 : 0, u: r2(L.t / LG.dur), pi: h.pi, t: LG.hint + 0.12, life: LG.hint + 0.12 }));
   }
 }
 
@@ -1325,7 +1339,8 @@ export function bloodJobFill(h) { if (bloodOn(h)) h.bag.bd.b = Math.max(h.bag.bd
    11번 혈검 [1 만드는 중 · 2 든 검, 그 단계 지난 초, 남은 베기, 방향 x, y, 벤 횟수, 마지막 베기 뒤 초] | 0(11월 15일). 칸은 뒤에만 더한다.
    11월 15일 개편 — 대기 칸 7 · 8번째 혈류 파동 · 혈쇄 갈고리, 9번째 적혈탄 지금 대기의 최대(쏜 단계 1 · 1.5 · 2.5초). 12번 갈고리 [단계 1 날아감 · 2 끌려감 · 3 막 끝남(0.5초), 지난 초] | 0
    11월 16일 최종 강화 — 대기 칸 10~14번째 흑혈 관통 · 혈해 개문 · 혈형 군단 · 원초의 혈맥 · 원초적 지배.
-   13번 원초적 지배 남은 초 | 0 · 14번 혈해 [x, y, 지난 초] | 0 · 15번 원초의 혈맥 차징 지난 초 | 0 · 16번 혈형 군단 지난 초 | 0 ── */
+   13번 원초적 지배 남은 초 | 0 · 14번 혈해 [x, y, 지난 초] | 0 · 15번 원초의 혈맥 차징 지난 초 | 0 · 16번 혈형 군단 지난 초 | 0
+   17번 살아 있는 분신 [[번호, x, y, 남은 체력]] | 0(12월 28일 — 손님 화면이 돌진 상대를 서버와 같게 고른다) ── */
 export function packBloodJob(h) {
   if (!bloodOn(h)) return 0;
   const bd = h.bag.bd, s = h.bd;
@@ -1342,7 +1357,8 @@ export function packBloodJob(h) {
     s && s.aw ? r1(Math.max(0.1, AW.dur - s.aw.t)) : 0,
     s && s.sea ? [s.sea.x, s.sea.y, r2(s.sea.t)] : 0,
     s && s.og ? r2(Math.max(0.01, s.og.t)) : 0,
-    s && s.lg ? r2(Math.max(0.01, s.lg.t)) : 0];
+    s && s.lg ? r2(Math.max(0.01, s.lg.t)) : 0,
+    s && s.lg ? s.lg.c.map((c) => [c.i, Math.round(c.x), Math.round(c.y), c.hp]) : 0];
 }
 // 손님 — 화면에 쓰는 값만 h.bdv 로(판정 상태 h.bd 는 건드리지 않는다)
 export function applyBloodJob(h, a) {
@@ -1361,7 +1377,7 @@ export function applyBloodJob(h, a) {
     sw: Array.isArray(a[11]) ? { ph: a[11][0] === 1 ? 1 : 2, t: +a[11][1] || 0, left: a[11][2] | 0, ax: +a[11][3] || 0, ay: +a[11][4] || 0, i: a[11][5] | 0, sT: +a[11][6] || 0 } : null,
     hk: Array.isArray(a[12]) && a[12][0] !== 3 ? { ph: a[12][0] === 2 ? 2 : 1, t: +a[12][1] || 0 } : null,
     aw: +a[13] > 0 ? { left: +a[13] } : null, sea: Array.isArray(a[14]) ? { x: +a[14][0] || 0, y: +a[14][1] || 0, t: +a[14][2] || 0 } : null,
-    og: +a[15] > 0 ? { t: +a[15] } : null, lg: +a[16] > 0 ? { t: +a[16] } : null, at: Date.now() };
+    og: +a[15] > 0 ? { t: +a[15] } : null, lg: +a[16] > 0 ? { t: +a[16], c: Array.isArray(a[17]) ? a[17].filter(Array.isArray).map((c) => cloneBody(h, c[0] | 0, +c[1] || 0, +c[2] || 0, c[3] | 0)) : [] } : null, at: Date.now() };
 }
 const NO_CD = { shot: 0, conv: 0, smash: 0, form: 0, field: 0, sword: 0, wave: 0, hook: 0, pierce: 0, sea: 0, legion: 0, origin: 0, awake: 0 };
 // 화면 값 — 방장(판정 세계)은 h.bag.bd · h.bd 에서, 손님은 h.bdv 에서 같은 모양으로

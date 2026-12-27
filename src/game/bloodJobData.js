@@ -193,7 +193,8 @@ export const BLOOD_PIERCE = { name: "흑혈 관통", lv: 80, tr: [35, 0, 0], cos
 export const BLOOD_SEA = { name: "혈해 개문", lv: 130, tr: [0, 40, 0], cost: 70, cd: 30, r: 380, dur: 8, tick: 1, mul: 5.0, endMul: 25.0, dmg: 0.4, hint: 0.25 };
 // 혈형 군단 — 분신 3 · 10초 · 분신마다 공격 5번(각 ×4) · 끝날 때 셋이 함께 목표 관통 ×20. 단일 대상 최대 ×80
 // 목표: 본체가 마지막으로 공격한 적 → 없으면 가까운 유효한 적(서버가 정한다). 분신 피해는 소환자에게 귀속
-export const BLOOD_LEGION = { name: "혈형 군단", lv: 170, tr: [0, 0, 45], cost: 90, cd: 45, n: 3, dur: 10, hits: 5, mul: 4.0, endMul: 20.0,
+// hp 분신 하나가 버티는 횟수(12월 28일 사용자) — 누가 얼마로 때리든 5번 맞으면 사라진다
+export const BLOOD_LEGION = { name: "혈형 군단", lv: 170, tr: [0, 0, 45], cost: 90, cd: 45, n: 3, hp: 5, dur: 10, hits: 5, mul: 4.0, endMul: 20.0,
   spd: 520, reach: 70, seek: 650, first: 0.6, gap: 1.75, hint: 0.2, ring: 60 };   // spd 추격 속도 · reach 공격 거리 · seek 목표 찾는 반경 · first 첫 공격까지 · gap 공격 간격(10초 안에 5번) · ring 본체 둘레
 // 원초의 혈맥 — 1.2초 차징(자동) → 혈액 창 12개(각 ×6, 같은 대상 관통) → 하나로 모여 최종 폭발 ×75. 공격력 기반 합 ×147
 // 보스 추가 피해: 최대 체력 8%(시전당 최대 600만) — 최종 폭발에서 한 번만 · PvP 없음. 결투는 궁극기 상한(25%)

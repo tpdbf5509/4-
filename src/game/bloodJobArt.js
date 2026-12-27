@@ -4,7 +4,7 @@
    코드로 그리는 것은 판정 범위를 보이는 1px 예고선 · 남은 시간 띠 · 숫자 글자뿐이다. 시트를 못 불러오면 그 연출은 비워 둔다.
    색은 연마 합계에 따라 바뀐다(f.c: red · violet · dusk) — 시트는 hue-rotate · 밝기로 물들이고 외곽은 늘 밝게.
    연출 종류: sk_bj_charge(차징 구체) · sk_bj_shot(본탄) · sk_bj_hit · sk_bj_end · sk_bj_burst(팽창) · sk_bj_reap(혈흔 회수 실) · sk_bj_conv(혈량 전환) · sk_bj_fizz(차징 취소) */
-import { BLOOD_SHOT as S, BLOOD_COLORS, BLOOD, BLOOD_FIELD as FD, BLOOD_TINT, BLOOD_FORM } from "./bloodJobData.js";
+import { BLOOD_SHOT as S, BLOOD_COLORS, BLOOD, BLOOD_FIELD as FD, BLOOD_TINT, BLOOD_FORM, BLOOD_LEGION } from "./bloodJobData.js";
 import { BLOOD_JOB_PX_SRC, BLOOD_JOB_PX as SH0, ANGEL_PX, ANGEL_PX_SRC, ANGEL_SWORD as AS } from "./bloodJobPxData.js";
 import { skinLookOf } from "./skinData.js";
 const SH = { ...SH0, ...ANGEL_PX };   // au_* 는 새벽별의 천사 금빛 연출(angel/ 폴더)
@@ -571,6 +571,12 @@ function cloneBody(ctx, f, x, y, a, c, dir) {
   if (!(AU && angelSword(ctx, x + dir * 16, y - 40, dir > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4, a)))
     formCell(ctx, "bj_sw_hold", dir > 0 ? 14 : 10, loopIdx("bj_sw_hold", 0.8), x + dir * 16, y - 40, 1, a, c);   // 손에 든 혈검
 }
+// 분신 체력 — 남은 맞을 횟수만큼 칸이 찬다
+function clonePips(ctx, f, x, y) {
+  const n = BLOOD_LEGION.hp, w = 7, x0 = x - Math.round((n * (w + 1) + 1) / 2);
+  ctx.fillStyle = "rgba(20,8,14,0.8)"; ctx.fillRect(x0, y, n * (w + 1) + 1, 6);
+  for (let i = 0; i < n; i++) { ctx.fillStyle = i < f.hp ? pal(f).glow : "rgba(255,255,255,0.14)"; ctx.fillRect(x0 + 1 + i * (w + 1), y + 1, w, 4); }
+}
 function clone(ctx, f, t, sq) {
   const key = `${f.pi}:${f.i}`, born = NOW - t, s = cloneSeen.get(key) || { frame: -1, cur: -9, prev: -9 };
   cloneSeen.set(key, s);
@@ -580,6 +586,7 @@ function clone(ctx, f, t, sq) {
   const x = f.x + (f.vx || 0) * t, y = f.y + (f.vy || 0) * t;
   pxLoop(ctx, "bj_rage", f.i * 0.3, 2.4, x, y + 4, 1, 0.45, 0, f.c);   // 발밑 핏빛 기운
   cloneBody(ctx, f, x, y, 0.85, f.c, f.d || 1);
+  if (f.hp) clonePips(ctx, f, Math.round(x), Math.round(y) - CLONE_H - 10);
   void sq;
 }
 function lgForm(ctx, f, t, sq) {

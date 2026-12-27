@@ -8,6 +8,11 @@ export const COMBAT_RULES = {
 };
 export const duelAllies=(a,b)=>!!a&&!!b&&a.map===b.map&&a.ring===b.ring&&a.duelTeam!==undefined&&a.duelTeam===b.duelTeam&&a.dvs>=0&&b.dvs>=0;
 export const circleAlly=(a,b)=>a===b||(a.map===b.map&&(a.dvs>=0||b.dvs>=0?duelAllies(a,b):!(a.pvpOn||b.pvpOn)||(a.pty&&a.pty===b.pty)));
+/* 혈형 군단 분신(bloodJob.js, 12월 28일 사용자) — 상대가 때릴 수 있는 "사람" 표적. g.heroes 에는 넣지 않고 자리 번호 pi 를 음수로 준다.
+   legionOf 살아 있는 분신(판정 쪽 h.bd · 손님 h.bdv) · foeAt 자리 번호로 사람이나 분신을 찾는다 */
+export const clonePi=(own,i)=>-(own*10+i+1);
+export const legionOf=h=>(h?.bd?.lg||h?.bdv?.lg)?.c||[];
+export const foeAt=(g,pi)=>pi<0?legionOf(g.heroes[Math.floor((-pi-1)/10)]).find(c=>c.pi===pi):g.heroes[pi];
 export function refreshPowerCircles(g,dt=0){
   g.powerCircles=(g.powerCircles||[]).filter(c=>{c.t-=dt;const h=g.heroes[c.by];return c.t>0&&h?.who===c.owner&&h.map===c.map&&h.down<=0;});
   for(const h of g.heroes){if(!h)continue;h.empower=0;

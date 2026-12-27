@@ -5,6 +5,7 @@ import { XMAS_SET as XS, XMAS_SKILLS as SK } from "./xmasGearData.js";
 import { xmasOn } from "./xmasLive.js";
 import { XMAS_ARMOR } from "./christmasData.js";
 import { worldSetCount } from "./armor.js";
+import { foeAt } from "./combatRules.js";
 const SQ = 0.78;                                  // 땅 비율(rpg.js RPG.squash 와 같다)
 
 /* ── 산타 방어구 세트(12월 13일 사용자 정정 — 장신구가 아니라 산타 방어구 2 · 4부위) ── */
@@ -193,7 +194,7 @@ export function tickXmasWeapon(E, g, h, dt) {
   } else if (c.id === "xmas_xbow") {
     if (c.ev === 0 && c.t >= S.flight) {
       c.ev = 1;
-      const o = c.tgt && (c.tgt.m != null ? E.mob(g, c.tgt.m) : g.heroes[c.tgt.h]);
+      const o = c.tgt && (c.tgt.m != null ? E.mob(g, c.tgt.m) : foeAt(g, c.tgt.h));
       if (o && E.alive(g, h, o, c.map)) { hit(E, g, h, c, o, S.mul); c.x = o.x; c.y = o.y; }
     }
     if (c.ev === 1 && c.t >= S.flight + S.delay) {   // 표적 자리에서 뒤쪽으로 터진다 — 표적도 맞는다

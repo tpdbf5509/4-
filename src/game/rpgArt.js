@@ -66,6 +66,8 @@ import { weaponmasterLook } from './weaponmasterJob.js';
 import { kitsuneLook } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(연습장)
 import { drawKitsuneHero, drawKitsuneMarks, KITSUNE_CAP } from './kitsuneArt.js';   // 히든 직업 Weapon Master 008(연습장)
 import { kitsuneAir } from './kitsuneJob.js';
+import { checkmaterOn } from './checkmaterJob.js';   // 히든 직업 CHECKMATER 012(연습장)
+import { drawCheckmaterHero, drawCheckmaterGround, drawCheckmaterBody, checkmaterBodies, drawCheckmaterMarks, drawCheckmaterShade, drawCheckmaterScreen, CHECKMATER_CAP } from './checkmaterArt.js';
 import { dancerLook, dancerLookId } from './dancerJob.js';   // 히든 직업 010 · 011(연습장)
 import { cameraBeat, dancerBody } from "./enkaArt.js";
 import { drawDancerHero, drawDancerGround, drawDancerOver, DANCER_FROST, dancerAirborne } from './dancerArt.js';
@@ -2597,7 +2599,7 @@ function drawHero(ctx, g, h, time) {
   const hide = h.hideGear || 0;                     // 장비 외형 숨기기(rpg.js HIDE_GEAR) — 겉모습만, 능력치는 그대로
   const sk = skinOf(h);                              // 입은 스킨(skinData.js) — 옷까지 그린 그림
   const adminGun = !(hide & HIDE_GEAR.weapon) && adminLook(h) && !sk && heldSpecial(h) === "blood_gun" ? bloodGunHeld(h, view) : null;   // 관리자 스킨도 레퀴엠은 손에 쥔다
-  let held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || dancerLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
+  let held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || checkmaterOn(h) || dancerLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
   if (advIm && !(hide & HIDE_GEAR.weapon) && !adminLook(h) && !sk && (held ? held.none : hiddenOf(h) || h.bdv)) held = hiddenXmasHeld(h, view, held ? held.body : artImg(advArtPath(h, `${view}-bare`))) || held;   // 히든 직업 — 크리스마스 무기를 손에(12월 13일)
   let im = held ? held.body : advIm || heroImg(h, view) || heroImg(h, "front");
   // 히든 직업 BLOOD-001 여성 · Gambler 002 · Engineer 003 남녀 · Necromancer 004 남녀 — 걸을 때는 걷는 그림 4장(walk-<보기>-<0~3>.webp, tools/cut-blood-f.py · cut-gambler-char.py)을 걸음에 맞춰 바꾼다. 서 있을 때는 기본 그림. 아래로 갈 때(turn)는 앞 그림. 못 불러오면 기본 그림 그대로
@@ -2708,6 +2710,8 @@ function drawHero(ctx, g, h, time) {
     if (wmh) drawWeaponmasterHero(ctx, h, ww, hh, top, true, time, view);
     const ksh = !down && kitsuneLook(h);           // Kitsune 009 — 등 뒤 푸른 불꽃 꼬리(몸 뒤) · 현신 · 잔상 빛(몸 앞)
     if (ksh) drawKitsuneHero(ctx, h, ww, hh, top, true, time, view);
+    const ckh = !down && checkmaterOn(h);          // CHECKMATER 012 — 도는 흑백 킹 · 황금 왕좌 · 눈가리개
+    if (ckh) drawCheckmaterHero(ctx, h, ww, hh, true, time, view);
     const dch = !down && dancerLook(h);            // 010 · 011 — 변신 후광 · 체온 서리(몸 뒤) · 홍연 · 월백(몸 앞)
     if (dch) drawDancerHero(ctx, h, ww, hh, top, true, time, view, frostWorld);
     if (side && !down) drawSideOutline(ctx, im, side.c, -ww / 2, top, ww, hh);
@@ -2728,6 +2732,7 @@ function drawHero(ctx, g, h, time) {
     if (wyh) drawWyvernHero(ctx, h, ww, hh, top, false, time, view, flip);
     if (wmh) drawWeaponmasterHero(ctx, h, ww, hh, top, false, time, view);
     if (ksh) drawKitsuneHero(ctx, h, ww, hh, top, false, time, view);
+    if (ckh) drawCheckmaterHero(ctx, h, ww, hh, false, time, view);
     if (dch) drawDancerHero(ctx, h, ww, hh, top, false, time, view);
     if (al & LOOK_BIT.weapon && (!held || held.none || held.adv || !held.wpn)) drawAbyssHandGlow(ctx, time, hh, top);   // 무기 그림이 몸에 붙은 전직 · 맨손 — 손 자리 불씨
     if (al) drawAbyssFront(ctx, h, al, time, view, hh, top);   // 후광 · 뒤를 볼 때 날개
@@ -2999,7 +3004,7 @@ function follow(g, M) {
    ① 프레임 간격(평균)이 slow ms 를 넘으면 알갱이 · 마디를 low 몫만 그리고, fast 아래로 내려오면 되돌린다(skillArt.js setFxQuality)
    ② 같은 종류 스킬 연출은 최근 cap 개만 그린다(덜어낼 때는 그 절반) ③ 화면 밖 연출은 그리지 않는다 */
 const FX_LOD = { slow: 24, fast: 18, low: 0.5, ease: 0.1,
-  cap: {sk_blood_charge:4,sk_blood_shot:4,sk_blood_hit:14,sk_blood_seek:4,sk_blood_res:8,sk_blood_boom:6,sk_blood_hold:4,sk_blood_set:6,sk_blood_pool:8,sk_void_set:6,sk_void_slash:6,sk_void_rain:6,sk_void_hole:4,sk_void_slash_pas:6,sk_void_arrow_pas:8,sk_void_grav_pas:8,sk_storm_staff:6,sk_storm_bow:10,sk_storm_dash:8,sk_storm_finish:8,sk_guild_hit:12, sk_raid_hit:16,sk_raid_break:4, sk_wb_turtle_anchor:4, sk_wb_turtle_column:8, sk_wb_turtle_pressure:6, sk_wb_turtle_arrow:5, sk_wb_turtle_split:5, sk_wb_dragon_flight: 10, sk_wb_dragon_hit: 12, sk_wb_dual_spin: 10, sk_wb_dual_dash: 10, sk_wb_cross: 10, sk_wb_impact: 12, sk_wb_lightning: 12, sk_wb_volley: 14, sk_wb_meteor: 12, sk_fireslash: 6, sk_blaze: 4, sk_fury: 4, sk_fury_hit: 10, sk_missile: 14, sk_icespike: 2, sk_halo: 3, sk_flamer: 3, sk_meteor: 10, sk_tornado: 3, ...SKILL_PX_CAP, ...BLOOD_JOB_CAP, ...GAMBLER_CAP, ...ENGINEER_CAP, ...NECRO_CAP, ...ILLUSION_CAP , ...WYVERN_CAP, ...LEVIATHAN_CAP, ...WEAPONMASTER_CAP, ...KITSUNE_CAP, ...XMAS_CAP } };
+  cap: {sk_blood_charge:4,sk_blood_shot:4,sk_blood_hit:14,sk_blood_seek:4,sk_blood_res:8,sk_blood_boom:6,sk_blood_hold:4,sk_blood_set:6,sk_blood_pool:8,sk_void_set:6,sk_void_slash:6,sk_void_rain:6,sk_void_hole:4,sk_void_slash_pas:6,sk_void_arrow_pas:8,sk_void_grav_pas:8,sk_storm_staff:6,sk_storm_bow:10,sk_storm_dash:8,sk_storm_finish:8,sk_guild_hit:12, sk_raid_hit:16,sk_raid_break:4, sk_wb_turtle_anchor:4, sk_wb_turtle_column:8, sk_wb_turtle_pressure:6, sk_wb_turtle_arrow:5, sk_wb_turtle_split:5, sk_wb_dragon_flight: 10, sk_wb_dragon_hit: 12, sk_wb_dual_spin: 10, sk_wb_dual_dash: 10, sk_wb_cross: 10, sk_wb_impact: 12, sk_wb_lightning: 12, sk_wb_volley: 14, sk_wb_meteor: 12, sk_fireslash: 6, sk_blaze: 4, sk_fury: 4, sk_fury_hit: 10, sk_missile: 14, sk_icespike: 2, sk_halo: 3, sk_flamer: 3, sk_meteor: 10, sk_tornado: 3, ...SKILL_PX_CAP, ...BLOOD_JOB_CAP, ...GAMBLER_CAP, ...ENGINEER_CAP, ...NECRO_CAP, ...ILLUSION_CAP , ...WYVERN_CAP, ...LEVIATHAN_CAP, ...WEAPONMASTER_CAP, ...KITSUNE_CAP, ...CHECKMATER_CAP, ...XMAS_CAP } };
 const lod = { at: 0, ms: 16, q: 1 };
 /* 사람이 많은 화면 — 월드보스처럼 한 맵에 모이면 손님 기기마다 남의 연출을 모두 그려 휴대폰에서 초당 화면이 반으로 떨어졌다.
    (실측: 월드보스 무기 연출 하나가 휴대폰 속도에서 3~5ms. 남의 것이 스무 개 넘게 겹친다)
@@ -3253,6 +3258,7 @@ export function drawRpg(ctx, g, bgs) {
   if (M.dungeon) g.fx.forEach((f) => { if (f.kind === "rn_zone" && (!f.map || f.map === M.id)) drawRuneZone(ctx, f, time); });   // 룬 던전 바닥 예고
   const here = (f) => (!f.map || f.map === M.id) && !(f.only >= 0 && f.only !== g.mySeat);   // only — 그 사람에게만 보이는 연출(레비아탄 루트 문구 · 낙석)
   g.fx.forEach((f) => { if (here(f) && f.kind === "art" && !(FX_ART[f.art] || {}).over) drawFx(ctx, f); });
+  drawCheckmaterGround(ctx, g, M, RPG.squash);           // CHECKMATER 012 — 체스판 · 문양 · 남은 기물이 노리는 칸
   drawDancerGround(ctx, g, M, time);                     // 010 화염의 무희 — 바닥의 피안화(몸보다 먼저)
   // 스킬 연출 — 화면 안 · 종류마다 최근 것만(FX_LOD)
   const fxSeen = (f) => inView(f.x, f.y, 320) || (f.x1 !== undefined && inView(f.x1, f.y1, 320));
@@ -3299,6 +3305,7 @@ export function drawRpg(ctx, g, bgs) {
   g.mobs.forEach((m) => { if (!m.dead && m.map === M.id && inView(m.x, m.y)) order.push({ y: m.y, m }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id) order.push({ y: h.y, h }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id && petOf(h) && !(h.down > 0)) { const p = petSpot(h); order.push({ y: p.y, pet: h }); } });   // 크리스마스 펫 — 주인 뒤를 따라온다
+  g.heroes.forEach((h) => { if (h && h.map === M.id && checkmaterOn(h)) checkmaterBodies(h).forEach((q) => { if (inView(q.x, q.y, 220)) order.push({ y: q.y, ckBody: q }); }); });   // CHECKMATER 012 전장에 남은 기물
   g.heroes.forEach((h) => { const us = h && h.map === M.id && engineerUnits(h); if (us) us.forEach((q) => { if (inView(q.u.x, q.u.y, 200)) order.push({ y: q.oy ?? q.u.y, enUnit: q }); }); });   // Engineer 003 터렛 · 드론 · 수호자 — 제 발 높이로 줄을 선다
   g.heroes.forEach((h) => { const wu = h && h.map === M.id && (h.wy || h.wyv) && wyvernUnitOf(h); if (wu && inView(wu.u.x, wu.u.y, 220)) order.push({ y: wu.u.y, wyUnit: wu }); });   // Wyvern Knight 006 와이번 — 그림자 발 높이로 줄을 선다
   g.heroes.forEach((h) => { if (h && h.map === M.id) necroShadowsOf(h).forEach((sd) => { if (inView(sd.x, sd.y)) order.push({ y: sd.y, nc: sd, own: h }); }); });   // Necromancer 004 그림자 병사 — 사람 · 몹과 앞뒤를 맞춘다
@@ -3329,6 +3336,7 @@ export function drawRpg(ctx, g, bgs) {
     }
     if (lift) ctx.restore();
     if (who && (o.m || o.h.cc)) drawCcMark(ctx, who, time);
+    else if (o.ckBody) drawCheckmaterBody(ctx, o.ckBody, time, RPG.squash);
     else if (o.duelProp) drawGuildProp(ctx, gr, o.duelProp, g.heroes);
     else if (o.villageObject) drawVillageObject(ctx, o.villageObject);
     else if (o.storyObject) drawStoryObject(ctx, o.storyObject, M.id, me);
@@ -3376,6 +3384,8 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id) drawBloodJobMarks(ctx, g, M, bloodView(me), time, inView, angelTintOf(me) || undefined);   // BLOOD-001 — 내가 남긴 혈흔만(새벽별의 천사 옷이면 금빛)
   drawKqOver(ctx, me, M, time);                         // Kitsune 009 획득 루트 — 내실 계승 장면(부적 · 꼬리 불빛)
   drawKitsuneMarks(ctx, g, M, time);
+  drawCheckmaterShade(ctx, g, M, cam.x - 8, cam.y - 8, VW + 16, VH + 16);   // CHECKMATER 012 — 색이 빠지고 어두워지는 세계
+  drawCheckmaterMarks(ctx, g, M, time);
   drawDancerOver(ctx, g, M, time);                      // 010 · 011 — 나비 · 서리거울 · 얼어붙은 적                    // Kitsune 009 — 대상 머리 위 요인(푸른 여우불 1~5)
   drawStoryMarks(ctx, me, M, time);                     // 메인 이야기 — 지금 말 걸 대상 머리 위 느낌표(storyArt.js)
   if (M.dungeon) drawDungeonDark(ctx, me, cam);
@@ -3414,6 +3424,7 @@ export function drawRpg(ctx, g, bgs) {
     if (h?.map === M.id && (h.wy || h.wyv) && h.down <= 0) drawSlash(ctx, g, h, time, RPG.squash);
   }
   drawStormScreenFlash(ctx,g,W,H);
+  drawCheckmaterScreen(ctx, g, W, H);   // CHECKMATER 012 — 화면 한가운데 금빛 문구
   drawRuneAwakenScreen(ctx, g, W, H);   // 룬 던전 2페이즈 — 화면 번쩍임 · 큰 문구
   drawWyvernImpact(ctx, g, W, H, cam, lowFx);   // 종언의 용성 마지막 폭발 정지 장면(wyvernArt.js, 그리기만)
   if (g.banner) drawBanner(ctx, g.banner);

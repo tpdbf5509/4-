@@ -6,6 +6,7 @@ import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_P
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { SLASH, WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW, LV_JOB, LV_TRAIN_NAMES, LV_UNLOCK, lvLock, lvUnlockText } from "./leviathanData.js";
+import { CHECKMATER_NAME, CHECKMATER_TITLE, CK_BASE_MUL, CK_PIECE, CK_CHECK, CK_MATE, CK_TAP, CK_SKILLS, CK_SLOTS } from "./checkmaterData.js";
 import { KITSUNE_NAME, KITSUNE_TITLE, KS_BASE_MUL, KS_FOX, KS_MARK, KS_BACK, KS_CLAW, KS_CRESCENT, KS_THREAD, KS_DROP, KS_SPIN, KS_COUNTER, KS_MOON, KS_AWAKEN, KS_JAW, KS_GATE, KS_ULT,
   KS_SLOTS, KS_JOB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX } from "./kitsuneData.js";
 import { FLAME_ID, FROST_ID, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITLE, DC_BASE_MUL, DC_FREEZE, DC_JOB, FL_FLOWER, FL_BASIC, FL_EMP, FL_SKILLS, FL_SLOTS,
@@ -408,7 +409,37 @@ function frostDancer() {
   };
 }
 
-const MAKERS = { gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan, kitsune, [FLAME_ID]: flameDancer, [FROST_ID]: frostDancer };
+/* CHECKMATER 012(12월 28일 — 격자 연습장). 피해는 % 그대로(100% = 기준 피해 × 2.0). 직업 레벨 · 연마는 아직 없다 */
+function checkmater() {
+  const P = (m) => `${Math.round((m / CK_BASE_MUL) * 100)}%`, K = CK_SKILLS, E = K.promo, Z = K.zug, U = K.mate;
+  const D = {
+    pawn: { desc: ["폰마다 적을 만나면 한 번 대각선으로 돌진합니다. 끝줄에 닿으면 상위 기물로 승격해 저마다 공격합니다."], stats: [["진군", `${P(K.pawn.mul)} × ${K.pawn.rows}칸`], ["돌진", P(K.pawn.dash.mul)], ["승격", `룩 ${P(K.pawn.rook.mul)} · 비숍 ${P(K.pawn.bishop.mul)} · 나이트 ${P(K.pawn.knight.mul)} · 퀸 ${P(K.pawn.queen.mul)}`]] },
+    knight: { desc: ["적이 움직이면 따라갑니다."], stats: [["사거리", K.knight.reach], ["낙하", P(K.knight.fall.mul)], ["참격", `${P(K.knight.mul)} × ${K.knight.path.length}`], ["마무리", `${P(K.knight.rush.mul)} + ${P(K.knight.stab.mul)}`]] },
+    bishop: { desc: ["빛이 만나는 자리마다 십자 폭발이 일어납니다."], stats: [["사거리", K.bishop.reach], ["빛", P(K.bishop.mul)], ["십자", P(K.bishop.cross.mul)], ["집중", P(K.bishop.focus.mul)]] },
+    rook: { desc: ["길 위의 적을 가운데로 몰아 압착합니다. 보스는 밀리지 않습니다."], stats: [["사거리", K.rook.reach], ["밀기", P(K.rook.push)], ["압착", P(K.rook.crush.mul)], ["파편", `${P(K.rook.debris.mul)} × ${K.rook.debris.at.length}`]] },
+    queen: { desc: ["가운데에 선 적은 여덟 번의 절단에 모두 맞습니다."], stats: [["사거리", K.queen.reach], ["절단", `${P(K.queen.mul)} × ${K.queen.dirs.length}`], ["협공", P(K.queen.last.mul)], ["공간 파괴", P(K.queen.shatter.mul)]] },
+    king: { desc: ["띄우고 내리꽂은 뒤 둘레 여덟 칸을 무너뜨립니다."], stats: [["사거리", K.king.reach], ["지팡이", `${P(K.king.lift.mul)} · ${P(K.king.slam.mul)} · ${P(K.king.fall.mul)}`], ["왕관", P(K.king.crown.mul)]] },
+    castle: { desc: [`${K.castle.keep}초 안에 다시 누르면 룩과 자리를 바꿉니다. 바꾸는 동안 무적입니다.`], stats: [["사거리", K.castle.reach], ["낙하", P(K.castle.drop.mul)], ["절단", P(K.castle.cut)], ["성벽", P(K.castle.wall.mul)]] },
+    passant: { desc: [`최근 ${K.passant.back}초 동안 지나온 길의 잔상을 베고 그 피해를 한꺼번에 돌려줍니다.`, "움직이지 않은 적은 제자리에 잔상이 겹칩니다."], stats: [["사거리", K.passant.reach], ["대상", `최대 ${K.passant.max}`], ["피해", `${P(K.passant.mul)} × 잔상 ${K.passant.ghosts}`]] },
+    promo: { desc: ["폰은 적을 밀어냅니다."], stats: [["거리", E.len], ["진화", `${P(E.push.mul)} → ${P(E.leap.mul)} → ${P(E.beam.mul)} → ${P(E.crush.mul)}`], ["여왕", `${P(E.queen.mul)} × ${E.queen.at.length} + ${P(E.queen.lastMul)}`]] },
+    gambit: { desc: ["전장에 남은 기물도 함께 희생합니다. 기물이 많을수록 폭발이 세고 넓습니다."], stats: [["사거리", K.gambit.reach], ["파편", `${P(K.gambit.shard)}씩`], ["붕괴", `${P(K.gambit.boom.mul)} + 기물마다 ${P(K.gambit.boom.per)}`]] },
+    zug: { desc: [`${Z.dur}초 동안 적의 행동마다 다른 기물이 반격합니다. 끝나면 나섰던 기물이 한꺼번에 공격합니다.`], stats: [["사거리", Z.reach], ["이동", P(Z.move.mul)], ["기본 공격", P(Z.atk.mul)], ["스킬", P(Z.skill.mul)], ["대시", P(Z.dash.mul)], ["정지", `${P(Z.still.mul)} · ${Z.still.gap}초마다`], ["마무리", `기물마다 ${P(Z.last.mul)}`]] },
+    disc: { desc: ["조준한 쪽의 가장 가까운 적을 노립니다. 포격은 줄지어 선 적을 모두 꿰뚫습니다."], stats: [["포격", P(K.disc.mul)], ["교차 사격", `${P(K.disc.cross.mul)} × 2`], ["내려찍기", P(K.disc.slam.mul)]] },
+    blind: { desc: [`${K.blind.dur}초 동안 평타 키로 자리를 ${K.blind.max}곳까지 정합니다. 다시 누르면 한꺼번에 드러납니다.`, "룩 · 비숍 · 나이트 · 퀸 · 폰 차례로 놓입니다. 결투에서는 드러나기 전에 상대에게 범위가 보입니다."], stats: [["기물", P(K.blind.mul)], ["길", P(K.blind.line)], ["엇갈린 곳", P(K.blind.collapse.mul)]] },
+    mate: { ult: 1, desc: [`왕좌에 앉아 있는 동안 움직이지 못하고 받는 피해가 ${Math.round((1 - U.take) * 100)}% 줄어듭니다.`], stats: [["사거리", U.reach], ["판", `${U.n} × ${U.n}칸`], ["마지막 킹", P(U.king.mul)]] },
+  };
+  return {
+    id: "checkmater", name: CHECKMATER_NAME, title: CHECKMATER_TITLE, trainNames: [], note: "피해는 내 공격력에 곱하는 값입니다.",
+    rules: [`스킬을 쓰면 기물이 ${CK_PIECE.life}초 동안 전장에 남습니다(최대 ${CK_PIECE.max}). 기물은 체스 규칙대로 칸을 노립니다.`,
+      `체크 — 종류가 다른 기물 둘 이상이 같은 적을 노리면 걸립니다. 피해 ${P(CK_CHECK.mul)}.`,
+      `체크메이트 — 체크에 걸린 ${CK_CHECK.life}초 동안 서로 다른 스킬 ${CK_CHECK.need}가지에 맞으면 처형 공격이 떨어집니다. 피해 ${P(CK_MATE.mul)}, 잃은 체력만큼 최대 +${pct(CK_MATE.low)}.`,
+      "무기를 들 수 없습니다."],
+    basic: { s: "fire", act: "fire", name: CK_TAP.name, lv: 1, desc: ["흑백 폰이 번갈아 떨어집니다."], stats: [["사거리", CK_TAP.range], ["피해", P(CK_TAP.mul)]] },
+    skills: CK_SLOTS.map((q) => ({ ...q, name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${K[q.s].cd}초`], ...D[q.s].stats] })),
+  };
+}
+
+const MAKERS = { checkmater,  gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan, kitsune, [FLAME_ID]: flameDancer, [FROST_ID]: frostDancer };
 export const HIDDEN_SKILL_JOBS = Object.keys(MAKERS);
 export const hiddenSkillInfo = (id) => (MAKERS[id] ? MAKERS[id]() : null);
 

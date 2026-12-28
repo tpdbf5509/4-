@@ -10,6 +10,7 @@ import { wyvernOn } from './wyvernJob.js';
 import { leviathanOn } from './leviathanJob.js';
 import { waBusy } from './wmAwaken.js';   // 웨폰마스터 각성 시험(12월 13일 테스트 서버)
 import { kitsuneOn } from './kitsuneJob.js';
+import { checkmaterOn, checkmaterBlind } from './checkmaterJob.js';   // CHECKMATER 012(12월 28일 — 격자 연습장에만)
 import { dancerOn } from './dancerJob.js';   // 히든 직업 010 · 011(12월 18일 — 연습장)   // Kitsune 009(12월 12일 테스트 서버)   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)   // 히든 직업 Wyvern Knight 006(11월 17일 — 격자 연습장에만)
 import { sxOn } from './sxJob.js';   // 총사 2차 섬멸자 — 전용 스킬 바만(일반 스킬 · 전직 스킬 · 무기 스킬은 쓰지 않는다)
 import { illusionOn } from './illusionJob.js';
@@ -83,7 +84,7 @@ export function rpgInput(g, d) {
   // Gambler 002 · Engineer 003 · Necromancer 004 · Illusionist 005 · Wyvern Knight 006 — 무기 · 일반 스킬 칸 · 큰 기술 · 전직 스킬 · 무기 스킬을 쓰지 않는다(전용 기본 공격과 스킬만, 사용자 기획)
   // 단 크리스마스 무기를 들었으면 무기 스킬(wskill · wcharge)은 받는다(12월 13일 사용자)
   const xw = (d.kind === 'wskill' || d.kind === 'wcharge') && isXmasWeapon(heldSpecial(g.heroes[d.cls]));
-  if (!xw && (gamblerOn(g.heroes[d.cls]) || engineerOn(g.heroes[d.cls]) || necroOn(g.heroes[d.cls]) || illusionOn(g.heroes[d.cls]) || wyvernOn(g.heroes[d.cls]) || leviathanOn(g.heroes[d.cls]) || kitsuneOn(g.heroes[d.cls])) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
+  if (!xw && (gamblerOn(g.heroes[d.cls]) || engineerOn(g.heroes[d.cls]) || necroOn(g.heroes[d.cls]) || illusionOn(g.heroes[d.cls]) || wyvernOn(g.heroes[d.cls]) || leviathanOn(g.heroes[d.cls]) || kitsuneOn(g.heroes[d.cls]) || checkmaterOn(g.heroes[d.cls])) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
   // 010 · 011 — 전용 기술만. X 무기 스킬은 화면이 전용 무기 칸(H)으로 바꿔 보낸다(크리스마스 무기도 함께 쓰지 않는다 — 기획서 6.1)
   if (dancerOn(g.heroes[d.cls]) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
   if (sxOn(g.heroes[d.cls]) && (['skill', 'use', 'wskill', 'wcharge', 'waim', 'blood'].includes(d.kind) || (d.kind === "adv" && ["use", "ult", "mode"].includes(d.dir?.op)))) return;
@@ -112,6 +113,7 @@ export function rpgInput(g, d) {
   try {
     // 엔지니어 평타 조준 — 누른 때 · 누른 채 포인터가 움직일 때(dir "aim") 포인터 자리를 h.fpt 에 둔다. 터치 · 포인터 없음이면 null → 가까운 적(예전 방식)
     if (d.kind === "fire" && d.dir === "aim") { if (h.fire && engineerOn(h) && h.inputPt) h.fpt = h.inputPt; return; }
+    if (d.kind === "fire" && d.dir === true && checkmaterBlind(h)) return void rpgHidden(g, d.cls, { op: "use", s: "spot" });   // CHECKMATER 012 — 눈을 가린 동안 평타 키는 자리 찍기
     act(g, d.cls, d.dir);
     if (d.kind === "fire" && d.dir === true) h.fpt = engineerOn(h) || waBusy(h) ? h.inputPt : null;   // 각성 시험 평타도 포인터 쪽(wmAwaken.js)
   } finally { delete h.inputAim; delete h.inputPt; setFxBy(prev); }

@@ -18,3 +18,35 @@ export const CK_PX = {
 export const CK_KIND = { pawn: 0, knight: 1, bishop: 2, rook: 3, queen: 4, king: 5 };   // pc_* 칸 차례
 export const CK_BIT = { glassW: 0, glassB: 1, stone: 2, petalW: 3, petalB: 4, gold: 5 };   // bits 줄 차례
 export const CK_ICONS = ["fire", "pawn", "knight", "bishop", "rook", "queen", "king", "castle", "passant", "promo", "gambit", "zug", "disc", "blind", "mate"];
+/* pixelfx(MIT, 커밋 5294518)로 뽑은 보강 시트(12월 28일 사용자 「pixelfx로 보강해줘」) — px/<이름>.webp. 값은 design/effects/pixelfx/checkmater/pack.py 가 낸 것(manifest.json).
+   muzzle 은 cy 를 총구 불꽃 높이로(조준 쪽으로 돌리는 중심), dark 는 30 올려 폭심이 적의 가슴에 오게 옮겼다 */
+export const CK_PFX = {
+  smite: { w: 180, h: 175, n: 23, cols: 8, cx: 90, cy: 147, fps: 15.0 },
+  crit: { w: 154, h: 79, n: 17, cols: 8, cx: 58, cy: 75, fps: 30.0 },
+  circle: { w: 159, h: 216, n: 18, cols: 8, cx: 80, cy: 192, fps: 10.0 },
+  sun: { w: 93, h: 94, n: 20, cols: 8, cx: 47, cy: 47, fps: 5.0, loop: 1 },
+  parry: { w: 160, h: 73, n: 18, cols: 8, cx: 84, cy: 73, fps: 30.0 },
+  slam: { w: 215, h: 125, n: 10, cols: 8, cx: 108, cy: 101, fps: 15.0 },
+  mana: { w: 164, h: 123, n: 20, cols: 8, cx: 86, cy: 114, fps: 15.0 },
+  in: { w: 80, h: 79, n: 16, cols: 8, cx: 40, cy: 72, fps: 15.0 },
+  out: { w: 110, h: 72, n: 17, cols: 8, cx: 52, cy: 65, fps: 15.0 },
+  muzzle: { w: 119, h: 53, n: 7, cols: 7, cx: 5, cy: 28, fps: 30.0 },
+  dark: { w: 247, h: 193, n: 20, cols: 8, cx: 124, cy: 148, fps: 15.0 },
+  implode: { w: 157, h: 157, n: 20, cols: 8, cx: 78, cy: 78, fps: 30.0 },
+  flames: { w: 43, h: 81, n: 18, cols: 8, cx: 22, cy: 77, fps: 7.5, loop: 1 },
+  hex: { w: 114, h: 111, n: 21, cols: 8, cx: 60, cy: 109, fps: 6.0 },
+  eclipse: { w: 149, h: 135, n: 15, cols: 8, cx: 77, cy: 66, fps: 3.8, loop: 1 },
+  scythe_b: { w: 110, h: 56, n: 18, cols: 8, cx: 49, cy: 58, fps: 15.0 },
+  scythe_w: { w: 110, h: 56, n: 18, cols: 8, cx: 49, cy: 58, fps: 15.0 },
+  tendril: { w: 127, h: 77, n: 26, cols: 8, cx: 59, cy: 68, fps: 10.0 },
+  quake: { w: 249, h: 58, n: 14, cols: 8, cx: 130, cy: 51, fps: 10.0 },
+  feather: { w: 139, h: 127, n: 21, cols: 8, cx: 66, cy: 45, fps: 10.0 },
+  dirt: { w: 236, h: 123, n: 12, cols: 8, cx: 125, cy: 108, fps: 15.0 },
+  dslash_w: { w: 102, h: 86, n: 18, cols: 8, cx: -8, cy: 82, fps: 30.0 },
+  dslash_b: { w: 102, h: 86, n: 18, cols: 8, cx: -8, cy: 82, fps: 30.0 },
+  flurry: { w: 102, h: 67, n: 23, cols: 8, cx: 6, cy: 64, fps: 30.0 },
+  spin: { w: 182, h: 66, n: 17, cols: 8, cx: 78, cy: 65, fps: 30.0 },
+  spike: { w: 241, h: 136, n: 22, cols: 8, cx: 114, cy: 125, fps: 10.0 },
+  big: { w: 292, h: 230, n: 20, cols: 8, cx: 151, cy: 203, fps: 10.0 },
+};
+for (const k in CK_PFX) CK_PX[`px/${k}`] = CK_PFX[k];

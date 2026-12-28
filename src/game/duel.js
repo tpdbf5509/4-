@@ -67,6 +67,77 @@ function teamsFor(E,g,a,b,size){
 }
 // 4대4 맵 투표(12월 28일 사용자) — 수락하면 g.duels 에 phase 'vote' 로 먼저 들어가고, 끝나면 뽑힌 칸에서 결투를 연다. votes = {자리: 칸 번호}
 export const voteOf=(g,h)=>(g.duels||[]).find(d=>d.phase==='vote'&&d.members.some(p=>p.pi===h?.pi))||null;   // 자리만 본다 — 손님 화면의 who 는 서버와 다르다. 자리 주인이 바뀌면 tickVote 가 바로 취소한다
+// 커스텀 방(12월 28일 사용자 「혼자 하거나 사람 모아서 2명 4명 이렇게」) — g.duels 에 phase 'room' 으로 담는다. 한 판이 끝나도 방은 남고 싸우는 동안은 busy
+// {id, host 방장 자리, map 고른 칸(-1 무작위), members:[{pi,owner,team}], inv:[{pi,owner,from,t}]}
+export const ROOM_TEAM=4;                          // 한 팀 자리 수
+export const waiting=d=>d.phase==='vote'||d.phase==='room';   // 아직 결투가 아닌 것 — 결투를 셀 때 뺀다
+export const roomOf=(g,h)=>(g.duels||[]).find(d=>d.phase==='room'&&d.members.some(p=>p.pi===h?.pi))||null;
+const teamSize=(d,t)=>d.members.filter(p=>p.team===t).length;
+function leaveRoom(g,pi){
+  for(const d of g.duels)if(d.phase==='room')d.members=d.members.filter(p=>p.pi!==pi);
+  tidyRooms(g);
+}
+function tidyRooms(g){                             // 빈 방은 지우고 방장이 나갔으면 먼저 온 사람이 잇는다
+  g.duels=g.duels.filter(d=>d.phase!=='room'||d.members.length);
+  g.duels.forEach(d=>{if(d.phase==='room'&&!d.members.some(p=>p.pi===d.host))d.host=d.members[0].pi;});
+}
+function roomInput(E,g,pi,req){
+  const h=g.heroes[pi],no=msg=>{E.sys(g,pi,msg);return false;},mine=roomOf(g,h);
+  if(req.do==='make'){
+    if(h.dvs>=0||voteOf(g,h)||mine)return no('지금은 방을 만들 수 없습니다');
+    g.duels.push({phase:'room',id:1+Math.max(0,...g.duels.map(d=>d.phase==='room'?d.id:0)),host:pi,map:-1,busy:false,ring:-1,ret:[],members:[{pi,owner:h.who,team:0}],inv:[]});
+    return true;
+  }
+  if(req.do==='join'||req.do==='no'){
+    const d=g.duels.find(q=>q.phase==='room'&&q.id===req.id);if(!d)return no('사라진 방입니다');
+    if(req.do==='no'){d.inv=d.inv.filter(p=>p.pi!==pi);return true;}
+    if(h.dvs>=0||voteOf(g,h)||d.busy)return no(d.busy?'결투 중인 방입니다. 끝난 뒤 들어가세요':'지금은 방에 들어갈 수 없습니다');
+    const team=req.team===0||req.team===1?req.team:teamSize(d,1)<teamSize(d,0)?1:0;
+    if(teamSize(d,team)>=ROOM_TEAM)return no('자리가 없습니다');
+    d.inv=d.inv.filter(p=>p.pi!==pi);
+    const at=d.members.find(p=>p.pi===pi);
+    if(at){at.team=team;return true;}              // 같은 방 — 팀만 옮긴다
+    d.members.push({pi,owner:h.who,team});
+    if(mine){mine.members=mine.members.filter(p=>p.pi!==pi);tidyRooms(g);}
+    return true;
+  }
+  if(!mine)return false;
+  if(req.do==='leave'){leaveRoom(g,pi);return true;}
+  if(req.do==='invite'){
+    const o=g.heroes[req.to],me=E.name(g,pi);
+    if(!o?.loaded||mine.members.some(p=>p.pi===o.pi)||mine.inv.some(p=>p.pi===o.pi))return false;
+    if(blocks(h,E.name(g,o.pi)))return no('차단한 사람은 초대할 수 없습니다');
+    const wait=askWait(g,h,o,E.config);if(wait>0)return no(`${Math.ceil(wait)}초 뒤에 다시 초대할 수 있습니다`);
+    h.duelAsk={t:g.t||0,to:o.who||'p'+o.pi};
+    if(blocks(o,me))return no('지금 초대할 수 없습니다');
+    mine.inv.push({pi:o.pi,owner:o.who,from:pi,t:E.config.reqT});E.sys(g,o.pi,`${me}님이 커스텀 결투에 초대했습니다`);return true;
+  }
+  if(mine.host!==pi)return no('방장만 할 수 있습니다');
+  if(mine.busy)return no('결투가 끝난 뒤에 할 수 있습니다');
+  if(req.do==='kick'){if(req.to===pi)return false;mine.members=mine.members.filter(p=>p.pi!==req.to);return true;}
+  if(req.do==='map'){if(req.ring!==-1&&!E.rings[req.ring]?.theme)return false;mine.map=req.ring;return true;}
+  if(req.do!=='start')return false;
+  const all=mine.members.map(p=>present(g,p)),bad=all.find(q=>!eligible(q)||!duelSpot(E.map(q.map))||voteOf(g,q));
+  if(bad)return no(`${E.name(g,bad.pi)}님이 지금 결투할 수 없는 상태입니다(쓰러짐 · 거래 중 · 던전)`);
+  const free=freeRings(E,g,true),ring=mine.map>=0?mine.map:free[Math.floor(Math.random()*free.length)];
+  if(!free.includes(ring))return no(free.length?'그 맵은 다른 결투가 쓰고 있습니다. 다른 맵을 고르세요':'결투장이 모두 차 있습니다');
+  const sides=[0,1].map(t=>all.filter((_,i)=>mine.members[i].team===t));if(!sides[0].length)sides.reverse();
+  mine.busy=true;mine.inv=[];
+  return begin(E,g,sides[0][0],sides[1][0],sides,GUILD_DUEL,ring,mine.id);   // 규칙 · 색은 4대4 와 같다. 인원만 다르다
+}
+function tickRooms(E,g,dt){
+  for(const d of g.duels){if(d.phase!=='room')continue;
+    d.busy=g.duels.some(q=>q.custom===d.id&&!waiting(q));
+    d.members=d.members.filter(p=>{const h=present(g,p);return h&&(d.busy||h.dvs<0&&!voteOf(g,h));});   // 나간 사람 · 다른 결투로 간 사람
+    d.inv=d.inv.filter(p=>(p.t-=dt)>0&&present(g,p));
+  }
+  tidyRooms(g);
+}
+// 반복 신청 막기 — 아무에게나 DUEL.askGap 초 · 같은 사람에게 DUEL.reaskGap 초. 남은 초를 돌려준다
+function askWait(g,h,o,C){
+  const last=h.duelAsk,now=g.t||0;
+  return last?Math.max(C.askGap-(now-last.t),last.to===(o.who||'p'+o.pi)?C.reaskGap-(now-last.t):0):0;
+}
 const freeRings=(E,g,guild)=>E.rings.map((_,i)=>i).filter(i=>!!E.rings[i].theme===guild&&!g.duels.some(d=>d.ring===i));
 // 가장 많이 받은 칸 — 표가 같거나 아무도 고르지 않으면 그 가운데 무작위
 export function voteWinner(free,votes,rnd=Math.random){
@@ -88,12 +159,13 @@ function tickVote(E,g,d,dt){
 }
 export function duelInput(E,g,pi,req){
   const h=g.heroes[pi],C=E.config;if(!h?.loaded||!req)return false;
+  if(req.op==='room')return roomInput(E,g,pi,req);
   if(req.op==='vote'){
     const d=voteOf(g,h);if(!d||!E.rings[req.ring]?.theme)return false;
     d.votes[pi]=req.ring;return true;
   }
   if(req.op==='giveup'){
-    const d=g.duels.find(d=>d.phase!=='end'&&d.phase!=='vote'&&duelMembers(d).some(p=>p.pi===pi&&p.owner===h.who));if(!d)return false;
+    const d=g.duels.find(d=>d.phase!=='end'&&!waiting(d)&&duelMembers(d).some(p=>p.pi===pi&&p.owner===h.who));if(!d)return false;
     finish(E,g,d,1-(h.duelTeam||0),'상대 팀이 기권했습니다');return true;
   }
   if(req.op==='ask'){
@@ -104,12 +176,10 @@ export function duelInput(E,g,pi,req){
     // 차단 — 내가 차단한 사람에게는 못 보내고, 나를 차단한 쪽(팀 결투는 상대 팀 누구라도)에는 조용히 가지 않는다(block.js)
     if(blocks(h,E.name(g,o.pi))){E.sys(g,pi,'차단한 사람에게는 결투를 신청할 수 없습니다');return false;}
     const me=E.name(g,pi),foes=size>1?sides[1]:[o];
-    // 반복 신청 막기 — 아무에게나 DUEL.askGap 초 · 같은 사람에게 DUEL.reaskGap 초 · 답을 기다리는 신청이 있으면 다시 못 보낸다
-    const last=h.duelAsk,now=g.t||0,key=o.who||'p'+o.pi;
     if(o.duelInv&&o.duelInv.from===pi){E.sys(g,pi,'이미 신청했습니다. 답을 기다리세요');return false;}
-    const wait=last?Math.max(C.askGap-(now-last.t),last.to===key?C.reaskGap-(now-last.t):0):0;
+    const wait=askWait(g,h,o,C);
     if(wait>0){E.sys(g,pi,`${Math.ceil(wait)}초 뒤에 다시 신청할 수 있습니다`);return false;}
-    h.duelAsk={t:now,to:key};
+    h.duelAsk={t:g.t||0,to:o.who||'p'+o.pi};
     if(foes.some(q=>blocks(q,me))){E.sys(g,pi,'지금 결투를 신청할 수 없습니다');return false;}
     const members=sides.map(s=>s.map(q=>({pi:q.pi,owner:q.who})));
     // 4대4 는 상대 넷 모두에게 신청 창이 뜨고 한 명이 수락하면 시작한다
@@ -145,20 +215,20 @@ export function duelInput(E,g,pi,req){
   sides.flat().forEach(q=>{q.duelInv=null;E.sys(g,q.pi,'4대4 결투가 성사됐습니다. 싸울 맵을 투표하세요');});
   return true;
 }
-function begin(E,g,o,h,sides,size,ring){
+function begin(E,g,o,h,sides,size,ring,custom=0){
   const C=E.config,R=E.rings[ring],all=sides.flat();
   const c0=Math.floor(Math.random()*DUEL_COLORS.length),c1=(c0+1+Math.floor(Math.random()*(DUEL_COLORS.length-1)))%DUEL_COLORS.length;
   const roll=size===2,colors=roll?[c0,c1]:[-1,-1],ready=C.ready+(roll?DUEL_TEAM.rollT:0);   // 4대4 는 색을 뽑지 않는다 — 화면마다 우리 팀 파랑 · 상대 빨강(DUEL_SIDE)
-  const d={a:o.pi,b:h.pi,wa:o.who,wb:h.who,ring,size,phase:'ready',t:ready,cnt:ready+1,colors,
+  const solo=!sides[1].length,d={a:o.pi,b:h?.pi??-1,wa:o.who,wb:h?.who,ring,size,custom,solo,phase:'ready',t:ready,cnt:ready+1,colors,
     members:sides.flatMap((s,t)=>s.map(q=>({pi:q.pi,owner:q.who,team:t}))),ret:all.map(q=>({map:q.map,x:q.x,y:q.y}))};
   g.duels.push(d);
   sides.forEach((side,t)=>side.forEach((q,i)=>{
-    q.ret=null;q.map='arena';q.x=R.x+(t?1:-1)*(R.spawn||R.rx*.3);q.y=R.y+(i-(size-1)/2)*130;
+    q.ret=null;q.map='arena';q.x=R.x+(t?1:-1)*(R.spawn||R.rx*.3);q.y=R.y+(i-(side.length-1)/2)*130;
     q.dir=t?-1:1;q.face=0;q.hold=[];q.dest=null;q.fire=0;q.dash=0;q.hp=q.max;q.down=0;q.duelInv=null;
-    q.dvs=sides[1-t][0].pi;q.dph=1;q.dtl=ready;q.duelColor=colors[t];q.ring=ring;q.duelTeam=t;q.duelSize=size;const sup=duelSupply(q);q.duelPotions=sup.potions;q.duelPick=sup.pick;
+    q.dvs=(sides[1-t][0]||q).pi;q.dph=1;q.dtl=ready;q.duelColor=colors[t];q.ring=ring;q.duelTeam=t;q.duelSize=size;const sup=duelSupply(q);q.duelPotions=sup.potions;q.duelPick=sup.pick;
     q.calm=0;q.cast=null;q.bf={};q.buff=0;q.guard=0;q.tauntBy=-1;q.tauntT=0;
     E.fresh(g,q,true);                             // 대기 시간 0 · 체력과 직업 자원 가득(12월 22일 사용자)
-    E.sys(g,q.pi,`${size}대${size} 결투 시작${R.name?` · ${R.name}`:''} · 결투용 회복 물약 (소) ${q.duelPotions}개 지급${q.duelPick?` · 가방의 원하는 물약 ${q.duelPick}개 사용 가능`:''}`);
+    E.sys(g,q.pi,`${solo?'연습':`${side.length}대${sides[1-t].length} 결투`} 시작${R.name?` · ${R.name}`:''} · 결투용 회복 물약 (소) ${q.duelPotions}개 지급${q.duelPick?` · 가방의 원하는 물약 ${q.duelPick}개 사용 가능`:''}`);
   }));return true;
 }
 function finish(E,g,d,win,why){
@@ -168,25 +238,32 @@ function finish(E,g,d,win,why){
   const gain=E.honorGain(honor);   // 이긴 쪽이 얻는 명예 = 진 쪽이 잃는 주간 명예(진 쪽 주간 명예 평균으로 한 번 셈한다)
   for(const p of members){const h=present(g,p);if(!h)continue;
     h.dph=3;h.dtl=E.config.end;h.duelPotions=0;h.duelPick=0;h.tauntBy=-1;h.tauntT=0;
+    if(d.solo){E.sys(g,h.pi,'연습을 마쳤습니다');continue;}
     if(win<0){E.sys(g,h.pi,'결투 무승부. 명예는 그대로입니다');continue;}
+    if(d.custom){                                  // 커스텀은 명예 · 전적 · 전직 과제가 움직이지 않는다 — 인원이 달라도 되니 몰아주기를 막는다
+      if(p.team===win)E.fx(g,'arena',{kind:'call',x:h.x,y:h.y-110,text:'승리!',color:'#ffd873',t:1.6,life:1.6,snd:'clear',who:h.pi});
+      E.sys(g,h.pi,`커스텀 결투에서 ${p.team===win?'이겼습니다':'졌습니다'}${why&&p.team===win?' · '+why:''}`);continue;
+    }
     if(p.team===win){honorWin(h,gain,now);h.rec.pvp++;E.win(g,h);
       E.fx(g,'arena',{kind:'call',x:h.x,y:h.y-110,text:`승리! 명예 +${gain}`,color:'#ffd873',t:1.6,life:1.6,snd:'clear',who:h.pi});
       E.sys(g,h.pi,`결투에서 이겼습니다. 주간 명예 +${gain}${why?' · '+why:''}`);
     }else{const lost=honorLose(h,gain,now);
-      E.sys(g,h.pi,`결투에서 졌습니다. 주간 명예 -${lost}${why?' · '+why:''}`);}
+      E.sys(g,h.pi,`결투에서 졌습니다. 주간 명예 -${lost}`);}
   }
 }
 export function tickDuelMatches(E,g,dt){
   for(const h of g.heroes){if(!h?.duelInv)continue;h.duelInv.t-=dt;if(h.duelInv.t<=0||!g.heroes[h.duelInv.from])h.duelInv=null;}
+  tickRooms(E,g,dt);
   g.duels.filter(d=>d.phase==='vote').forEach(d=>tickVote(E,g,d,dt));
   g.duels=g.duels.filter(d=>{
-    if(d.phase==='vote')return true;
+    if(waiting(d))return true;
     const members=duelMembers(d),live=[0,1].map(t=>members.filter(p=>p.team===t).map(p=>present(g,p)).filter(h=>h&&h.map==='arena'&&h.ring===d.ring&&h.down<=0));
-    if(d.phase!=='end'&&(!live[0].length||!live[1].length))finish(E,g,d,live[0].length?0:live[1].length?1:-1,'상대 팀 전원 전투 불가');
-    if(d.phase==='fight'&&duelEndless(d.size))d.t+=dt;else d.t-=dt;   // 시간 제한 없는 팀 결투는 지난 시간을 센다
+    if(d.phase!=='end'&&(!live[0].length||!live[1].length&&!d.solo))finish(E,g,d,live[0].length?0:live[1].length?1:-1,'상대 팀 전원 전투 불가');
+    if(d.solo&&d.phase==='fight')d.t=0;             // 혼자 연습 — 시간도 좁아지는 벽도 없다
+    else if(d.phase==='fight'&&duelEndless(d.size))d.t+=dt;else d.t-=dt;   // 시간 제한 없는 팀 결투는 지난 시간을 센다
     if(d.phase==='ready'&&d.t<=0){d.phase='fight';d.t=duelEndless(d.size)?0:E.config.time;
       members.forEach(p=>{const h=present(g,p);if(h)E.fresh(g,h);});}   // 준비하는 사이 끝난 연계 · 장전이 다시 건 대기까지 비우고 시작한다
-    else if(d.phase==='fight'&&d.t<=0)finish(E,g,d,-1,'시간 초과');
+    else if(d.phase==='fight'&&d.t<=0&&!d.solo)finish(E,g,d,-1,'시간 초과');
     else if(d.phase==='end'&&d.t<=0){
       members.forEach((p,i)=>{const h=present(g,p);if(!h)return;const r=d.ret[i];
         const back=E.map(r.map)&&r.map!=='arena'?r:E.plaza;h.map=back.map;h.x=back.x;h.y=back.y;h.dest=null;

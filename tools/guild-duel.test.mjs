@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgDuel, rpgGuild, rpgPack, rpgApply, rpgPromote, DUEL, MAPS } from '../src/game/rpg.js';
-import { duelOpponents, duelSide, voteOf, voteWinner, duelZoneK, hallTeam } from '../src/game/duel.js';
+import { duelOpponents, duelSide, voteOf, voteWinner, roomOf, duelZoneK, hallTeam } from '../src/game/duel.js';
 import { ringSpeed, blockUp } from '../src/game/duelMapData.js';
 import { RPG, blocksOf } from '../src/game/rpg.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
@@ -95,6 +95,34 @@ test('투표 중 한 명이 길드 광장을 떠나면 취소되고 명예는 �
   assert.equal(voteWinner([4, 5, 6, 7], {}, () => .3), 5);
 });
 
+/* 커스텀 방(12월 28일 사용자) */
+const room = (g, i, what, more) => rpgDuel(g, i, { op: 'room', do: what, ...more });
+test('커스텀 방 — 2대4 로 싸우고 명예는 그대로며 끝나면 방이 남는다', () => {
+  const { g, H } = setup(), rings = MAPS.arena.rings, k = rings.findIndex((r) => r.theme === 'forest');
+  H[0].map = 'plaza';                                  // 길드 광장이 아니어도 된다
+  assert(room(g, 0, 'make')); assert(!room(g, 0, 'make')); const id = roomOf(g, H[0]).id;
+  assert(room(g, 0, 'invite', { to: 4 })); assert.equal(roomOf(g, H[0]).inv[0].pi, 4); assert(!room(g, 0, 'invite', { to: 5 }), '연달아 초대는 5초 간격');
+  assert(room(g, 4, 'join', { id, team: 0 }));
+  for (const i of [1, 2, 3, 5]) assert(room(g, i, 'join', { id, team: 1 }));
+  assert(!room(g, 6, 'join', { id, team: 1 }), '한 팀은 넷까지'); assert(!room(g, 1, 'start')); assert(!room(g, 0, 'map', { ring: 0 }));
+  assert(room(g, 0, 'map', { ring: k })); assert(room(g, 0, 'start')); run(g, DUEL.ready + .1);
+  assert(H.slice(0, 6).every((h) => h.map === 'arena' && h.ring === k)); assert.deepEqual(duelOpponents(g, H[0]).map((o) => o.pi), [1, 2, 3, 5]);
+  assert.equal(duelSide(H[4], H[0]).foe, false); assert(!room(g, 6, 'join', { id, team: 0 }), '싸우는 중에는 못 들어온다');
+  for (const i of [0, 4]) { H[i].down = 9; H[i].hp = 0; }
+  run(g, DUEL.end + .3);
+  assert(H.slice(0, 6).every((h) => h.dvs === -1 && h.map !== 'arena' && !(h.honor > 0) && !h.rec.pvp));
+  assert.equal(roomOf(g, H[5]).members.length, 6); run(g, .05); assert.equal(roomOf(g, H[5]).busy, false);
+  room(g, 0, 'leave'); assert.equal(roomOf(g, H[4]).host, 4);
+});
+test('혼자 연습은 시간이 지나도 끝나거나 좁아지지 않고 나가면 돌아온다', () => {
+  const { g, H } = setup(), at = H[0].map;
+  room(g, 0, 'make'); room(g, 0, 'join', { id: roomOf(g, H[0]).id, team: 1 }); assert(room(g, 0, 'start'));
+  run(g, DUEL.ready + 1); assert.equal(H[0].map, 'arena'); assert.equal(H[0].dph, 2); assert.equal(duelZoneK(H[0]), 1); assert.deepEqual(duelOpponents(g, H[0]), []);
+  const c = makeWorld(); c.mySeat = 0; rpgApply(c, JSON.parse(JSON.stringify(rpgPack(g)))); rpgPromote(c); assert.equal(c.heroes[0].map, 'arena');
+  assert(rpgDuel(g, 0, { op: 'giveup' })); run(g, DUEL.end + .2); assert.equal(H[0].map, at); assert.equal(H[0].dvs, -1);
+  room(g, 0, 'leave'); assert.equal(g.duels.length, 0);
+});
+
 /* 전용 결투장(12월 28일 사용자) */
 test('4대4 는 전용 결투장에서만 열리고 네 곳이 고루 나온다. 보통 칸은 1대1 에 남는다', () => {
   const seen = new Set();
@@ -117,7 +145,7 @@ test('시작 자리는 막히지 않고 두 팀 땅이 똑같으며 어디서나
       const left = new Set(all.map(String)), q = [all[all.length >> 1]]; left.delete(String(q[0]));
       while (q.length) { const [i, j] = q.pop(); for (const p of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (left.delete(String(p))) q.push(p); }
       assert(left.size < all.length * .005, `${R.name} ${zk} 갇힌 땅 ${left.size}`);
-      if (zk === 1) for (let i = 0; i < 8; i++) assert(ok((i < 4 ? -1 : 1) * R.spawn, (i % 4 - 1.5) * 130), `${R.name} 시작 자리`);
+      if (zk === 1) for (const n of [1, 2, 3, 4]) for (let i = 0; i < n * 2; i++) assert(ok((i < n ? -1 : 1) * R.spawn, (i % n - (n - 1) / 2) * 130), `${R.name} 시작 자리`);
     }
   }
 });

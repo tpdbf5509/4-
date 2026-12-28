@@ -17,7 +17,7 @@ import {faceAim, faceAt} from './faceDir.js';
 import {storyGateOpen, storyGateWhy, storyCleared} from './storyQuestData.js';
 import {DUEL, duelCrit, inDuel, duelHealing, duelShield, healCut, withCast, makeCast, restoreCasts} from './duelBalance.js';
 export {DUEL} from './duelBalance.js';
-import {duelInput,tickDuelMatches,duelOpponents,duelMembers,duelZoneK} from './duel.js';
+import {duelInput,tickDuelMatches,duelOpponents,duelMembers,duelZoneK,waiting} from './duel.js';
 import { blocks, blockInput } from './block.js';
 import {COMBAT_RULES, refreshPowerCircles, empowerAttack, empowerHealing, duelAllies, circleAlly, shieldAbsorption, legionOf, foeAt} from './combatRules.js';
 import {GUILD,GUILD_BOSSES,guildMap,guildBuff,guildAspd,GUILD_HALL,guildHallMap} from './guildData.js';
@@ -384,7 +384,7 @@ for(let slot=0;slot<GUILD_HALL.slots;slot++){
   MAPS[id]={id,name:'길드 광장',w:H.w,h:H.h,top:170,safe:true,spawn:H.spawn,bg:'field',tile:2600,tint:'rgba(70,58,96,.28)',guildHall:1,
     gates:[{x:H.exit.x,y:H.exit.y,r:60,to:'plaza',at:[H.door.x+70,H.door.y+90],label:'광장'}],
     blocks:[{x:H.statue.x,y:H.statue.y,r:40},{x:H.raidDoor.x,y:H.raidDoor.y,r:38},{x:H.duelDoor.x,y:H.duelDoor.y,r:38}],
-    npcs:[{id:'guild',guild:1,name:'여신 조각상',...H.statue},{id:'guildraid',guildRaidDoor:1,name:'토벌전 문',...H.raidDoor},{id:'guildduel',guildDuelDoor:1,name:'4대4 결투 문',...H.duelDoor}]};
+    npcs:[{id:'guild',guild:1,name:'여신 조각상',...H.statue},{id:'guildraid',guildRaidDoor:1,name:'토벌전 문',...H.raidDoor},{id:'guildduel',guildDuelDoor:1,name:'결투 문',...H.duelDoor}]};
 }
 // 400~800레벨 사냥터(deepData.js) — 광장의 계몽의 문으로만 들어간다(rpgDeep). 첫 맵 왼쪽 문은 광장의 문 앞으로, 나머지는 앞뒤 구역으로 잇는다
 DEEP_MAPS.forEach((f, i) => {
@@ -2120,7 +2120,7 @@ export function rpgPromote(g) {
     if (h.sw !== undefined) h.who = h.sw;         // 옛 방장이 알던 주인 — 지금 자리 주인과 다르면 rpgSyncSeats 가 새로 세운다
     delete h.wsp;                                 // 이제 가방에서 바로 본다
     // 새 스냅샷은 결투 팀·귀환 위치를 보존한다. 기록 없는 옛 결투만 광장으로 돌려보낸다.
-    if (h.dvs >= 0 && !g.duels.some(d=>duelMembers(d).some(p=>p.pi===h.pi&&p.owner===h.who))) {
+    if (h.dvs >= 0 && !g.duels.some(d=>!waiting(d)&&duelMembers(d).some(p=>p.pi===h.pi&&p.owner===h.who))) {
       h.map = "plaza"; [h.x, h.y] = MAPS.plaza.spawn;
       h.down = 0; h.hp = h.max; h.dvs = -1; h.dph = 0; h.dtl = 0; h.ring = -1;
     }

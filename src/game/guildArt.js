@@ -65,7 +65,7 @@ export function drawGuildRaidDoor(ctx,g,n,time){
  const me=g.heroes[g.mySeat],raid=me?.guild?.raid;drawArchDoor(ctx,n.x,n.y,time,'토벌전 문',raid?'토벌 진행 중':'보스 선택','#e79a7a','#3a1f22');
 }
 export function drawGuildDuelDoor(ctx,n,time){
- drawArchDoor(ctx,n.x,n.y,time,'4대4 결투 문','다른 길드와 겨루기','#9db7d6','#1f2a3a');
+ drawArchDoor(ctx,n.x,n.y,time,'결투 문','길드 4대4 · 커스텀','#9db7d6','#1f2a3a');
 }
 export function drawGuildBoss(ctx,m,time){
  const B=GUILD_BOSS_BY_TYPE[m.type];if(!B)return;

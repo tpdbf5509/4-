@@ -2,12 +2,13 @@ import BossHealthBar from './BossHealthBar.jsx';
 import {drawGuildBoss,drawGuildStatue,warmGuildArt,warmStatueArt} from './game/guildArt.js';
 import {useEffect,useRef,useState} from 'react';
 import {GUILD_DUEL} from './game/duel.js';
+import DuelRoom from './DuelRoom.jsx';
 import {GUILD as C,GUILD_BOSSES,GUILD_BOSS_ART,GUILD_STATUE_ART,templeCost,guildBossHp} from './game/guildData.js';
 const won=n=>(n||0).toLocaleString('ko-KR');
-const tabs=[['home','길드'],['temple','성전'],['raid','토벌전'],['rank','주간 순위']];
-// 어디서 열었나 — find 광장의 길드 문(길드 찾기) · hall 길드 광장의 여신 조각상 · raid 토벌전 문(보스 선택 · 참여 인원) · duel 4대4 결투 문 · menu ☰ 메뉴(모든 탭)
-const MODE_TABS={find:['home'],hall:['home','temple','rank'],raid:['raid'],duel:['duel'],menu:['home','temple','raid','rank']};
-const MODE_TITLE={find:'길드 찾기',raid:'길드 토벌전',duel:'4대4 결투'};
+const tabs=[['home','길드'],['temple','성전'],['raid','토벌전'],['rank','주간 순위'],['duel','길드 4대4'],['custom','커스텀']];
+// 어디서 열었나 — find 광장의 길드 문(길드 찾기) · hall 길드 광장의 여신 조각상 · raid 토벌전 문(보스 선택 · 참여 인원) · duel 길드 광장의 결투 문 · custom ☰ 메뉴와 파티 창의 커스텀 결투 · menu ☰ 메뉴(모든 탭)
+const MODE_TABS={find:['home'],hall:['home','temple','rank'],raid:['raid'],duel:['duel','custom'],custom:['custom'],menu:['home','temple','raid','rank']};
+const MODE_TITLE={find:'길드 찾기',raid:'길드 토벌전',duel:'결투장',custom:'커스텀 결투'};
 function GuildPortrait({boss}){
  const canvas=useRef(null);
  useEffect(()=>{
@@ -65,9 +66,9 @@ export function GuildHud({run,barRefs,onLeave}){
  {run.phase!=='fight'&&<p className="rpg-dg-end">곧 길드 광장으로 돌아갑니다</p>}
  </div>;
 }
-export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[],party=[],names=[],selfSeat=-1,onDuel}){
+export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[],party=[],names=[],selfSeat=-1,onDuel,rooms=[],act}){
  const shown=MODE_TABS[mode]||MODE_TABS.menu;
- const [tab,setTab]=useState(shown[0]),[name,setName]=useState(''),[invite,setInvite]=useState(''),[amount,setAmount]=useState('10'),[confirm,setConfirm]=useState('');
+ const [tab,setTab]=useState(mode==='duel'&&rooms.some(d=>d.members.some(p=>p.pi===selfSeat))?'custom':shown[0]),[name,setName]=useState(''),[invite,setInvite]=useState(''),[amount,setAmount]=useState('10'),[confirm,setConfirm]=useState('');
  const box=useRef(null),refresh=api.refresh;
  useEffect(()=>{const prev=document.activeElement;box.current?.focus();refresh();return()=>prev?.focus?.();},[refresh]);
  const key=e=>{if(e.key==='Escape'){e.stopPropagation();onClose();}if(e.key==='Tab'){
@@ -80,9 +81,10 @@ export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[
  const doAct=(op,args)=>{setConfirm('');return api.action(op,args);};
  const dangerous=(id,op,args,label)=>confirm===id?<span className="guild-confirm"><b>{label}하시겠습니까?</b><button type="button" className="shop-btn" disabled={!ready} onClick={()=>doAct(op,args)}>확정</button><button type="button" className="shop-btn" onClick={()=>setConfirm('')}>취소</button></span>:<button type="button" className="shop-btn" disabled={!ready||!!g?.raid} onClick={()=>setConfirm(id)}>{label}</button>;
  return <><div className="rpg-menu-back" onClick={onClose}/><section ref={box} tabIndex={-1} className="shop guild-panel" role="dialog" aria-modal="true" aria-labelledby="guild-title" onKeyDown={key}>
- <header className="shop-top"><div className="shop-title"><b id="guild-title">{MODE_TITLE[mode]||(g?g.name:'길드 성전')}</b><span>{g?`${g.members.length}/4명 · 성전 Lv ${g.level}`:'네 명이 함께 키우는 길드'}</span></div>{s&&<span className="shop-coins" title="내 길드석">길드석 {won(w.stones)}</span>}<button type="button" className="shop-x" aria-label="길드 창 닫기" onClick={onClose}>×</button></header>
+ <header className="shop-top"><div className="shop-title"><b id="guild-title">{MODE_TITLE[mode]||(g?g.name:'길드 성전')}</b><span>{tab==='custom'?'혼자 연습부터 4대4까지 자유롭게':g?`${g.members.length}/4명 · 성전 Lv ${g.level}`:'네 명이 함께 키우는 길드'}</span></div>{s&&tab!=='custom'&&<span className="shop-coins" title="내 길드석">길드석 {won(w.stones)}</span>}<button type="button" className="shop-x" aria-label="길드 창 닫기" onClick={onClose}>×</button></header>
  {shown.length>1&&<nav className="shop-tabs" aria-label="길드 화면">{tabs.filter(([id])=>shown.includes(id)).map(([id,label])=><button type="button" key={id} className={tab===id?'on':''} aria-pressed={tab===id} onClick={()=>{setTab(id);setConfirm('');}}>{label}</button>)}</nav>}
  <div className="shop-body guild-content" aria-busy={api.busy}>
+ {tab==='custom'?<DuelRoom rooms={rooms} party={party} names={names} selfSeat={selfSeat} act={act}/>:<>
  {api.error&&<p role="alert" className="shop-result no">{api.error}</p>}
  {!s?<p>길드 기록을 불러오는 중입니다. 서버 계정으로 접속해 주세요.<button type="button" className="shop-btn" onClick={api.refresh}>다시 불러오기</button></p>:<>
  {mode!=='duel'&&<p className="guild-wallet"><span>제어 불능 코어 <b>{w.cores||0}</b>개</span><span>코어 공격속도 <b>+{((w.used||0)*.5).toFixed(1)}%</b></span></p>}
@@ -121,6 +123,7 @@ export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[
  {s.reward?<div className="guild-row"><span><b>지난주 {s.reward.rank}위 보상</b><small>지난주 토벌에 기여한 길드 기준 · 캐릭터당 한 번</small></span><button type="button" className="shop-btn main" disabled={!ready||s.reward.claimed} onClick={()=>doAct('claim')}>{s.reward.claimed?'수령 완료':'주간 보상 받기'}</button></div>:<p>지난주 토벌 참여 보상이 없습니다.</p>}
  <table className="guild-table"><caption>순위별 주간 보상</caption><thead><tr><th>순위</th><th>코어</th><th>코인</th><th>길드석</th><th>입장권</th></tr></thead><tbody>{[['1위',5,'15만',100,3],['2~3위',3,'10만',70,3],['4~10위',2,'7만',50,1],['그 외',1,'5만',30,1]].map(r=><tr key={r[0]}>{r.map((v,i)=><td key={i}>{v}</td>)}</tr>)}</tbody></table>
  {s.ranks.length?s.ranks.map(x=><article className="guild-row" key={x.guild_id}><b>{x.rank}위 · {x.name}</b><span>{won(x.points)}점</span></article>):<p>이번 주 첫 토벌에 도전해 보세요.</p>}
+ </>}
  </>}
  </>}
  </div></section></>;

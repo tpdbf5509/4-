@@ -1700,6 +1700,17 @@ kbd {
   .rpg-vote-list b { font-size: 13px; padding-left: 2px; }
   .rpg-vote-list span { padding-left: 2px; }
 }
+/* 커스텀 결투 방 — 두 팀을 나란히, 빈자리는 흐리게 */
+.duel-room { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+.duel-seat { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; border-bottom: 1px solid var(--sh-line); }
+.duel-seat > span { min-width: 0; font-size: 14px; }
+.duel-seat small { display: block; font-size: 11.5px; color: var(--sh-faint); }
+.duel-seat.empty > span { color: var(--sh-faint); }
+.duel-seat .shop-btn, .duel-room-maps .shop-btn { min-width: 0; padding: 5px 11px; font-size: 12.5px; white-space: nowrap; }
+.duel-room-maps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.duel-room-maps .shop-btn.on { border-color: var(--sh-gold); color: var(--sh-gold); opacity: 1; }
+.duel-room-foot { position: sticky; bottom: -16px; display: flex; justify-content: space-between; gap: 8px; padding: 10px 0 16px; margin-bottom: -16px; background: var(--sh-bg); }
+@media (max-width: 600px) { .duel-room { gap: 0 12px; } .duel-seat { min-height: 40px; } }
 /* 팀 결투 체력판(12월 28일) — 왼쪽 우리 팀, 오른쪽 상대 팀. 색은 duel.js duelSide */
 .rpg-duel-sides { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 5px 6px 2px 0; border-top: 1px solid rgba(214, 186, 140, 0.18); }
 .rpg-duel-side { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }

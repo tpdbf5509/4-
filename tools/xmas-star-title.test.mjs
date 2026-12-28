@@ -1,4 +1,4 @@
-// 성탄의 별지기 칭호 — 일곱 능력치 3% 가 룬 합에 붙고, 결투장에서는 이동 속도만 듣는다(12월 20일)
+// 성탄의 별지기 칭호 — 일곱 능력치 3% 가 룬 합에 붙고, 결투장에서도 듣는다(12월 28일)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { runeSum, runeAtkMul, runeHpMul, runeAspdMul, runeSpd, runeCritAdd, runeCdmgAdd, runeTake } from "../src/game/rune.js";
@@ -24,9 +24,9 @@ test("성탄의 별지기 — 일곱 가지 3%", () => {
   assert.match(titleUpText(titleUp(TITLE_BY_ID.xmas_star)), /공격력 \+3%/);
 });
 
-test("결투장 — 이동 속도만", () => {
+test("결투장 — 모두 듣는다", () => {
   const h = hero(["xmas_star"], "arena");
-  assert.equal(runeAtkMul(h), 1);
+  assert.ok(Math.abs(runeAtkMul(h) - 1.03) < 1e-9);
   assert.ok(Math.abs(runeSpd(h) - 0.03) < 1e-9);
 });
 

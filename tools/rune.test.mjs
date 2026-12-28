@@ -6,7 +6,7 @@ import { RESET, GIFT } from '../src/game/itemData.js';
 import { cleanBag } from '../src/game/shop.js';
 import { DUNGEON, DG_BY_ID } from '../src/game/dungeonData.js';
 import { RUNES, RUNE_SUBS, RUNE_INTER, RUNE, runeCost, interOf, interText } from '../src/game/runeData.js';
-import { runeSpd, runeSum, runeInput, giveRune, cleanRn, runeTake, runeTick, runeDeal, runeAfterHurt } from '../src/game/rune.js';
+import { runeSpd, runeSum, runeInput, giveRune, cleanRn, runeTake, runeTick, runeDeal, runeAfterHurt , runeAtkMul, runeCritAdd } from '../src/game/rune.js';
 import { REC_IDS } from '../src/game/socialData.js';
 
 // 룬(runeData.js · rune.js) · 룬 던전. 실행: node --test tools/rune.test.mjs
@@ -117,30 +117,18 @@ test('상호작용 — 생명+수호: 체력 35% 아래로 떨어지면 최대 �
   assert.equal(runeAfterHurt(h, h.max * 0.5, null), 0, '재발동 20초');
 });
 
-test('결투장에서는 룬이 꺼진다', () => {
+test('결투장에서도 룬이 모두 듣는다 — 몬스터 전용 몫만 사람에게 빠진다', () => {
   const g = world();
   const h = g.heroes[0];
-  const q = giveRune(h, 1); q.l = 30;
-  runeInput(h, { op: 'equip', u: q.u, slot: 0 });
-  h.map = 'goblin';
-  const m = { id: 1, type: 'goblin', hp: 10, max: 100 };
-  assert.ok(runeDeal(h, m, false, true) >= 1);
-  h.map = 'arena';
-  assert.equal(runeDeal(h, m, false, true), 1);
-});
-
-test('결투장에서는 이동 속도 룬만 켜진다', () => {
-  const g = world();
-  const h = g.heroes[0];
-  const k = RUNES.findIndex((r) => r.id === 'swift');
-  const q = giveRune(h, k); q.l = 30;
-  runeInput(h, { op: 'equip', u: q.u, slot: 0 });
-  h.map = 'goblin';
-  const base = runeSpd(h);
-  assert.ok(base > 0);
-  h.rnCs = 0.5;
-  h.map = 'arena';
-  assert.equal(runeSpd(h), runeSum(h).spd / 100, '늘 붙는 몫만(조건 몫 rnCs 는 뺀다)');
+  ['battle', 'keen', 'hunt', 'swift'].forEach((id, i) => { const q = giveRune(h, RUNES.findIndex((r) => r.id === id)); q.l = 30; runeInput(h, { op: 'equip', u: q.u, slot: i }); });
+  h.rnT = null; h.map = 'arena';
+  const s = runeSum(h), o = { pi: 1, hp: 50, max: 100 };
+  assert.equal(runeAtkMul(h), 1 + s.atk / 100);
+  assert.ok(Math.abs(runeCritAdd(h, o, false, false) - s.crit / 100) < 1e-9);
+  assert.equal(runeDeal(h, o, false, false), 1, '몬스터에게 주는 피해는 사람에게 듣지 않는다');
+  assert.ok(runeDeal(h, { id: 1, type: 'goblin', hp: 50, max: 100 }, false, false) > 1);
+  h.rnCs = 0.05;
+  assert.ok(Math.abs(runeSpd(h) - s.spd / 100 - 0.05) < 1e-9, '조건 이동 속도도');
 });
 
 test('룬 던전 — 맵 차례는 맨 뒤 · 몹 차례 · 기록 · 물약 금지 · 보상 룬', () => {

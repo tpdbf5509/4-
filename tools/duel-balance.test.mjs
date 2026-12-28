@@ -10,6 +10,7 @@ import {asOf} from '../src/game/advance.js';
 import {DUEL_TEAM} from '../src/game/duel.js';
 import {RESET,GIFT} from '../src/game/itemData.js';
 
+Math.random=()=>.999;   // 상한 · 배율 시험 — 치명타가 끼지 않게(치명타는 duel-stats.test.mjs)
 const near=(a,b,epsilon=1e-6)=>assert(Math.abs(a-b)<epsilon,`${a} != ${b}`);
 const run=(g,t)=>{for(let n=0;n<Math.round(t/.01);n++)rpgStep(g,.01);};
 function setup({job='warrior',size=1,field=false,high=true}={}){

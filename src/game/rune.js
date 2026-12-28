@@ -2,10 +2,11 @@
    가방 bag.rn = { n 다음 번호, l [{ u 번호, k 종류, l 강화, s [[부가 차례, 값×10] …] }], e [위, 왼, 오, 아래 칸의 번호(0 빈칸)] }.
    가방은 손님에게도 가므로 늘 붙는 값(본 · 부가 능력치)은 방장 · 손님이 같은 셈을 한다.
    조건 효과(상호작용)의 시계 h.rnT 는 방장만 가진다. 걷기에 쓰는 조건 이동 속도만 스냅샷 영웅 줄 70(h.rnCs)으로 보낸다.
-   결투장(arena)에서는 이동 속도 룬만 켜지고 나머지는 꺼진다(결투 밸런스는 duelBalance.js 한 곳). */
+   결투장(arena)에서도 모두 듣는다(12월 28일 사용자 「능력치가 전부 적용이 돼야 해」, 전에는 이동 속도만). 이름에 「몬스터 · 보스」가 있는 것만 사람에게 듣지 않는다. */
 import { RUNES, RUNE_SUBS, RUNE, RUNE_LINKS, RUNE_COND, RUNE_UNIQUE, interOf, runeVal, runeCost } from "./runeData.js";
 import { isRuneDg } from "./dungeonData.js";
 import { petAdd, petOn } from "./christmas.js";   // 크리스마스 펫 — 능력치를 룬 합에 더한다
+import { duelShield, inDuel } from "./duelBalance.js";   // 결투장 보호막 60% — 서로 부르지만 함수 안에서만 쓴다
 import { titleRune } from "./socialData.js";      // 칭호 % 몫(성탄의 별지기) — 룬 합에 더한다
 
 const C = RUNE_COND;
@@ -70,9 +71,9 @@ export function runeSum(h) {
   cache.set(h.bag, { v: h.bag.v, s, t: tr });
   return s;
 }
-// 룬이 듣는가 — 결투장에서는 꺼진다
-const on = (h) => !!h && h.map !== "arena" && (!!rnOf(h) || !!petOn(h.bag) || !!titleRune(h.titles));
-const sumOf = (h) => (on(h) ? runeSum(h) : null);
+const sumOf = (h) => (h ? runeSum(h) : null);
+const isMob = (o) => !!o && o.type !== undefined;            // 몹은 type 이 있다(rpg.js isHeroT 와 같은 구분)
+const idOf = (o) => (isMob(o) ? o.id : `h${o.pi}`);          // 대상 구분 — 사람은 자리 번호(2대2 · 4대4 에서 섞이지 않게)
 const it = (s, k) => (s && s.inter[k]) || null;
 const val = (q, key) => (q ? q[key] * q.n : 0);
 const hpR = (h) => (h.max > 0 ? h.hp / h.max : 1);
@@ -97,7 +98,7 @@ export function runeAspdMul(h) {
   if (st && buf(st, "killAspd")) p += val(it(s, "killAspd"), "aspd");
   return 1 + p / 100;
 }
-export const runeCdMul = (h) => { const s = sumOf(h); return s ? Math.max(0.5, 1 - s.cdr / 100) : 1; };
+export const runeCdMul = (h) => { const s = sumOf(h); return s ? Math.max(RUNE.cdMin, 1 - s.cdr / 100) : 1; };
 export function runeArea(h) {                     // 스킬 범위 — 다음 스킬 하나만 붙는 걷기 효과는 쓸 때 지운다(runeOnSkill)
   const s = sumOf(h); if (!s) return 1;
   const st = h.rnT;
@@ -109,23 +110,18 @@ export const runeDashCd = (h) => { const s = sumOf(h); return s ? 1 - val(it(s, 
 export const runeHealIn = (h) => { const s = sumOf(h); return s ? 1 + s.healIn / 100 : 1; };
 export const runeShieldIn = (h) => { const s = sumOf(h); return s ? 1 + s.shieldIn / 100 : 1; };
 // 이동 속도 — 늘 붙는 몫 + 방장이 센 조건 몫(h.rnCs, 손님은 스냅샷으로 받는다). 걷기 식에 더한다(몫)
-// 결투장(12월 20일 사용자): 이동 속도 룬만 켠다(늘 붙는 몫만, 조건 몫 · 다른 효과는 그대로 꺼짐)
-export const runeSpd = (h) => {
-  if (h && h.map === "arena") { const s = rnOf(h) || titleRune(h.titles) ? runeSum(h) : null; return s ? s.spd / 100 : 0; }
-  const s = sumOf(h); return s ? s.spd / 100 + (h.rnCs || 0) : 0;
-};
+export const runeSpd = (h) => { const s = sumOf(h); return s ? s.spd / 100 + (h.rnCs || 0) : 0; };
 // 치명타 확률 — 더하는 몫(0~1). basic 기본 공격 · skill 스킬
 export function runeCritAdd(h, m, skill, basic) {
   const s = sumOf(h); if (!s) return 0;
   const st = stOf(h);
   let p = s.crit;
-  const mob = m && !m.dead && m.type !== undefined;
-  if (mob && m.hp <= m.max * C.low) p += val(it(s, "lowCrit"), "crit");
+  if (isMob(m) && !m.dead && m.hp <= m.max * C.low) p += val(it(s, "lowCrit"), "crit");
   const q = it(s, "fullFirstCrit");
-  if (q && m && m.hp >= m.max && !(st.first[m.id] > st.now)) { p += val(q, "crit"); st.first[m.id] = st.now + q.per; }
-  if (basic && m) { const a = armed(st, "combo3Crit"); if (a && a.tgt === m.id) { p += val(it(s, "combo3Crit"), "crit"); a.t = 0; } }
+  if (q && m && m.hp >= m.max && !(st.first[idOf(m)] > st.now)) { p += val(q, "crit"); st.first[idOf(m)] = st.now + q.per; }
+  if (basic && m) { const a = armed(st, "combo3Crit"); if (a && a.tgt === idOf(m)) { p += val(it(s, "combo3Crit"), "crit"); a.t = 0; } }
   const d = armed(st, "dropCrit"); if (d) { p += val(it(s, "dropCrit"), "crit"); d.t = 0; }
-  const mc = armed(st, "meleeCrit"); if (mc && m && mc.tgt === m.id) { p += val(it(s, "meleeCrit"), "crit"); mc.t = 0; }
+  const mc = armed(st, "meleeCrit"); if (mc && m && mc.tgt === idOf(m)) { p += val(it(s, "meleeCrit"), "crit"); mc.t = 0; }
   if (dashFirst(st)) p += val(it(s, "dashCrit"), "crit");
   return p / 100;
 }
@@ -143,20 +139,20 @@ export function runeCdmgAdd(h, m, skill) {
   return p / 100;
 }
 const dashFirst = (st) => st.dashEnd !== undefined && st.now - st.dashEnd <= C.dashWin && st.now >= st.dashEnd - 0.05 && !st.dashHit;
-// 주는 피해 배율(치명타 앞) — 몹에게만(사람은 hitFoe 가 따로 센다)
+// 주는 피해 배율(치명타 앞) — 사람(결투)에게는 「몬스터 · 보스에게」 몫을 뺀다
 export function runeDeal(h, m, skill, basic, dot) {
   const s = sumOf(h); if (!s || !m) return 1;
   const st = stOf(h);
-  let p = s.hunt + (m.boss ? s.bossDmg : s.mobDmg);
+  let p = isMob(m) ? s.hunt + (m.boss ? s.bossDmg : s.mobDmg) : 0;
   if (dot) return 1 + p / 100;
-  if (m.hp <= m.max * C.low) p += val(it(s, "lowDmg"), "dmg");
+  if (isMob(m) && m.hp <= m.max * C.low) p += val(it(s, "lowDmg"), "dmg");
   if (m.hp >= m.max) p += val(it(s, "fullDmg"), "dmg");
   if (dashFirst(st)) p += val(it(s, "dashDmg"), "dmg");
   if (basic) {
     const nb = (k, cond) => { const q = it(s, k); if (q && cond && ready(st, k)) { p += val(q, "dmg"); st.cd[k] = st.now + q.cd; } };
     nb("critThenBasic", st.critAt !== undefined && st.now - st.critAt <= 3);
     nb("skillThenBasic", st.skillAt !== undefined && st.now - st.skillAt <= 3);
-    const a = armed(st, "combo3Dmg"); if (a && a.tgt === m.id) { p += val(it(s, "combo3Dmg"), "dmg"); a.t = 0; }
+    const a = armed(st, "combo3Dmg"); if (a && a.tgt === idOf(m)) { p += val(it(s, "combo3Dmg"), "dmg"); a.t = 0; }
   }
   if (skill) { const a = armed(st, "combo4Skill"); if (a) { p += val(it(s, "combo4Skill"), "dmg"); a.t = 0; } }
   const ht = it(s, "hurtThenDmg");
@@ -186,10 +182,10 @@ export function runeAfterHit(h, m, skill, basic, crit) {
   }
   if (basic && m) {
     // 같은 적 연속 3회(4초) — 다음 기본 공격(2초)
-    if (st.comboTgt !== m.id) { st.combo = []; st.comboTgt = m.id; }
+    if (st.comboTgt !== idOf(m)) { st.combo = []; st.comboTgt = idOf(m); }
     st.combo = [...st.combo.filter((t) => st.now - t <= C.combo3[1]), st.now];
     if (st.combo.length >= C.combo3[0]) {
-      ["combo3Dmg", "combo3Crit"].forEach((k) => { const q = it(s, k); if (q && ready(st, k)) { st.arm[k] = { t: st.now + C.combo3[2], tgt: m.id }; st.cd[k] = st.now + q.cd; } });
+      ["combo3Dmg", "combo3Crit"].forEach((k) => { const q = it(s, k); if (q && ready(st, k)) { st.arm[k] = { t: st.now + C.combo3[2], tgt: idOf(m) }; st.cd[k] = st.now + q.cd; } });
       st.combo = [];
     }
     // 기본 공격 4회(5초, 대상 무관)
@@ -240,15 +236,17 @@ export function runeUnique(h, id) {
 }
 function giveShield(h, amt, dur) {
   const st = stOf(h);
-  const v = Math.round(amt * runeShieldIn(h));
+  const v = Math.round(duelShield(h, amt));       // 받는 보호막량 · 결투장 60%
   st.sh = Math.max(st.sh || 0, v); st.shT = st.now + dur;
   return v;
 }
+// 때린 쪽이 가까이 있는가 — 근접 · 원거리 공격 구분
+const nearBy = (h, o) => Math.hypot((o.x ?? h.x) - h.x, (o.y ?? h.y) - h.y) <= RUNE.near + (o.rad || 0);
 /* 받는 피해 — 보호막 · 감소를 지나 남은 피해를 돌려준다. source 몹(없으면 그 밖), kind "sk" 예고 기술 */
 export function runeTake(h, dmg, source) {
   const s = sumOf(h); if (!s || !(dmg > 0)) return dmg;
   const st = stOf(h);
-  const mob = !!source && source.type !== undefined;
+  const mob = isMob(source), foe = inDuel(h) && source && source.hero;
   let cut = s.def;
   if (buf(st, "shieldBreakDef")) cut += val(it(s, "shieldBreakDef"), "def");
   if (buf(st, "skillGuard")) cut += val(it(s, "skillGuard"), "cut");
@@ -260,10 +258,9 @@ export function runeTake(h, dmg, source) {
     if (st.crowd >= 3) cut += val(it(s, "crowdGuard"), "cut");
     const bf = it(s, "bossFirstCut");
     if (bf && source.boss && !st.boss.includes(source.id)) { cut += val(bf, "cut"); st.boss = [...st.boss.slice(-15), source.id]; }
-    const far = Math.hypot((source.x ?? h.x) - h.x, (source.y ?? h.y) - h.y) > RUNE.near + (source.rad || 0);
-    cut += far ? s.farTake : s.nearTake;
   }
-  dmg *= 1 - Math.min(0.6, cut / 100);             // 감소는 모두 더해 60% 까지
+  if (mob || foe) cut += nearBy(h, foe || source) ? s.nearTake : s.farTake;
+  dmg *= 1 - Math.min(RUNE.cutMax, cut / 100);             // 감소는 모두 더해 60% 까지
   if (st.sh > 0 && st.shT > st.now) {              // 룬 보호막이 먼저 받는다
     const take = Math.min(st.sh, dmg);
     st.sh -= take; dmg -= take;
@@ -279,9 +276,9 @@ export function runeAfterHurt(h, before, source) {
   const s = sumOf(h); if (!s) return 0;
   const st = stOf(h);
   st.hurtAt = st.now; st.fight = st.now;
-  const mob = !!source && source.type !== undefined;
-  if (mob && Math.hypot(source.x - h.x, source.y - h.y) <= RUNE.near + (source.rad || 0)) {
-    const q = it(s, "meleeCrit"); if (q && ready(st, "meleeCrit")) { st.arm.meleeCrit = { t: st.now + q.win, tgt: source.id }; st.cd.meleeCrit = st.now + q.cd; }
+  const by = isMob(source) ? source : inDuel(h) && source ? source.hero : null;
+  if (by && nearBy(h, by)) {
+    const q = it(s, "meleeCrit"); if (q && ready(st, "meleeCrit")) { st.arm.meleeCrit = { t: st.now + q.win, tgt: idOf(by) }; st.cd.meleeCrit = st.now + q.cd; }
   }
   const drop = before > h.max * C.low && h.hp <= h.max * C.low && h.hp > 0;
   if (!drop) return 0;

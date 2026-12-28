@@ -109,6 +109,7 @@ import { DROPS, MAT_BY_ID, GIFT, giftsAfter, MATERIALS, matMax, PERSONAL_GIFTS, 
 import { REQ_NPCS, REQ_BY_NPC, REQUESTS, QUEST_MASTER, questXpRate, questMatches } from "./requestData.js";
 import { armorName, ARMOR_SLOTS, ARMOR_GRADES, armorCap } from "./armorData.js";
 import { DUNGEON, DUNGEONS, DG_BY_ID, dgMapId, BOSS_AI, BOSS_NAMES, isRuneDg, RUNE_DG } from "./dungeonData.js";
+import { RUNE, RUNE_SUBS, SUB_BY_ID } from "./runeData.js";
 import { runeAtkMul, runeHpMul, runeAspdMul, runeCdMul, runeArea, runeFly, runeDashDist, runeDashCd, runeSpd, runeCritAdd, runeCdmgAdd, runeDeal, runeAfterHit, runeOnKill, runeOnSkill, runeOnDash, runeTake, runeAfterHurt, runeRegen, runeTick, runeSum, runeInput, giveRune, runeName, runeUnique } from "./rune.js";   // 룬(12월 11일)
 import { ADV, cleanAdvClass, cleanAdvQ, cleanAdvM, ADV_BY_ID } from "./advData.js";
 import { DEEP, DEEP_MAPS, DEEP_SPAWN, DEEP_BRUTE, DEEP_SKILL } from "./deepData.js";
@@ -1361,6 +1362,31 @@ export const heroRange = (h) => hiddenOf(h) ? hiddenRange(hiddenOf(h)) * acRange
 export const heroAttackRange = h => h.spec?.range ?? heroRange(h) * advRangeMul(advEngine, h) * shadowRangeMul(h);
 const heroCd = (h) => jobOf(h).cd / (1 + armorAspd(h) + guildAspd(h)) / acAspdMul(h) / shadowAspd(h) / runeAspdMul(h) / xmasAspdMul(h);   // 전설 바지 · 신발 — 공격 속도 · 암흑검 연격 지속 중
 
+/* 총 능력치(룬 탭, 12월 28일 사용자) — 스탯 · 무기 · 방어구 · 룬 · 칭호 · 펫 · 물약을 모두 더해 지금 실제로 쓰는 값. 판정과 같은 함수를 부른다.
+   main [이름, 값, 룬 합에서 온 몫] · more 룬 합 가운데 위에 없는 것 [이름, 값] */
+const SHEET_MORE = ["hunt", "mobDmg", "bossDmg", "area", "fly", "dash", "outSpd", "healIn", "shieldIn", "pvpTake", "mobTake", "bossTake", "nearTake", "farTake"];
+const SHEET_NAME = { hunt: "몬스터에게 주는 피해", pvpTake: "플레이어에게 받는 피해 감소" };
+export function statSheet(h) {
+  if (!h) return null;                             // 자리를 막 떠난 순간
+  const s = runeSum(h) || {}, n1 = (v) => (Math.round(v * 10) / 10).toLocaleString("ko-KR");
+  const more = (v, p = "%") => (v ? `+${n1(v)}${p}` : "");
+  const pct = (mul) => `${mul >= 1 ? "+" : ""}${n1((mul - 1) * 100)}%`;
+  return {
+    main: [
+      ["공격력", Math.round(heroDmgMul(h) * 10).toLocaleString("ko-KR"), more(s.atk)],
+      ["최대 체력", h.max.toLocaleString("ko-KR"), more(s.hp)],
+      ["치명타 확률", `${n1(critTotal(critChance(h), (s.crit || 0) / 100) * 100)}%`, more(s.crit, "%p")],
+      ["치명타 피해", `${n1(critMul(h) * 100 + (s.cdmg || 0))}%`, more(s.cdmg, "%p")],
+      ["받는 피해 감소", `${n1((1 - armorTakeMul(h) * advTakeMul(h) * (1 - classCut(h, advOf(h)?.id, "phys")) * (1 - Math.min(RUNE.cutMax, (s.def || 0) / 100))) * 100)}%`, more(s.def)],
+      ["공격 속도", pct(jobOf(h).cd / heroCd(h)), more(s.aspd)],
+      ["스킬 대기시간 감소", `${n1((1 - runeCdMul(h)) * 100)}%`, more(s.cdr)],
+      ["이동 속도", pct((speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h)), more(s.spd)],
+      ["자연 회복량", `+${n1(s.regen || 0)}%`, more(s.regen)],
+    ],
+    more: SHEET_MORE.filter((k) => s[k]).map((k) => [SHEET_NAME[k] || RUNE_SUBS[SUB_BY_ID[k]].name, `+${n1(s[k])}%`]),
+  };
+}
+
 /* 자리마다 앉은 사람의 겉모습 — 방장과 손님 모두 자리가 바뀔 때마다 넣는다.
    seats[pi] = { id, name, hero: { name, job, elem, gender } } 또는 null */
 export function rpgLooks(g, seats) {
@@ -2147,20 +2173,28 @@ function nearFoes(g, h, x, y, range) {
 }
 // 결투 상대를 친다 — 쓰러지면 결투가 끝난다(tickDuels)
 // 시전별·대상별 상한은 방어·보호막 전에 센다. 사냥터 PvP는 기존 완만한 상한을 유지한다.
+// sure 치명타 보장 스킬 · side 옆으로 튄 피해. 치명타는 결투장에서 몹과 같은 셈으로 굴린다(12월 28일 사용자 — 결투장에 능력치 모두 적용). 사냥터 PvP 는 보장 스킬만
 // 방어력 있는 사람 — 방어구 감소나 직업 기본 방어력(검사 · 기사)이 있다. 궁수 피해가 더 줄어든다
 const hasDefense = (o) => armorTakeMul(o) < 1 || classCut(o, advOf(o)?.id, "phys") > 0;
-function hitFoe(g, h, o, raw, basic, dot) {
+function hitFoe(g, h, o, raw, basic, dot, sure, side) {
   if (!o || o.down > 0) return;
   if (o.clone) return void (!dot && aliveFoe(g, h, o, h.map) && bloodCloneHit(bloodJobEngine, g, g.heroes[o.own], o));   // 분신 — 피해량과 상관없이 맞은 횟수만 센다(화상 · 독 같은 지속 피해는 뺀다)
   if(isPvp(h.map)&&!duelOpponents(g,h).includes(o))return;
   const field = !isPvp(h.map);
   if (field && !(fieldPvpOn(h) && fieldPvpOn(o) && o.map === h.map)) return;   // 그 사이 꺼졌거나 광장으로 들어갔다
-  const off = offHand(h);
+  const off = offHand(h), skill = !basic && !dot;
+  if (field && sure) raw *= critMul(h);
   if (dot) raw *= worldDotMul(h);
   if (!dot && procOff === 0) raw *= advDmgMul(advEngine, g, h, o, !!basic, true);   // 전직 패시브(표식 · 약점 · 탄도) — PvP 는 +15% 까지
   let dmg = (off ? OFF_HAND.dmg[off] : raw * (dot ? 1 : wpnMul(h))) * (field ? FIELD_PVP.dmgMul : 1);   // 직업과 다른 무기 — 한 대 피해 고정
   if (!off && archerCut(h)) dmg *= JOB_TUNE.archer.dmg * (hasDefense(o) ? JOB_TUNE.archer.vsArmor : 1);   // 궁수 — 피해 감소 · 방어력 있는 사람에게 더 감소
   if (!off && !dot && h.job === "mage") dmg += mageHpBonus(dmg, o.max, true);   // 마법사 — 최대 체력 비례 피해(PvP 값)
+  let crit = false;
+  if (!field && !off) {
+    dmg *= runeDeal(h, o, skill, !!basic && !side, !!dot);   // 룬 상호작용
+    crit = sure || Math.random() < critTotal(critChance(h), dot ? 0 : runeCritAdd(h, o, skill, !!basic && !side));
+    if (crit) dmg *= critMul(h) + runeCdmgAdd(h, o, skill);
+  }
   if (!field) {
     const c = h.cast || newCast(h), key = `${o.pi}:${o.who}`;
     const rb = basic && c.basic && DUEL.rangedBasic.jobs.includes(hiddenOf(h));   // 원거리 히든 직업 평타(12월 5일) — 피해 · 상한 함께 올린다
@@ -2182,7 +2216,8 @@ function hitFoe(g, h, o, raw, basic, dot) {
     if (dmg <= 0.5) return;
   }
   const was = o.down;
-  hurtHero(g, o, dmg, { hero: h });
+  hurtHero(g, o, dmg, { hero: h, crit });
+  if (!field && !off && !dot && !side && procOff === 0) runeAfterHit(h, o, skill, !!basic, crit);   // 룬 상호작용 — 치명타 · 연타 셈
   if (!basic && !dot && procOff === 0 && !was && o.down <= 0 && advCanExecute(h, o, o.hp, o.max)) {   // 암살자 처형 — 남은 체력을 모두(회피 · 부활 · 무효화 방어막은 그대로 막는다)
     say(g, o.map, o.x, o.y - 100, "처형", EXEC_COLOR);
     hurtHero(g, o, o.max * EXEC_RAW, { hero: h, exec: 1 });
@@ -2236,6 +2271,7 @@ function duelFresh(g, h, first) {
   if (first) h.duelCd = { t: g.t, list: slots.filter(([o, k]) => o[k] > 0).map(([o, k]) => [o, k, o[k]]) };
   slots.forEach(([o, k]) => { o[k] = 0; });
   h.cd = 0;
+  h.rnT = null;                                    // 룬 — 재발동 대기 · 쌓아 둔 효과 · 보호막을 비운다
   if (h.as) { h.as.rl = 0; h.as.ammo = -1; }       // 총사 — 장전 끝 · 탄창 가득
   if (h.wm) h.wm.away = {};                        // 웨폰마스터 — 던진 무기가 모두 돌아와 있다
   if (h.en) { h.en.lock = 0; h.en.heat = 0; }      // 엔지니어 — 과열 없음
@@ -2679,7 +2715,7 @@ function hurtHero(g, h, raw, source, kind) {
   h.calm = 0;
   h.numAcc += source?.doom ? WORLD_BOSS.doomDamage : dmg;   // 즉사 기술은 숫자만 크게 보인다 — 되받아치기 · 부활 계산은 실제 피해(남은 체력)로 한다
   if (h.numT <= 0) {
-    fx(g, h.map, { kind: "dmg", x: h.x, y: h.y - 76, text: `-${Math.round(h.numAcc)}`, color: "#ff9a8a", t: 0.6, life: 0.6, by: h.pi });   // 내가 받은 피해
+    fx(g, h.map, { kind: "dmg", x: h.x, y: h.y - 76, text: `-${Math.round(h.numAcc)}`, color: source?.crit ? "#ffd873" : "#ff9a8a", t: 0.6, life: 0.6, by: h.pi });   // 내가 받은 피해
     h.numAcc = 0;
     h.numT = 0.3;
   }
@@ -2880,7 +2916,7 @@ function pvpAttack(g, h, job, el, dmg, rng, hy, force) {
   if (!o) return force && h.dph === 2 && shootAir(g, h, job, el, dmg, rng, hy);
   h.dir = o.x < h.x ? -1 : 1;
   faceAt(h, o.x, o.y, RPG.squash);
-  const fly = job.fly || 0.2;
+  const fly = (job.fly || 0.2) * runeFly(h);      // 룬 — 투사체 속도
   const art = ELEM_ART[el.id];
   // 명사수 정밀 사격 — 사람에게는 관통하지 않고 한 발만 세진다(전직 PvP 한도 +15% · 평타 한도 3% 는 그대로)
   const prec = job.id === "archer" ? advPrecFire(advEngine, g, h) : null;
@@ -2901,11 +2937,11 @@ function landFoe(g, s, h) {
   if (!o || o.map !== s.map || o.down > 0) return;
   if (s.prec) { const a = h.as || {}; a.pNow = 1; try { hitFoe(g, h, o, s.dmg, true); } finally { a.pNow = 0; } return; }   // 정밀 사격 — 약점 노출과 겹치지 않게
   if (s.splash) {
-    nearFoes(g, h, o.x, o.y, s.splash).forEach((q) => hitFoe(g, h, q, s.dmg * (q === o ? 1 : 0.5), !s.skill));
+    nearFoes(g, h, o.x, o.y, s.splash).forEach((q) => hitFoe(g, h, q, s.dmg * (q === o ? 1 : 0.5), !s.skill, false, s.sure, q !== o));
     fx(g, s.map, { kind: "art", art: ELEM_ART[el.id].hit, x: o.x, y: o.y - 4, r: 34, t: 0.4, life: 0.4 });
   } else {
     if (!nearFoes(g, h, o.x, o.y, 1).includes(o)) return;   // 쉼터로 들어갔거나 같은 파티가 됐다
-    hitFoe(g, h, o, s.dmg, !s.skill);
+    hitFoe(g, h, o, s.dmg, !s.skill, false, s.sure);
     if (!s.skill) addEmber(g, h, 1);              // 화염검 — 결투에서 평타를 맞히면 불똥
     fx(g, s.map, { kind: "burst", x: o.x, y: o.y - 30, r: 18, color: el.light, n: 6, t: 0.3, life: 0.3 });
   }
@@ -3091,14 +3127,14 @@ function giftPlaces() {
 }
 
 /* ── 룬(rune.js · runeData.js, 12월 11일) — 방장만 판정 ─────────────────────── */
-// 장난꾸러기의 룬(크리스마스) — 출발 지점의 상자가 delay 뒤 터져 둘레의 적 플레이어(사냥터 PvP)를 둔화. 결투장은 룬이 꺼져 있다
+// 장난꾸러기의 룬(크리스마스) — 출발 지점의 상자가 delay 뒤 터져 둘레의 적 플레이어(결투 · 사냥터 PvP)를 둔화
 function runePrank(g, h, x, y) {
   const U = runeUnique(h, "prank"); if (!U) return;
   const map = h.map, who = h.who;
   fx(g, map, { kind: "rn_gift", x, y, r: U.r, boom: U.delay, t: U.delay + 0.5, life: U.delay + 0.5 });
   later(g, U.delay, () => {
     if (g.heroes[h.pi] !== h || h.who !== who || h.map !== map) return;
-    fieldFoes(g, h, x, y, U.r).forEach((o) => ccHero(o, { slow: U.slow, slowAmt: U.slowAmt }));
+    nearFoes(g, h, x, y, U.r).forEach((o) => ccHero(o, { slow: U.slow, slowAmt: U.slowAmt }));
   });
 }
 // 별 배달부의 룬(크리스마스) — 스킬로 보스를 맞히면 별이 떨어져 그 타격 피해의 25% 를 더 준다
@@ -3168,8 +3204,7 @@ export function rpgUseSkill(g, pi, id) {
     cast.sid = id;                                // 스킬 이름 — 검투사 연계 참격 · 마도사 원소 공명 · 소환술사 정령 협동 공격이 본다
     if (s.fam === "job") cast.job = 1;             // 직업 스킬 — 암흑검 파괴의 낙인
     if (h.ac) acOnSkill(g, h, id);                 // 심연의 탑 강화 카드 — 이번 스킬 보너스
-    // 결투장이면 사람에게 — 치명타 보장 스킬은 치명타 피해 배율을 곱한다
-    const strike = (m) => (isHeroT(m) ? hitFoe(g, h, m, dmg * (u.crit ? critMul(h) : 1)) : hitMob(g, pi, m, dmg, true, u.crit));
+    const strike = (m) => (isHeroT(m) ? hitFoe(g, h, m, dmg, false, false, u.crit) : hitMob(g, pi, m, dmg, true, u.crit));
     if (u.kind) jobSkill(g, h, u, i, dmg);         // 직업 스킬(skillData.js)
     else if (u.radius) {                           // 둘레를 모두
       const list = foesNear(g, h, h.x, h.y, u.radius * (h.ac ? acSkArea(h) : 1) * runeArea(h));
@@ -3189,7 +3224,7 @@ export function rpgUseSkill(g, pi, id) {
       // 닿는 순간에 찌른다 — 그사이 상대가 쓰러졌거나 맵을 떠났으면 빗나간다
       const hit = { t: L.time, pi, x: m.x, y: m.y, map, splash: u.splash || 0, full: u.splash ? 1 : 0, skill: true, sure: !!u.crit, cast };   // 돌진 베기는 닿은 자리 둘레를 모두
       if (u.splash) laterFor(h, g, L.time, () => fx(g, map, { kind: "sk_px_spin", x: h.x, y: h.y - 8, r: u.splash, color: elemOf(h).light, dir: h.dir, t: 0.5, life: 0.5, snd: "boom" }));
-      g.hits.push(isHeroT(m) ? { ...hit, hid: m.pi, dmg: dmg * (u.crit ? critMul(h) : 1) } : { ...hit, mid: m.id, dmg });
+      g.hits.push(isHeroT(m) ? { ...hit, hid: m.pi, dmg } : { ...hit, mid: m.id, dmg });
       }
     } else {                                       // 가장 가까운 하나
       const reach = (u.reach || heroRange(h) * SKILL_USE.reach) * (h.ac ? acSkReach(h) : 1);
@@ -4043,7 +4078,7 @@ const advEngine = { fx, say, sys, dist, refresh: (h) => refreshHp(h, true), near
   // 전투 특성 — hit 평타로 친다 · side 튄 피해(몹) · extra 추가 탄환(몹은 튄 피해, 사람은 평타 한도) · shield 긴급 보호막(이미 더 크면 false)
   hit: (g, h, m, dmg) => hitMob(g, h.pi, m, dmg), after: afterHit,
   side: (g, h, m, dmg) => hitMob(g, h.pi, m, dmg, false, false, false, true),
-  extra: (g, h, o, dmg) => (isHeroT(o) ? hitFoe(g, h, o, dmg, true) : hitMob(g, h.pi, o, dmg, false, false, false, true)),
+  extra: (g, h, o, dmg) => (isHeroT(o) ? hitFoe(g, h, o, dmg, true, false, false, true) : hitMob(g, h.pi, o, dmg, false, false, false, true)),
   shield: (h, amt, dur) => { amt = duelShield(h, amt); const jb = jbOf(h); if (jb.sh >= amt) return false; jb.sh = Math.round(amt); jb.shT = Math.max(jb.shT, dur); return true; },
   train: (map) => !!(MAPS[map] && MAPS[map].train), trading,
   gunHeld: (h) => { const w = h.bag && equipped(h.bag); return !!w && w.t === "gun"; },

@@ -1,5 +1,5 @@
 import { BLOOD_STATE } from "./bloodJobData.js";
-import { runeHealIn, runeShieldIn } from "./rune.js";   // 룬 부가 능력치 — 받는 회복량 · 보호막량(결투장에서는 꺼진다)
+import { runeHealIn, runeShieldIn } from "./rune.js";   // 룬 부가 능력치 — 받는 회복량 · 보호막량
 /* 결투장 전용 수치. 사냥터 PvP와 PvE는 기존 수치를 쓴다. */
 export const DUEL = {
   dmgMul: 0.03, bloodMul: 2.0, basicPct: 0.04, skillPct: 0.18, ultPct: 0.25, // 약한 공격은 그대로 두고 강한 공격은 시전별로 제한한다

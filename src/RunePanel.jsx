@@ -177,7 +177,7 @@ function Board({ slots, pick, onSlot }) {
   );
 }
 
-export default function RunePanel({ hero, act }) {
+export default function RunePanel({ hero, act, sheet }) {
   const rn = hero.bag && hero.bag.rn ? hero.bag.rn : { l: [], e: [0, 0, 0, 0] };
   const [sel, setSel] = useState(0);
   /* 다시 뽑기 연출(12월 11일 사용자) — 누르면 그 줄이 슬롯처럼 빠르게 바뀌다가, 서버가 정한 새 값이 가방에 오면(최소 ROLL.min 초 뒤) 멈추며 빛이 번진다.
@@ -219,6 +219,11 @@ export default function RunePanel({ hero, act }) {
   return (
     <div className="rune-tab">
       <RuneDefs />
+      {sheet && <section className="rune-total" aria-label="총 능력치">
+        <p><b>총 능력치</b>스탯 · 장비 · 룬 · 칭호 · 펫 · 물약을 모두 더한 값입니다. 밝은 글자는 룬 · 펫 · 칭호의 % 몫입니다.</p>
+        <dl>{sheet.main.map(([name, v, r]) => <div key={name}><dt>{name}</dt><dd>{v}{r && <i>{r}</i>}</dd></div>)}</dl>
+        {sheet.more.length > 0 && <dl className="more">{sheet.more.map(([name, v]) => <div key={name}><dt>{name}</dt><dd>{v}</dd></div>)}</dl>}
+      </section>}
       <div className="rune-list" role="listbox" aria-label="가진 룬">
         <p className="rune-count">가진 룬 <b>{rn.l.length}</b> / {cap}</p>
         {list.length === 0 && <p className="rpg-stat-rule">아직 룬이 없습니다. 던전 관리인의 룬 던전에서 얻습니다.</p>}
@@ -235,7 +240,7 @@ export default function RunePanel({ hero, act }) {
       </div>
       <div className="rune-side">
         <Board slots={slots} pick={!!q} onSlot={onSlot} />
-        <p className="rpg-stat-rule">{q ? "끼울 칸을 누르세요." : "룬을 고른 뒤 칸을 누르면 끼웁니다."} 이웃한 두 룬은 서로 효과를 냅니다. 결투장에서는 꺼집니다.</p>
+        <p className="rpg-stat-rule">{q ? "끼울 칸을 누르세요." : "룬을 고른 뒤 칸을 누르면 끼웁니다."} 이웃한 두 룬은 서로 효과를 냅니다. 결투장에서도 적용됩니다.</p>
         {links.length > 0 && (
           <div className="rune-links">
             {links.map(({ a, b, t }) => (

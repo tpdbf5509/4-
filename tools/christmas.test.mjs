@@ -36,12 +36,12 @@ test('펫 — 양말로 사고 쿠키로 강화 · 코인으로 다시 뽑기',(
   assert.equal(x(g,{act:'petReroll',id:'santa',line:1}),false,'코인 모자람');
   assert.equal(x(g,{act:'petFeed',id:'tree'}),false,'없는 펫');
 });
-test('데리고 다니는 펫 능력치는 룬 합에 더하고 결투장에서는 꺼진다',()=>{
+test('데리고 다니는 펫 능력치는 룬 합에 더하고 결투장에서도 듣는다',()=>{
   const g=setup(),h=g.heroes[0];h.bag.xs=PET.price;assert(x(g,{act:'petBuy',id:'santa'}));
   h.bag.pt.s[1]=[[1,30]];h.bag.v+=1;   // 부가는 최대 체력 3%로 고정
   const s=runeSum(h);assert.equal(s.atk,petVal(1,0));assert.equal(s.hp,3);
   assert(runeAtkMul(h)>1);
-  h.map='arena';assert.equal(runeAtkMul(h),1,'결투장 꺼짐');h.map='plaza';
+  h.map='arena';assert(runeAtkMul(h)>1,'결투장');h.map='plaza';
   assert(x(g,{act:'petOn',id:'santa'}));assert.equal(h.bag.pt.e,0);assert.equal(runeSum(h),null,'쉬게 하면 없음');
 });
 test('저장 다듬기가 xt · pt 를 지키고 이상한 값은 자른다',()=>{

@@ -4111,6 +4111,16 @@ button.forge-stage:disabled { cursor: default; }
 .rpg-stat.rune-wide { width: min(720px, calc(100% - 24px)); }
 .rpg-stat-tabs { --sh-line: rgba(214, 186, 140, 0.18); --sh-text: #f2e3c2; --sh-mute: #a8987a; --sh-faint: #7f7360; --sh-gold: #e3c48a; margin-top: 4px; }
 .rune-tab { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; margin-top: 8px; align-items: start; }
+/* 총 능력치 — 두 칸 위에 가로로 한 줄 */
+.rune-total { grid-column: 1 / -1; padding-bottom: 10px; border-bottom: 1px solid rgba(214, 186, 140, 0.18); }
+.rune-total p { margin: 0 0 6px; font-size: 11px; line-height: 1.4; color: #a8987a; letter-spacing: -0.02em; }
+.rune-total p b { margin-right: 8px; font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 15px; color: #f2e3c2; }
+.rune-total dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 18px; margin: 0; }
+.rune-total dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 0; border-top: 1px solid rgba(214, 186, 140, 0.1); }
+.rune-total dt { font-size: 11.5px; color: #c9bb9c; letter-spacing: -0.02em; }
+.rune-total dd { margin: 0; font-size: 13px; color: #f2e3c2; white-space: nowrap; letter-spacing: -0.02em; }
+.rune-total dd i { margin-left: 5px; font-style: normal; font-size: 11px; color: #e3c48a; }
+.rune-total .more dd { font-size: 12px; color: #e3c48a; }
 .rune-list { display: flex; flex-direction: column; max-height: 520px; overflow-y: auto; border-top: 1px solid rgba(214, 186, 140, 0.18); }
 .rune-count { margin: 6px 0; font-size: 11.5px; color: #a8987a; letter-spacing: -0.02em; }
 .rune-count b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 15px; color: #f2e3c2; }
@@ -4157,7 +4167,7 @@ button.forge-stage:disabled { cursor: default; }
 .rune-lock { font-size: 11px; color: #7f7360; }
 .rune-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .rune-acts .btn-main { font-size: 12px; padding: 7px 10px; }
-@media (max-width: 640px) { .rune-tab { grid-template-columns: 1fr; } .rune-side { order: -1; } }
+@media (max-width: 640px) { .rune-tab { grid-template-columns: 1fr; } .rune-total { order: -2; } .rune-total dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rune-side { order: -1; } }
 
 /* 던전 창(12월 11일 가독성) — 종류별 탭 · 던전마다 칸. 글자는 12~16px, 흐린 글씨도 바탕과 대비를 지킨다 */
 .dg-win { width: min(560px, calc(100% - 24px)); --sh-line: rgba(214, 186, 140, 0.22); --sh-text: #f2e3c2; --sh-mute: #b8a888; --sh-faint: #9a8c72; --sh-gold: #e3c48a; }

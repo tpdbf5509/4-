@@ -51,7 +51,7 @@ import {
   whyDungeon, dgNear, dgCrew, runOf, abyssCrew, abyssRunOf, abyssNear, raceNear,
   RPG_SERVERS, SPAWNS, STATS, STAT_IDS, STAT_PER_LV, statValue, statLeft, statEarned, noStats, lvCap, statCap,
   HIDE_GEAR, testSpots, hiddenOf, extraOf,
-  critTotal, CRIT_MAX,
+  critTotal, CRIT_MAX, statSheet,
 } from "./game/rpg.js";
 import { hiddenName } from "./game/hiddenUnique.js";
 import { rpgInput } from "./game/rpgInput.js";
@@ -2880,7 +2880,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                       <button key={id} type="button" role="tab" aria-selected={statTab === id} className={statTab === id ? "on" : ""} onClick={() => setStatTab(id)}>{nm}</button>
                     ))}
                   </div>
-                  {statTab === "rune" ? <RunePanel hero={me.self} act={act} /> : statTab === "set" ? <StatSetPanel hero={me.self} act={act} /> : <>
+                  {statTab === "rune" ? <RunePanel hero={me.self} act={act} sheet={statSheet(G.current.heroes[mySeat])} /> : statTab === "set" ? <StatSetPanel hero={me.self} act={act} /> : <>
                   <p className="rpg-stat-rule">
                     400레벨까지 레벨당 2포인트 · 이후 3포인트 · 스탯마다 최대 {STAT_MAX} · {LV_MAX}레벨까지 모두 {statEarned(LV_MAX)}포인트
                   </p>

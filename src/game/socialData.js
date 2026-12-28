@@ -86,7 +86,7 @@ export const TITLES = [
   // 11월 27일 황금 진열장 상점 — 오닉스로 사는 칭호 16개(onyxData.js OX_TITLES, ox 는 값). 조건으로 얻지 않는다(rpg.js titleMet)
   ...OX_TITLES,
   // 12월 12일 크리스마스 트리 꾸미기(테스트 서버) — 장식 20개 뒤 별을 달면 받는 한정 칭호. 조건으로 얻지 않는다(christmas.js 가 준다)
-  // 12월 20일 사용자: 능력치 일곱 가지 3%씩(룬과 같은 % 몫 — 결투장에서는 이동 속도만) · 가진 사람 머리 위에 별 장식(rpgArt.js drawStarCrown)
+  // 12월 20일 사용자: 능력치 일곱 가지 3%씩(룬과 같은 % 몫 — 결투장에서도 듣는다) · 가진 사람 머리 위에 별 장식(rpgArt.js drawStarCrown)
   { id: "xmas_star", name: "성탄의 별지기", need: { xstar: 1 }, up: { atkP: 3, hpP: 3, defP: 3, critP: 3, cdmgP: 3, aspdP: 3, spdP: 3 } },
   // 12월 13일 크리스마스 양말 상점(테스트 서버) — 얼음 낚시 칸에서 양말로 사는 칭호 셋(값 xmasGearData.js XMAS_TITLE_PRICE). 조건으로 얻지 않는다(xs · christmas.js 가 준다)
   // 이름 · 능력치는 정한 값 — 별지기와 같은 중간 2점씩, 셋이 다른 능력치

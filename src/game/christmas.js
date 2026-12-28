@@ -1,6 +1,6 @@
 /* 크리스마스 트리 꾸미기 · 크리스마스 펫 판정(테스트 서버 전용) — 수치는 christmasData.js.
    가방 bag.xt = { o 단 장식 수, s 별 1, g 받은 기부 별 1 } · bag.pt = { o 가진 펫 비트, e 데리고 다니는 펫 차례+1, l [강화], s [[부가 [차례, 값×10] …]] }.
-   입력은 rpgTrain { op: "xmas", act, … }. 펫 능력치는 룬 합(rune.js runeSum)에 더해 같은 곳에서 듣는다(결투장에서는 꺼진다) */
+   입력은 rpgTrain { op: "xmas", act, … }. 펫 능력치는 룬 합(rune.js runeSum)에 더해 같은 곳에서 듣는다(결투장 포함) */
 import { XMAS_TREE as T, XMAS_PETS as P, XMAS_PET as PET, XMAS_ARMOR, XMAS_ACCS, XMAS_ACC_MAX, petVal, petFeedCost } from "./christmasData.js";
 import { RUNE_SUBS } from "./runeData.js";
 import { rollSub } from "./rune.js";

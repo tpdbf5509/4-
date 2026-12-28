@@ -86,7 +86,8 @@ import { GUARD_IDS } from "./abyssData.js";
 import { drawAbyssUnder, drawAbyssBack, drawAbyssFront, drawAbyssOver, drawAbyssHandGlow, abyssWeapon, setAbyssLookQuality, LOOK_BIT } from "./abyssLookArt.js";
 import { drawRaceTrack, drawRaceNpc, drawRaceAura } from "./raceArt.js";
 import { MOUNT_BY_ID } from "./raceData.js";
-import { DUEL_COLORS, DUEL_TEAM, duelZoneK, duelOpponents } from "./duel.js";
+import { DUEL_COLORS, DUEL_TEAM, duelZoneK, duelSide, duelOpponents } from "./duel.js";
+import { drawGuildFloor, guildProps, drawGuildProp, drawSideOutline } from "./duelMapArt.js";   // 4대4 전용 결투장 · 편 색 외곽선
 /* RPG 모드 그리기 — 광장과 사냥터, 영웅, 토끼, 사냥꾼, 문.
    맵은 화면보다 넓다. 내 영웅을 따라 화면(카메라)이 움직인다. */
 import { W, H } from "./world.js";
@@ -793,7 +794,7 @@ function drawTorches(ctx, M, cam, time) {
 export function paintMap(id) {
   const M = MAPS[id];
   const c = document.createElement("canvas");
-  c.width = M.w; c.height = M.h;
+  c.width = Math.min(M.w, 8192); c.height = M.h;   // 결투장은 아주 넓다 — 뒤쪽 4대4 칸은 바닥을 따로 칠한다
   const ctx = c.getContext("2d");
   if (id === "plaza") paintPlaza(ctx); else paintField(ctx, M);
   return c;
@@ -2545,27 +2546,21 @@ function drawDust(ctx, g, map, time) {
 }
 
 // 팀 결투(2대2 · 4대4) 팀 색 — 결투장에 들어가면 네 색이 빠르게 돌다가(DUEL_TEAM.rollT) 팀 색에 멈춘다. 멈출 때 고리가 한 번 퍼지고, 그 뒤로 발밑 고리와 머리 위 깃발로 팀을 가린다
-function drawDuelTeam(ctx, h, time) {
-  if (!(h.duelSize > 1) || !(h.duelColor >= 0) || h.map !== "arena" || !(h.dph >= 1)) return;
-  const left = h.dph === 1 ? (h.dtl || 0) - DUEL.ready : -9;          // 0 보다 크면 아직 도는 중
-  const rolling = left > 0;
-  const idx = rolling ? (Math.floor(time * (6 + 10 * Math.min(1, left / DUEL_TEAM.rollT))) + (h.duelTeam || 0) * 2) % DUEL_COLORS.length : h.duelColor;
-  const c = DUEL_COLORS[idx].c;
-  const land = !rolling && h.dph === 1 ? Math.max(0, 1 - (DUEL.ready - (h.dtl || 0)) / 0.6) : 0;   // 멈춘 직후 0.6초 퍼지는 고리
+// 상대 발밑 고리에는 뾰족한 눈금을 더해 색을 못 가려도 구별된다(12월 28일)
+function drawDuelTeam(ctx, h, time, side) {
+  const left = h.dph === 1 && h.duelSize === 2 ? (h.dtl || 0) - DUEL.ready : -9;          // 0 보다 크면 아직 도는 중(2대2 만 색을 뽑는다)
+  const rolling = left > 0 && h.map === "arena" && h.duelColor >= 0;
+  if (!side && !rolling) return;
+  const c = rolling ? DUEL_COLORS[(Math.floor(time * (6 + 10 * Math.min(1, left / DUEL_TEAM.rollT))) + (h.duelTeam || 0) * 2) % DUEL_COLORS.length].c : side.c;
+  const land = !rolling && h.duelSize === 2 && h.dph === 1 ? Math.max(0, 1 - (DUEL.ready - (h.dtl || 0)) / 0.6) : 0;   // 멈춘 직후 0.6초 퍼지는 고리
   ctx.save();
   ctx.translate(h.x, h.y + 2); ctx.scale(1, 0.36);
-  ctx.globalAlpha = rolling ? 0.5 : 0.85; ctx.strokeStyle = c; ctx.lineWidth = 8;
-  ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.stroke();
-  ctx.globalAlpha = rolling ? 0.15 : 0.22; ctx.fillStyle = c; ctx.fill();
+  ctx.fillStyle = c; ctx.globalAlpha = rolling ? 0.15 : 0.34; ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = rolling ? 0.5 : 1; ctx.strokeStyle = c; ctx.lineWidth = 9; ctx.stroke();
+  if (side?.foe) for (let k = 0; k < 4; k++) {
+    ctx.save(); ctx.rotate(Math.PI / 4 + k * Math.PI / 2); ctx.beginPath(); ctx.moveTo(38, -11); ctx.lineTo(56, 0); ctx.lineTo(38, 11); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
   if (land > 0) { ctx.globalAlpha = land * 0.8; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 36 + (1 - land) * 46, 0, Math.PI * 2); ctx.stroke(); }
-  ctx.restore();
-  // 머리 위 작은 깃발 — 겹쳐 서도 팀이 보이게
-  ctx.save();
-  const fy = h.y - 114 + (rolling ? Math.sin(time * 18) * 2 : 0);
-  ctx.globalAlpha = rolling ? 0.75 : 0.95;
-  ctx.strokeStyle = "rgba(40,28,18,0.85)"; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(h.x - 7, fy); ctx.lineTo(h.x - 7, fy + 22); ctx.stroke();
-  ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(h.x - 6, fy); ctx.lineTo(h.x + 10, fy + 5); ctx.lineTo(h.x - 6, fy + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
@@ -2590,6 +2585,7 @@ function drawHero(ctx, g, h, time) {
   const col = elemOf(h);
   const mine = g.mySeat === pi;
   const down = h.down > 0;
+  const side = duelSide(h, g.heroes[g.mySeat]);     // 팀 결투 편 색 — 외곽선 · 발밑 고리 · 체력 줄 · 이름표
   let { view, flip } = heroView(h);
   const dance = h.dc?.swing;
   if (dance?.k === "flWhirl" || dance?.k === "frRecall") {   // 011 낙화귀원 — 꽃잎이 모이는 동안 제자리에서 돈다
@@ -2641,7 +2637,7 @@ function drawHero(ctx, g, h, time) {
   }
   ctx.restore();
   if (h.title === STORY_TITLE.id && !down) drawStoryTitle(ctx, h, time);
-  drawDuelTeam(ctx, h, time);
+  drawDuelTeam(ctx, h, time, side);
   if (h.guard > 0) {
     ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = "#ffeec2"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(h.x, h.y - 28, 22, 34, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
@@ -2669,6 +2665,7 @@ function drawHero(ctx, g, h, time) {
     const body = specialistBody(h);   // 서기 · 걷기 · 무릎 저격은 앞 · 뒤 · 좌 · 우 그림(12월 21일) — 소총 · 권총 · 구르기는 옛 옆모습 시트
     ctx.save();
     ctx.scale(SPEC_BODY_SCALE, SPEC_BODY_SCALE);
+    if (body && side && !down) drawSideOutline(ctx, body.im, side.c, body.x, body.y, body.w, body.h);
     if (body) {
       ctx.translate(-kick * (pose === 1 ? 4 : 2) * (side < 0 ? -1 : 1), 0);
       ctx.drawImage(body.im, body.x, body.y, body.w, body.h);
@@ -2713,6 +2710,7 @@ function drawHero(ctx, g, h, time) {
     if (ksh) drawKitsuneHero(ctx, h, ww, hh, top, true, time, view);
     const dch = !down && dancerLook(h);            // 010 · 011 — 변신 후광 · 체온 서리(몸 뒤) · 홍연 · 월백(몸 앞)
     if (dch) drawDancerHero(ctx, h, ww, hh, top, true, time, view, frostWorld);
+    if (side && !down) drawSideOutline(ctx, im, side.c, -ww / 2, top, ww, hh);
     if (dch && dancerLookId(h)==="flameDancer") dancerBody(ctx,h,im,ww,top,hh);
     else ctx.drawImage(im, -ww / 2, top, ww, hh);
     if (!down && engineerLook(h)) drawEngineerVisor(ctx, h, view, ww, hh, top, im, time);   // Engineer 003 패러독스 쌍포 — 얼굴 홀로그램
@@ -2747,13 +2745,18 @@ function drawHero(ctx, g, h, time) {
 
   // 체력 · 레벨 · 이름
   const tallK = !down && h.spec ? 64 * SPEC_BODY_SCALE + 4 : !down && im && (adminLook(h) || (sk && !sk.base) || gamblerLook(h) || wyvernLook(h) || necroLook(h) || illusionLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || dancerLook(h)) ? Math.max(66, im.naturalHeight * HERO_K - 4) : 66;   // Wyvern Knight 006 — 큰 몸 그림(11월 18일 1.3배)은 체력 줄을 머리 위로 올린다 · Necromancer 004 도 11월 19일 1.4배 · 관리자 스킨 · Gambler 002(1.25배, 11월 22일)
-  const bw = 40, byy = h.y - tallK * bk - 12;
+  const bw = side ? 56 : 40, bh = side ? 7 : 4, byy = h.y - tallK * bk - 12;
   const r = Math.max(0, Math.min(1, h.hp / (h.max || 1)));
   ctx.save();
-  ctx.fillStyle = "rgba(18,12,8,0.8)"; roundRect(ctx, h.x - bw / 2 - 1, byy - 1, bw + 2, 6, 3); ctx.fill();
-  ctx.fillStyle = down ? "#6a5a52" : r > 0.5 ? "#8fd07f" : r > 0.25 ? "#e8c05e" : "#ef8b7c";
-  roundRect(ctx, h.x - bw / 2, byy, Math.max(1.5, bw * r), 4, 2); ctx.fill();
-  if (!down && execFoe(g, h)) drawExecTick(ctx, h.x - bw / 2, byy, bw, 4, advExecLine(g.heroes[g.mySeat], h, true));   // 암살자 화면 — 칠 수 있는 상대의 처형 눈금
+  ctx.fillStyle = "rgba(18,12,8,0.8)"; roundRect(ctx, h.x - bw / 2 - 1, byy - 1, bw + 2, bh + 2, 3); ctx.fill();
+  ctx.fillStyle = down ? "#6a5a52" : side ? side.c : r > 0.5 ? "#8fd07f" : r > 0.25 ? "#e8c05e" : "#ef8b7c";
+  roundRect(ctx, h.x - bw / 2, byy, Math.max(1.5, bw * r), bh, 2); ctx.fill();
+  if (side && !down) {                             // 편 표시 — 우리 팀은 위, 상대는 아래를 가리키는 세모
+    const ty = byy - 13, up = side.foe ? 1 : -1;
+    ctx.fillStyle = side.c; ctx.strokeStyle = "rgba(18,12,8,0.85)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(h.x - 8, ty - 5 * up); ctx.lineTo(h.x + 8, ty - 5 * up); ctx.lineTo(h.x, ty + 6 * up); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  if (!down && execFoe(g, h)) drawExecTick(ctx, h.x - bw / 2, byy, bw, bh, advExecLine(g.heroes[g.mySeat], h, true));   // 암살자 화면 — 칠 수 있는 상대의 처형 눈금
   textUp(ctx, h.x, h.y + 6);                        // 카메라를 당긴 맵에서도 이름표는 원래 크기(bodyScale.js)
   ctx.font = "10.5px 'Do Hyeon', sans-serif";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -2762,12 +2765,13 @@ function drawHero(ctx, g, h, time) {
   // 내 파티원은 이름표 테두리를 연두빛으로
   const me = g.mySeat >= 0 ? g.heroes[g.mySeat] : null;
   const mate = me && h !== me && (MAPS[h.map].pvp ? h.duelTeam !== undefined && h.ring === me.ring && h.duelTeam === me.duelTeam : me.pty && h.pty === me.pty);
-  ctx.fillStyle = "rgba(20,14,10,0.72)"; roundRect(ctx, h.x - wdt / 2, h.y + 6, wdt, 15, 7); ctx.fill();
-  if (mate) { ctx.strokeStyle = "#a9d99a"; ctx.lineWidth = 1; ctx.stroke(); }
+  ctx.fillStyle = side && !down ? side.c : "rgba(20,14,10,0.72)"; roundRect(ctx, h.x - wdt / 2, h.y + 6, wdt, 15, 7); ctx.fill();
+  if (side) { ctx.strokeStyle = mine ? "#fff6d8" : "rgba(18,12,8,0.8)"; ctx.lineWidth = mine ? 1.8 : 1; ctx.stroke(); }
+  else if (mate) { ctx.strokeStyle = "#a9d99a"; ctx.lineWidth = 1; ctx.stroke(); }
   else if (MAPS[h.map].pvp && me && h !== me && me.dvs >= 0 && h.ring === me.ring) { ctx.strokeStyle = "#e9a08a"; ctx.lineWidth = 1; ctx.stroke(); }   // 내 결투 상대
   else if (h.pvpOn && fieldPvpMap(h.map)) { ctx.strokeStyle = "#e08a7a"; ctx.lineWidth = 1; ctx.stroke(); }   // 사냥터 PvP 를 켠 사람
-  ctx.fillStyle = down ? "#a89a90" : col.light; ctx.fillText(nm, h.x, h.y + 14);
-  if (h.title) {                                  // 칭호 — 이름 아래
+  ctx.fillStyle = down ? "#a89a90" : side ? "#1c130c" : col.light; ctx.fillText(nm, h.x, h.y + 14);
+  if (h.title && !side) {                                  // 칭호 — 이름 아래
     ctx.font = "10px 'Jua', sans-serif";
     ctx.fillStyle = "rgba(233,211,154,0.92)";
     ctx.fillText(`「${titleName(h.title)}」`, h.x, h.y + 29);
@@ -2803,8 +2807,12 @@ function drawStarCrown(ctx, x, y, time) {
 
 /* 결투장 바닥 — 칸(rings)마다 모래 원형 경기장 · 돌 테두리 · 네 귀퉁이 깃발. 결투 중인 사람은 제 칸 밖으로 못 나간다 */
 function drawArenaFloor(ctx, M, g, time, winter) {
+  const mine = guildRing(M, g);
+  if (mine) return drawZoneWall(ctx, mine, g, time, 0.6);
   ctx.save();
-  (M.rings || []).forEach(({ x: cx, y: cy, rx, ry }, k) => {
+  (M.rings || []).forEach((R, k) => {
+    if (R.theme) return;
+    const { x: cx, y: cy, rx, ry } = R;
     ctx.fillStyle = winter ? "rgba(213,227,239,0.68)" : "rgba(222,196,150,0.55)";
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "rgba(120,98,72,0.85)"; ctx.lineWidth = 14;
@@ -2823,20 +2831,26 @@ function drawArenaFloor(ctx, M, g, time, winter) {
     });
     ctx.font = "15px 'Do Hyeon', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(90,66,44,0.7)";
     ctx.fillText(`${k + 1}번 결투장`, cx, cy - ry - 16);
-    // 줄어드는 결투장(12월 5일) — 이 칸에서 싸우는 사람의 단계 · 시간으로 판정과 같은 크기를 그린다(duel.js duelZoneK)
-    const who = g?.heroes?.find((h) => h && h.map === "arena" && h.ring === k && h.dph === 2);
-    const zk = duelZoneK(who);
-    if (zk < 1) {
-      const zx = rx * zk, zy = ry * zk;
-      ctx.fillStyle = "rgba(52,30,26,0.42)";      // 벽 밖 — 들어갈 수 없는 모래를 어둡게
-      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.ellipse(cx, cy, zx, zy, 0, 0, Math.PI * 2); ctx.fill("evenodd");
-      const pulse = 0.55 + 0.25 * Math.sin((time || 0) * 4);
-      ctx.strokeStyle = `rgba(214,128,110,${pulse})`; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(cx, cy, zx, zy, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = "rgba(246,214,196,0.7)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(cx, cy, zx - 5, zy - 4, 0, 0, Math.PI * 2); ctx.stroke();
-    }
+    drawZoneWall(ctx, R, g, time);
   });
+  ctx.restore();
+}
+// 내가 4대4 전용 결투장에 있으면 그 칸
+const guildRing = (M, g) => { const R = M.pvp && M.rings?.[g?.heroes?.[g.mySeat]?.ring]; return R && R.theme ? R : null; };
+const ringZone = (g, k) => duelZoneK(g?.heroes?.find((h) => h && h.map === "arena" && h.ring === k && h.dph === 2));
+// 줄어드는 결투장(12월 5일) — 이 칸에서 싸우는 사람의 단계 · 시간으로 판정과 같은 크기를 그린다(duel.js duelZoneK)
+function drawZoneWall(ctx, R, g, time, dark = 0.42) {
+  const { x: cx, y: cy, rx, ry } = R, zk = ringZone(g, MAPS.arena.rings.indexOf(R));
+  if (zk >= 1) return;
+  const zx = rx * zk, zy = ry * zk;
+  ctx.save();
+  ctx.fillStyle = `rgba(52,30,26,${dark})`;      // 벽 밖 — 들어갈 수 없는 땅을 어둡게
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.ellipse(cx, cy, zx, zy, 0, 0, Math.PI * 2); ctx.fill("evenodd");
+  const pulse = 0.55 + 0.25 * Math.sin((time || 0) * 4);
+  ctx.strokeStyle = `rgba(214,128,110,${pulse})`; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(cx, cy, zx, zy, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "rgba(246,214,196,0.7)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(cx, cy, zx - 5, zy - 4, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
 }
 
@@ -3200,6 +3214,8 @@ export function drawRpg(ctx, g, bgs) {
   if (M.dungeon) drawTorches(ctx, M, cam, time);
   drawRqGround(ctx,g,M,me,time);
   if (M.id === WA_MAP.id) drawWaFloor(ctx, me, time);   // 웨폰마스터 각성 시험장 — 홈 · 심지 · 빙판 · 기술 그림(wmAwakenArt.js)
+  const gr = guildRing(M, g);
+  if (gr) drawGuildFloor(ctx, gr, time, { x: cam.x - 8, y: cam.y - 8, w: VW + 16, h: VH + 16 });   // 4대4 전용 결투장(duelMapArt.js)
   if (M.pvp) drawArenaFloor(ctx, M, g, time, winter);
   if (M.race) drawRaceTrack(ctx, M, g, time, cam, W, winter);   // 몹 레이스 트랙(raceArt.js)
   const inView = (x, y, pad = 160) => x > cam.x - pad && x < cam.x + VW + pad && y > cam.y - pad && y < cam.y + VH + pad;
@@ -3278,6 +3294,7 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id) dqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], dqSpot: n }); });   // 010 · 011 획득 루트 조사 자리 · 소품   // Kitsune 009 획득 루트 조사 자리 · 석등 · 청하
   if (me && me.map === M.id) { const ls = lqSpotNear(me); lqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], lqSpot: n, near: n === ls }); }); lqBodies(me, M.id).forEach((b) => { const x = b.lqBody.x ?? b.lqBody.at[0]; if (inView(x, b.y, 400)) order.push(b); }); }   // Leviathan 007 획득 루트 조사 자리 · 나무 · 장치
   if (me && me.map === M.id && eqCompanion(me)) { const p = eqCompanionAt(me, 1 / 60); order.push({ y: p.y, eqDoll: p }); }   // 자동인형 003 — 곁을 따라온다(화면만)
+  if (gr) guildProps(gr, ringZone(g, me.ring)).forEach((o) => { if (inView((o.prop || o.wall).x, o.y, 260)) order.push({ y: o.y, duelProp: o }); });
   g.mobs.forEach((m) => { if (!m.dead && m.map === M.id && inView(m.x, m.y)) order.push({ y: m.y, m }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id) order.push({ y: h.y, h }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id && petOf(h) && !(h.down > 0)) { const p = petSpot(h); order.push({ y: p.y, pet: h }); } });   // 크리스마스 펫 — 주인 뒤를 따라온다
@@ -3311,6 +3328,7 @@ export function drawRpg(ctx, g, bgs) {
     }
     if (lift) ctx.restore();
     if (who && (o.m || o.h.cc)) drawCcMark(ctx, who, time);
+    else if (o.duelProp) drawGuildProp(ctx, gr, o.duelProp, g.heroes);
     else if (o.villageObject) drawVillageObject(ctx, o.villageObject);
     else if (o.storyObject) drawStoryObject(ctx, o.storyObject, M.id, me);
     else if (o.gate) { drawGate(ctx, o.gate, time); drawStoryGateLock(ctx, o.gate, me); }

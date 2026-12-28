@@ -91,7 +91,7 @@ const find = (g, k) => (k[0] === "m" ? g.mobs.find((m) => String(m.id) === k.sli
 // 막힌 곳(벽 · 나무 · 가게)까지의 거리 — 탄 · 지점 스킬이 벽 너머로 가지 않는다
 function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   let cut = len;
-  for (const b of E.blocks(h.map)) {
+  for (const b of E.blocks(h.map, h)) {
     const dx = b.x - x0, dy = (b.y - y0) / E.squash, along = dx * ax + dy * ay;
     if (along <= 0 || along > cut) continue;
     const side = Math.abs(dx * ay - dy * ax), r = b.r + 4;
@@ -292,7 +292,7 @@ function removeUnit(E, g, h, s, u, why) {
 // 막힌 곳이면 시전자 쪽으로 물러선다 · 맵 안으로
 function settle(E, h, x, y) {
   const p = { x, y };
-  for (let i = 0; i < 12 && !E.open(p.x, p.y, h.map); i++) { p.x += (h.x - p.x) * 0.2; p.y += (h.y - p.y) * 0.2; }
+  for (let i = 0; i < 12 && !E.open(p.x, p.y, h.map, h); i++) { p.x += (h.x - p.x) * 0.2; p.y += (h.y - p.y) * 0.2; }
   E.keep(p, h.map);
   return [Math.round(p.x), Math.round(p.y)];
 }

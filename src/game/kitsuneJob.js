@@ -100,7 +100,7 @@ const isHero = (o) => !o.type;
 const movable = (E, o) => !E.boss(o) && o.type !== "dummy";
 function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   let cut = len;
-  for (const b of E.blocks(h.map)) {
+  for (const b of E.blocks(h.map, h)) {
     const dx = b.x - x0, dy = (b.y - y0) / E.squash, along = dx * ax + dy * ay;
     if (along <= 0 || along > cut) continue;
     const side = Math.abs(dx * ay - dy * ax), r = b.r + 4;
@@ -313,7 +313,7 @@ function dropUse(E, g, h) {
   const s = st(h), [x, y, ux, uy] = pointAt(E, g, h, DR.reach);    // 벽 앞까지만(벽 너머 강습 없음)
   const p = { x, y };
   E.keep(p, h.map);
-  if (!E.open(p.x, p.y, h.map)) return no(E, g, h, "내려설 곳이 없습니다");
+  if (!E.open(p.x, p.y, h.map, h)) return no(E, g, h, "내려설 곳이 없습니다");
   const D = s.aw > 0 ? { ...DR, ...DR.aw } : DR;
   commit(E, g, h, "drop");
   E.stop(h);
@@ -397,7 +397,7 @@ function landBehind(E, g, h, o) {
   for (const [dx, dy] of tries) {
     const p = { x: Math.round(o.x + dx), y: Math.round(o.y + dy * E.squash) };
     E.keep(p, h.map);
-    if (!E.open(p.x, p.y, h.map)) continue;
+    if (!E.open(p.x, p.y, h.map, h)) continue;
     const [ux, uy, d] = unit(E, h.x, h.y, p.x, p.y);
     if (wallCut(E, h, ux, uy, d) < d - 4) continue;                // 벽을 지나지 않는다
     return p;

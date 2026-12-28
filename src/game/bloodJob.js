@@ -293,7 +293,7 @@ function walled(E, map, x, y, o) {
 }
 function wallCut(E, h, ax, ay, len) {
   let cut = len;
-  for (const b of E.blocks(h.map)) {
+  for (const b of E.blocks(h.map, h)) {
     const dx = b.x - h.x, dy = (b.y - h.y) / E.squash, along = dx * ax + dy * ay;
     if (along <= 0 || along > cut) continue;
     const side = Math.abs(dx * ay - dy * ax), r = b.r + 4;

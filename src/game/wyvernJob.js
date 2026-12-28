@@ -88,7 +88,7 @@ const find = (g, k) => (k[0] === "m" ? g.mobs.find((m) => String(m.id) === k.sli
 // 막힌 곳(벽 · 나무 · 가게)까지의 거리 — 돌진 · 착지가 벽 너머로 가지 않는다
 function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   let cut = len;
-  for (const b of E.blocks(h.map)) {
+  for (const b of E.blocks(h.map, h)) {
     const dx = b.x - x0, dy = (b.y - y0) / E.squash, along = dx * ax + dy * ay;
     if (along <= 0 || along > cut) continue;
     const side = Math.abs(dx * ay - dy * ax), r = b.r + 4;

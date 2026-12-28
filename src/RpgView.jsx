@@ -259,7 +259,7 @@ function useSidePanel(touch) {
 }
 import { blocks, BLOCK } from "./game/block.js";
 const BLOCK_PEND_MS = 4000;   // 차단 단추를 누른 뒤 서버 답을 기다리며 바뀐 모습을 지키는 시간
-import { DUEL_COLORS, duelEndless, duelZoneK } from "./game/duel.js";
+import { DUEL_COLORS, duelEndless, duelSide, duelZoneK } from "./game/duel.js";
 // 결투 시간 — 5분이 되어 분:초로 보인다(12월 5일)
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -2258,7 +2258,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           acCrew: me.ac ? g.heroes.filter((o) => o && o.map === me.map && o.ac).map((o) => ({ pi: o.pi, done: !(o.ac.o || []).length })) : [],
           party: g.heroes.filter(Boolean).map((h) => ({ pi: h.pi, lv: h.lv, map: h.map, hp: h.hp, max: h.max, pty: h.pty, title: h.title,
             admin: h.admin, honor: h.honor || 0, wh: heroWeekHonor(h), dvs: h.dvs, gid: h.guild?.id || "", gname: h.guild?.name || "" })),
-          duelLive: me.dvs >= 0 && me.duelSize > 1 ? [0, 1].map((k) => g.heroes.filter((o) => o && o.map === "arena" && o.ring === me.ring && o.down <= 0 && (o.duelTeam === me.duelTeam) === !k).length) : null,   // 팀 결투 — 남은 우리 팀 · 상대 팀
+          duelRing: me.dvs >= 0 ? MAPS.arena.rings[me.ring]?.name || "" : "",
+          duelSides: me.dvs >= 0 && me.duelSize > 1 ? [0, 1].map((k) => g.heroes.filter((o) => o && o.map === "arena" && o.ring === me.ring && o.duelTeam !== undefined && (o.duelTeam === me.duelTeam) === !k)
+            .map((o) => ({ pi: o.pi, hp: o.down > 0 ? 0 : Math.max(0, Math.min(1, o.hp / (o.max || 1))), c: duelSide(o, me)?.c || "#a99a7e" }))) : null,   // 팀 결투 체력판
           duelSize:me.duelSize||1,duelPotions:me.duelPotions||0,duelPick:me.duelPick||0,duelMax:duelSupply(me),duelTeam:me.duelTeam,duelColor:me.duelColor??-1,
           duelFoeColor:(g.heroes.find((o)=>o&&o.map==='arena'&&o.ring===me.ring&&o.duelTeam!==undefined&&o.duelTeam!==me.duelTeam)||{}).duelColor??-1,duelInvSize:me.duelInv?.size||1,
           honor: me.honor || 0, duelInv: me.duelInv ? me.duelInv.from : -1, dvs: me.dvs, dph: me.dph, dtl: me.dtl || 0,
@@ -2526,7 +2528,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   );
 
   const questBox = (
-  me && !menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !reqOpen && !questOpen && (
+  me && me.dvs < 0 && !menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !reqOpen && !questOpen && (
     <div className="rpg-quest" onClick={() => { closeAll(); setQuestOpen(true); }} title="의뢰 · 퀘스트 창 열기">
       {me.story && !me.story.done && <span className="rpg-quest-story"><b>{me.story.ch}장</b>{me.self.map !== me.story.map ? `${me.story.mapName} · ` : ""}{me.story.goal}{me.story.need ? ` ${me.story.got}/${me.story.need}` : ""}
         {/* 이야기 장소 바로 가기 — 지금 단계의 맵으로 바로 옮긴다(storyQuest.js rpgStory op 'go') */}
@@ -3181,13 +3183,23 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           )}
           {me && me.dvs >= 0 && (
             <div className="rpg-duelbar" role="status">
-              <span className="rpg-duelbar-vs">{me.duelSize}대{me.duelSize} 결투 · <b>{(me.duelSize === 4 && me.party.find((h) => h.pi === me.dvs)?.gname) || names[me.dvs] || "모험가"}</b>{me.duelLive && ` · 남은 인원 ${me.duelLive[0]} 대 ${me.duelLive[1]}`}</span>
+              <span className="rpg-duelbar-vs">{me.duelSize}대{me.duelSize} 결투{me.duelRing && ` · ${me.duelRing}`} · <b>{(me.duelSize === 4 && me.party.find((h) => h.pi === me.dvs)?.gname) || names[me.dvs] || "모험가"}</b></span>
               <span className="rpg-duelbar-t">
                 {me.dph === 1 ? `${Math.ceil(Math.min(me.dtl, DUEL.ready))}초 뒤 시작` : me.dph === 2 ? (duelEndless(me.duelSize) ? `시간 제한 없음 · ${mmss(me.dtl)}` : `남은 시간 ${mmss(Math.ceil(me.dtl))}`) + (duelZoneK(me) < 1 ? " · 결투장이 좁아지는 중" : "") : "끝"}
               </span>
               <span className="rpg-duelbar-rule">{me.duelMax.pick ? (me.duelPick > 0 ? `원하는 물약 ${me.duelPick}개 사용 가능(물약 칸 · 가방)` : "원하는 물약 사용함") : "구매 물약 사용 불가"} · 응급 처치 사용 불가</span>
               <button type="button" className="btn-ghost" disabled={me.dph!==2||me.duelPotions<=0||me.self.hp>=me.self.max||me.self.down>0} onClick={()=>act('shop',{op:'puse',id:'heal_s'})}>회복 물약 (소) {me.duelPotions}/{me.duelMax.potions}</button>
               {me.dph !== 3 && <button type="button" className="btn-ghost" onClick={() => act("duel", { op: "giveup" })}>기권</button>}
+              {me.duelSides && (
+                <div className="rpg-duel-sides">
+                  {me.duelSides.map((list, k) => (
+                    <div key={k} className={`rpg-duel-side${k ? " foe" : ""}`} style={{ "--side": list[0]?.c }}>
+                      <span className="rpg-duel-side-h">{k ? "상대 팀" : "우리 팀"}</span>
+                      {list.map((o) => <span key={o.pi} className={`rpg-duel-mem${o.hp > 0 ? "" : " out"}`}><span>{names[o.pi] || "모험가"}</span><i><i style={{ width: `${o.hp * 100}%` }} /></i></span>)}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {me && me.dph === 1 && me.dtl <= DUEL.ready && <div className="rpg-duel-count" key={Math.ceil(me.dtl)}>{Math.ceil(me.dtl)}</div>}

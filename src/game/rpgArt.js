@@ -3154,8 +3154,9 @@ export function drawRpg(ctx, g, bgs) {
   VIEW.textK = textScreen(M) / z;     // 카메라를 뒤로 당긴 맵(bodyScale.js) — 땅을 z 배로 줄여 그리고, 건물 안은 몸 크기만큼 글자도 키운다
   if (z !== 1) { ctx.fillStyle = "#1b1611"; ctx.fillRect(0, 0, W, H); ctx.scale(z, z); }
   const bgName = M.id === "plaza" && PLAZA_NEW ? (SCREEN_FX.on ? "plaza-v3" : "plaza-v2") : M.bg || M.id;   // 새 광장 — 화면 효과를 끄면 예전 그림을 새 길에 맞춘 바닥
+  const gr = guildRing(M, g);                          // 4대4 전용 결투장 — 제 바닥이 화면을 다 덮으니 맵 바탕을 밑에 깔지 않는다
   const look = !M.dungeon && FIELD_LOOKS[M.id];        // 사냥터 — 맵마다 다른 바탕(fieldLookData.js)
-  const bim = M.grid || M.dungeon || M.village || M.story || M.iceFishing || look ? null : mapImg(rpgFile(bgName));
+  const bim = gr || M.grid || M.dungeon || M.village || M.story || M.iceFishing || look ? null : mapImg(rpgFile(bgName));
   // 코드로 그린 큰 바탕은 한 장만 남긴다(던전 · 사냥터 합쳐)
   const bigBg = (key, paint) => {
     let bg = bgs && bgs[key];
@@ -3165,7 +3166,8 @@ export function drawRpg(ctx, g, bgs) {
     }
     return bg;
   };
-  if (M.iceFishing) {
+  if (gr) { /* 아래 drawGuildFloor 가 화면을 다 칠한다 */ }
+  else if (M.iceFishing) {
     const bg = bigBg(`vg:${M.id}`, () => {
       const c = document.createElement("canvas");
       c.width = M.w; c.height = M.h;
@@ -3219,7 +3221,6 @@ export function drawRpg(ctx, g, bgs) {
   if (M.dungeon) drawTorches(ctx, M, cam, time);
   drawRqGround(ctx,g,M,me,time);
   if (M.id === WA_MAP.id) drawWaFloor(ctx, me, time);   // 웨폰마스터 각성 시험장 — 홈 · 심지 · 빙판 · 기술 그림(wmAwakenArt.js)
-  const gr = guildRing(M, g);
   if (gr) drawGuildFloor(ctx, gr, time, { x: cam.x - 8, y: cam.y - 8, w: VW + 16, h: VH + 16 });   // 4대4 전용 결투장(duelMapArt.js)
   if (gr) drawGuildMotes(ctx, gr, time, { x: cam.x, y: cam.y, w: VW, h: VH }, Math.round(34 * lod.q));
   if (M.pvp) drawArenaFloor(ctx, M, g, time, winter);

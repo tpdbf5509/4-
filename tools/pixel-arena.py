@@ -334,5 +334,8 @@ if __name__ == "__main__":
         t = R["theme"]
         if len(sys.argv) > 1 and t not in sys.argv[1:]: continue
         img, flow = floor(R); Image.fromarray(img).save(OUT / f"{t}.webp", lossless=True, method=6)
-        if flow: Image.fromarray(np.vstack(flow)).save(OUT / f"{t}-flow.webp", lossless=True, method=6)
+        if flow:
+            Image.fromarray(np.vstack(flow)).save(OUT / f"{t}-flow.webp", lossless=True, method=6)
+            ys, xs = np.where(np.any([f[..., 3] > 0 for f in flow], axis=0))
+            print(t, "flow:", [int(v) for v in (xs.min(), ys.min(), xs.max() - xs.min() + 1, ys.max() - ys.min() + 1)])   # duelMapArt.js LOOK 의 flow
         P = globals()[f"props_{t}"](); sh = Image.new("RGBA", (CELL[0] * len(P), CELL[1])); [sh.paste(s.im, (i * CELL[0], 0)) for i, s in enumerate(P)]; sh.save(OUT / f"{t}-props.webp", lossless=True, method=6); print(t, len(P), "칸")

@@ -56,6 +56,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-28-duel-smooth", title: "패치노트 · 12월 28일 (10)", sub: "결투 화면 끊김", color: "#8fa9c4",
+    pages: [{ h: "결투 화면 끊김", p: ["여럿이 스킬을 쓰는 결투의 화면 끊김을 조금 줄였습니다.", "그래도 끊기면 ☰ 설정의 「연출 줄이기」를 켜 보세요."] }] },
   { id: "patch-2026-12-28-duel-room-why", title: "패치노트 · 12월 28일 (9)", sub: "커스텀 결투 시작", color: "#c98d7a",
     pages: [{ h: "커스텀 결투 시작", p: ["훈련장에 있어도 커스텀 결투를 시작할 수 있습니다.", "누가 던전에 있거나 쓰러져 있어 시작할 수 없으면 방 안에 이름과 까닭이 보입니다.", "방 목록의 「바로 혼자 연습」을 누르면 방 만들기와 시작을 한 번에 합니다."] }] },
   { id: "patch-2026-12-28-stat-apply", title: "패치노트 · 12월 28일 (8)", sub: "스킬 재사용 감소 · 능력치 적용", color: "#d8bd86",

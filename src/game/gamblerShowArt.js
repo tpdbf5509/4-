@@ -34,20 +34,22 @@ export function gamblerShowOn(f) {
 let NOW = 0, Q = 1;
 const nq = (n) => Math.max(1, Math.round(n * Q));
 const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
-let buf = null, bx = null;
+/* 판은 크기별로 하나씩 — 옮길 크기에 맞는 가장 작은 판을 골라 통째로 비운다.
+   640 한 장을 같이 쓰면 옮길 때마다 브라우저가 640 × 640 을 다시 베껴 여럿이 싸울 때 느려졌다(12월 28일 결투 렉) */
+const BUFS = [64, 128, 256, 640].map((n) => ({ n }));
 /* 반 크기 판 — (x, y) 가운데로 좌우 hw · 위 up · 아래 dn(게임 거리)만큼 그려 2배로 옮긴다. fn 안의 좌표는 (x, y) 기준 게임 거리 그대로 */
-const BW = 640, BH = 640;
+const BW = 640, BH = 640;   // 가장 큰 판(BUFS 의 끝)
 let S = K;   // 한 점 크기 — 기기가 느리거나 붐비는 화면의 남 연출이면 COARSE 로 굵게 찍어 칠하는 넓이를 1/4 로 줄인다
 const COARSE = { q: 0.6, s: 4 };
 export function pix(ctx, x, y, hw, up, dn, fn, mode = "source-over", alpha = 1) {
-  if (!buf) { buf = make(BW, BH); bx = buf.getContext("2d"); }
   const w = Math.min(BW, Math.ceil(hw * 2 / S)), h = Math.min(BH, Math.ceil((up + dn) / S)), x0 = Math.round((x - hw) / S) * S, y0 = Math.round((y - up) / S) * S;
-  bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalAlpha = 1; bx.globalCompositeOperation = "source-over"; bx.setLineDash([]);
-  bx.clearRect(0, 0, w + 1, h + 1);
+  const B = BUFS.find((b) => b.n >= Math.max(w, h)), bx = (B.c ||= make(B.n, B.n)).getContext("2d");
+  bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalAlpha = 1; bx.globalCompositeOperation = "source-over"; bx.setLineDash([]); bx.lineCap = "butt";
+  bx.clearRect(0, 0, B.n, B.n);
   bx.setTransform(1 / S, 0, 0, 1 / S, (x - x0) / S, (y - y0) / S);
   fn(bx);
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = mode; ctx.globalAlpha *= alpha;
-  ctx.drawImage(buf, 0, 0, w, h, x0, y0, w * S, h * S); ctx.restore();
+  ctx.drawImage(B.c, 0, 0, w, h, x0, y0, w * S, h * S); ctx.restore();
 }
 // 둥근 빛 — 색마다 한 번 그려 둔 계단식 번짐(더하기 섞기로 찍는다)
 const glows = {};

@@ -6,11 +6,11 @@ import { blockUp, WALL_R } from './duelMapData.js';
 const SQ = 0.78, ROOT = '/assets/game/rpg/arena';
 // px 그림 한 점의 땅 크기 · w · h 바닥 점 수 · cell 물건 한 칸 · foot 칸 안 발밑 · flow 물결 장 수와 초당 장 수
 const PIX = { px: 3, w: 1042, h: 658, cell: 160, foot: [80, 152], flow: 4, fps: 5 };
-/* out 바닥 그림 바깥 · 나머지는 그림이 없을 때 쓰는 색 · mote 떠다니는 점 [색, 색, 움직임] · fence 뒤쪽 테두리에 세우는 물건 */
+/* flow 움직이는 강 · 용암이 있는 자리(그림 점, x y w h) — 여기만 덧그린다. 바닥 그림을 다시 뽑으면 pixel-arena.py 가 찍는 값으로 맞춘다 · out 바닥 그림 바깥 · 나머지는 그림이 없을 때 쓰는 색 · mote 떠다니는 점 [색, 색, 움직임] · fence 뒤쪽 테두리에 세우는 물건 */
 const LOOK = {
   temple: { out: '#221f33', base: '#b3a588', pit: '#13101f', wall: '#ad9d7a', mote: ['#f0dc9a', '#cfc7b4', 'rise'], fence: ['pillar', 'broken', 'broken'] },
-  river: { out: '#1c3752', base: '#b7cfdf', pit: '#2a6d94', wall: '#a3d2e5', mote: ['#ffffff', '#dbe9f0', 'fall'], fence: ['pine', 'pine', 'snowrock'] },
-  lava: { out: '#33120f', base: '#443938', pit: '#dd6420', wall: '#54443f', mote: ['#f0912f', '#fde28b', 'rise'], fence: ['spire', 'wall0', 'wall2'] },
+  river: { flow: [474, 113, 94, 432], out: '#1c3752', base: '#b7cfdf', pit: '#2a6d94', wall: '#a3d2e5', mote: ['#ffffff', '#dbe9f0', 'fall'], fence: ['pine', 'pine', 'snowrock'] },
+  lava: { flow: [347, 208, 348, 242], out: '#33120f', base: '#443938', pit: '#dd6420', wall: '#54443f', mote: ['#f0912f', '#fde28b', 'rise'], fence: ['spire', 'wall0', 'wall2'] },
   forest: { out: '#172b22', base: '#668a48', pit: '#284843', wall: '#416e3c', mote: ['#eec6cf', '#dcf6e2', 'fall'], fence: ['tree', 'wall0', 'tree'] },
 };
 /* 시트 칸 번호 · 땅 높이(뒤에 선 사람이 가리는지 볼 때) · 반 너비 */
@@ -45,13 +45,14 @@ function plainFloor(ctx, R, L) {   // 그림이 오기 전 · 못 불러올 때
   ctx.restore();
 }
 export function drawGuildFloor(ctx, R, time, view) {
-  const L = LOOK[R.theme], im = mapImg(`${ROOT}/${R.theme}.webp`), flow = R.pits.length && R.theme !== 'temple' ? mapImg(`${ROOT}/${R.theme}-flow.webp`) : null;
+  const L = LOOK[R.theme], im = mapImg(`${ROOT}/${R.theme}.webp`), flow = L.flow ? mapImg(`${ROOT}/${R.theme}-flow.webp`) : null;
   const { px, w, h } = PIX, x = R.x - w * px / 2, y = R.y - h * px / 2;
   ctx.fillStyle = L.out; ctx.fillRect(view.x, view.y, view.w, view.h);
   if (!im) return plainFloor(ctx, R, L);
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(im, x, y, w * px, h * px);
-  if (flow) ctx.drawImage(flow, 0, Math.floor(time * PIX.fps) % PIX.flow * h, w, h, x, y, w * px, h * px);
+  const [fx, fy, fw, fh] = L.flow || [];
+  if (flow) ctx.drawImage(flow, fx, Math.floor(time * PIX.fps) % PIX.flow * h + fy, fw, fh, x + fx * px, y + fy * px, fw * px, fh * px);
   ctx.restore();
 }
 // 떠다니는 점 — 신전 먼지 · 눈 · 불티 · 꽃잎. 화면에 고르게 흩어 두고 시간으로만 움직인다(n 은 nq 로 줄인 수)

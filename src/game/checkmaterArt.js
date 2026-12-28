@@ -1,5 +1,5 @@
 /* ── 히든 직업 CHECKMATER 012(체크메이터) 그리기(12월 28일 — 격자 연습장) ─────────────
-   기본 연출은 직접 만든 도트 시트, 타격 · 빛기둥 같은 보강은 pixelfx 시트(BACK · FRONT)로 그린다. 규격은 checkmaterPxData.js. 코드는 자리 · 크기 · 회전 · 부서짐만 맡는다.
+   기물 · 판 같은 뼈대는 KINDS 가, 타격 · 폭발 · 문양은 이 직업 전용으로 새로 만든 이펙트 시트(BACK · FRONT, px/*.webp)가 그린다. 규격은 checkmaterPxData.js. 코드는 자리 · 크기 · 회전 · 부서짐만 맡는다.
    - 스킬 연출: 연출 하나(fx)가 값을 모두 싣고, 지난 시간 T 로 어디까지 왔는지 그린다. 판정 시각은 checkmaterData.js 의 같은 값을 읽는다.
    - 남은 기물 · 룩(캐슬링) · 체크 왕관은 상태(h.ckm · o.ckm)에서 읽는다.
    - 석상 · 성탑이 깨지는 모습은 그림을 격자로 쪼개 날린다(shatter).
@@ -576,84 +576,88 @@ function label(ctx, text, x, y, k, color, edge, a = 1) {
   ctx.save(); ctx.globalAlpha *= clamp(a); ctx.imageSmoothingEnabled = false; ctx.drawImage(c, Math.round(x - c.width * k / 2), Math.round(y - c.height * k / 2), c.width * k, c.height * k); ctx.restore();
 }
 
-/* pixelfx 보강 층(12월 28일) — 위 KINDS 를 그대로 두고 앞 · 뒤에 겹친다. back 은 기물 뒤(빛기둥 · 일식 · 촉수), front 는 타격 순간의 터짐.
-   Q(이름, 지난 시간, x, y, 배수, 옵션). 시트의 첫 칸이 타격보다 이르면 그만큼 당겨 부른다(smite 0.16 · circle 0.2 · dark 0.1) */
+/* 전용 이펙트 층(12월 28일) — 위 KINDS 앞 · 뒤에 겹친다. back 은 기물 뒤 · 바닥 문양, front 는 타격 순간.
+   Q(이름, 지난 시간, x, y, 배수, 옵션). 시트의 타격 칸이 첫 칸이 아니면 그만큼 당겨 부른다(edict 0.13 · orb 0.2 · 나머지 0) */
 const HEAD = 46;                                                              // 서 있는 적의 가슴 높이
+const WZ = ["waltz_b", "waltz_w"], ER = ["erase_w", "erase_b"];
+const FLOOR = {                                                               // 바닥 문양 — 사람 · 몹 발밑에 깔린다
+  bishop(Q, f, T) { Q("mitre", T, f.x, f.y, 4.6 * out(T / 0.4), { sy: SQ, a: clamp((BS.focus.at + 0.1 - T) / 0.15) }); },
+  gambit(Q, f, T) { const t = T - GB.start + 0.3; Q("offering", t, f.x, f.y + 10, 2.1 * out(t / 0.35), { a: clamp((f.T + 0.05 - T) / 0.1) }); },
+  zug(Q, f, T) { Q("zug", T, f.x, f.y, 2.2 * out(T / 0.3), { sy: 1.1, a: clamp((f.life - T) / 0.25) }); },
+  mate(Q, f, T) { Q("seal", T, f.x, f.y, 2.6 * out((T - 0.15) / 0.5), { a: 0.9 * clamp((UL.rise.at + 0.3 - T) / 0.3) }); },
+};
 const BACK = {
-  pawn(Q, f, T) { const t = T - (PW.rise + PW.step * PW.rows + PW.crack); for (let i = 0; i < PW.cols; i++) Q("circle", t + 0.12 - (i % 4) * 0.03, ...at(f, PW.cell * (PW.rows - 0.5), (i - 3.5) * PW.cell), i & 1 ? 0.9 : 1.15, { spd: 2.2 }); },
-  bishop(Q, f, T) { Q("circle", T - BS.focus.at + 0.18, f.x, f.y, 2.8, { spd: 1.6 }); },
-  rook(Q, f, T) { for (const sd of [-1, 1]) Q("quake", T - RK.go + 0.1, f.x + sd * 170, f.y + 16, 1.7, { spd: 1.6 }); Q("smite", T - RK.hit + 0.16, f.x, f.y, 3.2); },
-  king(Q, f, T) { const a = clamp((T - 0.35) / 0.3) * clamp((f.life - T) / 0.5); Q("eclipse", T, f.hx, f.hy - 330, 3.2, { a, spd: 2 }); Q("circle", T - KG.lift.at + 0.15, f.x, f.y, 2.3, { spd: 1.7 }); },
-  cswap(Q, f, T) { Q("slam", T - f.wall, f.x1, f.y1 + 10, 2.6, { spd: 1.2 }); },
-  promo(Q, f, T) { Q("circle", T - PR.push.to + 0.15, ...f.p1, 1.5, { spd: 2.2 }); Q("circle", T - PR.leap.at - 0.05, f.x, f.y, 1.8, { spd: 2 }); const t = T - PR.queen.rise; Q("sun", T, f.x, f.y - 190, 4.6 * out(t / 0.25), { a: t > 0 ? clamp((f.life - T) / 0.3) : 0, spd: 2.4 }); },
-  gambit(Q, f, T) { const t = T - GB.start; Q("tendril", t, f.x, f.y + 24, 2.9, { spd: 1.3, a: clamp((f.T + 0.15 - T) / 0.15) }); },
-  zug(Q, f, T) { Q("hex", T, f.x, f.y + 90, 3.2, { spd: 1.5, a: clamp((f.life - T) / 0.3) }); },
-  veil(Q, f, T) { Q("eclipse", T, f.x, f.y - 190, 2.2 * out(T / 0.2), { spd: 3, a: clamp((f.life - T) / 0.3) }); },
-  mate(Q, f, T) { const y = f.y - UL.n * UL.cell / 2 * SQ, a = clamp((T - 0.1) / 0.5) * clamp((UL.king.at - T) / 0.15); Q("eclipse", T, f.x, y + 10, 4 * out(T / 0.7), { a, spd: 1.6 }); },
-  kfall(Q, f, T) { const t = T - f.at; Q("circle", t + 0.3, f.x, f.y, 4, { spd: 1.2 }); Q("big", t, f.x, f.y + 20, 3.6, { spd: 2.2 }); },
-  exec(Q, f, T) { Q("circle", T - 0.1, f.x, f.y, 1.7, { spd: 1.8 }); },
+  pawn(Q, f, T) { const t = T - (PW.rise + PW.step * PW.rows + PW.crack); for (let i = 0; i < PW.cols; i++) Q("ascend", t + 0.06 - (i % 4) * 0.04, ...at(f, PW.cell * (PW.rows - 0.5), (i - 3.5) * PW.cell), i & 1 ? 0.95 : 1.15, { spd: 1.5 }); },
+  rook(Q, f, T) { Q("rampart", T - RK.hit, f.x, f.y + 20, 2.1); },
+  king(Q, f, T) { Q("sun", T, f.hx, f.hy - 330, 1.75 * out((T - 0.35) / 0.35), { a: clamp((f.life - T) / 0.4) }); },
+  cswap(Q, f, T) { Q("quake", T - f.wall, f.x1, f.y1 + 10, 1.5, { spd: 1.3 }); },
+  promo(Q, f, T) { Q("ascend", T - PR.push.to, ...f.p1, 1.5, { spd: 1.5 }); Q("ascend", T - PR.queen.rise + 0.3, f.x, f.y + 6, 2.5, { spd: 1.3 }); const t = T - PR.queen.rise; Q("sun", T, f.x, f.y - 190, 1.5 * out(t / 0.25), { a: t > 0 ? clamp((f.life - T) / 0.3) : 0 }); },
+  mate(Q, f, T) { const y = f.y - UL.n * UL.cell / 2 * SQ, a = clamp((T - 0.1) / 0.3) * clamp((UL.king.at - T) / 0.15); Q("sun", T, f.x, y - 150, 2.6 * out(T / 0.6), { a }); },
+  kfall(Q, f, T) { Q("mate", T - f.at, f.x, f.y + 20, 2.2, { spd: 1.05 }); },
 };
 const FRONT = {
-  tap(Q, f, T) { Q("crit", T - f.at, f.x, f.y + 6, 1.4); },
+  tap(Q, f, T) { Q("hit", T - f.at, f.x, f.y + 4, 1.15); },
   pawn(Q, f, T) {
     const D = PW, tH = D.rise + D.step * D.rows + D.crack + D.hit;
-    for (let r = 0; r < D.rows; r++) Q("slam", T - D.rise - D.step * (r + 0.6), ...at(f, D.cell * (r + 0.5), (r & 1 ? 1 : -1) * D.cell * 2), 1.05, { spd: 2 });
-    D.promo.forEach((k, i) => { const p = at(f, D.cell * (D.rows - 0.5), (i - 3.5) * D.cell); if (k === "rook") Q("muzzle", T - tH, p[0], p[1] - HEAD, 2.4, { rot: Math.atan2(-f.ay * SQ, -f.ax) }); if (k === "queen") Q("feather", T - tH, p[0], p[1] - HEAD, 1.6, { spd: 2.4 }); });
+    for (let r = 0; r < D.rows; r++) Q("quake", T - D.rise - D.step * (r + 0.6), ...at(f, D.cell * (r + 0.5), (r & 1 ? 1 : -1) * D.cell * 2), 0.62, { spd: 1.8 });
+    D.promo.forEach((k, i) => { const p = at(f, D.cell * (D.rows - 0.5), (i - 3.5) * D.cell); if (k === "rook") Q("cannon", T - tH, p[0], p[1] - HEAD, 1.6, { rot: Math.atan2(-f.ay * SQ, -f.ax) }); if (k === "queen") Q("compass", T - tH, p[0], p[1] - HEAD, 0.95); if (k === "knight") Q("night", T - tH, p[0], p[1], 0.6, { fx: f.ax > 0 }); });
   },
-  pdash(Q, f, T) { Q("crit", T - 0.1, ...at(f, f.len), 1.5, { fx: f.ax < 0 }); },
-  nfall(Q, f, T) { Q("slam", T - f.at, f.x, f.y + 8, 2.4, { spd: 1.5 }); },
-  nmove(Q, f, T) { const a = clamp((f.life - T) / 0.15); Q("flames", T, f.x, f.y + 6, 1.9, { spd: 2, a }); Q("flames", T + 0.4, f.bend[0], f.bend[1] + 6, 1.5, { spd: 2, a }); Q(f.i & 1 ? "dslash_b" : "dslash_w", T - f.move * 0.5, f.cx + (f.x1 < f.x ? 80 : -80), f.cy + 40, 2.1, { fx: f.x1 < f.x }); },
-  nend(Q, f, T) { const t = T - f.stab; Q("dark", t + 0.1, f.x, f.y + 20, 2.3, { spd: 1.5 }); for (const [i, [a, b]] of [[-150, 20], [140, 40], [-40, 95], [70, -60]].entries()) Q("spike", t - i * 0.05, f.x + a, f.y + b, 1.3 - i * 0.12, { spd: 3, fx: a < 0 }); },
+  pdash(Q, f, T) { Q("hit", T - 0.1, ...at(f, f.len), 1.4, { fx: f.ax < 0 }); },
+  nfall(Q, f, T) { Q("quake", T - f.at, f.x, f.y + 8, 1.4, { spd: 1.3 }); },
+  nmove(Q, f, T) { const a = clamp((f.life - T) / 0.15); Q("hoof", T, f.x, f.y + 6, 1.35, { a }); Q("hoof", T + 0.4, f.bend[0], f.bend[1] + 6, 1.1, { a }); Q(WZ[f.i & 1], T - f.move * 0.5, f.cx, f.cy, 1.05, { fx: f.x1 < f.x, spd: 1.3, rot: (rnd(f.i, 3) - 0.5) * 1.2 }); },
+  nend(Q, f, T) { const t = T - f.stab; Q("night", t, f.x, f.y + 24, 1.75); for (const [i, [a, b]] of [[-190, 30], [185, 50], [-60, 110]].entries()) Q("lances", t - 0.05 - i * 0.05, f.x + a, f.y + b, 1.15 - i * 0.12, { spd: 1.3, fx: a < 0 }); },
   bishop(Q, f, T) {
-    const D = BS, S = D.half, foc = T - D.focus.at, on = clamp((T - D.start) / 0.15) * clamp((D.focus.at + 0.1 - T) / 0.15);
-    D.from.forEach(([a, b], n) => Q("sun", T + n, f.x + a * S, f.y + b * S * SQ - 215, 1.7, { a: on, spd: 3 }));
-    f.X.forEach(([a, b, u]) => Q("parry", T - D.start - u * D.dur, f.x + a, f.y + b * SQ + 40, 2.4));
-    Q("mana", foc + 0.1, f.x, f.y + 50, 3.1, { spd: 1.2 });
+    const D = BS, S = D.half, on = clamp((T - D.start) / 0.15) * clamp((D.focus.at + 0.1 - T) / 0.15);
+    D.from.forEach(([a, b], n) => Q("mitre", T + n, f.x + a * S, f.y + b * S * SQ - 205, 1, { a: on }));
+    f.X.forEach(([a, b, u]) => Q("prism", T - D.start - u * D.dur, f.x + a, f.y + b * SQ - 14, 1.5));
+    Q("glass", T - D.focus.at, f.x, f.y + 10, 1.9);
   },
-  rook(Q, f, T) { RK.debris.at.forEach((a, i) => Q("dirt", T - a, f.x + [-110, 120, 0][i], f.y + [30, 0, 60][i], 1.7, { spd: 1.8, fx: i === 1 })); },
+  rook(Q, f, T) { RK.debris.at.forEach((a, i) => Q("quake", T - a, f.x + [-130, 140, 0][i], f.y + [30, 0, 70][i], 0.95, { spd: 1.5 })); },
   queen(Q, f, T) {
     const D = QN;
-    D.dirs.forEach((_, i) => { const w = i & 1; Q(w ? "scythe_w" : "scythe_b", T - D.start - D.gap * i, f.x + (rnd(i, 1) - 0.5) * 120, f.y + 50 - (i % 3) * 34, 3.1, { fx: !!w, spd: 1.6, rot: (rnd(i, 4) - 0.5) * 0.9 }); });
-    Q("spin", T - D.last.at, f.x, f.y + 60, 3.6, { sy: 0.9 }); Q("feather", T - D.start, f.x, f.y - 60, 3.2, { spd: 1.5 }); Q("feather", T - D.shatter.at, f.x + 40, f.y - 80, 4, { spd: 2 }); Q("mana", T - D.shatter.at + 0.1, f.x, f.y + 40, 3.4, { spd: 1.4 });
+    D.dirs.forEach((_, i) => { const w = i & 1; Q(WZ[w], T - D.start - D.gap * i, f.x + (rnd(i, 1) - 0.5) * 130, f.y - 10 - (i % 3) * 32, 1.75, { fx: !!w, rot: (rnd(i, 4) - 0.5) * 1.1 }); });
+    Q("rose", T - D.start, f.x, f.y + 20, 1.9); Q("compass", T - D.last.at, f.x, f.y + 6, 2); Q("prism", T - D.shatter.at, f.x, f.y - 60, 3, { spd: 0.9 }); Q("rose", T - D.shatter.at + 0.12, f.x, f.y, 2.4, { spd: 1.6, fx: true });
   },
   king(Q, f, T) {
     const D = KG, c = D.cell;
-    for (const b of [D.lift.at, D.slam.at, D.fall.at]) Q("slam", T - b, f.hx + 100, f.hy - 20, 1.3, { spd: 1.8 });
-    Q("slam", T - D.slam.at, f.x, f.y + 20, 3, { spd: 1.4 }); Q("dark", T - D.slam.at + 0.1, f.x, f.y + 20, 1.9, { spd: 1.6 });
-    for (let p = 0; p < 9; p++) if (p !== 4) Q("spike", T - D.fall.at - rnd(p, 1) * 0.1, f.x + (p % 3 - 1) * c, f.y + (Math.floor(p / 3) - 1) * c * SQ + 20, 1.2, { spd: 3.2, fx: !!(p & 1) });
-    Q("smite", T - D.crown.at + 0.1, f.x, f.y + 20, 3.2, { spd: 1.2 });
+    for (const b of [D.lift.at, D.slam.at, D.fall.at]) Q("hit", T - b, f.hx + 100, f.hy - 20, 1.7);
+    for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) Q("ascend", T - D.lift.at, f.x + a * c, f.y + b * c * SQ, 0.9, { spd: 1.7 });
+    Q("quake", T - D.slam.at, f.x, f.y + 20, 2);
+    for (let p = 0; p < 9; p++) if (p !== 4) Q("lances", T - D.fall.at - rnd(p, 1) * 0.1, f.x + (p % 3 - 1) * c, f.y + (Math.floor(p / 3) - 1) * c * SQ + 20, 0.95, { spd: 1.9, fx: !!(p & 1) });
+    Q("edict", T - D.crown.at + 0.13, f.x, f.y + 20, 1.9);
   },
-  cdrop(Q, f, T) { Q("slam", T - f.at, f.x, f.y + 6, 2.1, { spd: 1.5 }); },
-  cswap(Q, f, T) { Q("out", T + 0.15, f.x, f.y + 8, 2.3, { spd: 1.6 }); Q("in", T + 0.1, f.x1, f.y1 + 8, 2.5, { spd: 1.6 }); Q("crit", T - f.move, (f.x + f.x1) / 2, (f.y + f.y1) / 2 + 20, 2.8, { fx: f.x1 < f.x }); },
-  passant(Q, f, T) { f.ghosts.forEach((G, n) => G.forEach(([x, y], i) => { const s = (i + n) & 1; Q(s ? "dslash_b" : "dslash_w", T - PS.start - PS.gap * i, x + (s ? 95 : -95), y + 40, 1.7, { fx: !!s }); })); },
-  burst(Q, f, T) { Q("smite", T + 0.1, f.x, f.y + 8, 2.2, { spd: 1.6 }); Q("flurry", T, f.x - 90, f.y + 50, 2.4); },
+  cdrop(Q, f, T) { Q("quake", T - f.at, f.x, f.y + 6, 1.35, { spd: 1.3 }); },
+  cswap(Q, f, T) { Q("swap_out", T, f.x, f.y + 8, 1.35, { spd: 1.3 }); Q("swap_in", T, f.x1, f.y1 + 8, 1.35, { spd: 1.5 }); Q("hit", T - f.move, (f.x + f.x1) / 2, (f.y + f.y1) / 2, 2, { fx: f.x1 < f.x }); },
+  passant(Q, f, T) { f.ghosts.forEach((G, n) => G.forEach(([x, y], i) => { const s = (i + n) & 1; Q(ER[s], T - PS.start - PS.gap * i, x, y + 6, 1.15, { fx: !!s }); })); },
+  burst(Q, f, T) { Q("edict", T + 0.13, f.x, f.y + 8, 1.15, { spd: 1.2 }); Q("prism", T, f.x, f.y - 50, 1.8); },
   promo(Q, f, T) {
     const D = PR, R = D.queen;
-    Q("crit", T - D.push.to, f.p1[0], f.p1[1] + 10, 2.2, { fx: f.ax < 0 }); Q("slam", T - D.leap.at, f.x, f.y + 10, 2, { spd: 1.5 }); Q("mana", T - D.beam.at + 0.1, f.x, f.y + 40, 2.9, { spd: 1.5 }); Q("dirt", T - D.crush.at, f.x, f.y + 20, 2.1, { spd: 1.9 });
-    Q("feather", T - R.rise, f.x, f.y - 90, 3.2, { spd: 1.6 }); R.at.forEach((a, i) => Q("flurry", T - a, f.x + (i & 1 ? 150 : -150), f.y + 30, 3, { fx: !!(i & 1) })); Q("spin", T - R.last, f.x, f.y + 70, 4.2);
+    Q("hit", T - D.push.to, f.p1[0], f.p1[1] + 10, 1.9, { fx: f.ax < 0 }); Q("night", T - D.leap.at, f.x, f.y + 14, 1.1, { spd: 1.4, fx: f.ax < 0 }); Q("glass", T - D.beam.at, f.x, f.y + 10, 1.5, { spd: 1.3 }); Q("rampart", T - D.crush.at, f.x, f.y + 20, 1.5, { spd: 1.5 });
+    Q("rose", T - R.rise, f.x, f.y, 1.9); R.at.forEach((a, i) => Q(WZ[i & 1], T - a, f.x + (i & 1 ? 40 : -40), f.y - 20, 2, { fx: !!(i & 1), rot: (i - 1.5) * 0.3 })); Q("compass", T - R.last, f.x, f.y + 6, 2.2);
   },
-  gambit(Q, f, T) { f.list.forEach(([x, y], i) => { const t = T - GB.start - GB.gap * i; Q("flames", t > 0.5 ? -1 : t, x, y + 6, 1.7, { spd: 2.4, a: clamp((0.5 - t) / 0.15) }); }); const t = T - f.T, k = f.r / 100; Q("implode", t - 0.34, f.x, f.y - 40, k * 2.4, { spd: 1.3 }); Q("dark", t - 0.34, f.x, f.y + 30, k * 1.35, { spd: 1.3 }); },
-  shard(Q, f, T) { Q("crit", T - 0.14, f.x1, f.y1 + 10, 1.2, { fx: f.x1 < f.x }); },
-  zhit(Q, f, T) { Q(f.pc === "pawn" ? "crit" : f.pc === "knight" ? "slam" : "parry", T - f.at, f.x, f.y + 10, f.pc === "pawn" ? 1.1 : 1.6, { spd: f.pc === "knight" ? 1.8 : 1 }); },
-  zend(Q, f, T) { Q("dark", T - f.at + 0.1, f.x, f.y + 20, 1.9, { spd: 1.5 }); Q("parry", T - f.at, f.x, f.y + 40, 3.2); },
+  gambit(Q, f, T) { f.list.forEach(([x, y], i) => Q(ER[i & 1], T - GB.start - GB.gap * i, x, y + 6, 0.95, { fx: !!(i & 1) })); Q("orb", T - f.T + 0.2, f.x, f.y + 10, (f.r / 100) * 0.92); },
+  shard(Q, f, T) { Q("hit", T - 0.14, f.x1, f.y1 + 4, 1, { fx: f.x1 < f.x }); },
+  zhit(Q, f, T) { const [n, k, y] = f.pc === "pawn" ? ["hit", 0.95, 4] : f.pc === "knight" ? ["quake", 0.85, 8] : ["prism", 1.15, -30]; Q(n, T - f.at, f.x, f.y + y, k, { spd: f.pc === "knight" ? 1.6 : 1 }); },
+  zend(Q, f, T) { Q("rift", T - f.at + 0.4, f.x, f.y - 30, 1.7); Q("lances", T - f.at, f.x, f.y + 26, 1.7, { spd: 1.3 }); },
   disc(Q, f, T) {
     const D = DS, m = at(f, 30), rot = Math.atan2(f.ay * SQ, f.ax);
-    Q("muzzle", T - D.fire, m[0], m[1] - 78, 4.6, { rot, spd: 0.8 }); for (let i = 1; i < 4; i++) Q("dirt", T - D.fire - i * 0.04, ...at(f, (f.len * i) / 4), 1.1, { spd: 2.2, fx: !!(i & 1) });
-    Q("parry", T - D.cross.at, f.x1, f.y1 + 40, 3); Q("slam", T - D.slam.at, f.x1, f.y1 + 10, 2.8, { spd: 1.4 }); Q("dark", T - D.slam.at + 0.1, f.x1, f.y1 + 20, 1.7, { spd: 1.7 });
+    Q("cannon", T - D.fire, m[0], m[1] - 78, 2.6, { rot }); for (let i = 1; i < 4; i++) Q("quake", T - D.fire - i * 0.04, ...at(f, (f.len * i) / 4), 0.75, { spd: 1.8 });
+    Q("glass", T - D.cross.at, f.x1, f.y1 + 6, 1.15, { spd: 1.7 }); Q("rampart", T - D.slam.at, f.x1, f.y1 + 14, 1.45);
   },
-  veil(Q, f, T) { Q("out", T + 0.15, f.x, f.y + 6, 1.9); },
-  place(Q, f, T) { Q("mana", T + 0.1, f.x, f.y + 20, 0.95, { spd: 2 }); },
-  blind(Q, f, T) { f.spots.forEach(([x, y], i) => Q(i & 1 ? "slam" : "smite", T - f.T - BL.gap * i + (i & 1 ? 0 : 0.12), x, y + 8, i & 1 ? 1.8 : 1.9, { spd: 1.5 })); const s = T - f.T - BL.gap * (f.spots.length - 1) - BL.collapse.at; f.X.forEach(([x, y]) => Q("implode", s, x, y - 36, 1.7, { spd: 1.4 })); },
-  qcut(Q, f, T) { Q(f.c ? "scythe_b" : "scythe_w", T, f.x, f.y + 30, 2.6, { spd: 1.6, fx: Math.cos(f.a) < 0, rot: Math.sin(f.a * 2) * 0.6 }); },
+  veil(Q, f, T) { Q("eye", T, f.x, f.y - 170, 1.5, { spd: 1.2 }); },
+  place(Q, f, T) { Q("hit", T, f.x, f.y + 4, 0.85); },
+  blind(Q, f, T) { f.spots.forEach(([x, y], i) => { const t = T - f.T - BL.gap * i; Q(["rampart", "glass", "night", "compass", "quake"][i % 5], t, x, y + 8, [0.95, 0.85, 0.95, 0.8, 1.2][i % 5], { spd: 1.3 }); }); const s = T - f.T - BL.gap * (f.spots.length - 1) - BL.collapse.at; f.X.forEach(([x, y]) => Q("rift", s + 0.4, x, y - 36, 1.15)); },
+  qcut(Q, f, T) { Q(WZ[f.c ? 0 : 1], T, f.x, f.y - 24, 1.45, { fx: Math.cos(f.a) < 0, rot: Math.sin(f.a * 2) * 0.7 }); },
   mate(Q, f, T) {
-    const D = UL, S = D.n * D.cell / 2, tK = T - D.king.at;
-    for (let r = 0; r < D.march.n; r++) for (const x of [-2, 1.5]) Q("slam", T - D.march.from - D.march.gap * (r + 0.6), f.x + (x + (r & 1)) * D.cell, f.y + S * SQ - (2.2 + (r + 1) * 0.7) * D.cell * SQ + D.cell, 1, { spd: 2.2 });
-    for (let k = 0; k < 3; k++) { const e = S - (k + 0.5) * D.cell, t = T - D.fall.from - D.fall.gap * k; Q("dirt", t, f.x - e, f.y + (k - 1) * 90, 1.4, { spd: 1.9 }); Q("dirt", t - 0.08, f.x + e, f.y - (k - 1) * 90, 1.4, { spd: 1.9, fx: true }); Q("quake", t, f.x, f.y + e * SQ, 2.2, { spd: 3 }); }
-    for (const [i, [a, b]] of [[-260, 90], [260, 60], [-150, -120], [170, -140]].entries()) Q(i & 1 ? "dirt" : "spike", tK - 0.05 - i * 0.05, f.x + a, f.y + b, 1.8, { spd: 1.8, fx: a > 0 });
+    const D = UL, S = D.n * D.cell / 2;
+    for (let r = 0; r < D.march.n; r++) for (const x of [-2, 1.5]) Q("quake", T - D.march.from - D.march.gap * (r + 0.6), f.x + (x + (r & 1)) * D.cell, f.y + S * SQ - (2.2 + (r + 1) * 0.7) * D.cell * SQ + D.cell, 0.7, { spd: 1.7 });
+    D.knight.at.forEach((a, i) => Q("night", T - a, f.x + (i ? 150 : -150), f.y + 20, 0.9, { spd: 1.3, fx: !!i }));
+    for (let i = 0; i < D.cuts.n; i++) Q(WZ[i & 1], T - D.cuts.from - D.cuts.gap * i, f.x + (rnd(i, 6) - 0.5) * 120, f.y - 30, 1.9, { fx: !!(i & 1), rot: (rnd(i, 7) - 0.5) * 1.2 });
+    for (let k = 0; k < 3; k++) { const e = S - (k + 0.5) * D.cell, t = T - D.fall.from - D.fall.gap * k; Q("quake", t, f.x - e, f.y + (k - 1) * 90, 1.1, { spd: 1.5 }); Q("quake", t - 0.08, f.x + e, f.y - (k - 1) * 90, 1.1, { spd: 1.5 }); }
   },
-  kfall(Q, f, T) { const t = T - f.at; Q("smite", t + 0.1, f.x, f.y + 20, 4.2, { spd: 1.1 }); Q("mana", t - 0.05, f.x, f.y + 60, 4.6, { spd: 0.9 }); Q("dark", t - 0.12, f.x, f.y + 40, 3, { spd: 1.1 }); },
-  check(Q, f, T) { Q("parry", T - 0.08, f.x, f.y + 20, 2); },
-  exec(Q, f, T) { Q("smite", T - 0.2, f.x, f.y + 8, 2.4, { spd: 1.5 }); Q("mana", T - 0.32, f.x, f.y + 30, 2, { spd: 1.6 }); },
+  kfall(Q, f, T) { const t = T - f.at; Q("compass", t - 0.05, f.x, f.y + 20, 2.5, { spd: 0.8 }); Q("rose", t - 0.25, f.x, f.y + 20, 2.8); },
+  check(Q, f, T) { Q("prism", T - 0.08, f.x, f.y - HEAD, 1.7); },
+  exec(Q, f, T) { Q("edict", T - 0.17, f.x, f.y + 8, 1.5, { spd: 1.1 }); },
 };
 
 export const CHECKMATER_CAP = { sk_ck_tap: 6, sk_ck_check: 8, sk_ck_exec: 6, sk_ck_zhit: 10, sk_ck_shard: 8 };
@@ -662,7 +666,7 @@ export function drawCheckmaterFx(ctx, f, p, sq, g, _time, quality = 1) {
   const draw = KINDS[f.kind.slice(6)];
   if (!draw) return true;
   warmCheckmater(); SQ = sq; DETAIL = quality;
-  const T = f.life - f.t, k = f.kind.slice(6), Q = (n, t, x, y, m, o) => anim(ctx, `px/${n}`, t, x, y, m, o);
+  const T = f.life - f.t, k = f.kind.slice(6), Q = qOf(ctx);
   ctx.save(); BACK[k]?.(Q, f, T); draw(ctx, f, T, g); FRONT[k]?.(Q, f, T); ctx.restore();
   return true;
 }
@@ -681,10 +685,12 @@ export function drawCheckmaterBody(ctx, p, time, sq) {
   piece(ctx, p.k, p.c, p.x, p.y, k, { up });
   if (p.big) spr(ctx, "bits", BIT.gold * 8 + (Math.floor(time * 10) % 8), p.x, p.y - 200 + Math.sin(time * 4) * 6, 1.3);   // 교환할 수 있다는 표시
 }
+// 이펙트 시트 한 장을 부르는 손잡이
+const qOf = (ctx) => (n, t, x, y, m, o) => anim(ctx, `px/${n}`, t, x, y, m, o);
 // 땅 — 스킬 판 · 문양 · 내 기물이 노리는 칸(작은 도트)
 export function drawCheckmaterGround(ctx, g, M, sq) {
   SQ = sq;
-  for (const f of g.fx) if (f.map === M.id && f.kind.startsWith("sk_ck_") && GROUNDS[f.kind.slice(6)]) { warmCheckmater(); GROUNDS[f.kind.slice(6)](ctx, f, f.life - f.t); }
+  for (const f of g.fx) if (f.map === M.id && f.kind.startsWith("sk_ck_")) { const k = f.kind.slice(6), T = f.life - f.t; warmCheckmater(); GROUNDS[k]?.(ctx, f, T); if (FLOOR[k]) { ctx.save(); FLOOR[k](qOf(ctx), f, T); ctx.restore(); } }
   const h = g.heroes[g.mySeat];
   if (!h?.ckm || h.map !== M.id) return;
   warmCheckmater();

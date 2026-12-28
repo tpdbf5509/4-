@@ -1,7 +1,6 @@
 import EquipmentArt from "./EquipmentArt.jsx";
-import { WORLD_SETS, WORLD_SET_BY_ID } from "./game/worldEquipmentData.js";
-import { worldSetCount } from "./game/armor.js";
-/* ── RPG 광장 상점 창 · 가방 창 ──────────────────────────────
+import { WORLD_SET_BY_ID } from "./game/worldEquipmentData.js";
+/* ── RPG 광장 상점 창 (가방은 BagPanel.jsx) ──────────────────────────────
    상점마다 탭으로 나눈다. 한 줄은 [그림] [이름 · 등급 · 설명] [값 · 버튼] 이고, 막힌 이유는 그 줄 아래에 한 줄로 적는다.
    버튼을 누르면 send({ op, ... }) 로 방장에게 보내고, 결과는 note 로 돌아와 창 위쪽에 한 줄로 뜬다.
    막힌 이유는 방장과 같은 조건 함수(why*)로 미리 보여 준다. */
@@ -12,43 +11,32 @@ import { SKINS, skinOwned, skinSeen, skinWornIdx, skinArtPath } from "./game/ski
 import SkinPreview from "./SkinPreview.jsx";
 import { HIGH_BY_ID, highEnterLv } from "./game/highData.js";
 import { TEST_MODE } from "./net/testMode.js";
-import { XMAS_ACCS, XMAS_ARMOR, xmasAccArt } from "./game/christmasData.js";
-import MoreInfo from "./ui/MoreInfo.jsx";
-// 산타 방어구 세트 효과(xmasGearData.js XMAS_SET, 12월 13일 사용자 — 장신구에서 방어구로 옮김) — 가방 방어구 탭에 보인다
-const XMAS_SET_TEXT = [
-  [2, "결투: 상대에게 3번 피해를 줄 때마다 발밑에 2.5초 빙판(반경 90), 위의 상대 이동 속도 25% 감소 · 20초마다. 사냥: 스킬이 몬스터에 맞으면 3초 눈밭(반경 130), 위의 몬스터 받는 피해 +8% · 플레이어 초당 최대 체력 2% 회복.", "결투 빙판 · 사냥 눈밭"],
-  [4, "결투: 35초마다 첫 피격 피해를 40% 줄이는 눈사람 외투, 깨지면 주변 상대를 밀치고 0.8초 빙결 · 4초 공격 속도 +20%. 결투가 시작되면 바로 두릅니다. 사냥: 20초마다 대상 위로 대형 선물 상자가 떨어져 반경 240에 공격력 350% 피해, 내 스킬 남은 재사용 대기 15% 감소.", "결투 눈사람 외투 · 사냥 대형 선물 상자"],
-];
-const HIGH_OPEN = highOn({ high: TEST_MODE });   // 800~1200 사냥터가 열렸나 — 테스트 모드 또는 HIGH.live
+import { XMAS_ARMOR } from "./game/christmasData.js";
+export const HIGH_OPEN = highOn({ high: TEST_MODE });   // 800~1200 사냥터가 열렸나 — 테스트 모드 또는 HIGH.live
 import { WEAPON_SKILLS } from "./game/skillData.js";
 import { DEEP_MAPS } from "./game/deepData.js";
 import {
   SHOPS, GRADES, WEAPON_TIERS, WEAPON, DEAL, SPECIALS, SKILL_FAMS, SKILLS, POTIONS, POTION,
-  CASINO, BOX, DICE, SLOT, SCROLLS, WARP, GUARD, RENAME, WEAPON_TYPES, weaponCap, boostText, durText,
+  CASINO, BOX, DICE, SLOT, SCROLLS, GUARD, RENAME, WEAPON_TYPES, weaponCap,
 } from "./game/shopData.js";
 import {
-  SHOP_BY_ID, POTION_BY_ID, FAM_BY_ID, SKILL_BY_ID, todayKey, usedToday, tierOf, weaponName,
+  SHOP_BY_ID, POTION_BY_ID, FAM_BY_ID, todayKey, usedToday, tierOf, weaponName,
   weaponLine, weaponArt, specOf, specialTier, specialPrice, specialsFor, sellPrice, dealOf, equipped,
   skillNext, whyDealBuy, whySpecialBuy, whyWeaponSell, whyEquip, whySkill, whyPotionBuy, whyPotionUse,
-  whyGamble, boxPrice, boxShares, casinoEv, whyEnhance, whyMatSell, enhFee, itemBonus, weaponStat, matCount, whyScrollBuy, whyWarp,
-  whyGuardBuy, whyRenameBuy, whyArmorWear, whyArmorSell, whyArmorGive, whyBagExpand, whyMatBuy, bagNext, matBuyPrice, whyOxBuy, whyOxWear, whySkinWear,
+  whyGamble, boxPrice, boxShares, casinoEv, whyEnhance, whyMatSell, enhFee, itemBonus, weaponStat, matCount, whyScrollBuy,
+  whyGuardBuy, whyRenameBuy, whyArmorSell, whyBagExpand, whyMatBuy, bagNext, matBuyPrice, whyOxBuy, whyOxWear, whySkinWear,
 } from "./game/shop.js";
 import { JUNK, bagSteps } from "./game/junkData.js";
 import { MATERIALS, MAT_BY_ID, ENHANCE, STONE_IDS, enhRate, enhDown } from "./game/itemData.js";
-import { ARMOR_SLOTS, ARMOR_GRADES, ARMOR_BASE, ARMOR_SPECIAL, armorName, armorArt, armorCap, armorNoTrade } from "./game/armorData.js";
-import { wornArmor } from "./game/armor.js";
-import { BOOKS, BOOK_BY_ID, PATCH_BOOKS, GUIDE_BOOKS } from "./game/bookData.js";
-import { storyBook } from "./game/storyAfter.js";
+import { ARMOR_GRADES, ARMOR_BASE, ARMOR_SPECIAL, armorName, armorArt, armorCap, armorNoTrade } from "./game/armorData.js";
+import { POTION_GROUPS, ARMOR_GRADE_CLS, potionText, armorGroups, hit } from "./game/bagView.js";
 import { Coin } from "./ui/icons.jsx";
 import { ONYX, OX_ICON, OX_ACC, OX_ACC_BIT, OX_TITLES, OX_GOODS, oxIconStyle, oxOf, accOwned, accWorn } from "./game/onyxData.js";
 import { titleUp, titleUpText } from "./game/socialData.js";
 import { useCasinoRun, DiceStage, SlotStage, BoxStage, CASINO_SKIP } from "./CasinoStage.jsx";
 import { AlchemyShop } from "./AlchemyPanel.jsx";
 import { isSpecialPotion, canBuyPotion } from "./game/alchemy.js";
-import { ALCH_MATS } from "./game/alchemyData.js";
-import { ABYSS_MATS } from "./game/abyssData.js";
-import { NAME_MAX, cleanName } from "./game/rpg.js";
-import { nameFree, errText } from "./net/rpgSave.js";
+import { NAME_MAX } from "./game/rpg.js";
 
 const won = (n) => Math.round(n).toLocaleString("ko-KR");
 const pct = (v, d = 1) => `${(Math.round(v * 100 * 10 ** d) / 10 ** d).toLocaleString("ko-KR")}%`;
@@ -103,11 +91,9 @@ export const Empty = ({ children }) => <p className="shop-empty">{children}</p>;
 
 /* ── 찾기 · 정렬 · 분류(12월 11일) — 가방과 상점 목록이 같이 쓴다 ──────────────
    Chips 는 한 줄 분류 단추, Finder 는 이름 찾기 칸과 정렬 고르기. 고른 값은 창을 닫아도 기억한다(localStorage) */
-const norm = (v) => String(v || "").toLowerCase().replace(/\s+/g, "");
-const hit = (q, ...names) => !q || names.some((n) => norm(n).includes(norm(q)));
 const readPick = (k, def) => { try { return localStorage.getItem(k) || def; } catch { return def; } };
 // 기억하는 useState — 이 기기에서 마지막으로 고른 분류 · 정렬
-function useKept(key, def) {
+export function useKept(key, def) {
   const [v, setV] = useState(() => readPick(key, def));
   const set = (x) => { setV(x); try { localStorage.setItem(key, x); } catch { /* 저장 못 하면 이번만 */ } };
   return [v, set];
@@ -154,7 +140,7 @@ function WeaponItem({ w, tag, desc, price, acts, dim }) {
   );
 }
 // 전설 무기 스킬 한 줄 — 패시브 · 스킬(X 키) · 원소 연계
-function weaponSkillLine(id) {
+export function weaponSkillLine(id) {
   const W = WEAPON_SKILLS[id];
   return `${W.role} — ${W.passive ? `패시브 「${W.passive.name}」 ${W.passive.note} · ` : ""}스킬 「${W.name}」${W.skill.note ? ` ${W.skill.note}` : ""} · X 키 · ${W.skill.cd}초마다`
     + (W.dot ? ` · 화상 · 독 피해 +${Math.round(W.dot * 100)}%` : "")
@@ -162,9 +148,8 @@ function weaponSkillLine(id) {
 }
 
 /* ── 방어구 — 등급 표시 · 효과 글 ─────────────────────────────── */
-const ARMOR_GRADE_CLS = ["g0", "g2", "g3", "g4"];      // 무기 등급 색을 빌려 쓴다 — 초급 회색 · 희귀 파랑 · 영웅 보라 · 전설 금빛
 const pc = (v) => `${Math.round(v * 1000) / 10}%`;
-function armorText(sl, g) {
+export function armorText(sl, g) {
   const b = ARMOR_BASE[sl][g];
   const base = { head: `최대 체력 +${pc(b)}`, body: `받는 피해 ${pc(b)} 감소`, legs: `공격력 +${pc(b)}`, feet: `이동 속도 +${pc(b)}` }[sl];
   const sp = ARMOR_SPECIAL[sl] && ARMOR_SPECIAL[sl][g];
@@ -187,38 +172,11 @@ function ArmorItem({ a, n = 1, tag, price, acts, desc }) {
   );
 }
 
-// 같은 부위 · 같은 등급은 한 줄로 모아 개수로 보인다. wear 는 끼기 · 빼기에 쓸 것(낀 것이 있으면 그것), sell 은 팔 것(낀 것은 맨 나중)
-function armorGroups(bag) {
-  const groups = new Map();
-  (bag.a || []).forEach((a) => {
-    const k = `${a.s}:${a.g}:${a.set || ""}`;
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(a);
-  });
-  return [...groups.values()].map((list) => {
-    const worn = list.find((a) => wornArmor(bag, a.s) === a);
-    return { n: list.length, worn, wear: worn || list[0], sell: list.find((a) => a !== worn) || worn };
-  });
-}
-
-export function potionText(p) {
-  if (p.kind === "heal") return `최대 체력의 ${pct(p.pct, 0)} 회복${p.rune ? ` · 룬 던전에서만 마십니다 · 다시 마시기까지 ${p.wait}초` : ""}`;
-  if (p.kind === "boost") return boostText(p);
-  if (p.kind === "job") return `직업 레벨과 열린 연마가 모두 ${p.lv}씩 오릅니다 · 직업 레벨이 없는 전직은 전직 숙련도 +${p.mastery}`;
-  if (p.kind === "buff") return `${durText(p.dur)} 동안 ${statDef(p.stat).name} +${statDef(p.stat).fmt(p.amt)}`;
-  if (p.kind === "speed") return `${durText(p.dur)} 동안 이동 속도 +${Math.round(p.amt * 100)}%`;
-  if (p.kind === "hide") return `${p.dur}초 동안 보스도 몹도 알아채지 못합니다 · 공격해도 풀리지 않습니다 · 결투장 · 던전에서는 못 마십니다`;
-  if (p.kind === "adv") return "전직을 비웁니다 · 숙련도와 전투 특성이 사라집니다 · 전직 교관에게서 시험 없이 다른 전직을 고릅니다";
-  if (p.kind === "elem") return "마법사의 원소를 다른 원소로 바꿉니다 · 마실 때 원소를 고릅니다";
-  if (p.kind === "xp") return `${Math.round(p.dur / 60)}분 동안 얻는 경험치가 ${p.mul}배 · 다시 마시기는 효과가 끝난 뒤에`;
-  if (p.kind === "gender") return "캐릭터 성별이 바뀝니다 · 결투 중에는 마실 수 없습니다";
-  return "찍은 스탯 포인트를 모두 돌려받는다";
-}
 /* 전직 초기화 · 원소 전환 물약 — 마시기 전에 늘 한 번 더 묻는다(원소는 여기서 고른다) */
 const askFirst = (p) => p.kind === "adv" || p.kind === "elem" || p.kind === "gender";
-const drinkAct = (h, p, send, setAsk, extra = {}) => ({ label: "마시기", ...extra, why: whyPotionUse(h, p.id),
+export const drinkAct = (h, p, send, setAsk, extra = {}) => ({ label: "마시기", ...extra, why: whyPotionUse(h, p.id),
   onClick: () => (askFirst(p) ? setAsk(p) : send({ op: "puse", id: p.id })) });
-function DrinkAsk({ h, p, send, onClose }) {
+export function DrinkAsk({ h, p, send, onClose }) {
   const [el, setEl] = useState("");
   if (!p) return null;
   const elem = p.kind === "elem";
@@ -393,7 +351,6 @@ function SkillShop({ h, send }) {
 }
 
 /* ── 물약 상점 — 제작 · 구매 · 의뢰 · 정보 탭(AlchemyPanel.jsx). 구매 탭의 물약 목록은 종류별로 묶는다 ── */
-const POTION_GROUPS = [["heal", "회복 물약"], ["buff", "버프 물약"], ["speed", "이속 물약"], ["hide", "투명화 물약"], ["boost", "강화 물약"], ["xp", "경험치 물약"], ["job", "직업 물약"], ["reset", "스탯 초기화"], ["adv", "전직 초기화"], ["elem", "원소 전환"]];
 function PotionShop({ h, send }) {
   return <AlchemyShop h={h} send={send} Buy={PotionBuy} />;
 }
@@ -806,7 +763,7 @@ function JunkShop({ h, send }) {
 
 /* ── 주문서 상점 — 지역 워프권 ─────────────────────────────── */
 // 지역의 레벨 — 그 지역으로 가는 문 이름("늑대 사냥터 · 10~20레벨")에서 읽는다
-const warpHint = (id) => {
+export const warpHint = (id) => {
   const hi = HIGH_BY_ID[id];
   if (hi) return `${hi.lv[0]}~${hi.lv[1]}레벨 · ${highEnterLv(id)}레벨부터 · 계몽의 눈 필요`;
   const deep = DEEP_MAPS.find((d) => d.id === id);
@@ -821,7 +778,7 @@ function ScrollShop({ h, send }) {
       <Tabs on={tab} set={setTab} tabs={[["warp", "지역 워프권", `${h.bag.wp || 0}회`], ["guard", GUARD.name, `${h.bag.gd || 0}장`], ["name", RENAME.name, `${h.bag.nt || 0}장`]]} />
       {tab === "warp" && (
         <>
-          <p className="shop-note">쓰면 고른 지역의 입구로 바로 옮겨 갑니다. 한 번에 1회씩 줄어듭니다. 가방(I)의 주문서 탭에서 씁니다.</p>
+          <p className="shop-note">쓰면 고른 지역의 입구로 바로 옮겨 갑니다. 한 번에 1회씩 줄어듭니다. 가방(I)의 소비품 탭에서 씁니다.</p>
           <Head sub={`가진 워프권 ${h.bag.wp || 0}회 · 많이 살수록 1회 값이 쌉니다`}>지역 워프권</Head>
           {SCROLLS.map((sc) => (
             <Item key={sc.id} name={sc.name}
@@ -844,7 +801,7 @@ function ScrollShop({ h, send }) {
         <>
           <Head sub={`가진 변경권 ${h.bag.nt || 0}장 · ${RENAME.max}장까지`}>{RENAME.name}</Head>
           <Item name={RENAME.name}
-            desc={`캐릭터 이름을 한 번 바꿉니다. 가방(I)의 주문서 탭에서 씁니다. 이름은 1~${NAME_MAX}자이고 다른 사람이 쓰는 이름은 쓸 수 없습니다. 코드는 그대로입니다.`}
+            desc={`캐릭터 이름을 한 번 바꿉니다. 가방(I)의 소비품 탭에서 씁니다. 이름은 1~${NAME_MAX}자이고 다른 사람이 쓰는 이름은 쓸 수 없습니다. 코드는 그대로입니다.`}
             price={<Price n={RENAME.price} />}
             acts={[{ label: "사기", main: true, why: whyRenameBuy(h), onClick: () => send({ op: "rnbuy" }) }]} />
         </>
@@ -856,7 +813,7 @@ function ScrollShop({ h, send }) {
 /* ── 황금 진열장 상점(11월 27일) — 오닉스로만 판다. 값 · 막힌 이유는 판정과 같은 whyOxBuy · whyOxWear. 산 장신구는 여기와 가방에서 단다 ── */
 export const OnyxIcon = () => <b className="ox-coin" style={oxIconStyle(OX_ICON.onyx)} aria-hidden="true" />;
 const OxPrice = ({ n }) => <span className="shop-price"><OnyxIcon />{won(n)}</span>;
-const wearAct = (h, a, send) => {
+export const wearAct = (h, a, send) => {
   const on = (accWorn(h.bag) & OX_ACC_BIT[a.id]) !== 0;
   return { label: on ? "떼기" : "달기", main: !on, why: whyOxWear(h, a.id), onClick: () => send({ op: "oxwear", id: a.id, on: !on }) };
 };
@@ -932,9 +889,9 @@ function OnyxShop({ h, send, setPv }) {
 const BODIES = { scroll: ScrollShop, weapon: WeaponShop, skill: SkillShop, potion: PotionShop, casino: Casino, forge: Forge, junk: JunkShop, onyx: OnyxShop };
 
 // 창의 틀 — 머리(이름 · 한 줄 · 코인 · 닫기) · 결과 한 줄 · 내용
-export function Frame({ title, sub, coins, ox, admin, note, quiet, onClose, side, children }) {
+export function Frame({ title, sub, coins, ox, admin, note, quiet, onClose, side, cls = "", children }) {
   const win = (
-      <div className="shop" role="dialog" aria-label={title}>
+      <div className={`shop ${cls}`} role="dialog" aria-label={title}>
         <div className="shop-top">
           <div className="shop-title">
             <b>{title}</b>
@@ -969,372 +926,3 @@ export function ShopPanel({ shop, h, send, note, onClose }) {
     </Frame>
   );
 }
-
-/* ── 책 — 패치노트와 가이드(bookData.js). 책장에서 한 권을 고르면 쪽을 넘기며 읽는다 ──
-   12월 11일 사용자 「패치노트와 가이드 분리」 — 책장 위 단추로 패치노트 · 가이드를 나눠 한쪽만 보인다 */
-function Books({ tab0, h, book0 }) {
-  // 가방을 "책"으로 바로 열면 가장 새 패치노트. 도서관 안내서 책장(libraryData.js books: "guide")에서 열면 첫 가이드
-  const [shelf, setShelf] = useState(book0 === "guide" ? "guide" : "patch");
-  const [id, setId] = useState(tab0 === "book" ? (book0 === "guide" ? GUIDE_BOOKS[0].id : PATCH_BOOKS[0].id) : "");
-  const [pg, setPg] = useState(0);
-  // 메인 이야기를 마친 사람만 — 내 선택으로 엮은 기념 기록서(storyAfter.js)
-  const mine = h && h.rec && h.rec.story ? storyBook(h.bag && h.bag.sq && h.bag.sq.c, h.bag && h.bag.sq && h.bag.sq.t) : null;
-  const book = mine && id === mine.id ? mine : BOOK_BY_ID[id];
-  if (!book) {
-    const row = (b) => (
-      <div key={b.id} className="book-row" style={{ "--bk": b.color }}>
-        <i className="book-spine" />
-        <div className="book-main"><b>{b.title}</b><span>{b.sub} · {b.pages.length}쪽</span></div>
-        <button type="button" className="shop-btn" onClick={() => { setId(b.id); setPg(0); }}>읽기</button>
-      </div>
-    );
-    return (
-      <>
-        <Chips label="책 종류" opts={[["patch", "패치노트", PATCH_BOOKS.length], ["guide", "가이드", GUIDE_BOOKS.length + (mine ? 1 : 0)]]} on={shelf} set={setShelf} />
-        {shelf === "patch" ? (
-          <>
-            <Head sub="새 소식이 위에 있습니다 · 가방 칸을 차지하지 않습니다">패치노트</Head>
-            {PATCH_BOOKS.map(row)}
-          </>
-        ) : (
-          <>
-            <Head sub="게임의 모든 안내">가이드</Head>
-            {GUIDE_BOOKS.map(row)}
-            {mine && <Head sub="메인 이야기를 마친 기록">기념 기록서</Head>}
-            {mine && row(mine)}
-          </>
-        )}
-      </>
-    );
-  }
-  const page = book.pages[Math.min(pg, book.pages.length - 1)];
-  return (
-    <div className="book" style={{ "--bk": book.color }}>
-      <div className="book-top">
-        <button type="button" className="shop-btn" onClick={() => { setShelf(GUIDE_BOOKS.includes(book) || book === mine ? "guide" : "patch"); setId(""); }}>책장</button>
-        <b>{book.title}</b>
-      </div>
-      <div className="book-page">
-        <h4>{page.h}</h4>
-        {page.p.map((t, i) => <p key={i}>{t}</p>)}
-      </div>
-      <div className="book-nav">
-        <button type="button" className="shop-btn" disabled={pg <= 0} onClick={() => setPg(pg - 1)}>이전</button>
-        <span>{Math.min(pg, book.pages.length - 1) + 1} / {book.pages.length}</span>
-        <button type="button" className="shop-btn" disabled={pg >= book.pages.length - 1} onClick={() => setPg(pg + 1)}>다음</button>
-      </div>
-    </div>
-  );
-}
-
-/* ── 이름 변경권 쓰기 — 새 이름 → 쓸 수 있는지 확인 → 한 번 더 묻기 → 전용 서버가 바꾼다(room.js rename) ── */
-function RenameAsk({ cur, onRename, onClose }) {
-  const [v, setV] = useState("");
-  const [sure, setSure] = useState("");               // 확인을 마친 새 이름
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const check = async () => {
-    const n = cleanName(v);
-    if (!n) return setErr("새 이름을 한 글자 이상 적어 주세요.");
-    if (n === cur) return setErr("지금 이름과 같습니다.");
-    setBusy(true);
-    const r = await nameFree(n);
-    setBusy(false);
-    if (!r.ok) return setErr(errText(r));
-    if (!r.free && n.toLowerCase() !== String(cur || "").toLowerCase()) return setErr("이미 쓰는 이름입니다. 다른 이름을 정해 주세요.");
-    setErr(""); setSure(n);
-  };
-  const go = async () => {
-    setBusy(true);
-    const r = await onRename(sure);
-    setBusy(false);
-    if (!r.ok) { setErr(r.msg); setSure(""); return; }
-    onClose();
-  };
-  return (
-    <div className="shop-confirm" role="alertdialog" aria-modal="true" aria-label={RENAME.name}>
-      <div className="shop-confirm-box">
-        <b className="shop-confirm-title">{sure ? "이 이름으로 바꿀까요?" : "새 이름 정하기"}</b>
-        {sure ? (
-          <>
-            <p className="shop-rename"><span>{cur}</span><i aria-hidden="true">→</i><b>{sure}</b></p>
-            <p>{RENAME.name} 1장을 씁니다. 바꾼 뒤에는 처음 화면으로 나가 새 이름으로 다시 들어옵니다. 다른 기기에서는 새 이름과 지금 코드로 이어 합니다.</p>
-          </>
-        ) : (
-          <>
-            <p>1~{NAME_MAX}자. 다른 사람이 쓰는 이름은 쓸 수 없습니다.</p>
-            <input className="shop-rename-input" value={v} maxLength={NAME_MAX} placeholder="새 이름" aria-label="새 이름" autoFocus
-              onChange={(e) => { setV(e.target.value); setErr(""); }} onKeyDown={(e) => { if (e.key === "Enter" && !busy) check(); }} />
-          </>
-        )}
-        {err && <p className="shop-confirm-err">{err}</p>}
-        <div className="shop-confirm-acts">
-          <button type="button" className="shop-btn" disabled={busy} onClick={sure ? () => setSure("") : onClose}>{sure ? "다시 쓰기" : "취소"}</button>
-          <button type="button" className="shop-btn main" disabled={busy} onClick={sure ? go : check}>{busy ? "확인 중…" : sure ? "바꾸기" : "다음"}</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ── 가방 — 어디서나 연다. 무기 장착 · 물약 마시기 · 주문서 쓰기 · 배운 스킬 ──
-   12월 11일: 탭마다 분류 단추 · 이름 찾기 · 정렬을 더했다. 마지막으로 연 탭과 고른 정렬은 이 기기에 남는다 */
-const A_SORTS = [["grade", "등급 높은 순"], ["slot", "부위 순"]];
-const M_SORTS = [["kind", "분류 순"], ["many", "많은 순"], ["name", "이름 순"]];
-const ALCH_IDS = new Set(ALCH_MATS.map((m) => m.id));
-const ABYSS_IDS = new Set(ABYSS_MATS.map((m) => m.id));
-const MAT_KINDS = [["stone", "강화석"], ["boss", "보스 재료"], ["abyss", "심연의 탑"], ["alch", "연금술"], ["etc", "그 밖"]];
-const matKind = (m) => (m.stone ? "stone" : ALCH_IDS.has(m.id) ? "alch" : ABYSS_IDS.has(m.id) ? "abyss" : m.sell > 0 ? "boss" : "etc");
-const MAT_ORDER = Object.fromEntries(MAT_KINDS.map(([k], i) => [k, i]));
-const potionGroupOf = (p) => (POTION_GROUPS.some(([k]) => k === p.kind) ? p.kind : "etc");
-export function BagPanel({ h, send, note, onClose, tab0 = "weapon", book0, myName, onRename, onXmas }) {
-  const [keptTab, keepTab] = useKept("flg:bagTab", "weapon");
-  const [tab, setTabNow] = useState(tab0 === "stat" || tab0 === "weapon" ? keptTab : tab0);   // 능력치 탭은 뺐다(스탯 창에서 본다) · 따로 고른 탭이 없으면 마지막 탭
-  const [q, setQ] = useState("");                     // 이름 찾기 — 탭을 바꾸면 비운다
-  const setTab = (t) => { setTabNow(t); keepTab(t); setQ(""); };
-  const [wtab, setWtab] = useState("all");            // 무기 종류
-  const [wsort, setWsort] = useKept("flg:wsort", "new");
-  const [aslot, setAslot] = useState("all");          // 방어구 부위
-  const [asort, setAsort] = useKept("flg:asort", "grade");
-  const [pk, setPk] = useState("all");                // 물약 분류
-  const [mk, setMk] = useState("all");                // 재료 분류
-  const [msort, setMsort] = useKept("flg:msort", "kind");
-  const [renaming, setRenaming] = useState(false);
-  const qs = h.bag.qs || [];
-  const xa = h.bag.xa || [];                         // 산타 장신구 — 차례마다 가진 수(christmasData.js XMAS_ACCS)
-  const xw = h.bag.xw || 0;
-  const xmaN = worldSetCount(h, XMAS_ARMOR.set);    // 입은 산타 방어구 부위 수 — 세트 효과(xmasGear.js)
-  const w = equipped(h.bag);
-  const potions = POTIONS.filter((p) => h.bag.p[p.id] > 0);
-  const [ask, setAsk] = useState(null);              // 마시기 전에 묻는 물약(전직 초기화 · 원소 전환)
-  const skills = SKILLS.filter((s) => h.bag.s[s.id] > 0);
-  const mats = MATERIALS.filter((m) => matCount(h.bag, m.id) > 0);
-  const scrolls = [h.bag.wp, h.bag.gd, h.bag.nt].filter((n) => n > 0).length;
-  // 무기 — 종류 단추(가방에 있는 종류만) · 찾기 · 정렬. 낀 무기는 늘 맨 위
-  const weaponTabs = wTypeOpts(h.bag.w);
-  const wOn = weaponTabs.some(([id]) => id === wtab) ? wtab : "all";
-  const weapons = sortWeapons(h.bag.w.filter((x) => (wOn === "all" || x.t === wOn) && hit(q, weaponName(x))), wsort, h.bag.e);
-  // 방어구 — 부위 단추 · 찾기 · 정렬
-  const groupsA = armorGroups(h.bag);
-  const slotOpts = [["all", "전체", (h.bag.a || []).length], ...ARMOR_SLOTS.map((sl) => [sl.id, sl.name, (h.bag.a || []).filter((a) => a.s === sl.id).length])];
-  const slotIdx = Object.fromEntries(ARMOR_SLOTS.map((sl, i) => [sl.id, i]));
-  const armors = groupsA.filter(({ wear: a }) => (aslot === "all" || a.s === aslot) && hit(q, armorName(a.s, a.g, a.set)))
-    .sort((x, y) => (!!y.worn - !!x.worn) || (asort === "slot" ? slotIdx[x.wear.s] - slotIdx[y.wear.s] || y.wear.g - x.wear.g : y.wear.g - x.wear.g || slotIdx[x.wear.s] - slotIdx[y.wear.s]));
-  // 물약 — 칸에 넣은 것 · 종류 단추 · 찾기
-  const pGroups = [...POTION_GROUPS, ["etc", "그 밖"]].filter(([k]) => potions.some((p) => potionGroupOf(p) === k));
-  const pOpts = [["all", "전체", potions.length], ["slot", "칸에 넣음", potions.filter((p) => qs.includes(p.id)).length], ...pGroups.map(([k, t]) => [k, t.replace(" 물약", ""), potions.filter((p) => potionGroupOf(p) === k).length])];
-  const pOn = pOpts.some(([id]) => id === pk) ? pk : "all";
-  const potionShown = potions.filter((p) => (pOn === "all" || (pOn === "slot" ? qs.includes(p.id) : potionGroupOf(p) === pOn)) && hit(q, p.name));
-  // 재료 — 분류 단추 · 찾기 · 정렬
-  const mOpts = [["all", "전체", mats.length], ...MAT_KINDS.filter(([k]) => mats.some((m) => matKind(m) === k)).map(([k, t]) => [k, t, mats.filter((m) => matKind(m) === k).length])];
-  const mOn = mOpts.some(([id]) => id === mk) ? mk : "all";
-  const matShown = mats.filter((m) => (mOn === "all" || matKind(m) === mOn) && hit(q, m.name)).sort((x, y) =>
-    msort === "many" ? matCount(h.bag, y.id) - matCount(h.bag, x.id) : msort === "name" ? x.name.localeCompare(y.name, "ko") : MAT_ORDER[matKind(x)] - MAT_ORDER[matKind(y)]);
-  const potionRow = (p) => {
-    const at = qs.indexOf(p.id);
-    return (
-      <Item key={p.id} name={p.name}
-        meta={<span className="shop-meta"><span>× {h.bag.p[p.id]}</span>{at >= 0 && <span className="shop-tag">칸 {at + 1}</span>}</span>}
-        desc={potionText(p)}
-        acts={[drinkAct(h, p, send, setAsk),
-          ...(p.noSlot ? [] : Array.from({ length: POTION.slots }, (_, i) => ({ label: `칸 ${i + 1}`, main: at === i,
-            onClick: () => send({ op: "qset", i, id: at === i ? "" : p.id }) })))]} />
-    );
-  };
-  const renameWhy = !(h.bag.nt > 0) && !h.admin ? ["주문서 상점에서 삽니다"] : !onRename ? ["새 서버에서만 쓸 수 있습니다"] : [];
-  return (
-    <Frame title="가방" sub="무기 · 방어구 · 장신구 · 물약 · 재료 · 주문서 · 스킬 · 책" coins={h.coins} ox={oxOf(h.bag)} admin={h.admin} note={note} onClose={onClose}>
-      <Tabs on={tab} set={setTab} tabs={[["weapon", "무기", h.bag.w.length], ["armor", "방어구", (h.bag.a || []).length], ["acc", "장신구", OX_ACC.filter((a) => accOwned(h.bag) & OX_ACC_BIT[a.id]).length + XMAS_ACCS.filter((_, i) => xa[i] > 0).length], ["potion", "물약", potions.length], ["mat", "재료", mats.length], ["scroll", "주문서", scrolls], ["skill", "스킬", skills.length], ["book", "책", BOOKS.length]]} />
-      {tab === "book" && <Books tab0={tab0} h={h} book0={book0} />}
-      {tab === "acc" && (
-        <>
-          <Head sub="겉모습만 바꿉니다 · 여러 개를 함께 달 수 있습니다">장신구</Head>
-          {!accOwned(h.bag) && <Empty>광장의 황금 진열장 상점에서 {ONYX.name}로 살 수 있습니다.</Empty>}
-          <OnyxAccList h={h} send={send} />
-          {xa.some(Boolean) && <>
-            <Head sub="달면 캐릭터에 보입니다 · 여러 개를 함께 달 수 있습니다 · 거래할 수 없습니다">산타 장신구</Head>
-            {XMAS_ACCS.map((a, i) => xa[i] > 0 && (
-              <Item key={a.id} art={xmasAccArt(a.id)} name={a.name}
-                meta={<span className="shop-meta"><span>크리스마스</span><span>× {xa[i]}</span>{xw & (1 << i) ? <span className="shop-tag">달았음</span> : null}</span>} desc={a.note}
-                acts={onXmas ? [{ label: xw & (1 << i) ? "빼기" : "달기", main: !(xw & (1 << i)), onClick: () => onXmas({ act: "accWear", id: a.id }) }] : []} />
-            ))}
-          </>}
-        </>
-      )}
-      {tab === "weapon" && (
-        <>
-          <Head sub={`${h.bag.w.length}/${weaponCap(h)} · 하나만 낍니다`}>{w ? `장착 — ${weaponName(w)}` : "장착한 무기 없음"}</Head>
-          {!h.bag.w.length && <Empty>무기상점에서 살 수 있습니다.</Empty>}
-          {h.bag.w.length > 0 && (
-            <>
-              <Chips label="무기 종류" opts={weaponTabs} on={wOn} set={setWtab} />
-              <Finder q={q} setQ={setQ} sort={wsort} setSort={setWsort} sorts={W_SORTS} count={weapons.length} />
-            </>
-          )}
-          {h.bag.w.length > 0 && !weapons.length && <Empty>찾는 무기가 없습니다.</Empty>}
-          {weapons.map((x) => (
-            <WeaponItem key={x.u} w={x} tag={x.u === h.bag.e ? "장착 중" : ""}
-              acts={[x.u === h.bag.e
-                ? { label: "해제", why: whyEquip(h, 0), onClick: () => send({ op: "equip", u: 0 }) }
-                : { label: "장착", main: true, why: whyEquip(h, x.u), onClick: () => send({ op: "equip", u: x.u }) }]} />
-          ))}
-        </>
-      )}
-      {tab === "armor" && (
-        <>
-          <Head sub="부위마다 하나씩 낍니다 · 같은 부위의 다른 것을 끼면 바뀝니다">착용 중</Head>
-          <div className="shop-worn">
-            {ARMOR_SLOTS.map((sl) => {
-              const a = wornArmor(h.bag, sl.id);
-              return (
-                <div key={sl.id} className={`shop-worn-slot ${a ? "" : "empty"}`}>
-                  {a ? <EquipmentArt src={armorArt(a.s, a.g, a.set)} /> : <i />}
-                  <span>{sl.name}<small>{a ? `${ARMOR_GRADES[a.g].name}` : "비어 있음"}</small></span>
-                </div>
-              );
-            })}
-          </div>
-          {(h.bag.a || []).some((a) => a.set === XMAS_ARMOR.set) && (
-            <div className="shop-desc xmas-set">
-              <p><b>산타 방어구 세트</b> 입은 부위 {xmaN}/4</p>
-              {XMAS_SET_TEXT.map(([n, , short]) => <p key={n} className={xmaN >= n ? "on" : ""}><b>{n}세트</b> {short}</p>)}
-              <MoreInfo title="산타 방어구 세트 효과">
-                {XMAS_SET_TEXT.map(([n, txt]) => <p key={n} className={xmaN >= n ? "on" : ""}><b>{n}세트</b> {txt}</p>)}
-                <p><small>입은 산타 방어구 부위 수로 셉니다. 지금 {xmaN}부위</small></p>
-              </MoreInfo>
-            </div>
-          )}
-          {WORLD_SETS.filter(set => worldSetCount(h, set.id) > 0).map(set => {
-            const count = worldSetCount(h, set.id);
-            return <div className="world-set-effects" key={set.id}><b>{set.name} 세트 {count}/4</b>
-              <p>{count >= 2 ? '✓' : '○'} 2세트: {set.two}</p><p>{count >= 4 ? '✓' : '○'} 4세트: {set.four}</p></div>;
-          })}
-          <Head sub={`${(h.bag.a || []).length}/${armorCap(h)} · 던전 보스가 떨굽니다`}>가방</Head>
-          {!(h.bag.a || []).length && <Empty>아직 방어구가 없습니다. 방어구 던전 보스가 떨굽니다.</Empty>}
-          {(h.bag.a || []).length > 0 && (
-            <>
-              <Chips label="방어구 부위" opts={slotOpts} on={aslot} set={setAslot} />
-              <Finder q={q} setQ={setQ} sort={asort} setSort={setAsort} sorts={A_SORTS} count={armors.length} />
-            </>
-          )}
-          {(h.bag.a || []).length > 0 && !armors.length && <Empty>찾는 방어구가 없습니다.</Empty>}
-          {armors.map(({ n, worn, wear: a }) => {
-            const on = !!worn;
-            return (
-              <ArmorItem key={a.u} a={a} n={n} tag={on ? "착용 중" : ""}
-                acts={[on ? { label: "빼기", why: whyArmorWear(h, a.u), onClick: () => send({ op: "awear", u: a.u }) }
-                  : { label: "끼기", main: true, why: whyArmorWear(h, a.u), onClick: () => send({ op: "awear", u: a.u }) }]} />
-            );
-          })}
-          {h.admin && WORLD_SETS.map(set => <Item key={set.id} name={`${set.name} 장비 시험`} desc="관리자 전용 · 전설 무기 3종과 세트 방어구 4종을 받습니다. 월드보스 획득은 추후 연결됩니다."
-            acts={[{ label: '장비 받기', why: h.bag.w.length + 3 > weaponCap(h) || h.bag.a.length + 4 > armorCap(h) ? ['무기 3칸과 방어구 4칸이 필요합니다'] : [], onClick: () => send({ op: 'wbgive', set: set.id }) }]} />)}
-          {h.admin && (
-            <Item name="시험용 방어구 받기" desc="관리자만 — 네 부위 × 네 등급 16개를 한 번에 받습니다."
-              acts={[{ label: "받기", why: whyArmorGive(h), onClick: () => send({ op: "agive" }) }]} />
-          )}
-        </>
-      )}
-      {tab === "potion" && (
-        <>
-          <DrinkAsk h={h} p={ask} send={send} onClose={() => setAsk(null)} />
-          <p className="shop-note">칸 1 · 2 · 3 에 넣어 두면 화면 왼쪽 아래 칸이나 숫자키 5 · 6 · 7 로 바로 마십니다. 넣은 칸을 다시 누르면 뺍니다.</p>
-          {!potions.length && <Empty>물약 상점에서 만들 수 있습니다. 제작 레벨 50부터는 살 수도 있습니다.</Empty>}
-          {potions.length > 0 && (
-            <>
-              <Chips label="물약 분류" opts={pOpts} on={pOn} set={setPk} />
-              <Finder q={q} setQ={setQ} count={potionShown.length} />
-            </>
-          )}
-          {potions.length > 0 && !potionShown.length && <Empty>찾는 물약이 없습니다.</Empty>}
-          {pOn === "all" && !q
-            ? pGroups.map(([k, t]) => (
-              <div key={k}>
-                <Head>{t}</Head>
-                {potionShown.filter((p) => potionGroupOf(p) === k).map(potionRow)}
-              </div>
-            ))
-            : potionShown.map(potionRow)}
-        </>
-      )}
-      {tab === "scroll" && (
-        <>
-          {renaming && <RenameAsk cur={myName} onRename={onRename} onClose={() => setRenaming(false)} />}
-          <Head sub={`가진 ${h.bag.nt || 0}장`}>{RENAME.name}</Head>
-          <Item name={RENAME.name} meta={<span className="shop-meta"><span>× {h.bag.nt || 0}</span></span>}
-            desc={`캐릭터 이름을 바꿉니다. 지금 이름은 「${myName || "—"}」입니다. 코드와 기록은 그대로입니다.`}
-            acts={[{ label: "쓰기", main: true, why: renameWhy, onClick: () => setRenaming(true) }]} />
-          <Head sub={`가진 ${h.bag.gd || 0}장 · 강화소에서 켜 두면 떨어질 때 씁니다`}>{GUARD.name}</Head>
-          {!(h.bag.gd > 0) && <Empty>광장의 주문서 상점에서 살 수 있습니다.</Empty>}
-          <Head sub={`남은 ${h.bag.wp || 0}회 · 한 번에 1회`}>지역 워프권</Head>
-          {!(h.bag.wp > 0) && <Empty>광장의 주문서 상점에서 살 수 있습니다.</Empty>}
-          {WARP.maps.filter((id) => !MAPS[id].high || HIGH_OPEN).map((id) => (
-            <Item key={id} name={MAPS[id].name} dim={h.map === id} desc={warpHint(id)}
-              meta={<span className="shop-meta">{h.map === id && <span className="shop-tag">지금 여기</span>}</span>}
-              acts={[{ label: "워프", quiet: true, why: whyWarp(h, id, HIGH_OPEN), onClick: () => send({ op: "warp", to: id }) }]} />
-          ))}
-        </>
-      )}
-      {tab === "mat" && (
-        <>
-          {!mats.length && <Empty>보스를 잡으면 재료를 얻습니다. 강화석은 무기 강화소에서, 다른 재료는 광장 의뢰나 강화소에서 씁니다.</Empty>}
-          {mats.length > 0 && (
-            <>
-              <Chips label="재료 분류" opts={mOpts} on={mOn} set={setMk} />
-              <Finder q={q} setQ={setQ} sort={msort} setSort={setMsort} sorts={M_SORTS} count={matShown.length} />
-            </>
-          )}
-          {mats.length > 0 && !matShown.length && <Empty>찾는 재료가 없습니다.</Empty>}
-          {matShown.map((m) => (
-            <Item key={m.id} name={<>{m.img ? <img className="shop-mat-img" src={m.img} alt="" /> : <i className="shop-mat" style={{ background: m.color }} />}{m.name}</>}
-              meta={<span className="shop-meta"><span>× {matCount(h.bag, m.id).toLocaleString("ko-KR")}</span><span>{MAT_KINDS.find(([k]) => k === matKind(m))[1]}</span></span>} desc={m.note} />
-          ))}
-        </>
-      )}
-      {tab === "skill" && (() => {
-        const ks = h.bag.ks || { job: "", g: ["", ""] };
-        const ws = w && w.sp && WEAPON_SKILLS[w.sp];
-        const slots = [
-          { k: "ult", key: "Shift", name: "궁극기", what: "큰 기술 — 직업 · 원소마다 정해져 있습니다" },
-          { k: "job", key: "R", name: "직업 스킬", id: ks.job },
-          { k: 0, key: "1", name: "일반 스킬 1", id: ks.g[0] },
-          { k: 1, key: "2", name: "일반 스킬 2", id: ks.g[1] },
-          { k: "wpn", key: "X", name: "무기 스킬", what: ws ? `${ws.name} — 낀 무기를 따릅니다` : "전설 무기를 끼면 생깁니다" },
-        ];
-        const set = (slot, id) => send({ op: "kset", slot, id });
-        return (
-          <>
-            <Head sub="쓸 수 있는 스킬은 이 다섯 칸뿐입니다 · 패시브는 칸 없이 늘 듣습니다">스킬 칸</Head>
-            <div className="shop-kslots">
-              {slots.map((q) => {
-                const s = q.id && SKILL_BY_ID[q.id];
-                return (
-                  <div key={q.k} className={`shop-kslot ${s || q.what ? "" : "empty"}`}>
-                    <kbd>{q.key}</kbd>
-                    <span>{q.name}<small>{s ? `${s.name} Lv ${h.bag.s[s.id]}` : q.what || "비어 있음"}</small></span>
-                    {s && <button type="button" className="shop-btn" onClick={() => set(q.k, "")}>빼기</button>}
-                  </div>
-                );
-              })}
-            </div>
-            <Head sub="배운 액티브 스킬을 칸에 넣습니다">배운 스킬</Head>
-            {!skills.length && <Empty>스킬 상점에서 배울 수 있습니다.</Empty>}
-            {skills.map((s) => {
-              const on = s.job ? ks.job === s.id : ks.g.indexOf(s.id);
-              const acts = !s.use ? [] : s.job
-                ? [on ? { label: "칸에 있음", why: ["이미 직업 칸에 있습니다"], quiet: true } : { label: "직업 칸에", main: true, onClick: () => set("job", s.id) }]
-                : [0, 1].map((i) => (on === i ? { label: `칸 ${i + 1} 사용 중`, why: ["이미 이 칸에 있습니다"], quiet: true }
-                  : { label: `칸 ${i + 1}에`, main: on < 0 && !ks.g[i], onClick: () => set(i, s.id) }));
-              return (
-                <Item key={s.id} name={s.name}
-                  meta={<span className="shop-meta"><span>{FAM_BY_ID[s.fam].name}</span><span>{s.kind === "active" ? "액티브" : "패시브"}</span><span>Lv {h.bag.s[s.id]}/{SKILL_BY_ID[s.id].gold.length}</span></span>}
-                  desc={s.note} acts={acts} />
-              );
-            })}
-          </>
-        );
-      })()}
-    </Frame>
-  );
-}
-
-

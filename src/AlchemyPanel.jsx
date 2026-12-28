@@ -2,7 +2,8 @@
    기존 상점 틀(.shop · Tabs · Item)을 그대로 쓴다. 판정은 서버가 한다(shop.js rpgShop op craft · abuy · areq · pbuy).
    막힌 이유는 같은 why* 함수로 미리 보여 준다. 수치는 alchemyData.js */
 import { useEffect, useState } from "react";
-import { Tabs, Item, Head, Empty, Price, potionText } from "./ShopPanel.jsx";
+import { Tabs, Item, Head, Empty, Price } from "./ShopPanel.jsx";
+import { potionText } from "./game/bagView.js";
 import { POTION_BY_ID, whyPotionCraft, whyAlchMatBuy, whyAlchReqDone, todayKey } from "./game/shop.js";
 import { MAT_BY_ID } from "./game/itemData.js";
 import { ALCH, ALCH_MATS, ALCH_SHOP_MATS, ALCH_BUY_N, ALCH_PERKS, ALCH_REQ, RECIPES, GATHER, needCraftXp } from "./game/alchemyData.js";

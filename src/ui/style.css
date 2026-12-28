@@ -4286,3 +4286,118 @@ button.forge-stage:disabled { cursor: default; }
 .gm-skill.dc-re { border-color: #cdf1ff; box-shadow: inset 0 0 0 1px #99e0ff; }   /* 011 다시 누르기 창 — 테두리 한 곳만 밝게 */
 .gm-skill.dc-re .gm-ico b { color: #f5fcff; }
 @media (max-width: 700px) { .dc-tiers { grid-template-columns: repeat(4, auto); } }
+
+/* ── 가방(BagPanel.jsx, 12월 28일 지침서) — 상점 틀(.shop) 위에 목록과 설명 두 칸. 휴대폰 너비에서는 설명이 아래에서 올라온다.
+   등급은 그림 배경의 옅은 색으로만, 금빛 테두리는 고른 물품 하나에만 쓴다 */
+.shop.bag { width: min(920px, calc(100% - 24px)); height: min(660px, calc(100% - 24px)); }
+.bag > .shop-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.bag > .shop-body > .shop-tabs { flex: none; margin: 0; padding: 4px 16px 0; }
+.bag > .shop-body > .shop-tabs button.on { box-shadow: inset 0 -2px var(--sh-gold); }   /* 화면 배율(zoom)에서 1px 밑줄이 잘려 안 보이던 것 */
+.bag-wide { flex: 1 1 auto; min-height: 0; padding: 4px 16px 16px; overflow-y: auto; }
+.bag-cols { position: relative; flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 304px; }
+.bag-list { min-height: 0; padding: 0 16px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.bag-bar { position: sticky; top: 0; z-index: 2; padding: 10px 0 8px; background: var(--sh-bg); }
+.bag-bar .shop-chips { margin: 0 0 8px; }
+.bag-bar .shop-find { margin: 0; }
+.bag-bar .shop-find input { min-width: 90px; }
+.bag-applied { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.bag-applied:has(> .bag-worn-open:only-child) { display: none; }
+.bag-applied button { padding: 3px 9px; cursor: pointer; border-radius: 6px; font-family: inherit; font-size: 12.5px; letter-spacing: -0.02em; color: var(--sh-text); background: rgba(255, 244, 222, 0.07); border: 1px solid var(--sh-line); }
+.bag-applied small { font-size: 12px; color: var(--sh-faint); font-variant-numeric: tabular-nums; }
+.bag-applied .bag-worn-open { display: none; margin-left: auto; background: none; color: var(--sh-mute); }
+.bag-none p { margin: 18px 0 10px; font-size: 13.5px; color: var(--sh-mute); letter-spacing: -0.02em; }
+.bag-none .shop-btn { margin-right: 6px; }
+
+.bag-ico { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; background: rgba(255, 244, 222, 0.04); }
+.bag-ico.g0 { background: rgba(189, 182, 166, 0.13); } .bag-ico.g1 { background: rgba(150, 184, 138, 0.22); } .bag-ico.g2 { background: rgba(128, 160, 200, 0.24); }
+.bag-ico.g3 { background: rgba(166, 132, 200, 0.26); } .bag-ico.g4 { background: rgba(214, 172, 92, 0.28); }
+.bag-ico > img, .bag-ico > .equipment-art, .bag-ico > .bag-atlas, .bag-ico > canvas, .bag-ico > svg, .bag-ico > b { display: block; width: 88%; height: 88%; object-fit: contain; }
+.bag-ico > b { background-repeat: no-repeat; }
+.bag-ico > svg { width: 60%; height: 60%; }
+.bag-atlas { position: relative; overflow: hidden; }
+.bag-atlas img { position: absolute; width: 600%; height: 600%; max-width: none; image-rendering: pixelated; }
+
+.bag-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 42px 92px; align-items: center; gap: 0 12px; width: 100%; padding: 7px 10px 7px 6px; cursor: pointer; text-align: left;
+  font-family: inherit; color: var(--sh-text); background: none; border: 0; border-bottom: 1px solid var(--sh-line); }
+.bag-row:hover, .bag-worn:not(.empty):hover { background: rgba(255, 244, 222, 0.04); }
+.bag-row.on, .bag-cell.on { outline: 2px solid var(--sh-gold); outline-offset: -2px; border-radius: 8px; }
+.bag-row-name { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bag-row-name b { font-weight: 400; font-size: 14.5px; line-height: 1.3; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.bag-row small { display: flex; gap: 8px; font-size: 12px; color: var(--sh-faint); letter-spacing: -0.02em; }
+.bag-row em { font-style: normal; color: var(--sh-text); }
+.bag-row-up, .bag-row-stat { font-size: 14.5px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bag-row-up { color: var(--sh-mute); }
+.bag-row-stat small { justify-content: flex-end; }
+
+.bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; padding-top: 4px; }
+.bag-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px 6px 5px; cursor: pointer;
+  font-family: inherit; color: var(--sh-text); background: var(--sh-row); border: 1px solid var(--sh-line); border-radius: 8px; }
+.bag-cell:hover { background: rgba(255, 244, 222, 0.06); }
+.bag-cell > i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 11px; color: var(--sh-mute); }
+.bag-cell-name { flex: 1; font-size: 12px; line-height: 1.3; letter-spacing: -0.03em; text-align: center; word-break: keep-all; overflow-wrap: anywhere; color: var(--sh-mute); }
+.bag-cell-foot { display: flex; justify-content: space-between; gap: 4px; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.bag-cell-foot em { font-style: normal; color: var(--sh-mute); }
+.bag-cell-foot b { margin-left: auto; font-weight: 400; }
+
+.bag-side { min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--sh-line); background: var(--sh-bg); }
+.bag-side > .shop-empty { padding: 6px 16px; }
+.bag-d-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 14px 10px 16px; }
+.bag-d-head > .bag-ico { width: 60px; height: 60px; }
+.bag-d-head > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.bag-d-head b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 18px; line-height: 1.2; letter-spacing: -0.03em; }
+.bag-d-head .bag-ico b { font-size: 0; }
+.bag-d-head span { font-size: 12.5px; color: var(--sh-mute); letter-spacing: -0.02em; }
+.bag-d-head em { margin-right: 8px; font-style: normal; font-size: 12.5px; }
+.bag-d-head .shop-x { flex: none; align-self: flex-start; }
+.bag-worn-x { display: none; }
+.bag-d-body { flex: 1 1 auto; min-height: 0; padding: 0 16px 12px; overflow-y: auto; }
+.bag-d-body > p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; letter-spacing: -0.02em; color: var(--sh-mute); word-break: keep-all; }
+.bag-d-body > .bag-d-facts { margin-top: 0; color: var(--sh-text); }
+.bag-cmp { width: 100%; margin: 10px 0 2px; border-collapse: collapse; font-size: 13px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.bag-cmp th, .bag-cmp td { padding: 6px 0 6px 8px; font-weight: 400; text-align: right; border-bottom: 1px solid var(--sh-line); }
+.bag-cmp th:first-child { padding-left: 0; text-align: left; color: var(--sh-mute); }
+.bag-cmp thead th { font-size: 11.5px; color: var(--sh-faint); }
+.bag-cmp .up { color: #b9d3a8; } .bag-cmp .down { color: var(--sh-warn); }
+.bag-d-slots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.bag-d-slots > span { flex: 1 0 100%; font-size: 13px; letter-spacing: -0.02em; }
+.bag-d-slots small, .bag-warp small, .bag-worn small { color: var(--sh-faint); font-size: 12px; }
+.bag-d-slots small { margin-left: 6px; }
+.bag-warp { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--sh-line); }
+.bag-warp span, .bag-worn > span:last-child { min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13.5px; letter-spacing: -0.02em; }
+.bag-warp .shop-btn { flex: none; min-width: 0; padding: 5px 12px; }
+.bag-d-acts { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid var(--sh-line); }
+.bag-d-acts .shop-btn { flex: 1; padding: 10px 14px; }
+.bag-d-acts .shop-why { flex: 1 0 100%; margin: 0; }
+.bag-worn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 0; text-align: left; font-family: inherit; color: var(--sh-text); background: none; border: 0; border-bottom: 1px solid var(--sh-line); }
+button.bag-worn { cursor: pointer; }
+.bag-worn.empty { color: var(--sh-faint); }
+.bag-worn.empty .bag-ico { background: none; border: 1px dashed var(--sh-line); box-sizing: border-box; }
+.bag-veil { display: none; }
+@media (max-width: 700px), (max-height: 560px) {   /* 휴대폰(세로 · 눕힘) — 게임 화면이 낮아 찾기 칸도 목록과 함께 밀려 올라간다 */
+  .shop.bag { width: calc(100% - 12px); height: calc(100% - 12px); }
+  .bag .shop-title span { display: block; }
+  .bag > .shop-top { padding: 6px 12px; }
+  .bag > .shop-body > .shop-tabs { padding: 0 12px; }
+  .bag-cols { position: static; grid-template-columns: minmax(0, 1fr); }
+  .bag-list, .bag-wide { padding-left: 12px; padding-right: 12px; }
+  .bag-bar { position: static; padding-top: 8px; }
+  .bag-bar .shop-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .bag-bar .shop-chip { flex: none; }
+  .bag-bar .shop-find { flex-wrap: wrap; gap: 6px; }
+  .bag-bar .shop-find input { flex: 3 1 130px; box-sizing: border-box; }
+  .bag-bar .shop-find select { flex: 1 1 90px; }
+  .bag-applied:has(> .bag-worn-open:only-child) { display: flex; }
+  .bag-applied .bag-worn-open, .bag-worn-x { display: block; }
+  .bag-row { grid-template-columns: 44px minmax(0, 1fr) 34px 76px; gap: 0 8px; padding-right: 6px; }
+  .bag-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+  .bag-veil { display: block; position: absolute; inset: 0; z-index: 3; background: rgba(18, 13, 9, 0.5); }
+  .bag-side { display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; max-height: 94%; border-left: 0; border-top: 1px solid rgba(226, 205, 165, 0.4); border-radius: 12px 12px 0 0; }
+  .bag-side.open { display: flex; animation: bag-up 0.18s ease-out; }
+  .bag-d-head { padding: 8px 12px 6px; }
+  .bag-d-head > .bag-ico { width: 44px; height: 44px; }
+  .bag-d-body { padding: 0 12px 8px; }
+  .bag-d-acts { padding: 6px 12px 8px; }
+  .bag-d-acts .shop-btn { padding: 8px 14px; }
+}
+@keyframes bag-up { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bag-side.open { animation: none; } }

@@ -5,6 +5,7 @@ import { MATERIALS } from './game/itemData.js';
 import { armorName, armorArt, armorNoTrade } from './game/armorData.js';
 import { weaponNoTrade } from './game/wmAwakenData.js';   // 크림슨 레퀴엠 · 웨폰마스터 각성품은 올리지 못한다
 import { TRADE } from './game/tradeData.js';
+import { ITEM_ATLAS, ITEM_ART, WEAPON_ART } from './game/itemIconData.js';
 import { tradeError } from './useTrade.js';
 
 export const label = (x) => x.k === 'w' ? weaponName(x.item) : x.k === 'a' ? armorName(x.item.s, x.item.g, x.item.set)
@@ -12,16 +13,6 @@ export const label = (x) => x.k === 'w' ? weaponName(x.item) : x.k === 'a' ? arm
     : x.k === 'wp' ? '워프권' : x.k === 'xs' ? '크리스마스 양말' : '하락 방지권';
 const XS_TRADE_MAX = 9999;   // 한 번에 올리는 양말 수 — 장부 거래 수량 칸(네 자리)과 같다
 const identity = (x) => `${x.k}:${x.u || ''}`;
-// 내장 이미지 생성 도구로 만든 6×6 물품 그림. 칸 차례는 생성 기록과 함께 보존한다.
-const ATLAS = '/assets/game/rpg/items/trade-icons.webp';
-const ITEM_ART = {
-  'wp:': 0, 'gd:': 1,
-  'p:heal_s': 2, 'p:heal_m': 3, 'p:heal_l': 4, 'p:buff_str': 5,
-  'p:buff_int': 6, 'p:buff_crit': 7, 'p:reset': 8, 'p:speed1': 9, 'p:speed2': 10, 'p:hide1': 11, 'p:hide2': 12,
-  'm:fur': 13, 'm:fang': 14, 'm:tusk': 15, 'm:hide': 16, 'm:blue': 17,
-  'm:eye': 18, 'm:heart': 19, 'm:bone': 20, 'm:rot': 21, 'm:soul': 22, 'm:core': 23, 'm:mane': 24, 'm:silk': 25,
-};
-const WEAPON_ART = { sword: 26, axe: 27, staff: 28, tome: 29, dagger: 30, great: 31, bow: 32 };
 const artOf = (x) => x.k === 'w' ? weaponArt(x.item) : x.k === 'a' ? armorArt(x.item.s, x.item.g, x.item.set) : null;
 const atlasOf = (x) => x.k === 'w' && !weaponArt(x.item) ? WEAPON_ART[x.item.t] : ITEM_ART[identity(x)];
 const categories = [['scroll', '주문서'], ['item', '아이템'], ['potion', '물약']];
@@ -34,7 +25,7 @@ function ItemTile({ item, onClick, disabled, action }) {
     aria-label={`${name}${amount ? ` ${amount}개` : ''}${action ? ` · ${action}` : ''}`}
     title={name} onClick={onClick}>
     <span className="trade-slot-visual">{cell !== undefined && !failed ? <span className="trade-slot-atlas" aria-hidden="true">
-      <img src={ATLAS} alt="" draggable={false} style={{ left: `${-(cell % 6) * 100}%`, top: `${-Math.floor(cell / 6) * 100}%` }} onError={() => setFailed(true)} />
+      <img src={ITEM_ATLAS} alt="" draggable={false} style={{ left: `${-(cell % 6) * 100}%`, top: `${-Math.floor(cell / 6) * 100}%` }} onError={() => setFailed(true)} />
     </span> : src && !failed ? <EquipmentArt src={src} draggable={false} onError={() => setFailed(true)} /> : null}</span>
     <span className="trade-slot-name">{name}</span>
     {amount > 0 && <small className="trade-slot-count">{amount}</small>}

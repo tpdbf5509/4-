@@ -219,7 +219,8 @@ import { ARMOR_SLOTS, ARMOR_GRADES } from "./game/armorData.js";
 import { UPDATES, RPG_NOTICE } from "./game/updates.js";
 import { keyLayout, offCount, activeActs, keyOrder } from "./game/keyScope.js";
 import { KEY_ACTIONS, KEY_SLOTS, loadKeys, saveKeys, defaultKeys, bindKey, clearKey, keyMap, keyLabel, keyOf, mouseCode, frostKeys } from "./game/keys.js";
-import { ShopPanel, BagPanel, OnyxIcon, Tabs } from "./ShopPanel.jsx";
+import { ShopPanel, OnyxIcon, Tabs } from "./ShopPanel.jsx";
+import { BagPanel } from "./BagPanel.jsx";
 import LootPanel from "./LootPanel.jsx";                     // 보스 보상 「아이템 획득」 창(11월 27일)
 import { OX_DAILY } from "./game/onyxData.js";
 import { oxDayView, whyOxDaily } from "./game/onyxSource.js";   // 일일 의뢰 오닉스(11월 27일)

@@ -15,7 +15,7 @@ import {STORY_MAPS, STORY_GATES, RUIN_CHAIN, storyNpcsOf, storySightsOf, storyBl
 import {LIBRARY, LIBRARY_MAPS} from './libraryData.js';
 import {faceAim, faceAt} from './faceDir.js';
 import {storyGateOpen, storyGateWhy, storyCleared} from './storyQuestData.js';
-import {DUEL, inDuel, duelHealing, duelShield, healCut, withCast, makeCast, restoreCasts} from './duelBalance.js';
+import {DUEL, duelCrit, inDuel, duelHealing, duelShield, healCut, withCast, makeCast, restoreCasts} from './duelBalance.js';
 export {DUEL} from './duelBalance.js';
 import {duelInput,tickDuelMatches,duelOpponents,duelMembers,duelZoneK} from './duel.js';
 import { blocks, blockInput } from './block.js';
@@ -2193,7 +2193,7 @@ function hitFoe(g, h, o, raw, basic, dot, sure, side) {
   if (!field && !off) {
     dmg *= runeDeal(h, o, skill, !!basic && !side, !!dot);   // 룬 상호작용
     crit = sure || Math.random() < critTotal(critChance(h), dot ? 0 : runeCritAdd(h, o, skill, !!basic && !side));
-    if (crit) dmg *= critMul(h) + runeCdmgAdd(h, o, skill);
+    if (crit) dmg *= duelCrit(critMul(h) + runeCdmgAdd(h, o, skill));
   }
   if (!field) {
     const c = h.cast || newCast(h), key = `${o.pi}:${o.who}`;

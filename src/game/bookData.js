@@ -8,6 +8,7 @@ import {
   MAPS, SPAWNS, MOB, FAR_EASE, lateEase, JOBS, ELEMS, LV_MAX, STAT_MAX, STAT_PER_LV, statEarned, FAR_MAPS, FIELD_PVP, DUEL, DASH, RPG,
   RPG_SERVERS, RPG_SERVER_CAP, needXp, STATS, STAT_START, CRIT_MAX,
 } from "./rpg.js";
+import { duelCrit } from "./duelBalance.js";
 import { DROP_ROLL, MAT_BY_ID } from "./itemData.js";
 import { BOARD } from "./boardData.js";
 import { DEEP, DEEP_MAPS } from "./deepData.js";
@@ -55,6 +56,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-28-duel-crit", title: "패치노트 · 12월 28일 (5)", sub: "결투장 치명타 피해", color: "#d8bd86",
+    pages: [{ h: "결투장 치명타 피해", p: ["결투장에서 치명타 피해는 150%까지 그대로 들어가고 넘는 만큼은 10%만 들어갑니다(전에는 모두).", "치명타 피해가 1000%면 결투장에서는 1000% → 235%입니다. 300%면 300% → 165%입니다.", "확정 치명타 스킬도 같습니다. 사냥터와 던전, 피해 한도는 바뀌지 않았습니다."] }] },
   { id: "patch-2026-12-28-duel-stats", title: "패치노트 · 12월 28일 (4)", sub: "결투장 능력치 · 총 능력치", color: "#d8bd86",
     pages: [
       { h: "결투장 능력치", p: ["결투장에서 능력치가 모두 적용됩니다.", "치명타가 결투장에서도 터집니다. 치명타 확률과 치명타 피해가 사냥터와 똑같이 들어갑니다(전에는 확정 치명타 스킬만).", "룬과 펫, 칭호의 % 능력치가 모두 적용됩니다(전에는 이동 속도만).", "이웃 룬 효과도 적용됩니다. 몬스터나 보스라고 적힌 효과는 사람에게 듣지 않습니다.", `한 번에 들어가는 피해 한도는 평타 ${DUEL.basicPct * 100}% · 스킬 ${DUEL.skillPct * 100}% · 궁극기 ${DUEL.ultPct * 100}%로 전과 같습니다.`, "치명타로 맞으면 피해 숫자가 금색으로 보입니다."] },
@@ -1357,6 +1360,7 @@ export const GUIDE_BOOKS = [
       ] },
       { h: "결투장에서", p: [
         "위 능력치가 모두 결투장에서도 적용됩니다. 치명타와 룬, 펫, 칭호도 같습니다.",
+        `치명타 피해는 ${per100(DUEL.crit.base)}까지 그대로 들어가고 넘는 만큼은 ${per100(DUEL.crit.over)}만 들어갑니다. 1000%면 ${per100(duelCrit(10))}입니다.`,
         `능력치로 피해를 셈한 뒤 ${per100(DUEL.dmgMul)}로 줄입니다. 한 번에 상대 최대 체력의 평타 ${per100(DUEL.basicPct)} · 스킬 ${per100(DUEL.skillPct)} · 궁극기 ${per100(DUEL.ultPct)}까지만 들어갑니다.`,
         "상대 방어력과 보호막은 그다음에 뺍니다. 그래서 방어력은 한도에 걸린 피해도 줄입니다.",
         `회복은 ${per100(DUEL.healMul)} · 보호막은 ${per100(DUEL.shieldMul)}만 들어갑니다. 자연 회복은 ${DUEL.calm}초 동안 맞지 않으면 초당 ${per100(DUEL.calmRegen)}입니다.`,

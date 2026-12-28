@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeWorld,rpgSyncSeats,rpgJoin,rpgStep,rpgDuel,rpgFire,rpgUseSkill,physMul,critMul,JOBS,DUEL,statSheet} from '../src/game/rpg.js';
+import {duelCrit} from '../src/game/duelBalance.js';
 import {SKILL_USE,SKILLS} from '../src/game/shopData.js';
 import {RUNES} from '../src/game/runeData.js';
 import {runeSum} from '../src/game/rune.js';
@@ -27,15 +28,18 @@ const hit=(g,h,o)=>{const b=o.hp;h.cd=0;rpgFire(g,h.pi,true);rpgStep(g,.01);rpgF
 
 test('결투 평타 — 치명타면 치명타 피해만큼 커지고 사냥터 PvP 는 굴리지 않는다',()=>{
  const {g,h,o}=setup();const plain=hit(g,h,o);assert(plain>0);
- roll(0);near(hit(g,h,o)/plain,critMul(h),1e-6);
+ roll(0);near(hit(g,h,o)/plain,duelCrit(critMul(h)),1e-6);
  const f=setup({field:true});f.o.hp=f.o.max;const a=hit(f.g,f.h,f.o);roll(0);near(hit(f.g,f.h,f.o),a);
  assert(a>0);
+});
+test('결투 치명타 피해 — 150%까지 그대로, 넘는 몫은 10%만',()=>{
+ near(duelCrit(1.2),1.2);near(duelCrit(1.5),1.5);near(duelCrit(3),1.65);near(duelCrit(10),2.35);
 });
 test('확정 치명타 스킬은 치명타를 한 번만 곱한다',()=>{
  const u=SKILLS.find(s=>s.id==='pierce').use;
  const cast=v=>{const {g,h,o}=setup();const plain=hit(g,h,o),b=o.hp;roll(v);rpgUseSkill(g,0,'pierce');return {d:b-o.hp,plain,h};};
  const no=cast(.999),yes=cast(0);assert(no.d>0);near(no.d,yes.d);
- near(no.d/no.plain,SKILL_USE.base*u.mul[0]*critMul(no.h)/JOBS[0].dmg,1e-6);
+ near(no.d/no.plain,SKILL_USE.base*u.mul[0]*duelCrit(critMul(no.h))/JOBS[0].dmg,1e-6);
 });
 test('치명타도 평타 4% 상한을 넘지 않는다',()=>{
  const {g,h,o}=setup();const plain=hit(g,h,o);h.buff=100;h.buffAmt=100000;roll(0);
@@ -45,7 +49,7 @@ test('때리는 쪽 룬 — 공격력 · 치명타 피해가 결투 피해에 �
  const a=setup(),b=setup({rn:[runes('battle','strike'),null]});
  const pa=hit(a.g,a.h,a.o),pb=hit(b.g,b.h,b.o);
  near(pb/pa,physMul(b.h)/physMul(a.h));assert(physMul(b.h)>physMul(a.h)*1.19);
- roll(0);near(hit(b.g,b.h,b.o)/pb,critMul(b.h)+runeSum(b.h).cdmg/100);
+ roll(0);near(hit(b.g,b.h,b.o)/pb,duelCrit(critMul(b.h)+runeSum(b.h).cdmg/100));
 });
 test('맞는 쪽 룬 — 방어력이 피해를 줄이고 최대 체력이 결투장에서도 크다',()=>{
  const a=setup(),b=setup({rn:[null,runes('guard','life')]});

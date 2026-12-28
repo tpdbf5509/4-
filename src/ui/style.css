@@ -3873,7 +3873,8 @@ button.forge-stage:disabled { cursor: default; }
 @media (max-width: 720px) { .shop-ox-ico { width: 34px; height: 34px; } }
 /* 창 단추 줄 — 오른쪽 가장자리 아래에 세로로(11월 27일 사용자 지정 자리) */
 .hud2 .hud2-icons { flex-direction: column; right: calc(var(--u) * 28); bottom: calc(var(--u) * 28); gap: calc(var(--u) * 4); padding: calc(var(--u) * 8) calc(var(--u) * 6); }
-.hud2 .rpg-buffs { bottom: calc(var(--u) * 400); right: calc(var(--u) * 28); }
+/* 물약 남은 시간 — 창 단추 줄 왼쪽에 둔다. 위에 두면 단추가 늘 때(네크로맨서 「그림자 명부」) 단추 줄이 시간 숫자를 덮었다 */
+.hud2 .rpg-buffs { bottom: calc(var(--u) * 400); right: calc(var(--u) * 92); }
 
 
 /* 새 화면 구성 — 창(가방 · 스탯 · 설정 · 키 설정)은 화면이 커진 만큼 함께 키운다(--wz 는 RpgView fitCanvas 가 정한다) */

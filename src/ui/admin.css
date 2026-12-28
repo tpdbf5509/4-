@@ -66,6 +66,7 @@
 .adm-row.srv.head { cursor: default; }
 .adm-row.srv.on { background: var(--card); }
 .adm-row .nm { font-weight: 600; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.adm-row.acc .nm { flex-wrap: wrap; white-space: nowrap; }   /* 단추 둘(이름 · 코드 변경)이 이름을 좁혀 두 줄로 꺾이지 않게 */
 .adm-row .nm em { font-style: normal; font-weight: 400; font-size: 12px; color: var(--sub); }
 .adm-row .id { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--sub); letter-spacing: 0; }
 .adm-row .map { color: var(--sub); }

@@ -1133,6 +1133,7 @@ export function loadChar() {
     title: TITLE_BY_ID[r.title] ? r.title : "",  // 달고 있는 칭호
     honor: Math.max(0, Math.floor(Number(r.honor) || 0)),   // 명예
     reqs: cleanReqs(r.reqs),                     // 맡은 광장 의뢰
+    bf: r.bf,                                    // 남은 물약 효과(packBuffs 꼴) — 다시 접속하면 이어진다
     gift: typeof r.gift === "string" ? r.gift : "",   // 마지막으로 받은 업데이트 선물 id
     rs: typeof r.rs === "string" ? r.rs : "",    // 마지막으로 겪은 서버 초기화 id(itemData.js RESET)
     advClass: cleanAdvClass(r.advClass),         // 1차 전직(advData.js) — 기본 직업(job)은 그대로 둔다
@@ -1210,7 +1211,7 @@ export function writeChar(d) {
   store({ ...cur, ts: d.ts || 0, lv: d.lv, xp: d.xp, coins: d.coins, quest: { coinOnly:d.quest.coinOnly,on: !!d.quest.on, n: d.quest.n }, stats: { ...d.st }, bag,
     rec: cleanRec(d.rec), titles: cleanTitles(d.titles), title: TITLE_BY_ID[d.title] ? d.title : "",
     honor: Math.max(0, Math.floor(Number(d.honor) || 0)), reqs: cleanReqs(d.reqs),
-    gift: d.gift === GIFT.id ? GIFT.id : cur.gift || "", rs: d.rs === RESET.id ? RESET.id : cur.rs || "",
+    gift: d.gift === GIFT.id ? GIFT.id : cur.gift || "", rs: d.rs === RESET.id ? RESET.id : cur.rs || "", bf: packBuffs(d),
     ...advRecord(d, cur, reset || rolledBack(d.bag, cur.bag) || advResetUp(d.bag, cur.bag), cur.job) });
 }
 // 전직 초기화 물약을 새로 마신 기록인가 — 가방의 초기화 횟수(bag.ar)가 남겨 둔 기록보다 크다
@@ -1244,6 +1245,7 @@ export function heroRecord(h, base, look, g) {
     honor: Math.max(0, Math.floor(Number(h.honor) || 0)), reqs: cleanReqs(h.reqs),
     gift: h.gift === GIFT.id ? GIFT.id : b.gift || "", rs: h.rs === RESET.id ? RESET.id : b.rs || "",
     at: backAt(h), tw: g ? towerRecord(g, h) : 0,
+    bf: packBuffs(h),                              // 남은 물약 효과 — 새로 고침 · 재접속 · 서버 업데이트 뒤에도 이어진다
     ...advRecord(h, b, (h.rs === RESET.id && b.rs !== RESET.id) || rb || advResetUp(h.bag, b.bag), h.job) };
 }
 
@@ -1418,6 +1420,7 @@ export function rpgJoin(g, pi, d, who) {
   h.st = h.admin ? maxStats(statCap(g)) : cleanStats(d.stats, h.lv);   // 관리자는 모든 스탯이 최대
   h.bag = cleanBag(d.bag, h.admin);
   h.bag.ld = 1;
+  if (first) applyBuffs(h, d.bf);                 // 남은 물약 효과 — 나가 있던 동안은 시간이 흐르지 않는다. 다시 불러오기(reload)는 지금 것을 둔다
   h.rec = cleanRec(d.rec);
   h.honor = Math.max(0, Math.floor(Number(d.honor) || 0));
   h.reqs = cleanReqs(d.reqs);

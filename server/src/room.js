@@ -242,7 +242,7 @@ export class RpgRoom {
     if (!d || this.seatOf(c.id) !== d.cls) return;
     const a = this.accts.get(c.id);
     const data = d.data && typeof d.data === "object" ? d.data : {};
-    const use = a ? { ...a.base, admin: a.admin, auto: data.auto, hold: data.hold, mv: data.mv, hideGear: data.hideGear } : { ...protectSx(protectDq(protectXmas(protectKq(protectWk(protectLu(protectOx(protectRq(data)))))))), admin: false, at: 0, tw: 0 };   // 계정 없는 캐릭터는 관리자가 될 수 없다 · 화면이 보낸 자리(at)로는 옮기지 않는다
+    const use = a ? { ...a.base, admin: a.admin, auto: data.auto, hold: data.hold, mv: data.mv, hideGear: data.hideGear } : { ...protectSx(protectDq(protectXmas(protectKq(protectWk(protectLu(protectOx(protectRq(data)))))))), admin: false, at: 0, tw: 0, bf: 0 };   // 계정 없는 캐릭터는 관리자가 될 수 없다 · 화면이 보낸 자리(at)로는 옮기지 않는다
     rpgJoin(this.g, d.cls, use, c.id);
   }
   chat(c, d) {
@@ -259,8 +259,9 @@ export class RpgRoom {
     const c = this.conns.get(id);
     const pi0 = this.seatOf(id);
     if (home && pi0 >= 0 && this.g && this.g.heroes[pi0]) this.g.heroes[pi0].homeOut = 1;   // 마지막 자리(at)를 0 으로 남긴다 — 탑 이어 하기(tw)는 그대로
-    this.saveOne(id);
     const gone = this.accts.get(id);
+    if (gone && Object.keys(this.g?.heroes[pi0]?.bf || {}).length) gone.savedKey = "";   // 물약이 남았으면 나가는 순간의 초까지 남긴다
+    this.saveOne(id);
     if (gone) this.trades.delete(rpgKey(gone.name));
     this.accts.delete(id);
     this.loading.delete(id);
@@ -280,7 +281,8 @@ export class RpgRoom {
     if (!a || a.dead || pi < 0 || !this.g) return Promise.resolve();
     const rec = heroRecord(this.g.heroes[pi], a.base, a.look, this.g);
     if (!rec) return Promise.resolve();
-    const key = JSON.stringify({ ...rec, at: rec.at && [rec.at[0], rec.at[3]], tw: towerKey(rec.tw) });   // 마지막 자리는 맵 · 시간 칸만 본다 — 걷기만 해도 10초마다 쓰지 않게(D1 쓰기 한도)
+    // 물약 남은 시간(bf 의 짝수 칸)은 분 단위로만 본다 — 초마다 바뀌어 10초마다 쓰지 않게. 나갈 때는 drop 이 그대로 쓴다
+    const key = JSON.stringify({ ...rec, bf: rec.bf && rec.bf.map((v, i) => (i % 2 ? v : Math.ceil(v / 60))), at: rec.at && [rec.at[0], rec.at[3]], tw: towerKey(rec.tw) });   // 마지막 자리는 맵 · 시간 칸만 본다 — 걷기만 해도 10초마다 쓰지 않게(D1 쓰기 한도)
     if (key === a.savedKey) return a.saving || Promise.resolve();   // 바뀐 것이 없다(가는 중인 저장이 있으면 그것을 기다리게 한다)
     a.savedKey = key;
     a.base = rec;

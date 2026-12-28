@@ -36,6 +36,10 @@ export const joinAdminLink = (server, id, name) => joinRoom(`adm-${server}`, { i
 export const adminRename = (name, code, target, next) =>
   rpc("rpg_admin_rename", { p_name: name, p_code: code, p_target: target, p_new_name: next });
 
+// 로그인 코드 변경 — 접속 중인 계정은 서버가 막는다
+export const adminCode = (name, code, target, next) =>
+  rpc("rpg_admin_code", { p_name: name, p_code: code, p_target: target, p_new_code: next });
+
 // 거래 기록은 관리자 인증 뒤에만 읽는다.
 export const adminTrades = (name, code) => rpc("rpg_admin_trades", { p_name: name, p_code: code });
 

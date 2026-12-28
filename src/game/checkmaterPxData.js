@@ -6,6 +6,7 @@ const slash = { w: 176, h: 176, n: 9, cols: 9, cx: 62, cy: 88, fps: 26 }, cut = 
 const burst = { w: 320, h: 256, n: 14, cols: 7, cx: 160, cy: 154, fps: 22 }, beam = { w: 96, h: 64, n: 6, cols: 6, cx: 0, cy: 32, fps: 18, loop: 1 };
 export const CK_PX = {
   pc_w: pc, pc_b: pc, pc_g: pc, queen_w: queen, queen_b: queen,
+  legion_w: { w: 120, h: 216, n: 3, cols: 3, cx: 55, cy: 200 }, legion_b: { w: 120, h: 216, n: 3, cols: 3, cx: 55, cy: 200 }, colossus: { w: 300, h: 456, n: 3, cols: 3, cx: 150, cy: 404 },
   rider: { w: 232, h: 200, n: 7, cols: 7, cx: 107, cy: 186 }, monarch: { w: 184, h: 256, n: 4, cols: 4, cx: 92, cy: 242 },
   throne: { w: 152, h: 232, n: 1, cols: 1, cx: 76, cy: 226 }, tower_w: { w: 112, h: 208, n: 1, cols: 1, cx: 56, cy: 194 }, tower_b: { w: 112, h: 208, n: 1, cols: 1, cx: 56, cy: 194 },
   wall_w: { w: 240, h: 148, n: 1, cols: 1, cx: 120, cy: 142 }, wall_b: { w: 240, h: 148, n: 1, cols: 1, cx: 120, cy: 142 },
@@ -24,6 +25,9 @@ export const CK_PFX = {
   hit: {w: 196, h: 146, n: 15, cols: 8, cx: 106, cy: 105, fps: 30.0},
   quake: {w: 264, h: 236, n: 14, cols: 8, cx: 130, cy: 155, fps: 15.0},
   ascend: {w: 152, h: 238, n: 15, cols: 8, cx: 75, cy: 191, fps: 15.0},
+  banner: {w: 110, h: 263, n: 12, cols: 8, cx: 55, cy: 261, fps: 10.0, loop: 1},
+  glory: {w: 466, h: 466, n: 15, cols: 8, cx: 233, cy: 233, fps: 7.5, loop: 1},
+  geyser: {w: 353, h: 431, n: 19, cols: 8, cx: 173, cy: 340, fps: 15.0},
   hoof: {w: 62, h: 101, n: 12, cols: 8, cx: 35, cy: 86, fps: 15.0, loop: 1},
   night: {w: 389, h: 352, n: 16, cols: 8, cx: 190, cy: 242, fps: 15.0},
   lances: {w: 175, h: 173, n: 14, cols: 8, cx: 89, cy: 146, fps: 15.0},

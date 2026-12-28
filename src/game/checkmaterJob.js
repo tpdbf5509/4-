@@ -76,6 +76,8 @@ function spot(E, g, h, reach) {
   return off(E, h.x, h.y, ax, ay, wallCut(E, h, ax, ay, d));
 }
 
+// 시전한 사람의 화면만 흔든다
+const quake = (g, h, v) => { if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, v); };
 /* 예약 — t 초 뒤에 fn. 맵을 옮기면 버린다 */
 const later = (h, t, fn) => st(h).q.push({ t, map: h.map, fn });
 
@@ -180,7 +182,8 @@ const SK = {
     const [ax, ay] = aim(E, g, h, 600), { src, c } = start(E, g, h, "pawn"), D = PW, px = -ay, py = ax;
     const [x, y] = off(E, h.x, h.y, ax, ay, 40), at = (col, row) => { const s = (col - 3.5) * D.cell, f = (row + 0.5) * D.cell; return [Math.round(x + (ax * f + px * s)), Math.round(y + (ay * f + py * s) * E.squash)]; };
     const T = D.rise + D.step * D.rows, spent = new Set();
-    F(E, g, h, "pawn", T + D.crack + D.hit + D.end, { x, y, ax, ay, c, snd: "eqClank" });
+    const tH = T + D.crack + D.hit, tQ = tH + D.volley.queen;
+    F(E, g, h, "pawn", tQ + D.end, { x, y, ax, ay, c, snd: "eqClank" });
     for (let r = 0; r < D.rows; r++) later(h, D.rise + D.step * (r + 0.6), () => {
       const got = new Set();
       for (let i = 0; i < D.cols; i++) {
@@ -197,12 +200,13 @@ const SK = {
         beam(E, g, h, src, qx, qy, dx, dy, D.dash.len, D.dash.w, D.dash.mul);
       }
       each(E, g, h, src, got, D.mul);
-      snd(E, g, h, "ncSlam");
+      snd(E, g, h, "ncSlam"); quake(g, h, 0.05 + r * 0.012);               // 걸음마다 땅이 더 크게 울린다
     });
-    later(h, T + D.crack, () => snd(E, g, h, "ilGlass"));
-    later(h, T + D.crack + D.hit, () => {
+    later(h, T + D.crack, () => { snd(E, g, h, "ilGlass"); quake(g, h, 0.15); });
+    for (const kind in D.volley) later(h, tH + D.volley[kind], () => {
       const seen = {};                                                   // 끝줄에서 판 쪽으로 돌아서서 덮친다 · 기물 종류마다 같은 적은 한 번만
       D.promo.forEach((k, i) => {
+        if (k !== kind) return;
         const [qx, qy] = at(i, D.rows - 1), got = (seen[k] ||= new Set()), A = D[k];
         let list = [];
         if (k === "rook") list = lane(E, g, h, qx, qy, -ax, -ay, A.len, A.w);
@@ -210,7 +214,9 @@ const SK = {
         else list = foes(E, g, h, ...off(E, qx, qy, -ax, -ay, A.far), wide(E, h, A.r));
         for (const o of new Set(list)) if (!got.has(o)) { got.add(o); hit(E, g, h, src, o, A.mul); }
       });
-      snd(E, g, h, "wyBoom");
+      snd(E, g, h, kind === "queen" ? "wyBoom" : "ncReap");
+      if (kind !== "queen") return;
+      quake(g, h, 0.5);
       for (const [i, k] of [[0, "rook"], [4, "queen"], [6, "knight"]]) leave(E, h, k, ...at(i, D.rows - 1), c);
     });
   },

@@ -26,9 +26,10 @@ export const CK_TAP = { name: "기물 낙하", range: 420, r: 80, at: 0.2, gap: 
 
 /* ── 기물 스킬 ── */
 export const CK_PAWN = { name: "불멸의 진군", en: "Immortal March", cd: 15, busy: 0.3,
-  cell: 56, cols: 8, rows: 8, rise: 0.3, step: 0.15, stepR: 48, mul: P(80),
+  cell: 56, cols: 8, rows: 8, rise: 0.55, step: 0.16, stepR: 48, mul: P(80),
   dash: { see: 170, len: 190, w: 60, mul: P(150) },
-  crack: 0.35, promo: ["rook", "knight", "bishop", "queen", "queen", "bishop", "knight", "rook"], hit: 0.3, end: 0.7,
+  crack: 0.5, promo: ["rook", "knight", "bishop", "queen", "queen", "bishop", "knight", "rook"], hit: 0.3, end: 1.2,
+  volley: { rook: 0, knight: 0.14, bishop: 0.28, queen: 0.5 },   // 승격한 기물이 차례로 몰아친다 — 마지막 퀸의 순간에 폰 거신이 대검을 내려친다(초)
   rook: { len: 460, w: 80, mul: P(200) }, bishop: { len: 380, w: 60, mul: P(170) }, knight: { far: 170, r: 110, mul: P(200) }, queen: { far: 120, r: 170, mul: P(260) } };
 export const CK_KNIGHT = { name: "흑기사의 사냥", en: "Knight's Hunt", cd: 12, busy: 0.25, reach: 520, lock: 200,
   fall: { at: 0.4, r: 140, mul: P(250) }, cell: 105, move: 0.13, w: 120, mul: P(110),

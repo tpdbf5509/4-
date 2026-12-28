@@ -15,6 +15,9 @@ PICK = {
     "hit": ("cell-hit", range(0, 15), 0),              # 공용 타격 — 마름모 칸 넷
     "quake": ("tile-quake", range(0, 28, 2), 0),       # 착지 · 내려찍기 — 칸 파도
     "ascend": ("ascend", range(0, 30, 2), 0),          # 승격 — 칸 계단과 왕관
+    "banner": ("war-banner", range(0, 36, 3), 1),      # 폰 — 왕관 군기
+    "glory": ("glory", range(0, 60, 4), 1),            # 폰 — 거신의 후광
+    "geyser": ("geyser", range(0, 38, 2), 0),          # 폰 — 거신의 일격에 치솟는 칸 첨탑
     "hoof": ("hoof-flame", range(0, 24, 2), 1),        # 나이트 — 말발굽 검은 불꽃
     "night": ("night-burst", range(0, 32, 2), 0),      # 나이트 — 말머리 폭발
     "lances": ("lances", range(0, 28, 2), 0),          # 바닥에서 솟는 창

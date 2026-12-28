@@ -162,15 +162,14 @@ export const FL_SLOTS = Object.keys(FL_SKILLS).map((s, i) => ({ s, act: ACTS[i] 
 const FR_ACTS = ["use1", "use2", "bSmash", "bSword", "use5", "adv", "bShot", "bWave", "advUlt", "wskill"];
 export const FR_SLOTS = Object.keys(FR_SKILLS).map((s, i) => ({ s, act: FR_ACTS[i] }));
 export const DC_WEAPON_ACT2 = "wskill";
-// 체온 키 — 숫자판 1~8 이 먼저(011 일 때만 기존 숫자판 스킬 · 물약을 멈춘다). 숫자판이 없으면 J K L U Y O N B 차례(기존 행동 칸을 빌린다)
-export const FR_TEMP_CODES = ["Numpad1", "Numpad2", "Numpad3", "Numpad4", "Numpad5", "Numpad6", "Numpad7", "Numpad8"];
-export const FR_TEMP_ACTS = ["bHook", "bPierce", "bSea", "bLegion", "bOrigin", "bAwake", "bConv", "bVeil"];
+// 체온 키 — 전용 행동 여덟(keys.js KEY_ACTIONS, 기본 숫자판 1~8 과 J K L U Y O N B). 키 설정 창에서 바꾼다(12월 28일 사용자)
+export const FR_TEMP_ACTS = ["frTemp0", "frTemp1", "frTemp2", "frTemp3", "frTemp4", "frTemp5", "frTemp6", "frTemp7"];
 
 // 평타 사거리(히든 계열 표 hiddenFamilyData.js)
 export const FL_RANGE = FL_BASIC.range;
 export const FR_RANGE = FR_BASIC.range;
 
-// 키 설정 창 칸 — 실제 게임 · 연습장 공통(12월 19일). 011 은 체온 키 여덟도 보인다
+// 키 설정 창 칸 — 실제 게임 · 연습장 공통(12월 19일). 011 은 체온 키 여덟도 보인다. 체온이 먼저라 숫자판이 스킬 칸보다 앞선다
 export const dcKeys = (job) => job === FLAME_ID ? { slots: FL_SLOTS, skills: FL_SKILLS, fire: FL_BASIC.name }
-  : { slots: [...FR_SLOTS, ...FR_TEMP_ACTS.map((act, i) => ({ s: `temp${i}`, act }))],
+  : { slots: [...FR_TEMP_ACTS.map((act, i) => ({ s: `temp${i}`, act })), ...FR_SLOTS],
     skills: { ...FR_SKILLS, ...Object.fromEntries(FR_TIERS.map((q, i) => [`temp${i}`, { name: `체온 ${q.c}` }])) }, fire: FR_BASIC.name };

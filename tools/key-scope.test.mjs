@@ -74,3 +74,41 @@ test("섬멸자는 전용 기술 칸이 모두 보인다", () => {
     assert.ok(!r.conflict.length && !r.empty, q.name);
   });
 });
+
+// 011 체온 키(12월 28일) — 전용 칸 여덟 · 겹침 없음 · 바꾼 키가 먼저 · 다른 직업 키는 그대로
+import { keyOrder } from "../src/game/keyScope.js";
+import { keyMap, loadKeys, frostKeys, TEMP_ACTS } from "../src/game/keys.js";
+import { dcKeys, FROST_ID, FR_TIERS } from "../src/game/dancerData.js";
+const FROST_WHO = { blood: false, adv: "", hidden: dcKeys(FROST_ID) };
+const withStore = (v, fn) => { globalThis.localStorage = { getItem: () => JSON.stringify(v) }; try { return fn(); } finally { delete globalThis.localStorage; } };
+test("011 체온 여덟 칸이 보이고 기본 키는 겹치지 않는다", () => {
+  const rows = keyLayout(frostKeys(defaultKeys()), FROST_WHO).flatMap((s) => s.rows);
+  assert.equal(TEMP_ACTS.length, FR_TIERS.length);
+  TEMP_ACTS.forEach((id, i) => assert.ok(rows.find((r) => r.a.id === id && r.on).note.includes(FR_TIERS[i].c)));
+  assert.deepEqual(rows.filter((r) => r.conflict.length || r.empty).map((r) => r.a.id), []);
+  const m = keyMap(defaultKeys(), keyOrder(FROST_WHO));
+  assert.equal(m.Numpad1, "frTemp0"); assert.equal(m.KeyB, "frTemp7"); assert.equal(m.Digit1, "use1");
+  assert.ok(!ids(keyLayout(defaultKeys(), { adv: "" }, true)).some((id) => TEMP_ACTS.includes(id)));   // 다른 직업에는 숨는다
+  assert.equal(keyMap(defaultKeys(), keyOrder({ blood: true })).KeyJ, "bHook");
+  assert.equal(keyMap(defaultKeys(), keyOrder({ adv: "" })).Numpad1, "use1");
+});
+test("011 체온 키를 바꾸면 그 키만 듣고 다른 직업 키는 남는다", () => {
+  const b = bindKey(defaultKeys(), "frTemp0", 0, "KeyV", activeActs(FROST_WHO));
+  const m = keyMap(frostKeys(b), keyOrder(FROST_WHO));
+  assert.equal(m.KeyV, "frTemp0"); assert.equal(m.Numpad1, "use1");
+  assert.equal(b.healMode[0], "KeyV"); assert.equal(b.bHook[0], "KeyJ");
+  assert.equal(bindKey(b, "frTemp1", 0, "KeyF", activeActs(FROST_WHO)).bShot[0], "");   // 내 직업 안에서는 뺀다
+});
+test("예전에 빌려 쓰던 칸의 키를 체온 칸이 잇는다", () => {
+  const old = Object.fromEntries(Object.entries({ ...defaultKeys(), bHook: ["Comma", ""] }).filter(([a]) => !TEMP_ACTS.includes(a)));
+  const b = withStore({ ...old, v: 3 }, loadKeys);
+  assert.deepEqual(b.frTemp0, ["Numpad1", "Comma"]); assert.deepEqual(b.bHook, ["Comma", ""]); assert.deepEqual(b.frTemp1, ["Numpad2", "KeyK"]);
+});
+test("안 쓰는 직업의 행동은 겹친 키를 가로채지 못한다", () => {
+  const b = bindKey(defaultKeys(), "bag", 0, "KeyN", activeActs({ adv: "" }));
+  assert.equal(b.bConv[0], "KeyN");
+  assert.equal(keyMap(b, keyOrder({ adv: "" })).KeyN, "bag");
+  // 루트 시험 — 빌린 기술 칸이 먼저
+  const trial = { adv: "", hidden: { slots: [{ act: "bSmash", s: "p" }], skills: { p: { name: "감옥" } }, fire: "" } };
+  assert.equal(keyMap({ ...defaultKeys(), use1: ["Digit3", ""] }, keyOrder(trial)).Digit3, "bSmash");
+});

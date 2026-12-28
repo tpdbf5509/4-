@@ -4,7 +4,7 @@
    키는 연습장 칸(keys.js SANDBOX_KEYS)에만 저장한다 — 게임 키는 바뀌지 않는다 */
 import { useEffect, useState } from "react";
 import { KEY_SLOTS, bindKey, clearKey, keyLabel, mouseCode } from "./game/keys.js";
-import { keyLayout, offCount } from "./game/keyScope.js";
+import { keyLayout, offCount, activeActs } from "./game/keyScope.js";
 
 export default function SandboxKeys({ binds, setBinds, who, onReset, onClose }) {
   const [waitKey, setWaitKey] = useState(null);     // 새 키를 기다리는 칸 { id, slot }
@@ -21,7 +21,7 @@ export default function SandboxKeys({ binds, setBinds, who, onReset, onClose }) 
       e.stopPropagation();
       if (e.code === "Escape") return setWaitKey(null);
       if (e.code === "Backspace" || e.code === "Delete") setBinds((b) => clearKey(b, waitKey.id, waitKey.slot));
-      else setBinds((b) => bindKey(b, waitKey.id, waitKey.slot, e.code));
+      else setBinds((b) => bindKey(b, waitKey.id, waitKey.slot, e.code, activeActs(who)));
       setWaitKey(null);
     };
     // 좌클릭은 기다리는 그 칸 위에서 눌러야 넣는다 — 다른 곳 좌클릭은 그만두기. 다른 버튼은 어디서 눌러도 넣는다
@@ -32,7 +32,7 @@ export default function SandboxKeys({ binds, setBinds, who, onReset, onClose }) 
       if (e.button === 0 && !e.target?.closest?.(".rpg-key-slot.wait")) return setWaitKey(null);
       e.preventDefault();
       e.stopPropagation();
-      setBinds((b) => bindKey(b, waitKey.id, waitKey.slot, code));
+      setBinds((b) => bindKey(b, waitKey.id, waitKey.slot, code, activeActs(who)));
       setWaitKey(null);
       // 같은 버튼의 뒤따르는 클릭 · 오른쪽 메뉴를 잠깐 막는다
       const eat = (ev) => { if (ev.type === "contextmenu" || ev.button === e.button) { ev.preventDefault(); ev.stopPropagation(); } };
@@ -46,7 +46,7 @@ export default function SandboxKeys({ binds, setBinds, who, onReset, onClose }) 
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("mousedown", onMouse, true);
     };
-  }, [waitKey, setBinds, onClose]);
+  }, [waitKey, setBinds, onClose, who]);
 
   const layout = keyLayout(binds, who, all);
   const off = offCount(who);

@@ -5,7 +5,7 @@ import { blockUp, WALL_R } from './duelMapData.js';
 
 const SQ = 0.78, ROOT = '/assets/game/rpg/arena';
 // px 그림 한 점의 땅 크기 · w · h 바닥 점 수 · cell 물건 한 칸 · foot 칸 안 발밑 · flow 물결 장 수와 초당 장 수
-const PIX = { px: 3, w: 868, h: 548, cell: 160, foot: [80, 152], flow: 4, fps: 5 };
+const PIX = { px: 3, w: 1042, h: 658, cell: 160, foot: [80, 152], flow: 4, fps: 5 };
 /* out 바닥 그림 바깥 · 나머지는 그림이 없을 때 쓰는 색 · mote 떠다니는 점 [색, 색, 움직임] · fence 뒤쪽 테두리에 세우는 물건 */
 const LOOK = {
   temple: { out: '#221f33', base: '#b3a588', pit: '#13101f', wall: '#ad9d7a', mote: ['#f0dc9a', '#cfc7b4', 'rise'], fence: ['pillar', 'broken', 'broken'] },
@@ -69,7 +69,7 @@ export function drawGuildMotes(ctx, R, time, view, n) {
 /* 사람과 앞뒤를 가려 그릴 물건들 — 무너진 것은 뺀다. 뒤쪽 테두리 장식은 막지 않고 보이기만 한다 */
 const fences = {};
 export function guildProps(R, zk) {
-  const up = (b) => blockUp(R, b, zk), F = LOOK[R.theme].fence, N = 23;
+  const up = (b) => blockUp(R, b, zk), F = LOOK[R.theme].fence, N = 27;
   const fence = fences[R.theme] ||= Array.from({ length: N }, (_, i) => {
     const a = Math.PI * (0.98 + 1.04 * i / (N - 1));
     return { k: F[i * 5 % 7 % F.length], x: R.x + Math.cos(a) * (R.rx + 6), y: R.y + Math.sin(a) * (R.ry + 4), r: 18 };

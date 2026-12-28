@@ -7,7 +7,9 @@
    zones 걷는 속도가 바뀌는 땅 — k 배
    mir   한쪽만 적고 뒤집어 채운다(두 팀이 똑같은 땅): x 좌우 · xy 사방 · rot 반 바퀴
    구조물은 걷는 길만 막는다. 공격과 스킬은 지나간다 */
-export const GUILD_RING = { rx: 1100, ry: 640, spawn: 640 };   // 1대1 칸은 820 × 560. 여덟 명이 싸우니 넓게. spawn — 가운데에서 팀이 서는 곳까지
+export const GUILD_SCALE = 1.2;   // 맵 크기 배율(12월 28일 사용자 「맵 크기 좀만 더 키워보자」). 아래 자리 · 땅 · 강 너비에 함께 곱한다. 선 물건과 벽 돌의 크기는 그대로
+const up = (v) => Math.round(v * GUILD_SCALE);
+export const GUILD_RING = { rx: up(1100), ry: up(640), spawn: up(640) };   // 1대1 칸은 820 × 560. 여덟 명이 싸우니 넓게. spawn — 가운데에서 팀이 서는 곳까지
 export const WALL_R = 26;
 const SQ = 0.78;   // 땅 눌림 — RPG.squash 와 같다(시험이 확인한다)
 export const DUEL_THEMES = [
@@ -42,19 +44,19 @@ const spread = (list, mir, move) => {
   const seen = new Set();
   return (list || []).flatMap((o) => flips[mir].map(([a, b]) => move(o, a, b)).filter((q) => { const k = JSON.stringify(q, (_, v) => (Object.is(v, -0) ? 0 : v)); return seen.has(k) ? false : seen.add(k); }));
 };
-const flipPts = (pts, a, b) => { const q = pts.map(([x, y]) => [x * a + 0, y * b + 0]); return pts.length > 1 && q[0][0] === q.at(-1)[0] && q[0][1] > q.at(-1)[1] ? q.reverse() : q; };
+const flipPts = (pts, a, b) => { const q = pts.map(([x, y]) => [up(x) * a + 0, up(y) * b + 0]); return pts.length > 1 && q[0][0] === q.at(-1)[0] && q[0][1] > q.at(-1)[1] ? q.reverse() : q; };
 // 꺾은선을 따라 gap 간격으로 원을 놓는다 — 위아래는 땅 눌림만큼 촘촘히
 const chain = (pts, r, gap, x0, y0) => pts.length < 2 ? [{ x: x0 + pts[0][0], y: y0 + pts[0][1], r }] : pts.slice(1).flatMap((q, i) => {
   const p = pts[i], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], (q[1] - p[1]) / SQ) / gap));
   return Array.from({ length: n + (i === pts.length - 2 ? 1 : 0) }, (_, j) => ({ x: x0 + p[0] + (q[0] - p[0]) * j / n, y: y0 + p[1] + (q[1] - p[1]) * j / n, r }));
 });
 export const guildRings = (x0, y, gap) => DUEL_THEMES.map((T, i) => {
-  const x = x0 + i * gap, pt = (o, a, b) => ({ ...o, x: o.x * a + 0, y: o.y * b + 0 });
-  const pits = spread(T.pits, T.mir, (o, a, b) => ({ ...o, pts: flipPts(o.pts, a, b) })), walls = spread(T.walls, T.mir, (o, a, b) => flipPts(o, a, b));
+  const x = x0 + i * gap, pt = (o, a, b) => ({ ...o, x: up(o.x) * a + 0, y: up(o.y) * b + 0 }), wide = (o, a, b) => { const q = pt(o, a, b); for (const k of ['rx', 'ry', 'w', 'h']) if (q[k]) q[k] = up(q[k]); return q; };
+  const pits = spread(T.pits, T.mir, (o, a, b) => ({ r: up(o.r), pts: flipPts(o.pts, a, b) })), walls = spread(T.walls, T.mir, (o, a, b) => flipPts(o, a, b));
   const props = spread(T.props, T.mir, pt).map((o) => ({ ...o, x: x + o.x, y: y + o.y }));
   const wallAt = walls.flatMap((pts) => chain(pts, WALL_R, WALL_R * 1.7, x, y));
-  return { x, y, ...GUILD_RING, theme: T.id, name: T.name, pits, props, wallAt, bridges: spread(T.bridges, T.mir, pt),
-    zones: spread(T.zones, T.mir, pt), blocks: [...pits.flatMap((o) => chain(o.pts, o.r, o.r, x, y)), ...wallAt, ...props] };
+  return { x, y, ...GUILD_RING, theme: T.id, name: T.name, pits, props, wallAt, bridges: spread(T.bridges, T.mir, wide),
+    zones: spread(T.zones, T.mir, wide), blocks: [...pits.flatMap((o) => chain(o.pts, o.r, o.r, x, y)), ...wallAt, ...props] };
 });
 // 줄어드는 벽에 닿은 구조물은 무너진다 — 벽과 구조물 사이에 사람이 끼거나 갇히지 않게(zk = duelZoneK)
 export const blockUp = (R, b, zk) => zk >= 1 || Math.hypot((b.x - R.x) / R.rx, (b.y - R.y) / R.ry) + (b.r + 40) / R.ry <= zk;   // 40 — 구조물과 벽 사이로 한 사람(반지름 20)이 지나갈 틈

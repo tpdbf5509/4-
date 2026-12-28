@@ -145,7 +145,7 @@ export const RPG_TEST_SERVER = TEST_SERVER;
 // 명예 — 이기면 진 사람 주간 명예의 honorRate 에 honorBase 를 더한 만큼 주간 명예가 오르고(총 명예에도 기록), 진 사람은 주간 명예에서 같은 만큼 잃는다(honorData.js). 경험치 · 코인은 없다
 // 결투장 칸 크기 — 좁다는 의견으로 키웠다(10월 20일). 예전 rx 540 · ry 380 · 칸 사이 1300
 const ARENA_RING = { rx: 820, ry: 560, gap: 1850, x0: 1000, y: 900 };
-const ARENA_GUILD = { x0: 9400, gap: 3700, w: 22350 };   // 4대4 전용 칸(duelMapData.js) — 끝에 서도 옆 칸이 화면에 들어오지 않게 띄운다. w 는 결투장 전체 너비
+const ARENA_GUILD = { x0: 9620, y: 1030, gap: 4140, w: 24110 };   // 4대4 전용 칸(duelMapData.js) — 끝에 서도 옆 칸이 화면에 들어오지 않게 띄운다. w 는 결투장 전체 너비
 export const honorGain = (loserHonor) => Math.round((loserHonor || 0) * DUEL.honorRate) + DUEL.honorBase;
 
 // 대쉬 — 모든 캐릭터의 기본 스킬(F). 누른 방향으로 dist 만큼 time 초에 달려 나가고, inv 초 동안 맞지 않는다
@@ -311,13 +311,13 @@ export const MAPS = {
   },
   // 결투장 — 문이 없다. 결투를 수락하면 비어 있는 칸(rings)으로 둘이 옮겨 오고, 끝나면 원래 자리로 돌아간다
   arena: {
-    id: "arena", name: "결투장", w: ARENA_GUILD.w, h: 1640, top: 170, pvp: true, spawn: [ARENA_RING.x0, ARENA_RING.y], bg: "field", tile: 2600,
+    id: "arena", name: "결투장", w: ARENA_GUILD.w, h: 1900, top: 170, pvp: true, spawn: [ARENA_RING.x0, ARENA_RING.y], bg: "field", tile: 2600,
     tint: "rgba(96,64,36,0.30)",                  // 모래빛 — 바닥 무늬는 rpgArt.js drawArenaFloor
     gates: [],
     blocks: [],
     npcs: [],
     rings: [...[0, 1, 2, 3].map((i) => ({ x: ARENA_RING.x0 + i * ARENA_RING.gap, y: ARENA_RING.y, rx: ARENA_RING.rx, ry: ARENA_RING.ry })),   // 칸 하나에 결투 하나
-      ...guildRings(ARENA_GUILD.x0, ARENA_RING.y, ARENA_GUILD.gap)],   // 뒤 네 칸은 4대4 전용
+      ...guildRings(ARENA_GUILD.x0, ARENA_GUILD.y, ARENA_GUILD.gap)],   // 뒤 네 칸은 4대4 전용
   },
 };
 // 스냅샷은 이 차례로 맵을 싣는다 — 새 맵은 뒤에만 더한다

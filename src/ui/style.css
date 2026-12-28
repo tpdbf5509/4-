@@ -1681,6 +1681,25 @@ kbd {
 .rpg-duelbar b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; color: #f0b8a4; }
 .rpg-duelbar-t { font-family: 'Do Hyeon', sans-serif; color: #e3c48a; }
 .rpg-duelbar .btn-ghost { padding: 4px 10px; font-size: 12px; }
+/* 4대4 맵 투표 — 상점 창 틀 그대로, 네 맵을 두 줄로 */
+.shop.rpg-vote { left: 0; right: 0; margin: 0 auto; z-index: 7; width: min(520px, calc(100% - 24px)); }
+.rpg-vote-t { font-family: 'Do Hyeon', sans-serif; font-size: 22px; color: var(--sh-gold); }
+.rpg-vote-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 16px 16px; overflow-y: auto; }
+.rpg-vote-list button { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; padding: 6px 6px 8px; text-align: left; cursor: pointer;
+  border-radius: 8px; border: 1px solid var(--sh-line); background: var(--sh-row); color: var(--sh-text); font-size: 13px; letter-spacing: -0.02em; }
+.rpg-vote-list button.on { border-color: var(--sh-gold); }
+.rpg-vote-list button.on span { color: var(--sh-gold); }
+.rpg-vote-list img { grid-column: 1 / -1; width: 100%; aspect-ratio: 5 / 3; object-fit: cover; border-radius: 5px; }
+.rpg-vote-list b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 15px; padding-left: 4px; }
+.rpg-vote-list span { color: var(--sh-mute); padding-right: 4px; }
+@media (max-height: 480px), (max-width: 600px) {   /* 휴대폰 — 판이 낮아 한 줄로 */
+  .shop.rpg-vote { width: min(640px, calc(100% - 12px)); }
+  .rpg-vote .shop-top { padding: 6px 12px; }
+  .rpg-vote-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px 10px 10px; }
+  .rpg-vote-list button { grid-template-columns: 1fr; gap: 3px; padding: 4px 4px 6px; font-size: 12px; }
+  .rpg-vote-list b { font-size: 13px; padding-left: 2px; }
+  .rpg-vote-list span { padding-left: 2px; }
+}
 /* 팀 결투 체력판(12월 28일) — 왼쪽 우리 팀, 오른쪽 상대 팀. 색은 duel.js duelSide */
 .rpg-duel-sides { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 5px 6px 2px 0; border-top: 1px solid rgba(214, 186, 140, 0.18); }
 .rpg-duel-side { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }

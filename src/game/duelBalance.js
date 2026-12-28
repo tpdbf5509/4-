@@ -21,6 +21,7 @@ export const DUEL = {
   // 평타 피해 ×mul, 평타 한 대 상한도 basicPct → pct. 사거리 400 넘는 평타(hiddenFamilyData.js HIDDEN_RANGE)만.
   // BLOOD-001 은 이미 모든 결투 피해 ×2(bloodMul)라 넣지 않았다
   rangedBasic: { jobs: ['gambler', 'engineer', 'illusionist'], mul: 1.5, pct: 0.06 }, reqT: 30, honorRate: 0.1, honorBase: 100,   // honorBase — 이길 때 기본 명예(12월 22일 사용자 10 → 100). 진 쪽 주간 명예도 같은 양만큼 줄어든다
+  voteT: 10, voteEnd: 1.5,                                  // 4대4 맵 투표 — 10초 동안 받고 여덟 명이 다 고르면 1.5초 뒤 바로 시작(12월 28일 사용자 「투표로 맵 고르게」)
   askGap: 5, reaskGap: 20,                                  // 결투 신청 간격 — 아무에게나 5초에 한 번 · 같은 사람에게는 20초에 한 번(11월 7일 반복 신청으로 렉)
 };
 export const duelCrit = m => Math.min(m, DUEL.crit.base) + Math.max(0, m - DUEL.crit.base) * DUEL.crit.over;

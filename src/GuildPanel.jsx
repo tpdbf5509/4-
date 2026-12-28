@@ -41,7 +41,7 @@ function GuildDuel({g,party,names,selfSeat,ready,onAsk}){
  const rivals=new Map();party.forEach(h=>{if(h.gid&&h.gid!==myId)rivals.set(h.gid,[...(rivals.get(h.gid)||[]),h]);});
  const place=h=>h.dvs>=0?'결투 중':inHall(h)?'길드 광장':'다른 곳';
  return <><p>길드원 {GUILD_DUEL}명이 다른 길드와 겨룹니다. 두 길드 모두 {GUILD_DUEL}명이 자기 길드 광장에 모이면 신청할 수 있습니다.</p>
- <p className="wb-rule">상대 길드에서 한 명이 수락하면 여덟 명이 함께 결투장으로 갑니다. 네 명이 모두 쓰러진 쪽이 집니다. 한 명이 기권하면 팀 전체가 집니다. 명예는 다른 결투와 같은 규칙으로 오르내립니다.</p>
+ <p className="wb-rule">상대 길드에서 한 명이 수락하면 여덟 명이 10초 동안 맵을 투표하고 함께 결투장으로 갑니다. 표가 가장 많은 맵에서 싸우고 표가 같으면 그 가운데 무작위로 정합니다. 네 명이 모두 쓰러진 쪽이 집니다. 한 명이 기권하면 팀 전체가 집니다. 명예는 다른 결투와 같은 규칙으로 오르내립니다.</p>
  <h3 className="shop-h">우리 팀 <small>{mine.filter(inHall).length}/{GUILD_DUEL}명</small></h3>
  {g?mine.map(h=><article className={`guild-row ${inHall(h)?'':'off'}`} key={h.pi}><span><b>{names[h.pi]||'모험가'}</b><small>Lv {h.lv} · {place(h)}</small></span><i className={`guild-tag ${inHall(h)?'on':''}`}>{inHall(h)?'준비':'대기'}</i></article>):<p>길드에 가입하면 참여할 수 있습니다.</p>}
  {g&&mine.length<GUILD_DUEL&&<p className="wb-rule">이 서버에 접속한 길드원이 {mine.length}명입니다. {GUILD_DUEL}명이 같은 서버에 있어야 합니다.</p>}

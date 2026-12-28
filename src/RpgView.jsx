@@ -259,7 +259,7 @@ function useSidePanel(touch) {
 }
 import { blocks, BLOCK } from "./game/block.js";
 const BLOCK_PEND_MS = 4000;   // 차단 단추를 누른 뒤 서버 답을 기다리며 바뀐 모습을 지키는 시간
-import { DUEL_COLORS, duelEndless, duelSide, duelZoneK } from "./game/duel.js";
+import { DUEL_COLORS, duelEndless, duelSide, duelZoneK, voteOf } from "./game/duel.js";
 // 결투 시간 — 5분이 되어 분:초로 보인다(12월 5일)
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -2256,6 +2256,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           acCrew: me.ac ? g.heroes.filter((o) => o && o.map === me.map && o.ac).map((o) => ({ pi: o.pi, done: !(o.ac.o || []).length })) : [],
           party: g.heroes.filter(Boolean).map((h) => ({ pi: h.pi, lv: h.lv, map: h.map, hp: h.hp, max: h.max, pty: h.pty, title: h.title,
             admin: h.admin, honor: h.honor || 0, wh: heroWeekHonor(h), dvs: h.dvs, gid: h.guild?.id || "", gname: h.guild?.name || "" })),
+          duelVote: (() => { const d = voteOf(g, me); return d && { t: Math.max(0, Math.ceil(d.t)), mine: d.votes[me.pi] ?? -1, list: Object.values(d.votes), n: d.members.length }; })(),   // 4대4 맵 투표
           duelRing: me.dvs >= 0 ? MAPS.arena.rings[me.ring]?.name || "" : "",
           duelSides: me.dvs >= 0 && me.duelSize > 1 ? [0, 1].map((k) => g.heroes.filter((o) => o && o.map === "arena" && o.ring === me.ring && o.duelTeam !== undefined && (o.duelTeam === me.duelTeam) === !k)
             .map((o) => ({ pi: o.pi, hp: o.down > 0 ? 0 : Math.max(0, Math.min(1, o.hp / (o.max || 1))), c: duelSide(o, me)?.c || "#a99a7e" }))) : null,   // 팀 결투 체력판
@@ -2990,7 +2991,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           )}
           {me && codexOpen && <CodexPanel me={{ lv: me.lv, coins: me.coins, rec: me.rec, bag: me.self.bag }} onClose={() => setCodexOpen(false)} />}
           {me&&<GuildHud run={me.guild?.run} barRefs={bossBarRefs} onLeave={()=>act("guild",{op:"leave"})}/>}
-          {me&&guildOpen&&<GuildPanel api={guild} self={me.self} selfName={selfName.current} mode={guildOpen} here={seats.filter((st,i)=>st&&me.party.some((p)=>p.pi===i&&p.map===me.map)).map((st)=>st.name)} party={me.party} names={names} selfSeat={mySeat} onDuel={(to)=>act('duel',{op:'ask',to,size:4})} onClose={()=>setGuildOpen(false)}/>}
+          {me&&guildOpen&&!me.duelVote&&<GuildPanel api={guild} self={me.self} selfName={selfName.current} mode={guildOpen} here={seats.filter((st,i)=>st&&me.party.some((p)=>p.pi===i&&p.map===me.map)).map((st)=>st.name)} party={me.party} names={names} selfSeat={mySeat} onDuel={(to)=>act('duel',{op:'ask',to,size:4})} onClose={()=>setGuildOpen(false)}/>}
           {(guild.notice||guild.error)&&<div className={`trade-result guild-notice ${guild.notice?.success?"success":""}`} role="status" aria-live="polite" aria-atomic="true"><strong>{guild.error?"길드 안내":guild.notice.title}</strong><span>{guild.error||guild.notice.text}</span></div>}
           {me&&<WorldBossHud state={me.wb} map={me.map} barRefs={bossBarRefs} onOpen={()=>toggleWin(wbOpen,setWbOpen)} onLeave={()=>act("wb",{op:"leave"})}/>}
           {me&&wbOpen&&<WorldBossPanel state={me.wb} self={me.self} act={act} onClose={()=>setWbOpen(false)}/>}
@@ -3171,12 +3172,28 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           {me && me.duelInv >= 0 && me.dvs < 0 && nowMs - duelAt > 1500 && (
             <div className={`rpg-invite duel ${me.inv >= 0 ? "second" : ""}`} role="alertdialog" aria-label="결투 신청">
               <span>{me.duelInvSize === 4 ? <><b>{me.party.find((h) => h.pi === me.duelInv)?.gname || "상대"}</b> 길드가</> : <><b>{names[me.duelInv] || "모험가"}</b>님이</>} {me.duelInvSize}대{me.duelInvSize} 결투를 신청했습니다
-                {me.duelInvSize === 4 ? <small>한 명이 수락하면 길드원 넷이 함께 들어갑니다</small> : <small>주간 명예 {(me.party.find((h) => h.pi === me.duelInv) || {}).wh ?? 0} · 이기면 +{honorGain((me.party.find((h) => h.pi === me.duelInv) || {}).wh)} · 지면 -{Math.min(myWeekHonor(me.self?.bag, nowMs), honorGain(myWeekHonor(me.self?.bag, nowMs)))}</small>}
+                {me.duelInvSize === 4 ? <small>한 명이 수락하면 맵을 투표하고 길드원 넷이 함께 들어갑니다</small> : <small>주간 명예 {(me.party.find((h) => h.pi === me.duelInv) || {}).wh ?? 0} · 이기면 +{honorGain((me.party.find((h) => h.pi === me.duelInv) || {}).wh)} · 지면 -{Math.min(myWeekHonor(me.self?.bag, nowMs), honorGain(myWeekHonor(me.self?.bag, nowMs)))}</small>}
               </span>
               <button type="button" className="btn-main" onClick={() => { setDuelAt(nowMs + 1000); act("duel", { op: "accept" }); }}>수락</button>
               <button type="button" className="btn-ghost" onClick={() => { setDuelAt(nowMs + 1000); act("duel", { op: "decline" }); }}>거절</button>
               {names[me.duelInv] && <button type="button" className="btn-ghost" title="이 사람의 결투 신청 · 파티 초대 · 채팅을 받지 않습니다" onClick={() => { setDuelAt(nowMs + 1000); act("duel", { op: "decline" }); if (!blockedNow(names[me.duelInv])) toggleBlock(names[me.duelInv]); }}>차단</button>}
             </div>
+          )}
+          {me?.duelVote && (
+            <section className="shop rpg-vote" role="dialog" aria-label="4대4 맵 투표">
+              <header className="shop-top">
+                <div className="shop-title"><b>맵 투표</b><span>{me.duelVote.list.length}/{me.duelVote.n}명 투표 · 표가 같으면 무작위</span></div>
+                <span className="rpg-vote-t">{me.duelVote.t}초</span>
+              </header>
+              <div className="rpg-vote-list">
+                {MAPS.arena.rings.map((R, k) => R.theme && (
+                  <button key={k} type="button" className={me.duelVote.mine === k ? "on" : ""} aria-pressed={me.duelVote.mine === k} onClick={() => act("duel", { op: "vote", ring: k })}>
+                    <img src={`/assets/game/rpg/arena/${R.theme}.webp`} alt="" />
+                    <b>{R.name}</b><span>{me.duelVote.list.filter((v) => v === k).length}표</span>
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
           {me && me.dvs >= 0 && (
             <div className="rpg-duelbar" role="status">

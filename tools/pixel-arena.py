@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public/assets/game/rpg/arena"
-PX, W, H = 3, 868, 548                      # 바닥 868×548 점 = 땅 2604×1644
+PX, W, H = 3, 1042, 658                     # 바닥 1042×658 점 = 땅 3126×1974(GUILD_SCALE 을 바꾸면 함께)
 CELL = (160, 160)                           # 물건 한 칸(점). 발밑 가운데가 (80, 152)
 FOOT = (80, 152)
 SQ = 0.78

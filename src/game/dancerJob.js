@@ -112,7 +112,7 @@ const isHero = (o) => !o.type;
 const movable = (E, o) => !isHero(o) && !E.boss(o) && o.type !== "dummy" && !o.dq;   // 획득 루트 과녁은 루트가 움직인다
 function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   let cut = len;
-  for (const b of E.blocks(h.map)) {
+  for (const b of E.blocks(h.map, h)) {
     const dx = b.x - x0, dy = (b.y - y0) / E.squash, along = dx * ax + dy * ay;
     if (along <= 0 || along > cut) continue;
     const side = Math.abs(dx * ay - dy * ax), r = b.r + 4;
@@ -438,7 +438,7 @@ function flStep(E, g, h) {
   const [ax, ay] = moveDir(E, g, h), len = wallCut(E, h, ax, ay, D.len);
   const p = { x: Math.round(h.x + ax * len), y: Math.round(h.y + ay * len * E.squash) };
   E.keep(p, h.map);
-  if (len < 8 || !E.open(p.x, p.y, h.map)) return no(E, g, h, "이동할 수 없습니다");   // 실패 — 화류연무는 그대로
+  if (len < 8 || !E.open(p.x, p.y, h.map, h)) return no(E, g, h, "이동할 수 없습니다");   // 실패 — 화류연무는 그대로
   const s = st(h);
   s.acts = s.acts.filter((q) => q.k !== "whirl");                   // 화류연무 남은 타격은 사라진다
   commit(E, g, h, "flStep");
@@ -734,7 +734,7 @@ function sealBurst(E, g, h, S, c, pull) {
   const D = RS.frSeal, o = c.o, src = S.src;
   if (pull && az(src)) {                                             // 절대영도 — 움직이기 전 자리로 끌어온다
     const p = { x: Math.round(c.px), y: Math.round(c.py) };
-    if (E.open(p.x, p.y, src.map)) { o.x = p.x; o.y = p.y; if (isHero(o)) { o.dash = 0; o.dvx = 0; o.dvy = 0; } }
+    if (E.open(p.x, p.y, src.map, src)) { o.x = p.x; o.y = p.y; if (isHero(o)) { o.dash = 0; o.dvx = 0; o.dvy = 0; } }
   }
   strike(E, g, h, src, o, D.burstMul, "burst");
   if (E.alive(g, h, o, src.map)) E.cc(g, h, o, { bind: D.bind + (at(src, "part") ? BN.bind : 0) });
@@ -791,7 +791,7 @@ function tickMirror(E, g, h, dt) {
     const from = [h.x, h.y], [ux, uy] = unit(E, h.x, h.y, o.x, o.y);
     const p = { x: Math.round(o.x + ux * D.back), y: Math.round(o.y + uy * D.back * E.squash) };
     E.keep(p, h.map);
-    if (E.open(p.x, p.y, h.map)) { h.x = p.x; h.y = p.y; faceAim(h, -ux, -uy); }
+    if (E.open(p.x, p.y, h.map, h)) { h.x = p.x; h.y = p.y; faceAim(h, -ux, -uy); }
     h.inv = Math.max(h.inv || 0, D.at + 0.1);                       // 반격 성공 순간만 무적(개편안 — 성공하면 공격 무효)
     addRem(E, g, h, from[0], from[1], 2);
     if (real && E.alive(g, h, o, M.src.map)) for (let i = 0; i < D.petals; i++) strike(E, g, h, M.src, o, D.petalMul);   // 깨진 꽃잎이 공격자를 쫓는다
@@ -904,7 +904,7 @@ function tickMoon(E, g, h, dt) {
     M.land = 1; s.lock = 0; s.still = 0; s.dodge = 0.3;
     const [ux, uy, d] = unit(E, M.x, M.y, p.x, p.y);
     if (d > 20) for (const o of E.near(g, h, (M.x + p.x) / 2, (M.y + p.y) / 2, d / 2 + 80)) if (E.alive(g, h, o, src.map) && onSeg(E, M.x, M.y, ux, uy, 0, d, D.w, o)) strike(E, g, h, src, o, D.pathMul * path(src));
-    if (E.open(p.x, p.y, h.map)) { h.x = p.x; h.y = p.y; }
+    if (E.open(p.x, p.y, h.map, h)) { h.x = p.x; h.y = p.y; }
     for (const o of foes(E, g, h, p.x, p.y, D.landR, src.map)) strike(E, g, h, src, o, D.landMul, "shatter");
     E.fx(g, src.map, { kind: "sk_dc_moonfall", x: p.x, y: p.y, hx: M.x, hy: M.y, r: D.landR, rr: D.riseR, riseAt: D.riseAt, az: +az(src), azAt: D.azAt, azD: D.azD, ar: D.azR, tier: src.tier, pi: h.pi, t: 1.1, life: 1.1, snd: "lvCallBurst" });
     shake(g, h, 0.4);
@@ -949,7 +949,7 @@ function swapGo(E, g, h) {
   const s = st(h), S = s.swap;
   if (!S.cl.length) return;
   const pt = h.inputPt || [h.x, h.y], c = S.cl.slice().sort((a, b) => Math.hypot(a.x - pt[0], a.y - pt[1]) - Math.hypot(b.x - pt[0], b.y - pt[1]))[0];
-  if (!E.open(Math.round(c.x), Math.round(c.y), h.map)) return no(E, g, h, "이동할 수 없습니다");
+  if (!E.open(Math.round(c.x), Math.round(c.y), h.map, h)) return no(E, g, h, "이동할 수 없습니다");
   const old = [h.x, h.y];
   E.stop(h); s.acts = s.acts.filter((q) => q.k !== "dash");
   h.x = Math.round(c.x); h.y = Math.round(c.y); c.x = old[0]; c.y = old[1];
@@ -964,7 +964,7 @@ function tickSwap(E, g, h, dt) {
   if (!S.done) s.re.frSwap = Math.max(0, D.life - S.t);
   S.cl = S.cl.filter((c) => {
     const nx = c.x + c.vx * D.walk * dt, ny = c.y + c.vy * D.walk * dt * E.squash;
-    if (E.open(Math.round(nx), Math.round(ny), h.map)) { c.x = nx; c.y = ny; }
+    if (E.open(Math.round(nx), Math.round(ny), h.map, h)) { c.x = nx; c.y = ny; }
     if (!foes(E, g, h, c.x, c.y, D.touch, S.src.map).length) return true;
     const src = makeSrc(E, h, "frSwap");                             // 적이 닿으면(공격받으면) 터진다
     for (const o of foes(E, g, h, c.x, c.y, D.boomR, src.map)) strike(E, g, h, src, o, D.boomMul, "shatter");

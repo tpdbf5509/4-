@@ -82,7 +82,7 @@ function slowFoe(E, g, h, o, amt, dur) {
 // 막힌 곳까지의 거리 — 돌진 · 화살 · 광선이 벽 너머로 가지 않는다
 function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   let cut = len;
-  for (const b of E.blocks(h.map)) {
+  for (const b of E.blocks(h.map, h)) {
     const dx = b.x - x0, dy = (b.y - y0) / E.squash, along = dx * ax + dy * ay;
     if (along <= 0 || along > cut) continue;
     const side = Math.abs(dx * ay - dy * ax), r = b.r + 4;

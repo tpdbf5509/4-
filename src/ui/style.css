@@ -1681,6 +1681,23 @@ kbd {
 .rpg-duelbar b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; color: #f0b8a4; }
 .rpg-duelbar-t { font-family: 'Do Hyeon', sans-serif; color: #e3c48a; }
 .rpg-duelbar .btn-ghost { padding: 4px 10px; font-size: 12px; }
+/* 팀 결투 체력판(12월 28일) — 왼쪽 우리 팀, 오른쪽 상대 팀. 색은 duel.js duelSide */
+.rpg-duel-sides { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 5px 6px 2px 0; border-top: 1px solid rgba(214, 186, 140, 0.18); }
+.rpg-duel-side { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }
+.rpg-duel-side-h { font-family: 'Do Hyeon', sans-serif; font-size: 13px; line-height: 1; padding: 4px 7px; border-radius: 4px; background: var(--side); color: #1c130c; }
+.rpg-duel-mem { flex: 1; min-width: 0; display: grid; gap: 3px; font-size: 11px; line-height: 1.1; }
+.rpg-duel-mem > span { overflow: hidden; text-overflow: ellipsis; }
+.rpg-duel-mem > i { display: block; height: 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.5); overflow: hidden; }
+.rpg-duel-mem > i > i { display: block; height: 100%; background: var(--side); }
+.rpg-duel-mem.out > span { opacity: 0.45; text-decoration: line-through; }
+@media (max-width: 600px), (max-height: 500px) {   /* 휴대폰 — 색만으로 가리고 두 줄에 담는다 */
+  .rpg-duelbar-rule, .rpg-duel-side-h { display: none; }
+  .rpg-duelbar { font-size: 11px; gap: 3px 8px; padding: 4px 8px; }
+  .rpg-duelbar .btn-ghost { font-size: 11px; padding: 2px 7px; min-height: 0; }
+  .rpg-duel-sides { gap: 8px; padding: 3px 0 1px; }
+  .rpg-duel-side { gap: 4px; }
+  .rpg-duel-mem { font-size: 10px; }
+}
 .rpg-duel-count {
   position: absolute; left: 50%; top: 32%; transform: translateX(-50%); pointer-events: none; z-index: 4;
   font-family: 'Do Hyeon', sans-serif; font-size: 72px; color: #ffe08a; text-shadow: 0 3px 0 #2c1f12, 0 6px 18px rgba(0, 0, 0, 0.5);

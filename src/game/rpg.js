@@ -90,6 +90,7 @@ import { RACE_MAP, newRace, raceInput, tickRace } from "./race.js";
 import { P, towerIdx } from "./world.js";
 import { MARKET } from "./marketData.js";
 import { SHOPS, SKILLS as SHOP_SKILLS, SKILL_USE, POTION, WEAPON_FAMILY, JOB_FAMILY, OFF_HAND, SPECIALS, WARP, GUARD, weaponCap } from "./shopData.js";
+import { guildRings, blockUp, ringSpeed } from "./duelMapData.js";   // 4대4 전용 결투장
 import { usedToday, bumpToday, specialTier, specialPrice, skillEquipped, autoSlot, newBag, cleanBag, extraStat, tickBuffs, packBuffs, applyBuffs, equipped, addMat, matCount, jo, speedMul, buffLeft, giveHide, xpMul, boostOf } from "./shop.js";
 import { rollArmor, armorHpMul, armorTakeMul, armorAtkMul, armorAspd, armorSpeed, armorTick, armorOnHit, armorOnKill, armorOnHurt, packArmor, applyArmor, wearOf } from "./armor.js";
 import { BUILD } from "../net/version.js";
@@ -143,6 +144,7 @@ export const RPG_TEST_SERVER = TEST_SERVER;
 // 명예 — 이기면 진 사람 주간 명예의 honorRate 에 honorBase 를 더한 만큼 주간 명예가 오르고(총 명예에도 기록), 진 사람은 주간 명예에서 같은 만큼 잃는다(honorData.js). 경험치 · 코인은 없다
 // 결투장 칸 크기 — 좁다는 의견으로 키웠다(10월 20일). 예전 rx 540 · ry 380 · 칸 사이 1300
 const ARENA_RING = { rx: 820, ry: 560, gap: 1850, x0: 1000, y: 900 };
+const ARENA_GUILD = { x0: 9400, gap: 3700, w: 22350 };   // 4대4 전용 칸(duelMapData.js) — 끝에 서도 옆 칸이 화면에 들어오지 않게 띄운다. w 는 결투장 전체 너비
 export const honorGain = (loserHonor) => Math.round((loserHonor || 0) * DUEL.honorRate) + DUEL.honorBase;
 
 // 대쉬 — 모든 캐릭터의 기본 스킬(F). 누른 방향으로 dist 만큼 time 초에 달려 나가고, inv 초 동안 맞지 않는다
@@ -308,12 +310,13 @@ export const MAPS = {
   },
   // 결투장 — 문이 없다. 결투를 수락하면 비어 있는 칸(rings)으로 둘이 옮겨 오고, 끝나면 원래 자리로 돌아간다
   arena: {
-    id: "arena", name: "결투장", w: ARENA_RING.x0 * 2 + ARENA_RING.gap * 3, h: 1640, top: 170, pvp: true, spawn: [ARENA_RING.x0, ARENA_RING.y], bg: "field", tile: 2600,
+    id: "arena", name: "결투장", w: ARENA_GUILD.w, h: 1640, top: 170, pvp: true, spawn: [ARENA_RING.x0, ARENA_RING.y], bg: "field", tile: 2600,
     tint: "rgba(96,64,36,0.30)",                  // 모래빛 — 바닥 무늬는 rpgArt.js drawArenaFloor
     gates: [],
     blocks: [],
     npcs: [],
-    rings: [0, 1, 2, 3].map((i) => ({ x: ARENA_RING.x0 + i * ARENA_RING.gap, y: ARENA_RING.y, rx: ARENA_RING.rx, ry: ARENA_RING.ry })),   // 칸 하나에 결투 하나
+    rings: [...[0, 1, 2, 3].map((i) => ({ x: ARENA_RING.x0 + i * ARENA_RING.gap, y: ARENA_RING.y, rx: ARENA_RING.rx, ry: ARENA_RING.ry })),   // 칸 하나에 결투 하나
+      ...guildRings(ARENA_GUILD.x0, ARENA_RING.y, ARENA_GUILD.gap)],   // 뒤 네 칸은 4대4 전용
   },
 };
 // 스냅샷은 이 차례로 맵을 싣는다 — 새 맵은 뒤에만 더한다
@@ -1722,6 +1725,16 @@ export function rpgMove(g, pi, d) {
   h.destT = 0; h.destSide = 0; h.destFree = 0; h.destBest = Infinity; h.destP = 0;
 }
 
+// 걷는 길을 막는 것 — 4대4 결투장은 제 칸의 구조물만(줄어드는 벽에 닿은 것은 무너져 빠진다)
+const ringOf = (M, o) => M?.rings && M.rings[o?.ring];
+export function blocksOf(M, o) {
+  const R = ringOf(M, o);
+  if (!R?.blocks) return M.blocks || [];
+  const zk = o.dk ?? duelZoneK(o);
+  return zk >= 1 ? R.blocks : R.blocks.filter((b) => blockUp(R, b, zk));
+}
+const groundSpd = (h) => ringSpeed(ringOf(MAPS[h.map], h), h);   // 빙판 · 늪처럼 걷는 속도가 다른 땅
+
 // 누르고 있는 만큼 걷는다 — 방장과 손님 화면 양쪽에서 같은 식으로 돈다
 export function rpgWalk(h, dt) {
   if (h && MAPS[h.map] && MAPS[h.map].race) return;   // 레이스 트랙 — 위치는 레이스가 정한다(race.js)
@@ -1748,7 +1761,7 @@ export function rpgWalk(h, dt) {
     h.look = [dx / len, dy / len]; h.lookF = h.face;
   }   // 마지막으로 걸은 쪽 — 키를 떼도 이쪽을 바라본다(aimDir)
   // 이속 물약 · 신발 — 방장과 손님이 같은 값(스냅샷의 물약 효과 · h.arm)으로 걷는다
-  const v = RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx / len, dy / len) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * dancerSpd(h);   // 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
+  const v = RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx / len, dy / len) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * dancerSpd(h) * groundSpd(h);   // 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
   stepWalk(h, MAPS[h.map], (dx / len) * v * dt, (dy / len) * v * RPG.squash * dt);
 }
 
@@ -1770,7 +1783,7 @@ function walkTo(h, dt) {
   else if ((h.destP = (h.destP || 0) + dt) >= MOVE.progT) return void stopMove(h);   // 한참 나아가지 못했다 — 좁은 틈에서 왔다 갔다 한다
   const ux = dx / (d || 1), uy = dy / (d || 1);
   const [sx, sy] = MOVE.steer ? steerAround(h, M, D, ux, uy, d, dt) : [ux, uy];
-  const v = RPG.spd * mapSpeed(M) * (speedMul(h) + armorSpeed(h, sx, sy) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * dancerSpd(h);
+  const v = RPG.spd * mapSpeed(M) * (speedMul(h) + armorSpeed(h, sx, sy) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * dancerSpd(h) * groundSpd(h);
   const step = v * dt;
   if (d <= Math.max(MOVE.arrive, step)) {          // 닿았다
     h.x = D.x; h.y = D.y;
@@ -1799,7 +1812,7 @@ function pathBlocked(h, M, tx, ty, hx, hy, len) {
   const sq = RPG.squash, px = h.x, py = h.y / sq;
   const ex = px + hx * len, ey = (py + hy * len) * sq;
   if (ex < RPG.edge || ex > M.w - RPG.edge || ey < M.top || ey > M.h - RPG.edge) return true;   // 맵 밖으로 가는 길
-  for (const b of M.blocks) {
+  for (const b of blocksOf(M, h)) {
     const cx = b.x, cy = b.y / sq, R = b.r + MOVE.pad;
     if (Math.hypot(tx - cx, ty - cy) < R) continue;                  // 목적지가 이 장애물의 여유 안 — 곁으로 바로 간다(미끄러진다)
     const along = (cx - px) * hx + (cy - py) * hy;
@@ -1844,7 +1857,7 @@ function keepIn(o, M, rad) {
     const k = Math.hypot(nx, ny);
     if (k > 1) { o.x = R.x + (o.x - R.x) / k; o.y = R.y + (o.y - R.y) / k; }
   }
-  M.blocks.forEach((b) => {
+  blocksOf(M, o).forEach((b) => {
     const dx = o.x - b.x, dy = (o.y - b.y) / RPG.squash;
     const d = Math.hypot(dx, dy);
     const min = b.r + rad;
@@ -4020,7 +4033,7 @@ const advEngine = { fx, say, sys, dist, refresh: (h) => refreshHp(h, true), near
   // 10월 31일 암살자 · 엘프 · 명사수 — lose 몹이 놓친다 · place 순간 이동(맵 안) · slower 나보다 느린가 · calmT 쉼 회복까지 초
   hide: giveHide,                               // 11월 2일 암살자 처치 뒤 투명화 — 투명화 물약과 같다(shop.js)
   lose: (g, h) => g.mobs.forEach((m) => { if (m.tgt === h.pi && m.map === h.map) m.tgt = -1; }),
-  blocked: (x, y, map) => MAPS[map].blocks.some((b) => Math.hypot(x - b.x, (y - b.y) / RPG.squash) < b.r + 20),   // 분수 · 가게 같은 막힌 곳인가(광장 펫이 돌아가는 데 쓴다)
+  blocked: (x, y, map, h) => blocksOf(MAPS[map], h).some((b) => Math.hypot(x - b.x, (y - b.y) / RPG.squash) < b.r + 20),   // 분수 · 가게 같은 막힌 곳인가(광장 펫이 돌아가는 데 쓴다)
   keep: (o, map) => keepIn(o, MAPS[map], 20),   // 거대 정령이 맵 밖으로 나가지 않게
   place: (h, x, y) => { h.x = x; h.y = y; keepIn(h, MAPS[h.map], 20); stopMove(h); },
   slower: (h, o) => moveSpeedOf(o) < heroSpeed(h), calmT: RPG.calm,
@@ -4068,7 +4081,7 @@ const xmasEngine = { ...stormEngine, arc: arcFoes, isPvp, ccHero, ccAny, say, la
 const bloodEngine = { ...stormEngine };             // 크림슨 레퀴엠 — 혈계 추격(bloodGunCombat.js)
 /* 히든 직업 BLOOD-001(bloodJob.js) — fight: 싸울 수 없는 곳이면 까닭(빈 글이면 된다) · blocks: 훈련장의 막힌 칸은 허수아비 자리라 빼서 탄이 허수아비를 맞힌다 */
 const bloodJobEngine = { ...stormEngine, questHit: (g,h,m,k,t) => rqSkillHit(requiemEngine,g,h,m,k,t), near: (g, h, x, y, r) => foesNear(g, h, x, y, r), say, sys,
-  blocks: (map) => (MAPS[map]?.train ? [] : MAPS[map]?.blocks || []), cast: (h) => { const c = makeCast(); c.sid = "blood"; h.cast = c; return c; },
+  blocks: (map, h) => (!MAPS[map] || MAPS[map].train ? [] : blocksOf(MAPS[map], h)), cast: (h) => { const c = makeCast(); c.sid = "blood"; h.cast = c; return c; },
   dummyAt: (g, map, x, y) => { const m = bodyOf(g.nextId++, -1, "dummy", 0, 1, map, x, y); g.mobs.push(m); return m; },
   hurt: (g, h, dmg) => hurtHero(g, h, dmg, { bloodTrial: 1 }),
   goMap: (g, h, to, at) => { h.map = to; [h.x, h.y] = at; stopMove(h); h.hold = []; h.dash = 0; h.gateCd = 1.2; fx(g, to, { kind: "ring", x: h.x, y: h.y - 10, r: 50, color: "#ff9aa4", t: 0.5, life: 0.5 }); },
@@ -4096,7 +4109,7 @@ const engineerEngine = { ...gamblerEngine,
   base: (h) => (eqInTrial(h) ? EQ_TRIAL.base : kqInTrial(h) ? KQ_TRIAL.base : gamblerEngine.base(h)),   // Kitsune 009 제단 시험도   // 획득 루트 최종 시험 — 레벨 · 장비와 관계없이 같은 기준 피해
   keep: (o, map) => keepIn(o, MAPS[map], 20),
   stop: (h) => { stopMove(h); h.hold = []; h.dash = 0; },   // 하이퍼 레일 캐논 — 쏘는 동안 제자리
-  open: (x, y, map) => !(MAPS[map]?.train ? [] : MAPS[map]?.blocks || []).some((b) => Math.hypot(x - b.x, (y - b.y) / RPG.squash) < b.r + 16) };
+  open: (x, y, map, h) => !(!MAPS[map] || MAPS[map].train ? [] : blocksOf(MAPS[map], h)).some((b) => Math.hypot(x - b.x, (y - b.y) / RPG.squash) < b.r + 16) };
 // 총사 2차는 로컬 격자 연습장에서만 이 판정들을 조합한다.
 export const sandboxCombat = { near: foesNear, base: engineerEngine.base, strike: strikeAny,
   basic: engineerEngine.basic, keep: engineerEngine.keep, fx };
@@ -4763,7 +4776,7 @@ function stepHeroes(g, dt) {
 
 /* 걷는 속도(px/초) — 명사수 약점 포착(나보다 느린 적)이 견준다. 사람은 걷는 식 그대로(신발은 앞쪽 몫),
    몹은 종류마다 쫓는 속도 · 둔화 · 기절이면 0 */
-const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * dancerSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
+const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * dancerSpd(h) * groundSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
 const MOB_WALK = { rabbit: 160, wolf: 175, boar: BOAR.walk };   // 그 밖은 BRUTE 값 · 보스 AI 값, 모르면 180
 function moveSpeedOf(o) {
   if (o.clone) return o.spd;

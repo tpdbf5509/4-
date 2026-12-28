@@ -848,7 +848,7 @@ function tickGiant(E, g, h, a, dt) {
       // 막힌 곳(분수 · 가게)은 넘지 않는다 — 곧장 가다 막히면 비스듬히 돌아간다
       for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]) {
         const nx = gi.x + Math.cos(a0 + turn) * st, ny = gi.y + Math.sin(a0 + turn) * st;
-        if (!E.blocked(nx, ny, h.map)) { gi.x = nx; gi.y = ny; break; }
+        if (!E.blocked(nx, ny, h.map, h)) { gi.x = nx; gi.y = ny; break; }
       }
     }
     E.keep(gi, h.map);                             // 자리가 막힌 곳 안이면 그 가장자리에 선다

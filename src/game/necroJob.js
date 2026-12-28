@@ -125,7 +125,7 @@ const call = (E, g, h, text) => E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 
 const callMine = (E, g, h, text, y = 104, life = 0.7) => E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - y, text, color: LIGHT, who: h.pi, mine: 1, t: life, life });
 function wallCut(E, h, ax, ay, len) {
   let cut = len;
-  for (const b of E.blocks(h.map)) {
+  for (const b of E.blocks(h.map, h)) {
     const dx = b.x - h.x, dy = (b.y - h.y) / E.squash, along = dx * ax + dy * ay;
     if (along <= 0 || along > cut) continue;
     const side = Math.abs(dx * ay - dy * ax), r = b.r + 4;
@@ -134,7 +134,7 @@ function wallCut(E, h, ax, ay, len) {
   }
   return cut;
 }
-const inBlock = (E, map, x, y) => E.blocks(map).some((b) => Math.hypot(b.x - x, (b.y - y) / E.squash) < b.r);
+const inBlock = (E, h, x, y) => E.blocks(h.map, h).some((b) => Math.hypot(b.x - x, (b.y - y) / E.squash) < b.r);
 const inCircle = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 60).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) - (o.rad || 16) * 0.5 <= R);
 const nearest = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 40).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) <= R).sort((a, b) => sq(E, x, y, a) - sq(E, x, y, b))[0];
 // 지점 스킬이 떨어질 자리 — 포인터 자리(reach 밖이면 줄인다) · 없으면 가까운 적 · 없으면 보는 쪽 near
@@ -522,7 +522,7 @@ function swapUse(E, g, h) {
   const [px, py] = h.inputPt ? h.inputPt : [h.x + h.dir * 200, h.y];
   const sd = s.sh.filter((q) => q.born >= SM.rise && sqd(E, h.x, h.y, q.x, q.y) <= SW.reach).sort((a, b) => sqd(E, px, py, a.x, a.y) - sqd(E, px, py, b.x, b.y))[0];
   if (!sd) return void no(E, g, h, s.sh.length ? "600 안에 바꿀 그림자가 없습니다" : "나와 있는 그림자가 없습니다");
-  if (inBlock(E, h.map, sd.x, sd.y)) return void no(E, g, h, "그 자리로 갈 수 없습니다");
+  if (inBlock(E, h, sd.x, sd.y)) return void no(E, g, h, "그 자리로 갈 수 없습니다");
   pay(E, g, h, "swap");
   sd.hold = SW.at + 0.05;                               // 바꿀 때까지 그 자리에 선다(세로선이 그 자리에서 솟는다)
   s.swaps.push({ t: 0, id: sd.id, map: h.map });
@@ -533,7 +533,7 @@ function tickSwap(E, g, h, q, dt) {
   q.t += dt;
   if (q.t < SW.at) return true;
   const s = st(h), sd = s.sh.find((o) => o.id === q.id);
-  if (!sd || inBlock(E, h.map, sd.x, sd.y) || h.down > 0) return false;   // 그 사이 사라졌으면 바꾸지 않는다(영혼 · 대기는 이미 썼다)
+  if (!sd || inBlock(E, h, sd.x, sd.y) || h.down > 0) return false;   // 그 사이 사라졌으면 바꾸지 않는다(영혼 · 대기는 이미 썼다)
   const hx = h.x, hy = h.y;
   h.x = sd.x; h.y = sd.y; sd.x = hx; sd.y = hy;
   if (E.stop) E.stop(h);

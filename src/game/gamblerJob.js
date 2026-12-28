@@ -109,7 +109,7 @@ const call = (E, g, h, text) => E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 
 // 막힌 곳(벽 · 나무 · 가게)까지의 거리 — 탄 · 지점 스킬이 벽 너머로 가지 않는다
 function wallCut(E, h, ax, ay, len) {
   let cut = len;
-  for (const b of E.blocks(h.map)) {
+  for (const b of E.blocks(h.map, h)) {
     const dx = b.x - h.x, dy = (b.y - h.y) / E.squash, along = dx * ax + dy * ay;
     if (along <= 0 || along > cut) continue;
     const side = Math.abs(dx * ay - dy * ax), r = b.r + 4;

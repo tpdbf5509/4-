@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgDuel, rpgGuild, rpgPack, rpgApply, rpgPromote, DUEL, MAPS } from '../src/game/rpg.js';
-import { DUEL_TEAM, duelOpponents, duelZoneK, hallTeam } from '../src/game/duel.js';
+import { duelOpponents, duelSide, duelZoneK, hallTeam } from '../src/game/duel.js';
+import { ringSpeed, blockUp } from '../src/game/duelMapData.js';
+import { RPG, blocksOf } from '../src/game/rpg.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 const run = (g, t) => { for (let n = 0; n < Math.round(t / .02); n++) rpgStep(g, .02); };
 function setup(n = 8) {
@@ -28,11 +30,11 @@ test('상대 넷 모두에게 신청이 가고 한 명이 수락하면 여덟 �
   const R = MAPS.arena.rings[g.duels[0].ring];
   for (let i = 0; i < 8; i++) {
     const h = H[i];
-    assert.equal(h.map, 'arena'); assert.equal(h.duelSize, 4); assert.equal(h.duelInv, null); assert(h.duelColor >= 0);
+    assert.equal(h.map, 'arena'); assert.equal(h.duelSize, 4); assert.equal(h.duelInv, null); 
     assert(Math.hypot((h.x - R.x) / R.rx, (h.y - R.y) / R.ry) < 1, '칸 안에서 시작');
     assert.equal(h.duelTeam === H[0].duelTeam, i < 4);
   }
-  run(g, DUEL.ready + DUEL_TEAM.rollT + .1);
+  run(g, DUEL.ready + .1);
   assert.deepEqual(duelOpponents(g, H[0]).map((o) => o.pi), [4, 5, 6, 7]);
 });
 test('사람이 모자라거나 광장에 없거나 같은 길드면 까닭을 알리고 막는다', () => {
@@ -54,7 +56,7 @@ test('신청 뒤 한 명이 자리를 떠나면 수락이 막히고 한 명이 �
 test('세 명이 쓰러져도 이어지고 넷이 모두 쓰러지면 끝나 저마다 길드 광장으로 돌아온다', () => {
   const { g, H } = setup(), halls = H.slice(0, 8).map((h) => h.map);
   rpgDuel(g, 0, { op: 'ask', to: 4, size: 4 }); rpgDuel(g, 4, { op: 'accept' });
-  run(g, DUEL.ready + DUEL_TEAM.rollT + .1);
+  run(g, DUEL.ready + .1);
   for (const i of [4, 5, 6]) { H[i].down = 9; H[i].hp = 0; }
   run(g, .1); assert.equal(g.duels[0].phase, 'fight'); assert.equal(hallTeam(g, 'ga').length, 0);
   H[7].down = 9; H[7].hp = 0; run(g, .1); assert.equal(g.duels[0].phase, 'end');
@@ -65,10 +67,54 @@ test('세 명이 쓰러져도 이어지고 넷이 모두 쓰러지면 끝나 저
   assert(H.slice(0, 8).every((h) => h.duelTeam === undefined && h.dvs === -1 && h.down === 0));
 });
 test('시간 제한 없이 이어지고 3분 뒤 좁아지며 스냅샷 · 방장 승계 뒤에도 팀이 남는다', () => {
-  const { g } = start(); run(g, DUEL.ready + DUEL_TEAM.rollT + .1);
+  const { g } = start(); run(g, DUEL.ready + .1);
   g.duels[0].t = DUEL.time + 60; run(g, .1);
   assert.equal(g.duels[0].phase, 'fight'); assert(Math.abs(duelZoneK(g.heroes[0]) - DUEL.shrink.min) < 1e-6);
   const c = makeWorld(); c.mySeat = 5; rpgApply(c, JSON.parse(JSON.stringify(rpgPack(g))));
   assert.equal(c.heroes[7].duelSize, 4); assert.deepEqual(duelOpponents(c, c.heroes[5]).map((o) => o.pi), [0, 1, 2, 3]);
   rpgPromote(c); assert.equal(c.duels.length, 1); assert.equal(c.heroes[5].map, 'arena');
+});
+
+/* 전용 결투장(12월 28일 사용자) */
+test('4대4 는 전용 결투장에서만 열리고 네 곳이 고루 나온다. 보통 칸은 1대1 에 남는다', () => {
+  const seen = new Set();
+  for (let i = 0; i < 80; i++) seen.add(MAPS.arena.rings[start().g.duels[0].ring].theme);
+  assert.deepEqual([...seen].sort(), ['forest', 'lava', 'river', 'temple']);
+  const { g } = setup(); rpgDuel(g, 0, { op: 'ask', to: 4 }); rpgDuel(g, 4, { op: 'accept' });
+  assert.equal(MAPS.arena.rings[g.duels[0].ring].theme, undefined);
+});
+test('시작 자리는 막히지 않고 두 팀 땅이 똑같으며 어디서나 상대에게 걸어갈 수 있다', () => {
+  assert.equal(RPG.squash, .78);
+  const S = 14;
+  for (const R of MAPS.arena.rings.filter((q) => q.theme)) {
+    const has = (l, x, y) => l.some((b) => Math.hypot(b.x - x, b.y - y) < 14);
+    for (const b of R.blocks) assert(has(R.blocks, 2 * R.x - b.x, 2 * R.y - b.y), `${R.name} 반대편에도 구조물`);
+    for (const z of R.zones) assert(R.zones.some((q) => q.x === -z.x && (q.y === -z.y || q.y === z.y) && q.k === z.k), `${R.name} 반대편에도 땅`);
+    for (const zk of [1, .8, .6, .45, .35]) {
+      const B = R.blocks.filter((b) => blockUp(R, b, zk));
+      const ok = (x, y) => Math.hypot(x / (R.rx * zk - 20), y / (R.ry * zk - 20)) <= 1 && !B.some((b) => Math.hypot(R.x + x - b.x, (R.y + y - b.y) / RPG.squash) < b.r + 20);
+      const all = []; for (let i = -80; i <= 80; i++) for (let j = -48; j <= 48; j++) if (ok(i * S, j * S)) all.push([i, j]);
+      const left = new Set(all.map(String)), q = [all[all.length >> 1]]; left.delete(String(q[0]));
+      while (q.length) { const [i, j] = q.pop(); for (const p of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (left.delete(String(p))) q.push(p); }
+      assert(left.size < all.length * .005, `${R.name} ${zk} 갇힌 땅 ${left.size}`);
+      if (zk === 1) for (let i = 0; i < 8; i++) assert(ok((i < 4 ? -1 : 1) * R.spawn, (i % 4 - 1.5) * 130), `${R.name} 시작 자리`);
+    }
+  }
+});
+test('구조물이 걷는 길을 막고 빙판은 빠르게 늪은 느리게 걷고 줄어든 벽에 닿은 구조물은 사라진다', () => {
+  const { g, H } = start(), rings = MAPS.arena.rings, k = rings.findIndex((r) => r.theme === 'river'), R = rings[k], h = H[0];
+  g.heroes.forEach((o) => { if (o && o.loaded) o.ring = k; }); g.duels[0].ring = k; run(g, DUEL.ready + .1);
+  h.x = R.x - 200; h.y = R.y - 210; h.hold = ['right']; run(g, 2); assert(h.x < R.x, '강을 못 건넌다');
+  h.x = R.x - 200; h.y = R.y; run(g, 2); assert(h.x > R.x + 100, '다리로 건넌다'); h.hold = [];
+  const fast = R.zones.find((z) => z.k > 1), slow = R.zones.find((z) => z.k < 1);
+  assert.equal(ringSpeed(R, { x: R.x + fast.x, y: R.y + fast.y }), fast.k); assert.equal(ringSpeed(R, { x: R.x + slow.x, y: R.y + slow.y }), slow.k);
+  const go = (z) => { h.x = R.x + z.x; h.y = R.y + z.y; const x = h.x; h.hold = ['up']; const y = h.y; run(g, .1); h.hold = []; return Math.hypot(h.x - x, h.y - y); };
+  assert(go(fast) > go(slow) * 1.6);
+  const n = blocksOf(MAPS.arena, h).length; g.duels[0].t = DUEL.time; run(g, .1);
+  assert(blocksOf(MAPS.arena, h).length < n / 4);
+});
+test('4대4 는 보는 사람 기준으로 우리 팀 파랑 상대 빨강이다', () => {
+  const { H } = start();
+  for (const me of [H[0], H[5]]) for (let i = 0; i < 8; i++) assert.equal(duelSide(H[i], me).foe, (i < 4) !== (me.pi < 4));
+  assert.notEqual(duelSide(H[0], H[0]).c, duelSide(H[4], H[0]).c); assert.equal(duelSide({ map: 'plaza' }, H[0]), null);
 });

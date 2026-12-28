@@ -9,8 +9,17 @@ import { honorWin, honorLose, heroWeekHonor } from './honorData.js';   // 총 �
 export const DUEL_COLORS=[{id:'red',name:'빨강',c:'#e07a6e'},{id:'blue',name:'파랑',c:'#6f9fd8'},{id:'green',name:'녹색',c:'#7cc08a'},{id:'yellow',name:'노랑',c:'#e8c766'}];
 // rollT: 결투장에 들어가 색이 돌다 멈추기까지 초(이 시간이 지나야 시작 세기가 시작된다)
 // noLimit: 팀 결투는 시간 제한 없이 한 팀이 모두 쓰러지거나 기권할 때까지(1대1 은 그대로 DUEL.time 무승부)
+// 4대4 편 색 — 누가 보든 우리 팀은 파랑, 상대는 빨강(12월 28일 사용자 「팀 구별이 너무 어려워」)
+export const DUEL_SIDE={mate:'#4a8fe6',foe:'#e2503f'};
 export const DUEL_TEAM={rollT:2.4,noLimit:true};
 export const duelEndless=size=>size>1&&DUEL_TEAM.noLimit;
+// 이 사람을 무슨 색으로 그릴지 — me 는 보는 사람. 팀 결투가 아니거나 2대2 색을 아직 뽑는 중이면 null
+export function duelSide(h,me){
+  if(!(h?.duelSize>1)||h.map!=='arena'||!(h.dph>=1))return null;
+  const ref=me&&me.ring===h.ring&&me.duelTeam!==undefined?me.duelTeam:0,foe=h.duelTeam!==ref;
+  if(h.duelSize===GUILD_DUEL)return {foe,c:foe?DUEL_SIDE.foe:DUEL_SIDE.mate};
+  return h.duelColor>=0&&!(h.dph===1&&h.dtl>DUEL.ready)?{foe,c:DUEL_COLORS[h.duelColor].c}:null;
+}
 // 줄어드는 결투장 — 지금 칸 크기 비율(1 = 원래, 싸움 단계에서만 줄어든다). 판정(rpg.js keepIn)과 화면(rpgArt.js drawArenaFloor)이 같은 값을 쓴다.
 // 단계 dph · 남은 시간 dtl(팀 결투는 지난 시간) · 크기 duelSize 는 이미 스냅샷에 실려 관전 · 재접속 화면도 같다
 export function duelZoneK(h){
@@ -100,22 +109,24 @@ export function duelInput(E,g,pi,req){
   if(!sides||!sides.flat().every(eligible)||inv.members?.some((s,i)=>s.length!==sides[i].length||s.some(p=>!sides[i].some(q=>p.pi===q.pi&&p.owner===q.who)))){
     E.sys(g,pi,'신청 뒤 참가자나 파티 상태가 바뀌었습니다. 다시 신청하세요');return false;
   }
-  const ring=E.rings.findIndex((_,i)=>!g.duels.some(d=>d.ring===i));
+  // 4대4 는 전용 결투장(duelMapData.js) 가운데 빈 곳을 무작위로, 1대1 · 2대2 는 앞의 보통 칸
+  const guild=size===GUILD_DUEL,free=E.rings.map((_,i)=>i).filter(i=>!!E.rings[i].theme===guild&&!g.duels.some(d=>d.ring===i));
+  const ring=guild&&free.length?free[Math.floor(Math.random()*free.length)]:free[0]??-1;
   if(ring<0){E.sys(g,pi,'결투장이 모두 차 있습니다');return false;}
   const R=E.rings[ring],all=sides.flat();
   o.duelAsk=null;                                  // 받아들여진 신청은 간격을 세지 않는다 — 다시 붙기는 바로 된다
   const c0=Math.floor(Math.random()*DUEL_COLORS.length),c1=(c0+1+Math.floor(Math.random()*(DUEL_COLORS.length-1)))%DUEL_COLORS.length;
-  const colors=size>1?[c0,c1]:[-1,-1],ready=C.ready+(size>1?DUEL_TEAM.rollT:0);
+  const roll=size===2,colors=roll?[c0,c1]:[-1,-1],ready=C.ready+(roll?DUEL_TEAM.rollT:0);   // 4대4 는 색을 뽑지 않는다 — 화면마다 우리 팀 파랑 · 상대 빨강(DUEL_SIDE)
   const d={a:o.pi,b:h.pi,wa:o.who,wb:h.who,ring,size,phase:'ready',t:ready,cnt:ready+1,colors,
     members:sides.flatMap((s,t)=>s.map(q=>({pi:q.pi,owner:q.who,team:t}))),ret:all.map(q=>({map:q.map,x:q.x,y:q.y}))};
   g.duels.push(d);
   sides.forEach((side,t)=>side.forEach((q,i)=>{
-    q.ret=null;q.map='arena';q.x=R.x+(t?1:-1)*R.rx*.3;q.y=R.y+(i-(size-1)/2)*130;
+    q.ret=null;q.map='arena';q.x=R.x+(t?1:-1)*(R.spawn||R.rx*.3);q.y=R.y+(i-(size-1)/2)*130;
     q.dir=t?-1:1;q.face=0;q.hold=[];q.dest=null;q.fire=0;q.dash=0;q.hp=q.max;q.down=0;q.duelInv=null;
     q.dvs=sides[1-t][0].pi;q.dph=1;q.dtl=ready;q.duelColor=colors[t];q.ring=ring;q.duelTeam=t;q.duelSize=size;const sup=duelSupply(q);q.duelPotions=sup.potions;q.duelPick=sup.pick;
     q.calm=0;q.cast=null;q.bf={};q.buff=0;q.guard=0;q.tauntBy=-1;q.tauntT=0;
     E.fresh(g,q,true);                             // 대기 시간 0 · 체력과 직업 자원 가득(12월 22일 사용자)
-    E.sys(g,q.pi,`${size}대${size} 결투 시작 · 결투용 회복 물약 (소) ${q.duelPotions}개 지급${q.duelPick?` · 가방의 원하는 물약 ${q.duelPick}개 사용 가능`:''}`);
+    E.sys(g,q.pi,`${size}대${size} 결투 시작${R.name?` · ${R.name}`:''} · 결투용 회복 물약 (소) ${q.duelPotions}개 지급${q.duelPick?` · 가방의 원하는 물약 ${q.duelPick}개 사용 가능`:''}`);
   }));return true;
 }
 function finish(E,g,d,win,why){

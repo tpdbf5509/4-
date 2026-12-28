@@ -25,12 +25,11 @@ export const CK_MATE = { gap: 8, mul: P(1200), low: 0.5, r: 150 };   // 처형 �
 export const CK_TAP = { name: "기물 낙하", range: 420, r: 80, at: 0.2, gap: 0.42, mul: P(110) };
 
 /* ── 기물 스킬 ── */
-export const CK_PAWN = { name: "불멸의 진군", en: "Immortal March", cd: 15, busy: 0.3,
-  cell: 56, cols: 8, rows: 8, rise: 0.55, step: 0.16, stepR: 48, mul: P(80),
-  dash: { see: 170, len: 190, w: 60, mul: P(150) },
-  crack: 0.5, promo: ["rook", "knight", "bishop", "queen", "queen", "bishop", "knight", "rook"], hit: 0.3, end: 1.2,
-  volley: { rook: 0, knight: 0.14, bishop: 0.28, queen: 0.5 },   // 승격한 기물이 차례로 몰아친다 — 마지막 퀸의 순간에 폰 거신이 대검을 내려친다(초)
-  rook: { len: 460, w: 80, mul: P(200) }, bishop: { len: 380, w: 60, mul: P(170) }, knight: { far: 170, r: 110, mul: P(200) }, queen: { far: 120, r: 170, mul: P(260) } };
+// 거대한 폰이 하늘에서 떨어져 박힌다(12월 28일 사용자 「이팩트는 줄이고 폰이 웅장하게 하늘에서 쿵」)
+export const CK_PAWN = { name: "불멸의 진군", en: "Immortal March", cd: 15, busy: 0.3, reach: 420,
+  loom: 0.42, drop: 0.56, at: 0.72, stop: 0.09,                   // loom 머리 위로 내려와 드리움 · drop 떨어지기 시작 · at 땅에 박힘 · stop 박힌 순간 화면 정지(초)
+  core: { r: 110, mul: P(1000) }, r: 250, mul: P(800),           // 폰 바로 밑 · 둘레 충격. 옛 진군 · 돌진 · 승격을 모두 더한 피해(판 평균 약 840%)와 같게 맞췄다
+  stand: 1.75, end: 2.3 };                                       // stand 까지 서 있다가 부서지며 폰 기물 하나를 남긴다
 export const CK_KNIGHT = { name: "흑기사의 사냥", en: "Knight's Hunt", cd: 12, busy: 0.25, reach: 520, lock: 200,
   fall: { at: 0.4, r: 140, mul: P(250) }, cell: 105, move: 0.13, w: 120, mul: P(110),
   path: [[2, 1], [-1, -2], [1, 2], [-2, -1], [2, -1], [-1, 2], [1, -2], [-2, 1]],

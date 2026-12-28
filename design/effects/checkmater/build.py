@@ -14,10 +14,9 @@ J["throne"] = (152, 232, 70, 0.5, 0, 14, "g", [("throne", ())])
 for k in "wb": J["tower_" + k] = (112, 208, 68, 0.5, 20, 16, k, [("tower", ())])
 for k in "wb": J["wall_" + k] = (240, 148, 78, 0.5, 0, 16, k, [("wall", ())])
 J["crown"] = (176, 136, 100, 0.5, 10, 18, "w", [("crown", ())])
-for k in "wb": J["legion_" + k] = (120, 216, 60, 0.46, 16, 15, k, [("legion", (i,)) for i in range(3)])
-J["colossus"] = (300, 456, 78, 0.5, 12, 14, "w", [("colossus", (i,)) for i in range(3)])
+for k in "wb": J["titan_" + k] = (224, 328, 110, 0.5, 11, 15, k, [("titan", ())])
 J["hand"] = (176, 96, 78, 0.52, 0, 6, "b", [("hand", ())])
-FOOT = {"rider": 14, "crown": 22, "queen": 16, "monar": 14, "legio": 16, "colos": 52, "tower": 14}   # 발밑 빈 자리(checkmaterPxData.js cy 와 같다)
+FOOT = {"rider": 14, "crown": 22, "queen": 16, "monar": 14, "titan": 30, "tower": 14}   # 발밑 빈 자리(checkmaterPxData.js cy 와 같다)
 def one(a):
     n, i = a; w, h, sc, cx, yaw, pit, k, fs = J[n]; f, q = fs[i]
     y = yaw if yaw is not None else (-28 if f == "knight" else 22)

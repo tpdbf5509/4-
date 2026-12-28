@@ -119,7 +119,7 @@ function board(ctx, x, y, ax, ay, cell, cols, rows, cellOf) {
 }
 const light = (x, y, r, a, dim = 0, c = "236,206,140") => { if (a > 0.01) addSkillLight({ x, y, r, c, a, dim }); };
 // 발밑 그림자 — 도트 결에 맞춰 각진 타원
-function shade(ctx, x, y, r, a = 0.4) { ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = "#0c0a12"; for (let i = -3; i <= 3; i++) { const w = r * Math.sqrt(1 - (i / 3.6) ** 2); ctx.fillRect(Math.round(x - w), Math.round(y + i * r * 0.1), Math.round(w * 2), Math.ceil(r * 0.1)); } ctx.restore(); }
+function shade(ctx, x, y, r, a = 0.4) { ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = "#0c0a12"; const n = r > 120 ? 13 : 3, s = (r * 0.3) / n; for (let i = -n; i <= n; i++) { const w = r * Math.sqrt(1 - (i / (n * 1.03 + 0.5)) ** 2); ctx.fillRect(Math.round(x - w), Math.round(y + i * s), Math.round(w * 2), Math.ceil(s)); } ctx.restore(); }
 // 1px 금빛 도트 길 — 두 점 사이를 점으로 잇는다(u 까지)
 function dots(ctx, pts, u, color = "#e2b65a", s = 5, gap = 13) {
   let left = u * pts.reduce((v, p, i) => v + (i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0), off = 0;
@@ -132,8 +132,9 @@ function dots(ctx, pts, u, color = "#e2b65a", s = 5, gap = 13) {
 }
 const at = (f, d, s = 0) => [f.x + (f.ax * d - f.ay * s), f.y + (f.ay * d + f.ax * s) * SQ];   // 앞으로 d · 옆으로 s
 
-// 불멸의 진군의 마디 — tM 멈춤 · tP 승격 · tH 첫 공격 · tQ 거신의 일격(판정과 같은 값)
-const pawnTimes = () => { const D = PW, tM = D.rise + D.step * D.rows, tP = tM + D.crack, tH = tP + D.hit; return { tM, tP, tH, tQ: tH + D.volley.queen }; };
+// 거대한 폰의 높이 — 머리 위로 내려와 잠깐 드리웠다가 내리꽂힌다
+const TITAN = 1.38;                                                           // 폰 그림 배수(화면 높이 약 400)
+const titanUp = (T) => { const D = PW; return T < D.drop ? 330 + 560 * (1 - out(T / D.loom)) + 26 * inn((T - D.loom) / (D.drop - D.loom)) : 356 * (1 - inn((T - D.drop) / (D.at - D.drop))); };
 const KINDS = {
   tap(ctx, f, T) {
     const u = T / f.at, k = f.pc ? 0.9 : 0.75, kind = f.pc ? "knight" : "pawn";
@@ -142,45 +143,18 @@ const KINDS = {
     shatter(ctx, `pc_${C(f.c)}`, CK_KIND[kind], f.x, f.y, k, T - f.at, { life: 0.4, seed: f.x, gw: 4, gh: 5 });
     bits(ctx, f.c, T - f.at, f.x, f.y, 14, { R: 90, up: 90, life: 0.4, k: 0.6, seed: f.y });
   },
-  /* 01 불멸의 진군 — 군단이 걸음마다 땅을 울리며 나아간다 → 끝줄에서 멈춰 금이 간다 → 승격한 기물이 차례로 몰아친다 → 폰 거신의 일격.
-     거신 · 후광 · 솟는 칸은 바닥 층(FLOOR · GROUNDS)에 있어 사람과 적을 가리지 않는다 */
+  /* 01 불멸의 진군 — 거대한 폰 하나가 전부다. 떠 있을 때만 여기(사람 위)에 그리고, 박힌 뒤에는 바닥 층(FLOOR)에 그려 적을 가리지 않는다 */
   pawn(ctx, f, T) {
-    const D = PW, { tM, tP, tH, tQ } = pawnTimes(), r = clamp((T - D.rise) / D.step, 0, D.rows - 0.001), row = Math.floor(r), fu = r - row, fade = clamp((T - f.life + 0.4) / 0.4);
-    const go = out(fu / 0.55), d = (T < D.rise ? 0.5 : row ? row - 0.5 + go : 0.5) * D.cell;
-    light(...at(f, D.cell * (row + 0.5)), 420, 0.34 * (1 - fade), 0.2);
-    const list = D.promo.map((kind, i) => [kind, i, ...at(f, d - (i & 1) * D.cell, (i - 3.5) * D.cell)]).sort((a, b) => a[3] - b[3]);   // 두 줄로 엇갈려 서서 하나하나 보인다(판정은 한 줄) · 그리기는 y 차례
-    for (const [kind, i, x, y] of list) {
-      const name = `legion_${C((f.c + i) & 1)}`;
-      if (T < tP) {
-        const on = T > D.rise && T < tM, hop = on && row ? Math.sin(clamp(fu / 0.55) * Math.PI) * 26 : 0, q = clamp((T - tM) / D.crack);
-        const fr = on ? (fu < 0.5 ? 1 : 2) : T >= tM && T < tM + 0.12 ? 2 : q > 0.3 ? 1 : 0;                                 // 1 창을 치켜듦 · 2 내려찍음
-        shade(ctx, x, y, 40, 0.4);
-        spr(ctx, name, fr, x + (q > 0.3 ? Math.sin(T * 90 + i) * 4 * q : 0), y - hop, 0.78, { up: out((T - Math.abs(i - 3.5) * 0.05) / 0.3) });
-        if (q > 0.25) for (let j = 0; j < 7; j++) spr(ctx, "bits", BIT.gold * 8 + j, x + (rnd(i, j) - 0.5) * 48, y - 14 - rnd(j, i) * 105, 1.1 * q);   // 틈으로 새는 금빛
-        if (on && fu > 0.55) bits(ctx, BIT.stone, (fu - 0.55) * D.step * 2.2, x, y, 7, { R: 74, up: 95, life: 0.3, k: 0.7, seed: i * 9 + row });
-        continue;
-      }
-      const t = T - tP, g = out(t / 0.22), go = T - tH - D.volley[kind], A = D[kind];
-      anim(ctx, "burst_g", t, x, y - 60, 0.8, { spd: 1.3 });
-      const jump = go > 0 && kind === "knight" ? out(go / 0.16) : 0, dash = go > 0 && kind === "queen" ? out(go / 0.18) : 0, q = at(f, -jump * D.knight.far - dash * D.queen.far);
-      const X = x + q[0] - f.x, Y = y + q[1] - f.y - (jump > 0 && jump < 1 ? Math.sin(jump * Math.PI) * 120 : 0);
-      if (T > tQ + 0.06) shatter(ctx, "pc_g", CK_KIND[kind], X, Y, 1.4, T - tQ - 0.06, { seed: i, life: 0.55, gw: 5, gh: 7, fx: kind === "knight" && f.ax >= 0 });   // 거신의 일격에 금빛 조각으로 흩어진다
-      else { shade(ctx, X, y + q[1] - f.y, 46, 0.4); piece(ctx, kind, 2, X, Y, 1.4 * (0.55 + 0.45 * g), { fx: kind === "knight" && f.ax >= 0 }); }
-      shatter(ctx, name, 1, x, y, 0.78, t, { seed: i, life: 0.6, gw: 6, gh: 8 });
-      if (go < 0) continue;
-      const th = clamp(1 - go / 0.55), s = (i - 3.5) * D.cell, far = D.cell * (D.rows - 0.5), lift = 66;
-      if (kind === "rook" && th) { const e = at(f, far - A.len * out(go / 0.12), s); ray(ctx, 0, T, x, y - lift, e[0], e[1] - lift * 0.4, 96 * th); }
-      if (kind === "bishop" && th) for (const sd of [1, -1]) { const L = A.len * out(go / 0.12) * Math.SQRT1_2, e = at(f, far - L, s + L * sd); ray(ctx, 1, T, x, y - lift, e[0], e[1] - lift * 0.4, 60 * th); }
-      if (kind === "knight") bits(ctx, BIT.stone, go - 0.14, X, Y, 18, { R: 170, up: 180, seed: i });
-      if (kind === "queen") anim(ctx, "slash_g", go - 0.04, X, Y - 40, 1.6, { rot: Math.atan2(-f.ay * SQ, -f.ax) + (i % 2 ? 0.5 : -0.5), sy: i % 2 ? -0.8 : 0.8 });
+    const D = PW, name = `titan_${C(f.c)}`, t = T - D.at;
+    if (t < 0) {
+      const z = titanUp(T);
+      if (T > D.drop) for (const i of [2, 1]) spr(ctx, name, 0, f.x, f.y - titanUp(T - i * 0.022), TITAN, { a: 0.3 / i });   // 내리꽂히는 잔상
+      spr(ctx, name, 0, f.x, f.y - z, TITAN);
+      return;
     }
-    if (T > tQ) { const m = at(f, D.cell * D.rows / 2); light(...m, 620, 0.8 * clamp(1 - (T - tQ) / 0.6), 0.3); bits(ctx, BIT.gold, T - tQ, ...m, 40, { R: 330, up: 330, life: 0.9, k: 1.1, seed: 5 }); bits(ctx, BIT.stone, T - tQ, ...m, 34, { R: 360, up: 260, life: 0.9, k: 1.2, seed: 8 }); }
-  },
-  pdash(ctx, f, T) {
-    const u = out(T / 0.16), [x, y] = at(f, f.len * u);
-    cutLine(ctx, C(f.c), T, f.x, f.y - 30, ...((q) => [q[0], q[1] - 30])(at(f, f.len)), 1.5);
-    if (T < 0.3) piece(ctx, "pawn", f.c, x, y, 0.85, { rot: (f.ax < 0 ? -1 : 1) * 0.7 });
-    bits(ctx, BIT.stone, T, x, y, 8, { R: 60, up: 60, life: 0.4, k: 0.6, seed: f.x, ax: f.ax, ay: f.ay, lean: 0.6 });
+    light(f.x, f.y, 460, 0.55 * clamp(1 - t / 0.5), 0.2);
+    bits(ctx, BIT.stone, t, f.x, f.y, 30, { R: 330, up: 250, life: 0.95, k: 1.25, seed: f.x });                              // 튀는 돌
+    bits(ctx, BIT.stone, t, f.x, f.y, 26, { R: 400, up: 26, life: 0.6, k: 0.8, seed: f.y });                                 // 땅을 기는 자갈
   },
   nfall(ctx, f, T) {
     const u = T / f.at;
@@ -500,14 +474,15 @@ const ARMS = { rook: [0, 90, 180, 270], bishop: [45, 135, 225, 315], queen: [0, 
 
 /* 땅에 까는 판 · 문양 — 사람 · 몹보다 먼저 그린다(위로 덮으면 적이 가려진다) */
 const GROUNDS = {
+  // 박힌 자리에서 체스 칸이 한 번 들썩이고 금이 간 채 남는다
   pawn(ctx, f, T) {
-    const D = PW, { tM, tQ } = pawnTimes(), r = clamp((T - D.rise) / D.step, 0, D.rows - 0.001), row = Math.floor(r), fu = r - row, on = T > D.rise && T < tM, fade = clamp((T - (f.life - 0.45)) / 0.45);
-    board(ctx, f.x, f.y, f.ax, f.ay, D.cell, D.cols, D.rows, (i, j) => {
-      const a = out((T - j * 0.03 - Math.abs(i - 3.5) * 0.02) / 0.22), gone = fade > 0 ? clamp(fade * 1.8 - rnd(i, j) * 0.8) : 0, hi = 0.65 + rnd(i, j + 3) * 0.7;
-      // 군단 앞의 칸이 파도처럼 솟았다가 발밑에서 눌린다. 끝에는 대검이 박힌 가운데에서 바깥으로 판 전체가 물결친다
-      const ahead = j - row, bow = on && ahead > 0 && ahead < 4 ? [0, 66, 44, 20][ahead] * hi * (0.55 + 0.45 * Math.sin(fu * Math.PI)) * (1 + row * 0.07) : 0;
-      const w = (T - tQ - Math.hypot(i - 3.5, j - 3.5) * 0.06) / 0.42, heave = w > 0 && w < 1 ? Math.sin(w * Math.PI) * 78 * hi : 0, z = bow + heave;
-      return { a: a * (1 - gone), z: (1 - a) * -26 + z - gone * 26, tall: z > 8, crack: j < row || (j === row && fu > 0.6), rot: gone * (rnd(i + 9, j) - 0.5) };
+    const D = PW, N = 10, cell = 54, t = T - D.at, fade = clamp((T - D.end + 0.4) / 0.4);
+    if (t < 0) { const u = clamp(T / D.drop), k = T > D.drop ? 1 : 0.55 + 0.25 * u; shade(ctx, f.x, f.y, 165 * k, 0.25 + 0.4 * (T > D.drop ? 1 : u * 0.6)); return; }
+    board(ctx, f.x, f.y - N * cell / 2 * SQ, 0, 1, cell, N, N, (i, j) => {
+      const d = Math.hypot(i - 4.5, j - 4.5), w = (t - d * 0.045) / 0.34;
+      if (d > 4.9 || w < 0) return null;
+      const lift = w < 1 ? Math.sin(w * Math.PI) * (16 + d * 13) * (0.7 + rnd(i, j) * 0.6) : 0, gone = clamp(fade * 1.7 - rnd(i, j) * 0.7);
+      return { a: 1 - gone, z: lift - gone * 14 + (rnd(j, i) - 0.5) * 7, tall: lift > 8, crack: d < 3.6, rot: (rnd(i + 9, j) - 0.5) * 0.16 };
     });
   },
   bishop(ctx, f, T) {
@@ -588,36 +563,19 @@ const HEAD = 46;                                                              //
 const WZ = ["waltz_b", "waltz_w"], ER = ["erase_w", "erase_b"];
 const FLOOR = {                                                               // 바닥 문양 — 사람 · 몹 발밑에 깔린다
   pawn(Q, f, T, ctx) {
-    const D = PW, { tM, tP, tQ } = pawnTimes(), k = 1.25, mid = D.cell * D.rows / 2, x = f.x + f.ax * mid, y = lordY(f);
-    for (let r = 0; r < D.rows; r++) for (const s of [-2.6, 0, 2.6]) Q("quake", T - D.rise - D.step * (r + 0.6), ...at(f, D.cell * (r + 0.5), s * D.cell), 0.7, { spd: 1.7, fx: s > 0 });
-    const t = T - tM + 0.1, up = out(t / 0.5), end = f.life - 0.5, hit = T - tQ, fr = hit > -0.04 ? 2 : T > tP ? 1 : 0;
+    const D = PW, t = T - D.at, name = `titan_${C(f.c)}`;
     if (t < 0) return;
-    ctx.save(); ctx.globalAlpha *= 0.55 * clamp(t / 0.3) * clamp((end - T) / 0.3); ctx.fillStyle = "#0a0811"; ctx.fillRect(x - 1500, y - 1100, 3000, 2200); ctx.restore();   // 땅만 어둡게 — 거신과 사람은 밝게 남는다
-    if (T < end) Q("glory", T, x, y - 230, 1.2 * out((T - tM - 0.1) / 0.35));
-    spires(Q, f, T, y, false);
-    Q("rampart", t, x, y + 10, 1.25);
-    if (T >= end) { shatter(ctx, "colossus", 2, x, y, k, T - end, { life: 0.5, gw: 12, gh: 16, seed: 4 }); return; }
-    Q("mate", hit, x, y + 40, 1.25, { spd: 1.2 });
-    spr(ctx, "colossus", fr, x, y, k, { up });
-    if (hit > -0.04 && hit < 0.14) cutLine(ctx, "g", hit + 0.04, x + 30, y - 470, x + 14, y + 70, 3.4);          // 대검이 떨어진 자취
+    shade(ctx, f.x, f.y + 6, 165, 0.5);
+    if (T < D.stand) spr(ctx, name, 0, f.x + (t < 0.22 ? Math.sin(t * 95) * 5 * (1 - t / 0.22) : 0), f.y + 8, TITAN);
+    else shatter(ctx, name, 0, f.x, f.y + 6, TITAN, T - D.stand, { life: D.end - D.stand, gw: 9, gh: 14, seed: 4 });
+    for (let i = 0; i < 22; i++) { const u = (i + 0.5) / 22 * Math.PI, r = 146 + rnd(i, 3) * 26; spr(ctx, "bits", BIT.stone * 8 + (i & 7), f.x + Math.cos(u) * r, f.y + 12 + Math.sin(u) * r * 0.32, (1.1 + rnd(i, 6) * 1.1) * clamp((D.end - T) / 0.3)); }   // 받침 앞에 밀려 쌓인 돌
   },
   bishop(Q, f, T) { Q("mitre", T, f.x, f.y, 4.6 * out(T / 0.4), { sy: SQ, a: clamp((BS.focus.at + 0.1 - T) / 0.15) }); },
   gambit(Q, f, T) { const t = T - GB.start + 0.3; Q("offering", t, f.x, f.y + 10, 2.1 * out(t / 0.35), { a: clamp((f.T + 0.05 - T) / 0.1) }); },
   zug(Q, f, T) { Q("zug", T, f.x, f.y, 2.2 * out(T / 0.3), { sy: 1.1, a: clamp((f.life - T) / 0.25) }); },
   mate(Q, f, T) { Q("seal", T, f.x, f.y, 2.6 * out((T - 0.15) / 0.5), { a: 0.9 * clamp((UL.rise.at + 0.3 - T) / 0.3) }); },
 };
-// 거신의 일격 — 판 둘레로 첨탑이 터져 나온다. 거신(발 높이 y)보다 위쪽 것은 거신 뒤에, 아래쪽 것은 앞에 그린다
-const lordY = (f) => f.y + clamp(f.ay * PW.cell * PW.rows / 2 * SQ, -30, 120) + 40;   // 거신의 발 높이 — 위 · 아래를 겨눠도 머리와 대검이 화면에 남게 묶는다
-function spires(Q, f, T, y, front) {
-  const D = PW, L = [[4, -3.7], [4, 3.7], [0.8, -3.4], [7.2, 3.4], [0.8, 3.4], [7.2, -3.4]].map(([d, s], i) => [i, ...at(f, D.cell * d, D.cell * s)]).filter((q) => (q[2] > y) === front).sort((a, b) => a[2] - b[2]);
-  for (const [i, X, Y] of L) Q("geyser", T - pawnTimes().tQ - 0.04 - Math.floor(i / 2) * 0.07, X, Y, i < 2 ? 0.85 : 0.72, { fx: !!(i & 1) });
-}
 const BACK = {
-  pawn(Q, f, T) {
-    const D = PW, t = T - pawnTimes().tP, W = D.cell * 4.55, L = D.cell * D.rows;
-    for (const [d, s, w] of [[46, -W, 0], [46, W, 0.06], [L - 20, -W, 0.14], [L - 20, W, 0.2]].map(([d, s, w]) => [...at(f, d, s), w]).sort((a, b) => a[1] - b[1])) Q("banner", T + w * 3, d, s, 0.82, { sy: out((T - w) / 0.25) * (1 - clamp((T - f.life + 0.35) / 0.3)) });   // 판 네 귀퉁이의 군기
-    for (let i = 0; i < D.cols; i++) Q("ascend", t + 0.08 - (i % 4) * 0.04, ...at(f, D.cell * (D.rows - 0.5), (i - 3.5) * D.cell), i & 1 ? 1.35 : 1.6, { spd: 1.35 });
-  },
   rook(Q, f, T) { Q("rampart", T - RK.hit, f.x, f.y + 20, 2.1); },
   king(Q, f, T) { Q("sun", T, f.hx, f.hy - 330, 1.75 * out((T - 0.35) / 0.35), { a: clamp((f.life - T) / 0.4) }); },
   cswap(Q, f, T) { Q("quake", T - f.wall, f.x1, f.y1 + 10, 1.5, { spd: 1.3 }); },
@@ -627,17 +585,6 @@ const BACK = {
 };
 const FRONT = {
   tap(Q, f, T) { Q("hit", T - f.at, f.x, f.y + 4, 1.15); },
-  pawn(Q, f, T) {
-    const D = PW, { tH } = pawnTimes(), back = Math.atan2(-f.ay * SQ, -f.ax);
-    D.promo.forEach((k, i) => {
-      const t = T - tH - D.volley[k], p = at(f, D.cell * (D.rows - 0.5), (i - 3.5) * D.cell), q = at(f, D.cell * (D.rows - 0.5) - (D[k].far || 0), (i - 3.5) * D.cell);
-      if (k === "rook") Q("cannon", t, p[0], p[1] - 66, 2.1, { rot: back });
-      if (k === "knight") Q("night", t - 0.12, q[0], q[1], 0.8, { fx: f.ax > 0, spd: 1.9 });
-      if (k === "bishop") Q("prism", t, p[0], p[1] - 66, 1.7);
-    });
-    spires(Q, f, T, lordY(f), true);
-  },
-  pdash(Q, f, T) { Q("hit", T - 0.1, ...at(f, f.len), 1.4, { fx: f.ax < 0 }); },
   nfall(Q, f, T) { Q("quake", T - f.at, f.x, f.y + 8, 1.4, { spd: 1.3 }); },
   nmove(Q, f, T) { const a = clamp((f.life - T) / 0.15); Q("hoof", T, f.x, f.y + 6, 1.35, { a }); Q("hoof", T + 0.4, f.bend[0], f.bend[1] + 6, 1.1, { a }); Q(WZ[f.i & 1], T - f.move * 0.5, f.cx, f.cy, 1.05, { fx: f.x1 < f.x, spd: 1.3, rot: (rnd(f.i, 3) - 0.5) * 1.2 }); },
   nend(Q, f, T) { const t = T - f.stab; Q("night", t, f.x, f.y + 24, 1.75); for (const [i, [a, b]] of [[-190, 30], [185, 50], [-60, 110]].entries()) Q("lances", t - 0.05 - i * 0.05, f.x + a, f.y + b, 1.15 - i * 0.12, { spd: 1.3, fx: a < 0 }); },
@@ -771,7 +718,7 @@ export function drawCheckmaterShade(ctx, g, M, x, y, w, h) {
     if (f.map !== M.id) continue;
     const T = f.life - f.t, env = (a, b) => clamp((T - a) / 0.3) * clamp((f.life - b - T) / 0.4);
     if (f.kind === "sk_ck_king") { full(env(0.3, 0.2), "#808080", "saturation"); full(0.28 * env(0.3, 0.2), "#0d0b13"); }
-    else if (f.kind === "sk_ck_pawn") { const { tQ } = pawnTimes(); full(T > tQ ? 0.62 * clamp(1 - (T - tQ) / 0.12) : 0, "#f6edd6"); }   // 거신이 내려치는 순간 번쩍인다
+    else if (f.kind === "sk_ck_pawn") { const t = T - PW.at; full(t < 0 ? 0.42 * clamp(T / 0.3) : 0.42 * clamp(1 - t / 0.25), "#0d0a16"); full(t > 0 ? 0.35 * clamp(1 - t / 0.09) : 0, "#f6edd6"); }   // 머리 위가 어두워졌다가 박히는 순간 번쩍
     else if (f.kind === "sk_ck_mate") full(0.42 * env(0, 0.4), "#0d0a16");
     else if (f.kind === "sk_ck_blind") full(0.5 * clamp((f.life - T) / 0.5), "#0b0912");
   }

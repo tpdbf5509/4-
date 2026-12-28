@@ -234,7 +234,8 @@ import { compareBuild, BUILD } from "./net/version.js";
 import { adminRedeem, joinAdminLink } from "./net/admin.js";
 import { cloudQueue, cloudFlush, cloudStart, deleteRemote, errText, honorTop, honorWeekTop } from "./net/rpgSave.js";
 import { HONOR_WEEK, honorWeekReward, myWeekHonor, heroWeekHonor } from "./game/honorData.js";   // 총 명예 · 주간 명예(11월 30일)
-import { drawRpg, setLowFx, fxLoaded } from "./game/rpgArt.js";
+import { drawRpg, setLowFx, fxLoaded, frameMs } from "./game/rpgArt.js";
+import { newDuelRes, stepDuelRes } from "./game/duelRes.js";
 import { perfDraw, perfFrame } from "./game/perfProbe.js";
 import { MAP_LOAD, watchImages, loadStart, loadStep } from "./game/mapLoad.js";
 import { loadInfo, loadArt, randomTip, LOAD_ART_ALL } from "./game/loadScreen.js";
@@ -2024,8 +2025,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     const touchScreen = window.matchMedia("(pointer: coarse)").matches;
     const dpr = Math.min(window.devicePixelRatio || 1, touchScreen ? 1.5 : 2);
     // 새 화면 구성(hud2)은 판이 커져서 그림 해상도를 화면 크기에 맞춘다 — 1160 × 760 그림을 늘리면 흐려 보였다(최대 2배)
+    const res = newDuelRes();   // 결투가 끊길 때만 낮추는 선명도
     const fitCanvas = () => {
-      const sc = hud2Ref.current ? Math.min(2, Math.max(1, cvs.clientWidth / W)) : 1;
+      const sc = (hud2Ref.current ? Math.min(2, Math.max(1, cvs.clientWidth / W)) : 1) * res.k;
       cvs.closest(".rpg-page")?.style.setProperty("--wz", hud2Ref.current ? Math.min(1.6, Math.max(1, cvs.clientWidth / 1160)).toFixed(3) : "1");   // 새 화면 구성 — 화면이 커진 만큼 창(가방 · 스탯 · 설정) 글씨도 키운다
       const bw = Math.round(W * dpr * sc);
       if (cvs.width === bw) return;
@@ -2131,6 +2133,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           }
         } else if (cast) dispatchFishing({ type: "cancel" });
       }
+      const k0 = res.k;
+      if (stepDuelRes(res, wbMe?.map === "arena", frameMs(), real) !== k0) fitCanvas();   // 그리기 바로 앞이라 빈 화면이 보이지 않는다
       perfFrame(now);
       perfDraw(() => drawRpg(ctx, g, bgsRef.current));
       drawGuideArrow(ctx, g, guideRef.current, now);

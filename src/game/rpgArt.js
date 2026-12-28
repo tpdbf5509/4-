@@ -3016,6 +3016,7 @@ const CROWD = { heroes: 5, budget: 6, kind: 2, q: 0.5,
 let lowFx = false;
 export const setLowFx = (on) => { lowFx = !!on; };
 export const fxLoaded = () => lod.q < 1;   // 연출을 덜어내는 중인가(RpgView 가 숫자 칸 갱신 간격을 늘린다)
+export const frameMs = () => lod.ms;       // 평균 프레임 간격(ms) — 결투 선명도(duelRes.js)가 본다
 function stepLod() {
   const now = performance.now(), d = lod.at ? Math.min(100, now - lod.at) : 16;
   lod.at = now;

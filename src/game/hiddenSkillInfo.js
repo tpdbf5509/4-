@@ -413,7 +413,7 @@ function frostDancer() {
 function checkmater() {
   const P = (m) => `${Math.round((m / CK_BASE_MUL) * 100)}%`, K = CK_SKILLS, E = K.promo, Z = K.zug, U = K.mate;
   const D = {
-    pawn: { desc: ["폰마다 적을 만나면 한 번 대각선으로 돌진합니다. 끝줄에 닿으면 상위 기물로 승격해 저마다 공격합니다."], stats: [["진군", `${P(K.pawn.mul)} × ${K.pawn.rows}칸`], ["돌진", P(K.pawn.dash.mul)], ["승격", `룩 ${P(K.pawn.rook.mul)} · 비숍 ${P(K.pawn.bishop.mul)} · 나이트 ${P(K.pawn.knight.mul)} · 퀸 ${P(K.pawn.queen.mul)}`]] },
+    pawn: { desc: ["폰 바로 밑의 적은 더 큰 피해를 받습니다."], stats: [["사거리", K.pawn.reach], ["직격", P(K.pawn.core.mul)], ["충격", P(K.pawn.mul)]] },
     knight: { desc: ["적이 움직이면 따라갑니다."], stats: [["사거리", K.knight.reach], ["낙하", P(K.knight.fall.mul)], ["참격", `${P(K.knight.mul)} × ${K.knight.path.length}`], ["마무리", `${P(K.knight.rush.mul)} + ${P(K.knight.stab.mul)}`]] },
     bishop: { desc: ["빛이 만나는 자리마다 십자 폭발이 일어납니다."], stats: [["사거리", K.bishop.reach], ["빛", P(K.bishop.mul)], ["십자", P(K.bishop.cross.mul)], ["집중", P(K.bishop.focus.mul)]] },
     rook: { desc: ["길 위의 적을 가운데로 몰아 압착합니다. 보스는 밀리지 않습니다."], stats: [["사거리", K.rook.reach], ["밀기", P(K.rook.push)], ["압착", P(K.rook.crush.mul)], ["파편", `${P(K.rook.debris.mul)} × ${K.rook.debris.at.length}`]] },

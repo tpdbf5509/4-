@@ -177,48 +177,18 @@ export function checkmaterBasic(E, g, h, force) {
 }
 
 const SK = {
-  /* 01 폰 — 여덟이 한 줄로 전진하며 내려찍는다. 저마다 한 번 대각선 돌진. 끝줄에서 승격해 고유 공격 */
+  /* 01 폰 — 거대한 폰 하나가 하늘에서 떨어져 박힌다. 바로 밑은 더 아프다. 부서진 자리에 폰 기물이 남는다 */
   pawn(E, g, h) {
-    const [ax, ay] = aim(E, g, h, 600), { src, c } = start(E, g, h, "pawn"), D = PW, px = -ay, py = ax;
-    const [x, y] = off(E, h.x, h.y, ax, ay, 40), at = (col, row) => { const s = (col - 3.5) * D.cell, f = (row + 0.5) * D.cell; return [Math.round(x + (ax * f + px * s)), Math.round(y + (ay * f + py * s) * E.squash)]; };
-    const T = D.rise + D.step * D.rows, spent = new Set();
-    const tH = T + D.crack + D.hit, tQ = tH + D.volley.queen;
-    F(E, g, h, "pawn", tQ + D.end, { x, y, ax, ay, c, snd: "eqClank" });
-    for (let r = 0; r < D.rows; r++) later(h, D.rise + D.step * (r + 0.6), () => {
-      const got = new Set();
-      for (let i = 0; i < D.cols; i++) {
-        const [qx, qy] = at(i, r);
-        for (const o of foes(E, g, h, qx, qy, wide(E, h, D.stepR))) got.add(o);
-        if (spent.has(i)) continue;
-        const o = nearest(E, g, h, qx, qy, D.dash.see);
-        if (!o) continue;
-        // 대각선 앞으로만 돌진한다 — 적이 있는 쪽 대각선
-        const [vx, vy] = unit(E, qx, qy, o.x, o.y), sd = Math.sign(vx * px + vy * py) || 1, dx = (ax + px * sd) * Math.SQRT1_2, dy = (ay + py * sd) * Math.SQRT1_2;
-        if (vx * dx + vy * dy < 0.75) continue;
-        spent.add(i);
-        F(E, g, h, "pdash", 0.45, { x: qx, y: qy, ax: dx, ay: dy, len: D.dash.len, c });
-        beam(E, g, h, src, qx, qy, dx, dy, D.dash.len, D.dash.w, D.dash.mul);
-      }
-      each(E, g, h, src, got, D.mul);
-      snd(E, g, h, "ncSlam"); quake(g, h, 0.05 + r * 0.012);               // 걸음마다 땅이 더 크게 울린다
+    const [x, y] = spot(E, g, h, PW.reach), { src, c } = start(E, g, h, "pawn"), D = PW;
+    F(E, g, h, "pawn", D.end, { x, y, c, snd: "wbRumble" });
+    later(h, D.drop, () => snd(E, g, h, "wyDive"));
+    later(h, D.at, () => {
+      const core = new Set(foes(E, g, h, x, y, wide(E, h, D.core.r)));
+      for (const o of foes(E, g, h, x, y, wide(E, h, D.r))) hit(E, g, h, src, o, core.has(o) ? D.core.mul : D.mul);
+      snd(E, g, h, "ncSlam"); snd(E, g, h, "wyBoom"); quake(g, h, 0.6);
+      if (h.pi === g.mySeat && h.map === "sandbox") g.halt = D.stop;              // 박히는 무게 — 연습장 루프만 읽는다
     });
-    later(h, T + D.crack, () => { snd(E, g, h, "ilGlass"); quake(g, h, 0.15); });
-    for (const kind in D.volley) later(h, tH + D.volley[kind], () => {
-      const seen = {};                                                   // 끝줄에서 판 쪽으로 돌아서서 덮친다 · 기물 종류마다 같은 적은 한 번만
-      D.promo.forEach((k, i) => {
-        if (k !== kind) return;
-        const [qx, qy] = at(i, D.rows - 1), got = (seen[k] ||= new Set()), A = D[k];
-        let list = [];
-        if (k === "rook") list = lane(E, g, h, qx, qy, -ax, -ay, A.len, A.w);
-        else if (k === "bishop") for (const sd of [1, -1]) list.push(...lane(E, g, h, qx, qy, (px * sd - ax) * Math.SQRT1_2, (py * sd - ay) * Math.SQRT1_2, A.len, A.w));
-        else list = foes(E, g, h, ...off(E, qx, qy, -ax, -ay, A.far), wide(E, h, A.r));
-        for (const o of new Set(list)) if (!got.has(o)) { got.add(o); hit(E, g, h, src, o, A.mul); }
-      });
-      snd(E, g, h, kind === "queen" ? "wyBoom" : "ncReap");
-      if (kind !== "queen") return;
-      quake(g, h, 0.5);
-      for (const [i, k] of [[0, "rook"], [4, "queen"], [6, "knight"]]) leave(E, h, k, ...at(i, D.rows - 1), c);
-    });
+    later(h, D.stand, () => { snd(E, g, h, "ncCrack"); leave(E, h, "pawn", x, y, c); });
   },
   /* 02 나이트 — 낙하, 적 둘레 L 자 8회, 잔상 8 동시 돌진, 창 내려꽂기. 적이 움직이면 따라간다 */
   knight(E, g, h) {

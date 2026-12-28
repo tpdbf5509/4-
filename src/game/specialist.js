@@ -1,3 +1,4 @@
+import { wide } from "./rune.js";   // 스킬 범위 능력치
 // 격자 연습장 전용. 사거리와 판정은 바닥 단위, 이펙트는 월드 좌표.
 // 몸 크기 배수 — 무희 010 · 011 서 있는 키(약 79)에 맞춘다(옛 키 62 × 1.27, 12월 21일 사용자 「저번 히든직업 크기에 맞춰」).
 // 그림(rpgArt.js · specialistArt.js)과 총구 · 던지는 손 높이가 함께 따른다
@@ -114,6 +115,7 @@ export function specialist(E, g, h, sy, o = {}) {
       });
     }
     function detonate(cx, cy, r, mul, flash = false) {
+      r = wide(E, h, r);
       effect("blast", cx, cy, 0.72, { r, flash });
       g.shake = Math.max(g.shake || 0, r > 130 ? 0.48 : 0.2);
       if (r >= 100)
@@ -209,12 +211,12 @@ export function specialist(E, g, h, sy, o = {}) {
           at(0.64 + i * 0.24, () => {
             state.pose = 1;
             state.kick = 1;
-            for (const o of E.near(g, h, x, y, 172)) {
+            for (const o of E.near(g, h, x, y, wide(E, h, 172))) {
               effect("shot", h.x, h.y - GUN_Y, 0.24, { dx: o.x - h.x, dy: o.y - h.y, side: state.face, pose: 1 });
               hit(o, 3.1);
             }
           });
-        if (evo) at(1.4, () => { for (const o of E.near(g, h, x, y, 172)) hit(o, 2); });   // 진화 — 표적별 추가 사격
+        if (evo) at(1.4, () => { for (const o of E.near(g, h, x, y, wide(E, h, 172))) hit(o, 2); });   // 진화 — 표적별 추가 사격
         break;
       case 8:
         aim(1, true);

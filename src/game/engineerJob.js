@@ -6,6 +6,7 @@
    켜는 꼴은 Gambler 002 와 같은 bag.hj = { active: "engineer", jobs: { engineer: { lv, xp, tr } }, version: 1 }.
    싸우는 동안의 상태 h.en — 전력 · 과열 · 대기 · 설치물 · 날아가는 펄스 · 예고 중인 스킬. 저장하지 않는다(스냅샷으로만 이어받는다).
    E(엔진, rpg.js engineerEngine): gamblerEngine 것 + keep(맵 안으로) · open(막힌 곳이 아닌가) */
+import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { ENGINEER as EN, ENGINEER_ID, ENGINEER_NAME, ENGINEER_TINT, EN_TRAIN_NAMES, EN_PULSE as PU, EN_TURRET as TU, EN_DRONE as DR,
   EN_MAGNET as MG, EN_RAIL as RL, EN_MECH as MC, EN_OC as OC, EN_ORBIT as OB, EN_SKILLS, EN_UNIT, EN_TWIN as TW, EN_MARK as MK, EN_BLAST as BL,
@@ -101,6 +102,8 @@ function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   return cut;
 }
 const foes = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 60).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) - (o.rad || 16) * 0.5 <= R);
+// 스킬이 치는 원 — 스킬 범위 능력치(룬)만큼 넓다. 겨누기와 평타는 foes 를 그대로 쓴다
+const hitCircle = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, wide(E, h, R), map);
 const nearest = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, R, map).sort((a, b) => sq(E, x, y, a) - sq(E, x, y, b))[0] || null;
 // 지점 스킬이 떨어질 자리 — 포인터 자리(reach 밖이면 reach 로 줄인다) · 없으면 가까운 적 · 없으면 보는 쪽 near
 function pointAt(E, g, h, reach, near) {
@@ -235,7 +238,7 @@ export function engineerBasic(E, g, h, force) {
   else if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
   else [ax, ay] = E.face(h);
   faceAim(h, ax, ay);                              // 치는 쪽을 본다(예전엔 늘 앞)
-  const p = { fid: `ep${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, PU.range), v: PU.v, wait: PU.wind,
+  const p = { fid: `ep${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, PU.range), v: PU.v * E.speed(h), wait: PU.wind,
     cast: E.cast(h, "basic"), base: E.base(h), basic: 1, map: h.map };
   const life = PU.wind + p.max / p.v + 0.1;
   // 쌍포 구성이면 두 포가 번갈아 입을 벌려 쏜다(11월 30일 사용자) — 화면은 tw 로 그 포의 총구에서 탄을 낸다
@@ -404,9 +407,9 @@ function tickMech(E, g, h, s, u, dt) {
 }
 // 수호자 끝 — 코어가 한 번 터진다(같은 시전)
 function mechEnd(E, g, h, s, u) {
-  for (const o of foes(E, g, h, u.x, u.y, MC.endR, u.map)) strike(E, g, h, u, o, MC.endMul * unitBoost(h, s));
+  for (const o of hitCircle(E, g, h, u.x, u.y, MC.endR, u.map)) strike(E, g, h, u, o, MC.endMul * unitBoost(h, s));
   g.shake = Math.max(g.shake || 0, 0.25);
-  E.fx(g, u.map, { kind: "sk_en_boom", x: Math.round(u.x), y: Math.round(u.y), r: MC.endR, pi: h.pi, t: 0.6, life: 0.6, snd: "enBoom" });
+  E.fx(g, u.map, { kind: "sk_en_boom", x: Math.round(u.x), y: Math.round(u.y), r: wide(E, h, MC.endR), pi: h.pi, t: 0.6, life: 0.6, snd: "enBoom" });
 }
 function tickUnits(E, g, h, s, dt) {
   for (const u of s.units.slice()) {
@@ -426,13 +429,13 @@ function magnetUse(E, g, h) {
   spend(s, "magnet"); s.cd.magnet = MG.cd;
   s.mag.push({ t: 0, x, y, cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 });
   h.swing = 0.25;
-  E.fx(g, h.map, { kind: "sk_en_magnet", x, y, r: MG.r, hit: MG.hit, pi: h.pi, t: MG.hit + 0.35, life: MG.hit + 0.35, snd: "enField" });
+  E.fx(g, h.map, { kind: "sk_en_magnet", x, y, r: wide(E, h, MG.r), hit: MG.hit, pi: h.pi, t: MG.hit + 0.35, life: MG.hit + 0.35, snd: "enField" });
   call(E, g, h, MG.name);
 }
 function tickMag(E, g, h, q, dt) {
   q.t += dt;
   if (q.t < MG.hit) return true;
-  for (const o of foes(E, g, h, q.x, q.y, MG.r, q.map)) {
+  for (const o of hitCircle(E, g, h, q.x, q.y, MG.r, q.map)) {
     strike(E, g, h, q, o, MG.mul);
     if (!E.boss(o)) E.cc(g, h, o, { bind: o.type ? MG.bind : MG.pvpBind });   // 보스를 뺀 몹 · 사람(결투 · 사냥터 PvP)을 묶는다 — 사람은 짧게
   }
@@ -453,6 +456,7 @@ function railUse(E, g, h) {
 }
 // 줄 위의 적 — 레일포 · 터렛 작은 레일포가 함께 쓴다
 function onLine(E, g, h, x, y, ax, ay, len, w, map) {
+  w = wide(E, h, w);
   return E.near(g, h, x, y, len + 60).filter((o) => {
     if (!E.alive(g, h, o, map)) return false;
     const dx = o.x - x, dy = (o.y - y) / E.squash, along = dx * ax + dy * ay;
@@ -508,7 +512,7 @@ function orbitUse(E, g, h) {
   s.orb.push({ t: 0, i: 0, x, y, k: 1 + bonus, cast: E.cast(h, "ult"), base: E.base(h), map: h.map, xp: 0, done: 0 });
   h.swing = 0.3;
   const life = OB.end + OB.tail;
-  E.fx(g, h.map, { kind: "sk_en_orbit", x, y, r: OB.r, n: OB.n, d: OB.first, gap: OB.gap, beam: OB.beam, end: OB.end, guide: enCentral(jobOf(h)) ? 1 : 0,
+  E.fx(g, h.map, { kind: "sk_en_orbit", x, y, r: wide(E, h, OB.r), n: OB.n, d: OB.first, gap: OB.gap, beam: OB.beam, end: OB.end, guide: enCentral(jobOf(h)) ? 1 : 0,
     ax: x - h.x, ay: y - h.y, pi: h.pi, t: life, life, snd: "enOrbit" });
   call(E, g, h, bonus > 0 ? `${OB.name} +${Math.round(bonus * 100)}%` : OB.name, "#FFD37A");
 }
@@ -516,11 +520,11 @@ function tickOrbit(E, g, h, q, dt) {
   q.t += dt;
   while (q.i < OB.n && q.t >= OB.first + q.i * OB.gap) {
     q.i += 1;
-    for (const o of foes(E, g, h, q.x, q.y, OB.r, q.map)) strike(E, g, h, q, o, OB.mul);
+    for (const o of hitCircle(E, g, h, q.x, q.y, OB.r, q.map)) strike(E, g, h, q, o, OB.mul);
     g.shake = Math.max(g.shake || 0, 0.12);
   }
   if (q.t < OB.end) return true;
-  for (const o of foes(E, g, h, q.x, q.y, OB.r, q.map)) strike(E, g, h, q, o, OB.endMul * q.k);
+  for (const o of hitCircle(E, g, h, q.x, q.y, OB.r, q.map)) strike(E, g, h, q, o, OB.endMul * q.k);
   g.shake = Math.max(g.shake || 0, 0.45);
   E.fx(g, q.map, { kind: "call", x: q.x, y: q.y - 120, text: `×${Math.round(OB.endMul * q.k)}`, color: "#FFD37A", who: h.pi, t: 1.1, life: 1.1 });
   return false;
@@ -538,7 +542,7 @@ function formUse(E, g, h) {
   if (!J.fm && J.lv < EN.unlock.mark) return void no(E, g, h, `직업 레벨 ${EN.unlock.mark}에 열립니다`);
   J.fm = J.fm ? 0 : 1;
   // 새로 든 칸의 대기는 빠진 칸의 남은 대기보다 짧지 않다 — 바꿔 가며 번갈아 쓰지 못하게(정한 해석)
-  for (const [a, b] of Object.entries(TW.swap)) { const [from, to] = J.fm ? [a, b] : [b, a]; s.cd[to] = Math.max(s.cd[to], s.cd[from]); }
+  for (const [a, b] of Object.entries(TW.swap)) { const [from, to] = J.fm ? [a, b] : [b, a]; s.cd[to] = Math.max(s.cd[to], s.cd[from]); if (h.cdSeen) h.cdSeen[`en.${to}`] = s.cd[to]; }   // 옮긴 대기는 이미 줄인 값이다(rpg.js trimCds)
   h.bag.v += 1;
   E.fx(g, h.map, { kind: "sk_en_form", x: h.x, y: h.y, on: J.fm, pi: h.pi, t: 0.5, life: 0.5, snd: "enOpen" });
   call(E, g, h, J.fm ? TW.name : "기본 구성", J.fm ? TWIN_SKY : TEXT);
@@ -618,7 +622,7 @@ function tickBlast(E, g, h, q, dt) {
   const s = st(h), k = s.oc > 0 ? 1 + BL.ocDmg : 1, best = new Map();
   const put = (o, mul) => { const id = keyOf(o), b = best.get(id); if (!b || b.mul < mul) best.set(id, { o, mul }); };   // 겹치면 대상마다 가장 센 한 번
   for (const p of q.plans) {
-    if (p.k === 0) for (const o of foes(E, g, h, p.x, p.y, BL.ringR, q.map)) put(o, keyOf(o) === p.tk ? BL.still : BL.ring);
+    if (p.k === 0) for (const o of hitCircle(E, g, h, p.x, p.y, BL.ringR, q.map)) put(o, keyOf(o) === p.tk ? BL.still : BL.ring);
     else for (const o of onLine(E, g, h, p.x, p.y, p.ax, p.ay, p.len, p.w, q.map)) put(o, p.k === 1 ? BL.arc : BL.line);
   }
   for (const { o, mul } of best.values()) strike(E, g, h, q, o, mul * k);

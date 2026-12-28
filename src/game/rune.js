@@ -102,8 +102,10 @@ export const runeCdMul = (h) => { const s = sumOf(h); return s ? Math.max(RUNE.c
 export function runeArea(h) {                     // 스킬 범위 — 다음 스킬 하나만 붙는 걷기 효과는 쓸 때 지운다(runeOnSkill)
   const s = sumOf(h); if (!s) return 1;
   const st = h.rnT;
-  return 1 + (s.area + (st && armed(st, "walkArea") ? val(it(s, "walkArea"), "area") : 0)) / 100;
+  return 1 + (s.area + (st && (armed(st, "walkArea") || buf(st, "walkArea")) ? val(it(s, "walkArea"), "area") : 0)) / 100;
 }
+// 스킬 크기 v 를 스킬 범위 능력치만큼 키운다 — 히든 직업 파일들이 함께 쓴다. E.area 는 rpg.js skArea(룬 · 강화 카드)
+export const wide = (E, h, v) => { const k = E.area ? E.area(h) : 1; return k === 1 ? v : Math.round(v * k); };
 export const runeFly = (h) => { const s = sumOf(h); return s ? 1 / (1 + s.fly / 100) : 1; };      // 투사체가 날아가는 시간에 곱한다
 export const runeDashDist = (h) => { const s = sumOf(h); return s ? 1 + s.dash / 100 : 1; };
 export const runeDashCd = (h) => { const s = sumOf(h); return s ? 1 - val(it(s, "dashCd"), "cut") / 100 : 1; };
@@ -162,7 +164,8 @@ export function runeDeal(h, m, skill, basic, dot) {
 
 /* ── 방장 판정 — 일 ─────────────────────────────────────── */
 // 맞힌 뒤 — crit 치명타였는가, killed 쓰러뜨렸는가. side(튄 피해) · dot 은 부르지 않는다
-export function runeAfterHit(h, m, skill, basic, crit) {
+// cutLong(sec) 가장 오래 남은 일반 스킬 대기를 줄인다(rpg.js)
+export function runeAfterHit(h, m, skill, basic, crit, cutLong) {
   const s = sumOf(h); if (!s) return;
   const st = stOf(h);
   st.fight = st.now;
@@ -174,10 +177,7 @@ export function runeAfterHit(h, m, skill, basic, crit) {
     if (basic) {
       q = it(s, "critAspd"); if (q && ready(st, "critAspd")) { st.buf.critAspd = st.now + q.dur; st.cd.critAspd = st.now + q.cd; }
       q = it(s, "critCdr");
-      if (q && ready(st, "critCdr") && h.scd) {   // 남은 대기가 가장 긴 일반 스킬
-        const id = Object.keys(h.scd).sort((a, b) => h.scd[b] - h.scd[a])[0];
-        if (id && h.scd[id] > 0) { h.scd[id] = Math.max(0, h.scd[id] - val(q, "sec")); st.cd.critCdr = st.now + q.cd; }
-      }
+      if (q && cutLong && ready(st, "critCdr") && cutLong(val(q, "sec"))) st.cd.critCdr = st.now + q.cd;   // 남은 대기가 가장 긴 일반 스킬
     }
   }
   if (basic && m) {
@@ -197,23 +197,26 @@ export function runeAfterHit(h, m, skill, basic, crit) {
   }
 }
 // 몹을 쓰러뜨렸다 — 돌려주는 값: 즉시 회복할 체력(룬 던전에서는 0)
-export function runeOnKill(h, m, crit, skillId) {
+// cutSkill(sec) 스킬로 잡았을 때만 — 그 스킬의 대기를 줄인다(rpg.js)
+export function runeOnKill(h, m, crit, cutSkill) {
   const s = sumOf(h); if (!s) return 0;
   const st = stOf(h);
   let q = it(s, "killAspd"); if (q && ready(st, "killAspd")) { st.buf.killAspd = st.now + q.dur; st.cd.killAspd = st.now + q.cd; }
   q = it(s, "killSpd"); if (q && ready(st, "killSpd")) { st.buf.killSpd = st.now + q.dur; st.cd.killSpd = st.now + q.cd; }
   q = it(s, "killRegen"); if (q && ready(st, "killRegen")) st.arm.killRegen = { t: st.now + q.win };
   q = it(s, "skillKillCdr");
-  if (q && skillId && ready(st, "skillKillCdr") && h.scd && h.scd[skillId] > 0) { h.scd[skillId] = Math.max(0, h.scd[skillId] - val(q, "sec")); st.cd.skillKillCdr = st.now + q.cd; }
+  if (q && cutSkill && ready(st, "skillKillCdr")) { cutSkill(val(q, "sec")); st.cd.skillKillCdr = st.now + q.cd; }
   q = it(s, "critKillHeal");
   if (q && crit && ready(st, "critKillHeal") && !isRuneDg(h.map)) { st.cd.critKillHeal = st.now + q.cd; return h.max * val(q, "heal") / 100; }
   return 0;
 }
 // 스킬을 썼다 — 돌려주는 값: 새 보호막 양(없으면 0)
-export function runeOnSkill(h) {
+// keep — 히든 직업 · 무기 · 전직 스킬은 쓴 뒤에 맞히므로 걷기 범위 효과를 2초 더 둔다
+export function runeOnSkill(h, keep) {
   const s = sumOf(h); if (!s) return 0;
   const st = stOf(h);
   st.skillAt = st.now; st.fight = st.now;
+  if (keep && armed(st, "walkArea")) st.buf.walkArea = st.now + 2;
   if (st.arm.walkArea) st.arm.walkArea.t = 0;     // 걷기 효과는 이번 스킬 범위에 붙었다 — 다음 스킬부터 없다(범위는 쓰기 전에 읽는다)
   let q = it(s, "skillGuard"); if (q && ready(st, "skillGuard")) { st.buf.skillGuard = st.now + q.dur; st.cd.skillGuard = st.now + q.cd; }
   q = it(s, "skillRegen"); if (q && ready(st, "skillRegen")) st.arm.skillRegen = { t: st.now + q.win };

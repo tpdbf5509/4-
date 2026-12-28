@@ -11,6 +11,7 @@
    - 경직 · 넉백 · 슬로우는 보스 · 허수아비에 걸리지 않고 결투 상대에게는 걸린다.
    shortcut: 스냅샷 영웅 줄이 없다 — 연습장(한 기기)만 생각했다. 실제 게임에 열 때 pack/apply 를 더한다.
    E(엔진, rpg.js weaponmasterEngine = leviathanEngine): keep · stop · pull · kbTime 등 */
+import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { WEAPONMASTER as WM, WEAPONMASTER_ID, WM_BASIC, WM_WEAPONS, WM_BY_ID, WM_SKILLS, WM_SEVER as SV, WM_BRAND as BR, WM_TRINITY as TR,
   WM_START, WM_COLORS as C, WM_AW as AW, wmSkillCd, wmSkillName, WM_JOB as JB, WM_TRAIN_KINDS, WM_TRAIN_NAMES, WEAPONMASTER_NAME, wmDmgMul, wmCdCut } from "./weaponmasterData.js";
@@ -92,6 +93,8 @@ function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   return cut;
 }
 const foes = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 60).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) - (o.rad || 16) * 0.5 <= R);
+// 스킬이 치는 원 — 스킬 범위 능력치(룬)만큼 넓다. 겨누기와 평타는 foes 를 그대로 쓴다
+const hitCircle = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, wide(E, h, R), map);
 const nearest = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, R, map).sort((a, b) => sq(E, x, y, a) - sq(E, x, y, b))[0] || null;
 // 곧은 띠(폭 w) 안의 대상 — 앞뒤 거리 along 도 같이 준다
 function band(E, g, h, x0, y0, ax, ay, len, w, map) {
@@ -185,7 +188,7 @@ export function weaponmasterBasic(E, g, h, force) {
   const line = band(E, g, h, h.x, h.y, ax, ay, B.range, 60, h.map);
   const o = line[0]?.o || null;
   const len = o ? line[0].along : wallCut(E, h, ax, ay, B.range);
-  const fly = Math.max(0.05, len / B.speed);
+  const fly = Math.max(0.05, len / (B.speed * E.speed(h)));
   s.acts.push({ k: "shot", kind, t: 0, at: fly, o, src, x: h.x + ax * len, y: h.y + ay * len * E.squash, wid });
   E.fx(g, h.map, { kind: kind === "bow" ? "sk_wm_arrow" : "sk_wm_bolt", x: h.x, y: h.y, ax, ay, len, w: wid, pi: h.pi, t: fly + 0.25, life: fly + 0.25, fly, snd: kind === "bow" ? "shot" : "orb" });
   return B.gap;
@@ -265,7 +268,7 @@ function tickSever(E, g, h, q) {
     E.keep(h, h.map);
   }
   if (q.i === 0 && q.t >= SV.dash) {                  // 최초 참격 — 길 위의 모두, 경직 0.3초
-    for (const { o } of band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, SV.w, q.src.map)) {
+    for (const { o } of band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, wide(E, h, SV.w), q.src.map)) {
       strike(E, g, h, q.src, o, SV.first);
       if (movable(E, o)) E.cc(g, h, o, { stun: SV.stun });
     }
@@ -273,7 +276,7 @@ function tickSever(E, g, h, q) {
   }
   while (q.i >= 1 && q.i <= SV.follow.length && q.t >= SV.at0 + (q.i - 1) * SV.gap) {
     const last = q.i === SV.follow.length;
-    for (const { o } of band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, last ? SV.lastW : SV.w, q.src.map)) {
+    for (const { o } of band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, wide(E, h, last ? SV.lastW : SV.w), q.src.map)) {
       strike(E, g, h, q.src, o, SV.follow[q.i - 1]);
       if (!movable(E, o)) continue;
       if (last) E.cc(g, h, o, { kb: [q.ax, q.ay, wallCut(E, h, q.ax, q.ay, SV.kb, o.x, o.y)] });
@@ -298,7 +301,7 @@ function brand(E, g, h, i, w, hand) {
 function tickBrand(E, g, h, q) {
   if (q.t >= BR.prep) {
     const front = (q.t - BR.prep) * BR.speed;
-    for (const { o, along } of band(E, g, h, q.x, q.y, q.ax, q.ay, Math.min(q.len, front), BR.w, q.src.map)) {
+    for (const { o, along } of band(E, g, h, q.x, q.y, q.ax, q.ay, Math.min(q.len, front), wide(E, h, BR.w), q.src.map)) {
       if (q.hit.has(o) || along > front) continue;
       q.hit.add(o);
       strike(E, g, h, q.src, o, BR.first);
@@ -338,7 +341,7 @@ function tickTrinity(E, g, h, q) {
   }
   while (q.i < TR.n && q.t >= TR.prep + q.i * TR.gap) {
     const len = wallCut(E, h, q.ax, q.ay, TR.len), last = q.i === TR.n - 1;
-    for (const { o } of band(E, g, h, h.x, h.y, q.ax, q.ay, len, TR.w, q.src.map)) {
+    for (const { o } of band(E, g, h, h.x, h.y, q.ax, q.ay, len, wide(E, h, TR.w), q.src.map)) {
       strike(E, g, h, q.src, o, TR.mul);
       if (!movable(E, o)) continue;
       slowFoe(E, g, h, o, TR.slow, TR.slowT);
@@ -380,8 +383,8 @@ function awPassive(E, g, h, wid, hits) {
   } else if (wid === "aw_flame" && s.emb >= AW.aw_flame.passive.need) {   // 잔불 수확 — 불똥 3개로 불꽃 회오리
     const P = AW.aw_flame.passive, src = makeSrc(E, h, "wm_ember");
     s.emb -= P.need;
-    for (const o of foes(E, g, h, h.x, h.y, P.r, h.map)) strike(E, g, h, src, o, P.mul);
-    E.fx(g, h.map, { kind: "sk_wm_whirl", x: h.x, y: h.y, pi: h.pi, r: P.r, t: 0.6, life: 0.6, snd: "slash" });
+    for (const o of hitCircle(E, g, h, h.x, h.y, P.r, h.map)) strike(E, g, h, src, o, P.mul);
+    E.fx(g, h.map, { kind: "sk_wm_whirl", x: h.x, y: h.y, pi: h.pi, r: wide(E, h, P.r), t: 0.6, life: 0.6, snd: "slash" });
   }
 }
 
@@ -392,14 +395,14 @@ function awFrost(E, g, h, i, w, hand) {
   st(h).acts.push({ k: "aw_frost", t: 0, i: 0, x, y, src: makeSrc(E, h, "aw_frost") });
   if (hand) st(h).sw = 0.22; else sendOut(E, g, h, i, w, [[x, y - 30]], A.slamAt + 0.2);
   const life = A.slamAt + A.dur + 1.2;
-  E.fx(g, h.map, { kind: "sk_wm_frost", x, y, pi: h.pi, r: A.r, slamAt: A.slamAt, dur: A.dur, rise: A.rise, t: life, life, snd: "ice" });
+  E.fx(g, h.map, { kind: "sk_wm_frost", x, y, pi: h.pi, r: wide(E, h, A.r), slamAt: A.slamAt, dur: A.dur, rise: A.rise, t: life, life, snd: "ice" });
 }
 function tickFrost(E, g, h, q) {
   const A = AW.aw_frost;
   if (q.i === 0 && q.t >= A.slamAt) { shake(g, h, 0.2); q.i = 1; }
   while (q.i >= 1 && q.i <= A.n && q.t >= A.slamAt + q.i * A.tick) {
     const last = q.i === A.n;
-    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) {
+    for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) {
       strike(E, g, h, q.src, o, A.mul + (last ? A.end : 0));   // 마지막 틱에 결정 폭발을 함께
       if (!last) slowFoe(E, g, h, o, A.slow, A.slowT);
     }
@@ -417,12 +420,12 @@ function awFlame(E, g, h, i, w, hand) {
   else { s.sw = 0.22; s.emb = Math.min(AW.aw_flame.passive.max, s.emb + A.embers); }
   s.acts.push({ k: "aw_flame", t: 0, i: 0, x, y, hand, src: makeSrc(E, h, "aw_flame") });
   const life = A.endAt + 1.4;
-  E.fx(g, h.map, { kind: "sk_wm_flame", x, y, pi: h.pi, follow: hand ? 1 : 0, r: A.r, n: A.n, gap: A.gap, endAt: A.endAt, endR: A.endR, t: life, life, snd: "slash" });
+  E.fx(g, h.map, { kind: "sk_wm_flame", x, y, pi: h.pi, follow: hand ? 1 : 0, r: wide(E, h, A.r), n: A.n, gap: A.gap, endAt: A.endAt, endR: wide(E, h, A.endR), t: life, life, snd: "slash" });
 }
 function tickFlame(E, g, h, q) {
   const A = AW.aw_flame, x = q.hand ? h.x : q.x, y = q.hand ? h.y : q.y;
-  while (q.i < A.n && q.t >= 0.05 + q.i * A.gap) { for (const o of foes(E, g, h, x, y, A.r, q.src.map)) strike(E, g, h, q.src, o, A.mul); q.i++; }
-  if (q.i === A.n && q.t >= A.endAt) { for (const o of foes(E, g, h, x, y, A.endR, q.src.map)) strike(E, g, h, q.src, o, A.end); shake(g, h, 0.35); q.i++; }
+  while (q.i < A.n && q.t >= 0.05 + q.i * A.gap) { for (const o of hitCircle(E, g, h, x, y, A.r, q.src.map)) strike(E, g, h, q.src, o, A.mul); q.i++; }
+  if (q.i === A.n && q.t >= A.endAt) { for (const o of hitCircle(E, g, h, x, y, A.endR, q.src.map)) strike(E, g, h, q.src, o, A.end); shake(g, h, 0.35); q.i++; }
   return q.i <= A.n;
 }
 
@@ -432,15 +435,15 @@ function awStar(E, g, h, i, w, hand) {
   st(h).acts.push({ k: "aw_star", t: 0, i: 0, x, y, src: makeSrc(E, h, "aw_star") });
   if (hand) st(h).sw = 0.22; else sendOut(E, g, h, i, w, [[x, y - 90]], A.prep);
   const life = A.prep + A.dur + A.endAt + 0.9;
-  E.fx(g, h.map, { kind: "sk_wm_star", x, y, pi: h.pi, r: A.r, n: A.swords, prep: A.prep, dur: A.dur, endAt: A.endAt, t: life, life, snd: "orb" });
+  E.fx(g, h.map, { kind: "sk_wm_star", x, y, pi: h.pi, r: wide(E, h, A.r), n: A.swords, prep: A.prep, dur: A.dur, endAt: A.endAt, t: life, life, snd: "orb" });
 }
 function tickStar(E, g, h, q) {
   const A = AW.aw_star, n = Math.round(A.dur / A.tick);
   while (q.i < n && q.t >= A.prep + (q.i + 1) * A.tick) {
-    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); slowFoe(E, g, h, o, A.slow, A.slowT); }
+    for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); slowFoe(E, g, h, o, A.slow, A.slowT); }
     q.i++;
   }
-  if (q.i === n && q.t >= A.prep + A.dur + A.endAt) { for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) strike(E, g, h, q.src, o, A.end); shake(g, h, 0.3); q.i++; }
+  if (q.i === n && q.t >= A.prep + A.dur + A.endAt) { for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) strike(E, g, h, q.src, o, A.end); shake(g, h, 0.3); q.i++; }
   return q.i <= n;
 }
 
@@ -449,13 +452,13 @@ function shadowHit(E, g, h, src, n, x, y, ax, ay, arc) {
   const A = AW.aw_shadow;
   if (n === 2) {
     const cx = x + (arc ? ax * A.slamAt : 0), cy = y + (arc ? ay * A.slamAt * E.squash : 0);
-    for (const o of foes(E, g, h, cx, cy, A.slamR, src.map)) strike(E, g, h, src, o, A.mul3);
-    E.fx(g, src.map, { kind: "sk_wm_shadow", x: cx, y: cy, n, ax, ay, r: A.slamR, pi: h.pi, t: 1.2, life: 1.2, snd: "ilSlash" });
+    for (const o of hitCircle(E, g, h, cx, cy, A.slamR, src.map)) strike(E, g, h, src, o, A.mul3);
+    E.fx(g, src.map, { kind: "sk_wm_shadow", x: cx, y: cy, n, ax, ay, r: wide(E, h, A.slamR), pi: h.pi, t: 1.2, life: 1.2, snd: "ilSlash" });
     shake(g, h, 0.25);
     return;
   }
   const cosHalf = Math.cos(A.arc);
-  for (const o of foes(E, g, h, x, y, A.r, src.map)) {
+  for (const o of hitCircle(E, g, h, x, y, A.r, src.map)) {
     const dx = o.x - x, dy = (o.y - y) / E.squash, d = Math.hypot(dx, dy) || 1;
     if (arc && (dx * ax + dy * ay) / d < cosHalf && d > 30) continue;
     strike(E, g, h, src, o, n ? A.mul2 : A.mul1);
@@ -463,7 +466,7 @@ function shadowHit(E, g, h, src, n, x, y, ax, ay, arc) {
     if (n === 0) E.cc(g, h, o, { stun: A.stun1 });
     else { const px = d > 1 ? dx / d : ax, py = d > 1 ? dy / d : ay; E.cc(g, h, o, { kb: [px, py, wallCut(E, h, px, py, A.push, o.x, o.y)] }); }
   }
-  E.fx(g, src.map, { kind: "sk_wm_shadow", x, y, n, ax, ay, r: A.r, arc: arc ? 1 : 0, pi: h.pi, t: 0.8, life: 0.8, snd: "slash" });
+  E.fx(g, src.map, { kind: "sk_wm_shadow", x, y, n, ax, ay, r: wide(E, h, A.r), arc: arc ? 1 : 0, pi: h.pi, t: 0.8, life: 0.8, snd: "slash" });
 }
 function awShadow(E, g, h, i, w, hand) {
   const A = AW.aw_shadow, s = st(h);
@@ -498,9 +501,9 @@ function tickHoly(E, g, h, q) {
   const A = AW.aw_holy, s = st(h);
   if (s.parry) {                                      // 막았다 — 둘레 신성 충격파
     s.parry = 0; s.stance = 0; s.inv = Math.max(s.inv, A.inv);
-    for (const o of foes(E, g, h, h.x, h.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); if (movable(E, o)) E.cc(g, h, o, { stun: A.stun }); }
+    for (const o of hitCircle(E, g, h, h.x, h.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); if (movable(E, o)) E.cc(g, h, o, { stun: A.stun }); }
     if (s.stanceFx) s.stanceFx.life = s.stanceFx.t = 0;
-    E.fx(g, h.map, { kind: "sk_wm_holyhit", x: h.x, y: h.y, pi: h.pi, r: A.r, t: 1.1, life: 1.1, snd: "enHyper" });
+    E.fx(g, h.map, { kind: "sk_wm_holyhit", x: h.x, y: h.y, pi: h.pi, r: wide(E, h, A.r), t: 1.1, life: 1.1, snd: "enHyper" });
     shake(g, h, 0.3);
     if (q.hand) { s.win = A.gap; s.winSrc = q.src; call(E, g, h, "반격! 같은 키 · 평타", C.gold); }
     return false;
@@ -514,12 +517,12 @@ function holyFall(E, g, h) {
   const A = AW.aw_holy.fall, s = st(h), [x, y] = aimSpot(E, g, h, A.reach, A.ahead);
   s.win = 0; s.sw = 0.22;
   s.acts.push({ k: "aw_holyfall", t: 0, x, y, src: s.winSrc || makeSrc(E, h, "aw_holy") });
-  E.fx(g, h.map, { kind: "sk_wm_holyfall", x, y, pi: h.pi, r: A.r, at: A.at, t: A.at + 1.4, life: A.at + 1.4, snd: "enHyper" });
+  E.fx(g, h.map, { kind: "sk_wm_holyfall", x, y, pi: h.pi, r: wide(E, h, A.r), at: A.at, t: A.at + 1.4, life: A.at + 1.4, snd: "enHyper" });
 }
 function tickHolyFall(E, g, h, q) {
   const A = AW.aw_holy.fall;
   if (q.t < A.at) return true;
-  for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); if (movable(E, o)) E.cc(g, h, o, { stun: A.stun }); }
+  for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); if (movable(E, o)) E.cc(g, h, o, { stun: A.stun }); }
   shake(g, h, 0.45);
   return false;
 }
@@ -533,7 +536,7 @@ function holyWave(E, g, h) {
 }
 function tickHolyWave(E, g, h, q) {
   const A = AW.aw_holy.wave, front = q.t * A.speed;
-  for (const { o, along } of band(E, g, h, q.x, q.y, q.ax, q.ay, Math.min(q.len, front), A.w, q.src.map)) {
+  for (const { o, along } of band(E, g, h, q.x, q.y, q.ax, q.ay, Math.min(q.len, front), wide(E, h, A.w), q.src.map)) {
     if (q.hit.has(o) || along > front) continue;
     q.hit.add(o);
     strike(E, g, h, q.src, o, A.mul);
@@ -545,9 +548,9 @@ function tickHolyWave(E, g, h, q) {
    재입력 단계(홍련 관통 강화 화살 · 황금천익 2 · 3단계)는 손에 든 상태에서만 같은 키로 잇는다(s.re). 슬롯 명령은 첫 단계만. */
 // 날아가는 화살 하나 — 길 위에서 처음 닿은 적에게 onHit(o, x, y), 끝까지 못 맞히면 onMiss. 화면 fx 는 맞은 자리에서 멈춘다
 function shoot(E, g, h, o) {
-  const len = wallCut(E, h, o.ax, o.ay, o.range, o.x, o.y), fly = len / o.v;
+  const len = wallCut(E, h, o.ax, o.ay, o.range, o.x, o.y), v = o.v * E.speed(h), fly = len / v;
   E.fx(g, h.map, { kind: "sk_wm_awshot", x: o.x, y: o.y, ax: o.ax, ay: o.ay, len, fly, look: o.look, big: o.big || 1, pi: h.pi, t: fly + 0.35, life: fly + 0.35, snd: o.snd });
-  st(h).acts.push({ k: "aw_shot", t: 0, len, ...o, fx: g.fx.at(-1) });
+  st(h).acts.push({ k: "aw_shot", t: 0, len, ...o, v, fx: g.fx.at(-1) });
 }
 function tickAwShot(E, g, h, q) {
   const d = Math.min(q.len, q.t * q.v), x = q.x + q.ax * d, y = q.y + q.ay * d * E.squash;
@@ -582,17 +585,17 @@ function lavaBig(E, g, h, re) {
 }
 function tickLava(E, g, h, q) {
   const A = AW.aw_lava_bow, fly = q.len / 2400, front = Math.min(q.len, q.t * 2400);
-  for (const { o, along } of band(E, g, h, q.x, q.y, q.ax, q.ay, front, A.w, q.src.map)) {
+  for (const { o, along } of band(E, g, h, q.x, q.y, q.ax, q.ay, front, wide(E, h, A.w), q.src.map)) {
     if (q.hit.has(o) || along > front) continue;
     q.hit.add(o); strike(E, g, h, q.src, o, A.mul2 * q.k1);
   }
   while (q.boom < A.boom && q.t >= fly + q.boom * A.boomGap) {   // 경로를 따라 차례로 화염 폭발
     const d = q.len * (q.boom + 0.5) / A.boom, x = q.x + q.ax * d, y = q.y + q.ay * d * E.squash;
-    for (const o of foes(E, g, h, x, y, A.boomR, q.src.map)) strike(E, g, h, q.src, o, A.boomMul);
+    for (const o of hitCircle(E, g, h, x, y, A.boomR, q.src.map)) strike(E, g, h, q.src, o, A.boomMul);
     q.boom++;
   }
   while (q.tick < A.lava / A.tick && q.t >= fly + (q.tick + 1) * A.tick) {   // 용암 지대
-    for (const { o } of band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, A.w, q.src.map)) strike(E, g, h, q.src, o, A.lavaMul);
+    for (const { o } of band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, wide(E, h, A.w), q.src.map)) strike(E, g, h, q.src, o, A.lavaMul);
     q.tick++;
   }
   return q.tick < A.lava / A.tick;
@@ -608,7 +611,7 @@ function awGhost(E, g, h, i, w, hand) {
       strike(E, g, h, src, o, A.mul);
       if (movable(E, o)) E.cc(g, h, o, { stun: A.air });
       st(h).acts.push({ k: "aw_ghost", t: 0, i: 0, o, x: o.x, y: o.y, src });
-      E.fx(g, src.map, { kind: "sk_wm_ghost", ...(isHero(o) ? { hp: o.pi } : { mob: o.id }), x: o.x, y: o.y, n: A.clones, R: A.cloneR, at0: A.at0, gap: A.gap, boomR: A.boomR, pi: h.pi,
+      E.fx(g, src.map, { kind: "sk_wm_ghost", ...(isHero(o) ? { hp: o.pi } : { mob: o.id }), x: o.x, y: o.y, n: A.clones, R: wide(E, h, A.cloneR), at0: A.at0, gap: A.gap, boomR: A.boomR, pi: h.pi,
         t: A.at0 + A.gap * A.clones + 1.1, life: A.at0 + A.gap * A.clones + 1.1, snd: "ilSlash" });
     } });
 }
@@ -617,7 +620,7 @@ function tickGhost(E, g, h, q) {
   if (live) { q.x = q.o.x; q.y = q.o.y; }
   while (q.i < A.clones && q.t >= A.at0 + q.i * A.gap) { if (live) strike(E, g, h, q.src, q.o, A.cloneMul); q.i++; }
   if (q.i === A.clones && q.t >= A.at0 + A.clones * A.gap) {   // 마지막 화살 — 암흑 폭발(분신은 다른 표적을 더 만들지 않는다)
-    for (const o of foes(E, g, h, q.x, q.y, A.boomR, q.src.map)) strike(E, g, h, q.src, o, A.boomMul);
+    for (const o of hitCircle(E, g, h, q.x, q.y, A.boomR, q.src.map)) strike(E, g, h, q.src, o, A.boomMul);
     shake(g, h, 0.2); q.i++;
   }
   return q.i <= A.clones;
@@ -629,12 +632,12 @@ function awZodiac(E, g, h, i, w, hand) {
   st(h).acts.push({ k: "aw_zodiac", t: 0, i: 0, x, y, src: makeSrc(E, h, "aw_zodiac") });
   if (!hand) sendOut(E, g, h, i, w, [[h.x, h.y - 120]], A.prep, { grow: 1.6 }); else st(h).sw = 0.18;
   const life = A.prep + A.n * A.gap + A.lastAt + 1.4;
-  E.fx(g, h.map, { kind: "sk_wm_zodiac", x, y, r: A.r, n: A.n, prep: A.prep, gap: A.gap, lastAt: A.lastAt, hx: h.x, hy: h.y, pi: h.pi, t: life, life, snd: "orb" });
+  E.fx(g, h.map, { kind: "sk_wm_zodiac", x, y, r: wide(E, h, A.r), n: A.n, prep: A.prep, gap: A.gap, lastAt: A.lastAt, hx: h.x, hy: h.y, pi: h.pi, t: life, life, snd: "orb" });
 }
 function tickZodiac(E, g, h, q) {
   const A = AW.aw_star_bow;
   const pick = (k) => {                              // 흩어 겨눔 — 가운데에서 가까운 차례로 돌아가며, 보스만 있으면 보스에 모인다
-    const list = foes(E, g, h, q.x, q.y, A.r, q.src.map).sort((a, b) => sq(E, q.x, q.y, a) - sq(E, q.x, q.y, b));
+    const list = hitCircle(E, g, h, q.x, q.y, A.r, q.src.map).sort((a, b) => sq(E, q.x, q.y, a) - sq(E, q.x, q.y, b));
     return list.length ? list[k % list.length] : null;
   };
   while (q.i < A.n && q.t >= A.prep + q.i * A.gap) {
@@ -646,7 +649,7 @@ function tickZodiac(E, g, h, q) {
     q.i++;
   }
   if (q.i === A.n && q.t >= A.prep + A.n * A.gap + A.lastAt) {   // 13번째 — 별자리가 합쳐진 큰 화살
-    const list = foes(E, g, h, q.x, q.y, A.r, q.src.map), o = list.find((m) => E.boss(m)) || pick(0);
+    const list = hitCircle(E, g, h, q.x, q.y, A.r, q.src.map), o = list.find((m) => E.boss(m)) || pick(0);
     if (o) strike(E, g, h, q.src, o, A.last);
     E.fx(g, q.src.map, { kind: "sk_wm_starshot", x: o ? o.x : q.x, y: o ? o.y : q.y, sx: q.x, sy: q.y - 240, big: 1, pi: h.pi, t: 1.2, life: 1.2, snd: "enHyper" });
     shake(g, h, 0.3); q.i++;
@@ -693,7 +696,7 @@ function tickVolley(E, g, h, q) {
 function tickRain(E, g, h, q) {                      // 3단계 — 날아올라 15발. 가까운 적 둘레에 흩뿌린다
   const A = AW.aw_gold_bow;
   while (q.i < A.n3 && q.t >= A.rise + q.i * A.gap3) {
-    const list = foes(E, g, h, h.x, h.y, A.range, h.map).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b));
+    const list = hitCircle(E, g, h, h.x, h.y, A.range, h.map).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b));
     const o = list.length ? list[q.i % Math.min(3, list.length)] : null;
     const ox = (rnd(q.i) - 0.5) * A.spread, oy = (rnd(q.i, 3) - 0.5) * A.spread * E.squash;
     const tx = o ? o.x + ox * 0.3 : h.x + E.face(h)[0] * 240 + ox, ty = o ? o.y + oy * 0.3 : h.y + oy;
@@ -720,7 +723,7 @@ function awSun(E, g, h, i, w, hand) {
 function tickSun(E, g, h, q) {
   const A = AW.aw_flame_staff;
   if (q.i === 0 && q.t >= A.prep) {                   // 충돌 — 대폭발 · 넉백
-    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) {
+    for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) {
       strike(E, g, h, q.src, o, A.mul);
       if (!movable(E, o)) continue;
       const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, d = Math.hypot(dx, dy) || 1;
@@ -729,7 +732,7 @@ function tickSun(E, g, h, q) {
     shake(g, h, 0.5); q.i = 1;
   }
   while (q.i >= 1 && q.i <= A.zone / A.tick && q.t >= A.prep + q.i * A.tick) {   // 화염 지대
-    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.zoneMul); slowFoe(E, g, h, o, A.slow, A.slowT); }
+    for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.zoneMul); slowFoe(E, g, h, o, A.slow, A.slowT); }
     q.i++;
   }
   return q.i <= A.zone / A.tick;
@@ -742,11 +745,11 @@ function awPrison(E, g, h, i, w, hand) {
 function tickPrison(E, g, h, q) {
   const A = AW.aw_thunder_staff;
   while (q.i < A.n && q.t >= A.at0 + (q.i + 1) * A.gap) {
-    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); if (movable(E, o)) E.cc(g, h, o, { stun: A.stun }); }
+    for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); if (movable(E, o)) E.cc(g, h, o, { stun: A.stun }); }
     q.i++;
   }
   if (q.i === A.n && q.t >= A.at0 + A.dur + A.endAt) {   // 기둥의 전력이 중앙으로 — 집중 낙뢰
-    for (const o of foes(E, g, h, q.x, q.y, A.endR, q.src.map)) strike(E, g, h, q.src, o, A.end);
+    for (const o of hitCircle(E, g, h, q.x, q.y, A.endR, q.src.map)) strike(E, g, h, q.src, o, A.end);
     shake(g, h, 0.45); q.i++;
   }
   return q.i <= A.n;
@@ -758,16 +761,16 @@ function awHole(E, g, h, i, w, hand) {
 }
 function tickHole(E, g, h, q, dt) {
   const A = AW.aw_galaxy_staff, n = Math.round(A.dur / A.tick);
-  if (q.t < A.dur) for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) {   // 가까울수록 세게 끌어당긴다(보스 · 허수아비 · 사람은 그대로)
+  if (q.t < A.dur) for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) {   // 가까울수록 세게 끌어당긴다(보스 · 허수아비 · 사람은 그대로)
     const k = 1 - Math.min(1, sq(E, q.x, q.y, o) / A.r);
     E.pull(g, o, q.x, q.y, (A.pull[0] + (A.pull[1] - A.pull[0]) * k) * dt);
   }
   while (q.i < n && q.t >= (q.i + 1) * A.tick) {
-    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); slowFoe(E, g, h, o, A.slow, A.slowT); }
+    for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); slowFoe(E, g, h, o, A.slow, A.slowT); }
     q.i++;
   }
   if (q.i === n) {                                     // 압축 뒤 폭발 — 중심 +40% · 바깥으로 넉백
-    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) {
+    for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) {
       const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, d = Math.hypot(dx, dy) || 1;
       strike(E, g, h, q.src, o, A.end * (d <= A.coreR ? A.core : 1));
       if (movable(E, o)) E.cc(g, h, o, { kb: [dx / d, dy / d, wallCut(E, h, dx / d, dy / d, A.kb, o.x, o.y)] });
@@ -784,15 +787,15 @@ function awJudge(E, g, h, i, w, hand) {
 function tickJudge(E, g, h, q) {
   const A = AW.aw_holy_staff;
   while (q.i < A.n && q.t >= A.at0 + q.i * A.gap) {    // 작은 광선 — 범위 안 적을 돌아가며, 없으면 빈자리
-    const list = foes(E, g, h, q.x, q.y, A.r, q.src.map).sort((a, b) => sq(E, q.x, q.y, a) - sq(E, q.x, q.y, b));
+    const list = hitCircle(E, g, h, q.x, q.y, A.r, q.src.map).sort((a, b) => sq(E, q.x, q.y, a) - sq(E, q.x, q.y, b));
     const o = list.length ? list[q.i % list.length] : null, a = rnd(q.i, 7) * Math.PI * 2, rr = A.r * 0.7 * Math.sqrt(rnd(q.i, 9));
     const bx = o ? o.x : q.x + Math.cos(a) * rr, by = o ? o.y : q.y + Math.sin(a) * rr * E.squash;
-    for (const m of foes(E, g, h, bx, by, A.beamR, q.src.map)) strike(E, g, h, q.src, m, A.mul);
-    E.fx(g, q.src.map, { kind: "sk_wm_ray", x: bx, y: by, r: A.beamR, pi: h.pi, t: 0.6, life: 0.6 });
+    for (const m of hitCircle(E, g, h, bx, by, A.beamR, q.src.map)) strike(E, g, h, q.src, m, A.mul);
+    E.fx(g, q.src.map, { kind: "sk_wm_ray", x: bx, y: by, r: wide(E, h, A.beamR), pi: h.pi, t: 0.6, life: 0.6 });
     q.i++;
   }
   if (q.i === A.n && q.t >= A.at0 + A.n * A.gap + A.endAt) {   // 거대한 광선 — 일반 몹 기절 · 충격파 넉백
-    for (const o of foes(E, g, h, q.x, q.y, A.r, q.src.map)) {
+    for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) {
       strike(E, g, h, q.src, o, A.end);
       if (!movable(E, o)) continue;
       const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, d = Math.hypot(dx, dy) || 1;

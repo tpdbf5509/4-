@@ -6,6 +6,7 @@
    켜는 꼴은 Gambler 002 와 같은 bag.hj = { active: "illusionist", jobs: { illusionist: { lv, xp, tr } }, version: 1 }.
    싸우는 동안의 상태 h.il — 트릭 · 대기 · 연계 기록 · 날아가는 카드 · 진행 중인 스킬 · 잔상 · 거울 집. 저장하지 않는다.
    E(엔진, rpg.js illusionEngine): engineerEngine 것(keep · open) + stop(걷기 멈춤) */
+import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { activeActs } from './keyScope.js';
 import { ILLUSION as IL, ILLUSION_ID, ILLUSION_NAME, ILLUSION_TINT, IL_TRAIN_NAMES, IL_TRICK as TK, IL_CARD as CD, IL_SHUFFLE as SH, IL_SLASH as SL,
@@ -105,9 +106,12 @@ function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   return cut;
 }
 const foes = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 60).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) - (o.rad || 16) * 0.5 <= R);
+// 스킬이 치는 원 — 스킬 범위 능력치(룬)만큼 넓다. 겨누기와 평타는 foes 를 그대로 쓴다
+const hitCircle = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, wide(E, h, R), map);
 const nearest = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, R, map).sort((a, b) => sq(E, x, y, a) - sq(E, x, y, b))[0] || null;
 // 곧은 띠(폭 w) 안의 대상 — 덱 슬래시 · 팬텀 피스트
 function band(E, g, h, x0, y0, ax, ay, len, w, map) {
+  w = wide(E, h, w);
   return E.near(g, h, x0, y0, len + 60).filter((o) => {
     if (!E.alive(g, h, o, map)) return false;
     const dx = o.x - x0, dy = (o.y - y0) / E.squash, along = dx * ax + dy * ay;
@@ -256,7 +260,7 @@ export function illusionBasic(E, g, h, force) {
   if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
   else [ax, ay] = E.face(h);
   faceAim(h, ax, ay);                              // 치는 쪽을 본다(예전엔 늘 앞)
-  const c = { fid: `ic${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, CD.range), v: CD.v, wait: CD.wind,
+  const c = { fid: `ic${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, CD.range), v: CD.v * E.speed(h), wait: CD.wind,
     cast: E.cast(h, "basic"), base: E.base(h), basic: 1, map: h.map };
   s.cards.push(c);
   const life = CD.wind + c.max / c.v + 0.1;
@@ -289,17 +293,17 @@ function shuffleUse(E, g, h) {
   s.acts.push({ k: "shuffle", t: 0, x, y, n, i: 0, src });
   h.swing = 0.3;
   const life = SH.end + SH.tail;
-  E.fx(g, h.map, { kind: "sk_il_shuffle", x, y, x0: Math.round(h.x), y0: Math.round(h.y) - IL.lift, r: SH.r, n, first: SH.first, last: SH.last, fly: SH.fly, end: SH.end, tk: src.trick, pi: h.pi, t: life, life, snd: "ilShuffle" });
+  E.fx(g, h.map, { kind: "sk_il_shuffle", x, y, x0: Math.round(h.x), y0: Math.round(h.y) - IL.lift, r: wide(E, h, SH.r), n, first: SH.first, last: SH.last, fly: SH.fly, end: SH.end, tk: src.trick, pi: h.pi, t: life, life, snd: "ilShuffle" });
   announce(E, g, h, SH, src);
 }
 function tickShuffle(E, g, h, q) {
   const gap = q.n > 1 ? (SH.last - SH.first) / (q.n - 1) : 0;
   while (q.i < q.n && q.t >= SH.first + q.i * gap + SH.fly) {
     q.i += 1;
-    for (const o of foes(E, g, h, q.x, q.y, SH.r, q.src.map)) strike(E, g, h, q.src, o, SH.mul);
+    for (const o of hitCircle(E, g, h, q.x, q.y, SH.r, q.src.map)) strike(E, g, h, q.src, o, SH.mul);
   }
   if (q.t < SH.end) return true;
-  for (const o of foes(E, g, h, q.x, q.y, SH.r, q.src.map)) strike(E, g, h, q.src, o, SH.endMul);
+  for (const o of hitCircle(E, g, h, q.x, q.y, SH.r, q.src.map)) strike(E, g, h, q.src, o, SH.endMul);
   if (q.src.xp) trainXp(E, g, h, 0);
   return false;
 }
@@ -349,14 +353,14 @@ function prisonUse(E, g, h) {
   s.acts.push({ k: "prison", t: 0, x, y, i: 0, bound: 0, src });
   h.swing = 0.3;
   const life = PR.end + PR.tail;
-  E.fx(g, h.map, { kind: "sk_il_prison", x, y, r: PR.r, form: PR.form, hits: PR.hits, end: PR.end, tk: src.trick, pi: h.pi, t: life, life, snd: "ilBox" });
+  E.fx(g, h.map, { kind: "sk_il_prison", x, y, r: wide(E, h, PR.r), form: PR.form, hits: PR.hits, end: PR.end, tk: src.trick, pi: h.pi, t: life, life, snd: "ilBox" });
   announce(E, g, h, PR, src);
 }
 function tickPrison(E, g, h, q) {
   if (!q.bound && q.t >= PR.form) {
     q.bound = 1;
     const hold = PR.end - PR.form;
-    for (const o of foes(E, g, h, q.x, q.y, PR.r, q.src.map)) {
+    for (const o of hitCircle(E, g, h, q.x, q.y, PR.r, q.src.map)) {
       if (!o.type) E.cc(g, h, o, { bind: PR.pvpBind });          // 사람 — 최대 0.5초 속박(판정은 서버)
       else if (E.boss(o)) E.cc(g, h, o, { slow: PR.bossSlow });    // 보스 — 짧은 둔화만
       else if (o.type !== "dummy") E.cc(g, h, o, { bind: hold });  // 일반 몹 — 최종 폭발까지 묶는다
@@ -364,10 +368,10 @@ function tickPrison(E, g, h, q) {
   }
   while (q.i < PR.hits.length && q.t >= PR.hits[q.i]) {
     q.i += 1;
-    for (const o of foes(E, g, h, q.x, q.y, PR.r, q.src.map)) strike(E, g, h, q.src, o, PR.mul);
+    for (const o of hitCircle(E, g, h, q.x, q.y, PR.r, q.src.map)) strike(E, g, h, q.src, o, PR.mul);
   }
   if (q.t < PR.end) return true;
-  for (const o of foes(E, g, h, q.x, q.y, PR.r, q.src.map)) strike(E, g, h, q.src, o, PR.endMul);
+  for (const o of hitCircle(E, g, h, q.x, q.y, PR.r, q.src.map)) strike(E, g, h, q.src, o, PR.endMul);
   g.shake = Math.max(g.shake || 0, 0.15);
   if (q.src.xp) trainXp(E, g, h, 2);
   return false;
@@ -409,7 +413,7 @@ function tickBlink(E, g, h, q) {
     }
   }
   if (q.t < BL.boom) return true;
-  for (const o of foes(E, g, h, q.x0, q.y0, q.r, q.src.map)) strike(E, g, h, q.src, o, BL.mul);
+  for (const o of hitCircle(E, g, h, q.x0, q.y0, q.r, q.src.map)) strike(E, g, h, q.src, o, BL.mul);
   return false;
 }
 
@@ -456,23 +460,23 @@ function finalUse(E, g, h) {
   s.acts.push({ k: "final", t: 0, x, y, i: 0, done: 0, k2: full ? 1 + FN.full : 1, enc, src });
   h.swing = 0.4;
   const life = (enc ? FN.encore : FN.end) + FN.tail;
-  E.fx(g, h.map, { kind: "sk_il_final", x, y, r: FN.r, n: FN.n, first: FN.first, gap: FN.gap, mirror: FN.mirror, end: FN.end, enc, encore: FN.encore, full: full ? 1 : 0, pi: h.pi, t: life, life, snd: "ilFinal" });
+  E.fx(g, h.map, { kind: "sk_il_final", x, y, r: wide(E, h, FN.r), n: FN.n, first: FN.first, gap: FN.gap, mirror: FN.mirror, end: FN.end, enc, encore: FN.encore, full: full ? 1 : 0, pi: h.pi, t: life, life, snd: "ilFinal" });
   call(E, g, h, used ? `${FN.name} · 트릭 ${used}` : FN.name, full ? "#FFF4E6" : PURPLE);
 }
 function tickFinal(E, g, h, q) {
   while (q.i < FN.n && q.t >= FN.first + q.i * FN.gap) {
     q.i += 1;
-    for (const o of foes(E, g, h, q.x, q.y, FN.r, q.src.map)) strike(E, g, h, q.src, o, FN.mul);
+    for (const o of hitCircle(E, g, h, q.x, q.y, FN.r, q.src.map)) strike(E, g, h, q.src, o, FN.mul);
   }
   if (!q.done && q.t >= FN.end) {
     q.done = 1;
-    for (const o of foes(E, g, h, q.x, q.y, FN.r, q.src.map)) strike(E, g, h, q.src, o, FN.endMul * q.k2);
+    for (const o of hitCircle(E, g, h, q.x, q.y, FN.r, q.src.map)) strike(E, g, h, q.src, o, FN.endMul * q.k2);
     g.shake = Math.max(g.shake || 0, 0.45);
     E.fx(g, q.src.map, { kind: "call", x: q.x, y: q.y - 130, text: `×${Math.round(FN.endMul * q.k2)}`, color: "#FFF4E6", who: h.pi, t: 1.1, life: 1.1, snd: "ilGlass" });
     if (!q.enc) return false;
   }
   if (q.enc && q.t >= FN.encore) {
-    for (const o of foes(E, g, h, q.x, q.y, FN.r, q.src.map)) strike(E, g, h, q.src, o, FN.encoreMul);
+    for (const o of hitCircle(E, g, h, q.x, q.y, FN.r, q.src.map)) strike(E, g, h, q.src, o, FN.encoreMul);
     g.shake = Math.max(g.shake || 0, 0.3);
     return false;
   }

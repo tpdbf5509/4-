@@ -7,6 +7,7 @@
    12월 7일 사용자 — 직업 레벨(몹 처치) · 연마 셋(스킬 적중)이 오르고, 스킬은 그 둘로 열린다(leviathanData.js LV_UNLOCK).
    싸우는 동안의 상태 h.lev — 대기 · 연타 차례 · 진행 중인 스킬 · 회피 시간. 저장하지 않는다. 화면 값은 영웅 줄 69(packLeviathan → h.levv, 12월 6일 실제 게임).
    E(엔진, rpg.js leviathanEngine): engineerEngine 것(keep · open) + stop · pull(일반 몹 끌어당기기) */
+import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { LEVIATHAN as LV, LEVIATHAN_ID, LV_SLASH as SL, LV_CHASE as CH, LV_BREACH as BR,
   LV_DIVE as DV, LV_JUDGE as JG, LV_DESCENT as DR, LV_SKILLS, leviathanWaveWidth, LV_CALL as CL, LV_AVATAR as AV, LV_HUNT as HU, LV_SLOW,
@@ -141,6 +142,8 @@ function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   return cut;
 }
 const foes = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 60).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) - (o.rad || 16) * 0.5 <= R);
+// 스킬이 치는 원 — 스킬 범위 능력치(룬)만큼 넓다. 겨누기와 평타는 foes 를 그대로 쓴다
+const hitCircle = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, wide(E, h, R), map);
 const nearest = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, R, map).sort((a, b) => sq(E, x, y, a) - sq(E, x, y, b))[0] || null;
 // 곧은 띠(폭 w) 안의 대상 — 몸 중심의 앞뒤 거리 along 도 같이 준다.
 function band(E, g, h, x0, y0, ax, ay, len, w, map) {
@@ -269,8 +272,8 @@ function castAttack(E, g, h, k) {
 }
 
 function targets(E, g, h, q, phase) {
-  if (q.r) return foes(E, g, h, q.x, q.y, phase.r || q.r, q.src.map);
-  const line = band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.w, q.src.map);
+  if (q.r) return (q.src.basic ? foes : hitCircle)(E, g, h, q.x, q.y, phase.r || q.r, q.src.map);
+  const line = band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, wide(E, h, q.w), q.src.map);
   if (!q.profile) return line.map(({ o }) => o);
   const from = q.profile[0].d, last = q.hits.length - 1, depth = (q.len - from) / q.hits.length;
   return line.filter(({ o, along, side }) => {
@@ -321,7 +324,7 @@ function pullVortex(E, g, h, q) {
   const dt = q.t - (q.pt ?? q.t);
   q.pt = q.t;
   if (dt <= 0 || q.t < CL.pullFrom || q.t > q.hits.at(-1).at) return;
-  for (const o of foes(E, g, h, q.x, q.y, q.r, q.src.map)) {
+  for (const o of hitCircle(E, g, h, q.x, q.y, q.r, q.src.map)) {
     if (!movable(E, o)) continue;
     const u = Math.min(1, sq(E, q.x, q.y, o) / q.r);
     shift(E, g, o, q.x, q.y, (CL.pullMin + (CL.pullMax - CL.pullMin) * (1 - u)) * dt);
@@ -332,7 +335,7 @@ function surf(E, g, h, q) {
   const S = AV.surf, from = q.profile[0].d, speed = (q.len - from) / (S.to - S.from);
   if (q.t < S.from || q.t > S.to) return;
   const front = from + (q.t - S.from) * speed;
-  for (const { o, along, side } of band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, q.w, q.src.map)) {
+  for (const { o, along, side } of band(E, g, h, q.x, q.y, q.ax, q.ay, q.len, wide(E, h, q.w), q.src.map)) {
     if (!movable(E, o) || along > front + 10 || along < front - S.crest) continue;
     if (side > leviathanWaveWidth(q.profile, Math.max(from, along)) / 2 + (o.rad || 16) * 0.5) continue;
     const d = wallCut(E, h, q.ax, q.ay, speed * E.kbTime, o.x, o.y);
@@ -352,13 +355,13 @@ function breachUse(E, g, h) {
   start(s, "breach", BR);
   s.acts.push({ k: "breach", t: 0, x, y, src: { ...makeSrc(E, h, "lv", "breach"), pk: pay(E, g, h, "breach") } });
   h.swing = 0.5;
-  E.fx(g, h.map, { kind: "sk_lv_pool", x, y, r: BR.r, deep: 1, pi: h.pi, t: BR.end, life: BR.end });   // 땅에 깔리는 원 안의 수면(사람 · 몹 아래)
-  E.fx(g, h.map, { kind: "sk_lv_breach", x, y, r: BR.r, hit: BR.hit, dir: x < h.x ? -1 : 1, pi: h.pi, t: BR.end, life: BR.end, snd: "lvBreach" });
+  E.fx(g, h.map, { kind: "sk_lv_pool", x, y, r: wide(E, h, BR.r), deep: 1, pi: h.pi, t: BR.end, life: BR.end });   // 땅에 깔리는 원 안의 수면(사람 · 몹 아래)
+  E.fx(g, h.map, { kind: "sk_lv_breach", x, y, r: wide(E, h, BR.r), hit: BR.hit, dir: x < h.x ? -1 : 1, pi: h.pi, t: BR.end, life: BR.end, snd: "lvBreach" });
   call(E, g, h, BR.name, AQUA);
 }
 function tickBreach(E, g, h, q) {
   if (q.t < BR.hit) return true;
-  for (const o of foes(E, g, h, q.x, q.y, BR.r, q.src.map)) {
+  for (const o of hitCircle(E, g, h, q.x, q.y, BR.r, q.src.map)) {
     strike(E, g, h, q.src, o, BR.mul);
     if (!movable(E, o)) continue;
     slowFoe(E, g, h, o, LV_SLOW.breach);
@@ -386,13 +389,13 @@ function judgeUse(E, g, h) {
   start(s, "judge", JG);
   s.acts.push({ k: "judge", t: 0, i: 0, cols, struck: new Set(), src: { ...makeSrc(E, h, "lv", "judge"), pk: pay(E, g, h, "judge") } });
   h.swing = JG.rise;
-  E.fx(g, h.map, { kind: "sk_lv_judge", x: h.x, y: h.y, ax, ay, cols, r: JG.r, rise: JG.rise, gap: JG.gap, pi: h.pi, life: JG.end + JG.tail, t: JG.end + JG.tail, snd: "lvCall" });
+  E.fx(g, h.map, { kind: "sk_lv_judge", x: h.x, y: h.y, ax, ay, cols, r: wide(E, h, JG.r), rise: JG.rise, gap: JG.gap, pi: h.pi, life: JG.end + JG.tail, t: JG.end + JG.tail, snd: "lvCall" });
   call(E, g, h, JG.name, AQUA);
 }
 function tickJudge(E, g, h, q) {
   while (q.i < q.cols.length && q.t >= JG.rise + q.i * JG.gap) {
     const c = q.cols[q.i];
-    for (const o of foes(E, g, h, c.x, c.y, JG.r, q.src.map)) {
+    for (const o of hitCircle(E, g, h, c.x, c.y, JG.r, q.src.map)) {
       if (q.struck.has(o)) continue;
       q.struck.add(o);
       strike(E, g, h, q.src, o, JG.mul);
@@ -415,13 +418,13 @@ function drakeUse(E, g, h) {
   s.acts.push({ k: "drake", t: 0, x, y, src: { ...makeSrc(E, h, "ult", "drake"), pk: pay(E, g, h, "drake") } });
   h.swing = 0.4;
   const life = DR.end;
-  E.fx(g, h.map, { kind: "sk_lv_drake_back", x: h.x, y: h.y, tx: x, ty: y, r: DR.r, hit: DR.hit, pi: h.pi, life, t: life });   // 땅 층 — 발밑 수면 · 그림자 · 캐릭터 뒤로 감기는 몸
-  E.fx(g, h.map, { kind: "sk_lv_drake", x: h.x, y: h.y, tx: x, ty: y, r: DR.r, hit: DR.hit, pi: h.pi, life, t: life, snd: "lvDrake" });
+  E.fx(g, h.map, { kind: "sk_lv_drake_back", x: h.x, y: h.y, tx: x, ty: y, r: wide(E, h, DR.r), hit: DR.hit, pi: h.pi, life, t: life });   // 땅 층 — 발밑 수면 · 그림자 · 캐릭터 뒤로 감기는 몸
+  E.fx(g, h.map, { kind: "sk_lv_drake", x: h.x, y: h.y, tx: x, ty: y, r: wide(E, h, DR.r), hit: DR.hit, pi: h.pi, life, t: life, snd: "lvDrake" });
   call(E, g, h, DR.name, AQUA);
 }
 function tickDrake(E, g, h, q) {
   if (q.t < DR.hit) return true;
-  for (const o of foes(E, g, h, q.x, q.y, DR.r, q.src.map)) {
+  for (const o of hitCircle(E, g, h, q.x, q.y, DR.r, q.src.map)) {
     strike(E, g, h, q.src, o, DR.mul);
     if (!movable(E, o)) continue;
     slowFoe(E, g, h, o, sq(E, q.x, q.y, o) <= DR.core ? LV_SLOW.drakeCore : LV_SLOW.drake);   // 충돌 가운데는 60%

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgDuel, rpgPack, rpgApply, physMul, magMul, critMul, speedCds, DUEL } from '../src/game/rpg.js';
+import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgDuel, rpgPack, rpgApply, physMul, magMul, critMul, DUEL } from '../src/game/rpg.js';
 import { rpgShop, xpMul, speedMul, whyPotionBuy, whyPotionUse, boostOf } from '../src/game/shop.js';
 import { RESET, GIFT, MAT_BY_ID } from '../src/game/itemData.js';
 import { POTIONS } from '../src/game/shopData.js';
@@ -61,15 +61,15 @@ test('주 공격력 · 이동 속도 · 치명타 피해 · 최대 체력 · 경
   assert.deepEqual([boostOf(h, 'atk'), speedMul(h), xpMul(h)], [0, 1, 1]);
 });
 
-test('스킬 쿨 물약 — 스킬 대기만 그 비율로 짧아지고 대쉬는 그대로', () => {
+test('스킬 쿨 물약 — 도는 대기도 새 대기도 25% 짧아진다. 대쉬는 그대로이고 다시 마셔도 더 줄지 않는다', () => {
   const g = world(), h = g.heroes[0];
-  h.map = 'plaza';
-  use(g, 'cdr2');
+  h.map = 'plaza'; run(g, 0.1);
   h.scd = { burst: 20 }; h.sk = 20; h.dashCd = 20;
-  run(g, 3);
-  assert.ok(Math.abs(h.scd.burst - 16) < 0.05, `3초에 4초치 흐른다 ${h.scd.burst}`); assert.ok(Math.abs(h.sk - 16) < 0.05); assert.ok(Math.abs(h.dashCd - 17) < 0.05);
-  h.wy = { u: {}, cd: { contract: 9, a: 9 } }; speedCds(h, 2);
-  assert.deepEqual(h.wy.cd, { contract: 9, a: 7 }, '변신 중인 계약 대기는 흐르지 않는다');
+  run(g, 0.05); near(h.scd.burst, 19.95);
+  use(g, 'cdr2'); near(h.scd.burst, 19.95 * 0.75); near(h.sk, 19.95 * 0.75);
+  use(g, 'cdr2'); near(h.scd.burst, 19.95 * 0.75, '재음용');
+  run(g, 3); near(h.scd.burst, 19.95 * 0.75 - 3); near(h.dashCd, 20 - 3.05);
+  h.sk = 40; run(g, 0.05); near(h.sk, 30 - 0.05); run(g, 1); near(h.sk, 30 - 1.05, '한 번만 줄인다');
 });
 
 test('직업의 물약 — 전직 숙련도 · 히든 직업 레벨과 연마 · 전직 전과 시험 중에는 못 마신다', () => {

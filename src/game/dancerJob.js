@@ -4,6 +4,7 @@
    켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "flameDancer" | "frostDancer", jobs: { [id]: { lv, xp, tr } }, version: 1 }.
    싸우는 동안의 상태 h.dc — 저장하지 않는다. 죽으면 꽃 · 진행 중인 기술 · 변신 · 예약을 지우고 대기 시간은 남긴다.
    E(엔진, rpg.js dancerEngine) — 키츠네 엔진(leviathanEngine)에 drain(체온 소모 피해) · safe(마을 · 광장인가)를 더했다 */
+import { wide, runeHealIn } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { DANCER, FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FL_FLOWER as FF, FL_BASIC as FB, FL_EMP, FL_SKILLS as FS,
   FR_TIERS as TI, FR_SWITCH, FR_REGEN, FR_AT as AT, FR_BONUS as BN, FR_MARK as MK, FR_AZ, FR_REM as REM, FR_BASIC as RB, FR_SKILLS as RS, DC_JOB as JB,
@@ -122,6 +123,8 @@ function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   return cut;
 }
 const foes = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 60).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) - (o.rad || 16) * 0.5 <= R);
+// 스킬이 치는 원 — 스킬 범위 능력치(룬)만큼 넓다. 겨누기와 평타는 foes 를 그대로 쓴다
+const hitCircle = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, wide(E, h, R), map);
 const byDist = (E, x, y) => (a, b) => sq(E, x, y, a) - sq(E, x, y, b) || (a.id || 0) - (b.id || 0);
 const nearest = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, R, map).sort(byDist(E, x, y))[0] || null;
 const unit = (E, x0, y0, x1, y1) => { const dx = x1 - x0, dy = (y1 - y0) / E.squash, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d, d]; };
@@ -226,8 +229,8 @@ function plant(E, g, h, x, y, full) {
 }
 function bloom(E, g, h, f, src) {
   f.bloomed = 1;
-  for (const o of foes(E, g, h, f.x, f.y, em(src, FF.bloomR), f.map)) strike(E, g, h, src, o, FF.bloomMul);
-  E.fx(g, f.map, { kind: "sk_dc_boom", x: f.x, y: f.y, r: em(src, FF.bloomR), tone: "bloom", pi: h.pi, t: 0.5, life: 0.5, snd: "lvCall" });
+  for (const o of hitCircle(E, g, h, f.x, f.y, em(src, FF.bloomR), f.map)) strike(E, g, h, src, o, FF.bloomMul);
+  E.fx(g, f.map, { kind: "sk_dc_boom", x: f.x, y: f.y, r: wide(E, h, em(src, FF.bloomR)), tone: "bloom", pi: h.pi, t: 0.5, life: 0.5, snd: "lvCall" });
 }
 const ripe = (f) => f.age >= FF.mature;
 
@@ -311,7 +314,7 @@ function tickWave(E, g, h, q) {
   const d0 = q.d, d1 = Math.min(q.len, q.t * q.speed);
   q.d = d1;
   for (const o of E.near(g, h, q.x + q.ax * d1, q.y + q.ay * d1 * E.squash, q.w + 140)) {
-    if (q.hit.has(o) || !E.alive(g, h, o, q.src.map) || !onSeg(E, q.x, q.y, q.ax, q.ay, d0, d1, q.w, o)) continue;
+    if (q.hit.has(o) || !E.alive(g, h, o, q.src.map) || !onSeg(E, q.x, q.y, q.ax, q.ay, d0, d1, wide(E, h, q.w), o)) continue;
     q.hit.add(o);
     strike(E, g, h, q.src, o, q.mul);
   }
@@ -345,12 +348,12 @@ function flWhirl(E, g, h) {
   commit(E, g, h, "flWhirl", D.lock, 0);
   const src = makeSrc(E, h, "flWhirl");
   s.acts.push({ k: "whirl", t: 0, i: 0, src });
-  E.fx(g, h.map, { kind: "sk_dc_whirl", x: h.x, y: h.y, r: em(src, D.r), pi: h.pi, t: D.lock, life: D.lock, snd: "slash" });
+  E.fx(g, h.map, { kind: "sk_dc_whirl", x: h.x, y: h.y, r: wide(E, h, em(src, D.r)), pi: h.pi, t: D.lock, life: D.lock, snd: "slash" });
 }
 function tickWhirl(E, g, h, q) {
   const D = FS.flWhirl;
   while (q.i < D.n && q.t >= D.first + q.i * D.gap) {
-    for (const o of foes(E, g, h, h.x, h.y, em(q.src, D.r), q.src.map)) {
+    for (const o of hitCircle(E, g, h, h.x, h.y, em(q.src, D.r), q.src.map)) {
       if (movable(E, o)) { const [vx, vy] = unit(E, o.x, o.y, h.x, h.y); E.cc(g, h, o, { kb: [vx, vy, Math.min(D.pull, Math.max(0, sq(E, h.x, h.y, o) - 20))] }); }
       strike(E, g, h, q.src, o, D.mul);
     }
@@ -380,7 +383,7 @@ function flBurn(E, g, h) {
 function tickBurn(E, g, h, q) {
   while (q.i < q.list.length && q.t >= q.i * q.gap) {
     const f = q.list[q.i], k = f.ripe ? 1 : FF.unripe, r = em(q.src, FF.burnR);
-    for (const o of foes(E, g, h, f.x, f.y, r, q.src.map)) {
+    for (const o of hitCircle(E, g, h, f.x, f.y, r, q.src.map)) {
       const n = q.cnt.get(o) || 0;
       if (n >= FF.perFoe) continue;                                 // 같은 적에게 가까운 꽃 넷까지
       q.cnt.set(o, n + 1);
@@ -388,8 +391,8 @@ function tickBurn(E, g, h, q) {
     }
     E.fx(g, q.src.map, { kind: "sk_dc_boom", x: f.x, y: f.y, r, tone: f.ripe ? "burn" : "burnLow", pi: h.pi, t: 0.55, life: 0.55, snd: q.i % 3 ? "" : "lvCallBurst" });
     if (q.i === q.list.length - 1) {                                // 마지막 꽃 — 불기둥(별도 한 번)
-      for (const o of foes(E, g, h, f.x, f.y, em(q.src, FF.pillarR), q.src.map)) strike(E, g, h, q.src, o, FF.pillarMul * k, 'pillar');
-      E.fx(g, q.src.map, { kind: "sk_dc_pillar", x: f.x, y: f.y, r: em(q.src, FF.pillarR), pi: h.pi, t: 0.9, life: 0.9, snd: "lvCallBurst" });
+      for (const o of hitCircle(E, g, h, f.x, f.y, em(q.src, FF.pillarR), q.src.map)) strike(E, g, h, q.src, o, FF.pillarMul * k, 'pillar');
+      E.fx(g, q.src.map, { kind: "sk_dc_pillar", x: f.x, y: f.y, r: wide(E, h, em(q.src, FF.pillarR)), pi: h.pi, t: 0.9, life: 0.9, snd: "lvCallBurst" });
       if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.2);
     }
     q.i += 1;
@@ -413,14 +416,14 @@ function tickPhoenix(E, g, h, q) {
   if (q.t < 0) return true;
   const d0 = q.d, d1 = Math.min(q.len, q.t * D.speed);
   q.d = d1;
-  for (const o of foes(E, g, h, q.x + q.ax * d1, q.y + q.ay * d1 * E.squash, q.w + 120, q.src.map)) {
-    if (q.hit.has(o) || !onSeg(E, q.x, q.y, q.ax, q.ay, d0, d1, q.w, o)) continue;
+  for (const o of hitCircle(E, g, h, q.x + q.ax * d1, q.y + q.ay * d1 * E.squash, q.w + 120, q.src.map)) {
+    if (q.hit.has(o) || !onSeg(E, q.x, q.y, q.ax, q.ay, d0, d1, wide(E, h, q.w), o)) continue;
     q.hit.add(o); strike(E, g, h, q.src, o, D.mul);
   }
   while (q.seeds.length && q.seeds[0] <= d1) { const d = q.seeds.shift(); plant(E, g, h, q.x + q.ax * d, q.y + q.ay * d * E.squash); }
   if (d1 < q.len) return true;
   const ex = q.x + q.ax * q.len, ey = q.y + q.ay * q.len * E.squash, r = em(q.src, D.boomR);
-  for (const o of foes(E, g, h, ex, ey, r, q.src.map)) strike(E, g, h, q.src, o, D.boomMul);
+  for (const o of hitCircle(E, g, h, ex, ey, r, q.src.map)) strike(E, g, h, q.src, o, D.boomMul);
   E.fx(g, q.src.map, { kind: "sk_dc_boom", x: ex, y: ey, r, tone: "burn", pi: h.pi, t: 0.7, life: 0.7, snd: "lvCallBurst" });
   return false;
 }
@@ -448,7 +451,7 @@ function flStep(E, g, h) {
   s.acts.push({ k: "dash", t: 0, from: [h.x, h.y], p, move: D.move, src });
   s.acts.push({ k: "after", t: 0, x: h.x, y: h.y, src, at: D.boomAt });
   if (src.emp) s.acts.push({ k: "after", t: 0, x: p.x, y: p.y, src, at: D.boomAt });
-  E.fx(g, h.map, { kind: "sk_dc_petals", x: h.x, y: h.y, x1: p.x, y1: p.y, move: D.move, boom: D.boomAt, r: em(src, D.r), emp: +src.emp, pi: h.pi, t: D.boomAt + 0.4, life: D.boomAt + 0.4, snd: "dash" });
+  E.fx(g, h.map, { kind: "sk_dc_petals", x: h.x, y: h.y, x1: p.x, y1: p.y, move: D.move, boom: D.boomAt, r: wide(E, h, em(src, D.r)), emp: +src.emp, pi: h.pi, t: D.boomAt + 0.4, life: D.boomAt + 0.4, snd: "dash" });
 }
 function tickDash(E, g, h, q) {
   const u = Math.min(1, q.t / q.move);
@@ -458,7 +461,7 @@ function tickDash(E, g, h, q) {
 function tickAfter(E, g, h, q) {
   if (q.t < q.at) return true;
   const r = em(q.src, FS.flStep.r);
-  for (const o of foes(E, g, h, q.x, q.y, r, q.src.map)) strike(E, g, h, q.src, o, FS.flStep.mul);
+  for (const o of hitCircle(E, g, h, q.x, q.y, r, q.src.map)) strike(E, g, h, q.src, o, FS.flStep.mul);
   E.fx(g, q.src.map, { kind: "sk_dc_boom", x: q.x, y: q.y, r, tone: "burn", pi: h.pi, t: 0.5, life: 0.5, snd: "lvCallBurst" });
   return false;
 }
@@ -487,7 +490,7 @@ function flWeapon(E, g, h) {
 function tickFanThrow(E, g, h, q) {
   const D = FS.flWeapon;
   while (q.i < q.n && q.t >= D.from + (D.span * q.i) / q.n) {
-    const list = foes(E, g, h, h.x, h.y, D.seek, q.src.map).sort(byDist(E, h.x, h.y));
+    const list = hitCircle(E, g, h, h.x, h.y, D.seek, q.src.map).sort(byDist(E, h.x, h.y));
     if (list.length) { const o = list[q.i % list.length]; strike(E, g, h, q.src, o, q.mul); E.fx(g, q.src.map, { kind: "sk_dc_boom", x: o.x, y: o.y, r: 30, tone: "spark", t: 0.25, life: 0.25, snd: q.i % 2 ? "" : "slash" }); }
     q.i += 1;
   }
@@ -566,8 +569,8 @@ const markOf = (s, o) => (s.mk.get(o) || { n: 0 }).n;
 // −250℃ 부터 — 주요 기술 끝자리에 작은 얼음꽃이 한 번 더
 function extra(E, g, h, src, x, y) {
   if (!at(src, "extra")) return;
-  for (const o of foes(E, g, h, x, y, BN.extraR, src.map)) strike(E, g, h, src, o, BN.extraMul, "extra");
-  E.fx(g, src.map, { kind: "sk_dc_boom", x: Math.round(x), y: Math.round(y), r: BN.extraR, tone: "ice", pi: h.pi, t: 0.45, life: 0.45 });
+  for (const o of hitCircle(E, g, h, x, y, BN.extraR, src.map)) strike(E, g, h, src, o, BN.extraMul, "extra");
+  E.fx(g, src.map, { kind: "sk_dc_boom", x: Math.round(x), y: Math.round(y), r: wide(E, h, BN.extraR), tone: "ice", pi: h.pi, t: 0.45, life: 0.45 });
 }
 
 // 평타 — 전방 100° 두 번 · 둘레 360° 한 번. 설화각인은 세 번째만. 거울이 있으면 따라 벤다
@@ -672,13 +675,13 @@ function frBlink(E, g, h) {
   }
   s.blink = { fl, src };
   s.re.frBlink = D.re;
-  E.fx(g, h.map, { kind: "sk_dc_blinkopen", x: h.x, y: h.y, r: D.r, fl: fl.map((f) => [f.x, f.y]), tier: src.tier, pi: h.pi, t: 0.7, life: 0.7, snd: "lvCall" });
+  E.fx(g, h.map, { kind: "sk_dc_blinkopen", x: h.x, y: h.y, r: wide(E, h, D.r), fl: fl.map((f) => [f.x, f.y]), tier: src.tier, pi: h.pi, t: 0.7, life: 0.7, snd: "lvCall" });
 }
 // 순간이동 한 번 — 길 위를 벤다. 거울 · 구역 꽃 이동도 같은 꼴(mul 0 이면 베지 않는다)
 function hop(E, g, h, x, y, src, mul, kind = "sk_dc_mist") {
   const s = st(h), [ux, uy, d] = unit(E, h.x, h.y, x, y);
   faceAim(h, ux, uy);
-  if (mul) for (const o of E.near(g, h, (h.x + x) / 2, (h.y + y) / 2, d / 2 + 80)) if (E.alive(g, h, o, h.map) && onSeg(E, h.x, h.y, ux, uy, 0, d, RS.frBlink.w, o)) strike(E, g, h, src, o, mul);
+  if (mul) for (const o of E.near(g, h, (h.x + x) / 2, (h.y + y) / 2, d / 2 + 80)) if (E.alive(g, h, o, h.map) && onSeg(E, h.x, h.y, ux, uy, 0, d, wide(E, h, RS.frBlink.w), o)) strike(E, g, h, src, o, mul);
   E.stop(h);
   s.acts.push({ k: "dash", t: 0, from: [h.x, h.y], p: { x, y }, move: RS.frBlink.move, src });
   s.dodge = 0.3;                                                     // 획득 루트 5막 「흘렸다」 — 이동기로 피한 순간
@@ -696,7 +699,7 @@ function blinkGo(E, g, h) {
   const src = makeSrc(E, h, "frBlink");                              // 이동마다 그때 온도
   if (az(B.src)) {                                                   // 절대영도 — 떠난 자리에 얼음 분신이 남아 둘레를 벤다
     s.acts.push({ k: "clone", t: -D.cloneAt, x: h.x, y: h.y, src });
-    E.fx(g, h.map, { kind: "sk_dc_clone", x: h.x, y: h.y, r: D.cloneR, at: D.cloneAt, pi: h.pi, t: D.cloneAt + 0.45, life: D.cloneAt + 0.45 });
+    E.fx(g, h.map, { kind: "sk_dc_clone", x: h.x, y: h.y, r: wide(E, h, D.cloneR), at: D.cloneAt, pi: h.pi, t: D.cloneAt + 0.45, life: D.cloneAt + 0.45 });
   }
   hop(E, g, h, f.x, f.y, src, D.mul * path(src));
   s.acts.push({ k: "blinkIce", t: 0, x: f.x, y: f.y, src });
@@ -705,15 +708,15 @@ function blinkGo(E, g, h) {
 function tickBlinkIce(E, g, h, q) {
   const D = RS.frBlink;
   if (q.t < D.move) return true;
-  for (const o of foes(E, g, h, q.x, q.y, D.iceR, q.src.map)) strike(E, g, h, q.src, o, D.iceMul);
+  for (const o of hitCircle(E, g, h, q.x, q.y, D.iceR, q.src.map)) strike(E, g, h, q.src, o, D.iceMul);
   extra(E, g, h, q.src, q.x, q.y);
   addRem(E, g, h, q.x, q.y, 1);
-  E.fx(g, q.src.map, { kind: "sk_dc_boom", x: q.x, y: q.y, r: D.iceR, tone: "ice", pi: h.pi, t: 0.5, life: 0.5 });
+  E.fx(g, q.src.map, { kind: "sk_dc_boom", x: q.x, y: q.y, r: wide(E, h, D.iceR), tone: "ice", pi: h.pi, t: 0.5, life: 0.5 });
   return false;
 }
 function tickClone(E, g, h, q) {
   if (q.t < 0) return true;
-  for (const o of foes(E, g, h, q.x, q.y, RS.frBlink.cloneR, q.src.map)) strike(E, g, h, q.src, o, RS.frBlink.cloneMul);
+  for (const o of hitCircle(E, g, h, q.x, q.y, RS.frBlink.cloneR, q.src.map)) strike(E, g, h, q.src, o, RS.frBlink.cloneMul);
   return false;
 }
 
@@ -725,10 +728,10 @@ function frSeal(E, g, h) {
   const s = st(h), [x, y] = pointAt(E, g, h, D.reach), p = ground(E, h.map, x, y) || { x: h.x, y: h.y };
   commit(E, g, h, "frSeal");
   const src = makeSrc(E, h, "frSeal"), ch = [];
-  for (const o of foes(E, g, h, p.x, p.y, D.r, h.map)) { strike(E, g, h, src, o, D.bloomMul, "bloom"); ch.push({ o, px: o.x, py: o.y }); }
+  for (const o of hitCircle(E, g, h, p.x, p.y, D.r, h.map)) { strike(E, g, h, src, o, D.bloomMul, "bloom"); ch.push({ o, px: o.x, py: o.y }); }
   addRem(E, g, h, p.x, p.y, 1);
   s.seals.push({ x: p.x, y: p.y, t: 0, src, ch });
-  E.fx(g, h.map, { kind: "sk_dc_seal", x: p.x, y: p.y, r: D.r, dur: D.dur, tier: src.tier, pi: h.pi, t: 0.8, life: 0.8, snd: "lvCall" });
+  E.fx(g, h.map, { kind: "sk_dc_seal", x: p.x, y: p.y, r: wide(E, h, D.r), dur: D.dur, tier: src.tier, pi: h.pi, t: 0.8, life: 0.8, snd: "lvCall" });
 }
 function sealBurst(E, g, h, S, c, pull) {
   const D = RS.frSeal, o = c.o, src = S.src;
@@ -840,7 +843,7 @@ function mirrorCopy(E, g, h, basic) {
     if (!o) continue;
     const [ax, ay] = unit(E, m.x, m.y, o.x, o.y);
     for (const q of E.near(g, h, m.x, m.y, D.copyR + 60)) if (E.alive(g, h, q, src.map) && inArc(E, m.x, m.y, ax, ay, q, D.copyR, D.copyArc)) strike(E, g, h, src, q, D.copyMul);
-    E.fx(g, src.map, { kind: "sk_dc_mirrorcut", x: m.x, y: m.y, ax, ay, r: D.copyR, pi: h.pi, t: 0.4, life: 0.4 });
+    E.fx(g, src.map, { kind: "sk_dc_mirrorcut", x: m.x, y: m.y, ax, ay, r: wide(E, h, D.copyR), pi: h.pi, t: 0.4, life: 0.4 });
   }
 }
 function mirrorSwap(E, g, h) {
@@ -864,9 +867,9 @@ function tickMirrors(E, g, h, dt) {
   if (M.t < D.dur && M.ms.length) return;
   const src = makeSrc(E, h, "frMirrors");
   for (const m of M.ms) {
-    for (const o of foes(E, g, h, m.x, m.y, D.endR, src.map)) strike(E, g, h, src, o, D.endMul, "shatter");
+    for (const o of hitCircle(E, g, h, m.x, m.y, D.endR, src.map)) strike(E, g, h, src, o, D.endMul, "shatter");
     addRem(E, g, h, m.x, m.y, 1);
-    E.fx(g, src.map, { kind: "sk_dc_boom", x: m.x, y: m.y, r: D.endR, tone: "shatter", pi: h.pi, t: 0.6, life: 0.6 });
+    E.fx(g, src.map, { kind: "sk_dc_boom", x: m.x, y: m.y, r: wide(E, h, D.endR), tone: "shatter", pi: h.pi, t: 0.6, life: 0.6 });
   }
   s.mir = null; s.re.frMirrors = 0;
 }
@@ -880,17 +883,17 @@ function frMoonfall(E, g, h) {
   commit(E, g, h, "frMoonfall", D.air + D.warn + 0.1);
   E.stop(h);
   const src = makeSrc(E, h, "frMoonfall");
-  for (const o of foes(E, g, h, h.x, h.y, D.footR, h.map)) strike(E, g, h, src, o, D.footMul);
+  for (const o of hitCircle(E, g, h, h.x, h.y, D.footR, h.map)) strike(E, g, h, src, o, D.footMul);
   addRem(E, g, h, h.x, h.y, 1);
   s.moon = { t: 0, x: h.x, y: h.y, p: null, ft: 0, land: 0, rise: 0, azd: 0, src };
   s.re.frMoonfall = D.air;
-  E.fx(g, h.map, { kind: "sk_dc_leap", x: h.x, y: h.y, r: D.footR, air: D.air, tier: src.tier, pi: h.pi, t: 0.6, life: 0.6, snd: "dash" });
+  E.fx(g, h.map, { kind: "sk_dc_leap", x: h.x, y: h.y, r: wide(E, h, D.footR), air: D.air, tier: src.tier, pi: h.pi, t: 0.6, life: 0.6, snd: "dash" });
 }
 function moonLand(E, g, h) {
   const D = RS.frMoonfall, s = st(h), M = s.moon, [x, y] = pointAt(E, g, h, D.reach);
   M.p = ground(E, h.map, x, y) || { x: M.x, y: M.y }; M.ft = 0;
   s.re.frMoonfall = 0; s.lock = D.warn + 0.05; s.still = s.lock; s.lockK = "frMoonfall";
-  E.fx(g, h.map, { kind: "sk_dc_moonwarn", x: M.p.x, y: M.p.y, hx: M.x, hy: M.y, r: D.landR, d: D.warn, tier: M.src.tier, pi: h.pi, t: D.warn + 0.1, life: D.warn + 0.1 });
+  E.fx(g, h.map, { kind: "sk_dc_moonwarn", x: M.p.x, y: M.p.y, hx: M.x, hy: M.y, r: wide(E, h, D.landR), d: D.warn, tier: M.src.tier, pi: h.pi, t: D.warn + 0.1, life: D.warn + 0.1 });
 }
 function tickMoon(E, g, h, dt) {
   const s = st(h), M = s.moon, D = RS.frMoonfall;
@@ -903,15 +906,15 @@ function tickMoon(E, g, h, dt) {
   if (!M.land && M.ft >= D.warn) {                                   // 떨어지며 길을 베고 내려찍는다
     M.land = 1; s.lock = 0; s.still = 0; s.dodge = 0.3;
     const [ux, uy, d] = unit(E, M.x, M.y, p.x, p.y);
-    if (d > 20) for (const o of E.near(g, h, (M.x + p.x) / 2, (M.y + p.y) / 2, d / 2 + 80)) if (E.alive(g, h, o, src.map) && onSeg(E, M.x, M.y, ux, uy, 0, d, D.w, o)) strike(E, g, h, src, o, D.pathMul * path(src));
+    if (d > 20) for (const o of E.near(g, h, (M.x + p.x) / 2, (M.y + p.y) / 2, d / 2 + 80)) if (E.alive(g, h, o, src.map) && onSeg(E, M.x, M.y, ux, uy, 0, d, wide(E, h, D.w), o)) strike(E, g, h, src, o, D.pathMul * path(src));
     if (E.open(p.x, p.y, h.map, h)) { h.x = p.x; h.y = p.y; }
-    for (const o of foes(E, g, h, p.x, p.y, D.landR, src.map)) strike(E, g, h, src, o, D.landMul, "shatter");
-    E.fx(g, src.map, { kind: "sk_dc_moonfall", x: p.x, y: p.y, hx: M.x, hy: M.y, r: D.landR, rr: D.riseR, riseAt: D.riseAt, az: +az(src), azAt: D.azAt, azD: D.azD, ar: D.azR, tier: src.tier, pi: h.pi, t: 1.1, life: 1.1, snd: "lvCallBurst" });
+    for (const o of hitCircle(E, g, h, p.x, p.y, D.landR, src.map)) strike(E, g, h, src, o, D.landMul, "shatter");
+    E.fx(g, src.map, { kind: "sk_dc_moonfall", x: p.x, y: p.y, hx: M.x, hy: M.y, r: wide(E, h, D.landR), rr: D.riseR, riseAt: D.riseAt, az: +az(src), azAt: D.azAt, azD: D.azD, ar: D.azR, tier: src.tier, pi: h.pi, t: 1.1, life: 1.1, snd: "lvCallBurst" });
     shake(g, h, 0.4);
   }
   if (M.land && !M.rise && M.ft >= D.warn + D.riseAt) {
     M.rise = 1;
-    for (const o of foes(E, g, h, p.x, p.y, D.riseR, src.map)) strike(E, g, h, src, o, D.riseMul, "bloom");
+    for (const o of hitCircle(E, g, h, p.x, p.y, D.riseR, src.map)) strike(E, g, h, src, o, D.riseMul, "bloom");
     addRem(E, g, h, p.x, p.y, 2);
     extra(E, g, h, src, p.x, p.y);
   }
@@ -919,7 +922,7 @@ function tickMoon(E, g, h, dt) {
     M.azd = 1;
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2, x = p.x + Math.cos(a) * D.azD, y = p.y + Math.sin(a) * D.azD * E.squash;
-      for (const o of foes(E, g, h, x, y, D.azR, src.map)) strike(E, g, h, src, o, D.azMul, "bloom");
+      for (const o of hitCircle(E, g, h, x, y, D.azR, src.map)) strike(E, g, h, src, o, D.azMul, "bloom");
     }
     shake(g, h, 0.35);
   }
@@ -967,9 +970,9 @@ function tickSwap(E, g, h, dt) {
     if (E.open(Math.round(nx), Math.round(ny), h.map, h)) { c.x = nx; c.y = ny; }
     if (!foes(E, g, h, c.x, c.y, D.touch, S.src.map).length) return true;
     const src = makeSrc(E, h, "frSwap");                             // 적이 닿으면(공격받으면) 터진다
-    for (const o of foes(E, g, h, c.x, c.y, D.boomR, src.map)) strike(E, g, h, src, o, D.boomMul, "shatter");
+    for (const o of hitCircle(E, g, h, c.x, c.y, D.boomR, src.map)) strike(E, g, h, src, o, D.boomMul, "shatter");
     addRem(E, g, h, c.x, c.y, 1);
-    E.fx(g, src.map, { kind: "sk_dc_boom", x: Math.round(c.x), y: Math.round(c.y), r: D.boomR, tone: "shatter", pi: h.pi, t: 0.6, life: 0.6, snd: "lvCallBurst" });
+    E.fx(g, src.map, { kind: "sk_dc_boom", x: Math.round(c.x), y: Math.round(c.y), r: wide(E, h, D.boomR), tone: "shatter", pi: h.pi, t: 0.6, life: 0.6, snd: "lvCallBurst" });
     return false;
   });
   if (S.t < D.life) return;
@@ -989,7 +992,7 @@ function frRecall(E, g, h) {
   s.rem = []; s.emb = []; s.re.frPetal = 0;
   s.acts.push({ k: "recall", t: 0, x: h.x, y: h.y, pts, cnt: new Map(), flown: 0, bloom: 0, src });
   s.swing = { k: "frRecall", t: 0, dur: D.lock };
-  E.fx(g, h.map, { kind: "sk_dc_recall", x: h.x, y: h.y, pts, fly: D.fly, at: D.bloomAt, r: D.r, az: +az(src), tier: src.tier, pi: h.pi, t: D.bloomAt + 0.7, life: D.bloomAt + 0.7, snd: "lvCall" });
+  E.fx(g, h.map, { kind: "sk_dc_recall", x: h.x, y: h.y, pts, fly: D.fly, at: D.bloomAt, r: wide(E, h, D.r), az: +az(src), tier: src.tier, pi: h.pi, t: D.bloomAt + 0.7, life: D.bloomAt + 0.7, snd: "lvCall" });
 }
 function tickRecall(E, g, h, q) {
   const D = RS.frRecall, s = st(h);
@@ -998,7 +1001,7 @@ function tickRecall(E, g, h, q) {
     for (const [px, py] of q.pts) {
       const [ux, uy, d] = unit(E, px, py, q.x, q.y);
       for (const o of E.near(g, h, (px + q.x) / 2, (py + q.y) / 2, d / 2 + 60)) {
-        if (!E.alive(g, h, o, q.src.map) || !onSeg(E, px, py, ux, uy, 0, d, D.w, o)) continue;
+        if (!E.alive(g, h, o, q.src.map) || !onSeg(E, px, py, ux, uy, 0, d, wide(E, h, D.w), o)) continue;
         const n = q.cnt.get(o) || 0;
         if (n >= D.perFoe) continue;
         q.cnt.set(o, n + 1); strike(E, g, h, q.src, o, D.passMul);
@@ -1007,15 +1010,15 @@ function tickRecall(E, g, h, q) {
   }
   if (q.bloom || q.t < D.bloomAt) return !q.bloom;
   q.bloom = 1;
-  for (const o of foes(E, g, h, q.x, q.y, D.r, q.src.map)) {
+  for (const o of hitCircle(E, g, h, q.x, q.y, D.r, q.src.map)) {
     strike(E, g, h, q.src, o, D.mul, "bloom");
     if (E.alive(g, h, o, q.src.map) && (isHero(o) || movable(E, o))) { const [vx, vy] = unit(E, q.x, q.y, o.x, o.y); E.cc(g, h, o, { kb: [vx, vy, D.kb] }); }
   }
-  if (az(q.src)) for (const o of foes(E, g, h, q.x, q.y, D.azR, q.src.map)) strike(E, g, h, q.src, o, D.azMul, "shatter");
+  if (az(q.src)) for (const o of hitCircle(E, g, h, q.x, q.y, D.azR, q.src.map)) strike(E, g, h, q.src, o, D.azMul, "shatter");
   s.pend = null;
   if (s.tier !== 0) setTier(E, g, h, 0);
   const lost = s.dl.reduce((a, e) => (s.clk - e[0] <= D.log ? a + e[1] : a), 0);
-  const back = Math.round(Math.min(lost * D.heal, (h.max || 0) * D.healCap));
+  const back = Math.round(Math.min(lost * D.heal, (h.max || 0) * D.healCap) * runeHealIn(h));
   s.dl = [];
   if (back > 0 && h.hp < h.max) { h.hp = Math.min(h.max, h.hp + back); E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 140, text: `+${back}`, color: FRC, who: h.pi, t: 0.9, life: 0.9 }); }
   shake(g, h, 0.3);
@@ -1030,13 +1033,13 @@ function frUlt(E, g, h) {
   if (blocked(E, g, h, "frUlt")) return;
   commit(E, g, h, "frUlt", D.cast, D.cast);
   s.ultCast = D.cast; s.pend = null;
-  E.fx(g, h.map, { kind: "sk_dc_ultopen", x: h.x, y: h.y, r: D.r, at: D.cast, pi: h.pi, t: D.cast + 0.9, life: D.cast + 0.9, snd: "lvDepth" });
+  E.fx(g, h.map, { kind: "sk_dc_ultopen", x: h.x, y: h.y, r: wide(E, h, D.r), at: D.cast, pi: h.pi, t: D.cast + 0.9, life: D.cast + 0.9, snd: "lvDepth" });
 }
 function ultOpen(E, g, h) {
   const D = RS.frUlt, s = st(h);
   setTier(E, g, h, FR_AZ);                                           // 체온이 강제로 절대영도
   const src = makeSrc(E, h, "frUlt", "ult");
-  for (const o of foes(E, g, h, h.x, h.y, D.r * 0.7, h.map)) strike(E, g, h, src, o, D.openMul);
+  for (const o of hitCircle(E, g, h, h.x, h.y, D.r * 0.7, h.map)) strike(E, g, h, src, o, D.openMul);
   s.pend = null; s.ult = 0.001; s.ultEnd = 0;
   s.zone = { x: Math.round(h.x), y: Math.round(h.y), fl: [], tr: [], walk: 0, lp: [h.x, h.y], hop: 0, fw: new Map() };
   shake(g, h, 0.35);
@@ -1053,7 +1056,7 @@ function tickZone(E, g, h, dt) {
     if (Z.walk >= D.step) { Z.walk = 0; Z.fl.push([Math.round(h.x), Math.round(h.y)]); if (Z.fl.length > D.flowerMax) Z.fl.shift(); }
   }
   const seen = new Set();
-  for (const o of foes(E, g, h, Z.x, Z.y, D.r, h.map)) {             // 적이 걸은 길 — 서리 흔적
+  for (const o of hitCircle(E, g, h, Z.x, Z.y, D.r, h.map)) {             // 적이 걸은 길 — 서리 흔적
     seen.add(o);
     const w = Z.fw.get(o) || { lp: [o.x, o.y], d: 0 };
     w.d += Math.min(40, Math.hypot(o.x - w.lp[0], (o.y - w.lp[1]) / E.squash)); w.lp = [o.x, o.y];
@@ -1077,7 +1080,7 @@ function ultSheathe(E, g, h) {
   const D = RS.frUlt, s = st(h), Z = s.zone;
   s.ultEnd = D.endLock; s.lock = D.endLock; s.still = D.endLock; s.lockK = "frUlt"; s.acts = s.acts.filter((q) => q.k !== "dash");
   s.swing = { k: "frUlt", t: 0, dur: D.endLock };
-  E.fx(g, h.map, { kind: "sk_dc_ultend", x: Z ? Z.x : h.x, y: Z ? Z.y : h.y, r: D.r, at: D.endLock, wb: Z ? Z.fl.slice() : [], rem: s.rem.map((r) => [r.x, r.y]), pi: h.pi, t: D.endLock + 1.1, life: D.endLock + 1.1, snd: "lvCall" });
+  E.fx(g, h.map, { kind: "sk_dc_ultend", x: Z ? Z.x : h.x, y: Z ? Z.y : h.y, r: wide(E, h, D.r), at: D.endLock, wb: Z ? Z.fl.slice() : [], rem: s.rem.map((r) => [r.x, r.y]), pi: h.pi, t: D.endLock + 1.1, life: D.endLock + 1.1, snd: "lvCall" });
 }
 function ultFinal(E, g, h) {
   const D = RS.frUlt, s = st(h), Z = s.zone || { x: h.x, y: h.y, fl: [] }, n = Z.fl.length + s.rem.length;
@@ -1117,7 +1120,7 @@ function tickIai(E, g, h, q) {
   }
   if (!q.list && q.t >= D.dashTo) {
     h.x = q.p.x; h.y = q.p.y;
-    q.list = E.near(g, h, (q.x + q.p.x) / 2, (q.y + q.p.y) / 2, q.len / 2 + q.w + 80).filter((o) => E.alive(g, h, o, q.src.map) && onSeg(E, q.x, q.y, q.ax, q.ay, 0, q.len, q.w, o));
+    q.list = E.near(g, h, (q.x + q.p.x) / 2, (q.y + q.p.y) / 2, q.len / 2 + q.w + 80).filter((o) => E.alive(g, h, o, q.src.map) && onSeg(E, q.x, q.y, q.ax, q.ay, 0, q.len, wide(E, h, q.w), o));
     for (const o of q.list) { strike(E, g, h, q.src, o, D.pierceMul, "pierce"); addRem(E, g, h, o.x, o.y, 1); }   // 꿰뚫린 적 둘레에 꽃
   }
   if (q.t < D.at) return true;
@@ -1243,7 +1246,7 @@ function tickTemp(E, g, h, s, dt) {
       E.drain(g, h, n);
     }
     if (h.down > 0) { s.hpPrev = null; return; }
-  } else if (s.tier === 0 && s.idle >= FR_REGEN.wait && h.hp < h.max) h.hp = Math.min(h.max, h.hp + h.max * FR_REGEN.per * dt);
+  } else if (s.tier === 0 && s.idle >= FR_REGEN.wait && h.hp < h.max) h.hp = Math.min(h.max, h.hp + h.max * FR_REGEN.per * dt * runeHealIn(h));
   if (s.pend != null && s.sw <= 0 && s.lock <= 0 && s.ultCast <= 0 && !(s.ult > 0)) setTier(E, g, h, s.pend);
 }
 // 결투용 물약 — 만화동천 중에도 회복된다(12월 24일 사용자). 다음 틱의 체온 회복 깎기가 물약 몫은 건너뛴다

@@ -1360,7 +1360,12 @@ export const heroRange = (h) => hiddenOf(h) ? hiddenRange(hiddenOf(h)) * acRange
   : jobOf(h).rng * RPG.rangeMul * (jobOf(h).id === "archer" ? JOB_TUNE.archer.range : 1) * acRangeMul(h);   // 10월 30일 궁수 사거리 +15%
 // 평타 판정과 사거리 원이 버프를 포함한 같은 반지름을 쓴다.
 export const heroAttackRange = h => h.spec?.range ?? heroRange(h) * advRangeMul(advEngine, h) * shadowRangeMul(h);
-const heroCd = (h) => jobOf(h).cd / (1 + armorAspd(h) + guildAspd(h)) / acAspdMul(h) / shadowAspd(h) / runeAspdMul(h) / xmasAspdMul(h);   // 전설 바지 · 신발 — 공격 속도 · 암흑검 연격 지속 중
+// 공격 속도 배율 — 전설 바지 · 신발 · 성전 · 강화 카드 · 암흑검 연격 · 룬 · 눈사람 외투. 히든 직업과 섬멸자 평타 간격도 이 값으로 나눈다(12월 28일 사용자 — 능력치 모두 적용)
+const aspdOf = (h) => (1 + armorAspd(h) + guildAspd(h)) * acAspdMul(h) * shadowAspd(h) * runeAspdMul(h) * xmasAspdMul(h);
+// 스킬 범위 · 투사체가 날아가는 시간 — 강화 카드 · 룬
+const skArea = (h) => (h.ac ? acSkArea(h) : 1) * runeArea(h);
+const flyMul = (h) => (h.ac ? acFly(h) : 1) * runeFly(h);
+const heroCd = (h) => jobOf(h).cd / aspdOf(h);
 
 /* 총 능력치(룬 탭, 12월 28일 사용자) — 스탯 · 무기 · 방어구 · 룬 · 칭호 · 펫 · 물약을 모두 더해 지금 실제로 쓰는 값. 판정과 같은 함수를 부른다.
    main [이름, 값, 룬 합에서 온 몫] · more 룬 합 가운데 위에 없는 것 [이름, 값] */
@@ -1378,8 +1383,8 @@ export function statSheet(h) {
       ["치명타 확률", `${n1(critTotal(critChance(h), (s.crit || 0) / 100) * 100)}%`, more(s.crit, "%p")],
       ["치명타 피해", `${n1(critMul(h) * 100 + (s.cdmg || 0))}%`, more(s.cdmg, "%p")],
       ["받는 피해 감소", `${n1((1 - armorTakeMul(h) * advTakeMul(h) * (1 - classCut(h, advOf(h)?.id, "phys")) * (1 - Math.min(RUNE.cutMax, (s.def || 0) / 100))) * 100)}%`, more(s.def)],
-      ["공격 속도", pct(jobOf(h).cd / heroCd(h)), more(s.aspd)],
-      ["스킬 대기시간 감소", `${n1((1 - runeCdMul(h)) * 100)}%`, more(s.cdr)],
+      ["공격 속도", pct(aspdOf(h)), more(s.aspd)],
+      ["스킬 대기시간 감소", `${n1((1 - cdMul(h) * worldVoidCd(h)) * 100)}%`, more(s.cdr)],
       ["이동 속도", pct((speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h)), more(s.spd)],
       ["자연 회복량", `+${n1(s.regen || 0)}%`, more(s.regen)],
     ],
@@ -2217,7 +2222,7 @@ function hitFoe(g, h, o, raw, basic, dot, sure, side) {
   }
   const was = o.down;
   hurtHero(g, o, dmg, { hero: h, crit });
-  if (!field && !off && !dot && !side && procOff === 0) runeAfterHit(h, o, skill, !!basic, crit);   // 룬 상호작용 — 치명타 · 연타 셈
+  if (!field && !off && !dot && !side && procOff === 0) runeAfterHit(h, o, skill, !!basic, crit, (sec) => cutLongest(h, sec, true));   // 룬 상호작용 — 치명타 · 연타 셈
   if (!basic && !dot && procOff === 0 && !was && o.down <= 0 && advCanExecute(h, o, o.hp, o.max)) {   // 암살자 처형 — 남은 체력을 모두(회피 · 부활 · 무효화 방어막은 그대로 막는다)
     say(g, o.map, o.x, o.y - 100, "처형", EXEC_COLOR);
     hurtHero(g, o, o.max * EXEC_RAW, { hero: h, exec: 1 });
@@ -2242,20 +2247,51 @@ const pvpSoft = (raw, cap) => cap * (1 - Math.exp(-raw / (cap * FIELD_PVP.skillS
    결투로 보스전 스킬 대기를 비우지 못하게, 결투 전에 남아 있던 대기는 적어 두었다가 끝나면 지난 시간만큼 뺀 값으로 되돌린다(h.duelCd, 저장 · 스냅샷에는 없다).
    새 직업 상태를 더하면 CD_STATES 에 이름을 더한다 */
 const CD_STATES = ["bd", "gm", "en", "wy", "nc", "il", "lev", "ks", "wm", "dc", "spec"];   // 히든 직업 · 섬멸자 — 저마다 cd 묶음을 갖는다
-const addCds = (out, o, keys) => { if (o) keys.forEach((k) => out.push([o, k])); };
-function skillSlots(h) {                           // 스킬 대기 시간이 든 칸들 [객체, 열쇠]
-  const out = [[h, "sk"]];
-  addCds(out, h.scd, Object.keys(h.scd || {}));
-  addCds(out, h.ws, ["wcd"]);
-  addCds(out, h.as, ["cd", "ucd"]);
-  CD_STATES.forEach((s) => { const cd = h[s] && h[s].cd; addCds(out, cd, Object.keys(cd || {})); });
+const addCds = (out, o, keys, name) => { if (o) keys.forEach((k) => out.push([o, k, `${name}.${k}`])); };
+function skillSlots(h) {                           // 스킬 대기 시간이 든 칸들 [객체, 열쇠, 칸 이름]
+  const out = [[h, "sk", "sk"]];
+  addCds(out, h.scd, Object.keys(h.scd || {}), "scd");
+  addCds(out, h.ws, ["wcd"], "ws");
+  addCds(out, h.as, ["cd", "ucd"], "as");
+  CD_STATES.forEach((s) => { const cd = h[s] && h[s].cd; addCds(out, cd, Object.keys(cd || {}), s); });
   return out;
 }
-// 스킬 쿨 물약 — 스킬 대기만 t 초 더 흐르게 한다(대쉬 · 방어구 · 장신구 대기는 그대로)
-export function speedCds(h, t) {
-  skillSlots(h).forEach(([o, k]) => {
-    if (o[k] > 0 && !(k === "contract" && h.wy && h.wy.u)) o[k] = Math.max(0, o[k] - t);   // 와이번 계약은 변신이 끝나야 대기가 흐른다(wyvernJob.js)
+/* 스킬 재사용 대기 감소(12월 28일 사용자 — 룬과 물약이 안 듣는다) — 룬 · 펫 · 칭호 · 물약을 모든 직업의 모든 스킬에 한 곳에서 건다.
+   대기를 거는 곳이 직업마다 100곳 가까이라, 매 틱 칸을 앞 틱과 견줘 늘어난 칸(방금 쓴 스킬)에만 배율을 한 번 곱한다. 대쉬 · 방어구 · 장신구 대기는 그대로 */
+const cdMul = (h) => runeCdMul(h) * (1 - boostOf(h, "cdr"));
+function trimCds(g, h) {
+  const seen = h.cdSeen && g.t - h.cdAt < 1 ? h.cdSeen : null, now = {};   // 처음 보거나 한동안 멈췄으면(방장 승계 · 거래 · 결투 끝) 있는 대기를 그대로 받아들인다
+  let ac = 0, used = false;
+  skillSlots(h).forEach(([o, k, key]) => {
+    const v = o[k] || 0, was = seen ? seen[key] || 0 : v;
+    if (v > was + 1e-6) {
+      let mul = cdMul(h);
+      const shop = key === "sk" || key.startsWith("scd.");   // 큰 기술 · 상점 스킬 — 강화 카드는 쓸 때 이미 곱했다
+      if (!shop) mul *= ac || (ac = acSkillCd(h, 1));
+      if (!key.startsWith("scd.") && key !== "ws.wcd") mul *= worldVoidCd(h);   // 차원의 지배자 2세트 — 상점 · 무기 스킬은 이미 곱했다
+      o[k] = Math.max(was, v * mul);
+      if (v >= 1 && !shop) used = true;            // 1초 안 되는 대기(적혈탄 · 연속 입력 틈)는 스킬 사용으로 세지 않는다
+      const c = h.cast;
+      if (c && !c.basic && !c.slot) { c.slot = key; if (c.cdBack) o[k] = Math.max(0, o[k] - c.cdBack); }   // 이 시전이 쓴 칸 — 처치하면 줄이는 룬(skillKillCdr)
+    }
+    now[key] = o[k] || 0;
   });
+  h.cdSeen = now; h.cdAt = g.t;
+  if (used) runeSkillUsed(g, h, true);
+}
+// 남은 스킬 대기를 모두 k(0~1) 만큼 줄인다 — 쿨 물약 · 강화 카드 · 산타 장신구
+export function cutCds(h, k) { skillSlots(h).forEach(([o, key]) => { if (o[key] > 0) o[key] *= 1 - k; }); }
+// 가장 오래 남은 스킬을 sec 초 줄인다. 줄인 것이 있으면 true. normal — 큰 기술 · 전직 궁극기는 뺀다
+function cutLongest(h, sec, normal) {
+  const [q] = skillSlots(h).filter(([o, k, key]) => o[k] > 0 && !(normal && (key === "sk" || key === "as.ucd"))).sort((a, b) => b[0][b[1]] - a[0][a[1]]);
+  if (q) q[0][q[1]] = Math.max(0, q[0][q[1]] - sec);
+  return !!q;
+}
+// 이 시전이 쓴 스킬의 대기를 줄인다 — 아직 대기가 안 걸렸으면(맞히자마자 처치) 시전에 적어 두고 걸릴 때 뺀다
+function cutCast(h, sec) {
+  const c = h.cast, q = c && c.slot && skillSlots(h).find(([, , key]) => key === c.slot);
+  if (q) q[0][q[1]] = Math.max(0, (q[0][q[1]] || 0) - sec);
+  else if (c) c.cdBack = sec;
 }
 function cdSlots(h) {                              // 대기 시간이 든 모든 칸
   const out = [...skillSlots(h), [h, "dashCd"]], add = (o, keys) => addCds(out, o, keys);
@@ -2281,7 +2317,7 @@ function duelFresh(g, h, first) {
 }
 function duelBack(g, h) {
   const S = h.duelCd;
-  h.duelCd = null;
+  h.duelCd = null; h.cdSeen = null;                // 되돌린 대기는 이미 줄인 값이다 — 다시 줄이지 않는다(trimCds)
   if (S) S.list.forEach(([o, k, v]) => { o[k] = Math.max(o[k] || 0, v - (g.t - S.t)); });
 }
 
@@ -2387,7 +2423,7 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   if (h && !dot && procOff === 0) advOnHit(advEngine, g, h, m, !skill, side);   // 전직 패시브 · 시험
   if (h && !dot && !side && !flat && procOff === 0) xmasMobHit(xmasEngine, g, h, m, !!skill);   // 산타 장신구 — 눈밭 · 선물 상자
   if (h && h.ac) acAfterHit(g, h, m, dmg, skill, dot, side, crit);   // 강화 카드 — 흡혈 · 셈 · 확률 효과
-  if (h && !dot && !side && !flat && procOff === 0) runeAfterHit(h, m, skill, !skill, crit);   // 룬 상호작용 — 치명타 · 연타 셈
+  if (h && !dot && !side && !flat && procOff === 0) runeAfterHit(h, m, skill, !skill, crit, (sec) => cutLongest(h, sec, true));   // 룬 상호작용 — 치명타 · 연타 셈
   if (h && skill && !dot && !side && !flat && procOff === 0 && (m.boss || isWorldBoss(m) || isGuildBoss(m))) runeStar(g, h, m, dmg);   // 별 배달부의 룬
   if (crit && m.weakT > 0 && !m.weakExt) { m.weakExt = 1; m.weakT += m.weakAdd || 0; m.expose = Math.max(m.expose, m.weakT); say(g, m.map, m.x, m.y - 120, "약점 연장", RUNE_DG.weakColor); }   // 약점의 회랑 — 치명타로 한 차례 연장
   m.flash = 0.12;
@@ -2407,8 +2443,8 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   }
   if (m.hp <= 0) {
     if (h && m.type !== "dummy") {                // 룬 — 처치 효과(치명타 처치 회복은 룬 던전에서 없다)
-      const heal = runeOnKill(h, m, crit, skill && !dot ? h.cast?.sid : null);
-      if (heal > 0 && h.down <= 0) { h.hp = Math.min(h.max, h.hp + heal); fx(g, h.map, { kind: "heal", x: h.x, y: h.y - 56, text: `+${Math.round(heal)}`, t: 0.7, life: 0.7, who: pi }); }
+      const heal = runeOnKill(h, m, crit, skill && !dot ? (sec) => cutCast(h, sec) : null);
+      if (heal > 0 && h.down <= 0) { h.hp = Math.min(h.max, h.hp + duelHealing(h, heal)); fx(g, h.map, { kind: "heal", x: h.x, y: h.y - 56, text: `+${Math.round(heal)}`, t: 0.7, life: 0.7, who: pi }); }
     }
     killMob(g, m, pi);
     if (h && skill && !dot && !side && procOff === 0) advSkillKill(advEngine, g, h);   // 암살자 — 스킬로 쓰러뜨리면 질주 · 투명화
@@ -2833,7 +2869,7 @@ function heroAttack(g, h, force) {
   if (!m) return force && shootAir(g, h, job, el, dmg, rng, hy);
   h.dir = m.x < h.x ? -1 : 1;
   faceAt(h, m.x, m.y, RPG.squash);
-  const fly = (job.fly || 0.2) * (h.ac ? acFly(h) : 1) * runeFly(h);   // 강화 카드 · 룬 — 투사체 속도
+  const fly = (job.fly || 0.2) * flyMul(h);   // 강화 카드 · 룬 — 투사체 속도
   const art = ELEM_ART[el.id];
   const prec = job.id === "archer" ? advPrecFire(advEngine, g, h) : null;   // 명사수 정밀 사격 — 준비됐으면 이번 평타가 꿰뚫는다
   if (job.id === "mage") {
@@ -2998,7 +3034,7 @@ export function rpgSkill(g, pi) {
   const near = (x, y, r, n) => foesNear(g, h, x, y, r, n);
   let cx = h.x, cy = h.y, list, mul;
   if (h.ac) acOnSkill(g, h, "ult");               // 심연의 탑 강화 카드 — 이번 스킬 보너스
-  const ka = (h.ac ? acSkArea(h) : 1) * runeArea(h), kr = h.ac ? acSkReach(h) : 1;   // 강화 카드 · 룬 — 스킬 범위 · 사거리
+  const ka = skArea(h), kr = h.ac ? acSkReach(h) : 1;   // 강화 카드 · 룬 — 스킬 범위 · 사거리
   const B = BIG_SKILL[job.id] || BIG_SKILL.archer;
   if (job.id === "warrior") {
     list = near(h.x, h.y, B.r * ka); mul = B.mul;
@@ -3029,7 +3065,7 @@ export function rpgSkill(g, pi) {
     fx(g, map, { kind: "rain", x: h.x, y: h.y, r: 260, n: 26, color: el.light, t: 0.9, life: 0.9, snd: "shot" });
     fx(g, map, { kind: "art", art: art.hit, x: h.x, y: h.y - 4, r: 90, t: 0.8, life: 0.8 });
   }
-  h.sk = acSkillCd(h, RPG.skillCd) * runeCdMul(h);
+  h.sk = acSkillCd(h, RPG.skillCd);               // 룬 · 물약 감소는 trimCds
   runeSkillUsed(g, h);
   h.swing = 0.4;
   fx(g, map, { kind: "call", x: h.x, y: h.y - 104, text: name, color: "#ffd873", t: 0.9, life: 0.9, snd: "crit" });
@@ -3145,8 +3181,8 @@ function runeStar(g, h, m, dmg) {
   const who = h.who;
   later(g, U.delay, () => { if (!m.dead && g.heroes[h.pi] === h && h.who === who) flatMobHit(g, h, m, extra); });
 }
-function runeSkillUsed(g, h) {
-  if (runeOnSkill(h) > 0) say(g, h.map, h.x, h.y - 96, "룬 보호막", "#cfe6c4");   // 생명 · 집중 — 위기에 쓴 스킬
+function runeSkillUsed(g, h, keep) {
+  if (runeOnSkill(h, keep) > 0) say(g, h.map, h.x, h.y - 96, "룬 보호막", "#cfe6c4");   // 생명 · 집중 — 위기에 쓴 스킬
 }
 function runeStep(g, h, dt) {
   const s = runeSum(h);
@@ -3207,7 +3243,7 @@ export function rpgUseSkill(g, pi, id) {
     const strike = (m) => (isHeroT(m) ? hitFoe(g, h, m, dmg, false, false, u.crit) : hitMob(g, pi, m, dmg, true, u.crit));
     if (u.kind) jobSkill(g, h, u, i, dmg);         // 직업 스킬(skillData.js)
     else if (u.radius) {                           // 둘레를 모두
-      const list = foesNear(g, h, h.x, h.y, u.radius * (h.ac ? acSkArea(h) : 1) * runeArea(h));
+      const list = foesNear(g, h, h.x, h.y, u.radius * skArea(h));
       list.forEach(strike);                        // 닿는 것이 없어도 쓴다
       fx(g, map, { kind: "sk_px_burst", x: h.x, y: h.y - 8, r: u.radius, color: "#c9b6f0", t: 0.7, life: 0.7, snd: "boom" });   // 고리는 예전 크기 그대로
     } else if (u.lunge) {                          // 직업 돌진 베기 — 가장 가까운 적 앞까지 돌진해 찌른다
@@ -3236,7 +3272,7 @@ export function rpgUseSkill(g, pi, id) {
     }
     h.swing = 0.35;
   }
-  h.scd[id] = acSkillCd(h, u.cd) * worldVoidCd(h) * runeCdMul(h);                 // 강화 카드 · 룬 — 스킬 재사용 대기
+  h.scd[id] = acSkillCd(h, u.cd) * worldVoidCd(h);   // 강화 카드 — 스킬 재사용 대기. 룬 · 물약 감소는 trimCds
   runeSkillUsed(g, h);
   fx(g, map, { kind: "call", x: h.x, y: h.y - 104, text: s.name, color: "#ffd873", t: 0.8, life: 0.8, who: pi });
 }
@@ -3332,7 +3368,7 @@ function jobSkill(g, h, u, i, dmg) {
   const pvp = isPvp(map);
   if (u.kind === "line") {                        // 대지 가르기 · 관통 화살 — 앞으로 한 줄
     const [ax, ay] = aimTo(g, h, u.len);
-    const hits = lineFoes(g, h, ax, ay, u.len, u.width);
+    const hits = skLine(g, h, ax, ay, u.len, u.width);
     hits.forEach((o) => strikeAny(g, h, o, dmg));
     if (u.arrow) advAimShot(advEngine, g, h, hits);   // 명사수 시험 — 관통 화살은 비타겟팅
     const [x1, y1] = lineEnd(h, ax, ay, u.len);
@@ -3496,6 +3532,12 @@ function arcFoes(g, h, ax, ay, r, half) {
     return d < 36 || (dx * ax + dy * ay) / d >= c;
   });
 }
+// 스킬이 치는 범위 — 스킬 범위 능력치(룬 · 강화 카드)만큼 넓다. n 을 주는 것은 겨눌 적 찾기, noProc 안은 패시브 폭발이라 그대로
+const skK = (h) => (procOff === 0 ? skArea(h) : 1);
+const skNear = (g, h, x, y, r, n) => foesNear(g, h, x, y, n === undefined ? r * skK(h) : r, n);
+const skLine = (g, h, ax, ay, len, width) => lineFoes(g, h, ax, ay, len, width * skK(h));
+const skFrom = (g, h, x, y, ax, ay, len, width) => lineFrom(g, h, x, y, ax, ay, len, width * skK(h));
+const skArc = (g, h, ax, ay, r, half) => arcFoes(g, h, ax, ay, r * skK(h), half);
 const angOf = (ax, ay) => Math.atan2(ay * RPG.squash, ax);
 
 /* 날아가는 것 — 겨눈 쪽으로 곧게 날아가 처음 닿은 적에게 맞는다(피할 수 있다). 방장만 판정한다.
@@ -3503,6 +3545,7 @@ const angOf = (ax, ay) => Math.atan2(ay * RPG.squash, ax);
 let fidN = 0;
 const cutFx = (g, map, fid) => fx(g, map, { kind: "cut", ref: fid, x: 0, y: 0, t: 0.05, life: 0.05 });
 function missile(g, h, o) {
+  o = { ...o, v: o.v / flyMul(h) };               // 룬 · 강화 카드 — 투사체 속도
   const fid = `${h.pi}.${++fidN}`;
   const x = h.x + o.ax * 20, y = h.y + o.ay * 20 * RPG.squash;
   const x1 = x + o.ax * o.range, y1 = y + o.ay * o.range * RPG.squash, life = o.range / o.v;
@@ -3755,7 +3798,7 @@ function tickZones(g, dt) {
     if (!h || h.map !== z.map) return false;     // 맵을 떠나면 사라진다
     while (z.acc >= z.tick) {
       z.acc -= z.tick;
-      foesNear(g, h, z.x, z.y, z.r).forEach((o) => {
+      skNear(g, h, z.x, z.y, z.r).forEach((o) => {
         if (!isHeroT(o) && !z.ember) o.slow = Math.max(o.slow, z.tick + z.linger);
         withCast(h, z.cast, () => strikeAny(g, h, o, z.dmg, true));
       });
@@ -4059,11 +4102,11 @@ function packTrain(g, h) {
 // 160레벨 이상 몹이 나오는 맵 · 던전 · 월드보스 — 전직 시험을 세는 곳
 const advBigMap = (map) => { const M = MAPS[map]; return !!M && (!!M.dungeon || !!M.worldBoss || SPAWNS.some((sp) => sp.map === map && Array.isArray(sp.lv) && sp.lv[0] >= ADV.trialLv)); };
 // 심연의 탑 강화 카드(abyssCards.js)가 쓰는 규칙 — 서로 불러오면 고리가 생겨 이렇게 넘긴다
-acBind({ hitMob, nearMobs, fx, say, sys, dist, refreshHp, fee: ABYSS.fee,
+acBind({ cutCds, cutLongest, hitMob, nearMobs, fx, say, sys, dist, refreshHp, fee: ABYSS.fee,
   atk: (h) => jobOf(h).dmg * heroDmgMul(h),         // 카드 글의 "공격력" — 평타 한 대 세기
   ranged: (h) => jobOf(h).id !== "warrior",
   shard: (g, h, n) => { if (h.loaded && !trading(h)) { addMat(h.bag, SHARD, n); h.bag.v += 1; } } });
-const advEngine = { fx, say, sys, dist, refresh: (h) => refreshHp(h, true), near: foesNear, line: lineFoes, arc: arcFoes, strike: strikeAny, noProc, soak, later,
+const advEngine = { fx, say, sys, dist, refresh: (h) => refreshHp(h, true), near: skNear, line: skLine, arc: skArc, strike: strikeAny, noProc, soak, later,
   healMul:empowerHealing, allies:duelAllies, taunt:(g,h,r,t)=>tauntAround(g,h,r,t),
   cc: ccAny, alive: aliveFoe, aim: aimTo, aimAt, end: lineEnd, newCast, squash: RPG.squash, bigMap: advBigMap,
   base: (h, k) => SKILL_USE.base * skillStatMul(h, k), elem: (h) => elemOf(h).id, locked: ccLocked,
@@ -4094,12 +4137,12 @@ export function rpgAdv(g, pi, req) { return advInput(advEngine, g, pi, req); }
 export { advOf, advSkillOf };
 
 // 월드보스 무기도 기존 피해·대상·이동 판정을 공유한다.
-const worldEngine = { fx, near: foesNear, line: lineFoes, lineFrom, arc: arcFoes, strike: strikeAny, noProc,
-  alive: aliveFoe, base: skillBase, aim: aimTo, end: lineEnd, move: (h, o, time) => {
+const worldEngine = { fx, near: skNear, line: skLine, lineFrom: skFrom, arc: skArc, strike: strikeAny, noProc,
+  alive: aliveFoe, base: skillBase, area: skArea, speed: (h) => 1 / flyMul(h), aim: aimTo, end: lineEnd, move: (h, o, time) => {
     h.dvx = (o.x - h.x) / time; h.dvy = (o.y - h.y) / (RPG.squash * time); h.dash = time;
   }, squash: RPG.squash, held: heldSpecial };
 
-const stormEngine = { ...worldEngine, face: faceDir, lineFrom, locked: ccLocked, safe: map => !!MAPS[map]?.safe, trading, cooldown: worldCooldownMul };
+const stormEngine = { ...worldEngine, face: faceDir, locked: ccLocked, safe: map => !!MAPS[map]?.safe, trading, cooldown: worldCooldownMul };
 // 공허의 지팡이 블랙홀 — 몬스터를 중심으로 끌어당긴다. 사람(결투 · 사냥터 PvP) · 보스급 · 허수아비는 끌지 않는다
 function pullMob(g, o, x, y, px) {
   if (!o || isHeroT(o) || o.dead || o.boss || o.type === "dummy" || isWorldBoss(o) || isGuildBoss(o)) return;
@@ -4111,11 +4154,11 @@ function pullMob(g, o, x, y, px) {
 }
 const voidEngine = { ...stormEngine, pull: pullMob };
 // 크리스마스 장비(xmasGear.js) — 세트 효과와 무기 6종. allies: 나와 같은 파티원 · duelFoes: 결투 상대만
-const xmasEngine = { ...stormEngine, arc: arcFoes, isPvp, ccHero, ccAny, say, later, newCast, noProc, shield: (h, amt, dur) => advEngine.shield(h, amt, dur),
+const xmasEngine = { ...stormEngine, isPvp, ccHero, ccAny, say, later, newCast, noProc, shield: (h, amt, dur) => advEngine.shield(h, amt, dur),
   duelFoes: (g, h, x, y, r) => (isPvp(h.map) ? nearFoes(g, h, x, y, r) : []),
   allies: (g, h, x, y, r) => g.heroes.filter((o) => o && o.loaded && o.map === h.map && o.down <= 0 && (o === h || (isPvp(h.map) ? duelAllies(h, o) : h.pty && o.pty === h.pty)) && dist(x, y, o.x, o.y) <= r),
   mob: (g, id) => g.mobs.find((m) => m.id === id && !m.dead),
-  cdCut: (h, k) => { h.sk = (h.sk || 0) * (1 - k); if (h.scd) for (const id in h.scd) h.scd[id] *= 1 - k; if (h.ws) h.ws.wcd = (h.ws.wcd || 0) * (1 - k); } };
+  cdCut: cutCds };
 const bloodEngine = { ...stormEngine };             // 크림슨 레퀴엠 — 혈계 추격(bloodGunCombat.js)
 /* 히든 직업 BLOOD-001(bloodJob.js) — fight: 싸울 수 없는 곳이면 까닭(빈 글이면 된다) · blocks: 훈련장의 막힌 칸은 허수아비 자리라 빼서 탄이 허수아비를 맞힌다 */
 const bloodJobEngine = { ...stormEngine, questHit: (g,h,m,k,t) => rqSkillHit(requiemEngine,g,h,m,k,t), near: (g, h, x, y, r) => foesNear(g, h, x, y, r), say, sys,
@@ -4167,7 +4210,7 @@ const dqEngine = { ...eqEngine, hurt: (g, h, dmg, src) => hurtHero(g, h, dmg, sr
 export const rpgDq = (g, pi, req) => dqInput(dqEngine, g, pi, req);
 /* 총사 2차 각성(sxQuest.js · sxJob.js) — 시험 공격 hurt · 섬멸자 판정 엔진(연습장 sandboxCombat 에 squash · say) */
 const sxEngine = { ...eqEngine, hurt: (g, h, dmg, src) => hurtHero(g, h, dmg, src) };
-const specEngine = { cast: gamblerEngine.cast, fight: bloodJobEngine.fight, locked: ccLocked, near: foesNear, base: engineerEngine.base, strike: strikeAny, basic: engineerEngine.basic, keep: engineerEngine.keep, fx, say, squash: RPG.squash };   // 입력 kind "dq"
+const specEngine = { cast: gamblerEngine.cast, fight: bloodJobEngine.fight, locked: ccLocked, near: foesNear, area: skArea, base: engineerEngine.base, strike: strikeAny, basic: engineerEngine.basic, keep: engineerEngine.keep, fx, say, squash: RPG.squash };   // 입력 kind "dq"
 export const rpgSx = (g, pi, req) => sxQuestInput(sxEngine, g, pi, req);   // 입력 kind "sx"
 export const rpgKq = (g, pi, req) => kqInput(eqEngine, g, pi, req);   // 입력 kind "kq" — Kitsune 009 획득 루트(kqQuest.js)   // 입력 kind "wmq" — Weapon Master 008 획득 루트(wmQuest.js)
 export const rpgLq = (g, pi, req) => lqInput(eqEngine, g, pi, req);   // 입력 kind "lq" — Leviathan 007 획득 루트(leviQuest.js)
@@ -4233,7 +4276,7 @@ export function rpgWeaponSkill(g, pi) {
     for (let k = 0; k < S.hits; k++) {
       laterFor(h, g, (k * S.dur) / S.hits, () => {
         if (h.map !== map || h.down > 0) return;
-        foesNear(g, h, h.x, h.y, S.r).forEach((o) => strikeAny(g, h, o, skillBase(h) * S.mul * burnBonus(h, o)));
+        skNear(g, h, h.x, h.y, S.r).forEach((o) => strikeAny(g, h, o, skillBase(h) * S.mul * burnBonus(h, o)));
         // 불꽃 초승달 — 베는 방향 · 기울기 · 도는 쪽을 번갈아 바꿔 여러 겹이 휘몰아치게 한다
         const L = FIRE_SLASH;
         fx(g, map, { kind: "sk_fireslash", x: h.x, y: h.y - 34, r: S.r * L.size[k % L.size.length], a: (k * 2.2) % (Math.PI * 2),
@@ -4260,7 +4303,7 @@ export function rpgWeaponSkill(g, pi) {
         fx(g, map, { kind: "sk_meteor", x: mx, y: my, r: re, t: 0.9, life: 0.9, snd: k % 2 ? undefined : "orb" });
         laterFor(h, g, 0.55, () => {
           if (h.map !== map) return;
-          foesNear(g, h, mx, my, re).forEach((q) => strikeAny(g, h, q, dmg * S.each));
+          skNear(g, h, mx, my, re).forEach((q) => strikeAny(g, h, q, dmg * S.each));
           g.shake = Math.max(g.shake, 0.35);
           fx(g, map, { kind: "nova", x: mx, y: my - 6, r: re, color: "#cbb8ff", n: 14, t: 0.5, life: 0.5, snd: k % 2 ? undefined : "boom" });
         });
@@ -4324,7 +4367,7 @@ function shadowProc(g, h, c) {
 function shadowCut(g, h, S, n) {
   const map = h.map;
   const [ax, ay] = aimTo(g, h, S.r);
-  const list = arcFoes(g, h, ax, ay, S.r, S.arc);
+  const list = skArc(g, h, ax, ay, S.r, S.arc);
   const base = skillBase(h);
   list.forEach((o) => {
     if (n === 1) { strikeAny(g, h, o, base * S.mul1); ccAny(g, h, o, { stun: S.stun1 }); }
@@ -4349,7 +4392,7 @@ function shadowFinish(g, h, S, c) {
     const prev = h.cast;
     h.cast = cast;
     try {
-      foesNear(g, h, h.x, h.y, S.slamR).forEach((q) => {
+      skNear(g, h, h.x, h.y, S.slamR).forEach((q) => {
         const mark = branded(q);
         if (mark) unbrand(q);
         strikeAny(g, h, q, skillBase(h) * S.mul3 * (mark ? 1 + WS.shadow.passive.bonus : 1));
@@ -4370,7 +4413,7 @@ function holyCounter(g, h) {
   fx(g, map, { kind: "call", x: h.x, y: h.y - 110, text: "반격!", color: "#ffe39a", t: 0.8, life: 0.8, snd: "crit", who: h.pi });
   withCast(h, cast, () => laterFor(h, g, 0.05, () => {
     if (h.map !== map || h.down > 0) return;
-    const list = foesNear(g, h, h.x, h.y, S.r);
+    const list = skNear(g, h, h.x, h.y, S.r);
     if (list[0]) h.dir = list[0].x < h.x ? -1 : 1;
     list.forEach((o) => { strikeAny(g, h, o, skillBase(h) * S.mul); ccAny(g, h, o, { stun: S.stun }); });
     fx(g, map, { kind: "sk_shadowslash", tone: "holy", x: h.x + h.dir * 26, y: h.y - 34, r: S.r, a: h.dir > 0 ? 0 : Math.PI, dir: 1, t: 0.32, life: 0.32, snd: "slash" });
@@ -4384,7 +4427,7 @@ function holySlam(g, h, S) {
   w.cmb = null;
   const [ax, ay] = aimTo(g, h, A.at + A.r);
   const [x, y] = lineEnd(h, ax, ay, A.at);
-  foesNear(g, h, x, y, A.r).forEach((o) => { strikeAny(g, h, o, skillBase(h) * A.mul); ccAny(g, h, o, { stun: A.stun }); });
+  skNear(g, h, x, y, A.r).forEach((o) => { strikeAny(g, h, o, skillBase(h) * A.mul); ccAny(g, h, o, { stun: A.stun }); });
   fx(g, map, { kind: "sk_slam", tone: "holy", x, y, r: A.r, t: 0.7, life: 0.7, snd: "boom" });
   fx(g, map, { kind: "pillar", x, y, r: 70, h: 190, t: 0.7, life: 0.7 });
   g.shake = Math.max(g.shake, 0.6);
@@ -4401,7 +4444,7 @@ function comboPushHit(g, h) {
   const A = WS.holy.skill.push, map = h.map;
   w.cmb = null;
   const [ax, ay] = aimTo(g, h, A.len);
-  lineFoes(g, h, ax, ay, A.len, A.width).forEach((o) => {
+  skLine(g, h, ax, ay, A.len, A.width).forEach((o) => {
     strikeAny(g, h, o, skillBase(h) * A.mul);
     ccAny(g, h, o, { kb: [ax, ay, A.dist] });
   });
@@ -4418,7 +4461,7 @@ function starShot(g, h, S, c) {
   w.cmb = null;
   const power = 1 + (S.max - 1) * Math.min(1, c.el / S.full);
   const [ax, ay] = faceDir(h);
-  const list = lineFoes(g, h, ax, ay, S.len, S.width);
+  const list = skLine(g, h, ax, ay, S.len, S.width);
   list.forEach((o) => strikeAny(g, h, o, skillBase(h) * S.mul * power));
   advAimShot(advEngine, g, h, list);              // 명사수 시험
   if (!list.length) weaponMiss(h);
@@ -4435,7 +4478,7 @@ function lavaPierce(g, h, S, w) {
   w.cmb = null;
   const full = w.mark >= WS.lava_bow.passive.max;
   const [ax, ay] = faceDir(h);
-  const hits = lineFoes(g, h, ax, ay, S.len, S.width);
+  const hits = skLine(g, h, ax, ay, S.len, S.width);
   hits.forEach((o) => strikeAny(g, h, o, skillBase(h) * S.mul2 * (full ? S.mark3 : 1)));
   advAimShot(advEngine, g, h, hits);              // 명사수 시험
   if (full) { w.mark = 0; w.markT = 0; }          // 표식 3을 썼다 — 꿰뚫은 화살로는 다시 쌓지 않는다
@@ -4505,7 +4548,7 @@ function rangedSkill(g, h, sp, S, w) {
     for (let k = 0; k < n; k++) {
       laterFor(h, g, k * S.tick, () => {
         if (h.map !== map || h.down > 0) return;
-        arcFoes(g, h, ax, ay, S.len, S.half).forEach((o) => {
+        skArc(g, h, ax, ay, S.len, S.half).forEach((o) => {
           const d = Math.min(1, dist(h.x, h.y, o.x, o.y) / S.len);
           strikeAny(g, h, o, mag * S.mul * (S.near + (S.far - S.near) * d));
           ccAny(g, h, o, { slow: S.slow, slowAmt: S.slowAmt });
@@ -4521,20 +4564,20 @@ function rangedSkill(g, h, sp, S, w) {
     fx(g, map, { kind: "sk_fury", x: h.x, y: h.y, a, bx, by, t: S.life, life: S.life, snd: "slash" });
     laterFor(h, g, S.slash.at, () => {
       if (h.map !== map || h.down > 0) return;
-      arcFoes(g, h, ax, ay, S.slash.r, S.slash.half).forEach((o) => {
+      skArc(g, h, ax, ay, S.slash.r, S.slash.half).forEach((o) => {
         strikeAny(g, h, o, mag * S.slash.mul);
         fx(g, map, { kind: "sk_fury_hit", x: o.x, y: o.y - 30, t: 0.35, life: 0.35 });   // 맞은 자리 십자 섬광
       });
     });
     laterFor(h, g, S.burst.at, () => {
       if (h.map !== map || h.down > 0) return;
-      foesNear(g, h, bx, by, S.burst.r).forEach((o) => strikeAny(g, h, o, mag * S.burst.mul));
+      skNear(g, h, bx, by, S.burst.r).forEach((o) => strikeAny(g, h, o, mag * S.burst.mul));
       g.shake = Math.max(g.shake, 0.35);
       fx(g, map, { kind: "sk_fury_hit", x: bx, y: by - 30, big: 1, t: 0.4, life: 0.4, snd: "boom" });
     });
     laterFor(h, g, S.beam.at, () => {
       if (h.map !== map || h.down > 0) return;
-      lineFrom(g, h, bx, by, ax, ay, S.beam.len, S.beam.width).forEach((o) => strikeAny(g, h, o, mag * S.beam.mul));   // 광선은 폭발 자리에서 앞으로
+      skFrom(g, h, bx, by, ax, ay, S.beam.len, S.beam.width).forEach((o) => strikeAny(g, h, o, mag * S.beam.mul));   // 광선은 폭발 자리에서 앞으로
       g.shake = Math.max(g.shake, 0.3);
     });
     return true;
@@ -4577,7 +4620,7 @@ function rangedSkill(g, h, sp, S, w) {
     jb.sh = 0; jb.shT = 0;
     const len = S.len0 + S.lenPer * frac, wid = S.w0 + S.wPer * frac;
     const [ax, ay] = faceDir(h);
-    lineFoes(g, h, ax, ay, len, wid).forEach((o) => { ccAny(g, h, o, { air: S.air }); strikeAny(g, h, o, mag * (S.mul0 + S.mulPer * frac)); });
+    skLine(g, h, ax, ay, len, wid).forEach((o) => { ccAny(g, h, o, { air: S.air }); strikeAny(g, h, o, mag * (S.mul0 + S.mulPer * frac)); });
     const [x1, y1] = lineEnd(h, ax, ay, len);
     fx(g, map, { kind: "sk_holybeam", x: h.x, y: h.y - 30, x0: h.x, y0: h.y - 30, x1, y1: y1 - 30, w: wid * 0.6, t: 0.7, life: 0.7, snd: "boom" });
     fx(g, map, { kind: "call", x: h.x, y: h.y - 120, text: `보호막 ${Math.round(frac * 100)}% 방출`, color: "#fff1c4", t: 0.8, life: 0.8, who: h.pi });
@@ -4643,6 +4686,7 @@ function stepHeroes(g, dt) {
     h.flash = Math.max(0, h.flash - dt);
     h.swing = Math.max(0, h.swing - dt);
     h.buff = Math.max(0, h.buff - cdt);
+    trimCds(g, h);                                 // 방금 쓴 스킬의 대기 — 룬 · 물약 감소
     tickBuffs(h, cdt);                             // 버프 물약 시간
     const hpm = boostOf(h, "hpm");                 // 최대 체력 물약 — 끝나거나 룬 던전에 들어가면 최대 체력을 되돌린다
     if (hpm !== (h.hpmOn || 0)) { h.hpmOn = hpm; refreshHp(h, false); }
@@ -4767,44 +4811,44 @@ function stepHeroes(g, dt) {
     if ((!h.auto || isPvp(h.map)) && !force) return;   // 결투장에서는 자동 평타를 끈다
     if (ccLocked(h)) return;                      // 결투에서 경직 · 띄움 — 치지 못한다
     if (h.spec && h.map === SANDBOX.id) return h.spec.basic(force);
-    if (sxOn(h)) { if (h.map !== "sx_range" || force) sxBasic(specEngine, g, h, force); return; }   // 섬멸자 — 권총(사격장은 자동 평타를 끈다)
-    if (gamblerOn(h)) {                           // Gambler 002 — 평타는 황금 칩(무기 평타 없음 · 간격 0.5초 고정)
-      if (gamblerBasic(gamblerEngine, g, h, force)) { h.cd = GM_CHIP.gap; h.swing = 0.25; h.fireQ = 0; }
+    if (sxOn(h)) { if (h.map !== "sx_range" || force) sxBasic(specEngine, g, h, force); if (h.cd > 0) h.cd /= aspdOf(h); return; }   // 섬멸자 — 권총(사격장은 자동 평타를 끈다)
+    if (gamblerOn(h)) {                           // Gambler 002 — 평타는 황금 칩(무기 평타 없음 · 간격 0.5초)
+      if (gamblerBasic(gamblerEngine, g, h, force)) { h.cd = GM_CHIP.gap / aspdOf(h); h.swing = 0.25; h.fireQ = 0; }
       return;
     }
-    if (engineerOn(h)) {                          // Engineer 003 — 평타는 펄스 발진(무기 평타 없음 · 간격 0.45초 고정)
-      if (engineerBasic(engineerEngine, g, h, force)) { h.cd = EN_PULSE.gap; h.swing = 0.2; h.fireQ = 0; }
+    if (engineerOn(h)) {                          // Engineer 003 — 평타는 펄스 발진(무기 평타 없음 · 간격 0.45초)
+      if (engineerBasic(engineerEngine, g, h, force)) { h.cd = EN_PULSE.gap / aspdOf(h); h.swing = 0.2; h.fireQ = 0; }
       return;
     }
-    if (wyvernOn(h)) {                            // Wyvern Knight 006 — 평타는 용조격(근접 · 무기 평타 없음 · 간격 0.55초 고정)
-      if (wyvernBasic(wyvernEngine, g, h, force)) { h.cd = WY_CLAW.gap; h.swing = WY_CLAW.swing; h.fireQ = 0; }
+    if (wyvernOn(h)) {                            // Wyvern Knight 006 — 평타는 용조격(근접 · 무기 평타 없음 · 간격 0.55초)
+      if (wyvernBasic(wyvernEngine, g, h, force)) { h.cd = WY_CLAW.gap / aspdOf(h); h.swing = WY_CLAW.swing; h.fireQ = 0; }
       return;
     }
-    if (necroOn(h)) {                             // Necromancer 004 — 평타는 그림자 낫(근접 · 무기 평타 없음 · 간격 0.55초 고정)
-      if (necroBasic(necroEngine, g, h, force)) { h.cd = NC_SCYTHE.gap; h.swing = NC_SCYTHE.swing; h.fireQ = 0; }
+    if (necroOn(h)) {                             // Necromancer 004 — 평타는 그림자 낫(근접 · 무기 평타 없음 · 간격 0.55초)
+      if (necroBasic(necroEngine, g, h, force)) { h.cd = NC_SCYTHE.gap / aspdOf(h); h.swing = NC_SCYTHE.swing; h.fireQ = 0; }
       return;
     }
     if (leviathanOn(h)) {                         // Leviathan 007 — 평타는 심해의 파쇄격 3타
-      if (leviathanBasic(leviathanEngine, g, h, force)) { h.cd = LV_SLASH.gap; h.fireQ = 0; }
+      if (leviathanBasic(leviathanEngine, g, h, force)) { h.cd = LV_SLASH.gap / aspdOf(h); h.fireQ = 0; }
       return;
     }
     if (dancerOn(h)) {                            // 010 홍연 부채춤 · 011 월백 검무 3타(간격은 타격마다)
       const gap = dancerBasic(dancerEngine, g, h, force);
-      if (gap) { h.cd = gap; h.fireQ = 0; }
+      if (gap) { h.cd = gap / aspdOf(h); h.fireQ = 0; }
       return;
     }
     if (kitsuneOn(h)) {                           // Kitsune 009 — 평타는 청염조 3타(간격은 타격마다 동작 시간)
       const gap = kitsuneBasic(leviathanEngine, g, h, force);
-      if (gap) { h.cd = gap; h.fireQ = 0; }
+      if (gap) { h.cd = gap / aspdOf(h); h.fireQ = 0; }
       return;
     }
     if (weaponmasterOn(h)) {                      // Weapon Master 008 — 평타는 손에 든 무기 종류(검 베기 · 화살 · 마탄)
       const gap = weaponmasterBasic(leviathanEngine, g, h, force);
-      if (gap) { h.cd = gap; h.swing = 0.2; h.fireQ = 0; }
+      if (gap) { h.cd = gap / aspdOf(h); h.swing = 0.2; h.fireQ = 0; }
       return;
     }
-    if (illusionOn(h)) {                          // Illusionist 005 — 평타는 절단 카드(무기 평타 없음 · 간격 0.5초 고정)
-      if (illusionBasic(illusionEngine, g, h, force)) { h.cd = IL_CARD.gap; h.swing = 0.2; h.fireQ = 0; }
+    if (illusionOn(h)) {                          // Illusionist 005 — 평타는 절단 카드(무기 평타 없음 · 간격 0.5초)
+      if (illusionBasic(illusionEngine, g, h, force)) { h.cd = IL_CARD.gap / aspdOf(h); h.swing = 0.2; h.fireQ = 0; }
       return;
     }
     if (force && comboPush(g, h)) { h.cd = heroCd(h); h.fireQ = 0; return; }   // 신성검 반격 뒤 평타 키 — 밀어내기

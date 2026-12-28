@@ -8,6 +8,7 @@
    rpg.js 의 함수(피해 · 몹 찾기 · 연출)는 acBind 로 받는다 — 서로 불러오면 고리가 생긴다 */
 import { shieldAbsorption } from "./combatRules.js";
 import { healCut } from "./duelBalance.js";
+import { runeHealIn } from "./rune.js";
 import { GRACE, CARDS, CARD_BY_N, CURSE_FROM, isCurse, ELITE } from "./abyssCardData.js";
 
 let E = null;
@@ -244,7 +245,7 @@ export function acHealMul(h) {
 // 카드 회복 — amt 는 체력 수치
 function heal(g, h, amt) {
   if (!(amt > 0) || h.down > 0) return;
-  const got = amt * acHealMul(h) * healCut(h);   // BLOOD-001 탈진 — 회복 -95%
+  const got = amt * acHealMul(h) * healCut(h) * runeHealIn(h);   // BLOOD-001 탈진 — 회복 -95%
   const room = h.max - h.hp;
   h.hp = Math.min(h.max, h.hp + got);
   const t = tOf(h);
@@ -509,10 +510,9 @@ export function acAfterHurt(g, h, dmg, src) {
   const r = hpR(h);
   if (r < 0.3 && V(h, 52) && !t.emerg) { t.emerg = 1; shield(g, h, P(h, 52)); }
   if (r < 0.5 && V(h, 75) && !t.aid) { t.aid = 1; heal(g, h, h.max * P(h, 75)); }
-  if (r < 0.3 && V(h, 114) && !t.crisis && h.scd) {
+  if (r < 0.3 && V(h, 114) && !t.crisis) {
     t.crisis = 1;
-    for (const k in h.scd) h.scd[k] *= 1 - P(h, 114);
-    h.sk = (h.sk || 0) * (1 - P(h, 114));
+    E.cutCds(h, P(h, 114));
     E.say(g, h.map, h.x, h.y - 110, "위기 대응 주문", "#cfe0ff");
   }
   const mob = src && src.type !== undefined && !src.dead ? src : null;
@@ -529,15 +529,11 @@ export function acOnKill(g, m, pi, got) {
     if (m.elite) {
       t.eliteBuff = 1;
       heal(g, h, h.max * P(h, 64));
-      if (V(h, 113) && h.scd) for (const k in h.scd) h.scd[k] *= 1 - P(h, 113);
+      if (V(h, 113)) E.cutCds(h, P(h, 113));
       if (V(h, 163) && Math.random() < P(h, 163)) E.shard(g, h, 1);
     }
     if (m.boss) heal(g, h, h.max * P(h, 65));
-    if (V(h, 112) && h.scd) {
-      let k0 = null;
-      for (const k in h.scd) if (h.scd[k] > 0 && (k0 === null || h.scd[k] > h.scd[k0])) k0 = k;
-      if (k0 !== null) h.scd[k0] = Math.max(0, h.scd[k0] - V(h, 112));
-    }
+    if (V(h, 112)) E.cutLongest(h, V(h, 112));
     if (statusOf(m) > 0) heal(g, h, h.max * P(h, 139));
     if (V(h, 161) && Math.random() < P(h, 161) * (1 - P(h, 190))) E.shard(g, h, 1);
     if (V(h, 96)) h.coins += Math.round((m.coin || 0) * P(h, 96));
@@ -581,7 +577,7 @@ export function acFloorStart(g, h) {
   if (h.down > 0) return;
   shield(g, h, P(h, 51));
   if (V(h, 188)) h.hp = Math.max(1, h.hp * (1 - P(h, 188)));
-  if (V(h, 111) && h.scd) { for (const k in h.scd) h.scd[k] *= 1 - P(h, 111); h.sk = (h.sk || 0) * (1 - P(h, 111)); }
+  if (V(h, 111)) E.cutCds(h, P(h, 111));
 }
 // 층을 깼다 — 회복 · 숙성 · 다음 카드. 살아 있는 사람만 카드를 받는다
 export function acFloorClear(g, h, f) {

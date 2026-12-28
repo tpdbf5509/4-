@@ -19,7 +19,7 @@ import {
 } from "./shopData.js";
 import { MATERIALS, MAT_BY_ID, matMax, ENHANCE, enhRate, enhDown } from "./itemData.js";
 // rpg.js 와 서로 불러 쓴다 — 아래 이름들은 함수 안에서만 쓴다(불러오는 순서에 기대지 않게)
-import { STATS, statValue, statSpent, noStats, maxStats, statCap, refreshHp, speedCds, fx, dist, MAPS, ELEMS, ELEM_BY_ID, hasElem, hasEye, highOn, hiddenOf } from "./rpg.js";
+import { STATS, statValue, statSpent, noStats, maxStats, statCap, refreshHp, cutCds, fx, dist, MAPS, ELEMS, ELEM_BY_ID, hasElem, hasEye, highOn, hiddenOf } from "./rpg.js";
 import { isRuneDg } from "./dungeonData.js";
 import { cleanRn } from "./rune.js";   // 룬 던전 — 물약을 못 쓰고 효과도 멈춘다
 import { DEEP } from "./deepData.js";
@@ -377,8 +377,6 @@ export function extraStat(h, id) {
 export function tickBuffs(h, dt) {
   if (!h.bf) return;
   if (h.bf.hide && noHide(h)) delete h.bf.hide;   // 결투장 · 던전에 들어가면 투명화가 풀린다
-  const cdr = boostOf(h, "cdr");
-  if (cdr > 0) speedCds(h, dt * (1 / (1 - cdr) - 1));   // 스킬 쿨 물약 — 대기 시간이 그만큼 빨리 흐른다(25% 줄면 1.33배)
   BUFF_KEYS.forEach((k) => {
     const b = h.bf[k];
     if (b && b.t > 0) { b.t = Math.max(0, b.t - dt); if (b.t <= 0) delete h.bf[k]; }
@@ -933,6 +931,7 @@ export function rpgShop(g, pi, req) {
     } else if (p.kind === "boost") {               // 12월 26일 새 물약 — 주 공격력 · 최대 체력 · 쿨타임 · 시야
       const wasFull = h.hp >= h.max, cur = h.bf[p.key];
       h.bf[p.key] = { t: p.dur, a: Math.max(p.amt, cur && cur.t > 0 ? cur.a : 0) };   // 다시 마시면 시간은 새로, 양은 큰 쪽
+      if (p.key === "cdr") cutCds(h, 1 - (1 - h.bf.cdr.a) / (1 - (cur && cur.t > 0 ? cur.a : 0)));   // 이미 돌고 있는 대기도 바로 줄인다. 효과가 남아 있을 때 다시 마시면 더 줄지 않는다
       if (p.key === "hpm") hpChanged(h, wasFull);
       fx(g, h.map, { kind: "nova", x: h.x, y: h.y - 20, r: 44, color: "#e8d7a8", n: 8, t: 0.5, life: 0.5, snd: "bless", who: pi });
       msg = boostText({ ...p, amt: h.bf[p.key].a });

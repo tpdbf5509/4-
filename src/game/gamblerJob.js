@@ -8,6 +8,7 @@
    싸우는 동안의 상태 h.gm — 칩 · 대기 · 보호막 · 불운 보정 · 직전 공격 · 날아가는 것들. 칩은 저장하지 않는다(스냅샷으로만 이어받는다).
    E(엔진, rpg.js gamblerEngine): fx · say · sys · near · strike · basic · alive · base · face · locked · fight · squash · blocks ·
    cast(h, sid) · dummy · cdOff · rand(g) · allies · shield · shieldAmt · boss */
+import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { shieldAbsorption, foeAt } from './combatRules.js';
 import { faceAim } from './faceDir.js';
 import { cleanEnJob } from './engineerJob.js';   // Engineer 003(11월 19일 실제 게임) — 같은 bag.hj 칸에 함께 저장한다
@@ -120,6 +121,8 @@ function wallCut(E, h, ax, ay, len) {
 }
 // (x, y) 둘레 R 안의 유효한 적 — 몸 반지름 절반까지 닿으면 맞는다
 const inCircle = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 60).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) - (o.rad || 16) * 0.5 <= R);
+// 스킬이 치는 원 — 스킬 범위 능력치(룬)만큼 넓다. 겨누기와 평타는 inCircle 를 그대로 쓴다
+const hitCircle = (E, g, h, x, y, R, map) => inCircle(E, g, h, x, y, wide(E, h, R), map);
 // 지점 스킬이 떨어질 자리 — 포인터 자리(reach 밖이면 reach 로 줄인다) · 없으면 가까운 적 · 없으면 보는 쪽 near
 function pointAt(E, g, h, reach, near) {
   let dx, dy;
@@ -244,7 +247,7 @@ export function gamblerBasic(E, g, h, force) {
   if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
   else [ax, ay] = E.face(h);
   faceAim(h, ax, ay);                              // 치는 쪽을 본다(예전엔 늘 앞)
-  const coin = { fid: `gc${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, CH.range), v: CH.v, wait: CH.wind,
+  const coin = { fid: `gc${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, CH.range), v: CH.v * E.speed(h), wait: CH.wind,
     cast: E.cast(h, "basic"), base: E.base(h), basic: 1, map: h.map, xp: 0 };
   s.coins.push(coin);
   const life = CH.wind + coin.max / coin.v + 0.1;
@@ -347,15 +350,15 @@ function diceUse(E, g, h) {
   s.cd.dice = diceCd(jobOf(h));
   s.dice.push({ t: 0, x, y, n, mul: DC.muls[n - 1], cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 });
   h.swing = 0.25;
-  E.fx(g, h.map, { kind: "sk_gm_dice", x: h.x, y: h.y, x1: x, y1: y, n, r: DC.r, d: DC.stop, hit: DC.hit, lucky: forced, pi: h.pi, t: DC.hit + 0.5, life: DC.hit + 0.5, snd: "gmDice" });
+  E.fx(g, h.map, { kind: "sk_gm_dice", x: h.x, y: h.y, x1: x, y1: y, n, r: wide(E, h, DC.r), d: DC.stop, hit: DC.hit, lucky: forced, pi: h.pi, t: DC.hit + 0.5, life: DC.hit + 0.5, snd: "gmDice" });
   call(E, g, h, forced ? `${DC.name} — 불운 보정` : DC.name);
 }
 function tickDice(E, g, h, d, dt) {
   d.t += dt;
   if (d.t < DC.hit) return true;
-  for (const o of inCircle(E, g, h, d.x, d.y, DC.r, d.map)) { strike(E, g, h, d, o, d.mul); mark(h, o.far ? "far" : "dice", o); }
+  for (const o of hitCircle(E, g, h, d.x, d.y, DC.r, d.map)) { strike(E, g, h, d, o, d.mul); mark(h, o.far ? "far" : "dice", o); }
   if (d.n >= 5) g.shake = Math.max(g.shake || 0, d.n === 6 ? 0.3 : 0.18);
-  E.fx(g, d.map, { kind: "sk_gm_dicehit", x: d.x, y: d.y, r: DC.r, n: d.n, pi: h.pi, t: 0.45, life: 0.45, snd: d.n === 6 ? "gmBoom" : "gmHit" });
+  E.fx(g, d.map, { kind: "sk_gm_dicehit", x: d.x, y: d.y, r: wide(E, h, DC.r), n: d.n, pi: h.pi, t: 0.45, life: 0.45, snd: d.n === 6 ? "gmBoom" : "gmHit" });
   E.fx(g, d.map, { kind: "call", x: d.x, y: d.y - 70, text: `${d.n} — ×${d.mul}`, color: d.n === 6 ? "#E3B5D8" : GOLD, who: h.pi, t: 0.9, life: 0.9 });
   st(h).last = { k: "dice", x: d.x, y: d.y, r: DC.r, mul: d.mul, n: d.n, map: d.map };
   if (d.xp) trainXp(E, g, h, 2);                        // 행운 연마 — 도박 스킬로 유효 피해
@@ -372,14 +375,14 @@ function rainUse(E, g, h) {
   s.rain.push({ t: 0, i: 0, n, x, y, cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 });
   h.swing = 0.25;
   const life = RN.first + RN.gap * n + RN.tail;
-  E.fx(g, h.map, { kind: "sk_gm_rain", x, y, r: RN.r, n, d: RN.first, gap: RN.gap, pi: h.pi, t: life, life, snd: "gmCoin" });
+  E.fx(g, h.map, { kind: "sk_gm_rain", x, y, r: wide(E, h, RN.r), n, d: RN.first, gap: RN.gap, pi: h.pi, t: life, life, snd: "gmCoin" });
   call(E, g, h, RN.name);
 }
 function tickRain(E, g, h, q, dt) {
   q.t += dt;
   while (q.i < q.n && q.t >= RN.first + q.i * RN.gap) {
     q.i += 1;
-    for (const o of inCircle(E, g, h, q.x, q.y, RN.r, q.map)) strike(E, g, h, q, o, RN.mul, true);
+    for (const o of hitCircle(E, g, h, q.x, q.y, RN.r, q.map)) strike(E, g, h, q, o, RN.mul, true);
   }
   if (q.i < q.n) return true;
   st(h).last = { k: "rain", x: q.x, y: q.y, r: RN.r, mul: RN.mul * q.n, n: q.n, map: q.map };
@@ -398,13 +401,13 @@ function ddUse(E, g, h) {
   s.cd.dd = DD.cd;
   s.dd.push({ t: 0, k: L.k, x: L.x, y: L.y, r: L.r, mul: L.mul * DD.k, cast: E.cast(h), base: E.base(h), map: L.map, noBet: 1, xp: 0 });
   h.swing = 0.25;
-  E.fx(g, h.map, { kind: "sk_gm_dd", x: L.x, y: L.y, r: L.r, sk: L.k, n: L.n, d: DD.at, pi: h.pi, t: DD.at + 0.5, life: DD.at + 0.5, snd: "gmCoin" });
+  E.fx(g, h.map, { kind: "sk_gm_dd", x: L.x, y: L.y, r: wide(E, h, L.r), sk: L.k, n: L.n, d: DD.at, pi: h.pi, t: DD.at + 0.5, life: DD.at + 0.5, snd: "gmCoin" });
   call(E, g, h, DD.name);
 }
 function tickDd(E, g, h, q, dt) {
   q.t += dt;
   if (q.t < DD.at) return true;
-  for (const o of inCircle(E, g, h, q.x, q.y, q.r, q.map)) strike(E, g, h, q, o, q.mul, q.k === "rain");
+  for (const o of hitCircle(E, g, h, q.x, q.y, q.r, q.map)) strike(E, g, h, q, o, q.mul, q.k === "rain");
   g.shake = Math.max(g.shake || 0, 0.18);
   if (q.xp) trainXp(E, g, h, 2);                        // 행운 연마
   return false;
@@ -418,7 +421,7 @@ function tableUse(E, g, h) {
   if (s.tbl) endTable(E, g, h, false);
   s.cd.table = TB.cd;
   s.tbl = { fid: `gt${h.pi}.${++s.q}`, t: 0, n: 0, x: Math.round(h.x), y: Math.round(h.y), cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 };
-  E.fx(g, h.map, { kind: "sk_gm_table", x: s.tbl.x, y: s.tbl.y, r: TB.r, d: TB.open, dur: TB.dur, fid: s.tbl.fid, pi: h.pi, t: TB.dur + 0.1, life: TB.dur + 0.1, snd: "gmShield" });
+  E.fx(g, h.map, { kind: "sk_gm_table", x: s.tbl.x, y: s.tbl.y, r: wide(E, h, TB.r), d: TB.open, dur: TB.dur, fid: s.tbl.fid, pi: h.pi, t: TB.dur + 0.1, life: TB.dur + 0.1, snd: "gmShield" });
   call(E, g, h, TB.name);
 }
 // 테이블 끝 — boom 이면 가장자리가 접히며 터진다(×16). 쓰러짐 · 맵 이동이면 조용히 걷는다
@@ -428,10 +431,10 @@ function endTable(E, g, h, boom) {
   s.tbl = null;
   E.fx(g, a.map, { kind: "cut", ref: a.fid });
   if (boom) {
-    for (const o of inCircle(E, g, h, a.x, a.y, TB.r, a.map)) strike(E, g, h, a, o, TB.endMul);
+    for (const o of hitCircle(E, g, h, a.x, a.y, TB.r, a.map)) strike(E, g, h, a, o, TB.endMul);
     g.shake = Math.max(g.shake || 0, 0.35);
   }
-  E.fx(g, a.map, { kind: "sk_gm_tableend", x: a.x, y: a.y, r: TB.r, boom: boom ? 1 : 0, pi: h.pi, t: 0.6, life: 0.6, snd: boom ? "gmBoom" : undefined });
+  E.fx(g, a.map, { kind: "sk_gm_tableend", x: a.x, y: a.y, r: wide(E, h, TB.r), boom: boom ? 1 : 0, pi: h.pi, t: 0.6, life: 0.6, snd: boom ? "gmBoom" : undefined });
   if (a.xp) trainXp(E, g, h, 0);                        // 금화 연마 — 칩 충돌 실제 적중(시전당 한 번)
 }
 function tickTable(E, g, h, s, dt) {
@@ -440,9 +443,9 @@ function tickTable(E, g, h, s, dt) {
   a.t += dt;
   while (a.n < Math.round(TB.dur / TB.tick) && a.t >= (a.n + 1) * TB.tick) {
     a.n += 1;
-    const list = inCircle(E, g, h, a.x, a.y, TB.r, a.map);
+    const list = hitCircle(E, g, h, a.x, a.y, TB.r, a.map);
     for (const o of list) strike(E, g, h, a, o, TB.mul, true);
-    E.fx(g, a.map, { kind: "sk_gm_tabletick", x: a.x, y: a.y, r: TB.r, i: a.n, pi: h.pi, t: 0.4, life: 0.4, snd: list.length ? "gmChip" : undefined });
+    E.fx(g, a.map, { kind: "sk_gm_tabletick", x: a.x, y: a.y, r: wide(E, h, TB.r), i: a.n, pi: h.pi, t: 0.4, life: 0.4, snd: list.length ? "gmChip" : undefined });
   }
   if (s.tbl === a && a.t >= TB.dur) endTable(E, g, h, true);
 }
@@ -471,25 +474,25 @@ function jackUse(E, g, h) {
   s.jk.push({ t: 0, i: 0, x, y, res, cast: E.cast(h, "ult"), base: E.base(h), map: h.map, xp: 0, shock: res === 2 && gmContract(jobOf(h)) ? 1 : 0, sk: 0 });
   h.swing = 0.3;
   const life = JK.end + JK.tail;
-  E.fx(g, h.map, { kind: "sk_gm_777", x, y, r: JK.r, res, lucky: forced, n: JK.coins, d: JK.first, gap: JK.gap, show: JK.show, end: JK.end, pi: h.pi, t: life, life, snd: "gmSlot" });
+  E.fx(g, h.map, { kind: "sk_gm_777", x, y, r: wide(E, h, JK.r), res, lucky: forced, n: JK.coins, d: JK.first, gap: JK.gap, show: JK.show, end: JK.end, pi: h.pi, t: life, life, snd: "gmSlot" });
   call(E, g, h, forced ? `${JK.name} — 불운 보정` : JK.name);
 }
 function tickJack(E, g, h, q, dt) {
   q.t += dt;
   while (q.i < JK.coins && q.t >= JK.first + q.i * JK.gap) {
     q.i += 1;
-    for (const o of inCircle(E, g, h, q.x, q.y, JK.r, q.map)) strike(E, g, h, q, o, JK.coinMul, true);
+    for (const o of hitCircle(E, g, h, q.x, q.y, JK.r, q.map)) strike(E, g, h, q, o, JK.coinMul, true);
     g.shake = Math.max(g.shake || 0, 0.12);
   }
   if (q.shock && !q.sk && q.t >= JK.shockAt) {         // 황금 계약 — 최고 잭팟이면 마지막 폭발 앞에 ×25 충격파(같은 시전)
     q.sk = 1;
-    for (const o of inCircle(E, g, h, q.x, q.y, JK.r, q.map)) strike(E, g, h, q, o, JK.shockMul);
-    E.fx(g, q.map, { kind: "sk_gm_shock", x: q.x, y: q.y, r: JK.r, pi: h.pi, t: 0.35, life: 0.35, snd: "gmHit" });
+    for (const o of hitCircle(E, g, h, q.x, q.y, JK.r, q.map)) strike(E, g, h, q, o, JK.shockMul);
+    E.fx(g, q.map, { kind: "sk_gm_shock", x: q.x, y: q.y, r: wide(E, h, JK.r), pi: h.pi, t: 0.35, life: 0.35, snd: "gmHit" });
   }
   if (q.t < JK.end) return true;
-  for (const o of inCircle(E, g, h, q.x, q.y, JK.r, q.map)) strike(E, g, h, q, o, JK.ends[q.res]);
+  for (const o of hitCircle(E, g, h, q.x, q.y, JK.r, q.map)) strike(E, g, h, q, o, JK.ends[q.res]);
   g.shake = Math.max(g.shake || 0, 0.3 + 0.12 * q.res);
-  E.fx(g, q.map, { kind: "sk_gm_777end", x: q.x, y: q.y, r: JK.r, res: q.res, pi: h.pi, t: 0.8, life: 0.8, snd: "gmBoom" });
+  E.fx(g, q.map, { kind: "sk_gm_777end", x: q.x, y: q.y, r: wide(E, h, JK.r), res: q.res, pi: h.pi, t: 0.8, life: 0.8, snd: "gmBoom" });
   E.fx(g, q.map, { kind: "call", x: q.x, y: q.y - 110, text: `${JK.names[q.res]} — ×${JK.ends[q.res]}`, color: q.res === 2 ? "#E3B5D8" : GOLD, who: h.pi, t: 1.2, life: 1.2 });
   if (q.xp) trainXp(E, g, h, 2);                        // 행운 연마
   return false;

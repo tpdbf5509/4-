@@ -7,6 +7,7 @@
    squash · blocks · cast(새 시전 객체) · dummy · cdOff · cc(경직 · 넉백) · boss(제압 면역)
    3단계(11월 14일): 혈량 상태(증폭 · 과충전 · 폭주 h.bd.rg · 탈진) · 혈역 증폭(h.bd.fd). 공격력은 rpg.js heroDmgMul 이 bloodJobAtk 를 곱한다
    2단계(11월 14일): 혈수 강타(h.bd.sm 내려칠 손) · 혈형 변환 — 혈검(h.bd.sw 생성 → 손에 들고 새 평타마다 베기, 11월 15일) · 혈막(h.bd.vl 받는 피해 감소, hurtHero → bloodJobTake) */
+import { runeArea, wide } from "./rune.js";   // 스킬 범위 능력치
 import { BLOOD, BLOOD_SHOT as S, BLOOD_SMASH as M, BLOOD_FORM as F, BLOOD_STATE as Z, BLOOD_FIELD as FD, BLOOD_WAVE as WV, BLOOD_HOOK as HK, BLOOD_TINT, TRAIN_UNLOCK, TRAIN_NAMES, BLOOD_NAME,
   BLOOD_PIERCE as PC, BLOOD_SEA as SEA, BLOOD_LEGION as LG, BLOOD_ORIGIN as OG, BLOOD_AWAKE as AW, BLOOD_AIM as AIM, BLOOD_WEAPON, BLOOD_COST_CUT } from "./bloodJobData.js";
 import { DUEL, inDuel } from "./duelBalance.js";
@@ -125,7 +126,7 @@ export function bloodMode(b, cap, rg) {
 export const MODE_NAMES = { stable: "안정", amp: "증폭", over: "과충전", rage: "폭주", tired: "탈진" };
 const modeOf = (h) => (bloodOn(h) ? bloodMode(h.bag.bd.b, stableCap(h.bag.bd.lv), h.bd && h.bd.rg) : "stable");
 // 범위 · 피해 보너스(기본 배율에 더한다) — 발동 직전 값으로 정해 그 시전 끝까지 쓴다
-const rangeAdd = (h) => { const m = modeOf(h); return m === "amp" ? Z.amp.range : m === "over" ? Z.over.range : 0; };
+const rangeAdd = (h) => { const m = modeOf(h); return (m === "amp" ? Z.amp.range : m === "over" ? Z.over.range : 0) + runeArea(h) - 1; };   // 룬 스킬 범위도 여기서 함께
 const dmgAdd = (h) => (modeOf(h) === "over" ? Z.over.dmg : 0);
 // 계산용 연마 레벨 — 과충전이면 해금한 연마마다 +5(50까지). 특수 능력 해금은 영구 레벨(h.bag.bd.tr)만 본다
 export const effTrain = (h, i) => { const bd = h.bag.bd, l = bd.tr[i][0]; return modeOf(h) === "over" && trainOpen(bd, i) ? Math.min(BLOOD.train.max, l + Z.over.train) : l; };
@@ -313,7 +314,7 @@ function fireShot(E, g, h) {
   const strAdd = tier > 0 ? S.strPer * effTrain(h, 0) : 0;   // 과충전의 임시 +5 는 강도에만
   const sp1 = tier > 0 && lv >= S.sp1, sp2 = tier === 2 && lv >= S.sp2, sp3 = lv >= S.sp3;   // sp3 — 압축형 50: 팽창 ×5 · 반경 150 · 혈흔 대상 +20%
   const shot = {
-    fid: `bj${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, T.range * (1 + rangeAdd(h))), v: sp1 ? S.vFast : S.v,
+    fid: `bj${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, T.range * (1 + rangeAdd(h))), v: (sp1 ? S.vFast : S.v) * E.speed(h),
     left: sp1 ? S.pierce : 1, hit: [], tier, mul: T.mul, add: strAdd * S.strDmg + dmgAdd(h), burst: sp2 ? 1 : 0, bR: (sp3 ? S.burstR3 : S.burstR) * (1 + ampBonus(h) + rangeAdd(h)), bM: sp3 ? S.burstMul3 : S.burstMul, mA: sp3 ? S.markAdd : 0, cast: E.cast(h), base: E.base(h), xp: 0, map: h.map,
   };
   spend(h, T.cost);
@@ -817,10 +818,10 @@ function hookImpact(E, g, h, k) {
   if (!o || !E.alive(g, h, o, k.map)) return;
   strike(E, g, h, k, o, (h.bag.bd.tr[2][0] >= BLOOD.train.max ? HK.mul50 : HK.mul) * (1 + k.add + markBonus(h, o)));
   reap(E, g, h, o, k);
-  E.near(g, h, o.x, o.y, HK.shockR + 30).filter((q) => E.alive(g, h, q, k.map) && sq(E, o.x, o.y, q) - (q.rad || 16) * 0.5 <= HK.shockR)
+  E.near(g, h, o.x, o.y, HK.shockR * 2 + 30).filter((q) => E.alive(g, h, q, k.map) && sq(E, o.x, o.y, q) - (q.rad || 16) * 0.5 <= wide(E, h, HK.shockR))
     .forEach((q) => strike(E, g, h, k, q, HK.shockMul * (1 + k.add)));
   g.shake = Math.max(g.shake || 0, 0.2);
-  E.fx(g, k.map, { kind: "sk_bj_hookhit", x: o.x, y: o.y, r: HK.shockR, pi: h.pi, t: 0.45, life: 0.45, snd: "bloodBoom" });
+  E.fx(g, k.map, { kind: "sk_bj_hookhit", x: o.x, y: o.y, r: wide(E, h, HK.shockR), pi: h.pi, t: 0.45, life: 0.45, snd: "bloodBoom" });
 }
 
 /* ── 줄 탄(11월 16일) — 혈검 참격파 · 흑혈 관통 본탄 · 잔상이 함께 쓴다 ─────────────
@@ -828,7 +829,7 @@ function hookImpact(E, g, h, k) {
    줄 위 대상을 지나가는 차례로 대상마다 한 번(관통). 연출은 같은 속도로 그려 판정과 어긋나지 않는다 */
 function lineShot(E, g, h, q) {
   const s = st(h);
-  const ln = { fid: `bl${h.pi}.${++s.q}`, d: 0, hit: [], map: h.map, xp: 0, ...q, x: Math.round(q.x), y: Math.round(q.y) };
+  const ln = { fid: `bl${h.pi}.${++s.q}`, d: 0, hit: [], map: h.map, xp: 0, ...q, v: q.v * E.speed(h), x: Math.round(q.x), y: Math.round(q.y) };
   s.ln.push(ln);
   E.fx(g, h.map, { kind: "sk_bj_line", x: ln.x, y: ln.y, ax: ln.ax, ay: ln.ay, len: ln.len, v: ln.v, sk: ln.kind, gi: ln.gi || 0, fid: ln.fid, pi: h.pi,
     t: ln.len / ln.v + 0.15, life: ln.len / ln.v + 0.15, snd: ln.kind === "swave" ? "slash" : ln.gi ? undefined : "bloodShot" });
@@ -920,9 +921,9 @@ function seaPress(E, g, h) {
   s.sea = { x: Math.round(h.x), y: Math.round(h.y), t: 0, n: 0, cast: E.cast(h), base: E.base(h), add: dmgAdd(h), map: h.map, hT: 0, noSea: 1, fid: `bh${h.pi}.${++s.q}` };
   g.shake = Math.max(g.shake || 0, 0.2);
   E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text: SEA.name, color: "#c23a8e", who: h.pi, t: 0.8, life: 0.8 });
-  E.fx(g, h.map, { kind: "sk_bj_sea", x: s.sea.x, y: s.sea.y, r: SEA.r, u: 0, start: 1, pi: h.pi, t: SEA.hint + 0.1, life: SEA.hint + 0.1, snd: "bloodBoom" });
+  E.fx(g, h.map, { kind: "sk_bj_sea", x: s.sea.x, y: s.sea.y, r: wide(E, h, SEA.r), u: 0, start: 1, pi: h.pi, t: SEA.hint + 0.1, life: SEA.hint + 0.1, snd: "bloodBoom" });
 }
-const seaFoes = (E, g, h, a) => E.near(g, h, a.x, a.y, SEA.r + 40).filter((o) => E.alive(g, h, o, a.map) && sq(E, a.x, a.y, o) - (o.rad || 16) * 0.5 <= SEA.r);
+const seaFoes = (E, g, h, a) => E.near(g, h, a.x, a.y, SEA.r * 2 + 40).filter((o) => E.alive(g, h, o, a.map) && sq(E, a.x, a.y, o) - (o.rad || 16) * 0.5 <= wide(E, h, SEA.r));
 function endSea(E, g, h, boom) {
   const s = h.bd, a = s && s.sea;
   if (!a) return;
@@ -931,7 +932,7 @@ function endSea(E, g, h, boom) {
     for (const o of seaFoes(E, g, h, a)) strike(E, g, h, a, o, SEA.endMul * (1 + a.add));
     g.shake = Math.max(g.shake || 0, 0.4);
   }
-  E.fx(g, a.map, { kind: "sk_bj_seaend", x: a.x, y: a.y, r: SEA.r, boom: boom ? 1 : 0, pi: h.pi, t: 0.7, life: 0.7, snd: boom ? "bloodBoom" : undefined });
+  E.fx(g, a.map, { kind: "sk_bj_seaend", x: a.x, y: a.y, r: wide(E, h, SEA.r), boom: boom ? 1 : 0, pi: h.pi, t: 0.7, life: 0.7, snd: boom ? "bloodBoom" : undefined });
 }
 function tickSea(E, g, h, s, dt) {
   const a = s.sea;
@@ -949,7 +950,7 @@ function tickSea(E, g, h, s, dt) {
   if (a.t >= SEA.dur) return void endSea(E, g, h, true);
   if ((a.hT -= dt) <= 0) {
     a.hT = SEA.hint;
-    E.fx(g, a.map, { kind: "sk_bj_sea", x: a.x, y: a.y, r: SEA.r, u: r2(a.t / SEA.dur), pi: h.pi, t: SEA.hint + 0.1, life: SEA.hint + 0.1 });
+    E.fx(g, a.map, { kind: "sk_bj_sea", x: a.x, y: a.y, r: wide(E, h, SEA.r), u: r2(a.t / SEA.dur), pi: h.pi, t: SEA.hint + 0.1, life: SEA.hint + 0.1 });
   }
 }
 
@@ -1051,7 +1052,7 @@ function originFire(E, g, h, s) {
   const cast = E.cast(h); cast.sid = "ult";            // 결투 — 궁극기 상한 25%
   s.ob = { t: 0, x: Math.round(x), y: Math.round(y), tk: o ? keyOf(o) : "", cast, base: E.base(h), add: dmgAdd(h), n: 0, map: h.map, fid: `bo${h.pi}.${++s.q}` };
   g.shake = Math.max(g.shake || 0, 0.3);
-  E.fx(g, h.map, { kind: "sk_bj_spears", x: s.ob.x, y: s.ob.y, x0: h.x, y0: h.y, n: OG.spears, gap: OG.spearGap, fly: OG.fly, wait: OG.endWait, R: OG.endR, fid: s.ob.fid, pi: h.pi,
+  E.fx(g, h.map, { kind: "sk_bj_spears", x: s.ob.x, y: s.ob.y, x0: h.x, y0: h.y, n: OG.spears, gap: OG.spearGap, fly: OG.fly, wait: OG.endWait, R: wide(E, h, OG.endR), fid: s.ob.fid, pi: h.pi,
     t: (OG.spears - 1) * OG.spearGap + OG.fly + OG.endWait + 0.7, life: (OG.spears - 1) * OG.spearGap + OG.fly + OG.endWait + 0.7, snd: "bloodShot" });
 }
 function tickOrigin(E, g, h, s, dt) {
@@ -1070,7 +1071,7 @@ function tickOrigin(E, g, h, s, dt) {
   b.t += dt;
   const tgt = b.tk ? find(g, b.tk) : null;
   if (tgt && E.alive(g, h, tgt, b.map)) { b.x = Math.round(tgt.x); b.y = Math.round(tgt.y); }   // 창은 목표를 따라간다
-  const near = (r) => E.near(g, h, b.x, b.y, r + 30).filter((q) => E.alive(g, h, q, b.map) && sq(E, b.x, b.y, q) - (q.rad || 16) * 0.5 <= r);
+  const near = (r0, r = wide(E, h, r0)) => E.near(g, h, b.x, b.y, r + 30).filter((q) => E.alive(g, h, q, b.map) && sq(E, b.x, b.y, q) - (q.rad || 16) * 0.5 <= r);
   while (b.n < OG.spears && b.t + 1e-6 >= b.n * OG.spearGap + OG.fly) {
     b.n += 1;
     for (const o of near(OG.spearR)) strike(E, g, h, b, o, OG.spearMul * (1 + b.add));

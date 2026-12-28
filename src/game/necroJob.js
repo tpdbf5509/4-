@@ -9,6 +9,7 @@
    그림자는 몹 목록(g.mobs)에 섞지 않는다(기획안 3부 5장) — 몹이 노리지 않고 맞지도 않는다(정한 해석: 그림자 체력 수치가 기획안에 없다).
    E(엔진, rpg.js necroEngine): fx · say · near · strike · basic · alive · base · face · locked · fight · squash · blocks · bounds ·
    cast(h, sid) · dummy · cdOff · boss · trace(m) · mobName(m) */
+import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { NECRO as NC, NECRO_ID, NECRO_NAME, NECRO_TINT, NC_TRAIN_NAMES, NC_SOUL as SOUL, NC_ROSTER as RS, NC_TRACE as TR, NC_KINDS, NC_KIND_OF,
   NC_SCYTHE as SC, NC_EXTRACT as EX, NC_SUMMON as SM, NC_AI as AI, NC_SWAP as SW, NC_DOMAIN as DM, NC_MARCH as MC, NC_BURN as BN, NC_LEGION as LG,
@@ -136,6 +137,8 @@ function wallCut(E, h, ax, ay, len) {
 }
 const inBlock = (E, h, x, y) => E.blocks(h.map, h).some((b) => Math.hypot(b.x - x, (b.y - y) / E.squash) < b.r);
 const inCircle = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 60).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) - (o.rad || 16) * 0.5 <= R);
+// 스킬이 치는 원 — 스킬 범위 능력치(룬)만큼 넓다. 겨누기와 평타는 inCircle 를 그대로 쓴다
+const hitCircle = (E, g, h, x, y, R, map) => inCircle(E, g, h, x, y, wide(E, h, R), map);
 const nearest = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 40).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) <= R).sort((a, b) => sq(E, x, y, a) - sq(E, x, y, b))[0];
 // 지점 스킬이 떨어질 자리 — 포인터 자리(reach 밖이면 줄인다) · 없으면 가까운 적 · 없으면 보는 쪽 near
 function pointAt(E, g, h, reach, near) {
@@ -377,7 +380,7 @@ function shadowAttack(E, g, h, s, sd, o, src, mul) {
   if (Math.abs(o.x - sd.x) > 2) sd.dir = o.x < sd.x ? -1 : 1;
   s.blows.push({ t: 0, at: K.at, k: keyOf(o), x: o.x, y: o.y, r: K.r, sk: sd.k, mul, cast: src.cast, base: src.base, map: h.map });
   const life = K.at + 0.3;
-  E.fx(g, h.map, { kind: "sk_nc_strike", x: Math.round(sd.x), y: Math.round(sd.y), x1: Math.round(o.x), y1: Math.round(o.y), sk: sd.k, d: K.at, r: K.r, dir: sd.dir, pi: h.pi, t: life, life,
+  E.fx(g, h.map, { kind: "sk_nc_strike", x: Math.round(sd.x), y: Math.round(sd.y), x1: Math.round(o.x), y1: Math.round(o.y), sk: sd.k, d: K.at, r: wide(E, h, K.r), dir: sd.dir, pi: h.pi, t: life, life,
     snd: K.fly ? "ncShot" : "ncSlash" });
 }
 function tickShadow(E, g, h, s, sd, i, dt) {
@@ -505,7 +508,7 @@ function tickBlow(E, g, h, b, dt) {
   if (b.t < b.at) return true;
   const o = find(g, b.k), alive = o && E.alive(g, h, o, b.map);
   const x = alive ? o.x : b.x, y = alive ? o.y : b.y;
-  const list = b.r > 0 ? inCircle(E, g, h, x, y, b.r, b.map) : alive ? [o] : [];
+  const list = b.r > 0 ? hitCircle(E, g, h, x, y, b.r, b.map) : alive ? [o] : [];
   for (const q of list) strike(E, g, h, b, q, b.mul);
   const s = st(h);
   if (b.xp && s.dom) s.dom.hit = 1;                    // 군주 연마 — 영역 중 그림자 공격 유효 적중
@@ -620,14 +623,14 @@ function burnUse(E, g, h) {
   for (const sd of live) s.lock[sd.t] = BN.lock;
   s.sh = s.sh.filter((q) => !live.includes(q));
   s.burns.push(bn);
-  E.fx(g, h.map, { kind: "sk_nc_burn", x, y, r: BN.r, from: bn.from, d: BN.dash, boom: BN.boom, gap: BN.gap, pi: h.pi, t: BN.boom + BN.gap * bn.n + 0.5, life: BN.boom + BN.gap * bn.n + 0.5, snd: "ncCrack" });
+  E.fx(g, h.map, { kind: "sk_nc_burn", x, y, r: wide(E, h, BN.r), from: bn.from, d: BN.dash, boom: BN.boom, gap: BN.gap, pi: h.pi, t: BN.boom + BN.gap * bn.n + 0.5, life: BN.boom + BN.gap * bn.n + 0.5, snd: "ncCrack" });
   call(E, g, h, `${BN.name} — ${live.length}기`);
 }
 function tickBurn(E, g, h, bn, dt) {
   bn.t += dt;
   while (bn.done < bn.n && bn.t >= BN.boom + bn.done * BN.gap) {
     bn.done += 1;
-    for (const o of inCircle(E, g, h, bn.x, bn.y, BN.r, bn.map)) strike(E, g, h, bn, o, BN.mul);
+    for (const o of hitCircle(E, g, h, bn.x, bn.y, BN.r, bn.map)) strike(E, g, h, bn, o, BN.mul);
     g.shake = Math.max(g.shake || 0, 0.2);
   }
   if (bn.done < bn.n) return true;
@@ -645,7 +648,7 @@ function legionUse(E, g, h) {
   s.legions.push({ t: 0, i: 0, x, y, cast: E.cast(h, "ult"), base: E.base(h), map: h.map, xp: 0, end: ncEternal(jobOf(h)) ? LG.endMul150 : LG.endMul });
   h.swing = 0.4;
   const life = LG.end + LG.tail;
-  E.fx(g, h.map, { kind: "sk_nc_legion", x, y, x0: Math.round(h.x), y0: Math.round(h.y), dir: h.dir, r: LG.r, n: LG.waves, sigil: LG.sigil, first: LG.first, gap: LG.gap, spike: LG.spike, end: LG.end,
+  E.fx(g, h.map, { kind: "sk_nc_legion", x, y, x0: Math.round(h.x), y0: Math.round(h.y), dir: h.dir, r: wide(E, h, LG.r), n: LG.waves, sigil: LG.sigil, first: LG.first, gap: LG.gap, spike: LG.spike, end: LG.end,
     pi: h.pi, t: life, life, snd: "ncLegion" });
   call(E, g, h, LG.name);
 }
@@ -653,13 +656,13 @@ function tickLegion(E, g, h, q, dt) {
   q.t += dt;
   while (q.i < LG.waves && q.t >= LG.first + q.i * LG.gap) {
     q.i += 1;
-    for (const o of inCircle(E, g, h, q.x, q.y, LG.r, q.map)) strike(E, g, h, q, o, LG.mul);
+    for (const o of hitCircle(E, g, h, q.x, q.y, LG.r, q.map)) strike(E, g, h, q, o, LG.mul);
     g.shake = Math.max(g.shake || 0, 0.1);
   }
   if (q.t < LG.end) return true;
-  for (const o of inCircle(E, g, h, q.x, q.y, LG.r, q.map)) strike(E, g, h, q, o, q.end);
+  for (const o of hitCircle(E, g, h, q.x, q.y, LG.r, q.map)) strike(E, g, h, q, o, q.end);
   g.shake = Math.max(g.shake || 0, 0.45);
-  E.fx(g, q.map, { kind: "sk_nc_legionend", x: q.x, y: q.y, r: LG.r, pi: h.pi, t: 0.8, life: 0.8, snd: "ncBoom" });
+  E.fx(g, q.map, { kind: "sk_nc_legionend", x: q.x, y: q.y, r: wide(E, h, LG.r), pi: h.pi, t: 0.8, life: 0.8, snd: "ncBoom" });
   E.fx(g, q.map, { kind: "call", x: q.x, y: q.y - 120, text: `${LG.name} — ×${q.end}`, color: LIGHT, who: h.pi, t: 1.1, life: 1.1 });
   return false;
 }

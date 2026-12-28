@@ -6,6 +6,7 @@
    싸우는 동안의 상태 h.wy — 용혈 · 대기 · 와이번 하나 · 예약 타격 · 변신 · 용린. 저장하지 않는다(연습장 전용이라 스냅샷 줄도 아직 없다).
    고도는 따로 Z 축 없이 s.air(오르는 높이 — 그림에서만 위로 띄운다)로만 둔다. 실제 자리는 땅의 x · y 하나다.
    E(엔진, rpg.js wyvernEngine): engineerEngine 것 + stop(걷기 멈춤) */
+import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { beginSlash, advanceSlash } from "./wyvernSlash.js";
 import { SLASH } from "./wyvernData.js";
 import { faceAim } from './faceDir.js';
@@ -98,6 +99,8 @@ function wallCut(E, h, ax, ay, len, x0 = h.x, y0 = h.y) {
   return cut;
 }
 const foes = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 60).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) - (o.rad || 16) * 0.5 <= R);
+// 스킬이 치는 원 — 스킬 범위 능력치(룬)만큼 넓다. 겨누기와 평타는 foes 를 그대로 쓴다
+const hitCircle = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, wide(E, h, R), map);
 const nearest = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, R, map).sort((a, b) => sq(E, x, y, a) - sq(E, x, y, b))[0] || null;
 // 부채꼴 안 — (x, y) 에서 방향 (ax, ay) · 반각 arc · 반지름 R
 function inFan(E, g, h, x, y, ax, ay, R, arc, map) {
@@ -346,14 +349,14 @@ function tickRoar(E, g, h, q, dt) {
   q.t += dt;
   while (q.i < RO.n && q.t >= RO.first + q.i * RO.gap) {
     q.i += 1;
-    const hit = inFan(E, g, h, q.x, q.y, q.ax, q.ay, RO.reach, q.arc, q.map);
+    const hit = inFan(E, g, h, q.x, q.y, q.ax, q.ay, wide(E, h, RO.reach), q.arc, q.map);
     for (const p of hit) strike(E, g, h, q, p.o, RO.mul);
     if (hit.length && !q.got) { q.got = 1; gainBlood(h, BL.roar); }   // 시전당 한 번
   }
   if (q.sub && !q.subDone && q.t >= RO.sub.hit) {   // 와이번 쪽 두 번째 화염 갈래 — 대상마다 ×8 한 번(같은 시전)
     q.subDone = 1;
     const sub = { ...q, xp: 0 };
-    for (const p of inFan(E, g, h, q.sub.x, q.sub.y, q.ax, q.ay, RO.sub.reach, RO.sub.arc, q.map)) strike(E, g, h, sub, p.o, RO.sub.mul);
+    for (const p of inFan(E, g, h, q.sub.x, q.sub.y, q.ax, q.ay, wide(E, h, RO.sub.reach), RO.sub.arc, q.map)) strike(E, g, h, sub, p.o, RO.sub.mul);
     if (sub.xp) { q.xp = 1; q.subXp = 1; }
   }
   if (q.i < RO.n || (q.sub && !q.subDone)) return true;
@@ -384,16 +387,16 @@ function tickDive(E, g, h, q, dt) {
   if (!q.landed && q.t >= DV.land) {
     q.landed = 1;
     h.x = q.x; h.y = q.y; h.dash = 0;                 // 착지 자리는 판정이 정한 그 자리
-    for (const o of foes(E, g, h, q.x, q.y, q.r, q.map)) strike(E, g, h, q, o, q.joint ? DV.mulJoint : DV.mul);
+    for (const o of hitCircle(E, g, h, q.x, q.y, q.r, q.map)) strike(E, g, h, q, o, q.joint ? DV.mulJoint : DV.mul);
     g.shake = Math.max(g.shake || 0, q.joint ? 0.35 : 0.25);
   }
   if (q.aw && !q.extra && q.t >= DV.extra) {          // 역린 해방 — 종료 폭발 한 번 더(같은 시전)
     q.extra = 1;
-    for (const o of foes(E, g, h, q.x, q.y, q.r, q.map)) strike(E, g, h, q, o, DV.extraMul);
+    for (const o of hitCircle(E, g, h, q.x, q.y, q.r, q.map)) strike(E, g, h, q, o, DV.extraMul);
   }
   if (q.storm && !q.stormed && q.t >= DV.end) {       // 천공 연마 50 — 날개 폭풍
     q.stormed = 1;
-    for (const o of foes(E, g, h, q.x, q.y, q.r, q.map)) strike(E, g, h, q, o, DV.stormMul);
+    for (const o of hitCircle(E, g, h, q.x, q.y, q.r, q.map)) strike(E, g, h, q, o, DV.stormMul);
   }
   if (q.t < DV.end) return true;
   if (q.xp) { trainXp(E, g, h, 2); if (q.joint) trainXp(E, g, h, 0); }   // 천공 연마 · 와이번 동행이면 조련 연마
@@ -440,7 +443,7 @@ function skyUse(E, g, h) {
   s.skies.push({ t: 0, i: 0, w: 0, x, y, n, gap: (SK.last - SK.first) / (n - 1), drops: [], cast: E.cast(h), base: E.base(h), k: skillK(s), map: h.map, xp: 0 });
   h.swing = 0.3;
   const life = SK.last + SK.tail;
-  E.fx(g, h.map, { kind: "sk_wy_sky", x, y, r: SK.r, n, wy: s.u ? 0 : 1, pi: h.pi, aw: awF(h), t: life, life, snd: "wyCry" });
+  E.fx(g, h.map, { kind: "sk_wy_sky", x, y, r: wide(E, h, SK.r), n, wy: s.u ? 0 : 1, pi: h.pi, aw: awF(h), t: life, life, snd: "wyCry" });
   call(E, g, h, n > SK.n ? `${SK.name} ×${n}` : SK.name);
 }
 function tickSky(E, g, h, q, dt) {
@@ -460,7 +463,7 @@ function tickSky(E, g, h, q, dt) {
     // 결투 — 폭격마다 새 시전으로 한도를 따로 쓴다(한 시전을 같이 쓰면 첫 폭격이 한도를 다 써서 나머지 피해가 0). 합계 한도는 duelCap 을 폭격 수로 나눈다
     const keep = h.cast, hit = { base: q.base, k: q.k, cast: E.cast(h), xp: 0 };
     h.cast = keep; hit.cast.pct = SK.duelCap / q.n;
-    for (const o of foes(E, g, h, p.x, p.y, SK.blast, q.map)) strike(E, g, h, hit, o, SK.mul);
+    for (const o of hitCircle(E, g, h, p.x, p.y, SK.blast, q.map)) strike(E, g, h, hit, o, SK.mul);
     if (hit.xp) q.xp = 1;
     g.shake = Math.max(g.shake || 0, 0.12);
   }
@@ -512,13 +515,13 @@ function ultUse(E, g, h) {
   hold(E, h, UL.rise);
   s.air = { k: "ult", t: 0 };
   const life = (sync ? UL.crack : UL.last) + UL.tail;
-  E.fx(g, h.map, { kind: "sk_wy_ult", x, y, x0: Math.round(h.x), y0: Math.round(h.y), r: UL.r, temp: s.u ? 0 : 1, sync: sync ? 1 : 0, aw: k > 1 ? 1 : 0,
+  E.fx(g, h.map, { kind: "sk_wy_ult", x, y, x0: Math.round(h.x), y0: Math.round(h.y), r: wide(E, h, UL.r), temp: s.u ? 0 : 1, sync: sync ? 1 : 0, aw: k > 1 ? 1 : 0,
     pi: h.pi, t: life, life, snd: k > 1 ? "wyUltAw" : "wyUlt" });   // 해방 중이면 정지 장면 소리까지
   call(E, g, h, k > 1 ? `${UL.name} ×${k}` : UL.name, FIRE);
 }
 function tickUlt(E, g, h, q, dt) {
   q.t += dt;
-  const hitAll = (mul) => { for (const o of foes(E, g, h, q.x, q.y, UL.r, q.map)) strike(E, g, h, q, o, mul); };
+  const hitAll = (mul) => { for (const o of hitCircle(E, g, h, q.x, q.y, UL.r, q.map)) strike(E, g, h, q, o, mul); };
   if (!q.moved && q.t >= UL.rise) { q.moved = 1; E.move(h, { x: q.x, y: q.y }, UL.first - UL.rise); }
   if (!q.first && q.t >= UL.first) { q.first = 1; h.x = q.x; h.y = q.y; h.dash = 0; hitAll(UL.firstMul); g.shake = Math.max(g.shake || 0, 0.4); }
   while (q.i < UL.n && q.t >= UL.b0 + q.i * UL.bGap) { q.i += 1; hitAll(UL.bMul); g.shake = Math.max(g.shake || 0, 0.15); }
@@ -552,7 +555,7 @@ function tickDash(E, g, h, q, dt) {
   q.t += dt;
   while (q.i < AS.n && q.t >= (q.i + 1) * (AS.time / AS.n)) {
     q.i += 1;
-    for (const o of foes(E, g, h, h.x, h.y, AS.r, q.map)) {
+    for (const o of hitCircle(E, g, h, h.x, h.y, AS.r, q.map)) {
       strike(E, g, h, q, o, AS.mul);
       E.fx(g, q.map, { kind: "sk_wy_hit", x: Math.round(o.x), y: Math.round(o.y), pi: h.pi, aw: awF(h), t: 0.3, life: 0.3 });
     }
@@ -585,11 +588,11 @@ function tickArc(E, g, h, q, dt) {
   }
   while (q.sw < q.i && q.t >= AR.hits[q.sw].at + AR.hits[q.sw].time) {   // 돌진 끝에 가로 베기
     const H = AR.hits[q.sw]; q.sw += 1;
-    for (const p of inFan(E, g, h, h.x, h.y, q.ax, q.ay, H.r, AR.arc, q.map)) {
+    for (const p of inFan(E, g, h, h.x, h.y, q.ax, q.ay, wide(E, h, H.r), AR.arc, q.map)) {
       strike(E, g, h, q, p.o, H.mul);
       E.fx(g, q.map, { kind: "sk_wy_hit", x: Math.round(p.o.x), y: Math.round(p.o.y), big: q.sw > 1 ? 1 : 0, pi: h.pi, aw: awF(h), t: 0.32, life: 0.32 });
     }
-    E.fx(g, q.map, { kind: "sk_wy_arc", x: Math.round(h.x), y: Math.round(h.y), ax: r2(q.ax), ay: r2(q.ay), r: H.r, arc: r2(AR.arc), i: q.sw, pi: h.pi, aw: awF(h), t: 0.4, life: 0.4, snd: q.sw > 1 ? "wyBoom" : "wyClaw" });
+    E.fx(g, q.map, { kind: "sk_wy_arc", x: Math.round(h.x), y: Math.round(h.y), ax: r2(q.ax), ay: r2(q.ay), r: wide(E, h, H.r), arc: r2(AR.arc), i: q.sw, pi: h.pi, aw: awF(h), t: 0.4, life: 0.4, snd: q.sw > 1 ? "wyBoom" : "wyClaw" });
     g.shake = Math.max(g.shake || 0, q.sw > 1 ? 0.22 : 0.1);
   }
   if (q.sw < AR.hits.length) return true;

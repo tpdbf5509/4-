@@ -5,6 +5,7 @@ import { XMAS_SET as XS, XMAS_SKILLS as SK } from "./xmasGearData.js";
 import { xmasOn } from "./xmasLive.js";
 import { XMAS_ARMOR } from "./christmasData.js";
 import { worldSetCount } from "./armor.js";
+import { duelHealing } from "./duelBalance.js";
 import { foeAt } from "./combatRules.js";
 const SQ = 0.78;                                  // 땅 비율(rpg.js RPG.squash 와 같다)
 
@@ -46,7 +47,7 @@ export function xmasZones(E, g, dt) {
         const q = o.xgFr || 0; if (g.t - q > 0.6) { o.xgFr = g.t; E.fx(g, o.map, { kind: "sk_xg_frost", x: o.x, y: o.y, follow: o.pi, t: 0.7, life: 0.7 }); }
       });
     } else {                                      // 눈밭 — 위에 선 나와 파티원 회복
-      E.allies(g, h, z.x, z.y, z.r).forEach((o) => { if (o.down <= 0 && o.hp < o.max) o.hp = Math.min(o.max, o.hp + o.max * XS.field2.heal * dt); });
+      E.allies(g, h, z.x, z.y, z.r).forEach((o) => { if (o.down <= 0 && o.hp < o.max) o.hp = Math.min(o.max, o.hp + duelHealing(o, o.max * XS.field2.heal * dt)); });
     }
   }
 }

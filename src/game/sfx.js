@@ -331,7 +331,27 @@ const INTRO_SND = {
   },
 };
 
+/* CHECKMATER 012 전용(12월 28일, 연출 지침서 「가장 강한 부분을 해당 동작과 맞춘다」) — 타격음은 모두 부르는 순간이 정점이다(뒤늦게 터지는 소리를 섞지 않는다).
+   준비음(ckGrind · ckRush · ckGather)은 「이름:초」로 부르면 점점 커지다가 그 시간에 딱 끊긴다. 끊긴 뒤 타격까지가 무음 구간이다 */
+const CK_SND = {
+  ckPut: () => { tone({ type: "triangle", f0: 920, f1: 480, t: 0.07, gain: 0.1 }); noise({ t: 0.05, gain: 0.09, f: 1900, q: 3 }); },                 // 기물을 놓는 소리
+  ckGrind: (t) => { noise({ t, gain: 0.2, f: 140, f1: 230, q: 0.8, swell: true }); noise({ t, gain: 0.05, f: 900, f1: 1200, q: 4, swell: true }); },    // 낮은 돌 마찰
+  ckRush: (t) => noise({ t, gain: 0.17, f: 420, f1: 2000, q: 0.8, swell: true }),                                                                      // 다가오는 바람
+  ckGather: (t) => { noise({ t, gain: 0.08, f: 900, f1: 3400, q: 2.2, swell: true }); noise({ t, gain: 0.12, f: 180, f1: 520, q: 3, swell: true }); },  // 빛 · 기운이 모임
+  ckHit: () => { noise({ t: 0.16, gain: 0.22, f: 340, q: 0.6 }); tone({ f0: 115, f1: 46, t: 0.2, gain: 0.22 }); },                                     // 돌이 부딪침
+  ckSlam: () => { noise({ t: 0.05, gain: 0.3, f: 1500, q: 0.6 }); noise({ t: 0.5, gain: 0.34, f: 300, q: 0.5 }); tone({ f0: 80, f1: 27, t: 0.75, gain: 0.42 }); noise({ t: 0.7, gain: 0.06, f: 1000, q: 0.8, delay: 0.1 }); },   // 가장 큰 충돌 · 파편은 잔향 하나로
+  ckCrumble: () => { noise({ t: 0.6, gain: 0.15, f: 640, f1: 170, q: 0.7 }); tone({ f0: 70, f1: 40, t: 0.3, gain: 0.08 }); },                          // 무너짐
+  ckCut: () => { noise({ t: 0.12, gain: 0.13, f: 4200, f1: 1200, q: 1.2 }); tone({ type: "triangle", f0: 1400, f1: 600, t: 0.09, gain: 0.05 }); },
+  ckCross: () => { noise({ t: 0.28, gain: 0.32, f: 5200, f1: 800, q: 0.9 }); tone({ f0: 170, f1: 48, t: 0.3, gain: 0.22 }); },                        // 가장 큰 베기
+  ckRay: () => { tone({ type: "triangle", f0: 1175, f1: 880, t: 0.2, gain: 0.07 }); tone({ f0: 2350, t: 0.14, gain: 0.03 }); },
+  ckLight: () => { noise({ t: 0.35, gain: 0.22, f: 1400, f1: 300, q: 0.6 }); tone({ f0: 92, f1: 34, t: 0.5, gain: 0.3 }); [1568, 2093].forEach((f0) => tone({ type: "triangle", f0, t: 0.5, gain: 0.05 })); },
+  ckCannon: () => { noise({ t: 0.4, gain: 0.34, f: 720, f1: 160, q: 0.5 }); tone({ type: "sawtooth", f0: 900, f1: 70, t: 0.3, gain: 0.1 }); tone({ f0: 92, f1: 30, t: 0.5, gain: 0.32 }); },
+  ckVoid: () => { tone({ f0: 66, f1: 26, t: 0.9, gain: 0.38 }); noise({ t: 0.45, gain: 0.26, f: 200, q: 0.5 }); },
+};
+const CK_GATE = 80;   // 같은 소리 사이(ms) — 여럿이 한꺼번에 맞아도 한 번만
+
 export function play(name) {
+  if (name.startsWith("ck")) { const [k, t] = name.split(":"); if (CK_SND[k] && gate(k, CK_GATE)) CK_SND[k](+t || 0.3); return; }
   if (name === "page") {                       // 책장 넘기기 · 책 꺼내기(에르덴 도서관) — 짧은 종이 스침
     if (!gate("page", 90)) return;
     noise({ t: 0.16, gain: 0.07, f: 3200, q: 0.8, swell: true });

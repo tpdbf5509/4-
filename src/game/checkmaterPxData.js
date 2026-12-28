@@ -24,7 +24,7 @@ export const CK_ICONS = ["fire", "pawn", "knight", "bishop", "rook", "queen", "k
 export const CK_PFX = {
   hit: {w: 196, h: 146, n: 15, cols: 8, cx: 106, cy: 105, fps: 30.0},
   quake: {w: 264, h: 236, n: 14, cols: 8, cx: 130, cy: 155, fps: 15.0},
-  ascend: {w: 152, h: 238, n: 15, cols: 8, cx: 75, cy: 191, fps: 15.0},
+  ascend: {w: 153, h: 238, n: 15, cols: 8, cx: 76, cy: 191, fps: 15.0},
   hoof: {w: 62, h: 101, n: 12, cols: 8, cx: 35, cy: 86, fps: 15.0, loop: 1},
   night: {w: 389, h: 352, n: 16, cols: 8, cx: 190, cy: 242, fps: 15.0},
   lances: {w: 175, h: 173, n: 14, cols: 8, cx: 89, cy: 146, fps: 15.0},

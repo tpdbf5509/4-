@@ -61,16 +61,16 @@ export function needle(p, x, y, a, r0, r1, w, R, bulge = 0.25, top = WHITE) {
     o.c = v < 0.38 ? top : v < 0.62 ? R[5] : v < 0.82 ? R[3] : R[1]; o.a = 1;
   });
 }
-/** 네모 고리 — 룩처럼 네모나게 퍼지는 충격선. 흑백 칸이 이어진 띠가 가늘어지며 칸칸이 끊긴다. 반지름 r, 두께 w */
+/** 네모 고리 — 룩처럼 네모나게 퍼지는 충격선. 기물보다 먼저 보이지 않게 가늘고 어둡다(연출 지침서 02). 칸칸이 끊기며 사라진다. 반지름 r, 두께 w */
 export function square(p, x, y, r, w, R, rot = 0, sy = SY) {
   if (r < 2 || w < 1.9) return;
-  const c = Math.cos(rot), s = Math.sin(rot), m = r * 1.45 + 2, W = Math.max(3, w * 1.25), n = Math.max(3, Math.round(r / (W * 1.3))) * 2, gap = w < 3 ? 0.55 : w < 5 ? 0.3 : 0;
+  const c = Math.cos(rot), s = Math.sin(rot), m = r * 1.45 + 2, W = Math.max(2, w * 0.45), n = Math.max(3, Math.round(r / (W * 1.3))) * 2, gap = w < 3 ? 0.55 : w < 5 ? 0.3 : 0;
   p.shade(x - m, y - m * sy - 1, x + m, y + m * sy + 1, (px, py, o) => {
     const dx = px - x, dy = (py - y) / sy, a = dx * c + dy * s, b = -dx * s + dy * c, d = Math.max(Math.abs(a), Math.abs(b));
     if (d > r || d < r - W) return;
     const along = (Math.abs(a) > Math.abs(b) ? b : a) / r, q = (along * 0.5 + 0.5) * n, k = Math.floor(q), v = (r - d) / W;
     if (Math.abs(q - k - 0.5) > 0.5 - gap / 2) return;
-    o.c = v < 0.22 ? WHITE : v > 0.84 ? R[1] : k & 1 ? R[5] : R[3]; o.a = 1;
+    o.c = v > 0.7 ? R[1] : k & 1 ? R[3] : R[2]; o.a = 1;
   });
 }
 /** 흑백 칸이 번갈아 박힌 고리. n 칸, 두께 w, 도는 각 rot */

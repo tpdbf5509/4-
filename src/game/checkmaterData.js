@@ -39,7 +39,7 @@ export const CK_BISHOP = { name: "이단심판", en: "Divine Inquisition", cd: 1
   from: [[-1, -0.3, 1, 1], [1, 0.45, -1, 1]],                       // 두 비숍 자리(판 반쪽 비율) · 빛 방향
   cross: { r: 105, mul: P(180), max: 8 }, focus: { at: 1.65, r: 190, mul: P(700) }, end: 2.3 };
 export const CK_ROOK = { name: "왕성붕괴", en: "Citadel Collapse", cd: 18, busy: 0.35, reach: 440,
-  far: 310, rise: { at: 0.25, r: 85, mul: P(150) }, go: 0.55, hit: 0.9, w: 150, push: P(250), stop: 0.13,   // stop — 충돌 순간 화면 정지(초)
+  far: 310, rise: { at: 0.25, r: 85, mul: P(150) }, sink: 0.33, hold: 0.47, go: 0.55, hit: 0.9, w: 150, push: P(250), stop: 0.13,   // sink 살짝 내려앉기 시작 · hold 낮춘 채 정지(여기부터 돌진까지 무음) · stop 충돌 순간 화면 정지(초)
   crush: { r: 170, mul: P(800) }, debris: { at: [1.25, 1.4, 1.55], r: 290, mul: P(170) }, end: 2.2 };
 export const CK_QUEEN = { name: "여왕의 무도회", en: "Queen's Waltz", cd: 22, busy: 0.3, reach: 440,
   r: 320, w: 110, start: 0.3, gap: 0.12, dirs: [0, 135, 270, 45, 180, 315, 90, 225], mul: P(140),
@@ -60,8 +60,8 @@ export const CK_PROMO = { name: "왕관을 탐한 병사", en: "Promotion", cd: 
   beam: { at: 1.35, r: 280, mul: P(320) }, crush: { at: 1.85, r: 180, mul: P(450) },
   queen: { rise: 2.1, at: [2.4, 2.55, 2.7, 2.85], r: 400, mul: P(190), last: 3.1, lastMul: P(550) }, end: 3.7 };
 export const CK_GAMBIT = { name: "희생의 미학", en: "Gambit", cd: 20, busy: 0.3, reach: 480,
-  n: 6, ring: 190, start: 0.45, gap: 0.1, shard: P(100), shardR: 95, wait: 0.55, pull: 60,
-  boom: { r: 220, perR: 12, mul: P(500), per: P(90) }, end: 0.9 };  // 기물 하나마다 per 만큼 더 세고 perR 만큼 넓다
+  n: 6, ring: 190, start: 0.45, gap: 0.1, shard: P(100), shardR: 95, wait: 0.55, hush: 0.14, pull: 60,
+  boom: { r: 220, perR: 12, mul: P(500), per: P(90) }, end: 0.9 };  // hush 터지기 직전 무음(초) · 기물 하나마다 per 만큼 더 세고 perR 만큼 넓다
 
 /* ── 전략 스킬 ── */
 export const CK_ZUG = { name: "강요된 패배", en: "Zugzwang", cd: 35, busy: 0.25, reach: 520, r: 240, max: 5, dur: 6,
@@ -73,11 +73,11 @@ export const CK_DISC = { name: "숨겨진 일격", en: "Discovered Attack", cd: 
 export const CK_BLIND = { name: "보이지 않는 수", en: "Blindfold Chess", cd: 30, busy: 0.15, reach: 700, max: 5, dur: 8,
   order: ["rook", "bishop", "knight", "queen", "pawn"], wait: 0.15, warn: 0.6,   // warn — 사람이 있는 싸움터(결투 · PvP)에서 드러나기 전 붉은 경고
   gap: 0.1, r: 150, mul: P(420), arm: 240, w: 70, line: P(160), collapse: { at: 0.45, r: 130, mul: P(320), max: 6 }, end: 1.1 };
-export const CK_ULT = { name: "마지막 한 수", en: "Checkmate", cd: 90, reach: 460, busy: 6.2, take: 0.5,   // take — 왕좌에 앉은 동안 받는 피해 배율
+export const CK_ULT = { name: "마지막 한 수", en: "Checkmate", cd: 90, reach: 460, busy: 6.2, take: 0.5,   // take — 왕좌에 앉은 동안 받는 피해 배율 · tip — 손가락이 민 뒤 기물이 쓰러지기까지(초)
   cell: 92, n: 8, rise: { at: 0.9, mul: P(200), stun: 0.6 },
   army: 1.4, march: { from: 1.8, gap: 0.28, n: 5, mul: P(80) }, knight: { at: [2.1, 2.7], r: 130, mul: P(180) }, block: { at: [2.4, 3.0], w: 80, mul: P(140) },
   mark: 3.3, cuts: { from: 3.5, gap: 0.22, n: 6, w: 110, mul: P(170) }, fall: { from: 3.6, gap: 0.35, mul: P(180) },
-  still: 4.95, push: 5.2, king: { at: 6.05, mul: P(2600) }, end: 7.6 };
+  still: 4.95, push: 5.2, tip: 0.42, king: { at: 6.05, mul: P(2600) }, end: 7.6 };
 
 // 직업 화면 · 판정이 함께 쓰는 차례(아이콘 칸 차례와 같다 — 0 은 평타)
 export const CK_SKILLS = { pawn: CK_PAWN, knight: CK_KNIGHT, bishop: CK_BISHOP, rook: CK_ROOK, queen: CK_QUEEN, king: CK_KING, castle: CK_CASTLE,

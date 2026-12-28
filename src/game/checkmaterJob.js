@@ -101,12 +101,12 @@ function execute(E, g, h, o, m) {
   m.t = 0; m.gap = CH.gap; m.by.clear();
   if (m.mg > 0) return;
   m.mg = MT.gap;
-  F(E, g, h, "exec", 1.0, { x: o.x, y: o.y, r: MT.r, snd: "ncCrack" });
+  F(E, g, h, "exec", 1.0, { x: o.x, y: o.y, r: MT.r, snd: "ckRush:0.28" });
   later(h, 0.32, () => {
     if (!E.alive(g, h, o, h.map)) return;
     const lost = 1 - Math.max(0, Math.min(1, (o.hp || 0) / (o.max || 1)));
     hit(E, g, h, makeSrc(E, h, ""), o, MT.mul * (1 + MT.low * lost));
-    snd(E, g, h, "wyBoom");
+    snd(E, g, h, "ckSlam");
   });
 }
 // 기물 하나가 그 자리를 노리나 — 체스 규칙 그대로. 제 칸도 넣는다
@@ -180,15 +180,15 @@ const SK = {
   /* 01 폰 — 거대한 폰 하나가 하늘에서 떨어져 박힌다. 바로 밑은 더 아프다. 부서진 자리에 폰 기물이 남는다 */
   pawn(E, g, h) {
     const [x, y] = spot(E, g, h, PW.reach), { src, c } = start(E, g, h, "pawn"), D = PW;
-    F(E, g, h, "pawn", D.end, { x, y, c, snd: "wbRumble" });
-    later(h, D.drop, () => snd(E, g, h, "wyDive"));
+    F(E, g, h, "pawn", D.end, { x, y, c, snd: `ckGrind:${D.loom}` });
+    later(h, D.drop, () => snd(E, g, h, `ckRush:${D.at - D.drop - 0.02}`));
     later(h, D.at, () => {
       const core = new Set(foes(E, g, h, x, y, wide(E, h, D.core.r)));
       for (const o of foes(E, g, h, x, y, wide(E, h, D.r))) hit(E, g, h, src, o, core.has(o) ? D.core.mul : D.mul);
-      snd(E, g, h, "ncSlam"); snd(E, g, h, "wyBoom"); quake(g, h, 0.6);
+      snd(E, g, h, "ckSlam"); quake(g, h, 0.35);
       if (h.pi === g.mySeat && h.map === "sandbox") g.halt = D.stop;              // 박히는 무게 — 연습장 루프만 읽는다
     });
-    later(h, D.stand, () => { snd(E, g, h, "ncCrack"); leave(E, h, "pawn", x, y, c); });
+    later(h, D.stand, () => { snd(E, g, h, "ckCrumble"); leave(E, h, "pawn", x, y, c); });
   },
   /* 02 나이트 — 낙하, 적 둘레 L 자 8회, 잔상 8 동시 돌진, 창 내려꽂기. 적이 움직이면 따라간다 */
   knight(E, g, h) {
@@ -196,25 +196,25 @@ const SK = {
     let o = nearest(E, g, h, p[0], p[1], D.lock), [cx, cy] = o ? [Math.round(o.x), Math.round(o.y)] : p;
     const track = () => { if (o && !E.alive(g, h, o, h.map)) o = nearest(E, g, h, cx, cy, D.lock); if (o) { cx = Math.round(o.x); cy = Math.round(o.y); } };
     const at = ([a, b]) => [Math.round(cx + a * D.cell), Math.round(cy + b * D.cell * E.squash)];
-    F(E, g, h, "nfall", D.fall.at + 0.35, { x: cx, y: cy, at: D.fall.at, c, snd: "ncMarch" });
-    later(h, D.fall.at, () => { boom(E, g, h, src, cx, cy, D.fall.r, D.fall.mul, { stun: 0.3 }); snd(E, g, h, "ncSlam"); });
+    F(E, g, h, "nfall", D.fall.at + 0.35, { x: cx, y: cy, at: D.fall.at, c, snd: `ckRush:${D.fall.at - 0.04}` });
+    later(h, D.fall.at, () => { boom(E, g, h, src, cx, cy, D.fall.r, D.fall.mul, { stun: 0.3 }); snd(E, g, h, "ckHit"); });
     let prev = [cx, cy];
     D.path.forEach((v, i) => later(h, D.fall.at + 0.12 + D.move * i, () => {
       track();
       const q = at(v), [ax, ay, len] = unit(E, prev[0], prev[1], q[0], q[1]);
       // L 자 — 긴 변을 먼저 간 뒤 꺾는다(그림). 참격은 두 자리를 곧게 잇는다
       const bend = Math.abs(q[0] - prev[0]) > Math.abs(q[1] - prev[1]) / E.squash ? [q[0], prev[1]] : [prev[0], q[1]];
-      F(E, g, h, "nmove", 0.55, { x: prev[0], y: prev[1], x1: q[0], y1: q[1], bend, i, c: (c + i) & 1, move: D.move, cx, cy, snd: i % 2 ? undefined : "slash" });
+      F(E, g, h, "nmove", 0.55, { x: prev[0], y: prev[1], x1: q[0], y1: q[1], bend, i, c: (c + i) & 1, move: D.move, cx, cy, snd: i % 2 ? undefined : "ckCut" });
       beam(E, g, h, src, prev[0], prev[1], ax, ay, len, D.w, D.mul);
       prev = q;
     }));
     const T = D.fall.at + 0.12 + D.move * D.path.length;
     later(h, T, () => {
       track();
-      F(E, g, h, "nend", D.rush.wait + D.stab.wait + D.end, { x: cx, y: cy, c, from: D.path.map(at), rush: D.rush.wait, stab: D.rush.wait + D.stab.wait, r: D.stab.r, snd: "wyDive" });
+      F(E, g, h, "nend", D.rush.wait + D.stab.wait + D.end, { x: cx, y: cy, c, from: D.path.map(at), rush: D.rush.wait, stab: D.rush.wait + D.stab.wait, r: D.stab.r });
       const [x, y] = [cx, cy];
-      later(h, D.rush.wait, () => { boom(E, g, h, src, x, y, D.rush.r, D.rush.mul); snd(E, g, h, "ncSlash"); });
-      later(h, D.rush.wait + D.stab.wait, () => { boom(E, g, h, src, x, y, D.stab.r, D.stab.mul, { stun: 0.4 }); snd(E, g, h, "wyBoom"); leave(E, h, "knight", x, y, c); });
+      later(h, D.rush.wait, () => { boom(E, g, h, src, x, y, D.rush.r, D.rush.mul); snd(E, g, h, "ckHit"); });
+      later(h, D.rush.wait + D.stab.wait, () => { boom(E, g, h, src, x, y, D.stab.r, D.stab.mul, { stun: 0.4 }); snd(E, g, h, "ckSlam"); leave(E, h, "knight", x, y, c); });
     });
   },
   /* 03 비숍 — 두 비숍의 빛이 판 경계에서 꺾인다. 빛이 만나는 곳마다 십자 폭발, 끝에 한곳으로 모인다 */
@@ -222,23 +222,25 @@ const SK = {
     const [x, y] = spot(E, g, h, BS.reach), { src, c } = start(E, g, h, "bishop"), D = BS;
     const lines = D.from.map((f) => bounce(D.half, f, D.bounce)), X = crossing(lines, D);
     const at = ([a, b]) => [Math.round(x + a), Math.round(y + b * E.squash)];
-    F(E, g, h, "bishop", D.end, { x, y, c, lines, X, snd: "bless" });
+    F(E, g, h, "bishop", D.end, { x, y, c, lines, X, snd: `ckGather:${D.start - 0.03}` });
     lines.forEach((L) => L.forEach((q, i) => {
       if (!i) return;
       const a = at(L[i - 1]), b = at(q), [ax, ay, len] = unit(E, a[0], a[1], b[0], b[1]);
-      later(h, D.start + q[2] * D.dur, () => { beam(E, g, h, src, a[0], a[1], ax, ay, len, D.w, D.mul); if (i % 2) snd(E, g, h, "ilCard"); });
+      later(h, D.start + q[2] * D.dur, () => { beam(E, g, h, src, a[0], a[1], ax, ay, len, D.w, D.mul); });
     }));
-    X.forEach((q) => later(h, D.start + q[2] * D.dur, () => { boom(E, g, h, src, ...at(q), D.cross.r, D.cross.mul); snd(E, g, h, "ncShot"); }));
+    X.forEach((q) => later(h, D.start + q[2] * D.dur, () => { boom(E, g, h, src, ...at(q), D.cross.r, D.cross.mul); snd(E, g, h, "ckRay"); }));
     later(h, D.focus.at, () => {
-      boom(E, g, h, src, x, y, D.focus.r, D.focus.mul, { stun: 0.3 }); snd(E, g, h, "wyBoom");
+      boom(E, g, h, src, x, y, D.focus.r, D.focus.mul, { stun: 0.3 }); snd(E, g, h, "ckLight");
       D.from.forEach((f, i) => leave(E, h, "bishop", ...at([f[0] * D.half, f[1] * D.half]), i));
     });
   },
   /* 04 룩 — 성탑 넷이 솟아 가운데로 밀고 들어온다. 길 위의 적은 가운데로 몰린다 */
   rook(E, g, h) {
     const [x, y] = spot(E, g, h, RK.reach), { src, c } = start(E, g, h, "rook"), D = RK, dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-    F(E, g, h, "rook", D.end, { x, y, c, snd: "wbRumble" });
-    later(h, D.rise.at, () => { for (const [ax, ay] of dirs) boom(E, g, h, src, ...off(E, x, y, ax, ay, D.far), D.rise.r, D.rise.mul); snd(E, g, h, "ncCrack"); });
+    F(E, g, h, "rook", D.end, { x, y, c, snd: `ckGrind:${D.rise.at - 0.02}` });
+    later(h, D.rise.at, () => { for (const [ax, ay] of dirs) boom(E, g, h, src, ...off(E, x, y, ax, ay, D.far), D.rise.r, D.rise.mul); snd(E, g, h, "ckHit"); });
+    later(h, D.sink, () => snd(E, g, h, `ckGrind:${D.hold - D.sink}`));      // 내려앉는 마찰음 — hold 에서 끊기고 돌진까지 조용하다
+    later(h, D.go, () => snd(E, g, h, `ckRush:${D.hit - D.go - 0.02}`));
     // 달리는 동안 조금씩 밀어 넣는다 — 몹은 끌고, 사람은 마지막에 한 번 밀친다
     const got = new Set(), n = 5;
     for (let i = 1; i <= n; i++) later(h, D.go + (D.hit - D.go) * (i / n), () => {
@@ -251,35 +253,35 @@ const SK = {
     });
     later(h, D.hit, () => {
       boom(E, g, h, src, x, y, D.crush.r, D.crush.mul, { stun: 0.5 });
-      E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ncSlam", kick: 0.6 });
+      E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckSlam", kick: 0.35 });
       if (h.pi === g.mySeat && h.map === "sandbox") g.halt = D.stop;              // 화면 짧게 정지 — 연습장 루프(Sandbox.jsx)만 읽는다
     });
-    D.debris.at.forEach((t) => later(h, t, () => { boom(E, g, h, src, x, y, D.debris.r, D.debris.mul); snd(E, g, h, "ncCrack"); }));
+    D.debris.at.forEach((t, i) => later(h, t, () => { boom(E, g, h, src, x, y, D.debris.r, D.debris.mul); if (!i) snd(E, g, h, "ckCrumble"); }));   // 파편 소리는 한 번만
     later(h, D.debris.at.at(-1), () => leave(E, h, "rook", x, y, c));
   },
   /* 05 퀸 — 흑백 여왕이 번갈아 여덟 방향으로 가르고, 양옆에서 동시에 벤 뒤 공간이 깨진다 */
   queen(E, g, h) {
     const [x, y] = spot(E, g, h, QN.reach), { src, c } = start(E, g, h, "queen"), D = QN;
-    F(E, g, h, "queen", D.end, { x, y, c, snd: "ilShuffle" });
+    F(E, g, h, "queen", D.end, { x, y, c, snd: `ckRush:${D.start - 0.04}` });
     D.dirs.forEach((deg, i) => {
       const a = deg * Math.PI / 180, ax = Math.cos(a), ay = Math.sin(a), p = off(E, x, y, ax, ay, -D.r);
-      later(h, D.start + D.gap * (i + 0.5), () => { beam(E, g, h, src, p[0], p[1], ax, ay, D.r * 2, D.w, D.mul); snd(E, g, h, "slash"); });
+      later(h, D.start + D.gap * (i + 0.5), () => { beam(E, g, h, src, p[0], p[1], ax, ay, D.r * 2, D.w, D.mul); snd(E, g, h, "ckCut"); });
     });
-    later(h, D.last.at, () => { beam(E, g, h, src, ...off(E, x, y, -1, 0, D.last.len / 2), 1, 0, D.last.len, D.last.w, D.last.mul); snd(E, g, h, "ncSlash"); });
+    later(h, D.last.at, () => { beam(E, g, h, src, ...off(E, x, y, -1, 0, D.last.len / 2), 1, 0, D.last.len, D.last.w, D.last.mul); snd(E, g, h, "ckCross"); });
     later(h, D.shatter.at, () => { boom(E, g, h, src, x, y, D.shatter.r, D.shatter.mul); snd(E, g, h, "ilGlass"); leave(E, h, "queen", x, y, c); });
   },
   /* 06 킹 — 지팡이 세 번(띄움 · 내리꽂음 · 8칸 붕괴)과 왕관 낙하 */
   king(E, g, h) {
     const [x, y] = spot(E, g, h, KG.reach), { src, c } = start(E, g, h, "king"), D = KG;
-    F(E, g, h, "king", D.end, { x, y, hx: h.x, hy: h.y, c, snd: "wbRumble" });
-    later(h, D.lift.at, () => { boom(E, g, h, src, x, y, D.r, D.lift.mul, { air: D.lift.air }); snd(E, g, h, "ncDomain"); });
-    later(h, D.slam.at, () => { boom(E, g, h, src, x, y, D.r, D.slam.mul, { stun: D.slam.stun }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ncSlam", kick: 0.3 }); });
+    F(E, g, h, "king", D.end, { x, y, hx: h.x, hy: h.y, c, snd: "ckGrind:0.45" });
+    later(h, D.lift.at, () => { boom(E, g, h, src, x, y, D.r, D.lift.mul, { air: D.lift.air }); snd(E, g, h, "ckHit"); });
+    later(h, D.slam.at, () => { boom(E, g, h, src, x, y, D.r, D.slam.mul, { stun: D.slam.stun }); snd(E, g, h, "ckHit"); });
     later(h, D.fall.at, () => {
       const cell = wide(E, h, D.cell);
       each(E, g, h, src, foes(E, g, h, x, y, cell * 2.2).filter((o) => { const a = Math.abs((o.x - x) / cell), b = Math.abs((o.y - y) / E.squash / cell); return Math.max(a, b) > 0.5 && Math.max(a, b) <= 1.55; }), D.fall.mul);
-      snd(E, g, h, "ncCrack");
+      snd(E, g, h, "ckCrumble");
     });
-    later(h, D.crown.at, () => { boom(E, g, h, src, x, y, D.crown.r, D.crown.mul, { stun: 0.5 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "wyBoom", kick: 0.45 }); leave(E, h, "king", x, y, c); });
+    later(h, D.crown.at, () => { boom(E, g, h, src, x, y, D.crown.r, D.crown.mul, { stun: 0.5 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckSlam", kick: 0.35 }); leave(E, h, "king", x, y, c); });
   },
   /* 07 캐슬링 — 처음: 룩 낙하. 다시: 자리 맞바꾸기(무적) · 사이 공간 절단 · 도착 지점 성벽 */
   castle(E, g, h) {
@@ -290,8 +292,8 @@ const SK = {
     if (!E.open(x, y, h.map, h)) return void no(E, g, h, "그 자리에는 놓을 수 없습니다");
     const { src, c } = start(E, g, h, "castle"), D = CS;
     const me = s.castle = { x, y, c, t: D.keep + D.drop.at, at: D.drop.at, map: h.map };
-    F(E, g, h, "cdrop", D.drop.at + 0.6, { x, y, c, at: D.drop.at, snd: "wyDive" });
-    later(h, D.drop.at, () => { boom(E, g, h, src, x, y, D.drop.r, D.drop.mul, { stun: 0.3 }); snd(E, g, h, "ncSlam"); me.down = 1; });
+    F(E, g, h, "cdrop", D.drop.at + 0.6, { x, y, c, at: D.drop.at, snd: `ckRush:${D.drop.at - 0.03}` });
+    later(h, D.drop.at, () => { boom(E, g, h, src, x, y, D.drop.r, D.drop.mul, { stun: 0.3 }); snd(E, g, h, "ckHit"); me.down = 1; });
   },
   /* 08 앙파상 — 3초 동안 지나온 길에 잔상을 세우고 차례로 벤 뒤 한꺼번에 돌려준다 */
   passant(E, g, h) {
@@ -301,14 +303,14 @@ const SK = {
     if (!list.length) return void no(E, g, h, "지울 적이 없습니다");
     const { src, c } = start(E, g, h, "passant");
     const ghosts = list.map((o) => ghostsOf(E, s, o)), T = D.start + D.gap * D.ghosts;
-    F(E, g, h, "passant", T + D.wait + D.end, { x: list[0].x, y: list[0].y, hx: h.x, hy: h.y, c, ghosts, type: list.map((o) => o.type || ""), snd: "ncDomain" });
-    for (let i = 0; i < D.ghosts; i++) later(h, D.start + D.gap * i, () => snd(E, g, h, "slash"));
+    F(E, g, h, "passant", T + D.wait + D.end, { x: list[0].x, y: list[0].y, hx: h.x, hy: h.y, c, ghosts, type: list.map((o) => o.type || ""), snd: `ckGather:${D.start - 0.04}` });
+    for (let i = 0; i < D.ghosts; i++) later(h, D.start + D.gap * i, () => snd(E, g, h, "ckCut"));
     later(h, T + D.wait, () => {
       for (const o of list) if (E.alive(g, h, o, h.map)) {
         hit(E, g, h, src, o, D.mul * D.ghosts);                          // 잔상이 받은 피해를 한꺼번에
         F(E, g, h, "burst", 0.7, { x: o.x, y: o.y, r: D.burst, c });
       }
-      snd(E, g, h, "ilGlass");
+      snd(E, g, h, "ilGlass"); snd(E, g, h, "ckHit");
       const o = list.find((q) => E.alive(g, h, q, h.map)) || list[0];
       leave(E, h, "pawn", Math.round(o.x), Math.round(o.y), c);
     });
@@ -317,16 +319,16 @@ const SK = {
   promo(E, g, h) {
     const [ax, ay] = aim(E, g, h, 500), { src, c } = start(E, g, h, "promo"), D = PR, len = wallCut(E, h, ax, ay, D.len);
     const x0 = h.x, y0 = h.y, p1 = off(E, x0, y0, ax, ay, len * 0.5), [x, y] = off(E, x0, y0, ax, ay, len);
-    F(E, g, h, "promo", D.end, { x, y, x0, y0, p1, ax, ay, c, snd: "ncMarch" });
+    F(E, g, h, "promo", D.end, { x, y, x0, y0, p1, ax, ay, c, snd: `ckGrind:${D.push.to - 0.03}` });
     later(h, D.push.to, () => {
       beam(E, g, h, src, x0, y0, ax, ay, len * 0.5, D.push.w, D.push.mul, (o) => (movable(E, o) ? { kb: [ax, ay, wallCut(E, h, ax, ay, D.push.kb, o.x, o.y)] } : {}));
-      snd(E, g, h, "enPunch");
+      snd(E, g, h, "ckHit");
     });
-    later(h, D.leap.at, () => { boom(E, g, h, src, x, y, D.leap.r, D.leap.mul, { stun: 0.3 }); snd(E, g, h, "ncSlam"); });
-    later(h, D.beam.at, () => { boom(E, g, h, src, x, y, D.beam.r, D.beam.mul); snd(E, g, h, "bless"); });
-    later(h, D.crush.at, () => { boom(E, g, h, src, x, y, D.crush.r, D.crush.mul, { stun: 0.4 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "wyBoom", kick: 0.3 }); });
-    D.queen.at.forEach((t) => later(h, t, () => { boom(E, g, h, src, x, y, D.queen.r, D.queen.mul); snd(E, g, h, "slash"); }));
-    later(h, D.queen.last, () => { boom(E, g, h, src, x, y, D.queen.r, D.queen.lastMul); snd(E, g, h, "ncSlash"); leave(E, h, "queen", x, y, c); });
+    later(h, D.leap.at, () => { boom(E, g, h, src, x, y, D.leap.r, D.leap.mul, { stun: 0.3 }); snd(E, g, h, "ckHit"); });
+    later(h, D.beam.at, () => { boom(E, g, h, src, x, y, D.beam.r, D.beam.mul); snd(E, g, h, "ckRay"); });
+    later(h, D.crush.at, () => { boom(E, g, h, src, x, y, D.crush.r, D.crush.mul, { stun: 0.4 }); snd(E, g, h, "ckHit"); });
+    D.queen.at.forEach((t) => later(h, t, () => { boom(E, g, h, src, x, y, D.queen.r, D.queen.mul); snd(E, g, h, "ckCut"); }));
+    later(h, D.queen.last, () => { boom(E, g, h, src, x, y, D.queen.r, D.queen.lastMul); snd(E, g, h, "ckCross"); quake(g, h, 0.25); leave(E, h, "queen", x, y, c); });
   },
   /* 10 갬빗 — 남은 기물까지 모두 부숴 검은 구체로. 기물이 많을수록 강하다 */
   gambit(E, g, h) {
@@ -336,16 +338,17 @@ const SK = {
     for (const p of s.pcs) list.push([p.x, p.y, p.k, p.c, 1]);
     s.pcs = [];
     const n = list.length, T = D.start + D.gap * n + D.wait, R = D.boom.r + D.boom.perR * n;
-    F(E, g, h, "gambit", T + D.end, { x, y, c, list, T, r: R, snd: "eqClank" });
+    F(E, g, h, "gambit", T + D.end, { x, y, c, list, T, r: R, snd: "ckPut" });
     list.forEach(([px, py], i) => later(h, D.start + D.gap * i, () => {
-      snd(E, g, h, i % 2 ? "ilGlass" : "ncCrack");
+      snd(E, g, h, "ckPut");
       const o = nearest(E, g, h, px, py, D.ring * 2) || nearest(E, g, h, x, y, R);       // 파편은 가장 가까운 적에게
       const q = o ? [Math.round(o.x), Math.round(o.y)] : [x, y];
       F(E, g, h, "shard", 0.4, { x: px, y: py, x1: q[0], y1: q[1], c: list[i][3] });
       later(h, 0.14, () => boom(E, g, h, src, q[0], q[1], D.shardR, D.shard));
     }));
+    later(h, T - D.wait, () => snd(E, g, h, `ckGather:${D.wait - D.hush}`));       // 구체가 부풀다가 hush 초 동안 숨을 죽인다
     for (const t of [0.3, 0.2, 0.1]) later(h, T - t, () => { for (const o of foes(E, g, h, x, y, R)) if (!isHero(o)) E.pull(g, o, x, y, D.pull); });
-    later(h, T, () => { boom(E, g, h, src, x, y, R, D.boom.mul + D.boom.per * n, { stun: 0.4 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "wbVoidOpen", kick: 0.5 }); });
+    later(h, T, () => { boom(E, g, h, src, x, y, R, D.boom.mul + D.boom.per * n, { stun: 0.4 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckVoid", kick: 0.35 }); });
   },
   /* 11 추크츠방 — 6초 동안 무엇을 해도 반격당한다(tickZug) */
   zug(E, g, h) {
@@ -365,17 +368,18 @@ const SK = {
     const [ax, ay] = aim(E, g, h, DS.len), { src, c } = start(E, g, h, "disc"), D = DS, px = -ay, py = ax;
     const len = wallCut(E, h, ax, ay, D.len), first = lane(E, g, h, h.x, h.y, ax, ay, len, D.w).sort((a, b) => gd(E, h.x, h.y, a) - gd(E, h.x, h.y, b))[0];
     const [x, y] = [h.x, h.y], far = Math.max(120, Math.min(len, first ? gd(E, x, y, first) : D.near)), [tx, ty] = off(E, x, y, ax, ay, far);
-    F(E, g, h, "disc", D.end, { x, y, ax, ay, len, far, x1: tx, y1: ty, c, snd: "ncMarch" });
-    later(h, D.fire, () => { beam(E, g, h, src, x, y, ax, ay, len, D.w, D.mul, { stun: 0.25 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "enHyper", kick: 0.35 }); });
+    F(E, g, h, "disc", D.end, { x, y, ax, ay, len, far, x1: tx, y1: ty, c, snd: "ckGrind:0.3" });
+    later(h, D.fire - 0.32, () => snd(E, g, h, "ckGather:0.25"));                    // 포구에 빛이 모이다 끊기고 쏜다
+    later(h, D.fire, () => { beam(E, g, h, src, x, y, ax, ay, len, D.w, D.mul, { stun: 0.25 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckCannon", kick: 0.3 }); });
     later(h, D.cross.at, () => {
       for (const sd of [1, -1]) {
         const b = off(E, tx, ty, px * sd - ax * 0.6, py * sd - ay * 0.6, D.side), [vx, vy, d] = unit(E, b[0], b[1], tx, ty);
         beam(E, g, h, src, b[0], b[1], vx, vy, d * 1.9, D.cross.w, D.cross.mul);
       }
-      snd(E, g, h, "ncShot");
+      snd(E, g, h, "ckRay");
     });
     later(h, D.slam.at, () => {
-      boom(E, g, h, src, tx, ty, D.slam.r, D.slam.mul, { stun: 0.4 }); snd(E, g, h, "wyBoom");
+      boom(E, g, h, src, tx, ty, D.slam.r, D.slam.mul, { stun: 0.4 }); snd(E, g, h, "ckHit");
       leave(E, h, "knight", tx, ty, 1); leave(E, h, "rook", x, y, c);
     });
   },
@@ -395,34 +399,35 @@ const SK = {
     const s = st(h), [x, y] = spot(E, g, h, UL.reach), { src, c } = start(E, g, h, "mate"), D = UL, S = D.cell * D.n / 2;
     s.throne = D.busy; E.stop(h);
     call(E, g, h, "이것으로 끝이다.", 1.8);
-    F(E, g, h, "mate", D.end, { x, y, hx: h.x, hy: h.y, c, snd: "wbRumble" });
+    F(E, g, h, "mate", D.end, { x, y, hx: h.x, hy: h.y, c, snd: `ckGrind:${D.rise.at - 0.03}` });
     const on = () => foes(E, g, h, x, y, S * 1.5).filter((o) => Math.abs(o.x - x) <= S + 20 && Math.abs(o.y - y) / E.squash <= S + 20);
     const row = (d, sd, mul) => each(E, g, h, src, on().filter((o) => { const v = sd ? (o.x - x) : (o.y - y) / E.squash; return Math.abs(v - d) <= D.block.w / 2 + (o.rad || 16) * 0.5; }), mul);
-    later(h, D.rise.at, () => { for (const o of on()) { hit(E, g, h, src, o, D.rise.mul); E.cc(g, h, o, { stun: D.rise.stun }); const m = markOf(h, o); m.king = D.king.at - D.rise.at + 0.3; s.seen.add(o); } snd(E, g, h, "ncCrack"); });
+    later(h, D.rise.at, () => { for (const o of on()) { hit(E, g, h, src, o, D.rise.mul); E.cc(g, h, o, { stun: D.rise.stun }); const m = markOf(h, o); m.king = D.king.at - D.rise.at + 0.3; s.seen.add(o); } snd(E, g, h, "ckHit"); });
     // 2단계 — 폰 진군 · 나이트 추격 · 비숍과 룩의 길 막기. 판 밖으로 나가려는 몹은 도로 끌려온다
-    for (let i = 0; i < D.march.n; i++) later(h, D.march.from + D.march.gap * i, () => { each(E, g, h, src, on(), D.march.mul); snd(E, g, h, "ncSlam"); });
+    for (let i = 0; i < D.march.n; i++) later(h, D.march.from + D.march.gap * i, () => { each(E, g, h, src, on(), D.march.mul); snd(E, g, h, "ckHit"); });
     D.knight.at.forEach((t) => later(h, t, () => { for (const o of on().slice(0, 4)) { F(E, g, h, "tap", 0.6, { x: o.x, y: o.y, c, pc: 1, at: 0.12 }); later(h, 0.12, () => boom(E, g, h, src, o.x, o.y, D.knight.r, D.knight.mul)); } }));
-    D.block.at.forEach((t, i) => later(h, t, () => { row(-S + D.cell / 2, i, D.block.mul); row(S - D.cell / 2, i, D.block.mul); row(0, i, D.block.mul); snd(E, g, h, "enHyper"); }));
+    D.block.at.forEach((t, i) => later(h, t, () => { row(-S + D.cell / 2, i, D.block.mul); row(S - D.cell / 2, i, D.block.mul); row(0, i, D.block.mul); snd(E, g, h, "ckRay"); }));
     for (let t = D.army; t < D.king.at; t += 0.2) later(h, t, () => { for (const o of s.seen) if (o.ckm?.[h.pi]?.king > 0 && !isHero(o) && E.alive(g, h, o, h.map) && Math.max(Math.abs(o.x - x), Math.abs(o.y - y) / E.squash) > S - 40) E.pull(g, o, x, y, 90); });
     // 3단계 — 퀸이 남은 길을 끊고 판이 바깥 줄부터 무너진다
     later(h, D.mark, () => { snd(E, g, h, "ncReap"); });
     for (let i = 0; i < D.cuts.n; i++) later(h, D.cuts.from + D.cuts.gap * i, () => {
       const o = on()[0], q = o ? [Math.round(o.x), Math.round(o.y)] : [x, y], a = (i * 137.5) * Math.PI / 180;
-      F(E, g, h, "qcut", 0.5, { x: q[0], y: q[1], a, len: S * 1.7, c: (c + i) & 1, snd: "slash" });
+      F(E, g, h, "qcut", 0.5, { x: q[0], y: q[1], a, len: S * 1.7, c: (c + i) & 1, snd: "ckCut" });
       beam(E, g, h, src, ...off(E, q[0], q[1], Math.cos(a), Math.sin(a), -S * 0.85), Math.cos(a), Math.sin(a), S * 1.7, D.cuts.w, D.cuts.mul);
     });
     for (let k = 0; k < 3; k++) later(h, D.fall.from + D.fall.gap * k, () => {
       const R = S - k * D.cell;
-      each(E, g, h, src, on().filter((o) => { const m = Math.max(Math.abs(o.x - x), Math.abs(o.y - y) / E.squash); return m <= R + 10 && m > R - D.cell; }), D.fall.mul); snd(E, g, h, "ncCrack");
+      each(E, g, h, src, on().filter((o) => { const m = Math.max(Math.abs(o.x - x), Math.abs(o.y - y) / E.squash); return m <= R + 10 && m > R - D.cell; }), D.fall.mul); if (!k) snd(E, g, h, "ckCrumble");
     });
     // 4단계 — 손가락으로 마지막 기물을 밀면 검은 킹이 떨어진다
-    later(h, D.still, () => snd(E, g, h, "eqClank"));
+    later(h, D.still, () => snd(E, g, h, "ckPut"));
     later(h, D.push, () => {
       const o = nearest(E, g, h, x, y, S * 1.4), q = o ? [Math.round(o.x), Math.round(o.y)] : [x, y];
-      F(E, g, h, "kfall", D.end - D.push, { x: q[0], y: q[1], bx: x, by: y, at: D.king.at - D.push, snd: "wyDive" });
+      F(E, g, h, "kfall", D.end - D.push, { x: q[0], y: q[1], bx: x, by: y, at: D.king.at - D.push });
+      later(h, D.tip, () => snd(E, g, h, "ckPut"));                              // 마지막 기물이 쓰러지는 「톡」 — 그 뒤 검은 킹이 떨어질 때까지 아무 소리도 없다
       later(h, D.king.at - D.push, () => {
         each(E, g, h, src, on(), D.king.mul, { stun: 0.8 });
-        E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "wyUlt", kick: 0.6 });
+        E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckSlam", kick: 0.45 });
         leave(E, h, "king", q[0], q[1], 1);
       });
     });
@@ -472,9 +477,9 @@ function swap(E, g, h, s) {
   h.inv = Math.max(h.inv || 0, D.inv); s.busy = D.move;                 // 교환하는 동안 무적
   s.move = { t: 0, dur: D.move, from, to };
   call(E, g, h, "교환");
-  F(E, g, h, "cswap", D.move + D.wall.at + D.end, { x: from[0], y: from[1], x1: to[0], y1: to[1], c: q.c, move: D.move, wall: D.move + D.wall.at, snd: "ilBlink" });
-  later(h, D.move, () => { beam(E, g, h, src, from[0], from[1], ax, ay, len, D.w, D.cut); snd(E, g, h, "ncSlash"); leave(E, h, "rook", from[0], from[1], q.c); });
-  later(h, D.move + D.wall.at, () => { boom(E, g, h, src, to[0], to[1], D.wall.r, D.wall.mul, { stun: 0.4 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ncCrack", kick: 0.25 }); });
+  F(E, g, h, "cswap", D.move + D.wall.at + D.end, { x: from[0], y: from[1], x1: to[0], y1: to[1], c: q.c, move: D.move, wall: D.move + D.wall.at, snd: `ckRush:${D.move - 0.02}` });
+  later(h, D.move, () => { beam(E, g, h, src, from[0], from[1], ax, ay, len, D.w, D.cut); snd(E, g, h, "ckCut"); leave(E, h, "rook", from[0], from[1], q.c); });
+  later(h, D.move + D.wall.at, () => { boom(E, g, h, src, to[0], to[1], D.wall.r, D.wall.mul, { stun: 0.4 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckSlam", kick: 0.2 }); });
 }
 
 /* ── 08 지나온 길 → 잔상 자리. 거의 안 움직였으면 지금 자리에 겹쳐 세운다(부채꼴로 조금씩 벌린다) ── */
@@ -510,9 +515,9 @@ function tickZug(E, g, h, s, dt) {
       if (z.cd[k] > 0) return;
       const A = D[k];
       z.cd[k] = A.gap; z.used[A.pc] = 1;
-      F(E, g, h, "zhit", 0.9, { x: o.x, y: o.y, pc: A.pc, c: z.c, at: D.delay, r: A.r || A.w, len: A.len || 0, ...props, snd: k === "still" ? undefined : "ilCard" });
+      F(E, g, h, "zhit", 0.9, { x: o.x, y: o.y, pc: A.pc, c: z.c, at: D.delay, r: A.r || A.w, len: A.len || 0, ...props, snd: k === "still" ? undefined : "ckPut" });
       const at = [o.x, o.y];
-      later(h, D.delay, () => { fire(at, A); snd(E, g, h, "ncHit"); });
+      later(h, D.delay, () => { fire(at, A); if (z.t > 0) snd(E, g, h, "ckHit"); });   // 끝난 뒤에는 마지막 한 방의 무음을 지킨다
       z.c = 1 - z.c;
     };
     const ring = (at, A) => boom(E, g, h, z.src, at[0], at[1], A.r, A.mul);
@@ -527,10 +532,10 @@ function tickZug(E, g, h, s, dt) {
     if (z.t > 0) return true;
     const kinds = Object.keys(z.used);                                    // 끝 — 나섰던 기물이 한꺼번에
     if (kinds.length) {
-      F(E, g, h, "zend", 0.3 + D.end, { x: o.x, y: o.y, kinds, c: z.c, at: 0.3, r: D.last.r, snd: "ncDomain" });
+      F(E, g, h, "zend", 0.3 + D.end, { x: o.x, y: o.y, kinds, c: z.c, at: 0.3, r: D.last.r, snd: "ckGather:0.2" });
       const src = z.src, x = o.x, y = o.y;
       later(h, 0.3, () => {
-        boom(E, g, h, src, x, y, D.last.r, D.last.mul * kinds.length); snd(E, g, h, "wyBoom");
+        boom(E, g, h, src, x, y, D.last.r, D.last.mul * kinds.length); snd(E, g, h, "ckSlam");
         kinds.slice(0, 3).forEach((k, i) => { const a = (i / 3) * TAU - Math.PI / 2; leave(E, h, k, ...off(E, x, y, Math.cos(a), Math.sin(a), PC.cell * 1.4), i & 1); });
       });
     }
@@ -544,7 +549,7 @@ function placeBlind(E, g, h, s) {
   if (B.spots.length >= BL.max) return void no(E, g, h, "더 둘 수 없습니다. 다시 눌러 드러냅니다", WARN);
   const [x, y] = spot(E, g, h, BL.reach), k = BL.order[B.spots.length % BL.order.length];
   B.spots.push([x, y, k]);
-  F(E, g, h, "place", 0.5, { x, y, pc: k, c: (B.c + B.spots.length) & 1, only: h.pi, snd: "eqBeep" });
+  F(E, g, h, "place", 0.5, { x, y, pc: k, c: (B.c + B.spots.length) & 1, only: h.pi, snd: "ckPut" });
 }
 const ARMS = { rook: [0, 90, 180, 270], bishop: [45, 135, 225, 315], queen: [0, 45, 90, 135, 180, 225, 270, 315], knight: [], pawn: [225, 315] };
 function reveal(E, g, h, s) {
@@ -560,16 +565,16 @@ function reveal(E, g, h, s) {
   }
   const last = T + D.gap * (spots.length - 1), life = last + D.collapse.at + D.end;
   call(E, g, h, "공개");
-  F(E, g, h, "blind", life, { x: Math.round(spots.reduce((v, q) => v + q[0], 0) / spots.length), y: Math.round(spots.reduce((v, q) => v + q[1], 0) / spots.length), spots, X, warn, T, c: B.c, snd: "wbVoidOpen" });
+  F(E, g, h, "blind", life, { x: Math.round(spots.reduce((v, q) => v + q[0], 0) / spots.length), y: Math.round(spots.reduce((v, q) => v + q[1], 0) / spots.length), spots, X, warn, T, c: B.c, snd: "ckGather:0.12" });
   spots.forEach(([x, y], i) => later(h, T + D.gap * i, () => {
     boom(E, g, h, src, x, y, D.r, D.mul);
     const got = new Set();
     for (const a of arms[i]) for (const o of lane(E, g, h, x, y, a[0], a[1], D.arm, D.w)) got.add(o);
     each(E, g, h, src, got, D.line);
-    snd(E, g, h, i % 2 ? "ncSlash" : "ncSlam");
+    snd(E, g, h, "ckHit");
     leave(E, h, spots[i][2], x, y, (B.c + i) & 1);
   }));
-  later(h, last + D.collapse.at, () => { for (const [x, y] of X) boom(E, g, h, src, x, y, D.collapse.r, D.collapse.mul); if (X.length) snd(E, g, h, "wbVoidTear"); });
+  later(h, last + D.collapse.at, () => { for (const [x, y] of X) boom(E, g, h, src, x, y, D.collapse.r, D.collapse.mul); if (X.length) { snd(E, g, h, "ilGlass"); snd(E, g, h, "ckVoid"); }; });
   later(h, T, () => { s.blind = null; });
 }
 

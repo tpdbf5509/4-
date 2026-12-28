@@ -1,7 +1,7 @@
 /* 키 설정 창 — 내 캐릭터가 실제로 쓰는 행동만 보이게 거르고, 구역 · 겹침 · 비어 있음을 셈한다(11월 17일 사용자 "자기 스킬에 맞는 키만").
    저장된 키는 건드리지 않는다. 안 보이는 행동의 키도 그대로 남고, 직업이 바뀌면 다시 보인다.
    keyMap 이 겹친 키를 BLOOD-001 · Gambler 002 먼저 잡으므로(RpgView), 안 쓰는 행동과 겹친 키는 충돌로 치지 않는다 */
-import { KEY_ACTIONS, BLOOD_ACTS } from "./keys.js";
+import { KEY_ACTIONS, BLOOD_ACTS, TEMP_ACTS } from "./keys.js";
 import { GM_SLOTS, GM_SKILLS } from "./gamblerData.js";
 
 // 직업과 상관없이 늘 쓰는 행동
@@ -46,6 +46,13 @@ function baseActs(who) {
   return s;
 }
 
+/* 키가 겹칠 때 먼저 잡을 행동 차례(keyMap first) — 내 직업 전용 칸, 그다음 내가 쓰는 행동. 안 쓰는 직업의 행동은 마지막이라 키를 가로채지 못한다 */
+export function keyOrder(who) {
+  const on = activeActs(who), hj = who && hiddenOf(who);
+  const own = hj ? hj.slots.map((q) => q.act) : who && who.blood ? BLOOD_ACTS : [];
+  return [...own, ...KEY_ACTIONS.map((a) => a.id).filter((id) => on.has(id) && !own.includes(id))];
+}
+
 /* 행동 옆 보조 설명 — 이 직업에서 그 키가 무엇을 하는지 */
 export function actNote(id, who) {
   if (!who) return "";
@@ -81,4 +88,5 @@ export function keyLayout(binds, who, showOff = false) {
 /* 안 쓰는 행동 수 — 「다른 직업 키 N개」 안내 */
 export const offCount = (who) => KEY_ACTIONS.filter((a) => !hiddenRow(who, a.id)).length - activeActs(who).size;
 // 연습장에서 아예 다루지 않는 행동(물약 · 창) — 「안 쓰는 키 보기」에도 넣지 않는다
-const hiddenRow = (who, id) => !!(who && who.sandbox && SANDBOX_OFF.includes(id));
+// 체온 칸은 011 이 아니면 어디에도 보이지 않는다(히든 직업을 미리 알리지 않는다)
+const hiddenRow = (who, id) => !!(who && ((who.sandbox && SANDBOX_OFF.includes(id)) || (TEMP_ACTS.includes(id) && !activeActs(who).has(id))));

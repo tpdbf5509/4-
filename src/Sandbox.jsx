@@ -58,7 +58,7 @@ import { unlockKitsune, kitsuneView } from "./game/kitsuneJob.js";
 import { kitsuneIconStyle } from "./game/kitsuneArt.js";
 import { dancerIconStyle } from "./game/dancerArt.js";   // 무희 스킬 설명 창 아이콘(12월 19일)
 import { KitsuneBar } from "./KitsuneHud.jsx";
-import { FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FLAME_TITLE, FROST_TITLE, FL_SLOTS, FR_SLOTS, FR_TEMP_CODES, FR_TEMP_ACTS, DC_WEAPON_ACT2, dcKeys } from "./game/dancerData.js";   // 히든 직업 010 · 011(12월 18일 연습장, 12월 19일 실제 게임)
+import { FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FLAME_TITLE, FROST_TITLE, FL_SLOTS, FR_SLOTS, FR_TEMP_ACTS, DC_WEAPON_ACT2, dcKeys } from "./game/dancerData.js";   // 히든 직업 010 · 011(12월 18일 연습장, 12월 19일 실제 게임)
 import { unlockDancer, dancerView } from "./game/dancerJob.js";
 import { DancerBar } from "./DancerHud.jsx";
 import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT, WM_BASIC, WM_KEY_HIDDEN } from "./game/weaponmasterData.js";   // 히든 직업 Weapon Master 008(12월 6일 — 연습장에만)
@@ -68,7 +68,8 @@ import SkillInfoPanel from "./SkillInfoPanel.jsx";
 import { hiddenSkillInfo, withLvLocks } from "./game/hiddenSkillInfo.js";
 import sfx from "./game/sfx.js";
 import { pointerSkillAim, pointerSkillPt, aimedSkillInput, engineerAimPt } from "./game/skillAim.js";
-import { KEY_ACTIONS, BLOOD_ACTS, SANDBOX_KEYS, loadKeys, saveKeys, keyMap, keyOf, mouseCode } from "./game/keys.js";
+import { keyOrder } from "./game/keyScope.js";
+import { KEY_ACTIONS, BLOOD_ACTS, TEMP_ACTS, SANDBOX_KEYS, loadKeys, saveKeys, keyMap, keyOf, mouseCode, frostKeys } from "./game/keys.js";
 import SandboxKeys from "./SandboxKeys.jsx";
 import { SANDBOX, SANDBOX_LAYOUTS } from "./game/sandboxData.js";
 import { useTouch } from "./ui/touch.js";
@@ -81,34 +82,24 @@ const MOVE = { up: "up", down: "down", left: "left", right: "right" };
 const HOLD_WSK = new Set(["azure_dual", "blood_gun"]);   // 누르고 있는 동안 차징하는 무기 스킬(RpgView 와 같다)
 const BLOOD_OFF = /^(use\d|adv|advUlt|healMode)$/;      // BLOOD-001 은 일반 스킬 칸 · 전직 스킬을 쓰지 않는다
 // Gambler 002 — 새 키 칸을 만들지 않고 기존 행동 키를 빌려 쓴다(gamblerData.js GM_SLOTS). 3 · 4 는 BLOOD-001 칸과 같은 키라 먼저 잡는다
-const GM_FIRST = GM_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const GM_BY_ACT = Object.fromEntries(GM_SLOTS.map((q) => [q.act, q.s]));
 const GM_LAST = { dice: "운명의 눈", rain: "코인 폭우" };
 // Engineer 003 — 같은 행동 키 칸을 빌린다(engineerData.js EN_SLOTS, 기획안 "002~006 은 공통 슬롯")
-const EN_FIRST = EN_KEY_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a) || a === EN_FORM_ACT);
 const EN_BY_ACT = Object.fromEntries(EN_KEY_SLOTS.map((q) => [q.act, q.s]));
 // Necromancer 004 — Gambler 002 와 같은 키 자리를 빌린다(necroData.js NC_SLOTS)
-const NC_FIRST = NC_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const NC_BY_ACT = Object.fromEntries(NC_SLOTS.map((q) => [q.act, q.s]));
 // Wyvern Knight 006 — 같은 공통 칸 일곱 + F(천공강습) · X(아르카디온, wyvernData.js WY_SLOTS)
-const SPEC_FIRST = kit.map(q => q.act).filter(a => BLOOD_ACTS.includes(a));
-const WY_FIRST = WY_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const WY_BY_ACT = Object.fromEntries(WY_SLOTS.map((q) => [q.act, q.s]));
 // Illusionist 005 — 같은 행동 키 칸을 빌린다(illusionData.js IL_SLOTS)
-const IL_FIRST = IL_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const IL_BY_ACT = Object.fromEntries(IL_SLOTS.map((q) => [q.act, q.s]));
 // Leviathan 007 — 기존 행동 키를 빌린다(leviathanData.js LV_SLOTS)
-const LV_FIRST = LV_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const LV_BY_ACT = Object.fromEntries(LV_SLOTS.map((q) => [q.act, q.s]));
 // Kitsune 009 — 기존 행동 키를 빌린다(kitsuneData.js KS_SLOTS, SHIFT 는 큰 기술 칸)
-const KS_FIRST = KS_SLOTS.map((q) => q.act).filter((a) => BLOOD_ACTS.includes(a));
 const KS_BY_ACT = Object.fromEntries(KS_SLOTS.map((q) => [q.act, q.s]));
-// 010 · 011 — 기존 행동 키를 빌린다(dancerData.js). 010 은 X 무기 스킬이 전용 무기 칸(H)과 같고, 011 은 H 가 낙화귀원 · X 가 일섬설야(12월 19일 개편). 011 은 체온 키(J K L U Y O N B)도 빌린다
-const DC_FIRST = [...new Set([...FL_SLOTS.map((q) => q.act), ...FR_TEMP_ACTS])].filter((a) => BLOOD_ACTS.includes(a));
+// 010 · 011 — 기존 행동 키를 빌린다(dancerData.js). 010 은 X 무기 스킬이 전용 무기 칸(H)과 같고, 011 은 H 가 낙화귀원 · X 가 일섬설야(12월 19일 개편). 011 체온은 전용 칸(keys.js TEMP_ACTS)
 const FL_BY_ACT = { ...Object.fromEntries(FL_SLOTS.map((q) => [q.act, q.s])), [DC_WEAPON_ACT2]: "flWeapon" };
 const FR_BY_ACT = { ...Object.fromEntries(FR_SLOTS.map((q) => [q.act, q.s])), [DC_WEAPON_ACT2]: "frWeapon" };
 // Weapon Master 008 — 슬롯 1~8 은 기존 행동 키(weaponmasterData.js WM_KEYS), 무기 메뉴는 Z
-const WM_FIRST = [...WM_KEYS, WM_MENU_ACT].filter((a) => BLOOD_ACTS.includes(a));
 // 흔적 추출 연습 몹 — 그림자 종류 다섯이 하나씩 나오게(캐릭터 앞 [가로 칸, 세로 칸, 몹 종류])
 const NC_PREY = [[5, -1.5, "goblin"], [6, 1.5, "wolf"], [7.5, 0, "skeletal"], [9, -1.5, "necro"], [9, 1.5, "ogre"]];
 // 명부에 바로 넣을 수 있는 몹 — 게임의 모든 몹 종류(허수아비만 뺀다, 11월 17일 사용자 "현재 존재하는 모든 몹 전부")
@@ -335,6 +326,7 @@ export default function Sandbox() {
   const [savedBinds, setBinds] = useState(() => loadKeys(SANDBOX_KEYS));   // 연습장 키 — 게임 키와 따로(처음엔 게임 키에서 시작)
   const [keysOpen, setKeysOpen] = useState(false);          // 키 설정 창
   const keysOpenRef = useRef(false);
+  const keyWhoRef = useRef(null);                           // 지금 직업이 쓰는 키 — 키 설정 창과 키 판정이 같은 것을 본다
   keysOpenRef.current = keysOpen;
   useEffect(() => { saveKeys(savedBinds, SANDBOX_KEYS); }, [savedBinds]);
   const [autoOn, setAutoOn] = useState(loadAuto);           // 자동 평타
@@ -347,7 +339,7 @@ export default function Sandbox() {
   const set = (patch) => setCfg((c) => ({ ...c, ...patch }));
 
   const blood = cfg.adv === "blood", engineer = cfg.adv === "engineer", gambler = cfg.adv === "gambler" || engineer, necro = cfg.adv === "necro", illusion = cfg.adv === "illusion", wyvern = cfg.adv === "wyvern", leviathan = cfg.adv === "leviathan", wmaster = cfg.adv === "weaponmaster", kitsune = cfg.adv === "kitsune", flame = cfg.adv === FLAME_ID, frost = cfg.adv === FROST_ID, dancer = flame || frost;   // gambler — 무기 없는 히든 직업(002~) 공통 칸
-  const binds = useMemo(() => (illusion ? rainKeys(savedBinds) : savedBinds), [illusion, savedBinds]);   // 트릭 레인 키 — WASD 로 걷지 않으면 A
+  const binds = useMemo(() => (illusion ? rainKeys(savedBinds) : frost ? frostKeys(savedBinds) : savedBinds), [illusion, frost, savedBinds]);   // 트릭 레인 키 — WASD 로 걷지 않으면 A
   const spec = cfg.adv === "specialist";
   const hidden = spec || gambler || necro || illusion || wyvern || leviathan || wmaster || kitsune || dancer;    // 무기 · 일반 스킬 칸이 없는 히든 직업
   const skJob = dancer ? cfg.adv : kitsune ? "kitsune" : leviathan ? "leviathan" : wyvern ? "wyvern" : engineer ? "engineer" : necro ? "necromancer" : illusion ? "illusionist" : gambler ? "gambler" : "";   // 스킬 설명 창을 쓰는 히든 직업
@@ -447,7 +439,7 @@ export default function Sandbox() {
     const isWm = () => !!weaponmasterView(G.current?.heroes[0]);
     const isKs = () => !!kitsuneView(G.current?.heroes[0]);
     const dcJob = () => dancerView(G.current?.heroes[0])?.job || "";
-    const kmap = () => keyMap(binds, isBlood() ? BLOOD_ACTS : isGm() ? GM_FIRST : isEn() ? EN_FIRST : isNc() ? NC_FIRST : isIl() ? IL_FIRST : isSpec() ? SPEC_FIRST : isWy() ? WY_FIRST : isLv() ? LV_FIRST : isWm() ? WM_FIRST : isKs() ? KS_FIRST : dcJob() ? DC_FIRST : []);
+    const kmap = () => keyMap(binds, keyOrder(keyWhoRef.current));
     const A = (k, d) => actRef.current(k, d);
     const press = (a) => {
       if (isSpec()) {
@@ -531,8 +523,6 @@ export default function Sandbox() {
     const typing = (t) => t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
     const onKey = (e) => {
       if (typing(e.target) || keysOpenRef.current) return;   // 키 설정 창이 열려 있으면 조작하지 않는다
-      const nt = dcJob() === FROST_ID ? FR_TEMP_CODES.indexOf(e.code) : -1;   // 011 — 숫자판 1~8 이 먼저(이때만 숫자판 스킬 · 물약을 멈춘다)
-      if (nt >= 0) { e.preventDefault(); if (!e.repeat) A("hidden", { op: "temp", tier: nt }); return; }
       // M — 히든 직업 스킬 설명 창. 키 행동 「스킬 설명」(기본 M)이 생긴 뒤로는 그 키를 따른다(그 키가 다른 행동에 묶여 있으면 그 행동이 먼저)
       if ((kmap()[e.code] === "skills" || (e.code === "KeyM" && !kmap()[e.code])) && (isGm() || isEn() || isNc() || isIl() || isWy() || isLv())) { e.preventDefault(); if (!e.repeat) skToggle.current(); return; }
       const a = kmap()[e.code];
@@ -688,7 +678,7 @@ export default function Sandbox() {
   // 조작 안내 — 이 캐릭터가 쓰는 행동만
   const helpActs = KEY_ACTIONS.filter((a) => a.group === "전투" && !a.id.startsWith("pot") && keyOf(binds, a.id) && (
     hidden ? ["fire", "dash"].includes(a.id) : blood ? BLOOD_ACTS.includes(a.id) || ["fire", "dash", "wskill"].includes(a.id)
-      : !BLOOD_ACTS.includes(a.id) && (!["adv", "advUlt", "healMode"].includes(a.id) || (cfg.adv && (a.id === "adv" || (a.id === "advUlt" && cfg.adv === "summoner") || (a.id === "healMode" && cfg.adv === "healer"))))
+      : !BLOOD_ACTS.includes(a.id) && !TEMP_ACTS.includes(a.id) && (!["adv", "advUlt", "healMode"].includes(a.id) || (cfg.adv && (a.id === "adv" || (a.id === "advUlt" && cfg.adv === "summoner") || (a.id === "healMode" && cfg.adv === "healer"))))
   ));
   // 키 설정 창이 보일 행동 — 고른 직업 그대로(히든 직업은 빌린 키 칸과 스킬 이름)
   const keyWho = {
@@ -698,6 +688,7 @@ export default function Sandbox() {
       : gambler ? { slots: GM_SLOTS, skills: GM_SKILLS, fire: GM_CHIP.name } : null,
     adv: !blood && ADV_CLASSES.some((q) => q.id === cfg.adv && q.job === cfg.job) ? cfg.adv : "",
   };
+  keyWhoRef.current = keyWho;
   const el = ELEM_BY_ID[elemFor(cfg.job, cfg.elem)];
   const hjName = flame ? FLAME_NAME : frost ? FROST_NAME : kitsune ? KITSUNE_NAME : wmaster ? WEAPONMASTER_NAME : leviathan ? LEVIATHAN_NAME : wyvern ? WYVERN_NAME : engineer ? ENGINEER_NAME : necro ? NECRO_NAME : illusion ? ILLUSION_NAME : gambler ? GAMBLER_NAME : blood ? BLOOD_NAME : "";
   // 히든 직업은 검사 · 마법사 · 궁수 묶음이 아니라 히든 계열로 보인다(11월 20일)
@@ -780,7 +771,7 @@ export default function Sandbox() {
               onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {wmaster && wmOpen && hud && hud.wm && <WeaponmasterMenu v={hud.wm} keyOf={key} onClose={() => setWmOpen(false)}
               onHand={(i) => act("hidden", { op: "hand", s: i })} onSlots={(list) => act("hidden", { op: "slots", list })} onShow={(on) => act("hidden", { op: "show", v: on ? 1 : 0 })} />}
-            {dancer && hud && hud.dc && <DancerBar v={hud.dc} keyOf={key} onUse={gmUse} onTemp={(i) => act("hidden", { op: "temp", tier: i })} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
+            {dancer && hud && hud.dc && <DancerBar v={hud.dc} keyOf={(a, all) => (touch ? "" : keyOf(binds, a, all))} onUse={gmUse} onTemp={(i) => act("hidden", { op: "temp", tier: i })} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {kitsune && hud && hud.ks && <KitsuneBar v={hud.ks} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {leviathan && hud && hud.lv && <LeviathanBar v={hud.lv} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {illusion && hud && hud.il && <IllusionBar v={hud.il} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
@@ -837,7 +828,7 @@ export default function Sandbox() {
                 <button type="button" className={`jt-chip ${frost ? "on" : ""}`} aria-pressed={frost} onClick={() => pickAdv(FROST_ID)}>{FROST_NAME}</button>
               </div>
               {flame && <p className="mk-note">{FLAME_TITLE}. 꽃은 12송이까지 남고 2초에 만개합니다. R 로 모두 태웁니다. 덜 핀 꽃은 절반 피해입니다. H(또는 X)는 전용 무기 홍연입니다.</p>}
-              {frost && <p className="mk-note">{FROST_TITLE}. 숫자판 1~8 또는 J K L U Y O N B 로 체온을 바로 고릅니다. 낮을수록 피해가 커지고 체력이 줄어듭니다. 체력이 0이 되면 쓰러집니다. 무적을 켜도 체온 소모는 막지 못합니다. 0℃ 아래에서 맞힌 적에게 설화각인이 쌓이고 다섯이면 1초 얼어붙습니다. 1 · 2 · R · Z · F 는 다시 누르면 다음 동작으로 이어집니다. 4 화경전생은 0.6초 안에 맞아야 반격하고 실패하면 빈틈이 생깁니다. H 는 얼음꽃을 거둬 36.5℃ 로 돌아가고, G 만화동천은 다시 눌러 끝냅니다. X 는 전용 무기 월백입니다.</p>}
+              {frost && <p className="mk-note">{FROST_TITLE}. 체온 여덟 단계를 키로 바로 고릅니다. 키는 키 설정에서 바꿉니다. 낮을수록 피해가 커지고 체력이 줄어듭니다. 체력이 0이 되면 쓰러집니다. 무적을 켜도 체온 소모는 막지 못합니다. 0℃ 아래에서 맞힌 적에게 설화각인이 쌓이고 다섯이면 1초 얼어붙습니다. 1 · 2 · R · Z · F 는 다시 누르면 다음 동작으로 이어집니다. 4 화경전생은 0.6초 안에 맞아야 반격하고 실패하면 빈틈이 생깁니다. H 는 얼음꽃을 거둬 36.5℃ 로 돌아가고, G 만화동천은 다시 눌러 끝냅니다. X 는 전용 무기 월백입니다.</p>}
               {wmaster && <p className="mk-note">계승 무기 셋과 각성 무기 13종을 모두 가진 채 시작합니다. 무기 메뉴({key(WM_MENU_ACT) || "Z"})에서 슬롯을 8칸까지 고르고 손에 들 무기를 바꿉니다.
                 슬롯 키는 그 무기에 명령하고, 손에 든 무기의 키는 손에서 씁니다. 평타는 손에 든 무기를 따릅니다(검 {WM_BASIC.sword.r} · 활 {WM_BASIC.bow.range} · 지팡이 {WM_BASIC.staff.range}). 각성 기술은 다음 단계에서 열립니다.</p>}
               {kitsune && <>

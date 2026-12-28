@@ -33,7 +33,7 @@ function Temp({ v, keyOf: key, onTemp }) {
         {FR_TIERS.map((q, i) => (
           <button key={i} type="button" className={`${i === v.tier ? "on" : ""} ${i === v.pend ? "pend" : ""}`}
             onPointerDown={(e) => { e.preventDefault(); onTemp(i); }} title={`${q.c} — 피해 ×${q.mul} · 사람에게 ×${q.pvp}${q.drain ? ` · 초당 최대 체력 ${(q.drain / 100).toFixed(1)}%` : ""}`}>
-            {q.c.replace("℃", "")}{key && <kbd>숫자판 {i + 1}{key(FR_TEMP_ACTS[i]) ? ` · ${key(FR_TEMP_ACTS[i])}` : ""}</kbd>}
+            {q.c.replace("℃", "")}{key(FR_TEMP_ACTS[i]) && <kbd>{key(FR_TEMP_ACTS[i], true)}</kbd>}
           </button>
         ))}
       </span>

@@ -586,7 +586,7 @@ test('키 — 적혈탄 F · 혈역 증폭은 따로 키 없음, BLOOD-001 이�
   const k = defaultKeys();
   assert.deepEqual(k.bShot, ['KeyF', '']);
   assert.deepEqual(k.bField, ['', '']);
-  const all = KEY_ACTIONS.flatMap(a => a.keys).filter(Boolean);
+  const all = KEY_ACTIONS.filter(a => a.id !== 'enForm' && !a.id.startsWith('frTemp')).flatMap(a => a.keys).filter(Boolean);
   assert.equal(new Set(all).size, all.length, '기본 키끼리 겹치지 않는다');
   const mine = { ...k, dash: ['KeyF', ''] };
   assert.equal(keyMap(mine).KeyF, 'dash');

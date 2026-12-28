@@ -1,6 +1,9 @@
 /* ── RPG 키 설정 — 행동마다 키 두 칸. 이 기기에 남는다 ─────────────────
    기본 키는 이 표 한 곳에서 고친다. Esc 는 창을 닫는 데 쓰여 바꿀 수 없다.
    칸에는 키보드 키(e.code)나 마우스 버튼(MOUSE_BUTTONS 의 code)을 넣는다. 휠 굴리기 · DPI 버튼은 브라우저가 버튼으로 알려 주지 않아 넣지 못한다 */
+import { FR_TEMP_ACTS as TEMP_ACTS } from "./dancerData.js";
+export { TEMP_ACTS };
+const TEMP_OLD = ["bHook", "bPierce", "bSea", "bLegion", "bOrigin", "bAwake", "bConv", "bVeil"];   // 12월 28일 전에 체온이 빌려 쓰던 칸
 export const KEY_ACTIONS = [
   { id: "up", name: "위로", group: "이동", keys: ["KeyW", "ArrowUp"] },
   { id: "down", name: "아래로", group: "이동", keys: ["KeyS", "ArrowDown"] },
@@ -34,6 +37,8 @@ export const KEY_ACTIONS = [
   { id: "bOrigin", name: "원초의 혈맥(BLOOD-001)", group: "전투", keys: ["KeyY", ""] },
   { id: "bAwake", name: "원초적 지배(BLOOD-001)", group: "전투", keys: ["KeyO", ""] },
   { id: "enForm", name: "쌍포 구성 바꾸기(엔지니어)", group: "전투", keys: ["KeyV", ""] },   // 11월 30일 — 엔지니어 쌍포 구성 켜기 · 끄기. 문자 키가 다 차서 치유사 V 와 같이 쓴다(직업이 달라 겹치지 않고 엔지니어면 이 행동이 먼저)
+  // 히든 직업 011 체온 여덟 단계(12월 28일 사용자 "세카 온도 바꾸는 것도 키 설정 가능하게") — 예전에는 숫자판은 고정이고 문자 키는 혈 행동 칸을 빌렸다. 글자 칸은 이 순서로 옛 칸(TEMP_OLD)을 잇는다
+  ...["KeyJ", "KeyK", "KeyL", "KeyU", "KeyY", "KeyO", "KeyN", "KeyB"].map((k, i) => ({ id: TEMP_ACTS[i], name: `체온 ${i + 1}단계`, group: "전투", keys: [`Numpad${i + 1}`, k] })),
   { id: "pot1", name: "물약 칸 1", group: "전투", keys: ["Digit5", "Numpad5"] },
   { id: "pot2", name: "물약 칸 2", group: "전투", keys: ["Digit6", "Numpad6"] },
   { id: "pot3", name: "물약 칸 3", group: "전투", keys: ["Digit7", "Numpad7"] },
@@ -76,6 +81,8 @@ export function loadKeys(store = STORE) {
       if (od && ver < od[1] && od[0].every((c, i) => (k[i] || "") === c)) { moved.push(a.id); return; }
       base[a.id] = [0, 1].map((i) => (typeof k[i] === "string" && !LOCKED.includes(k[i]) ? k[i] : ""));
     });
+    // 체온 칸이 생기기 전에 저장한 키 — 빌려 쓰던 칸에 넣어 둔 키를 그대로 가져온다
+    TEMP_ACTS.forEach((id, i) => { const k = v[TEMP_OLD[i]]; if (!Array.isArray(v[id]) && Array.isArray(k)) base[id] = [base[id][0], base[TEMP_OLD[i]].find(Boolean) || ""]; });
     if (ver < 3) REFILL_V3.forEach((id) => { if (!base[id].some(Boolean)) base[id] = defaultKeys()[id]; });
     // 옮긴 새 기본 키가 다른 칸과 겹치면 그 칸에서 뺀다
     moved.forEach((id) => base[id].forEach((c) => {
@@ -85,7 +92,7 @@ export function loadKeys(store = STORE) {
     // 새로 생긴 행동(예: 전직 스킬 Z)의 기본 키를 사람이 이미 다른 행동에 쓰고 있으면 새 행동 칸을 비운다 — 쓰던 키를 빼앗지 않는다
     const taken = new Set(KEY_ACTIONS.filter((a) => Array.isArray(v[a.id])).flatMap((a) => base[a.id]).filter(Boolean));
     // BLOOD-001 키는 빼앗지 않고 함께 둔다 — 이 직업일 때만 keyMap 이 먼저 고른다
-    KEY_ACTIONS.forEach((a) => { if (!Array.isArray(v[a.id]) && !BLOOD_ACTS.includes(a.id) && a.id !== "enForm") base[a.id] = base[a.id].map((x) => (taken.has(x) ? "" : x)); });
+    KEY_ACTIONS.forEach((a) => { if (!Array.isArray(v[a.id]) && !BLOOD_ACTS.includes(a.id) && !TEMP_ACTS.includes(a.id) && a.id !== "enForm") base[a.id] = base[a.id].map((x) => (taken.has(x) ? "" : x)); });
   } catch { /* 저장이 막혀 있으면 기본값 */ }
   return base;
 }
@@ -94,10 +101,11 @@ export function saveKeys(binds, store = STORE) {
 }
 
 // 한 칸에 키를 넣는다 — 같은 키가 다른 칸에 있으면 그 칸은 비운다. Esc 는 받지 않는다
-export function bindKey(binds, id, slot, code) {
+// scope(지금 직업이 쓰는 행동, keyScope.js activeActs)를 주면 그 안에서만 비운다 — 다른 직업의 키는 지우지 않는다
+export function bindKey(binds, id, slot, code, scope) {
   if (LOCKED.includes(code)) return binds;
   const next = {};
-  Object.entries(binds).forEach(([a, ks]) => { next[a] = ks.map((k) => (k === code ? "" : k)); });
+  Object.entries(binds).forEach(([a, ks]) => { next[a] = scope && !scope.has(a) ? ks : ks.map((k) => (k === code ? "" : k)); });
   next[id] = next[id].slice();
   next[id][slot] = code;
   return next;
@@ -106,6 +114,12 @@ export function clearKey(binds, id, slot) {
   const next = { ...binds, [id]: binds[id].slice() };
   next[id][slot] = "";
   return next;
+}
+
+// 011 — 체온이 쓰는 숫자판 키는 스킬 · 물약의 기본 숫자판 칸에서 뺀다(저장된 키는 그대로). 체온이 먼저라 어차피 안 눌리던 칸이다
+export function frostKeys(binds) {
+  const mine = new Set(TEMP_ACTS.flatMap((a) => binds[a]).filter((k) => k.startsWith("Numpad")));
+  return Object.fromEntries(Object.entries(binds).map(([a, ks]) => [a, TEMP_ACTS.includes(a) ? ks : ks.map((k) => (mine.has(k) ? "" : k))]));
 }
 
 // 키 → 행동
@@ -145,5 +159,5 @@ export function keyLabel(code) {
   if (code.startsWith("Numpad")) return `숫자판 ${code.slice(6)}`;
   return code;
 }
-// 행동의 첫 키 이름 — 안내 문구에 쓴다
-export const keyOf = (binds, id) => keyLabel((binds[id] || []).find(Boolean) || "");
+// 행동의 첫 키 이름 — 안내 문구에 쓴다. all 이면 두 칸 모두
+export const keyOf = (binds, id, all) => (all ? (binds[id] || []).filter(Boolean).map(keyLabel).join(" · ") : keyLabel((binds[id] || []).find(Boolean) || ""));

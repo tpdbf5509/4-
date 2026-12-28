@@ -395,7 +395,7 @@ function frostDancer() {
   return {
     id: FROST_ID, name: FROST_NAME, title: FROST_TITLE, res: "체온", trainNames: [], note: "피해는 내 공격력에 곱하는 값입니다. 체온 배율은 따로 곱합니다.",
     rules: dcRules([
-      `체온 — ${T.map((q) => q.c).join(" · ")} 여덟 단계. 숫자판 1~8 로 고릅니다. 바꾼 뒤 ${FR_SWITCH}초는 다시 못 바꿉니다.`,
+      `체온 — ${T.map((q) => q.c).join(" · ")} 여덟 단계. 키 설정의 체온 칸 키로 고릅니다. 바꾼 뒤 ${FR_SWITCH}초는 다시 못 바꿉니다.`,
       `차가울수록 피해가 커지고(최대 ${x(T[T.length - 1].mul)} · 사람에게는 ${x(T[T.length - 1].pvp)}) 매초 체력이 줄어듭니다. 무적이어도 줄어듭니다.`,
       `36.5℃ 에서 ${FR_REGEN.wait}초 동안 치지도 맞지도 않으면 초당 최대 체력 ${pct(FR_REGEN.per)} 회복. 마을과 광장에 들어오면 36.5℃.`,
       `설화각인 — 맞힌 대상에 쌓입니다(${M.life}초). ${M.max}중첩이면 ${M.freeze}초 빙결 · 뒤이어 ${M.immune}초 면역. 보스는 얼지 않습니다.`,

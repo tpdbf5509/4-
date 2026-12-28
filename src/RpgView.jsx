@@ -260,7 +260,7 @@ function useSidePanel(touch) {
 }
 import { blocks, BLOCK } from "./game/block.js";
 const BLOCK_PEND_MS = 4000;   // 차단 단추를 누른 뒤 서버 답을 기다리며 바뀐 모습을 지키는 시간
-import { DUEL_COLORS, duelEndless, duelSide, duelZoneK, voteOf } from "./game/duel.js";
+import { DUEL_COLORS, duelEndless, duelSide, duelZoneK, voteOf, roomOf, roomWhy } from "./game/duel.js";
 // 결투 시간 — 5분이 되어 분:초로 보인다(12월 5일)
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -2258,6 +2258,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           party: g.heroes.filter(Boolean).map((h) => ({ pi: h.pi, lv: h.lv, map: h.map, hp: h.hp, max: h.max, pty: h.pty, title: h.title,
             admin: h.admin, honor: h.honor || 0, wh: heroWeekHonor(h), dvs: h.dvs, gid: h.guild?.id || "", gname: h.guild?.name || "" })),
           duelVote: (() => { const d = voteOf(g, me); return d && { t: Math.max(0, Math.ceil(d.t)), mine: d.votes[me.pi] ?? -1, list: Object.values(d.votes), n: d.members.length }; })(),   // 4대4 맵 투표
+          duelWhy: (() => { const d = roomOf(g, me); return d && !d.busy ? roomWhy({ map: (id) => MAPS[id], name: (_, pi) => names[pi] || "모험가", rings: MAPS.arena.rings }, g, d) : ""; })(),   // 방을 시작하지 못하는 까닭
           duelRooms: g.duels.filter((d) => d.phase === "room"), duelNow: g.duels.find((d) => d.custom && me.dvs >= 0 && d.ring === me.ring) || null,   // 커스텀 방 목록 · 지금 하는 커스텀 결투
           duelRing: me.dvs >= 0 ? MAPS.arena.rings[me.ring]?.name || "" : "",
           duelSides: me.dvs >= 0 && me.duelSize > 1 ? [0, 1].map((k) => g.heroes.filter((o) => o && o.map === "arena" && o.ring === me.ring && o.duelTeam !== undefined && (o.duelTeam === me.duelTeam) === !k)
@@ -2994,7 +2995,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           )}
           {me && codexOpen && <CodexPanel me={{ lv: me.lv, coins: me.coins, rec: me.rec, bag: me.self.bag }} onClose={() => setCodexOpen(false)} />}
           {me&&<GuildHud run={me.guild?.run} barRefs={bossBarRefs} onLeave={()=>act("guild",{op:"leave"})}/>}
-          {me&&guildOpen&&!me.duelVote&&<GuildPanel api={guild} self={me.self} selfName={selfName.current} mode={guildOpen} here={seats.filter((st,i)=>st&&me.party.some((p)=>p.pi===i&&p.map===me.map)).map((st)=>st.name)} party={me.party} names={names} selfSeat={mySeat} rooms={me.duelRooms} act={act} onDuel={(to)=>act('duel',{op:'ask',to,size:4})} onClose={()=>setGuildOpen(false)}/>}
+          {me&&guildOpen&&!me.duelVote&&<GuildPanel api={guild} self={me.self} selfName={selfName.current} mode={guildOpen} here={seats.filter((st,i)=>st&&me.party.some((p)=>p.pi===i&&p.map===me.map)).map((st)=>st.name)} party={me.party} names={names} selfSeat={mySeat} rooms={me.duelRooms} roomWhy={me.duelWhy} act={act} onDuel={(to)=>act('duel',{op:'ask',to,size:4})} onClose={()=>setGuildOpen(false)}/>}
           {(guild.notice||guild.error)&&<div className={`trade-result guild-notice ${guild.notice?.success?"success":""}`} role="status" aria-live="polite" aria-atomic="true"><strong>{guild.error?"길드 안내":guild.notice.title}</strong><span>{guild.error||guild.notice.text}</span></div>}
           {me&&<WorldBossHud state={me.wb} map={me.map} barRefs={bossBarRefs} onOpen={()=>toggleWin(wbOpen,setWbOpen)} onLeave={()=>act("wb",{op:"leave"})}/>}
           {me&&wbOpen&&<WorldBossPanel state={me.wb} self={me.self} act={act} onClose={()=>setWbOpen(false)}/>}

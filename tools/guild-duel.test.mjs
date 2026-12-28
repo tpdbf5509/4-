@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgDuel, rpgGuild, rpgPack, rpgApply, rpgPromote, DUEL, MAPS } from '../src/game/rpg.js';
-import { duelOpponents, duelSide, voteOf, voteWinner, roomOf, duelZoneK, hallTeam } from '../src/game/duel.js';
+import { duelOpponents, duelSide, voteOf, voteWinner, roomOf, roomWhy, duelZoneK, hallTeam } from '../src/game/duel.js';
 import { ringSpeed, blockUp } from '../src/game/duelMapData.js';
 import { RPG, blocksOf } from '../src/game/rpg.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
@@ -113,6 +113,11 @@ test('커스텀 방 — 2대4 로 싸우고 명예는 그대로며 끝나면 방
   assert(H.slice(0, 6).every((h) => h.dvs === -1 && h.map !== 'arena' && !(h.honor > 0) && !h.rec.pvp));
   assert.equal(roomOf(g, H[5]).members.length, 6); run(g, .05); assert.equal(roomOf(g, H[5]).busy, false);
   room(g, 0, 'leave'); assert.equal(roomOf(g, H[4]).host, 4);
+});
+test('커스텀 방 — 훈련장에서도 시작되고 못 할 때는 까닭을 알린다', () => {
+  const { g, H } = setup(), E = { map: (id) => MAPS[id], name: (_, i) => `사${i}`, rings: MAPS.arena.rings };
+  room(g, 0, 'make'); H[0].map = 'stone1-0'; assert.match(roomWhy(E, g, roomOf(g, H[0])), /밖으로 나온 뒤/); assert(!room(g, 0, 'start'));
+  H[0].map = 'train'; assert.equal(roomWhy(E, g, roomOf(g, H[0])), ''); assert(room(g, 0, 'start')); assert.equal(H[0].map, 'arena');
 });
 test('혼자 연습은 시간이 지나도 끝나거나 좁아지지 않고 나가면 돌아온다', () => {
   const { g, H } = setup(), at = H[0].map;

@@ -2662,17 +2662,17 @@ function drawHero(ctx, g, h, time) {
   const tactical = h.spec && artImg("/assets/characters/rpg/specialist.webp");
   if (tactical) {
     const { pose, kick, roll, face } = h.spec;
-    const side = pose || roll ? face : h.dir;
+    const look = pose || roll ? face : h.dir;       // 보는 쪽 — side 는 편 색이라 이름을 나눈다(겹쳐서 외곽선이 검게 나왔다)
     if (!down) drawSpecialistAura(ctx, h.spec, "back", time);   // 총사 2차 상시 기운 — 몸 뒤 반
     const body = specialistBody(h);   // 서기 · 걷기 · 무릎 저격은 앞 · 뒤 · 좌 · 우 그림(12월 21일) — 소총 · 권총 · 구르기는 옛 옆모습 시트
     ctx.save();
     ctx.scale(SPEC_BODY_SCALE, SPEC_BODY_SCALE);
     if (body && side && !down) drawSideOutline(ctx, body.im, side.c, body.x, body.y, body.w, body.h);
     if (body) {
-      ctx.translate(-kick * (pose === 1 ? 4 : 2) * (side < 0 ? -1 : 1), 0);
+      ctx.translate(-kick * (pose === 1 ? 4 : 2) * (look < 0 ? -1 : 1), 0);
       ctx.drawImage(body.im, body.x, body.y, body.w, body.h);
     } else {
-      ctx.scale(side < 0 ? -1 : 1, 1);
+      ctx.scale(look < 0 ? -1 : 1, 1);
       ctx.translate(-kick * (pose === 1 ? 4 : 2), -30);
       ctx.rotate(roll * Math.PI * 2 - kick * .045);
       ctx.drawImage(tactical, (pose % 2) * 320, pose >= 2 ? 315 : 0, 320, 312,

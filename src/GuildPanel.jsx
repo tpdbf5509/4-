@@ -66,7 +66,7 @@ export function GuildHud({run,barRefs,onLeave}){
  {run.phase!=='fight'&&<p className="rpg-dg-end">곧 길드 광장으로 돌아갑니다</p>}
  </div>;
 }
-export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[],party=[],names=[],selfSeat=-1,onDuel,rooms=[],act}){
+export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[],party=[],names=[],selfSeat=-1,onDuel,rooms=[],roomWhy='',act}){
  const shown=MODE_TABS[mode]||MODE_TABS.menu;
  const [tab,setTab]=useState(mode==='duel'&&rooms.some(d=>d.members.some(p=>p.pi===selfSeat))?'custom':shown[0]),[name,setName]=useState(''),[invite,setInvite]=useState(''),[amount,setAmount]=useState('10'),[confirm,setConfirm]=useState('');
  const box=useRef(null),refresh=api.refresh;
@@ -84,7 +84,7 @@ export default function GuildPanel({api,self,selfName,onClose,mode='menu',here=[
  <header className="shop-top"><div className="shop-title"><b id="guild-title">{MODE_TITLE[mode]||(g?g.name:'길드 성전')}</b><span>{tab==='custom'?'혼자 연습부터 4대4까지 자유롭게':g?`${g.members.length}/4명 · 성전 Lv ${g.level}`:'네 명이 함께 키우는 길드'}</span></div>{s&&tab!=='custom'&&<span className="shop-coins" title="내 길드석">길드석 {won(w.stones)}</span>}<button type="button" className="shop-x" aria-label="길드 창 닫기" onClick={onClose}>×</button></header>
  {shown.length>1&&<nav className="shop-tabs" aria-label="길드 화면">{tabs.filter(([id])=>shown.includes(id)).map(([id,label])=><button type="button" key={id} className={tab===id?'on':''} aria-pressed={tab===id} onClick={()=>{setTab(id);setConfirm('');}}>{label}</button>)}</nav>}
  <div className="shop-body guild-content" aria-busy={api.busy}>
- {tab==='custom'?<DuelRoom rooms={rooms} party={party} names={names} selfSeat={selfSeat} act={act}/>:<>
+ {tab==='custom'?<DuelRoom rooms={rooms} why={roomWhy} party={party} names={names} selfSeat={selfSeat} act={act}/>:<>
  {api.error&&<p role="alert" className="shop-result no">{api.error}</p>}
  {!s?<p>길드 기록을 불러오는 중입니다. 서버 계정으로 접속해 주세요.<button type="button" className="shop-btn" onClick={api.refresh}>다시 불러오기</button></p>:<>
  {mode!=='duel'&&<p className="guild-wallet"><span>제어 불능 코어 <b>{w.cores||0}</b>개</span><span>코어 공격속도 <b>+{((w.used||0)*.5).toFixed(1)}%</b></span></p>}

@@ -1709,7 +1709,8 @@ kbd {
 .duel-seat .shop-btn, .duel-room-maps .shop-btn { min-width: 0; padding: 5px 11px; font-size: 12.5px; white-space: nowrap; }
 .duel-room-maps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .duel-room-maps .shop-btn.on { border-color: var(--sh-gold); color: var(--sh-gold); opacity: 1; }
-.duel-room-foot { position: sticky; bottom: -16px; display: flex; justify-content: space-between; gap: 8px; padding: 10px 0 16px; margin-bottom: -16px; background: var(--sh-bg); }
+.duel-room-foot { position: sticky; bottom: -16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0 16px; margin-bottom: -16px; background: var(--sh-bg); }
+.duel-room-foot .shop-result { flex: 1 0 100%; box-sizing: border-box; margin: 0; }
 @media (max-width: 600px) { .duel-room { gap: 0 12px; } .duel-seat { min-height: 40px; } }
 /* 팀 결투 체력판(12월 28일) — 왼쪽 우리 팀, 오른쪽 상대 팀. 색은 duel.js duelSide */
 .rpg-duel-sides { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 5px 6px 2px 0; border-top: 1px solid rgba(214, 186, 140, 0.18); }

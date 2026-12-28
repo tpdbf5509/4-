@@ -73,6 +73,19 @@ export const ROOM_TEAM=4;                          // 한 팀 자리 수
 export const waiting=d=>d.phase==='vote'||d.phase==='room';   // 아직 결투가 아닌 것 — 결투를 셀 때 뺀다
 export const roomOf=(g,h)=>(g.duels||[]).find(d=>d.phase==='room'&&d.members.some(p=>p.pi===h?.pi))||null;
 const teamSize=(d,t)=>d.members.filter(p=>p.team===t).length;
+// 방을 시작하지 못하는 까닭 — 되면 ''. 판정과 방 화면이 같은 글을 쓴다(12월 28일 — 까닭이 창 뒤에 가려 단추가 먹통처럼 보였다)
+export function roomWhy(E,g,d){
+  for(const {pi} of d.members){
+    const h=g.heroes[pi],M=h&&E.map(h.map),n=E.name(g,pi);if(!h)continue;
+    if(h.down>0)return `${n}님이 쓰러져 있습니다. 일어난 뒤 시작하세요`;
+    if(h.dvs>=0)return `${n}님이 다른 결투 중입니다`;
+    if(trading(h))return `${n}님이 거래 중입니다. 거래를 마친 뒤 시작하세요`;
+    if(voteOf(g,h))return `${n}님이 4대4 맵 투표 중입니다`;
+    if(!M?.train&&!duelSpot(M))return `${n}님이 ${M?.name||'던전'}에 있습니다. 밖으로 나온 뒤 시작하세요`;   // 훈련장은 된다 — 1대1 도 거기서 된다
+  }
+  const free=freeRings(E,g,true);
+  return !free.length?'결투장이 모두 차 있습니다':d.map>=0&&!free.includes(d.map)?'그 맵은 다른 결투가 쓰고 있습니다. 다른 맵을 고르세요':'';
+}
 function leaveRoom(g,pi){
   for(const d of g.duels)if(d.phase==='room')d.members=d.members.filter(p=>p.pi!==pi);
   tidyRooms(g);
@@ -117,10 +130,10 @@ function roomInput(E,g,pi,req){
   if(req.do==='kick'){if(req.to===pi)return false;mine.members=mine.members.filter(p=>p.pi!==req.to);return true;}
   if(req.do==='map'){if(req.ring!==-1&&!E.rings[req.ring]?.theme)return false;mine.map=req.ring;return true;}
   if(req.do!=='start')return false;
-  const all=mine.members.map(p=>present(g,p)),bad=all.find(q=>!eligible(q)||!duelSpot(E.map(q.map))||voteOf(g,q));
-  if(bad)return no(`${E.name(g,bad.pi)}님이 지금 결투할 수 없는 상태입니다(쓰러짐 · 거래 중 · 던전)`);
+  const all=mine.members.map(p=>present(g,p)),why=roomWhy(E,g,mine);
+  if(why)return no(why);
+  if(!all.every(eligible))return no('아직 기록을 불러오는 사람이 있습니다. 잠시 뒤 다시 시작하세요');
   const free=freeRings(E,g,true),ring=mine.map>=0?mine.map:free[Math.floor(Math.random()*free.length)];
-  if(!free.includes(ring))return no(free.length?'그 맵은 다른 결투가 쓰고 있습니다. 다른 맵을 고르세요':'결투장이 모두 차 있습니다');
   const sides=[0,1].map(t=>all.filter((_,i)=>mine.members[i].team===t));if(!sides[0].length)sides.reverse();
   mine.busy=true;mine.inv=[];
   return begin(E,g,sides[0][0],sides[1][0],sides,GUILD_DUEL,ring,mine.id);   // 규칙 · 색은 4대4 와 같다. 인원만 다르다

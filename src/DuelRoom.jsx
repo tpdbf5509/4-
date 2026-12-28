@@ -6,12 +6,13 @@ const vs=d=>`${count(d,0)}대${count(d,1)}`;
 const mapName=d=>d.map<0?'무작위 맵':MAPS.arena.rings[d.map].name;
 const inRoom=(d,pi)=>d.members.some(p=>p.pi===pi);
 
-export default function DuelRoom({rooms,party,names,selfSeat,act}){
+export default function DuelRoom({rooms,why='',party,names,selfSeat,act}){
  const go=(what,more)=>act('duel',{op:'room',do:what,...more}),room=rooms.find(d=>inRoom(d,selfSeat)),name=pi=>names[pi]||'모험가';
  if(!room)return <>
  <p>혼자 연습하거나 같은 서버 모험가를 모아 1대1부터 4대4까지 겨룹니다. 2대4처럼 인원이 달라도 됩니다. 길드와 파티가 없어도 됩니다.</p>
  <p className="wb-rule">커스텀 결투는 명예가 오르내리지 않습니다.</p>
- <button type="button" className="shop-btn main" onClick={()=>go('make')}>방 만들기</button>
+ <button type="button" className="shop-btn main" onClick={()=>go('make')}>방 만들기</button>{' '}
+ <button type="button" className="shop-btn" onClick={()=>{go('make');go('start');}}>바로 혼자 연습</button>
  <h3 className="shop-h">열린 방 <small>{rooms.length}개</small></h3>
  {rooms.length?rooms.map(d=><article className="guild-row" key={d.id}><span><b>{name(d.host)}님의 방</b><small>{vs(d)} · {mapName(d)}{d.busy?' · 결투 중':''}</small></span>
    <button type="button" className="shop-btn" disabled={d.busy||d.members.length>=ROOM_TEAM*2} onClick={()=>go('join',{id:d.id})}>참가</button></article>):<p>아직 열린 방이 없습니다.</p>}
@@ -35,8 +36,8 @@ export default function DuelRoom({rooms,party,names,selfSeat,act}){
  {others.length?others.map(h=>{const sent=room.inv.find(p=>p.pi===h.pi);
    return <article className="guild-row" key={h.pi}><span><b>{name(h.pi)}</b><small>Lv {h.lv}{h.gname?` · ${h.gname}`:''}{h.dvs>=0?' · 결투 중':''}</small></span>
    <button type="button" className="shop-btn" disabled={!!sent||h.dvs>=0} onClick={()=>go('invite',{to:h.pi})}>{sent?`응답 대기 ${Math.ceil(sent.t)}초`:'초대'}</button></article>;}):<p>이 서버에 초대할 사람이 없습니다.</p>}
- <div className="duel-room-foot"><button type="button" className="shop-btn" onClick={()=>go('leave')}>방 나가기</button>
- <button type="button" className="shop-btn main" disabled={!host||room.busy} onClick={()=>go('start')}>{room.busy?'결투 중':!host?'방장이 시작합니다':solo?(room.members.length>1?'함께 연습 시작':'혼자 연습 시작'):`${vs(room)} 시작`}</button></div>
+ <div className="duel-room-foot">{!room.busy&&(why||!host)&&<p className="shop-result no" role="status">{why||`방장 ${name(room.host)}님이 시작할 수 있습니다. 혼자 연습하려면 방을 나가 「바로 혼자 연습」을 누르세요`}</p>}<button type="button" className="shop-btn" onClick={()=>go('leave')}>방 나가기</button>
+ <button type="button" className="shop-btn main" disabled={!host||room.busy||!!why} onClick={()=>go('start')}>{room.busy?'결투 중':!host?'방장이 시작합니다':solo?(room.members.length>1?'함께 연습 시작':'혼자 연습 시작'):`${vs(room)} 시작`}</button></div>
  </>;
 }
 // 창을 닫아도 보이는 작은 줄 — 받은 초대, 또는 들어가 있는 방

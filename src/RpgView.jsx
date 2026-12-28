@@ -760,7 +760,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     const dest = G.current?.heroes[mySeat]?.dest;
     const extra = { auto: autoRef.current, pvp: pvpRef.current, hideGear: hideGearRef.current, hold: dirsRef.current.slice(), mv: dest ? { x: dest.x, y: dest.y, m: dest.map } : undefined };   // 가던 목적지도 — 방장이 바뀌어도 멈추지 않게
     return c ? { name: c.name, lv: c.lv, xp: c.xp, coins: c.coins, quest: c.quest, stats: c.stats, bag: c.bag, admin: c.admin,
-      rec: c.rec, titles: c.titles, title: c.title, honor: c.honor, reqs: c.reqs, gift: c.gift, rs: c.rs, ts: c.ts,
+      rec: c.rec, titles: c.titles, title: c.title, honor: c.honor, reqs: c.reqs, gift: c.gift, rs: c.rs, ts: c.ts, bf: c.bf,
       advClass: c.advClass, advQ: c.advQ, advM: c.advM, ...extra } : extra;
   };
 

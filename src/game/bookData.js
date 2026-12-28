@@ -55,6 +55,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-28-potion-keep", title: "패치노트 · 12월 28일 (2)", sub: "물약 남은 시간", color: "#a9bf9a",
+    pages: [{ h: "물약 남은 시간", p: ["물약의 남은 시간이 새로 고침과 재접속, 서버 업데이트 뒤에도 이어집니다.", "나가 있는 동안에는 시간이 멈춥니다."] }] },
   { id: "patch-2026-12-28-guild-arena", title: "패치노트 · 12월 28일", sub: "길드 4대4 결투장", color: "#9db7d6",
     pages: [
       { h: "팀 구별", p: ["우리 팀은 파랑, 상대 팀은 빨강입니다. 캐릭터 외곽선과 발밑 고리, 체력 줄, 이름표에 팀 색이 들어갑니다.", "상대는 머리 위 세모가 아래를 가리키고 발밑 고리가 뾰족합니다.", "화면 위 체력판에 두 팀 여덟 명의 체력이 보입니다.", "4대4는 팀 색 뽑기 없이 3초 뒤 바로 시작합니다. 2대2는 뽑은 팀 색으로 외곽선과 체력판이 보입니다."] },

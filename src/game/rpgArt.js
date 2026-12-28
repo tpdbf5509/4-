@@ -87,7 +87,7 @@ import { drawAbyssUnder, drawAbyssBack, drawAbyssFront, drawAbyssOver, drawAbyss
 import { drawRaceTrack, drawRaceNpc, drawRaceAura } from "./raceArt.js";
 import { MOUNT_BY_ID } from "./raceData.js";
 import { DUEL_COLORS, DUEL_TEAM, duelZoneK, duelSide, duelOpponents } from "./duel.js";
-import { drawGuildFloor, guildProps, drawGuildProp, drawSideOutline } from "./duelMapArt.js";   // 4대4 전용 결투장 · 편 색 외곽선
+import { drawGuildFloor, drawGuildMotes, guildProps, drawGuildProp, drawSideOutline } from "./duelMapArt.js";   // 4대4 전용 결투장 · 편 색 외곽선
 /* RPG 모드 그리기 — 광장과 사냥터, 영웅, 토끼, 사냥꾼, 문.
    맵은 화면보다 넓다. 내 영웅을 따라 화면(카메라)이 움직인다. */
 import { W, H } from "./world.js";
@@ -3216,6 +3216,7 @@ export function drawRpg(ctx, g, bgs) {
   if (M.id === WA_MAP.id) drawWaFloor(ctx, me, time);   // 웨폰마스터 각성 시험장 — 홈 · 심지 · 빙판 · 기술 그림(wmAwakenArt.js)
   const gr = guildRing(M, g);
   if (gr) drawGuildFloor(ctx, gr, time, { x: cam.x - 8, y: cam.y - 8, w: VW + 16, h: VH + 16 });   // 4대4 전용 결투장(duelMapArt.js)
+  if (gr) drawGuildMotes(ctx, gr, time, { x: cam.x, y: cam.y, w: VW, h: VH }, Math.round(34 * lod.q));
   if (M.pvp) drawArenaFloor(ctx, M, g, time, winter);
   if (M.race) drawRaceTrack(ctx, M, g, time, cam, W, winter);   // 몹 레이스 트랙(raceArt.js)
   const inView = (x, y, pad = 160) => x > cam.x - pad && x < cam.x + VW + pad && y > cam.y - pad && y < cam.y + VH + pad;
@@ -3294,7 +3295,7 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id) dqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], dqSpot: n }); });   // 010 · 011 획득 루트 조사 자리 · 소품   // Kitsune 009 획득 루트 조사 자리 · 석등 · 청하
   if (me && me.map === M.id) { const ls = lqSpotNear(me); lqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], lqSpot: n, near: n === ls }); }); lqBodies(me, M.id).forEach((b) => { const x = b.lqBody.x ?? b.lqBody.at[0]; if (inView(x, b.y, 400)) order.push(b); }); }   // Leviathan 007 획득 루트 조사 자리 · 나무 · 장치
   if (me && me.map === M.id && eqCompanion(me)) { const p = eqCompanionAt(me, 1 / 60); order.push({ y: p.y, eqDoll: p }); }   // 자동인형 003 — 곁을 따라온다(화면만)
-  if (gr) guildProps(gr, ringZone(g, me.ring)).forEach((o) => { if (inView((o.prop || o.wall).x, o.y, 260)) order.push({ y: o.y, duelProp: o }); });
+  if (gr) guildProps(gr, ringZone(g, me.ring)).forEach((o) => { if (inView(o.x, o.y, 460)) order.push({ y: o.y, duelProp: o }); });
   g.mobs.forEach((m) => { if (!m.dead && m.map === M.id && inView(m.x, m.y)) order.push({ y: m.y, m }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id) order.push({ y: h.y, h }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id && petOf(h) && !(h.down > 0)) { const p = petSpot(h); order.push({ y: p.y, pet: h }); } });   // 크리스마스 펫 — 주인 뒤를 따라온다

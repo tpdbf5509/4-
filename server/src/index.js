@@ -18,7 +18,7 @@ const CHECK = "CHECK";
 const PUBLIC_RPC = new Set([
   "rpg_name_free", "rpg_create", "rpg_login", "rpg_delete", "rpg_honor_top", "rpg_honor_week", "rpg_abyss_top", "rpg_live", "rpg_unlive", "rpg_save", "rpg_load",
   "rpg_trade_open", "rpg_trade_action", "rpg_guild_action", "rpg_market", "rpg_board", "rpg_admin_ok", "rpg_admin_ticket", "rpg_admin_redeem",
-  "rpg_admin_accounts", "rpg_admin_blocks", "rpg_admin_rename", "rpg_admin_trades", "rpg_admin_feedback", "feedback_insert",
+  "rpg_admin_accounts", "rpg_admin_blocks", "rpg_admin_rename", "rpg_admin_code", "rpg_admin_trades", "rpg_admin_feedback", "feedback_insert",
 ]);
 const RPC_BODY_MAX = 65536;          // 요청 크기 한도(바이트) — 기록 한도 30000 + 여유
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" };

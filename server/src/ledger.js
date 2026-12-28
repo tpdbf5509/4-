@@ -464,6 +464,20 @@ export class LedgerCore {
     this.renameDone(c.name_key, key);
     return { ok: true, name };
   }
+  // 관리자 로그인 코드 변경 — 코드를 잊은 캐릭터에 새 코드를 준다. 기록은 그대로 두고 입장권 · 틀린 횟수를 비운다(예전에 들어온 기기도 새 코드로 다시 들어온다)
+  async fn_rpg_admin_code(a) {
+    const ok = await this.fn_rpg_admin_ok(a);
+    if (!ok.ok) return ok;
+    if (!codeOk(a.p_new_code)) return { ok: false, err: "code" };
+    const c = await this.charRow(rpgKey(a.p_target));
+    if (!c) return { ok: false, err: "missing" };
+    if (this.liveOf(c.name_key)) return { ok: false, err: "live" };   // 접속 중에 입장권을 비우면 그쪽 저장이 끊긴다
+    await this.batch([
+      this.q("UPDATE chars SET code_hash = ?, token_hash = NULL WHERE name_key = ?", bcrypt.hashSync(a.p_new_code, 8), c.name_key),
+      this.q("DELETE FROM fails WHERE name_key = ?", c.name_key),
+    ]);
+    return { ok: true, name: c.name };
+  }
   // "문의" 탭 — 받은 글을 최근 순으로(최근 300개)
   async fn_rpg_admin_feedback(a) {
     const ok = await this.fn_rpg_admin_ok(a);

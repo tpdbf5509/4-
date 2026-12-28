@@ -8,7 +8,8 @@ import { UPDATES } from "./game/updates.js";
 import { GUIDE, GUIDE_GROUPS, GUIDE_HOW } from "./game/codeGuideData.js";
 import SNIPS from "./game/codeGuideSnippets.json";
 import { myId } from "./net/room.js";
-import { ADMIN, adminTrades, adminAccounts, adminFeedback, adminRename, adminBlocks, adminCheck, adminTicket, joinAdminLink } from "./net/admin.js";
+import { ADMIN, adminTrades, adminAccounts, adminFeedback, adminRename, adminCode, adminBlocks, adminCheck, adminTicket, joinAdminLink } from "./net/admin.js";
+import { CODE_LEN, codeProblem, onlyDigits } from "./net/rpgSave.js";
 import "./ui/admin.css";
 const MobsTab = lazy(() => import("./AdminMobs.jsx"));   // 몹 그림 — 그림 코드가 무거워 탭을 열 때만
 
@@ -366,6 +367,28 @@ function AccountsTab({ auth, onOut }) {
       await load();
     } finally { changing.current = false; setBusy(false); }
   };
+  // 로그인 코드 변경 — 새 코드는 관리자가 정해 주인에게 알려 준다
+  const [codeFor, setCodeFor] = useState("");
+  const [nextCode, setNextCode] = useState("");
+  const changeCode = async (e) => {
+    e.preventDefault();
+    if (changing.current) return;
+    const bad = codeProblem(nextCode);
+    if (bad) { setErr(bad); return; }
+    changing.current = true;
+    setBusy(true); setErr(""); setNotice("");
+    try {
+      const r = await adminCode(auth.name, auth.code, codeFor, nextCode);
+      if (!r || !r.ok) {
+        const messages = { live: "접속 중인 계정입니다. 게임에서 나온 뒤 30초 후 다시 시도해 주세요.",
+          code: "쓸 수 없는 코드입니다. 같은 숫자 반복이나 연속 숫자는 피해 주세요.", missing: "계정을 찾을 수 없습니다. 새로 읽어 주세요." };
+        setErr(messages[r?.err] || errOf(r)); return;
+      }
+      if (codeFor === auth.name) { onOut(); return; }
+      setNotice(`${r.name} 로그인 코드 변경 완료. 이제 새 코드로 로그인해 주세요.`);
+      setCodeFor(""); setNextCode("");
+    } finally { changing.current = false; setBusy(false); }
+  };
   const [list, setList] = useState(null);
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
@@ -403,6 +426,12 @@ function AccountsTab({ auth, onOut }) {
         <button disabled={busy} type="button" onClick={() => { setEditing(""); setErr(""); }}>취소</button>
         <p className="adm-label">게임에서 나온 계정만 변경할 수 있습니다. 변경 후 새 이름과 기존 코드로 로그인하세요. 관리자 본인의 이름을 바꾸면 관리 화면도 다시 로그인해야 합니다.</p>
       </form>}
+      {codeFor && <form className="adm-tools" onSubmit={changeCode}>
+        <label>{codeFor} 새 코드 <input aria-label="새 로그인 코드" autoFocus inputMode="numeric" autoComplete="off" value={nextCode} maxLength={CODE_LEN} disabled={busy} onChange={(e) => setNextCode(onlyDigits(e.target.value))} /></label>
+        <button disabled={busy || nextCode.length !== CODE_LEN} type="submit">{busy ? "변경 중…" : "이 코드로 변경"}</button>
+        <button disabled={busy} type="button" onClick={() => { setCodeFor(""); setErr(""); }}>취소</button>
+        <p className="adm-label">숫자 {CODE_LEN}자리입니다. 게임에서 나온 계정만 변경할 수 있습니다. 변경하면 모든 기기에서 새 코드로 다시 로그인해야 합니다.</p>
+      </form>}
       {err && <p className="adm-err" role="alert">{err}</p>}
       {!list && !err && <p className="adm-empty">불러오는 중…</p>}
       {list && (
@@ -412,7 +441,9 @@ function AccountsTab({ auth, onOut }) {
             <div className="adm-row acc" key={a.name}>
               <span className="nm">{a.name}<em>{a.admin ? "관리자" : (JOB_BY_ID[a.job] || {}).name || "직업 없음"}</em>
                 <button className="adm-rename" disabled={busy || !!a.live} title={a.live ? "게임에서 나온 뒤 변경할 수 있습니다" : "계정 이름 변경"}
-                  onClick={() => { setEditing(a.name); setNextName(a.name); setErr(""); setNotice(""); }}>이름 변경</button></span>
+                  onClick={() => { setEditing(a.name); setNextName(a.name); setCodeFor(""); setErr(""); setNotice(""); }}>이름 변경</button>
+                <button className="adm-rename" disabled={busy || !!a.live} title={a.live ? "게임에서 나온 뒤 변경할 수 있습니다" : "로그인 코드 변경"}
+                  onClick={() => { setCodeFor(a.name); setNextCode(""); setEditing(""); setErr(""); setNotice(""); }}>코드 변경</button></span>
               <span>Lv {a.lv}</span>
               <span>{a.coins.toLocaleString("ko-KR")}</span>
               <span>{a.honor.toLocaleString("ko-KR")}</span>

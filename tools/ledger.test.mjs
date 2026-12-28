@@ -207,8 +207,21 @@ test('관리 화면 — 확인 · 명령 표 · 계정 · 로그 · 이름 변�
   assert.equal((await t.call('rpg_save', { p_name: '새유저', p_token: u, p_data: rec({ name: '새유저' }) })).err, 'token');
   const lg = await t.call('rpg_login', { p_name: '새유저', p_code: '13579' });
   assert.equal(lg.ok, true); assert.equal(lg.data.name, '새유저'); assert.equal(lg.data.coins, 7);
+  // 로그인 코드 변경 — 관리자만 · 접속 중이면 막고 · 기록은 그대로 · 옛 코드와 옛 입장권은 못 쓴다
+  const code = (p) => t.call('rpg_admin_code', { p_name: '운영', p_code: '24680', p_target: '새유저', p_new_code: '86420', ...p });
+  assert.equal((await code({ p_name: '새유저', p_code: '13579' })).err, 'wrong');
+  assert.equal((await code({ p_new_code: '11111' })).err, 'code');
+  assert.equal((await code({ p_target: '없음' })).err, 'missing');
+  await t.call('rpg_live', { p_name: '새유저', p_token: lg.token, p_sid: 'aa', p_srv: 'RPG1' });
+  assert.equal((await code()).err, 'live');
+  await t.call('rpg_unlive', { p_name: '새유저', p_token: lg.token, p_sid: 'aa' });
+  assert.deepEqual(await code(), { ok: true, name: '새유저' });
+  assert.equal((await t.call('rpg_save', { p_name: '새유저', p_token: lg.token, p_data: rec({ name: '새유저' }) })).err, 'token');
+  assert.equal((await t.call('rpg_login', { p_name: '새유저', p_code: '13579' })).err, 'wrong');
+  const lg2 = await t.call('rpg_login', { p_name: '새유저', p_code: '86420' });
+  assert.equal(lg2.ok, true); assert.equal(lg2.data.coins, 7);
   // 로그
-  await t.call('rpg_save', { p_name: '새유저', p_token: lg.token, p_data: rec({ name: '새유저', lv: 3 }) });
+  await t.call('rpg_save', { p_name: '새유저', p_token: lg2.token, p_data: rec({ name: '새유저', lv: 3 }) });
   const bl = await t.call('rpg_admin_blocks', { p_name: '운영', p_code: '24680' });
   assert.equal(bl.list.length, 1); assert.equal(bl.list[0].why, 'down'); assert.equal(bl.list[0].old, 10); assert.equal(bl.list[0].new, 3);
   assert.equal((await t.call('rpg_admin_trades', { p_name: '운영', p_code: '24680' })).list.length, 0);

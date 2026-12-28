@@ -56,6 +56,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-28-duel-res", title: "패치노트 · 12월 28일 (11)", sub: "결투 화면 선명도", color: "#8fa9c4",
+    pages: [{ h: "결투 화면 선명도", p: ["결투 중 화면이 끊기면 선명도를 저절로 조금 낮춥니다.", "끊기지 않는 기기는 지금처럼 선명합니다. 결투가 끝나면 되돌아옵니다."] }] },
   { id: "patch-2026-12-28-duel-smooth", title: "패치노트 · 12월 28일 (10)", sub: "결투 화면 끊김", color: "#8fa9c4",
     pages: [{ h: "결투 화면 끊김", p: ["여럿이 스킬을 쓰는 결투의 화면 끊김을 조금 줄였습니다.", "그래도 끊기면 ☰ 설정의 「연출 줄이기」를 켜 보세요."] }] },
   { id: "patch-2026-12-28-duel-room-why", title: "패치노트 · 12월 28일 (9)", sub: "커스텀 결투 시작", color: "#c98d7a",

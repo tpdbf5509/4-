@@ -26,3 +26,9 @@ test('돼지똥도 200레벨로 오른다', () => {
   assert.equal(h.lv, 200);
   assert.ok(h.bag.pg.includes('pl-2026-11-28-1'));
 });
+test('안현호도륙내기장은 350레벨로 오르고 이미 높으면 그대로', () => {
+  const h = mk('안현호도륙내기장', 30).heroes[0];
+  assert.equal(h.lv, 350);
+  assert.ok(h.bag.pg.includes('pl-2026-12-28-1'));
+  assert.equal(mk('안현호도륙내기장', 400).heroes[0].lv, 400);
+});

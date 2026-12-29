@@ -72,7 +72,7 @@ test('펄스 발진 — ×2.0 · 맞히면 전력 +6 · 간격 0.45초', () => {
   assert.ok(Math.abs(h.cd) < 0.5 && PU.gap === 0.45);
 });
 
-test('센트리 터렛 — 전력 25 · 1.2초마다 ×3.0 · 12초 · 최대 10번 · 동시 2기(연마 50 → 3기)', () => {
+test('센트리 터렛 — 전력 25 · 1.2초마다 ×3.0 · 18초 · 최대 15번 · 동시 2기(연마 50 → 3기)', () => {
   const { g, h } = setup();
   const m = mob(g, h.x + 300, h.y);
   const p0 = h.en.power;
@@ -80,8 +80,8 @@ test('센트리 터렛 — 전력 25 · 1.2초마다 ×3.0 · 12초 · 최대 10
   assert.equal(h.en.power, p0 - TU.cost);
   assert.equal(h.en.units.length, 1);
   run(g, TU.dur + 0.2);
-  assert.equal(h.en.units.length, 0, '12초 뒤 사라진다');
-  near(HP - m.hp, U * TU.mul * TU.shots, 0.03, '10번');
+  assert.equal(h.en.units.length, 0, '18초 뒤 사라진다');
+  near(HP - m.hp, U * TU.mul * TU.shots, 0.03, '15번');
   const r = setup();
   for (let i = 0; i < 3; i++) { r.h.en.cd.turret = 0; full(r.h); use(r.g, 'turret', [r.h.x + 100 + i * 30, r.h.y]); }
   assert.equal(r.h.en.units.length, TU.max, '세 번째는 가장 오래된 것을 바꾼다');
@@ -108,7 +108,7 @@ test('센트리 터렛 작은 레일포(11월 21일 사용자) — 겨눈 적 �
   assert.equal(off.hp, HP, '줄 밖');
 });
 
-test('지원 드론 — 두 기 · 1초마다 ×2.0(드론 연마 50 → ×3) · 10초 · 시전자를 따라온다', () => {
+test('지원 드론 — 두 기 · 1초마다 ×2.0(드론 연마 50 → ×3) · 15초 · 시전자를 따라온다', () => {
   for (const [tr, mul] of [[[0, 0, 0], DR.mul], [[0, 50, 0], DR.mul50]]) {
     const { g, h } = setup(200, tr);
     const m = mob(g, h.x + 200, h.y);

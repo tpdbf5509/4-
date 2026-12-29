@@ -1,9 +1,10 @@
 /* ── 히든 직업 CHECKMATER 012(체크메이터) 그리기(12월 28일 — 격자 연습장) ─────────────
    기물 · 판 같은 뼈대는 KINDS 가, 타격 · 폭발 · 문양은 이 직업 전용으로 새로 만든 이펙트 시트(BACK · FRONT, px/*.webp)가 그린다. 규격은 checkmaterPxData.js. 코드는 자리 · 크기 · 회전 · 부서짐만 맡는다.
    - 스킬 연출: 연출 하나(fx)가 값을 모두 싣고, 지난 시간 T 로 어디까지 왔는지 그린다. 판정 시각은 checkmaterData.js 의 같은 값을 읽는다.
-   - 남은 기물 · 룩(캐슬링) · 체크 왕관은 상태(h.ckm · o.ckm)에서 읽는다.
+   - 남은 기물 · 룩(캐슬링) · 체크 왕관은 상태(checkmaterJob.js ckSeen · checkmaterMarks — 손님은 스냅샷 값)에서 읽는다.
    - 석상 · 성탑이 깨지는 모습은 그림을 격자로 쪼개 날린다(shatter).
    그림을 못 불러오면 그 조각만 빠지고 판정은 그대로다. */
+import { ckSeen, checkmaterMarks } from "./checkmaterJob.js";
 import { CK_SRC, CK_PX, CK_KIND, CK_BIT as BIT, CK_ICONS } from "./checkmaterPxData.js";
 import { CK_PIECE, CK_PAWN as PW, CK_BISHOP as BS, CK_ROOK as RK, CK_QUEEN as QN, CK_KING as KG, CK_PASSANT as PS, CK_PROMO as PR,
   CK_GAMBIT as GB, CK_DISC as DS, CK_BLIND as BL, CK_ULT as UL, CK_CASTLE as CS } from "./checkmaterData.js";
@@ -117,7 +118,8 @@ function board(ctx, x, y, ax, ay, cell, cols, rows, cellOf) {
     ctx.restore();
   }
 }
-const light = (x, y, r, a, dim = 0, c = "236,206,140") => { if (a > 0.01) addSkillLight({ x, y, r, c, a, dim }); };
+let MINE = true;   // 지금 그리는 연출이 내 것인지 — 둘레가 어두워지는 것은 시전한 사람 화면에만
+const light = (x, y, r, a, dim = 0, c = "236,206,140") => { if (a > 0.01) addSkillLight({ x, y, r, c, a, dim: MINE ? dim : 0 }); };
 // 발밑 그림자 — 도트 결에 맞춰 각진 타원
 function shade(ctx, x, y, r, a = 0.4) { ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = "#0c0a12"; const n = r > 120 ? 13 : 3, s = (r * 0.3) / n; for (let i = -n; i <= n; i++) { const w = r * Math.sqrt(1 - (i / (n * 1.03 + 0.5)) ** 2); ctx.fillRect(Math.round(x - w), Math.round(y + i * s), Math.round(w * 2), Math.ceil(s)); } ctx.restore(); }
 // 1px 금빛 도트 길 — 두 점 사이를 점으로 잇는다(u 까지)
@@ -674,7 +676,7 @@ export function drawCheckmaterFx(ctx, f, p, sq, g, _time, quality = 1) {
   if (!f.kind.startsWith("sk_ck_")) return false;
   const draw = KINDS[f.kind.slice(6)];
   if (!draw) return true;
-  warmCheckmater(); SQ = sq; DETAIL = quality;
+  warmCheckmater(); SQ = sq; DETAIL = quality; MINE = f.pi === g.mySeat;
   const T = f.life - f.t, k = f.kind.slice(6), Q = qOf(ctx);
   ctx.save(); BACK[k]?.(Q, f, T); draw(ctx, f, T, g); FRONT[k]?.(Q, f, T); ctx.restore();
   return true;
@@ -683,7 +685,7 @@ export function drawCheckmaterFx(ctx, f, p, sq, g, _time, quality = 1) {
 /* ── 상태에서 그리는 것 ── */
 // 남은 기물 · 교환을 기다리는 룩 — 사람 · 몹과 발 높이로 줄을 선다
 export function checkmaterBodies(h) {
-  const s = h && h.ckm;
+  const s = ckSeen(h);
   if (!s) return [];
   return s.castle && s.castle.down ? [...s.pcs, { ...s.castle, k: "rook", big: 1, age: 9 }] : s.pcs;
 }
@@ -697,39 +699,37 @@ export function drawCheckmaterBody(ctx, p, time, sq) {
 // 이펙트 시트 한 장을 부르는 손잡이
 const qOf = (ctx) => (n, t, x, y, m, o) => anim(ctx, `px/${n}`, t, x, y, m, o);
 // 땅 — 스킬 판 · 문양 · 내 기물이 노리는 칸(작은 도트)
-export function drawCheckmaterGround(ctx, g, M, sq) {
+export function drawCheckmaterGround(ctx, g, M, sq, shown) {   // shown — 연출 줄이기(rpgArt.js pickSkillFx)를 거친 것
   SQ = sq;
-  for (const f of g.fx) if (f.map === M.id && f.kind.startsWith("sk_ck_")) { const k = f.kind.slice(6), T = f.life - f.t; warmCheckmater(); GROUNDS[k]?.(ctx, f, T); if (FLOOR[k]) { ctx.save(); FLOOR[k](qOf(ctx), f, T, ctx); ctx.restore(); } }
-  const h = g.heroes[g.mySeat];
-  if (!h?.ckm || h.map !== M.id) return;
+  for (const f of g.fx) if (shown.has(f) && f.kind.startsWith("sk_ck_")) { const k = f.kind.slice(6), T = f.life - f.t; warmCheckmater(); MINE = f.pi === g.mySeat; GROUNDS[k]?.(ctx, f, T); if (FLOOR[k]) { ctx.save(); FLOOR[k](qOf(ctx), f, T, ctx); ctx.restore(); } }
+  const h = g.heroes[g.mySeat], s = ckSeen(h);
+  if (!s || h.map !== M.id) return;
   warmCheckmater();
   const { cell, span } = CK_PIECE, line = (v) => v.flatMap(([a, b]) => Array.from({ length: span }, (_, i) => [a * (i + 1), b * (i + 1)])), ro = [[1, 0], [-1, 0], [0, 1], [0, -1]], bi = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
   const at = { rook: line(ro), bishop: line(bi), queen: line([...ro, ...bi]), king: [...ro, ...bi], pawn: bi, knight: [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]] };
-  for (const p of h.ckm.pcs) {
+  for (const p of s.pcs) {
     ctx.save(); ctx.globalAlpha = 0.34 * clamp(p.t / 0.5) * clamp(p.age / 0.3); ctx.fillStyle = p.c ? "#8b80b8" : "#e6d6ae";
     for (const [a, b] of at[p.k]) { const x = Math.round(p.x + a * cell), y = Math.round(p.y + b * cell * SQ); ctx.fillRect(x - 5, y - 2, 10, 4); ctx.fillRect(x - 2, y - 4, 4, 8); }
     ctx.restore();
   }
-  const B = h.ckm.blind;
+  const B = s.blind;
   if (B && !B.go) B.spots.forEach(([x, y, k], i) => { ctx.save(); ctx.globalAlpha = 0.45; dots(ctx, Array.from({ length: 13 }, (_, j) => [x + Math.cos(j / 12 * TAU) * BL.r, y + Math.sin(j / 12 * TAU) * BL.r * SQ]), 1, "#cbbbe6", 4, 16); piece(ctx, k, (B.c + i + 1) & 1, x, y, 0.7); ctx.restore(); });
 }
 // 체크에 걸린 적 — 머리 위 붉은 왕관 · 킹으로 지정된 적은 발밑에
 export function drawCheckmaterMarks(ctx, g, M, time) {
-  const me = g.mySeat, each = (o) => {
-    const m = o && o.map === M.id && !o.dead && o.ckm?.[me];
-    if (!m) return;
+  for (const { o, king } of checkmaterMarks(g, g.heroes[g.mySeat])) {
+    if (o.map !== M.id || o.dead) continue;
     warmCheckmater();
     const top = Math.max(84, (o.rad || 20) * 2.6 + 44), fr = Math.floor(time * 4) & 1;
-    if (m.king > 0) spr(ctx, "mark", fr, o.x, o.y + 14, 2.8, { sy: SQ });
-    else if (m.t > 0) spr(ctx, "mark", fr, o.x, o.y - top - Math.sin(time * 5) * 3, 1.8);
-  };
-  if (me >= 0) { g.mobs.forEach(each); g.heroes.forEach(each); }
+    if (king) spr(ctx, "mark", fr, o.x, o.y + 14, 2.8, { sy: SQ });
+    else spr(ctx, "mark", fr, o.x, o.y - top - Math.sin(time * 5) * 3, 1.8);
+  }
 }
 // 몸 — 흑백 작은 킹 둘이 돈다 · 왕좌 · 블라인드폴드 검은 천
 export function drawCheckmaterHero(ctx, h, ww, hh, back, time, view) {
-  if (!h.ckm) return;
+  const s = ckSeen(h);
+  if (!s) return;
   warmCheckmater();
-  const s = h.ckm;
   if (back && s.throne > 0) spr(ctx, "throne", 0, 0, 6, (hh * 1.55) / 200, { up: out((UL.busy - s.throne) / 0.3) * clamp(s.throne / 0.25) });
   [0, 1].forEach((c) => { const a = time * 1.7 + c * Math.PI, z = Math.sin(a); if ((z < 0) === back) piece(ctx, "king", c, Math.cos(a) * ww * 0.85, -hh * 0.42 + z * 8 + Math.sin(time * 3 + c) * 3, hh / 330); });
   if (!back && s.blind && view !== "back") {
@@ -738,18 +738,18 @@ export function drawCheckmaterHero(ctx, h, ww, hh, back, time, view) {
     ctx.fillStyle = "#17131f"; for (let i = 0; i < 6; i++) ctx.fillRect(x + w / 2 + i * 5, y + 2 + Math.round(Math.sin(time * 7 - i * 0.8) * i * 0.9) + i, 6, Math.max(3, th - i));
   }
 }
-/* 세계의 색 — 군주가 일어서면 색이 빠지고, 블라인드폴드 · 체크메이트는 어두워진다. 사람 · 몹 위, 스킬 연출 아래 */
+/* 세계의 색(시전한 사람의 화면에만 — 남의 사냥을 가리지 않는다) — 군주가 일어서면 색이 빠지고, 블라인드폴드 · 체크메이트는 어두워진다. 사람 · 몹 위, 스킬 연출 아래 */
 export function drawCheckmaterShade(ctx, g, M, x, y, w, h) {
   const full = (a, color, op) => { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; if (op) ctx.globalCompositeOperation = op; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); ctx.restore(); };
   for (const f of g.fx) {
-    if (f.map !== M.id) continue;
+    if (f.map !== M.id || f.pi !== g.mySeat) continue;
     const T = f.life - f.t, env = (a, b) => clamp((T - a) / 0.3) * clamp((f.life - b - T) / 0.4);
     if (f.kind === "sk_ck_king") { full(env(0.3, 0.2), "#808080", "saturation"); full(0.28 * env(0.3, 0.2), "#0d0b13"); }
     else if (f.kind === "sk_ck_pawn") { const t = T - PW.at; full(t < 0 ? 0.42 * clamp(T / 0.3) : 0.42 * clamp(1 - t / 0.25), "#0d0a16"); }   // 머리 위가 어두워졌다가 박히면 걷힌다. 화면을 하얗게 덮지 않는다
     else if (f.kind === "sk_ck_mate") full(0.42 * env(0, 0.4), "#0d0a16");
     else if (f.kind === "sk_ck_blind") full(0.5 * clamp((f.life - T) / 0.5), "#0b0912");
   }
-  const me = g.heroes[g.mySeat], B = me && me.map === M.id && me.ckm?.blind;
+  const me = g.heroes[g.mySeat], B = me && me.map === M.id && ckSeen(me)?.blind;
   if (!B || B.go) return;
   ctx.save(); ctx.globalAlpha = 0.7 * clamp((BL.dur - B.t) / 0.3);          // 내 둘레만 조금 보인다
   const gr = ctx.createRadialGradient(me.x, me.y - 40, 90, me.x, me.y - 40, 520);
@@ -757,7 +757,7 @@ export function drawCheckmaterShade(ctx, g, M, x, y, w, h) {
 }
 // 화면 한가운데 금빛 CHECKMATE
 export function drawCheckmaterScreen(ctx, g, W, H) {
-  const me = g.heroes[g.mySeat], f = me && g.fx.findLast((q) => q.kind === "sk_ck_mate" && q.map === me.map);
+  const me = g.heroes[g.mySeat], f = me && g.fx.findLast((q) => q.kind === "sk_ck_mate" && q.pi === g.mySeat && q.map === me.map);
   if (!f) return;
   const t = f.life - f.t - UL.king.at;
   if (t > 0.5) label(ctx, "CHECKMATE", W / 2, H * 0.4, t < 0.58 ? 9 : 8, "#eac877", "#3a2a10", clamp((f.t - 0.05) / 0.3));

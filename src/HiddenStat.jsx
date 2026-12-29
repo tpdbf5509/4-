@@ -17,6 +17,8 @@ import { KS_JOB, KITSUNE_NAME, KITSUNE_TITLE, KITSUNE_COLORS, KS_TRAIN_NAMES } f
 import { ksJobNeed, ksTrainNeed } from "./game/kitsuneJob.js";
 import { DC_JOB, DC_TRAIN_NAMES, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITLE, FLAME_COLORS, FROST_COLORS, FR_TIERS, dcTrDmg, dcAvatarDur, dcDrainMul } from "./game/dancerData.js";
 import { dcJobNeed, dcTrainNeed } from "./game/dancerJob.js";
+import { CK_JOB, CK_COLORS, CK_TRAIN_NAMES, CHECKMATER_NAME, CHECKMATER_TITLE, ckLvDmg, ckTrDmg } from "./game/checkmaterData.js";
+import { ckJobNeed, ckTrainNeed } from "./game/checkmaterJob.js";
 import { SX_JOB, SX_TRAIN_NAMES, SX_TRAIN_FX, SX_PASSIVE, sxJobNeed, sxTrainNeed } from "./game/sxJob.js";
 import { SX } from "./game/sxQuestData.js";
 
@@ -55,6 +57,10 @@ const JOBS = {
     head: FROST_COLORS.ice, bar: FROST_COLORS.crack,
     eff: (v) => { const m = dcDrainMul(v); return [...DC_TRAIN_NAMES.frostDancer.map((n, i) => `${n.replace(" 연마", "")} 피해 +${pc(dcTrDmg(v, i))}`),
       `체온 소모 −${pc(1 - m)}`, `절대영도 버티기 ${Math.round(10000 / FR_TIERS[FR_TIERS.length - 1].drain / m * 10) / 10}초`]; } },
+  // CHECKMATER 012(12월 29일) — 합계 색 없음(tint 없음). 효과 줄 — 직업 레벨 몫 · 갈래 피해
+  checkmater: { D: CK_JOB, name: CHECKMATER_NAME, title: CHECKMATER_TITLE, trains: CK_TRAIN_NAMES, jobNeed: ckJobNeed, trainNeed: ckTrainNeed,
+    head: CK_COLORS.gold, bar: CK_COLORS.violet,
+    eff: (v) => [`모든 피해 +${pc(ckLvDmg(v))}`, ...CK_TRAIN_NAMES.map((n, i) => `${n.replace(" 연마", "")} 피해 +${pc(ckTrDmg(v, i))}`)] },
   // 총사 2차 섬멸자(12월 21일) — 일반 직업의 2차 각성. 연마는 직업 Lv.20 · 30 · 40 에 열린다. 효과 줄 — 계열 피해 · 대기 · 직업 레벨 몫 · 패시브
   specialist: { D: SX_JOB, name: SX.name, title: "총사 2차", trains: SX_TRAIN_NAMES, jobNeed: sxJobNeed, trainNeed: sxTrainNeed,
     head: "#bfe6ff", bar: "#5f8fbf",

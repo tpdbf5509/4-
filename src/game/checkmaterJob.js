@@ -1,34 +1,91 @@
-/* ── 히든 직업 CHECKMATER 012(체크메이터) 판정 — 평타 · 스킬 14종 · 기물 잔존 · 체크 · 체크메이트(12월 28일 — 격자 연습장에만) ─────────────
-   수치는 checkmaterData.js. 여기서는 셈만 하고, 화면은 연출(fx) · checkmaterView · 대상의 o.ckm(체크)만 그린다.
-   켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "checkmater", jobs: { checkmater: { lv } }, version: 1 }.
-   싸우는 동안의 상태 h.ckm — 대기 · 흑백 차례 · 남은 기물(pcs) · 예약한 타격(q) · 지정한 자리. 저장하지 않는다.
+/* ── 히든 직업 CHECKMATER 012(체크메이터) 판정 — 평타 · 스킬 14종 · 기물 잔존 · 체크 · 체크메이트(12월 28일 연습장 · 12월 29일 실제 게임) ─────────────
+   수치는 checkmaterData.js. 여기서는 셈만 하고, 화면은 연출(fx) · ckSeen(남은 기물 · 왕좌 · 눈가림) · checkmaterMarks(체크)만 그린다.
+   켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "checkmater", jobs: { checkmater: { lv, xp, tr } }, version: 1 }.
+   싸우는 동안의 상태 h.ckm — 대기 · 흑백 차례 · 남은 기물(pcs) · 예약한 타격(q) · 지정한 자리. 저장하지 않는다. 손님 화면은 스냅샷 값 h.ckv(영웅 줄 80).
+   맞는 쪽 표식은 o.ckMk[시전자] — h.ckm 과 칸이 다르다(사람도 표식을 받는다).
    스킬은 시전할 때 자리를 정하고 앞으로 칠 때를 q 에 예약한다(later). 맵을 옮기거나 쓰러지면 예약이 모두 사라진다.
    E(엔진, rpg.js leviathanEngine) — Kitsune 009 와 같은 엔진 */
 import { wide } from "./rune.js";
 import { faceAim } from "./faceDir.js";
 import { CHECKMATER as CKM, CHECKMATER_ID, CK_PIECE as PC, CK_CHECK as CH, CK_MATE as MT, CK_TAP as TP, CK_SKILLS, CK_PAWN as PW, CK_KNIGHT as KN,
   CK_BISHOP as BS, CK_ROOK as RK, CK_QUEEN as QN, CK_KING as KG, CK_CASTLE as CS, CK_PASSANT as PS, CK_PROMO as PR, CK_GAMBIT as GB,
-  CK_ZUG as ZG, CK_DISC as DS, CK_BLIND as BL, CK_ULT as UL } from "./checkmaterData.js";
+  CK_ZUG as ZG, CK_DISC as DS, CK_BLIND as BL, CK_ULT as UL, CK_JOB as JB, CK_TRAIN_NAMES, CK_TRAIN_OF, CK_SLOTS, CK_PIECE_NAMES, CHECKMATER_NAME, ckDmgMul } from "./checkmaterData.js";
 
 const DIM = "#c9d6d0", WARN = "#f0dcb4", GOLD = "#e8cf94";
 const TAU = Math.PI * 2;
 
 export const checkmaterOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.active === CHECKMATER_ID && h.bag.hj.jobs?.[CHECKMATER_ID] && (CKM.live || h.map === "sandbox"));
 
+// 그림 — 손님 화면은 스냅샷 값(h.ckv)
+export const checkmaterLook = (h) => !!h && (!!h.ckv || checkmaterOn(h));
+
+const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.floor(Number(v) || 0)));
+// 저장 칸 { lv, xp, tr } — 무희 cleanDcJob 과 같은 꼴
+export const ckJobNeed = (lv) => JB.xp.base + JB.xp.per * lv;
+export const ckTrainNeed = (l) => JB.train.base + JB.train.per * l;
+export function cleanCkJob(d) {
+  d = d && typeof d === "object" ? d : {};
+  const lv = clampN(d.lv, 1, JB.maxLv) || 1;
+  const tr = [0, 1, 2].map((i) => {
+    const q = Array.isArray(d.tr) && Array.isArray(d.tr[i]) ? d.tr[i] : [0, 0], l = clampN(q[0], 0, JB.train.max);
+    return [l, l >= JB.train.max ? 0 : clampN(q[1], 0, ckTrainNeed(l) - 1)];
+  });
+  return { lv, xp: lv >= JB.maxLv ? 0 : clampN(d.xp, 0, ckJobNeed(lv) - 1), tr };
+}
+const jobOf = (h) => { const J = h.bag.hj.jobs[CHECKMATER_ID]; if (!Array.isArray(J.tr) || !Number.isFinite(J.xp)) Object.assign(J, cleanCkJob(J)); return J; };
+
 /* 켜기 — 1차 전직 · BLOOD-001 · 다른 히든 직업과 함께 쓰지 못한다 */
-export function unlockCheckmater(h) {
+export function unlockCheckmater(h, opt = {}) {
   const old = h.bag.hj?.jobs || {};
-  h.bag.hj = { active: CHECKMATER_ID, jobs: { ...old, [CHECKMATER_ID]: { lv: 1 } }, version: 1 };
-  h.env = null; h.gm = null; h.gmv = null; h.en = null; h.nc = null; h.ncv = null; h.il = null; h.ilv = null; h.wy = null; h.wyv = null; h.lev = null; h.levv = null; h.ks = null; h.ksv = null; h.dc = null;
+  h.bag.hj = { active: CHECKMATER_ID, jobs: { ...old, [CHECKMATER_ID]: cleanCkJob({ ...cleanCkJob(old[CHECKMATER_ID]), ...(opt.lv ? { lv: opt.lv, xp: 0 } : {}), ...(opt.tr ? { tr: opt.tr } : {}) }) }, version: 1 };
+  h.env = null; h.gm = null; h.gmv = null; h.en = null; h.nc = null; h.ncv = null; h.il = null; h.ilv = null; h.wy = null; h.wyv = null; h.lev = null; h.levv = null; h.ks = null; h.ksv = null; h.dc = null; h.dcv = null; h.wm = null; h.wmv = null;
   if (h.bag.bd?.on) h.bag.bd = { ...h.bag.bd, on: 0 };
   h.advClass = ""; h.advQ = null; h.advM = 0; h.as = null; h.healMode = false;
-  h.bd = null; h.bag.e = 0; h.ckm = null;
+  h.bd = null; h.bag.e = 0; h.ckm = null; h.ckv = null;
   h.bag.v = (h.bag.v || 0) + 1;
+}
+export function dropCheckmater(h) {
+  if (h.bag?.hj?.active !== CHECKMATER_ID) return;
+  h.bag.hj = { ...h.bag.hj, active: "" };
+  if (h.ckm) drop(h);
+  h.ckv = null;
+  h.bag.v = (h.bag.v || 0) + 1;
+}
+
+/* ── 직업 경험치 · 연마 — 무희 jobXp · trainXp 와 같은 꼴. 1분에 직업 경험치 120 까지 ── */
+const grew = (E, g, h, text, up) => { h.bag.v = (h.bag.v || 0) + 1; E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - (up ? 140 : 160), text, color: GOLD, t: 1.4, life: 1.4, who: h.pi, ...(up ? { snd: "lvup" } : {}) }); };
+function jobXp(E, g, h, n) {
+  if (!checkmaterOn(h)) return;
+  const J = jobOf(h), s = st(h);
+  if (J.lv >= JB.maxLv) return;
+  if (!s.xm || (g.t || 0) - s.xm[0] >= 60) s.xm = [g.t || 0, 0];
+  n = Math.min(n, JB.xp.perMin - s.xm[1]);
+  if (n <= 0) return;
+  s.xm[1] += n; J.xp += n;
+  const was = J.lv;
+  while (J.lv < JB.maxLv && J.xp >= ckJobNeed(J.lv)) { J.xp -= ckJobNeed(J.lv); J.lv += 1; }
+  if (J.lv >= JB.maxLv) J.xp = 0;
+  if (J.lv > was) grew(E, g, h, `${CHECKMATER_NAME} 직업 레벨 ${J.lv}`, 1);
+}
+function trainXp(E, g, h, i) {
+  const q = jobOf(h).tr[i];
+  if (!q || q[0] >= JB.train.max) return;
+  const was = q[0];
+  q[1] += JB.train.cast;
+  while (q[0] < JB.train.max && q[1] >= ckTrainNeed(q[0])) { q[1] -= ckTrainNeed(q[0]); q[0] += 1; }
+  if (q[0] >= JB.train.max) q[1] = 0;
+  if (q[0] > was) grew(E, g, h, `${CK_TRAIN_NAMES[i]} ${q[0]}`);
+}
+// 처치 — 직업 경험치(허수아비 제외). 일반 몹 1 · 사냥터 보스 10 · 던전 · 토벌 20
+export function checkmaterKill(E, g, m, got) {
+  if (!m || m.type === "dummy") return;
+  const n = m.boss ? (m.dg || m.raid ? JB.xp.raid : JB.xp.boss) : JB.xp.mob;
+  for (const h of got) jobXp(E, g, h, n);
 }
 
 const NO_CD = Object.fromEntries(Object.keys(CK_SKILLS).map((k) => [k, 0]));
 function st(h) {
-  return h.ckm || (h.ckm = { cd: { ...NO_CD }, c: 0, busy: 0, q: [], pcs: [], id: 0, clk: 0, scan: 0, seen: new Set(),
+  return h.ckm || (h.ckm = { map: h.map, cd: { ...NO_CD }, c: 0, busy: 0, q: [], pcs: [], id: 0, clk: 0, scan: 0, seen: new Set(),
     trail: new Map(), trailT: 0, castle: null, move: null, zug: [], blind: null, throne: 0 });
 }
 
@@ -76,17 +133,18 @@ function spot(E, g, h, reach) {
   return off(E, h.x, h.y, ax, ay, wallCut(E, h, ax, ay, d));
 }
 
-// 시전한 사람의 화면만 흔든다
-const quake = (g, h, v) => { if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, v); };
+// 큰 충돌 — 소리는 모두에게, 흔들림은 시전한 사람의 화면에만(kickBy)
+const slam = (E, g, h, s, kick) => E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: s, kick, kickBy: h.pi });
 /* 예약 — t 초 뒤에 fn. 맵을 옮기면 버린다 */
 const later = (h, t, fn) => st(h).q.push({ t, map: h.map, fn });
 
 /* 한 대 — src = { cast, base, k }. 체크에 걸린 적은 맞은 스킬 종류를 센다(need 가지면 체크메이트) */
-const makeSrc = (E, h, k) => ({ cast: E.cast(h, k === "mate" ? "ult" : k === "tap" ? "basic" : "ck"), base: E.base(h), k });
+const makeSrc = (E, h, k) => ({ cast: E.cast(h, k === "mate" ? "ult" : k === "tap" ? "basic" : "ck"), base: E.base(h) * ckDmgMul(jobOf(h), k || "check"), k });
 function hit(E, g, h, src, o, mul) {
   const prev = h.cast; h.cast = src.cast;
   try { (src.k === "tap" ? E.basic : E.strike)(g, h, o, src.base * mul); } finally { h.cast = prev; }
-  const m = o.ckm?.[h.pi];
+  if (src.k && !src.tx && o.type !== "dummy") { src.tx = 1; trainXp(E, g, h, CK_TRAIN_OF[src.k]); }   // 시전당 한 번 · 허수아비는 연마를 주지 않는다
+  const m = o.ckMk?.[h.pi];
   if (!m || !(m.t > 0) || !src.k || src.k === "tap") return;
   m.by.add(src.k);
   if (m.by.size >= CH.need) execute(E, g, h, o, m);
@@ -96,7 +154,7 @@ const boom = (E, g, h, src, x, y, R, mul, cc) => each(E, g, h, src, foes(E, g, h
 const beam = (E, g, h, src, x, y, ax, ay, len, w, mul, cc) => each(E, g, h, src, lane(E, g, h, x, y, ax, ay, len, w), mul, cc);
 
 /* ── 체크 · 체크메이트 ── */
-const markOf = (h, o) => ((o.ckm ||= {})[h.pi] ||= { t: 0, gap: 0, mg: 0, king: 0, by: new Set() });
+const markOf = (h, o) => ((o.ckMk ||= {})[h.pi] ||= { t: 0, gap: 0, mg: 0, king: 0, by: new Set() });
 function execute(E, g, h, o, m) {
   m.t = 0; m.gap = CH.gap; m.by.clear();
   if (m.mg > 0) return;
@@ -120,7 +178,7 @@ function covers(E, p, o) {
 function scanCheck(E, g, h, s) {
   if (s.pcs.length < 2) return;
   for (const o of foes(E, g, h, h.x, h.y, CH.range)) {
-    const m = o.ckm?.[h.pi];
+    const m = o.ckMk?.[h.pi];
     if (m && (m.t > 0 || m.gap > 0)) continue;
     const on = [];
     for (const p of s.pcs) if (p.age > 0.3 && !on.some((q) => q.k === p.k) && covers(E, p, o)) on.push(p);
@@ -159,7 +217,7 @@ function start(E, g, h, sk) {
 }
 
 /* ── SPACE 기물 낙하 ── */
-export const checkmaterBlind = (h) => checkmaterOn(h) && !!h.ckm?.blind;
+export const checkmaterBlind = (h) => checkmaterLook(h) && !!ckSeen(h)?.blind;
 export function checkmaterBasic(E, g, h, force) {
   if (!checkmaterOn(h) || h.down > 0 || E.locked(h)) return 0;
   const s = st(h);
@@ -185,7 +243,7 @@ const SK = {
     later(h, D.at, () => {
       const core = new Set(foes(E, g, h, x, y, wide(E, h, D.core.r)));
       for (const o of foes(E, g, h, x, y, wide(E, h, D.r))) hit(E, g, h, src, o, core.has(o) ? D.core.mul : D.mul);
-      snd(E, g, h, "ckSlam"); quake(g, h, 0.35);
+      slam(E, g, h, "ckSlam", 0.35);
       if (h.pi === g.mySeat && h.map === "sandbox") g.halt = D.stop;              // 박히는 무게 — 연습장 루프만 읽는다
     });
     later(h, D.stand, () => { snd(E, g, h, "ckCrumble"); leave(E, h, "pawn", x, y, c); });
@@ -253,7 +311,7 @@ const SK = {
     });
     later(h, D.hit, () => {
       boom(E, g, h, src, x, y, D.crush.r, D.crush.mul, { stun: 0.5 });
-      E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckSlam", kick: 0.35 });
+      slam(E, g, h, "ckSlam", 0.35);
       if (h.pi === g.mySeat && h.map === "sandbox") g.halt = D.stop;              // 화면 짧게 정지 — 연습장 루프(Sandbox.jsx)만 읽는다
     });
     D.debris.at.forEach((t, i) => later(h, t, () => { boom(E, g, h, src, x, y, D.debris.r, D.debris.mul); if (!i) snd(E, g, h, "ckCrumble"); }));   // 파편 소리는 한 번만
@@ -281,7 +339,7 @@ const SK = {
       each(E, g, h, src, foes(E, g, h, x, y, cell * 2.2).filter((o) => { const a = Math.abs((o.x - x) / cell), b = Math.abs((o.y - y) / E.squash / cell); return Math.max(a, b) > 0.5 && Math.max(a, b) <= 1.55; }), D.fall.mul);
       snd(E, g, h, "ckCrumble");
     });
-    later(h, D.crown.at, () => { boom(E, g, h, src, x, y, D.crown.r, D.crown.mul, { stun: 0.5 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckSlam", kick: 0.35 }); leave(E, h, "king", x, y, c); });
+    later(h, D.crown.at, () => { boom(E, g, h, src, x, y, D.crown.r, D.crown.mul, { stun: 0.5 }); slam(E, g, h, "ckSlam", 0.35); leave(E, h, "king", x, y, c); });
   },
   /* 07 캐슬링 — 처음: 룩 낙하. 다시: 자리 맞바꾸기(무적) · 사이 공간 절단 · 도착 지점 성벽 */
   castle(E, g, h) {
@@ -328,7 +386,7 @@ const SK = {
     later(h, D.beam.at, () => { boom(E, g, h, src, x, y, D.beam.r, D.beam.mul); snd(E, g, h, "ckRay"); });
     later(h, D.crush.at, () => { boom(E, g, h, src, x, y, D.crush.r, D.crush.mul, { stun: 0.4 }); snd(E, g, h, "ckHit"); });
     D.queen.at.forEach((t) => later(h, t, () => { boom(E, g, h, src, x, y, D.queen.r, D.queen.mul); snd(E, g, h, "ckCut"); }));
-    later(h, D.queen.last, () => { boom(E, g, h, src, x, y, D.queen.r, D.queen.lastMul); snd(E, g, h, "ckCross"); quake(g, h, 0.25); leave(E, h, "queen", x, y, c); });
+    later(h, D.queen.last, () => { boom(E, g, h, src, x, y, D.queen.r, D.queen.lastMul); slam(E, g, h, "ckCross", 0.25); leave(E, h, "queen", x, y, c); });
   },
   /* 10 갬빗 — 남은 기물까지 모두 부숴 검은 구체로. 기물이 많을수록 강하다 */
   gambit(E, g, h) {
@@ -348,7 +406,7 @@ const SK = {
     }));
     later(h, T - D.wait, () => snd(E, g, h, `ckGather:${D.wait - D.hush}`));       // 구체가 부풀다가 hush 초 동안 숨을 죽인다
     for (const t of [0.3, 0.2, 0.1]) later(h, T - t, () => { for (const o of foes(E, g, h, x, y, R)) if (!isHero(o)) E.pull(g, o, x, y, D.pull); });
-    later(h, T, () => { boom(E, g, h, src, x, y, R, D.boom.mul + D.boom.per * n, { stun: 0.4 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckVoid", kick: 0.35 }); });
+    later(h, T, () => { boom(E, g, h, src, x, y, R, D.boom.mul + D.boom.per * n, { stun: 0.4 }); slam(E, g, h, "ckVoid", 0.35); });
   },
   /* 11 추크츠방 — 6초 동안 무엇을 해도 반격당한다(tickZug) */
   zug(E, g, h) {
@@ -370,7 +428,7 @@ const SK = {
     const [x, y] = [h.x, h.y], far = Math.max(120, Math.min(len, first ? gd(E, x, y, first) : D.near)), [tx, ty] = off(E, x, y, ax, ay, far);
     F(E, g, h, "disc", D.end, { x, y, ax, ay, len, far, x1: tx, y1: ty, c, snd: "ckGrind:0.3" });
     later(h, D.fire - 0.32, () => snd(E, g, h, "ckGather:0.25"));                    // 포구에 빛이 모이다 끊기고 쏜다
-    later(h, D.fire, () => { beam(E, g, h, src, x, y, ax, ay, len, D.w, D.mul, { stun: 0.25 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckCannon", kick: 0.3 }); });
+    later(h, D.fire, () => { beam(E, g, h, src, x, y, ax, ay, len, D.w, D.mul, { stun: 0.25 }); slam(E, g, h, "ckCannon", 0.3); });
     later(h, D.cross.at, () => {
       for (const sd of [1, -1]) {
         const b = off(E, tx, ty, px * sd - ax * 0.6, py * sd - ay * 0.6, D.side), [vx, vy, d] = unit(E, b[0], b[1], tx, ty);
@@ -407,7 +465,7 @@ const SK = {
     for (let i = 0; i < D.march.n; i++) later(h, D.march.from + D.march.gap * i, () => { each(E, g, h, src, on(), D.march.mul); snd(E, g, h, "ckHit"); });
     D.knight.at.forEach((t) => later(h, t, () => { for (const o of on().slice(0, 4)) { F(E, g, h, "tap", 0.6, { x: o.x, y: o.y, c, pc: 1, at: 0.12 }); later(h, 0.12, () => boom(E, g, h, src, o.x, o.y, D.knight.r, D.knight.mul)); } }));
     D.block.at.forEach((t, i) => later(h, t, () => { row(-S + D.cell / 2, i, D.block.mul); row(S - D.cell / 2, i, D.block.mul); row(0, i, D.block.mul); snd(E, g, h, "ckRay"); }));
-    for (let t = D.army; t < D.king.at; t += 0.2) later(h, t, () => { for (const o of s.seen) if (o.ckm?.[h.pi]?.king > 0 && !isHero(o) && E.alive(g, h, o, h.map) && Math.max(Math.abs(o.x - x), Math.abs(o.y - y) / E.squash) > S - 40) E.pull(g, o, x, y, 90); });
+    for (let t = D.army; t < D.king.at; t += 0.2) later(h, t, () => { for (const o of s.seen) if (o.ckMk?.[h.pi]?.king > 0 && !isHero(o) && E.alive(g, h, o, h.map) && Math.max(Math.abs(o.x - x), Math.abs(o.y - y) / E.squash) > S - 40) E.pull(g, o, x, y, 90); });
     // 3단계 — 퀸이 남은 길을 끊고 판이 바깥 줄부터 무너진다
     later(h, D.mark, () => { snd(E, g, h, "ncReap"); });
     for (let i = 0; i < D.cuts.n; i++) later(h, D.cuts.from + D.cuts.gap * i, () => {
@@ -427,7 +485,7 @@ const SK = {
       later(h, D.tip, () => snd(E, g, h, "ckPut"));                              // 마지막 기물이 쓰러지는 「톡」 — 그 뒤 검은 킹이 떨어질 때까지 아무 소리도 없다
       later(h, D.king.at - D.push, () => {
         each(E, g, h, src, on(), D.king.mul, { stun: 0.8 });
-        E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckSlam", kick: 0.45 });
+        slam(E, g, h, "ckSlam", 0.45);
         leave(E, h, "king", q[0], q[1], 1);
       });
     });
@@ -479,7 +537,7 @@ function swap(E, g, h, s) {
   call(E, g, h, "교환");
   F(E, g, h, "cswap", D.move + D.wall.at + D.end, { x: from[0], y: from[1], x1: to[0], y1: to[1], c: q.c, move: D.move, wall: D.move + D.wall.at, snd: `ckRush:${D.move - 0.02}` });
   later(h, D.move, () => { beam(E, g, h, src, from[0], from[1], ax, ay, len, D.w, D.cut); snd(E, g, h, "ckCut"); leave(E, h, "rook", from[0], from[1], q.c); });
-  later(h, D.move + D.wall.at, () => { boom(E, g, h, src, to[0], to[1], D.wall.r, D.wall.mul, { stun: 0.4 }); E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: "ckSlam", kick: 0.2 }); });
+  later(h, D.move + D.wall.at, () => { boom(E, g, h, src, to[0], to[1], D.wall.r, D.wall.mul, { stun: 0.4 }); slam(E, g, h, "ckSlam", 0.2); });
 }
 
 /* ── 08 지나온 길 → 잔상 자리. 거의 안 움직였으면 지금 자리에 겹쳐 세운다(부채꼴로 조금씩 벌린다) ── */
@@ -590,6 +648,8 @@ export function checkmaterInput(E, g, pi, req) {
 export function tickCheckmater(E, g, h, dt) {
   if (!checkmaterOn(h)) { if (h.ckm) drop(h); return; }
   const s = st(h);
+  h.ckv = null;                                                          // 판정하는 쪽은 스냅샷 값을 쓰지 않는다(손님이 방장이 된 뒤)
+  if (s.map !== h.map) { checkmaterDown(h); s.map = h.map; s.pcs = []; s.trail.clear(); }   // 맵을 옮겼다 — 남은 기물도 두고 온다
   s.clk += dt; s.sq = E.squash;
   for (const k in s.cd) s.cd[k] = E.cdOff(g, h) ? 0 : Math.max(0, s.cd[k] - dt);
   s.busy = Math.max(0, s.busy - dt); s.throne = Math.max(0, s.throne - dt);
@@ -612,25 +672,49 @@ export function tickCheckmater(E, g, h, dt) {
   if ((s.trailT -= dt) <= 0) { s.trailT = PS.tick; record(E, g, h, s); }
   if ((s.scan -= dt) <= 0) { s.scan = CH.scan; scanCheck(E, g, h, s); }
   for (const o of s.seen) {
-    const m = o.ckm?.[h.pi];
-    if (!m || o.map !== h.map || !E.alive(g, h, o, h.map)) { if (o.ckm) delete o.ckm[h.pi]; s.seen.delete(o); continue; }
+    const m = o.ckMk?.[h.pi];
+    if (!m || o.map !== h.map || !E.alive(g, h, o, h.map)) { if (o.ckMk) delete o.ckMk[h.pi]; s.seen.delete(o); continue; }
     const had = m.t > 0;
     m.gap = Math.max(0, m.gap - dt); m.mg = Math.max(0, m.mg - dt); m.t = Math.max(0, m.t - dt); m.king = Math.max(0, m.king - dt);
     if (had && !m.t) { m.gap = CH.gap; m.by.clear(); }
-    if (!m.t && !m.gap && !m.mg && !m.king) { delete o.ckm[h.pi]; s.seen.delete(o); }
+    if (!m.t && !m.gap && !m.mg && !m.king) { delete o.ckMk[h.pi]; s.seen.delete(o); }
   }
 }
-function drop(h) { for (const o of h.ckm.seen) if (o.ckm) delete o.ckm[h.pi]; h.ckm = null; }
+function drop(h) { for (const o of h.ckm.seen) if (o.ckMk) delete o.ckMk[h.pi]; h.ckm = null; }
 // 쓰러짐 — 예약한 타격 · 지정 · 제압을 모두 걷는다. 대기와 남은 기물은 둔다
 export function checkmaterDown(h) { const s = h.ckm; if (s) Object.assign(s, { q: [], zug: [], blind: null, castle: null, move: null, busy: 0, throne: 0 }); }
-// 시전 · 왕좌에 앉은 동안 걷지 않는다
-export const checkmaterSpd = (h) => (h && h.ckm && checkmaterOn(h) && h.ckm.busy > 0 ? 0 : 1);
+/* ── 화면 값 — 판정하는 쪽은 h.ckm, 손님은 h.ckv(같은 모양) ── */
+export const ckSeen = (h) => (h && (h.ckm || h.ckv)) || null;
+// 시전 · 왕좌에 앉은 동안 걷지 않는다(손님의 먼저 걷기도 같은 값을 본다)
+export const checkmaterSpd = (h) => (ckSeen(h)?.busy > 0 && checkmaterLook(h) ? 0 : 1);
 export const checkmaterTake = (h) => (h && h.ckm && checkmaterOn(h) && h.ckm.throne > 0 ? UL.take : 1);
-
-/* ── 화면 값 ── */
 export function checkmaterView(h) {
-  if (!checkmaterOn(h)) return null;
-  const s = h.ckm;
-  return { lv: 1, cd: s ? { ...s.cd } : { ...NO_CD }, c: s ? s.c : 0, pcs: s ? s.pcs.length : 0, castle: s?.castle ? s.castle.t : 0, throne: s ? s.throne : 0, clk: s ? s.clk : 0,
+  if (!checkmaterLook(h)) return null;
+  const s = ckSeen(h), J = h.ckm || !h.ckv ? jobOf(h) : h.ckv;
+  return { lv: J.lv, xp: J.xp, tr: J.tr, cd: s ? { ...s.cd } : { ...NO_CD }, c: s ? s.c : 0, pcs: s ? s.pcs.length : 0, castle: s?.castle ? s.castle.t : 0, throne: s ? s.throne : 0,
     blind: s?.blind ? { t: s.blind.t, n: s.blind.spots.length, go: s.blind.go } : null, zug: s ? s.zug.reduce((v, z) => Math.max(v, z.t), 0) : 0 };
+}
+// 내 체크에 걸린 대상 [{ o, king }] — 표식 그림용
+export function checkmaterMarks(g, h) {
+  if (h?.ckm) return [...h.ckm.seen].flatMap((o) => { const m = o.ckMk?.[h.pi]; return m && (m.t > 0 || m.king > 0) ? [{ o, king: m.king > 0 }] : []; });
+  return (h?.ckv?.marks || []).flatMap(([hero, id, king]) => { const o = hero ? g.heroes[id] : g.mobs.find((m) => m.id === id); return o ? [{ o, king: !!king }] : []; });
+}
+
+/* ── 스냅샷 — 영웅 줄 80. 칸은 뒤에만 더한다:
+   [버전 1, 직업 레벨, 경험치, 연마 [[레벨, 경험치] × 3], 대기 14칸(CK_SLOTS 차례), 흑백, 시전 남음, 왕좌 남음, 룩 [x, y, 흑백, 남음, 떨어짐] | 0,
+    눈가림 [남음, 흑백, 공개, 자리 [[x, y, 기물]…]] | 0, 강요된 패배 남음, 남은 기물 [[종류, x, y, 흑백, 남음, 나이]…], 체크 [[사람 1 · 몹 0, 번호, 킹]…]] ── */
+const KINDS = Object.keys(CK_PIECE_NAMES), r2 = (v) => Math.round((v || 0) * 100) / 100;
+export function packCheckmater(h) {
+  if (!checkmaterOn(h)) return 0;
+  const J = jobOf(h), s = st(h), C = s.castle, B = s.blind;
+  return [1, J.lv, J.xp, J.tr, CK_SLOTS.map((q) => r2(s.cd[q.s])), s.c, r2(s.busy), r2(s.throne), C ? [C.x, C.y, C.c, r2(C.t), C.down ? 1 : 0] : 0,
+    B ? [r2(B.t), B.c, B.go, B.spots] : 0, r2(checkmaterView(h).zug), s.pcs.map((p) => [KINDS.indexOf(p.k), p.x, p.y, p.c, r2(p.t), r2(p.age)]),
+    checkmaterMarks(null, h).map(({ o, king }) => [isHero(o) ? 1 : 0, isHero(o) ? o.pi : o.id, king ? 1 : 0])];
+}
+export function applyCheckmater(h, a) {
+  if (!Array.isArray(a) || a[0] !== 1) { h.ckv = null; return; }          // 누락 · 0 · 모르는 버전 — 표시 상태를 지운다
+  const list = (v) => (Array.isArray(v) ? v.filter(Array.isArray) : []), C = a[8], B = a[9], cd = Array.isArray(a[4]) ? a[4] : [];
+  h.ckv = { ...cleanCkJob({ lv: a[1], xp: a[2], tr: a[3] }), cd: Object.fromEntries(CK_SLOTS.map((q, i) => [q.s, +cd[i] || 0])), c: a[5] ? 1 : 0, busy: +a[6] || 0, throne: +a[7] || 0,
+    castle: Array.isArray(C) ? { x: C[0], y: C[1], c: C[2], t: C[3], down: C[4] } : null, blind: Array.isArray(B) ? { t: B[0], c: B[1], go: B[2], spots: list(B[3]) } : null,
+    zug: a[10] > 0 ? [{ t: +a[10] }] : [], pcs: list(a[11]).filter((p) => KINDS[p[0]]).map((p) => ({ k: KINDS[p[0]], x: p[1], y: p[2], c: p[3], t: p[4], age: p[5] })), marks: list(a[12]) };
 }

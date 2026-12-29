@@ -1,14 +1,13 @@
 import { CHECKMATER_NAME, CHECKMATER_TITLE, CK_SLOTS, CK_SKILLS, CK_TAP, CK_BLIND, CK_PIECE } from "./game/checkmaterData.js";
 import { checkmaterIconStyle } from "./game/checkmaterArt.js";
 
-/* CHECKMATER 012 칸(12월 28일 — 격자 연습장에만) — 흑백 차례 · 남은 기물 · 스킬(누르면 쓴다). 틀은 다른 히든 직업 칸(.gm-bar)과 같다.
+/* CHECKMATER 012 칸 — 흑백 차례 · 남은 기물 · 스킬(누르면 쓴다). 틀은 다른 히든 직업 칸(.gm-bar)과 같다.
    왕좌 교환 뒤에는 칸이 「교환」, 보이지 않는 수 중에는 「공개」로 바뀐다 */
-export function CheckmaterBar({ v, keyOf: key, onUse, onFire }) {
-  const notes = [`다음 기물 ${v.c ? "흑" : "백"}`, `남은 기물 ${v.pcs}/${CK_PIECE.max}`, v.castle > 0 && `교환 ${v.castle.toFixed(1)}초`,
-    v.blind && `자리 ${v.blind.n}/${CK_BLIND.max} · 평타 키로 지정`, v.zug > 0 && `강요된 패배 ${v.zug.toFixed(1)}초`].filter(Boolean);
-  return (
-    <div className="gm-bar">
-      <div className="gm-top"><span className="gm-name">{CHECKMATER_NAME} <em>{CHECKMATER_TITLE}</em></span></div>
+export function CheckmaterBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"(이름 · 상태) · "skills"(스킬 칸만) · 없으면 둘 다(연습장) — 키츠네 칸과 같은 꼴
+  // 상태 칸이 좁아 짧게 쓴다. 교환 · 자리 · 강요가 한꺼번에 떠도 한 줄에 들어간다
+  const notes = [`다음 ${v.c ? "흑" : "백"}`, `기물 ${v.pcs}/${CK_PIECE.max}`, v.castle > 0 && `교환 ${v.castle.toFixed(1)}초`,
+    v.blind && `자리 ${v.blind.n}/${CK_BLIND.max}`, v.zug > 0 && `강요 ${v.zug.toFixed(1)}초`].filter(Boolean);
+  const skills = (
       <div className="gm-skills">
         <button type="button" className="gm-skill" onPointerDown={(e) => { e.preventDefault(); onFire(); }} title={`${CK_TAP.name} — 기본 공격`}>
           <span className="gm-ico" style={checkmaterIconStyle("fire", 48)} />
@@ -26,6 +25,12 @@ export function CheckmaterBar({ v, keyOf: key, onUse, onFire }) {
           );
         })}
       </div>
+  );
+  if (part === "skills") return <div className="gm-bar side">{skills}</div>;
+  return (
+    <div className="gm-bar">
+      <div className="gm-top"><span className="gm-name">{CHECKMATER_NAME} <em>{CHECKMATER_TITLE}</em></span></div>
+      {part !== "stat" && skills}
       <p className="gm-notes">{notes.join(" · ")}</p>
     </div>
   );

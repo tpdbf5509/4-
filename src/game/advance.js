@@ -1,3 +1,4 @@
+import { hiddenName } from "./hiddenUnique.js";
 import { faceAt } from './faceDir.js';
 import {duelHealing, inDuel, makeCast, restoreCasts} from './duelBalance.js';
 /* ── RPG 1차 전직 규칙 (방장만 판정) ─────────────────────────────
@@ -75,7 +76,7 @@ export function whyAdvConfirm(h, cid, dist, bagRoom) {
 export function advInput(E, g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req) return false;
-  if (h.bag && h.bag.hj && h.bag.hj.active && !h.bag.hj.trial && ["use", "ult", "start", "confirm"].includes(req.op)) { const nm = h.bag.hj.active === "engineer" ? "Engineer 003" : "Gambler 002"; return void E.sys(g, pi, `${nm} 는 1차 전직을 할 수 없습니다. 전직 초기화 물약으로 ${nm} 를 끄면 전직할 수 있습니다.`); }
+  if (h.bag && h.bag.hj && h.bag.hj.active && !h.bag.hj.trial && ["use", "ult", "start", "confirm"].includes(req.op)) { const nm = hiddenName(h.bag.hj.active); return void E.sys(g, pi, `${nm} 는 1차 전직을 할 수 없습니다. 전직 초기화 물약으로 ${nm} 를 끄면 전직할 수 있습니다.`); }
   if (h.bag && h.bag.bd && h.bag.bd.on && ["use", "ult", "start", "confirm"].includes(req.op)) return void E.sys(g, pi, "BLOOD-001 은 1차 전직을 할 수 없습니다. 전직 초기화 물약으로 BLOOD-001 을 끄면 전직할 수 있습니다.");
   if (req.op === "use") return advUse(E, g, h);
   if (req.op === "ult") return advUlt(E, g, h);

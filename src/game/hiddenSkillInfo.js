@@ -6,7 +6,7 @@ import { ENGINEER, ENGINEER_NAME, ENGINEER_TITLE, EN_SLOTS, EN_TRAIN_NAMES, EN_P
 import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC_SOUL, NC_ROSTER, NC_EXTRACT, NC_SUMMON, NC_SWAP, NC_DOMAIN, NC_MARCH, NC_BURN, NC_LEGION } from "./necroData.js";
 import { SLASH, WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW, LV_JOB, LV_TRAIN_NAMES, LV_UNLOCK, lvLock, lvUnlockText } from "./leviathanData.js";
-import { CHECKMATER_NAME, CHECKMATER_TITLE, CK_BASE_MUL, CK_PIECE, CK_CHECK, CK_MATE, CK_TAP, CK_SKILLS, CK_SLOTS } from "./checkmaterData.js";
+import { CHECKMATER_NAME, CHECKMATER_TITLE, CK_BASE_MUL, CK_PIECE, CK_CHECK, CK_MATE, CK_TAP, CK_SKILLS, CK_SLOTS, CK_JOB, CK_TRAIN_NAMES, CK_TRAIN_OF } from "./checkmaterData.js";
 import { KITSUNE_NAME, KITSUNE_TITLE, KS_BASE_MUL, KS_FOX, KS_MARK, KS_BACK, KS_CLAW, KS_CRESCENT, KS_THREAD, KS_DROP, KS_SPIN, KS_COUNTER, KS_MOON, KS_AWAKEN, KS_JAW, KS_GATE, KS_ULT,
   KS_SLOTS, KS_JOB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX } from "./kitsuneData.js";
 import { FLAME_ID, FROST_ID, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITLE, DC_BASE_MUL, DC_FREEZE, DC_JOB, FL_FLOWER, FL_BASIC, FL_EMP, FL_SKILLS, FL_SLOTS,
@@ -409,7 +409,7 @@ function frostDancer() {
   };
 }
 
-/* CHECKMATER 012(12월 28일 — 격자 연습장). 피해는 % 그대로(100% = 기준 피해 × 2.0). 직업 레벨 · 연마는 아직 없다 */
+/* CHECKMATER 012(12월 29일 실제 게임). 피해는 % 그대로(100% = 기준 피해 × 2.0) */
 function checkmater() {
   const P = (m) => `${Math.round((m / CK_BASE_MUL) * 100)}%`, K = CK_SKILLS, E = K.promo, Z = K.zug, U = K.mate;
   const D = {
@@ -429,13 +429,15 @@ function checkmater() {
     mate: { ult: 1, desc: [`왕좌에 앉아 있는 동안 움직이지 못하고 받는 피해가 ${Math.round((1 - U.take) * 100)}% 줄어듭니다.`], stats: [["사거리", U.reach], ["판", `${U.n} × ${U.n}칸`], ["마지막 킹", P(U.king.mul)]] },
   };
   return {
-    id: "checkmater", name: CHECKMATER_NAME, title: CHECKMATER_TITLE, trainNames: [], note: "피해는 내 공격력에 곱하는 값입니다.",
+    id: "checkmater", name: CHECKMATER_NAME, title: CHECKMATER_TITLE, trainNames: CK_TRAIN_NAMES,
     rules: [`스킬을 쓰면 기물이 ${CK_PIECE.life}초 동안 전장에 남습니다(최대 ${CK_PIECE.max}). 기물은 체스 규칙대로 칸을 노립니다.`,
       `체크 — 종류가 다른 기물 둘 이상이 같은 적을 노리면 걸립니다. 피해 ${P(CK_CHECK.mul)}.`,
       `체크메이트 — 체크에 걸린 ${CK_CHECK.life}초 동안 서로 다른 스킬 ${CK_CHECK.need}가지에 맞으면 처형 공격이 떨어집니다. 피해 ${P(CK_MATE.mul)}, 잃은 체력만큼 최대 +${pct(CK_MATE.low)}.`,
+      `직업 레벨은 몬스터를 잡으면 오릅니다(최대 ${CK_JOB.maxLv}). 1레벨마다 모든 피해가 ${pct(CK_JOB.fx.lvDmg)} 늘어납니다.`,
+      `연마는 그 갈래 스킬이 맞으면 시전마다 오릅니다(각 최대 ${CK_JOB.train.max}). 1레벨마다 그 갈래 피해가 ${pct(CK_JOB.fx.trDmg)} 늘어납니다. 기물 연마는 평타, 전략 연마는 체크와 체크메이트 피해도 올립니다. 허수아비는 연마를 주지 않습니다.`,
       "무기를 들 수 없습니다."],
-    basic: { s: "fire", act: "fire", name: CK_TAP.name, lv: 1, desc: ["흑백 폰이 번갈아 떨어집니다."], stats: [["사거리", CK_TAP.range], ["피해", P(CK_TAP.mul)]] },
-    skills: CK_SLOTS.map((q) => ({ ...q, name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${K[q.s].cd}초`], ...D[q.s].stats] })),
+    basic: { s: "fire", act: "fire", tag: CK_TRAIN_NAMES[CK_TRAIN_OF.tap], name: CK_TAP.name, lv: 1, desc: ["흑백 폰이 번갈아 떨어집니다."], stats: [["사거리", CK_TAP.range], ["피해", P(CK_TAP.mul)]] },
+    skills: CK_SLOTS.map((q) => ({ ...q, tag: CK_TRAIN_NAMES[CK_TRAIN_OF[q.s]], name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${K[q.s].cd}초`], ...D[q.s].stats] })),
   };
 }
 

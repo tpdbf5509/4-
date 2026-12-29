@@ -66,7 +66,7 @@ import { weaponmasterLook } from './weaponmasterJob.js';
 import { kitsuneLook } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(연습장)
 import { drawKitsuneHero, drawKitsuneMarks, KITSUNE_CAP } from './kitsuneArt.js';   // 히든 직업 Weapon Master 008(연습장)
 import { kitsuneAir } from './kitsuneJob.js';
-import { checkmaterOn } from './checkmaterJob.js';   // 히든 직업 CHECKMATER 012(연습장)
+import { checkmaterLook } from './checkmaterJob.js';   // 히든 직업 CHECKMATER 012
 import { drawCheckmaterHero, drawCheckmaterGround, drawCheckmaterBody, checkmaterBodies, drawCheckmaterMarks, drawCheckmaterShade, drawCheckmaterScreen, CHECKMATER_CAP } from './checkmaterArt.js';
 import { dancerLook, dancerLookId } from './dancerJob.js';   // 히든 직업 010 · 011(연습장)
 import { cameraBeat, dancerBody } from "./enkaArt.js";
@@ -2599,7 +2599,7 @@ function drawHero(ctx, g, h, time) {
   const hide = h.hideGear || 0;                     // 장비 외형 숨기기(rpg.js HIDE_GEAR) — 겉모습만, 능력치는 그대로
   const sk = skinOf(h);                              // 입은 스킨(skinData.js) — 옷까지 그린 그림
   const adminGun = !(hide & HIDE_GEAR.weapon) && adminLook(h) && !sk && heldSpecial(h) === "blood_gun" ? bloodGunHeld(h, view) : null;   // 관리자 스킨도 레퀴엠은 손에 쥔다
-  let held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || checkmaterOn(h) || dancerLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
+  let held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || checkmaterLook(h) || dancerLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
   if (advIm && !(hide & HIDE_GEAR.weapon) && !adminLook(h) && !sk && (held ? held.none : hiddenOf(h) || h.bdv)) held = hiddenXmasHeld(h, view, held ? held.body : artImg(advArtPath(h, `${view}-bare`))) || held;   // 히든 직업 — 크리스마스 무기를 손에(12월 13일)
   let im = held ? held.body : advIm || heroImg(h, view) || heroImg(h, "front");
   // 히든 직업 BLOOD-001 여성 · Gambler 002 · Engineer 003 남녀 · Necromancer 004 남녀 — 걸을 때는 걷는 그림 4장(walk-<보기>-<0~3>.webp, tools/cut-blood-f.py · cut-gambler-char.py)을 걸음에 맞춰 바꾼다. 서 있을 때는 기본 그림. 아래로 갈 때(turn)는 앞 그림. 못 불러오면 기본 그림 그대로
@@ -2710,7 +2710,7 @@ function drawHero(ctx, g, h, time) {
     if (wmh) drawWeaponmasterHero(ctx, h, ww, hh, top, true, time, view);
     const ksh = !down && kitsuneLook(h);           // Kitsune 009 — 등 뒤 푸른 불꽃 꼬리(몸 뒤) · 현신 · 잔상 빛(몸 앞)
     if (ksh) drawKitsuneHero(ctx, h, ww, hh, top, true, time, view);
-    const ckh = !down && checkmaterOn(h);          // CHECKMATER 012 — 도는 흑백 킹 · 황금 왕좌 · 눈가리개
+    const ckh = !down && checkmaterLook(h);          // CHECKMATER 012 — 도는 흑백 킹 · 황금 왕좌 · 눈가리개
     if (ckh) drawCheckmaterHero(ctx, h, ww, hh, true, time, view);
     const dch = !down && dancerLook(h);            // 010 · 011 — 변신 후광 · 체온 서리(몸 뒤) · 홍연 · 월백(몸 앞)
     if (dch) drawDancerHero(ctx, h, ww, hh, top, true, time, view, frostWorld);
@@ -3260,12 +3260,12 @@ export function drawRpg(ctx, g, bgs) {
   if (M.dungeon) g.fx.forEach((f) => { if (f.kind === "rn_zone" && (!f.map || f.map === M.id)) drawRuneZone(ctx, f, time); });   // 룬 던전 바닥 예고
   const here = (f) => (!f.map || f.map === M.id) && !(f.only >= 0 && f.only !== g.mySeat);   // only — 그 사람에게만 보이는 연출(레비아탄 루트 문구 · 낙석)
   g.fx.forEach((f) => { if (here(f) && f.kind === "art" && !(FX_ART[f.art] || {}).over) drawFx(ctx, f); });
-  drawCheckmaterGround(ctx, g, M, RPG.squash);           // CHECKMATER 012 — 체스판 · 문양 · 남은 기물이 노리는 칸
   drawDancerGround(ctx, g, M, time);                     // 010 화염의 무희 — 바닥의 피안화(몸보다 먼저)
   // 스킬 연출 — 화면 안 · 종류마다 최근 것만(FX_LOD)
   const fxSeen = (f) => inView(f.x, f.y, 320) || (f.x1 !== undefined && inView(f.x1, f.y1, 320));
   const crowd = lowFx || g.heroes.filter((h) => h && h.map === M.id).length >= CROWD.heroes;
   const skFx = pickSkillFx(g.fx.filter((f) => here(f) && f.kind.startsWith("sk_") && fxSeen(f)), crowd, g.mySeat);
+  drawCheckmaterGround(ctx, g, M, RPG.squash, skFx);     // CHECKMATER 012 — 체스판 · 문양 · 남은 기물이 노리는 칸
   g.fx.forEach((f) => {
     if (!skFx.has(f)) return;
     if (f.show) drawSkillTuned(ctx, { ...f, under: 1 }, time, g, crowd);   // 도박꾼 · 마술사 새 연출 — 땅 겹을 먼저, 위 겹은 아래에서
@@ -3307,7 +3307,7 @@ export function drawRpg(ctx, g, bgs) {
   g.mobs.forEach((m) => { if (!m.dead && m.map === M.id && inView(m.x, m.y)) order.push({ y: m.y, m }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id) order.push({ y: h.y, h }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id && petOf(h) && !(h.down > 0)) { const p = petSpot(h); order.push({ y: p.y, pet: h }); } });   // 크리스마스 펫 — 주인 뒤를 따라온다
-  g.heroes.forEach((h) => { if (h && h.map === M.id && checkmaterOn(h)) checkmaterBodies(h).forEach((q) => { if (inView(q.x, q.y, 220)) order.push({ y: q.y, ckBody: q }); }); });   // CHECKMATER 012 전장에 남은 기물
+  g.heroes.forEach((h) => { if (h && h.map === M.id && checkmaterLook(h)) checkmaterBodies(h).forEach((q) => { if (inView(q.x, q.y, 220)) order.push({ y: q.y, ckBody: q }); }); });   // CHECKMATER 012 전장에 남은 기물
   g.heroes.forEach((h) => { const us = h && h.map === M.id && engineerUnits(h); if (us) us.forEach((q) => { if (inView(q.u.x, q.u.y, 200)) order.push({ y: q.oy ?? q.u.y, enUnit: q }); }); });   // Engineer 003 터렛 · 드론 · 수호자 — 제 발 높이로 줄을 선다
   g.heroes.forEach((h) => { const wu = h && h.map === M.id && (h.wy || h.wyv) && wyvernUnitOf(h); if (wu && inView(wu.u.x, wu.u.y, 220)) order.push({ y: wu.u.y, wyUnit: wu }); });   // Wyvern Knight 006 와이번 — 그림자 발 높이로 줄을 선다
   g.heroes.forEach((h) => { if (h && h.map === M.id) necroShadowsOf(h).forEach((sd) => { if (inView(sd.x, sd.y)) order.push({ y: sd.y, nc: sd, own: h }); }); });   // Necromancer 004 그림자 병사 — 사람 · 몹과 앞뒤를 맞춘다

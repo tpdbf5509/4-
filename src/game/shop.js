@@ -35,6 +35,9 @@ import { cleanBd, bloodOn, dropBlood, bloodWeaponOk } from "./bloodJob.js";
 import { gamblerOn, dropGambler, cleanHj } from "./gamblerJob.js";
 import { engineerOn } from "./engineerJob.js";
 import { dancerDuelPotion } from "./dancerJob.js";
+import { checkmaterOn } from "./checkmaterJob.js";
+import { CHECKMATER_NAME } from "./checkmaterData.js";
+import { hiddenName } from "./hiddenUnique.js";
 import { necroOn, ncWeaponOk } from "./necroJob.js";
 import { isXmasWeapon } from "./xmasGearData.js";   // 크리스마스 무기 — 히든 직업도 든다
 import { wyvernOn, wyWeaponOk } from "./wyvernJob.js";
@@ -238,6 +241,7 @@ export function dealOf(lv, day = todayKey()) {
    ld 는 저장된 기록을 실었는지 — 싣기 전의 빈 가방으로 기록을 덮지 않게 한다 */
 export const newBag = () => ({ w: [], e: 0, a: [], ae: {}, p: {}, qs: [], s: {}, m: {}, wp: 0, gd: 0, nt: 0, day: { d: "", box: 0, dice: 0, slot: 0, deal: 0, junk: 0, race: 0 }, n: 1, bx: 0, v: 0, ld: 0, oc: 0, ks: { job: "", g: ["", ""] } });
 // 히든 직업이 지금 든 무기를 그대로 두나 — 전용 무기를 드는 직업만(네크로맨서 · 와이번). 나머지는 맨손
+const hjActive = (h) => (h.bag?.hj && !h.bag.hj.trial && h.bag.hj.active) || "";   // 켜 둔 히든 직업 id(008~012 도 전직 초기화 물약으로 끈다)
 const hjWeaponKept = (active, w) => !!w && (isXmasWeapon(w.sp) || (active === "necromancer" && ncWeaponOk(w)) || (active === "wyvern" && wyWeaponOk(w)));   // 크리스마스 무기는 모든 히든 직업이 든다(12월 13일)
 export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(adminBagMax)까지 싣는다
   const b = newBag();
@@ -462,6 +466,7 @@ export function whyEquip(h, u) {
   else if (illusionOn(h)) out.push("Illusionist 005 는 무기를 들 수 없습니다");
   else if (leviathanOn(h)) out.push("Leviathan 007 은 무기를 들 수 없습니다");   // 카드는 직업 고유 투사체(무기 아님)
   else if (necroOn(h) && !ncWeaponOk(w)) out.push(`Necromancer 004 는 ${NC_WEAPON_ITEM.name}만 들 수 있습니다`);   // 11월 20일 사용자 — 아르카디온처럼 전용 무기 하나만   // 히든 직업 공통 — 무기 금지(연습장에서만 켜진다)   // 무기 장착 금지(사용자 기획) — 가방의 무기는 그대로 남는다
+  else if (checkmaterOn(h)) out.push(`${CHECKMATER_NAME} 는 무기를 들 수 없습니다`);
   return out;
 }
 
@@ -643,7 +648,7 @@ export function whyPotionUse(h, id, el) {
   else if (p.kind === "heal" && h.hp >= h.max) out.push("체력이 이미 가득 찼습니다");
   else if (p.kind === "reset" && statSpent(h.st) <= 0) out.push("돌려받을 스탯 포인트가 없습니다");
   else if (p.kind === "hide" && noHide(h)) out.push("결투장 · 던전에서는 마실 수 없습니다");
-  else if (p.kind === "adv" && !advOf(h) && !bloodOn(h) && !gamblerOn(h) && !engineerOn(h) && !necroOn(h) && !illusionOn(h) && !wyvernOn(h) && !leviathanOn(h)) out.push("전직한 뒤에 마실 수 있습니다");
+  else if (p.kind === "adv" && !advOf(h) && !bloodOn(h) && !gamblerOn(h) && !engineerOn(h) && !necroOn(h) && !illusionOn(h) && !wyvernOn(h) && !leviathanOn(h) && !hjActive(h)) out.push("전직한 뒤에 마실 수 있습니다");
   else if (p.kind === "elem" && !hasElem(h.job)) out.push("원소가 있는 마법사만 마실 수 있습니다");
   else if (p.kind === "elem" && el !== undefined && !ELEMS.some((e) => e.id === el)) out.push("바꿀 원소를 골라 주세요");
   else if (p.kind === "elem" && el === h.elem) out.push("지금 원소와 같습니다");
@@ -944,7 +949,7 @@ export function rpgShop(g, pi, req) {
       fx(g, h.map, { kind: "nova", x: h.x, y: h.y - 20, r: 44, color: "#cfd8e6", n: 8, t: 0.5, life: 0.5, who: pi });
       msg = `${Math.ceil(h.bf.hide.t)}초 동안 몹이 알아채지 못합니다(보스도)`;
     } else if (p.kind === "adv") {                 // 전직 초기화 — 전직 · 숙련도 · 전투 특성 · 시험을 비운다. 기본 직업은 그대로
-      const wasFull = h.hp >= h.max, old = advOf(h) || (bloodOn(h) ? { name: "BLOOD-001" } : gamblerOn(h) ? { name: "Gambler 002" } : engineerOn(h) ? { name: "Engineer 003" } : necroOn(h) ? { name: "Necromancer 004" } : illusionOn(h) ? { name: "Illusionist 005" } : wyvernOn(h) ? { name: "Wyvern Knight 006" } : leviathanOn(h) ? { name: "Leviathan 007" } : null);
+      const wasFull = h.hp >= h.max, old = advOf(h) || (bloodOn(h) ? { name: "BLOOD-001" } : gamblerOn(h) ? { name: "Gambler 002" } : engineerOn(h) ? { name: "Engineer 003" } : necroOn(h) ? { name: "Necromancer 004" } : illusionOn(h) ? { name: "Illusionist 005" } : wyvernOn(h) ? { name: "Wyvern Knight 006" } : leviathanOn(h) ? { name: "Leviathan 007" } : hjActive(h) ? { name: hiddenName(hjActive(h)) } : null);
       dropBlood(h);                               // 히든 직업 BLOOD-001 도 끈다 — 직업 레벨 · 연마는 남는다
       dropGambler(h);                             // 히든 직업 Gambler 002 · Engineer 003 도 끈다(같은 bag.hj 칸) — 직업 레벨 · 연마는 남는다
       h.en = null; h.env = null; h.il = null; h.ilv = null; h.wy = null; h.wyv = null; h.lev = null; h.levv = null;

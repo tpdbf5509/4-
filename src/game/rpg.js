@@ -68,7 +68,7 @@ import { WY_CLAW } from './wyvernData.js';
 import { leviathanInput, leviathanBasic, tickLeviathan, leviathanDown, leviathanOn, leviathanLook, leviathanDodge, leviathanGuard, leviathanKill, leviathanRaidKill, leviathanFill, leviathanSpd, packLeviathan, applyLeviathan } from './leviathanJob.js';   // 히든 직업 Leviathan 007(11월 30일 — 격자 연습장에만)
 import { LV_SLASH } from './leviathanData.js';
 import { dancerInput, dancerBasic, tickDancer, dancerDown, dancerOn, dancerLook, dancerLookId, dancerGuard, dancerSpd, packDancer, applyDancer, dancerKill } from './dancerJob.js';   // 히든 직업 010 화염의 무희 · 011 설화의 무희(12월 18일 — 격자 연습장에만)
-import { checkmaterOn, checkmaterInput, checkmaterBasic, tickCheckmater, checkmaterDown, checkmaterSpd, checkmaterTake } from './checkmaterJob.js';   // 히든 직업 CHECKMATER 012(12월 28일 — 격자 연습장에만)
+import { checkmaterOn, checkmaterLook, checkmaterInput, checkmaterBasic, tickCheckmater, checkmaterDown, checkmaterSpd, checkmaterTake, checkmaterKill, packCheckmater, applyCheckmater } from './checkmaterJob.js';   // 히든 직업 CHECKMATER 012(12월 29일 실제 게임 — 관리자 명령어로만)
 import { kitsuneInput, kitsuneBasic, tickKitsune, kitsuneDown, kitsuneOn, kitsuneLook, kitsuneGuard, kitsuneTake, kitsuneKill, kitsuneFill, kitsuneSpd, packKs, applyKs } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만)
 import { weaponmasterInput, weaponmasterBasic, tickWeaponmaster, weaponmasterDown, weaponmasterOn, weaponmasterLook, weaponmasterGuard, weaponmasterKill, weaponmasterRaidKill, packWm, applyWm } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(12월 6일 — 격자 연습장에만)
 import { illusionInput, illusionBasic, tickIllusion, illusionDown, illusionFill, illusionKill, illusionRaidKill, illusionOn, illusionLook, packIllusion, applyIllusion } from './illusionJob.js';   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
@@ -967,7 +967,7 @@ export const jobOf = (h) => JOB_BY_ID[h && h.job] || JOBS[0];
 /* 히든 계열(11월 20일 사용자 "히든 직업은 히든직업이고") — 켜진 히든 직업 id, 아니면 "".
    손님 화면은 스냅샷 값(h.bdv · h.gmv · h.env · h.ncv)으로 본다. 사거리 · 다른 무기 판정이 이것을 먼저 본다(hiddenFamilyData.js) */
 export const hiddenOf = (h) => !h ? "" : (h.bdv || bloodOn(h)) ? "blood" : gamblerLook(h) ? "gambler" : engineerLook(h) ? "engineer"
-  : necroLook(h) ? "necromancer" : illusionLook(h) ? "illusionist" : wyvernLook(h) ? "wyvern" : leviathanLook(h) ? "leviathan" : weaponmasterLook(h) ? "weaponmaster" : kitsuneLook(h) ? "kitsune" : checkmaterOn(h) ? "checkmater" : dancerLook(h) ? dancerLookId(h) : "";
+  : necroLook(h) ? "necromancer" : illusionLook(h) ? "illusionist" : wyvernLook(h) ? "wyvern" : leviathanLook(h) ? "leviathan" : weaponmasterLook(h) ? "weaponmaster" : kitsuneLook(h) ? "kitsune" : checkmaterLook(h) ? "checkmater" : dancerLook(h) ? dancerLookId(h) : "";
 // 평타 모양을 정하는 직업 — 히든 직업은 바탕 직업(검사 회전 베기 · 마법사 구슬)을 따르지 않는다. BLOOD-001 은 레퀴엠으로 한 대상을 쏜다(피해 · 간격은 바탕 그대로)
 const basicJob = (h) => (hiddenOf(h) ? { ...jobOf(h), id: HIDDEN_FAMILY.id, splash: 0 } : jobOf(h));
 export const elemOf = (h) => (hasElem(jobOf(h).id) ? REAL_ELEM[h.elem] || ELEMS[0] : NO_ELEM);
@@ -1685,7 +1685,7 @@ export function fx(g, map, item) {
   if (it.kind === "art" && !it.art) return;       // 원소 없는 검사 · 궁수 — 띄울 원소 그림이 없다
   if (it.kind === "cut") g.fx = g.fx.filter((f) => f.fid !== it.ref);   // 맞은 투사체 그림을 지운다
   else g.fx.push(it);
-  if (it.kick && g.heroes[g.mySeat]?.map === map) g.shake = Math.max(g.shake, Math.min(.6, it.kick));
+  if (it.kick && (it.kickBy ?? g.mySeat) === g.mySeat && g.heroes[g.mySeat]?.map === map) g.shake = Math.max(g.shake, Math.min(.6, it.kick));
   // 소식 봉투의 종류 칸 k 와 연출 자체의 k(칩 장막 남은 비율 · 터렛 종류 …)가 겹치면 연출이 봉투를 덮어 손님 · 전용 서버 화면에서 통째로 사라졌다 → fk 로 옮겨 싣는다
   if (g.out) g.out.push(it.k === undefined ? { k: "fx", ...it } : { ...it, k: "fx", fk: it.k });
 }
@@ -2247,7 +2247,7 @@ const pvpSoft = (raw, cap) => cap * (1 - Math.exp(-raw / (cap * FIELD_PVP.skillS
 /* 결투 시작 상태(12월 22일 사용자) — 모든 스킬 대기 0 · 체력과 직업 자원 가득.
    결투로 보스전 스킬 대기를 비우지 못하게, 결투 전에 남아 있던 대기는 적어 두었다가 끝나면 지난 시간만큼 뺀 값으로 되돌린다(h.duelCd, 저장 · 스냅샷에는 없다).
    새 직업 상태를 더하면 CD_STATES 에 이름을 더한다 */
-const CD_STATES = ["bd", "gm", "en", "wy", "nc", "il", "lev", "ks", "wm", "dc", "spec"];   // 히든 직업 · 섬멸자 — 저마다 cd 묶음을 갖는다
+const CD_STATES = ["bd", "gm", "en", "wy", "nc", "il", "lev", "ks", "wm", "dc", "spec", "ckm"];   // 히든 직업 · 섬멸자 — 저마다 cd 묶음을 갖는다
 const addCds = (out, o, keys, name) => { if (o) keys.forEach((k) => out.push([o, k, `${name}.${k}`])); };
 function skillSlots(h) {                           // 스킬 대기 시간이 든 칸들 [객체, 열쇠, 칸 이름]
   const out = [[h, "sk", "sk"]];
@@ -2514,6 +2514,7 @@ function killMob(g, m, pi) {
   sxKill(specEngine, g, m, got);                  // 섬멸자 — 직업 경험치 · 연마(닿은 계열)
   sxClueKill(sxEngine, g, m, got);                // 총사 2차 각성 1장 — 기밀문서 · 군번줄 · 기사        // Kitsune 009 — 직업 레벨 경험치 · 처치 요력 +5
   dancerKill(dancerEngine, g, m, got);            // 010 · 011 무희 — 직업 레벨 경험치(12월 20일)
+  checkmaterKill(leviathanEngine, g, m, got);     // CHECKMATER 012 — 직업 레벨 경험치(12월 29일)
   if (m.dg) acOnKill(g, m, pi, got);              // 심연의 탑 강화 카드 — 처치 효과
   // 치지 않은 파티원 — 같은 맵이면 경험치를 나눠 받는다(코인은 없다)
   const part = m.xp * PARTY.share;
@@ -6436,7 +6437,7 @@ export function rpgPack(g) {
           oa:accWorn(h.bag),xa:cleanXwBits(h.bag),sk:skinWornIdx(h),pe:(h.bag&&h.bag.pt&&h.bag.pt.e)||0,xc:xmasPack(h)},   // pe 데리고 다니는 크리스마스 펫(차례+1, christmas.js)   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
         h.dest ? [Math.round(h.dest.x), Math.round(h.dest.y)] : 0,
         packBloodJob(h),   // 78 — 섬멸자(sxJob.js packSx → h.spec 그림 값, 아니면 0) // 77 — 010 · 011 획득 루트(dancerQuest.js, 아니면 0) // 76 — 010 · 011(dancerJob.js packDancer → h.dcv, 아니면 0) // 75 — Kitsune 009 획득 루트(kqQuest.js, 아니면 0) · 74 — Kitsune 009(kitsuneJob.js packKs → h.ksv, 아니면 0) · 73 — 얼음 낚시 찌 [x, y, 입질](테스트 서버, 아니면 0) · 72 — Weapon Master 008 획득 루트(wmQuest.js, 아니면 0) · 71 — Weapon Master 008(weaponmasterJob.js packWm → h.wmv, 아니면 0) · 70 — 룬 조건 이동 속도(rune.js runeTick, 몫) · 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
-        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0, packWm(h), packWmq(h), (h.map === ICE_FISHING_MAP.id && h.fsh) || 0, packKs(h), packKq(h), packDancer(h), packDq(h), packSx(h), packSxq(h)] // 79 — 총사 2차 각성(sxQuest.js packSxq, 아니면 0)
+        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0, packWm(h), packWmq(h), (h.map === ICE_FISHING_MAP.id && h.fsh) || 0, packKs(h), packKq(h), packDancer(h), packDq(h), packSx(h), packSxq(h), packCheckmater(h)] // 80 — CHECKMATER 012(checkmaterJob.js packCheckmater → h.ckv, 아니면 0) · 79 — 총사 2차 각성(sxQuest.js packSxq, 아니면 0)
       : 0)),
     b: packBags(g),
     hb: packHerbs(g),                             // 채집한 약초 자리 — { 번호: 다시 나기까지 초 }(alchemy.js)
@@ -6493,6 +6494,7 @@ export function rpgApply(g, s) {
     applyDq(h, row[77]);
     applySx(h, row[78]);                           // 섬멸자 — 대기 · 자세 · 쓸 수 있는 기술(화면 값 h.spec)
     applySxq(h, row[79]);                          // 총사 2차 각성 — 결과 · 시험(화면 값 h.sxqv)                           // 010 · 011 획득 루트 — 화면 값 h.dqv
+    applyCheckmater(h, row[80]);                   // CHECKMATER 012 — 화면 값 h.ckv
     applyDancer(h, row[76]);                       // 010 · 011 — 화면 값 h.dcv
     applyKq(h, row[75]);                           // Kitsune 009 획득 루트 — 화면 값 h.kqv                           // Kitsune 009 — 요력 · 대기 · 반격 · 현신(화면 값 h.ksv)
     h.fsh = Array.isArray(row[73]) ? row[73] : 0;  // 얼음 낚시 찌 — 남의 화면에 줄을 그린다                          // Weapon Master 008 획득 루트 — 화면 값 h.wmqv
@@ -6645,7 +6647,7 @@ export function rpgApplyOut(g, list) {
       if (item.fk !== undefined) { item.k = item.fk; delete item.fk; }   // fx() 가 옮겨 실은 연출 자체의 k
       if (item.kind === "cut") g.fx = g.fx.filter((f) => f.fid !== item.ref);
       else g.fx.push(item);
-      if (item.kick && g.heroes[g.mySeat]?.map === item.map) g.shake = Math.max(g.shake, Math.min(.6, item.kick));
+      if (item.kick && (item.kickBy ?? g.mySeat) === g.mySeat && g.heroes[g.mySeat]?.map === item.map) g.shake = Math.max(g.shake, Math.min(.6, item.kick));
     } else if (o.k === "note") {
       const item = { ...o };
       delete item.k;

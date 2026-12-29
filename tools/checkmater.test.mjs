@@ -1,4 +1,4 @@
-/* 히든 직업 CHECKMATER 012(12월 28일 — 격자 연습장에만) — 스킬 14종 · 기물 잔존 · 체크 · 체크메이트 · 특수 규칙 */
+/* 히든 직업 CHECKMATER 012(12월 28일 연습장 · 12월 29일 실제 게임은 checkmater-live.test.mjs) — 스킬 14종 · 기물 잔존 · 체크 · 체크메이트 · 특수 규칙 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rpgInput } from '../src/game/rpgInput.js';
@@ -24,11 +24,11 @@ const put = (g, ...at) => { const h = g.heroes[0]; sandboxDummies(g, h.map, at.m
 const tot = (g) => trainView(g, g.heroes[0]).tot;
 const LONG = CK_ULT.end + 0.5;
 
-test('연습장에서만 켜진다 · 스킬 14칸 · 키가 겹치지 않는다', () => {
-  assert.equal(CHECKMATER.live, false);
+test('실제 게임 맵에서도 켜진다 · 스킬 14칸 · 키가 겹치지 않는다', () => {
+  assert.equal(CHECKMATER.live, true);
   const g = world(), h = g.heroes[0];
   assert.ok(checkmaterOn(h)); assert.equal(hiddenOf(h), 'checkmater'); assert.equal(hiddenRange('checkmater'), 420);
-  h.map = 'plaza'; assert.ok(!checkmaterOn(h)); rpgStep(g, 1 / 60); assert.equal(h.ckm, null, '연습장을 나가면 상태를 걷는다');
+  h.map = 'plaza'; assert.ok(checkmaterOn(h)); h.bag.hj.active = ''; rpgStep(g, 1 / 60); assert.equal(h.ckm, null, '직업을 끄면 상태를 걷는다');
   assert.equal(CK_SLOTS.length, 14); assert.equal(new Set(CK_SLOTS.map((q) => q.act)).size, 14);
   assert.deepEqual(CK_SLOTS.map((q) => q.s), Object.keys(CK_SKILLS));
 });
@@ -58,14 +58,14 @@ const piece = (h, k, dx, dy) => h.ckm.pcs.push({ id: 90 + h.ckm.pcs.length, k, x
 test('체크 — 종류가 다른 기물 둘이 겹쳐야 · 체크메이트 — 서로 다른 스킬 둘', () => {
   const g = world(), h = g.heroes[0], [m] = put(g, [CK_PIECE.cell * 3, 0]);
   piece(h, 'rook', 0, 0); piece(h, 'rook', 5, 0); run(g, 0.3);
-  assert.ok(!m.ckm?.[0], '같은 종류 둘은 체크가 아니다');
-  piece(h, 'bishop', 1, 1); run(g, 0.3); assert.ok(!m.ckm?.[0], '비숍 길이 닿지 않는다');
+  assert.ok(!m.ckMk?.[0], '같은 종류 둘은 체크가 아니다');
+  piece(h, 'bishop', 1, 1); run(g, 0.3); assert.ok(!m.ckMk?.[0], '비숍 길이 닿지 않는다');
   piece(h, 'bishop', 1, 2); run(g, 0.3);
-  assert.ok(m.ckm[0].t > CK_CHECK.life - 1); assert.ok(tot(g) > 0);
+  assert.ok(m.ckMk[0].t > CK_CHECK.life - 1); assert.ok(tot(g) > 0);
   h.ckm.pcs = [];
-  cast(g, 'castle', [m.x, m.y]); run(g, 0.5); assert.ok(m.ckm[0].t > 0, '스킬 하나로는 처형하지 않는다');
+  cast(g, 'castle', [m.x, m.y]); run(g, 0.5); assert.ok(m.ckMk[0].t > 0, '스킬 하나로는 처형하지 않는다');
   cast(g, 'knight', [m.x, m.y]); run(g, 0.5);
-  assert.ok(g.fx.some((f) => f.kind === 'sk_ck_exec')); assert.ok(m.ckm[0].mg > 0);
+  assert.ok(g.fx.some((f) => f.kind === 'sk_ck_exec')); assert.ok(m.ckMk[0].mg > 0);
 });
 
 test('캐슬링 — 자리를 맞바꾸고 그동안 무적', () => {

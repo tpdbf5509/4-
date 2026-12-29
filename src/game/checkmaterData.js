@@ -1,17 +1,34 @@
 /* ── 히든 직업 CHECKMATER 012(체크메이터 — 흑백의 집행자) — 수치는 모두 여기 한 곳(12월 28일 사용자 기획서) ─────────────
    규칙은 checkmaterJob.js, 그림은 checkmaterArt.js, 시트 규격은 checkmaterPxData.js.
-   격자 연습장에만 켜진다(CHECKMATER.live = false) — 획득 루트 · 유일 규칙 · 저장 · 스냅샷 · 명령어 없음.
+   12월 29일 실제 게임(CHECKMATER.live) — 저장 bag.hj · 스냅샷 영웅 줄 80 · 유일 규칙 · 관리자 /체크메이터. 획득 루트는 아직 없다(사용자만 명령어로 써 본다).
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 기획서에 없어 정한 값은 docs/규칙/히든-012-체크메이터.md.
    at 은 시전 뒤 판정 시각(초), r · len · w · reach 는 게임 거리(연습장 한 칸 = 50). 그림(checkmaterArt.js)도 같은 at 을 읽는다. */
 
 export const CHECKMATER_NAME = "CHECKMATER 012";
 export const CHECKMATER_TITLE = "체크메이터";
 export const CHECKMATER_ID = "checkmater";
-export const CHECKMATER = { live: false };   // false 면 격자 연습장 맵에서만
+export const CHECKMATER = { live: true };   // false 면 격자 연습장 맵에서만
 
 /* 피해 — 다른 히든 직업과 같은 자리: 100% = 기준 피해 × 2.0(kitsuneData.js KS_BASE_MUL 과 같다) */
 export const CK_BASE_MUL = 2.0;
 const P = (pct) => (pct / 100) * CK_BASE_MUL;
+
+/* ── 직업 레벨 · 연마 셋(12월 29일) — 상한 · 경험치 · 효과 크기는 Weapon Master 008(WM_JOB)과 같다. 정한 값(사용자 확인 전)
+   fx: 직업 레벨 1마다 모든 피해 +0.1%(200 에 +20%) · 연마 1마다 그 갈래 피해 +0.6%(50 에 +30%) ── */
+export const CK_JOB = {
+  maxLv: 200,
+  xp: { base: 10, per: 1, mob: 1, boss: 10, raid: 20, perMin: 120 },
+  train: { max: 50, base: 100, per: 20, cast: 10 },
+  fx: { lvDmg: 0.001, trDmg: 0.006 },
+};
+export const CK_COLORS = { gold: "#e8cf94", violet: "#8c82b4" };
+// 갈래 — 기획서의 스킬 묶음 셋 그대로. 평타는 기물, 체크 · 체크메이트(처형) 피해는 전략을 따른다
+export const CK_TRAIN_NAMES = ["기물 연마", "특수 연마", "전략 연마"];
+export const CK_TRAIN_OF = { tap: 0, pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0, castle: 1, passant: 1, promo: 1, gambit: 1, zug: 2, disc: 2, blind: 2, mate: 2, check: 2 };
+// 판정(checkmaterJob.js)과 화면(HiddenStat)이 같은 식을 쓴다. J = { lv, xp, tr: [[연마 레벨, 경험치] × 3] }
+export const ckLvDmg = (J) => Math.max(0, Math.min(CK_JOB.maxLv, (J && +J.lv) || 1)) * CK_JOB.fx.lvDmg;
+export const ckTrDmg = (J, i) => Math.max(0, Math.min(CK_JOB.train.max, (J && Array.isArray(J.tr) && J.tr[i] && +J.tr[i][0]) || 0)) * CK_JOB.fx.trDmg;
+export const ckDmgMul = (J, k) => (1 + ckLvDmg(J)) * (1 + ckTrDmg(J, CK_TRAIN_OF[k]));
 
 /* ── 핵심 시스템 ── */
 // 기물 잔존 — 스킬이 끝나면 전장에 남는다. 공격 범위는 체스 규칙 그대로(한 칸 cell)

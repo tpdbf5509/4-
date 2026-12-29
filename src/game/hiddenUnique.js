@@ -23,6 +23,7 @@ export const HIDDEN_JOBS = [
   { id: "kitsune", name: "Kitsune 009" },
   { id: "flameDancer", name: "ENKA 010" },   // 12월 18일 화염의 무희 — 12월 19일 획득 루트와 함께 실제 게임에 열었다
   { id: "frostDancer", name: "SEKKA 011" },   // 12월 18일 설화의 무희 — 12월 19일 획득 루트와 함께 실제 게임에 열었다
+  { id: "checkmater", name: "CHECKMATER 012" },   // 12월 29일 실제 게임(관리자 명령어로만, 획득 루트 없음)
 ];
 export const HIDDEN_IDS = HIDDEN_JOBS.map((j) => j.id);
 export const hiddenName = (id) => (HIDDEN_JOBS.find((j) => j.id === id) || { name: "히든 직업" }).name;
@@ -31,7 +32,7 @@ export const hiddenName = (id) => (HIDDEN_JOBS.find((j) => j.id === id) || { nam
 export function holds(bag, id) {
   if (!bag || typeof bag !== "object") return false;
   if (id === "blood") return !!(bag.bd && bag.bd.on && !bag.bd.trial);
-  if (id === "gambler" || id === "engineer" || id === "necromancer" || id === "illusionist" || id === "wyvern" || id === "leviathan" || id === "weaponmaster" || id === "kitsune" || id === "flameDancer" || id === "frostDancer") return !!(bag.hj && bag.hj.active === id && !bag.hj.trial && bag.hj.jobs && bag.hj.jobs[id]);
+  if (id === "gambler" || id === "engineer" || id === "necromancer" || id === "illusionist" || id === "wyvern" || id === "leviathan" || id === "weaponmaster" || id === "kitsune" || id === "flameDancer" || id === "frostDancer" || id === "checkmater") return !!(bag.hj && bag.hj.active === id && !bag.hj.trial && bag.hj.jobs && bag.hj.jobs[id]);
   return false;
 }
 export const hiddenHeld = (h) => (h && h.bag ? HIDDEN_IDS.filter((id) => holds(h.bag, id)) : []);

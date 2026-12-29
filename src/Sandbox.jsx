@@ -53,7 +53,7 @@ import { LEVIATHAN_NAME, LV_SLOTS, LV_SKILLS, LV_SLASH, LV_JOB, LV_TRAIN_NAMES, 
 import { unlockLeviathan, leviathanView } from "./game/leviathanJob.js";
 import { leviathanIconStyle } from "./game/leviathanArt.js";
 import { LeviathanBar } from "./LeviathanHud.jsx";
-import { CHECKMATER_NAME, CHECKMATER_ID, CK_SLOTS, CK_SKILLS, CK_TAP, CK_BLIND } from "./game/checkmaterData.js";   // 히든 직업 CHECKMATER 012(12월 28일 — 연습장에만)
+import { CHECKMATER_NAME, CHECKMATER_ID, CK_SLOTS, CK_SKILLS, CK_TAP, CK_BLIND, CK_JOB, CK_TRAIN_NAMES } from "./game/checkmaterData.js";   // 히든 직업 CHECKMATER 012(12월 28일 — 연습장에만)
 import { unlockCheckmater, checkmaterView } from "./game/checkmaterJob.js";
 import { checkmaterIconStyle } from "./game/checkmaterArt.js";
 import { CheckmaterBar } from "./CheckmaterHud.jsx";
@@ -161,6 +161,7 @@ const DEFAULT = {
   ilLv: ILLUSION.maxLv, ilTr: [ILLUSION.train.max, ILLUSION.train.max, ILLUSION.train.max],   // Illusionist 005 — 직업 레벨 · 연마 셋(카드 · 공간 · 트릭)
   ncLv: NECRO.maxLv, ncTr: [NECRO.train.max, NECRO.train.max, NECRO.train.max], ncGrade: 3,   // Necromancer 004 — 직업 레벨 · 연마 셋(추출 · 지휘 · 군주) · 처음 명부 등급(0 이면 빈 명부)
   ksLv: KS_JOB.maxLv, ksTr: [KS_JOB.train.max, KS_JOB.train.max, KS_JOB.train.max],   // Kitsune 009 — 직업 레벨(스킬 해금 · 요력 소모 감소) · 연마 셋(요화 · 살기 · 천호)
+  ckLv: CK_JOB.maxLv, ckTr: [CK_JOB.train.max, CK_JOB.train.max, CK_JOB.train.max],   // CHECKMATER 012 — 직업 레벨 · 연마 셋(기물 · 특수 · 전략, 12월 29일)
   lvLv: LV_JOB.maxLv, lvTr: [LV_JOB.train.max, LV_JOB.train.max, LV_JOB.train.max],   // Leviathan 007 — 직업 레벨(수압 최대치 · 스킬 해금) · 연마 셋(12월 7일)
   wyLv: WYVERN.maxLv, wyTr: [WYVERN.train.max, WYVERN.train.max, WYVERN.train.max],   // Wyvern Knight 006 — 직업 레벨 · 연마 셋(조련 · 용혈 · 천공)
 };
@@ -229,7 +230,8 @@ function sandboxWorld(c) {
     refreshHp(h, true);
   }
   if (c.adv === CHECKMATER_ID) {                  // CHECKMATER 012 — 연습장에서만 켠다(CHECKMATER.live)
-    unlockCheckmater(h);
+    const n = (v, a, b) => Math.max(a, Math.min(b, Math.floor(v) || 0));
+    unlockCheckmater(h, { lv: n(c.ckLv, 1, CK_JOB.maxLv), tr: [0, 1, 2].map((i) => [n((c.ckTr || [])[i], 0, CK_JOB.train.max), 0]) });
     refreshHp(h, true);
   }
   if (c.adv === FLAME_ID || c.adv === FROST_ID) {   // 010 · 011 — 직업 레벨 칸만(연습장에서만 켠다 — DANCER.live). 011 은 36.5℃ 에서 시작
@@ -760,7 +762,7 @@ export default function Sandbox() {
             {engineer && hud && hud.en && <EngineerBar v={hud.en} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {gambler && !engineer && hud && hud.gm && <GamblerBar v={hud.gm} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {skJob && skOpen && skInfo && <SkillInfoPanel info={leviathan && hud && hud.lv ? withLvLocks(skInfo, hud.lv) : skInfo} onClose={closeSk} keyOf={key}
-              lv={checkm ? 0 : (hud && (kitsune ? hud.ks : leviathan ? hud.lv : wyvern ? hud.wy : engineer ? hud.en : necro ? hud.nc : illusion ? hud.il : hud.gm) || {}).lv || 1}
+              lv={(hud && (checkm ? hud.ck : kitsune ? hud.ks : leviathan ? hud.lv : wyvern ? hud.wy : engineer ? hud.en : necro ? hud.nc : illusion ? hud.il : hud.gm) || {}).lv || 1}
               icon={(s) => checkm ? checkmaterIconStyle(s, 40) : dancer ? dancerIconStyle(cfg.adv, s, 40) : kitsune ? kitsuneIconStyle(s, 40) : leviathan ? leviathanIconStyle(s, 40) : wyvern ? wySkillIcon(s, 40) : engineer ? engineerSkillIcon(s, 40) : illusion ? illusionIconStyle(ILLUSION_ICON[s], 40) : necro ? necroIconStyle(NECRO_ICON[s], 40) : gamblerIconStyle(GAMBLER_ICON[s], 40)} />}
             {keysOpen && <SandboxKeys binds={binds} setBinds={setBinds} who={keyWho} onClose={closeKeys} onReset={() => setBinds(loadKeys())} />}
             {necro && ncOpen && hud && hud.nc && <NecroRosterPanel v={hud.nc} onClose={closeNc}
@@ -862,6 +864,16 @@ export default function Sandbox() {
                   </label>
                 ))}
                 <p className="mk-note">요력은 0에서 시작합니다. 평타와 귀화참으로 모으고 스택 가득을 켜면 바로 100이 됩니다. 스킬은 직업 레벨로 열리고 연마는 직업 레벨 1 · 5 · 10에 열립니다. 허수아비도 바라보는 쪽이 있어 뒤에서 치면 배후 피해가 들어갑니다. 반명살은 「시험 타격 받기」로 반격을 볼 수 있습니다.</p>
+              </>}
+              {checkm && <>
+                <label className="sb-row">직업 레벨
+                  <input type="number" min="1" max={CK_JOB.maxLv} value={cfg.ckLv} onChange={(e) => set({ ckLv: Number(e.target.value) })} />
+                </label>
+                {CK_TRAIN_NAMES.map((n, i) => (
+                  <label key={n} className="sb-row">{n}
+                    <input type="number" min="0" max={CK_JOB.train.max} value={(cfg.ckTr || [])[i] ?? 0} onChange={(e) => { const t = (cfg.ckTr || [0, 0, 0]).slice(); t[i] = Number(e.target.value); set({ ckTr: t }); }} />
+                  </label>
+                ))}
               </>}
               {leviathan && <>
                 <label className="sb-row">직업 레벨

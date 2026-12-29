@@ -6,6 +6,7 @@
    켜는 꼴은 Gambler 002 와 같은 bag.hj = { active: "engineer", jobs: { engineer: { lv, xp, tr } }, version: 1 }.
    싸우는 동안의 상태 h.en — 전력 · 과열 · 대기 · 설치물 · 날아가는 펄스 · 예고 중인 스킬. 저장하지 않는다(스냅샷으로만 이어받는다).
    E(엔진, rpg.js engineerEngine): gamblerEngine 것 + keep(맵 안으로) · open(막힌 곳이 아닌가) */
+import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { ENGINEER as EN, ENGINEER_ID, ENGINEER_NAME, ENGINEER_TINT, EN_TRAIN_NAMES, EN_PULSE as PU, EN_TURRET as TU, EN_DRONE as DR,
@@ -150,7 +151,7 @@ function jobXp(E, g, h, n) {
   if (g.t - s.xm[0] >= 60) s.xm = [g.t, 0];
   n = Math.min(n, EN.xp.perMin - s.xm[1]);
   if (n <= 0) return;
-  s.xm[1] += n; J.xp += n;
+  s.xm[1] += n; J.xp += n * growMul(h);
   let up = 0;
   while (J.lv < EN.maxLv && J.xp >= enJobNeed(J.lv)) { J.xp -= enJobNeed(J.lv); J.lv += 1; up = 1; }
   if (J.lv >= EN.maxLv) J.xp = 0;
@@ -162,7 +163,7 @@ function jobXp(E, g, h, n) {
 function trainXp(E, g, h, i, n = EN.train.cast) {
   const q = jobOf(h).tr[i];
   if (q[0] >= EN.train.max || !(n > 0)) return;
-  q[1] += n;
+  q[1] += n * growMul(h);
   let up = 0;
   while (q[0] < EN.train.max && q[1] >= enTrainNeed(q[0])) { q[1] -= enTrainNeed(q[0]); q[0] += 1; up = 1; }
   if (q[0] >= EN.train.max) q[1] = 0;

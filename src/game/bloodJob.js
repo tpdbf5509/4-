@@ -7,6 +7,7 @@
    squash · blocks · cast(새 시전 객체) · dummy · cdOff · cc(경직 · 넉백) · boss(제압 면역)
    3단계(11월 14일): 혈량 상태(증폭 · 과충전 · 폭주 h.bd.rg · 탈진) · 혈역 증폭(h.bd.fd). 공격력은 rpg.js heroDmgMul 이 bloodJobAtk 를 곱한다
    2단계(11월 14일): 혈수 강타(h.bd.sm 내려칠 손) · 혈형 변환 — 혈검(h.bd.sw 생성 → 손에 들고 새 평타마다 베기, 11월 15일) · 혈막(h.bd.vl 받는 피해 감소, hurtHero → bloodJobTake) */
+import { growMul } from "./jobGrow.js";
 import { runeArea, wide } from "./rune.js";   // 스킬 범위 능력치
 import { BLOOD, BLOOD_SHOT as S, BLOOD_SMASH as M, BLOOD_FORM as F, BLOOD_STATE as Z, BLOOD_FIELD as FD, BLOOD_WAVE as WV, BLOOD_HOOK as HK, BLOOD_TINT, TRAIN_UNLOCK, TRAIN_NAMES, BLOOD_NAME,
   BLOOD_PIERCE as PC, BLOOD_SEA as SEA, BLOOD_LEGION as LG, BLOOD_ORIGIN as OG, BLOOD_AWAKE as AW, BLOOD_AIM as AIM, BLOOD_WEAPON, BLOOD_COST_CUT } from "./bloodJobData.js";
@@ -158,7 +159,7 @@ function jobXp(E, g, h, n) {
   n = Math.min(n, BLOOD.xp.perMin - s.xm[1]);
   if (n <= 0) return;
   s.xm[1] += n;
-  bd.xp += n;
+  bd.xp += n * growMul(h);
   let up = 0;
   while (bd.lv < BLOOD.maxLv && bd.xp >= jobNeed(bd.lv)) { bd.xp -= jobNeed(bd.lv); bd.lv += 1; up = 1; }
   if (bd.lv >= BLOOD.maxLv) bd.xp = 0;
@@ -173,7 +174,7 @@ export function trainXp(E, g, h, i, n) {
   if (!trainOpen(bd, i) || !(n > 0)) return;
   const q = bd.tr[i];
   if (q[0] >= BLOOD.train.max) return;
-  q[1] += n;
+  q[1] += n * growMul(h);
   let up = 0;
   while (q[0] < BLOOD.train.max && q[1] >= trainNeed(q[0])) { q[1] -= trainNeed(q[0]); q[0] += 1; up = 1; }
   if (q[0] >= BLOOD.train.max) q[1] = 0;

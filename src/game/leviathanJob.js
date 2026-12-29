@@ -7,6 +7,7 @@
    12월 7일 사용자 — 직업 레벨(몹 처치) · 연마 셋(스킬 적중)이 오르고, 스킬은 그 둘로 열린다(leviathanData.js LV_UNLOCK).
    싸우는 동안의 상태 h.lev — 대기 · 연타 차례 · 진행 중인 스킬 · 회피 시간. 저장하지 않는다. 화면 값은 영웅 줄 69(packLeviathan → h.levv, 12월 6일 실제 게임).
    E(엔진, rpg.js leviathanEngine): engineerEngine 것(keep · open) + stop · pull(일반 몹 끌어당기기) */
+import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { LEVIATHAN as LV, LEVIATHAN_ID, LV_SLASH as SL, LV_CHASE as CH, LV_BREACH as BR,
@@ -71,7 +72,7 @@ function jobXp(E, g, h, n) {
   if ((g.t || 0) - s.xm[0] >= 60) s.xm = [g.t || 0, 0];
   n = Math.min(n, JB.xp.perMin - s.xm[1]);
   if (n <= 0) return;
-  s.xm[1] += n; J.xp += n;
+  s.xm[1] += n; J.xp += n * growMul(h);
   let up = 0;
   while (J.lv < JB.maxLv && J.xp >= lvJobNeed(J.lv)) { J.xp -= lvJobNeed(J.lv); J.lv += 1; up = 1; }
   if (J.lv >= JB.maxLv) J.xp = 0;
@@ -83,7 +84,7 @@ function jobXp(E, g, h, n) {
 function trainXp(E, g, h, i) {
   const q = jobOf(h).tr[i];
   if (!q || q[0] >= JB.train.max) return;
-  q[1] += JB.train.cast;
+  q[1] += JB.train.cast * growMul(h);
   let up = 0;
   while (q[0] < JB.train.max && q[1] >= lvTrainNeed(q[0])) { q[1] -= lvTrainNeed(q[0]); q[0] += 1; up = 1; }
   if (q[0] >= JB.train.max) q[1] = 0;

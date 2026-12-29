@@ -15,7 +15,7 @@ import { waSpOk, waName, weaponNoTrade } from "./wmAwakenData.js";   // 웨폰�
    가방(h.bag)은 이름과 함께 이 기기에 남고, 바뀔 때만 손님에게 보낸다. */
 import {
   SHOPS, SHOP_REACH, DAY_TZ_HOURS, WEAPON_TYPES, GRADES, WEAPON_TIERS, WEAPON, DEAL, SPECIAL, SPECIALS,
-  SKILL_FAMS, SKILLS, POTIONS, POTION, CASINO, BOX, DICE, SLOT, SCROLLS, WARP, GUARD, RENAME, weaponCap, boostText,
+  SKILL_FAMS, SKILLS, POTIONS, POTION, CASINO, BOX, DICE, SLOT, SCROLLS, WARP, GUARD, RENAME, weaponCap, boostText, jobText,
 } from "./shopData.js";
 import { MATERIALS, MAT_BY_ID, matMax, ENHANCE, enhRate, enhDown } from "./itemData.js";
 // rpg.js 와 서로 불러 쓴다 — 아래 이름들은 함수 안에서만 쓴다(불러오는 순서에 기대지 않게)
@@ -58,7 +58,7 @@ import { cleanLu } from "./leviQuest.js";   // Leviathan 007 획득 루트 진�
 import { cleanRq } from "./requiemData.js";
 import { cleanBu } from "./bloodUnlock.js";
 import { cleanAl, canBuyPotion, isSpecialPotion, craftMany, whyCraft, whyAlchBuy, rollAlchReq, alchReqDone, whyAlchReq, alchLv } from "./alchemy.js";
-import { whyJobUp, jobUp } from "./jobPotion.js";
+import { whyJobUp } from "./jobPotion.js";
 import { ALCH, ALCH_MAT_BY_ID } from "./alchemyData.js";
 import { SKIN_BY_ID, SKIN_BIT, skinOwned, skinSeen, skinFits, skinBits, cleanSkin, skinGenderText } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
 import { ONYX, OX_ACC, OX_ACC_BIT, OX_TITLE_BY_ID, OX_GOOD_BY_ID, cleanOx, oxOf, accOwned, accWorn } from "./onyxData.js";   // 오닉스 · 황금 진열장 상점(11월 27일)
@@ -105,7 +105,7 @@ export const SPECIAL_BY_ID = Object.fromEntries(SPECIALS.map((sp) => [sp.id, sp]
 export const SCROLL_BY_ID = Object.fromEntries(SCROLLS.map((sc) => [sc.id, sc]));
 const BUFF_STATS = ["str", "int", "crit"];          // 버프 물약이 올릴 수 있는 스탯
 // 시간이 흐르고 손님에게 보내는 물약 효과 — 스탯 셋 + spd 이속(a = 빨라지는 몫) · hide 투명화. 뒤에만 더한다(스냅샷 차례)
-export const BUFF_KEYS = [...BUFF_STATS, "spd", "hide", "xp", "cdmg", "atk", "hpm", "cdr", "sight", "rheal"];   // 스냅샷 차례 — 뒤에만 더한다. rheal 은 룬 던전용 체력의 물약을 다시 마시기까지 남은 초
+export const BUFF_KEYS = [...BUFF_STATS, "spd", "hide", "xp", "cdmg", "atk", "hpm", "cdr", "sight", "rheal", "job"];   // 스냅샷 차례 — 뒤에만 더한다. rheal 은 룬 던전용 체력의 물약을 다시 마시기까지 남은 초 · job 은 직업의 물약(jobGrow.js)
 // boost 물약(shopData.js) 효과의 크기 — 0.15 = 15%. 없거나 룬 던전이면 0
 export const boostOf = (h, k) => (h && h.bf && h.bf[k] && h.bf[k].t > 0 && !isRuneDg(h.map) ? h.bf[k].a : 0);
 // 물약 효과가 남아 있는가 — 이속은 빨라지는 몫, 투명화는 1 또는 0
@@ -654,6 +654,7 @@ export function whyPotionUse(h, id, el) {
   else if (p.kind === "elem" && el === h.elem) out.push("지금 원소와 같습니다");
   else if (p.kind === "gender" && (h.dvs !== undefined && h.dvs >= 0)) out.push("결투 중에는 마실 수 없습니다");
   else if (p.kind === "xp" && buffLeft(h, "xp") > 0) out.push("이미 경험치 물약 효과가 적용 중입니다");   // 겹쳐 마셔 헛되이 쓰지 않게
+  else if (p.kind === "job" && buffLeft(h, "job") > 0) out.push("이미 직업의 물약 효과가 적용 중입니다");
   else if (strongerOn(h, p)) out.push("더 강한 효과가 적용 중입니다");
   else if (p.kind === "job" && whyJobUp(h)) out.push(whyJobUp(h));
   return out;
@@ -941,8 +942,9 @@ export function rpgShop(g, pi, req) {
       fx(g, h.map, { kind: "nova", x: h.x, y: h.y - 20, r: 44, color: "#e8d7a8", n: 8, t: 0.5, life: 0.5, snd: "bless", who: pi });
       msg = boostText({ ...p, amt: h.bf[p.key].a });
     } else if (p.kind === "job") {
-      msg = jobUp(g, h, p, fx);
-      fx(g, h.map, { kind: "call", x: h.x, y: h.y - 140, text: msg, color: "#ffd873", t: 1.6, life: 1.6, snd: "lvup", who: pi });
+      h.bf.job = { t: p.dur, a: p.mul };
+      msg = jobText(p);
+      fx(g, h.map, { kind: "call", x: h.x, y: h.y - 140, text: `직업 성장 ${p.mul}배`, color: "#ffd873", t: 1.6, life: 1.6, snd: "bless", who: pi });
     } else if (p.kind === "hide") {
       const cur = h.bf.hide;
       h.bf.hide = { t: Math.max(p.dur, cur && cur.t > 0 ? cur.t : 0), a: 1 };     // 다시 마시면 남은 시간과 새 시간 가운데 긴 쪽

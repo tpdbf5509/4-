@@ -8,6 +8,7 @@
    싸우는 동안의 상태 h.gm — 칩 · 대기 · 보호막 · 불운 보정 · 직전 공격 · 날아가는 것들. 칩은 저장하지 않는다(스냅샷으로만 이어받는다).
    E(엔진, rpg.js gamblerEngine): fx · say · sys · near · strike · basic · alive · base · face · locked · fight · squash · blocks ·
    cast(h, sid) · dummy · cdOff · rand(g) · allies · shield · shieldAmt · boss */
+import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { shieldAbsorption, foeAt } from './combatRules.js';
 import { faceAim } from './faceDir.js';
@@ -195,7 +196,7 @@ function jobXp(E, g, h, n) {
   n = Math.min(n, GM.xp.perMin - s.xm[1]);
   if (n <= 0) return;
   s.xm[1] += n;
-  J.xp += n;
+  J.xp += n * growMul(h);
   let up = 0;
   while (J.lv < GM.maxLv && J.xp >= gmJobNeed(J.lv)) { J.xp -= gmJobNeed(J.lv); J.lv += 1; up = 1; }
   if (J.lv >= GM.maxLv) J.xp = 0;
@@ -207,7 +208,7 @@ function jobXp(E, g, h, n) {
 function trainXp(E, g, h, i, n = GM.train.cast) {
   const q = jobOf(h).tr[i];
   if (q[0] >= GM.train.max || !(n > 0)) return;
-  q[1] += n;
+  q[1] += n * growMul(h);
   let up = 0;
   while (q[0] < GM.train.max && q[1] >= gmTrainNeed(q[0])) { q[1] -= gmTrainNeed(q[0]); q[0] += 1; up = 1; }
   if (q[0] >= GM.train.max) q[1] = 0;

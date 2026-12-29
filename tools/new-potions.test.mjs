@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { growMul } from '../src/game/jobGrow.js';
+import { advRaidKill } from '../src/game/advance.js';
+import { gamblerRaidKill } from '../src/game/gamblerJob.js';
+import { trainXp } from '../src/game/bloodJob.js';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgDuel, rpgPack, rpgApply, physMul, magMul, critMul, DUEL } from '../src/game/rpg.js';
 import { rpgShop, xpMul, speedMul, whyPotionBuy, whyPotionUse, boostOf } from '../src/game/shop.js';
 import { RESET, GIFT, MAT_BY_ID } from '../src/game/itemData.js';
@@ -72,20 +77,43 @@ test('스킬 쿨 물약 — 도는 대기도 새 대기도 25% 짧아진다. 대
   h.sk = 40; run(g, 0.05); near(h.sk, 30 - 0.05); run(g, 1); near(h.sk, 30 - 1.05, '한 번만 줄인다');
 });
 
-test('직업의 물약 — 전직 숙련도 · 히든 직업 레벨과 연마 · 전직 전과 시험 중에는 못 마신다', () => {
-  const g = world(), h = g.heroes[0];
+test('직업의 물약 — 10분 동안 직업 레벨 · 연마 · 전직 숙련도가 2배로 오른다. 마신 순간에는 오르지 않는다', () => {
+  const g = world(), h = g.heroes[0], fake = { fx() {}, sys() {}, near: () => [], train: () => false, bigMap: () => false };
   assert.match(use(g, 'jobup').msg, /전직한 뒤/); assert.equal(h.bag.p.jobup, 5);
+  // 1차 전직 — 숙련도
   h.advClass = 'knight'; h.advM = 290;
-  assert.equal(use(g, 'jobup').ok, true); assert.equal(h.advM, 350);
-  h.advM = 4500; assert.match(use(g, 'jobup').msg, /이미 최고/);
-  h.advClass = '';
-  h.bag.hj = { active: 'gambler', jobs: { gambler: { lv: 9, xp: 3, tr: [[0, 5], [49, 5], [50, 0]] } }, version: 1 };
-  assert.equal(use(g, 'jobup').ok, true);
-  assert.deepEqual(h.bag.hj.jobs.gambler, { lv: 10, xp: 3, tr: [[1, 5], [50, 0], [50, 0]] });
-  h.bag.hj.trial = 1; assert.match(use(g, 'jobup').msg, /시험 중/);
-  h.bag.hj = { active: 'kitsune', jobs: { kitsune: { lv: 3, xp: 0, tr: [[0, 0], [0, 0], [0, 0]] } }, version: 1 };
-  use(g, 'jobup');
-  assert.deepEqual(h.bag.hj.jobs.kitsune, { lv: 4, xp: 0, tr: [[1, 0], [0, 0], [0, 0]] }, '아직 안 열린 연마는 오르지 않는다');
+  const raid = () => { const was = h.advM; h.as = null; advRaidKill(fake, g, { map: h.map, hitBy: [0] }); return h.advM - was; };
+  const one = raid(); assert.ok(one > 0);
+  h.advM = 290; assert.equal(use(g, 'jobup').ok, true); assert.equal(h.advM, 290); assert.equal(h.bag.p.jobup, 4);
+  assert.equal(raid(), one * 2);
+  assert.match(use(g, 'jobup').msg, /이미 직업의 물약/); assert.equal(h.bag.p.jobup, 4);
+  h.advM = 4499; raid(); assert.equal(h.advM, 4500, '최고를 넘지 않는다');
+  h.bf = {}; assert.match(use(g, 'jobup').msg, /이미 최고/);
+  // 히든 직업 — 직업 경험치 · 1분 한도는 물약 앞 양으로 센다
+  h.advClass = ''; h.advM = 0;
+  const J = { lv: 100, xp: 0, tr: [[0, 5], [49, 5], [50, 0]] };
+  h.bag.hj = { active: 'gambler', jobs: { gambler: J }, version: 1 };
+  gamblerRaidKill(fake, g, h); const xp = J.xp; assert.ok(xp > 0);
+  J.xp = 0; assert.equal(use(g, 'jobup').ok, true); assert.deepEqual([J.lv, J.xp, J.tr[0]], [100, 0, [0, 5]]);
+  gamblerRaidKill(fake, g, h); assert.equal(J.xp, xp * 2);
+  // 손님 화면 · 재접속에도 남고 룬 던전에서는 쉰다
+  const c = makeWorld(); c.mySeat = 0; rpgApply(c, JSON.parse(JSON.stringify(rpgPack(g))));
+  assert.equal(growMul(c.heroes[0]), 2); assert.equal(c.heroes[0].bf.job.t, 600);
+  assert.equal(growMul({ ...h, map: 'rn_shatter-0' }), 1);
+  h.bf.job.t = 0.01; run(g, 0.1); assert.equal(growMul(h), 1);
+  h.bag.hj.trial = 1; assert.match(use(g, 'jobup').msg, /시험 중/); delete h.bag.hj.trial;
+  J.lv = 200; J.tr = [[50, 0], [50, 0], [50, 0]]; assert.match(use(g, 'jobup').msg, /모두 최고/);
+  // BLOOD-001 연마
+  const bd = { on: 1, lv: 50, xp: 0, b: 0, tr: [[10, 0], [10, 0], [10, 0]] }, bh = { bag: { bd, v: 0 }, bf: {}, map: 'field', pi: 0 };
+  trainXp(fake, g, bh, 0, 10); assert.equal(bd.tr[0][1], 10);
+  bh.bf.job = { t: 5, a: 2 }; trainXp(fake, g, bh, 0, 10); assert.equal(bd.tr[0][1], 30);
+});
+
+test('직업의 물약 — 직업 레벨 · 연마가 있는 모든 직업에 듣는다', () => {
+  const dir = new URL('../src/game/', import.meta.url);
+  const jobs = readdirSync(dir).filter((f) => /Job\.js$/.test(f)).map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]).filter(([, s]) => s.includes('function jobXp('));
+  assert.equal(jobs.length, 12);
+  jobs.forEach(([f, s]) => { assert.match(s, /\.xp \+= n \* growMul\(h\)/, f); assert.match(s, /q\[1\] \+= .+ \* growMul\(h\)/, f); });
 });
 
 test('룬 던전 — 전용 체력 물약만 마시고 20초를 기다린다. 밖에서는 못 마신다', () => {
@@ -101,11 +129,11 @@ test('룬 던전 — 전용 체력 물약만 마시고 20초를 기다린다. �
   assert.equal(h.bag.p.heal_rune, 4);
 });
 
-test('결투 — 제작 60은 회복 물약 10개와 원하는 물약 하나, 59는 5개뿐', () => {
+test('결투 — 제작 60은 회복 물약 7개와 원하는 물약 하나, 59는 5개뿐', () => {
   const g = world(2), [a, b] = g.heroes;
   a.auto = 0; b.auto = 0;
   assert.ok(rpgDuel(g, 0, { op: 'ask', to: 1, size: 1 })); assert.ok(rpgDuel(g, 1, { op: 'accept' }));
-  assert.deepEqual([a.duelPotions, a.duelPick, b.duelPotions, b.duelPick], [10, 1, 5, 0]);
+  assert.deepEqual([a.duelPotions, a.duelPick, b.duelPotions, b.duelPick], [7, 1, 5, 0]);
   assert.match(use(g, 'atk2').msg, /결투 시작 후/);
   run(g, DUEL.ready + 0.1);
   assert.equal(a.dph, 2);
@@ -113,10 +141,10 @@ test('결투 — 제작 60은 회복 물약 10개와 원하는 물약 하나, 59
   assert.match(use(g, 'atk2', 1).msg, /제작 레벨 60/);
   const c = makeWorld(); c.mySeat = 0; rpgApply(c, JSON.parse(JSON.stringify(rpgPack(g))));
   assert.equal(c.heroes[0].duelPick, 1);
-  assert.equal(use(g, 'atk2').ok, true); assert.deepEqual([a.bag.p.atk2, a.duelPick, a.duelPotions], [4, 0, 10]);
+  assert.equal(use(g, 'atk2').ok, true); assert.deepEqual([a.bag.p.atk2, a.duelPick, a.duelPotions], [4, 0, 7]);
   assert.match(use(g, 'speed3').msg, /결투마다 1개/); assert.equal(a.bag.p.speed3, 5);
   a.hp = 1; assert.equal(use(g, 'heal_s').ok, true);
-  assert.deepEqual([a.duelPotions, a.bag.p.heal_s], [9, 9], '결투용은 가방에서 빼지 않는다');
+  assert.deepEqual([a.duelPotions, a.bag.p.heal_s], [6, 9], '결투용은 가방에서 빼지 않는다');
 });
 
 test('약초 조합 — 새 물약은 서로 다른 약초 2~5개를 하나씩만 쓰고 조합이 겹치지 않는다', () => {

@@ -9,6 +9,7 @@ import {duelHealing, inDuel, makeCast, restoreCasts} from './duelBalance.js';
 import { ADV, ADV_BY_ID, ADV_IDS, ADV_UP, cleanAdvQ, trialText, healDone, ADV_MASTERY, ADV_TRAITS, MASTERY_MAX, cleanAdvM, masteryLv, traitAt, ADV_BODY, ADV_SPD_MAX } from "./advData.js";
 import { JOB_TUNE } from "./jobTuneData.js";
 import { isRuneDg } from "./dungeonData.js";
+import { growMul } from "./jobGrow.js";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const keyOf = (o) => (o.type !== undefined ? `m${o.id}` : `h${o.pi}`);
@@ -564,7 +565,7 @@ function masteryGain(E, g, h, pts) {
   if (take <= 0) return 0;
   a.mqB = (a.mqB ?? ADV_MASTERY.perMin) - take;
   const before = masteryLv(cur);
-  h.advM = cur + take;
+  h.advM = cleanAdvM(cur + take * growMul(h));    // 직업의 물약
   const lv = masteryLv(h.advM);
   if (lv > before) {
     const T = ADV_TRAITS[c.id];

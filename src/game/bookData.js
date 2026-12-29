@@ -17,7 +17,7 @@ import { BLOCK } from "./block.js";
 import { ARMOR_SLOTS, ARMOR_GRADES, ARMOR_BASE } from "./armorData.js";
 import { DUNGEONS, DUNGEON } from "./dungeonData.js";
 import { UPDATES } from "./updates.js";
-import { CLASS_POTION_PRICE, SKILLS, WEAPON_TYPES, GRADES, WEAPON_TIERS, WEAPON, DEAL, POTIONS, POTION, SCROLLS, GUARD, RENAME, SHOPS, CASINO, boostText, durText } from "./shopData.js";
+import { CLASS_POTION_PRICE, SKILLS, WEAPON_TYPES, GRADES, WEAPON_TIERS, WEAPON, DEAL, POTIONS, POTION, SCROLLS, GUARD, RENAME, SHOPS, CASINO, boostText, jobText, durText } from "./shopData.js";
 import { ENHANCE } from "./itemData.js";
 import { COMBAT_RULES } from "./combatRules.js";
 import { CODEX_GROUPS } from "./codexData.js";
@@ -56,6 +56,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-29-job-potion", title: "패치노트 · 12월 29일 (4)", sub: "직업의 물약", color: "#a9b88f",
+    pages: [{ h: "직업의 물약", p: ["직업의 물약 효과가 바뀌었습니다. 마신 뒤 10분 동안 직업 레벨과 연마가 2배로 오릅니다.", "직업 레벨이 없는 전직은 전직 숙련도가 2배로 오릅니다.", "바꾸기 전 · 마시면 바로 직업 레벨과 연마 +1, 직업 레벨이 없는 전직은 숙련도 +60.", "효과가 남아 있는 동안에는 다시 마실 수 없습니다."] }] },
   { id: "patch-2026-12-29-wb-reward", title: "패치노트 · 12월 29일 (3)", sub: "월드보스 보상", color: "#c98d7a",
     pages: [{ h: "월드보스 보상", p: ["산타 보스와 월드보스를 잡아도 보상이 들어오지 않던 문제를 고쳤습니다. 서버마다 잡은 만큼 보상을 받습니다.", "이미 잡은 보스가 같은 시간대에 다시 나타나지 않습니다.", "정각에 나오는 월드보스가 서버마다 다릅니다.", "보스와 싸우는 동안에도 즉사 예고와 보상 안내가 보입니다. 보상은 기여도 10%를 넘긴 사람이 받습니다.", "RPG2~RPG4 서버에서도 길드 토벌에 들어갈 수 있습니다."] }] },
   { id: "patch-2026-12-29-duel-potions", title: "패치노트 · 12월 29일 (2)", sub: "결투 물약", color: "#8fa9c4",
@@ -1607,7 +1609,7 @@ export const GUIDE_BOOKS = [
           : p.kind === "buff" ? `${durText(p.dur)} 동안 ${statOf(p.stat).name} +${p.amt}%`
             : p.kind === "speed" ? `${durText(p.dur)} 동안 이동 속도 +${Math.round(p.amt * 100)}%`
               : p.kind === "xp" ? `${p.dur / 60}분 동안 얻는 경험치 ${p.mul}배`
-                : p.kind === "job" ? `직업 레벨과 열린 연마 +${p.lv}, 직업 레벨이 없으면 전직 숙련도 +${p.mastery}` : boostText(p)}`) },
+                : p.kind === "job" ? jobText(p) : boostText(p)}`) },
       { h: "약초 조합표", p: mixLines() },
       { h: "연금술", p: [
         "물약 상점의 약사에게서 물약을 직접 만듭니다.",

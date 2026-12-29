@@ -4,6 +4,7 @@
    켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "flameDancer" | "frostDancer", jobs: { [id]: { lv, xp, tr } }, version: 1 }.
    싸우는 동안의 상태 h.dc — 저장하지 않는다. 죽으면 꽃 · 진행 중인 기술 · 변신 · 예약을 지우고 대기 시간은 남긴다.
    E(엔진, rpg.js dancerEngine) — 키츠네 엔진(leviathanEngine)에 drain(체온 소모 피해) · safe(마을 · 광장인가)를 더했다 */
+import { growMul } from "./jobGrow.js";
 import { wide, runeHealIn } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { DANCER, FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FL_FLOWER as FF, FL_BASIC as FB, FL_EMP, FL_SKILLS as FS,
@@ -70,7 +71,7 @@ function jobXp(E, g, h, n) {
   if (!s.xm || (g.t || 0) - s.xm[0] >= 60) s.xm = [g.t || 0, 0];
   n = Math.min(n, JB.xp.perMin - s.xm[1]);
   if (n <= 0) return;
-  s.xm[1] += n; J.xp += n;
+  s.xm[1] += n; J.xp += n * growMul(h);
   let up = 0;
   while (J.lv < JB.maxLv && J.xp >= dcJobNeed(J.lv)) { J.xp -= dcJobNeed(J.lv); J.lv += 1; up = 1; }
   if (J.lv >= JB.maxLv) J.xp = 0;
@@ -82,7 +83,7 @@ function trainXp(E, g, h, i) {
   if (!growOk(h) || !(i >= 0)) return;
   const J = jobOf(h), q = J.tr[i], job = h.bag.hj.active;
   if (!q || q[0] >= JB.train.max) return;
-  q[1] += JB.train.cast;
+  q[1] += JB.train.cast * growMul(h);
   let up = 0;
   while (q[0] < JB.train.max && q[1] >= dcTrainNeed(q[0])) { q[1] -= dcTrainNeed(q[0]); q[0] += 1; up = 1; }
   if (q[0] >= JB.train.max) q[1] = 0;

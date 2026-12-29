@@ -9,6 +9,7 @@
    그림자는 몹 목록(g.mobs)에 섞지 않는다(기획안 3부 5장) — 몹이 노리지 않고 맞지도 않는다(정한 해석: 그림자 체력 수치가 기획안에 없다).
    E(엔진, rpg.js necroEngine): fx · say · near · strike · basic · alive · base · face · locked · fight · squash · blocks · bounds ·
    cast(h, sid) · dummy · cdOff · boss · trace(m) · mobName(m) */
+import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { NECRO as NC, NECRO_ID, NECRO_NAME, NECRO_TINT, NC_TRAIN_NAMES, NC_SOUL as SOUL, NC_ROSTER as RS, NC_TRACE as TR, NC_KINDS, NC_KIND_OF,
@@ -185,7 +186,7 @@ function jobXp(E, g, h, n) {
   n = Math.min(n, NC.xp.perMin - s.xm[1]);
   if (n <= 0) return;
   s.xm[1] += n;
-  J.xp += n;
+  J.xp += n * growMul(h);
   let up = 0;
   while (J.lv < NC.maxLv && J.xp >= ncJobNeed(J.lv)) { J.xp -= ncJobNeed(J.lv); J.lv += 1; up = 1; }
   if (J.lv >= NC.maxLv) J.xp = 0;
@@ -197,7 +198,7 @@ function jobXp(E, g, h, n) {
 function trainXp(E, g, h, i, n = NC.train.cast) {
   const q = jobOf(h).tr[i];
   if (q[0] >= NC.train.max || !(n > 0)) return;
-  q[1] += n;
+  q[1] += n * growMul(h);
   let up = 0;
   while (q[0] < NC.train.max && q[1] >= ncTrainNeed(q[0])) { q[1] -= ncTrainNeed(q[0]); q[0] += 1; up = 1; }
   if (q[0] >= NC.train.max) q[1] = 0;

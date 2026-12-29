@@ -4,6 +4,7 @@
    저장 bag.sx = { f: [깃발 비트], c: [문서, 군번줄, 기사], lv, xp, tr: [[연마 레벨, 경험치] × 3] } — 장부는 화면 저장으로 만들 수 없게 지킨다(protectSx).
    싸우는 동안의 판정 객체는 h.spec(저장 · 스냅샷 안 함), 손님 화면은 영웅 줄 78(packSx → h.spec 그림 값).
    전직 초기화 물약을 마셔도 직업 레벨 · 연마는 bag.sx 에 남는다 — 다시 총사가 되면 그대로 이어진다(정한 해석). */
+import { growMul } from './jobGrow.js';
 import { kit, specialist } from './specialist.js';
 import { SX, SX_FLAGS, SX_KIT, SX_TRIAL_MAPS, sxMap } from './sxQuestData.js';
 
@@ -180,7 +181,7 @@ function jobXp(E, g, h, n) {
   if (!P.xm || (g.t || 0) - P.xm[0] >= 60) P.xm = [g.t || 0, 0];
   n = Math.min(n, SX_JOB.xp.perMin - P.xm[1]);
   if (n <= 0) return;
-  P.xm[1] += n; J.xp += n;
+  P.xm[1] += n; J.xp += n * growMul(h);
   let up = 0;
   while (J.lv < SX_JOB.maxLv && J.xp >= sxJobNeed(J.lv)) { J.xp -= sxJobNeed(J.lv); J.lv += 1; up = 1; }
   if (J.lv >= SX_JOB.maxLv) J.xp = 0;
@@ -191,7 +192,7 @@ function jobXp(E, g, h, n) {
 function trainXp(E, g, h, i) {
   const J = job(h), q = J.tr[i];
   if (!q || q[0] >= SX_JOB.train.max || J.lv < SX_JOB.trainLv[i]) return;
-  q[1] += SX_JOB.train.kill;
+  q[1] += SX_JOB.train.kill * growMul(h);
   let up = 0;
   while (q[0] < SX_JOB.train.max && q[1] >= sxTrainNeed(q[0])) { q[1] -= sxTrainNeed(q[0]); q[0] += 1; up = 1; }
   if (q[0] >= SX_JOB.train.max) q[1] = 0;

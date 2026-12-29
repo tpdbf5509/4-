@@ -11,6 +11,7 @@
    - 경직 · 넉백 · 슬로우는 보스 · 허수아비에 걸리지 않고 결투 상대에게는 걸린다.
    shortcut: 스냅샷 영웅 줄이 없다 — 연습장(한 기기)만 생각했다. 실제 게임에 열 때 pack/apply 를 더한다.
    E(엔진, rpg.js weaponmasterEngine = leviathanEngine): keep · stop · pull · kbTime 등 */
+import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { WEAPONMASTER as WM, WEAPONMASTER_ID, WM_BASIC, WM_WEAPONS, WM_BY_ID, WM_SKILLS, WM_SEVER as SV, WM_BRAND as BR, WM_TRINITY as TR,
@@ -137,7 +138,7 @@ function jobXp(E, g, h, n) {
   if (!s.xm || (g.t || 0) - s.xm[0] >= 60) s.xm = [g.t || 0, 0];
   n = Math.min(n, JB.xp.perMin - s.xm[1]);
   if (n <= 0) return;
-  s.xm[1] += n; J.xp += n;
+  s.xm[1] += n; J.xp += n * growMul(h);
   let up = 0;
   while (J.lv < JB.maxLv && J.xp >= wmJobNeed(J.lv)) { J.xp -= wmJobNeed(J.lv); J.lv += 1; up = 1; }
   if (J.lv >= JB.maxLv) J.xp = 0;
@@ -147,7 +148,7 @@ function jobXp(E, g, h, n) {
 function trainXp(E, g, h, i) {
   const q = jobOf(h).tr[i];
   if (!q || q[0] >= JB.train.max) return;
-  q[1] += JB.train.cast;
+  q[1] += JB.train.cast * growMul(h);
   let up = 0;
   while (q[0] < JB.train.max && q[1] >= wmTrainNeed(q[0])) { q[1] -= wmTrainNeed(q[0]); q[0] += 1; up = 1; }
   if (q[0] >= JB.train.max) q[1] = 0;

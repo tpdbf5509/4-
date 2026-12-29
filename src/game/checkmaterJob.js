@@ -5,6 +5,7 @@
    맞는 쪽 표식은 o.ckMk[시전자] — h.ckm 과 칸이 다르다(사람도 표식을 받는다).
    스킬은 시전할 때 자리를 정하고 앞으로 칠 때를 q 에 예약한다(later). 맵을 옮기거나 쓰러지면 예약이 모두 사라진다.
    E(엔진, rpg.js leviathanEngine) — Kitsune 009 와 같은 엔진 */
+import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";
 import { faceAim } from "./faceDir.js";
 import { CHECKMATER as CKM, CHECKMATER_ID, CK_PIECE as PC, CK_CHECK as CH, CK_MATE as MT, CK_TAP as TP, CK_SKILLS, CK_PAWN as PW, CK_KNIGHT as KN,
@@ -61,7 +62,7 @@ function jobXp(E, g, h, n) {
   if (!s.xm || (g.t || 0) - s.xm[0] >= 60) s.xm = [g.t || 0, 0];
   n = Math.min(n, JB.xp.perMin - s.xm[1]);
   if (n <= 0) return;
-  s.xm[1] += n; J.xp += n;
+  s.xm[1] += n; J.xp += n * growMul(h);
   const was = J.lv;
   while (J.lv < JB.maxLv && J.xp >= ckJobNeed(J.lv)) { J.xp -= ckJobNeed(J.lv); J.lv += 1; }
   if (J.lv >= JB.maxLv) J.xp = 0;
@@ -71,7 +72,7 @@ function trainXp(E, g, h, i) {
   const q = jobOf(h).tr[i];
   if (!q || q[0] >= JB.train.max) return;
   const was = q[0];
-  q[1] += JB.train.cast;
+  q[1] += JB.train.cast * growMul(h);
   while (q[0] < JB.train.max && q[1] >= ckTrainNeed(q[0])) { q[1] -= ckTrainNeed(q[0]); q[0] += 1; }
   if (q[0] >= JB.train.max) q[1] = 0;
   if (q[0] > was) grew(E, g, h, `${CK_TRAIN_NAMES[i]} ${q[0]}`);

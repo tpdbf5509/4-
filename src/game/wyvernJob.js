@@ -6,6 +6,7 @@
    싸우는 동안의 상태 h.wy — 용혈 · 대기 · 와이번 하나 · 예약 타격 · 변신 · 용린. 저장하지 않는다(연습장 전용이라 스냅샷 줄도 아직 없다).
    고도는 따로 Z 축 없이 s.air(오르는 높이 — 그림에서만 위로 띄운다)로만 둔다. 실제 자리는 땅의 x · y 하나다.
    E(엔진, rpg.js wyvernEngine): engineerEngine 것 + stop(걷기 멈춤) */
+import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { beginSlash, advanceSlash } from "./wyvernSlash.js";
 import { SLASH } from "./wyvernData.js";
@@ -161,7 +162,7 @@ function jobXp(E, g, h, n) {
   if (g.t - s.xm[0] >= 60) s.xm = [g.t, 0];
   n = Math.min(n, WV.xp.perMin - s.xm[1]);
   if (n <= 0) return;
-  s.xm[1] += n; J.xp += n;
+  s.xm[1] += n; J.xp += n * growMul(h);
   let up = 0;
   while (J.lv < WV.maxLv && J.xp >= wyJobNeed(J.lv)) { J.xp -= wyJobNeed(J.lv); J.lv += 1; up = 1; }
   if (J.lv >= WV.maxLv) J.xp = 0;
@@ -173,7 +174,7 @@ function jobXp(E, g, h, n) {
 function trainXp(E, g, h, i, n = WV.train.cast) {
   const q = jobOf(h).tr[i];
   if (q[0] >= WV.train.max || !(n > 0)) return;
-  q[1] += n;
+  q[1] += n * growMul(h);
   let up = 0;
   while (q[0] < WV.train.max && q[1] >= wyTrainNeed(q[0])) { q[1] -= wyTrainNeed(q[0]); q[0] += 1; up = 1; }
   if (q[0] >= WV.train.max) q[1] = 0;

@@ -209,7 +209,7 @@ export const POTIONS = [
   { id: "cdmg1", name: "일격의 물약", kind: "buff", stat: "cdmg", amt: 15, dur: 120, price: 0, craft: 1 },
   { id: "cdmg2", name: "이격의 물약", kind: "buff", stat: "cdmg", amt: 30, dur: 120, price: 0, craft: 1 },
   { id: "cdmg3", name: "삼격의 물약", kind: "buff", stat: "cdmg", amt: 60, dur: 120, price: 0, craft: 1 },
-  { id: "jobup", name: "직업의 물약", kind: "job", lv: 1, mastery: 60, price: 0, craft: 1, noSlot: 1 },   // mastery — 1차 전직은 직업 레벨이 없어 전직 숙련도로(몹 60마리 몫)
+  { id: "jobup", name: "직업의 물약", kind: "job", mul: 2, dur: 600, price: 0, craft: 1, noSlot: 1 },   // 직업 레벨 · 연마 · 전직 숙련도가 mul 배로 오른다(12월 29일 사용자). dur 은 경험치 2배 물약과 같게 정한 값
   { id: "hpmax1", name: "돼지의 물약", kind: "boost", key: "hpm", amt: 0.1, dur: 180, price: 0, craft: 1 },
   { id: "hpmax2", name: "또왜지의 물약", kind: "boost", key: "hpm", amt: 0.3, dur: 180, price: 0, craft: 1 },
   { id: "sight", name: "시야 증가의 물약", kind: "boost", key: "sight", amt: 0.35, dur: 300, price: 0, craft: 1 },
@@ -220,6 +220,8 @@ export const POTIONS = [
 ];
 export const durText = (s) => (s >= 60 && s % 60 === 0 ? `${s / 60}분` : `${s}초`);
 // boost 물약 효과 글 — 가방 · 가이드 · 마셨을 때 안내가 같이 쓴다
+// 직업의 물약 효과 글 — 가방 · 가이드 · 마셨을 때 안내가 같이 쓴다
+export const jobText = (p) => `${durText(p.dur)} 동안 직업 레벨 · 연마 · 전직 숙련도가 ${p.mul}배로 오릅니다`;
 export const boostText = (p) => `${durText(p.dur)} 동안 ${{ atk: "주 공격력 +", hpm: "최대 체력 +", cdr: "스킬 쿨타임 -", sight: "보이는 범위 +" }[p.key]}${Math.round(p.amt * 100)}%`;
 export const POTION = {
   stackMax: 99,          // 한 종류를 이만큼까지 가질 수 있다

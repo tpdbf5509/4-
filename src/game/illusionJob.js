@@ -6,6 +6,7 @@
    켜는 꼴은 Gambler 002 와 같은 bag.hj = { active: "illusionist", jobs: { illusionist: { lv, xp, tr } }, version: 1 }.
    싸우는 동안의 상태 h.il — 트릭 · 대기 · 연계 기록 · 날아가는 카드 · 진행 중인 스킬 · 잔상 · 거울 집. 저장하지 않는다.
    E(엔진, rpg.js illusionEngine): engineerEngine 것(keep · open) + stop(걷기 멈춤) */
+import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { activeActs } from './keyScope.js';
@@ -151,7 +152,7 @@ function jobXp(E, g, h, n) {
   if (g.t - s.xm[0] >= 60) s.xm = [g.t, 0];
   n = Math.min(n, IL.xp.perMin - s.xm[1]);
   if (n <= 0) return;
-  s.xm[1] += n; J.xp += n;
+  s.xm[1] += n; J.xp += n * growMul(h);
   let up = 0;
   while (J.lv < IL.maxLv && J.xp >= ilJobNeed(J.lv)) { J.xp -= ilJobNeed(J.lv); J.lv += 1; up = 1; }
   if (J.lv >= IL.maxLv) J.xp = 0;
@@ -163,7 +164,7 @@ function jobXp(E, g, h, n) {
 function trainXp(E, g, h, i, n = IL.train.cast) {
   const q = jobOf(h).tr[i];
   if (q[0] >= IL.train.max || !(n > 0)) return;
-  q[1] += n;
+  q[1] += n * growMul(h);
   let up = 0;
   while (q[0] < IL.train.max && q[1] >= ilTrainNeed(q[0])) { q[1] -= ilTrainNeed(q[0]); q[0] += 1; up = 1; }
   if (q[0] >= IL.train.max) q[1] = 0;

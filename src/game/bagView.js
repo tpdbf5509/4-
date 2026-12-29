@@ -1,7 +1,7 @@
 /* ── 가방 화면의 셈 — 물품 목록 만들기 · 찾기 · 거르기 · 줄 세우기 · 낀 것과 비교 ──────────────
    그리기는 BagPanel.jsx. 물품마다 고유 key 가 있어 줄 순서가 바뀌어도 고른 물품이 어긋나지 않는다(12월 28일 가방 지침서) */
 import { STATS, jobOf, hiddenOf } from "./rpg.js";
-import { POTIONS, WEAPON_TYPES, GRADES, GUARD, RENAME, WEAPON_TIERS, WEAPON_FAMILY, JOB_FAMILY, durText, boostText } from "./shopData.js";
+import { POTIONS, WEAPON_TYPES, GRADES, GUARD, RENAME, WEAPON_TIERS, WEAPON_FAMILY, JOB_FAMILY, durText, boostText, jobText } from "./shopData.js";
 import { weaponName, weaponStat, weaponLine, itemBonus, equipped, matCount } from "./shop.js";
 import { MATERIALS } from "./itemData.js";
 import { ARMOR_SLOTS, ARMOR_GRADES, ARMOR_BASE, armorName } from "./armorData.js";
@@ -19,7 +19,7 @@ export const POTION_GROUPS = [["heal", "회복 물약"], ["buff", "버프 물약
 export function potionText(p) {
   if (p.kind === "heal") return `최대 체력의 ${Math.round(p.pct * 100)}% 회복${p.rune ? ` · 룬 던전에서만 마십니다 · 다시 마시기까지 ${p.wait}초` : ""}`;
   if (p.kind === "boost") return boostText(p);
-  if (p.kind === "job") return `직업 레벨과 열린 연마가 모두 ${p.lv}씩 오릅니다 · 직업 레벨이 없는 전직은 전직 숙련도 +${p.mastery}`;
+  if (p.kind === "job") return `${jobText(p)} · 다시 마시기는 효과가 끝난 뒤에`;
   if (p.kind === "buff") return `${durText(p.dur)} 동안 ${statDef(p.stat).name} +${statDef(p.stat).fmt(p.amt)}`;
   if (p.kind === "speed") return `${durText(p.dur)} 동안 이동 속도 +${Math.round(p.amt * 100)}%`;
   if (p.kind === "hide") return `${p.dur}초 동안 보스도 몹도 알아채지 못합니다 · 공격해도 풀리지 않습니다 · 결투장 · 던전에서는 못 마십니다`;
@@ -37,7 +37,7 @@ export function potionTag(p) {
   if (p.kind === "boost") return `${p.key === "cdr" ? "-" : "+"}${Math.round(p.amt * 100)}%`;
   if (p.kind === "hide") return `${p.dur}초`;
   if (p.kind === "xp") return `${p.mul}배`;
-  if (p.kind === "job") return `+${p.lv}`;
+  if (p.kind === "job") return `${p.mul}배`;
   return "";
 }
 

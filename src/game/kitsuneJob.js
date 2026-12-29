@@ -5,6 +5,7 @@
    싸우는 동안의 상태 h.ks — 요력 · 대기 · 연타 · 진행 중인 기술 · 반격 자세 · 귀환 표식 · 현신. 저장하지 않는다(연습장 전용이라 스냅샷도 아직 없다).
    요인은 대상 몸에 o.ksm = { [시전자 자리]: { n 중첩, t 남은 시간, cd 완전 폭발 간격 } } — 시전자별로 따로 센다.
    E(엔진, rpg.js leviathanEngine) — 레비아탄과 같은 엔진(keep · open · stop · pull · cc · blocks …) */
+import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { KITSUNE as KS, KITSUNE_ID, KITSUNE_NAME, KS_FOX as FX, ksTier, ksCost, KS_MARK as MK, KS_BACK as BK, KS_CLAW as CL,
@@ -62,7 +63,7 @@ function jobXp(E, g, h, n) {
   if ((g.t || 0) - s.xm[0] >= 60) s.xm = [g.t || 0, 0];
   n = Math.min(n, JB.xp.perMin - s.xm[1]);
   if (n <= 0) return;
-  s.xm[1] += n; J.xp += n;
+  s.xm[1] += n; J.xp += n * growMul(h);
   let up = 0;
   while (J.lv < JB.maxLv && J.xp >= ksJobNeed(J.lv)) { J.xp -= ksJobNeed(J.lv); J.lv += 1; up = 1; }
   if (J.lv >= JB.maxLv) J.xp = 0;
@@ -73,7 +74,7 @@ function jobXp(E, g, h, n) {
 function trainXp(E, g, h, i) {
   const J = jobOf(h), q = J.tr[i];
   if (!q || q[0] >= JB.train.max || J.lv < JB.trainLv[i]) return;
-  q[1] += JB.train.cast;
+  q[1] += JB.train.cast * growMul(h);
   let up = 0;
   while (q[0] < JB.train.max && q[1] >= ksTrainNeed(q[0])) { q[1] -= ksTrainNeed(q[0]); q[0] += 1; up = 1; }
   if (q[0] >= JB.train.max) q[1] = 0;

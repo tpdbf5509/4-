@@ -92,6 +92,9 @@ export class RpgRoom {
     this.rushAt = 0;
     this.diag = { at: 0, tick: 0, snap: 0, tickMax: 0, snapMax: 0 };
     this.test = false;               // 테스트 모드 방(RPG_TEST_SERVER) — 캐릭터를 장부에서 읽기만 하고 저장하지 않는다
+    this.srv = "";                   // 서버 이름(RPG1~RPG4) — 월드보스 보상 열쇠 · 길드 토벌 입장이 서버를 가린다(g.wbServer)
+    this.wbClr = [];                 // 이미 잡은 월드보스 출현 칸(worldBoss.js g.wb.clr) — 세계를 버리거나 서버가 새로 떠도 이어진다
+    if (ctx.storage) ctx.blockConcurrencyWhile(async () => { this.wbClr = (await ctx.storage.get("wbClr").catch(() => null)) || []; });
   }
 
   async fetch(req) {
@@ -100,6 +103,7 @@ export class RpgRoom {
       const t = await fetch("https://www.cloudflare.com/cdn-cgi/trace").then((r) => r.text()).catch(() => "");
       return new Response((t.match(/colo=(\w+)/) || [])[1] || "?");
     }
+    this.srv = url.pathname.split("/")[2] || "";
     if (url.pathname === `/rpg/${RPG_TEST_SERVER}`) this.test = true;   // 이 방은 테스트 방 이름으로만 열린다(index.js roomOf)
     const id = String(url.searchParams.get("id") || "");
     if (!ID.test(id)) return new Response("id", { status: 400 });
@@ -498,7 +502,7 @@ export class RpgRoom {
   /* ── 판정 루프 ────────────────────────────────────── */
   start() {
     if (this.timer) return;
-    if (!this.g) { this.g = makeWorld(); this.g.test = this.test; this.g.server = true; this.g.mySeat = -1; this.g.out = []; this.g.netOf = (who) => this.netOf(who); rpgSyncSeats(this.g, this.seats); }
+    if (!this.g) { this.g = makeWorld(); this.g.test = this.test; this.g.server = true; this.g.mySeat = -1; this.g.out = []; this.g.netOf = (who) => this.netOf(who); if (this.srv) this.g.wbServer = this.srv; this.g.wb.clr = this.wbClr; rpgSyncSeats(this.g, this.seats); }
     this.last = Date.now();
     this.diag = { at: this.last, tick: 0, snap: 0, tickMax: 0, snapMax: 0 };
     this.timer = setInterval(() => this.tick(), TICK_MS);
@@ -535,6 +539,11 @@ export class RpgRoom {
     }
     const g = this.g;
     for (let left = real; left > 0; left -= STEP_MAX) rpgStep(g, Math.min(left, STEP_MAX));
+    if (g.wb.clr !== this.wbClr) {                  // 월드보스를 잡았다 — 잡은 칸을 남기고, 받은 보상도 10초를 기다리지 않고 저장한다
+      this.wbClr = g.wb.clr;
+      this.ctx.storage?.put("wbClr", this.wbClr);
+      this.accts.forEach((_, id) => this.saveOne(id));
+    }
     this.hiddenTick(g, real);
     if (g.ggq && g.ggq.length) for (const r of g.ggq.splice(0)) this.giftRun(g, r);
     // 관리자 /직업 · 원소 전환 물약 — 자리의 겉모습(직업 · 원소)을 고쳐 모두에게 알린다. 저장할 모습(a.look)도 고친다.
@@ -588,7 +597,7 @@ export class RpgRoom {
       let msg = byMap.get(mapKey);
       if (!msg) {
         const mi = mapIdx(map);
-        const o = out.filter((it) => it.k !== "fx" || !it.map || it.map === map);
+        const o = out.filter((it) => it.k !== "fx" || !it.map || it.map === map || it.kind === "raid_notice");   // 보스 알림은 광장 연출로 실리지만 성역 · 토벌전 안에서도 봐야 한다
         const mobs = base.m.filter((r) => r[1] === mi && (!hideTurtle || r[0] !== base.wb.active.mob));
         const wb = hideTurtle ? { ...base.wb, active: null } : base.wb;
         msg = JSON.stringify({ k: "rsnap", d: { ...base, wb, m: mobs, ...(o.length ? { o } : {}) }, from: SRV_ID });

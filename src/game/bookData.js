@@ -56,6 +56,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-29-wb-reward", title: "패치노트 · 12월 29일 (3)", sub: "월드보스 보상", color: "#c98d7a",
+    pages: [{ h: "월드보스 보상", p: ["산타 보스와 월드보스를 잡아도 보상이 들어오지 않던 문제를 고쳤습니다. 서버마다 잡은 만큼 보상을 받습니다.", "이미 잡은 보스가 같은 시간대에 다시 나타나지 않습니다.", "정각에 나오는 월드보스가 서버마다 다릅니다.", "보스와 싸우는 동안에도 즉사 예고와 보상 안내가 보입니다. 보상은 기여도 10%를 넘긴 사람이 받습니다.", "RPG2~RPG4 서버에서도 길드 토벌에 들어갈 수 있습니다."] }] },
   { id: "patch-2026-12-29-duel-potions", title: "패치노트 · 12월 29일 (2)", sub: "결투 물약", color: "#8fa9c4",
     pages: [{ h: "결투 물약", p: ["제작 60레벨이 결투마다 받는 회복 물약 (소)가 10개 → 7개로 줄었습니다."] }] },
   { id: "patch-2026-12-29-item-icons", title: "패치노트 · 12월 29일", sub: "아이템 그림", color: "#c8b48a",

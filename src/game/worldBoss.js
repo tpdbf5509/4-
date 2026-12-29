@@ -160,6 +160,9 @@ export function worldBossKilled(E,g,m){
     if(h?.loaded&&h.map===C.map&&h.rec&&a.contrib.some(c=>c.name===worldBossIdentity(g,h)&&c.damage>0))
       h.rec[m.type]=(h.rec[m.type]||0)+1;
   }
+  // 이미 잡은 출현 칸 — 사람이 모두 나가 방이 새로 열려도 같은 보스가 되살아나지 않게 전용 서버 방이 이 목록을 이어 준다(room.js wbClr).
+  // 되살아난 보스는 보상 열쇠(wbDone)가 같아 잡아도 보상이 없었다(12월 29일 사용자 신고). 소환한 보스는 다시 나오지 않아 적지 않는다
+  if(!a.key.includes('paid'))g.wb.clr=[...(g.wb.clr||[]),a.key].slice(-8);
   const total=a.contrib.reduce((s,c)=>s+c.damage,0);
   const rewards=a.contrib.filter(c=>c.damage>total*C.contribution).map(c=>({name:c.name,...(a.id==='santa'?rollSantaReward():rollWorldBossReward(a.id)),applied:false}));
   g.wb.results.push({key:a.key,boss:a.id,rewards});
@@ -275,15 +278,16 @@ function tickPools(E,g,a,heroes,dt){
 }
 export function tickWorldBoss(E,g,dt){
   const w=g.wb||(g.wb=newWorldBossState());w.clock=Math.max(w.clock+dt*1000,time());
+  const come=(id,key,expires)=>{if(!w.clr?.includes(key))spawn(E,g,id,key,expires);};   // 이미 잡은 칸이면 부르지 않는다
   const hour=Math.floor(w.clock/C.period);
   if(hour>w.lastHour){
     w.lastHour=hour;
     if(!w.active&&w.clock-hour*C.period<C.duration){
       const offset=Number(String(g.wbServer||'RPG1').slice(-1))||1;
-      const B=WORLD_BOSSES[(hour+offset)%WORLD_BOSSES.length];spawn(E,g,B.id,`${g.wbServer||'RPG'}:hour:${hour}`,(hour*C.period)+C.duration);
+      const B=WORLD_BOSSES[(hour+offset)%WORLD_BOSSES.length];come(B.id,`${g.wbServer||'RPG'}:hour:${hour}`,(hour*C.period)+C.duration);
     }
   }
-  if(xmasOn(g))santaSchedule(w,(key,expires)=>spawn(E,g,'santa',`${g.wbServer||'RPG'}:${key}`,expires));   // 산타 보스 — 테스트 서버만 2시간마다
+  if(xmasOn(g))santaSchedule(w,(key,expires)=>come('santa',`${g.wbServer||'RPG'}:${key}`,expires));   // 산타 보스 — 테스트 서버만 2시간마다
   applyResults(E,g);w.results=w.results.filter(r=>r.rewards.some(r=>!r.applied));
   const a=w.active;if(!a)return;
   if(a.phase!=='fight'){

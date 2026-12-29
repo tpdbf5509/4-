@@ -136,8 +136,8 @@ const at = (f, d, s = 0) => [f.x + (f.ax * d - f.ay * s), f.y + (f.ay * d + f.ax
 const low = (u, a = 0.1) => ({ sy: 1 - a * u, sx: 1 + a * 0.55 * u });                                                                   // 몸을 낮춘 몫 u
 const land = (t, a = 0.16) => (t < 0 ? {} : low((t < 0.05 ? Math.sin(t / 0.05 * Math.PI / 2) : Math.cos((t - 0.05) * 24)) * Math.exp(-t * 8), a));   // 닿은 뒤 0.05초 동안 더 내려앉고 잦아든다
 // 거대한 폰의 높이 — 머리 위로 내려와 잠깐 드리웠다가 내리꽂힌다
-const TITAN = 1.38;                                                           // 폰 그림 배수(화면 높이 약 400)
-const titanUp = (T) => { const D = PW; return T < D.drop ? 330 + 560 * (1 - out(T / D.loom)) + 22 * out((T - D.loom + 0.08) / 0.12) : 352 * (1 - inn((T - D.drop) / (D.at - D.drop))); };
+const TITAN = 1.1, TK = TITAN / 1.38;                                         // 폰 그림 배수(화면 높이 약 320 — 12월 29일 사용자 「크기 좀만 줄여보자」로 1.38 에서 20% 줄임) · TK 높이 · 그림자 · 받침 돌이 함께 줄어드는 몫
+const titanUp = (T) => { const D = PW; return TK * (T < D.drop ? 330 + 560 * (1 - out(T / D.loom)) + 22 * out((T - D.loom + 0.08) / 0.12) : 352 * (1 - inn((T - D.drop) / (D.at - D.drop)))); };
 const KINDS = {
   tap(ctx, f, T) {
     const u = T / f.at, k = f.pc ? 0.9 : 0.75, kind = f.pc ? "knight" : "pawn";
@@ -155,9 +155,9 @@ const KINDS = {
       spr(ctx, name, 0, f.x, f.y - z, TITAN);
       return;
     }
-    light(f.x, f.y + 20, 330, 0.95 * clamp(1 - t / 0.45), 0.35);                                                            // 가장 밝은 곳은 받침과 땅이 맞닿은 자리
-    bits(ctx, BIT.stone, t, f.x, f.y, 30, { R: 330, up: 250, life: 0.95, k: 1.25, seed: f.x, r0: 150 });                         // 튀는 돌
-    bits(ctx, BIT.stone, t, f.x, f.y, 26, { R: 400, up: 26, life: 0.6, k: 0.8, seed: f.y, r0: 150 });                            // 땅을 기는 자갈
+    light(f.x, f.y + 20, 330 * TK, 0.95 * clamp(1 - t / 0.45), 0.35);                                                            // 가장 밝은 곳은 받침과 땅이 맞닿은 자리
+    bits(ctx, BIT.stone, t, f.x, f.y, 30, { R: 330, up: 250, life: 0.95, k: 1.25, seed: f.x, r0: 150 * TK });                         // 튀는 돌
+    bits(ctx, BIT.stone, t, f.x, f.y, 26, { R: 400, up: 26, life: 0.6, k: 0.8, seed: f.y, r0: 150 * TK });                            // 땅을 기는 자갈
   },
   nfall(ctx, f, T) {
     const u = T / f.at, t = T - f.at;
@@ -490,7 +490,7 @@ const GROUNDS = {
   // 박힌 자리에서 체스 칸이 한 번 들썩이고 금이 간 채 남는다
   pawn(ctx, f, T) {
     const D = PW, N = 10, cell = 54, t = T - D.at, fade = clamp((T - D.end + 0.4) / 0.4);
-    if (t < 0) { const u = clamp(T / D.drop), k = T > D.drop ? 1 : 0.55 + 0.25 * u; shade(ctx, f.x, f.y, 165 * k, 0.25 + 0.4 * (T > D.drop ? 1 : u * 0.6)); return; }
+    if (t < 0) { const u = clamp(T / D.drop), k = T > D.drop ? 1 : 0.55 + 0.25 * u; shade(ctx, f.x, f.y, 165 * TK * k, 0.25 + 0.4 * (T > D.drop ? 1 : u * 0.6)); return; }
     board(ctx, f.x, f.y - N * cell / 2 * SQ, 0, 1, cell, N, N, (i, j) => {
       const d = Math.hypot(i - 4.5, j - 4.5), w = (t - d * 0.045) / 0.34;
       if (d > 4.9 || w < 0) return null;
@@ -587,10 +587,10 @@ const FLOOR = {                                                               //
   pawn(Q, f, T, ctx) {
     const D = PW, t = T - D.at, name = `titan_${C(f.c)}`;
     if (t < 0) return;
-    shade(ctx, f.x, f.y + 6, 165, 0.5);
+    shade(ctx, f.x, f.y + 6, 165 * TK, 0.5);
     if (T < D.stand) spr(ctx, name, 0, f.x, f.y + 8 + 16 * Math.sin(Math.min(1, t / 0.07) * Math.PI / 2) * Math.exp(-t * 4), TITAN);   // 돌은 찌그러지지 않는다 — 닿은 뒤 16 더 박혔다가 천천히 제자리
     else shatter(ctx, name, 0, f.x, f.y + 6, TITAN, T - D.stand, { life: D.end - D.stand, gw: 9, gh: 14, seed: 4 });
-    for (let i = 0; i < 22; i++) { const u = (i + 0.5) / 22 * Math.PI, r = 146 + rnd(i, 3) * 26; spr(ctx, "bits", BIT.stone * 8 + (i & 7), f.x + Math.cos(u) * r, f.y + 12 + Math.sin(u) * r * 0.32, (1.1 + rnd(i, 6) * 1.1) * clamp((D.end - T) / 0.3)); }   // 받침 앞에 밀려 쌓인 돌
+    for (let i = 0; i < 22; i++) { const u = (i + 0.5) / 22 * Math.PI, r = (146 + rnd(i, 3) * 26) * TK; spr(ctx, "bits", BIT.stone * 8 + (i & 7), f.x + Math.cos(u) * r, f.y + 12 + Math.sin(u) * r * 0.32, (1.1 + rnd(i, 6) * 1.1) * clamp((D.end - T) / 0.3)); }   // 받침 앞에 밀려 쌓인 돌
   },
   bishop(Q, f, T) { Q("mitre", T, f.x, f.y, 4.6 * out(T / 0.4), { sy: SQ, a: clamp((BS.focus.at + 0.1 - T) / 0.15) }); },
   gambit(Q, f, T, ctx) {

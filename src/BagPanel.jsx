@@ -7,7 +7,7 @@ import EquipmentArt from "./EquipmentArt.jsx";
 import MoreInfo from "./ui/MoreInfo.jsx";
 import { Tabs, Item, Head, Empty, Chips, Frame, HIGH_OPEN, DrinkAsk, drinkAct, useKept, warpHint, wearAct, armorText, weaponSkillLine } from "./ShopPanel.jsx";
 import { KINDS, SUBS, NO_FILTER, bagItems, filterItems, sortsFor, sortItems, compareRows, potionText } from "./game/bagView.js";
-import { ITEM_ATLAS, ITEM_ART, WEAPON_ART } from "./game/itemIconData.js";
+import { itemCell } from "./game/itemIconData.js";
 import { POTION_ICON_SHEET, POTION_ICONS, potionIconOf, iconStyle } from "./game/skillIconData.js";
 import { drawHerb } from "./game/alchemyArt.js";
 import { MAPS, NAME_MAX, cleanName } from "./game/rpg.js";
@@ -183,7 +183,6 @@ function BagSkills({ h, w, skills, send }) {
 }
 
 /* ── 물품 그림 — 전용 그림 → 물품 그림 한 장(6×6) → 물약 그림 → 밭에서 보는 약초 그림 → 색 보석 ── */
-const WATER = { water: 11, pure_water: 12 };         // 물 · 정제수는 맑은 병 그림을 빌린다
 function HerbIco({ kind }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -195,13 +194,14 @@ function HerbIco({ kind }) {
 }
 function Ico({ it }) {
   const src = it.w ? weaponArt(it.w) : it.a ? armorArt(it.a.s, it.a.g, it.a.set) : it.xm ? xmasAccArt(it.xm.id) : it.m ? it.m.img : null;
-  const cell = it.w ? WEAPON_ART[it.sub] : it.m && WATER[it.m.id] !== undefined ? WATER[it.m.id] : ITEM_ART[it.key === "nt:" ? "wp:" : it.key];
+  const [failed, setFailed] = useState(false);
+  const cell = failed ? null : itemCell(it.w ? `w:${it.sub}` : it.key);
   const sheet = it.ox ? oxIconStyle(OX_ICON[it.ox.id]) : it.p && OX_ICON[it.p.id] !== undefined ? oxIconStyle(OX_ICON[it.p.id])
     : it.w ? iconStyle(POTION_ICON_SHEET, POTION_ICONS.weapon) : it.p ? iconStyle(POTION_ICON_SHEET, POTION_ICONS[potionIconOf(it.p.id)] ?? POTION_ICONS.reset) : null;
   return (
     <span className={`bag-ico ${it.cls || ""}`} aria-hidden="true">
       {src ? <EquipmentArt src={src} draggable={false} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
-        : cell !== undefined ? <span className="bag-atlas"><img src={ITEM_ATLAS} alt="" draggable={false} style={{ left: `${-(cell % 6) * 100}%`, top: `${-Math.floor(cell / 6) * 100}%` }} /></span>
+        : cell ? <span className="bag-atlas"><img src={cell.src} alt="" draggable={false} style={cell.style} onError={() => setFailed(true)} /></span>
         : sheet ? <b style={sheet} />
         : it.kind === "alch" ? <HerbIco kind={it.m.id} />
         : <svg viewBox="0 0 40 40"><path d="M20 4 33 16 20 36 7 16Z" fill={it.m?.color || "#b4a588"} /><path d="M20 4 26 16 20 36 14 16Z" fill="#fff" opacity=".28" /><path d="M7 16H33" stroke="#2a2119" strokeOpacity=".35" /></svg>}

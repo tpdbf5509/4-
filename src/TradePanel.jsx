@@ -5,7 +5,7 @@ import { MATERIALS } from './game/itemData.js';
 import { armorName, armorArt, armorNoTrade } from './game/armorData.js';
 import { weaponNoTrade } from './game/wmAwakenData.js';   // 크림슨 레퀴엠 · 웨폰마스터 각성품은 올리지 못한다
 import { TRADE } from './game/tradeData.js';
-import { ITEM_ATLAS, ITEM_ART, WEAPON_ART } from './game/itemIconData.js';
+import { itemCell } from './game/itemIconData.js';
 import { tradeError } from './useTrade.js';
 
 export const label = (x) => x.k === 'w' ? weaponName(x.item) : x.k === 'a' ? armorName(x.item.s, x.item.g, x.item.set)
@@ -14,7 +14,7 @@ export const label = (x) => x.k === 'w' ? weaponName(x.item) : x.k === 'a' ? arm
 const XS_TRADE_MAX = 9999;   // 한 번에 올리는 양말 수 — 장부 거래 수량 칸(네 자리)과 같다
 const identity = (x) => `${x.k}:${x.u || ''}`;
 const artOf = (x) => x.k === 'w' ? weaponArt(x.item) : x.k === 'a' ? armorArt(x.item.s, x.item.g, x.item.set) : null;
-const atlasOf = (x) => x.k === 'w' && !weaponArt(x.item) ? WEAPON_ART[x.item.t] : ITEM_ART[identity(x)];
+const atlasOf = (x) => x.k === 'w' ? (weaponArt(x.item) ? null : itemCell(`w:${x.item.t}`)) : itemCell(identity(x));
 const categories = [['scroll', '주문서'], ['item', '아이템'], ['potion', '물약']];
 const category = (x) => x.k === 'p' ? 'potion' : ['wp', 'gd'].includes(x.k) ? 'scroll' : 'item';
 
@@ -24,8 +24,8 @@ function ItemTile({ item, onClick, disabled, action }) {
   return <button type="button" className="trade-slot" disabled={disabled}
     aria-label={`${name}${amount ? ` ${amount}개` : ''}${action ? ` · ${action}` : ''}`}
     title={name} onClick={onClick}>
-    <span className="trade-slot-visual">{cell !== undefined && !failed ? <span className="trade-slot-atlas" aria-hidden="true">
-      <img src={ITEM_ATLAS} alt="" draggable={false} style={{ left: `${-(cell % 6) * 100}%`, top: `${-Math.floor(cell / 6) * 100}%` }} onError={() => setFailed(true)} />
+    <span className="trade-slot-visual">{cell && !failed ? <span className="trade-slot-atlas" aria-hidden="true">
+      <img src={cell.src} alt="" draggable={false} style={cell.style} onError={() => setFailed(true)} />
     </span> : src && !failed ? <EquipmentArt src={src} draggable={false} onError={() => setFailed(true)} /> : null}</span>
     <span className="trade-slot-name">{name}</span>
     {amount > 0 && <small className="trade-slot-count">{amount}</small>}

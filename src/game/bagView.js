@@ -61,7 +61,7 @@ const ARMOR_STAT = { head: "최대 체력", body: "피해 감소", legs: "공격
 const ALCH_IDS = new Set(ALCH_MATS.map((m) => m.id));
 const ABYSS_IDS = new Set(ABYSS_MATS.map((m) => m.id));
 const MAT_KINDS = [["stone", "강화석"], ["boss", "보스 재료"], ["abyss", "심연의 탑"], ["alch", "연금술"], ["etc", "그 밖"]];
-const matKind = (m) => (m.stone ? "stone" : ALCH_IDS.has(m.id) ? "alch" : ABYSS_IDS.has(m.id) ? "abyss" : m.sell > 0 ? "boss" : "etc");
+export const matKind = (m) => (m.stone ? "stone" : ALCH_IDS.has(m.id) ? "alch" : ABYSS_IDS.has(m.id) ? "abyss" : m.sell > 0 ? "boss" : "etc");
 
 /* ── 갈래 — 탭마다 [id, 이름]. 목록에서 갈래 순서로도 쓴다 ── */
 export const KINDS = {

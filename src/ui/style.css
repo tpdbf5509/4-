@@ -2423,7 +2423,7 @@ button.forge-stage:disabled { cursor: default; }
 .trade-slot.empty { cursor: default; opacity: 0.45; }
 .trade-slot img { width: 85%; height: 85%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
 .trade-slot-atlas { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; pointer-events: none; }
-.trade-slot .trade-slot-atlas img { position: absolute; width: 600%; height: 600%; max-width: none; object-fit: fill; image-rendering: pixelated; }
+.trade-slot .trade-slot-atlas img { position: absolute; max-width: none; object-fit: fill; image-rendering: pixelated; }
 .trade-slot-name { font-size: 12px; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 .trade-slot-count, .trade-slot-up { position: absolute; right: 5px; bottom: 3px; font-size: 11px; color: var(--sh-gold); text-shadow: 0 1px 2px #000; }
 .trade-slot-up { right: auto; left: 5px; top: 3px; bottom: auto; }
@@ -4315,7 +4315,7 @@ button.forge-stage:disabled { cursor: default; }
 .bag-ico > b { background-repeat: no-repeat; }
 .bag-ico > svg { width: 60%; height: 60%; }
 .bag-atlas { position: relative; overflow: hidden; }
-.bag-atlas img { position: absolute; width: 600%; height: 600%; max-width: none; image-rendering: pixelated; }
+.bag-atlas img { position: absolute; max-width: none; image-rendering: pixelated; }
 
 .bag-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 42px 92px; align-items: center; gap: 0 12px; width: 100%; padding: 7px 10px 7px 6px; cursor: pointer; text-align: left;
   font-family: inherit; color: var(--sh-text); background: none; border: 0; border-bottom: 1px solid var(--sh-line); }

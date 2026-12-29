@@ -1,8 +1,18 @@
 /* 가방 화면의 셈(bagView.js) — 12월 28일 지침서의 확인 항목. node --test tools/bag-view.test.mjs */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { MATERIALS } from "../src/game/itemData.js";
+import { itemCell } from "../src/game/itemIconData.js";
 import { newBag, itemBonus } from "../src/game/shop.js";
-import { bagItems, filterItems, sortItems, sortsFor, compareRows, NO_FILTER, KINDS } from "../src/game/bagView.js";
+import { bagItems, filterItems, sortItems, sortsFor, compareRows, NO_FILTER, KINDS, matKind } from "../src/game/bagView.js";
+
+test("모든 재료와 물약에 그림이 있다 — 그림 장과 연결표의 칸 수도 같다", () => {
+  const none = [...MATERIALS.filter((m) => !m.img && matKind(m) !== "alch").map((m) => `m:${m.id}`), "wp:", "gd:", "nt:", "p:adv_reset", "p:elem_swap", "p:xp2", "w:gun", "w:grim"].filter((k) => !itemCell(k));
+  assert.deepEqual(none, []);
+  const py = [...readFileSync(new URL("../design/items/make-item-icons.py", import.meta.url), "utf8").matchAll(/@item\("([^"]+)"\)/g)].map((x) => x[1]);
+  py.forEach((k, i) => assert.deepEqual([itemCell(k).style.left, itemCell(k).style.top], [`${-(i % 8) * 100}%`, `${-Math.floor(i / 8) * 100}%`], k));
+});
 
 const hero = () => {
   const bag = newBag();

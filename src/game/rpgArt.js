@@ -71,7 +71,7 @@ import { drawCheckmaterHero, checkmaterSeated, drawCheckmaterGround, drawCheckma
 import { dancerLook, dancerLookId } from './dancerJob.js';   // 히든 직업 010 · 011(연습장)
 import { cameraBeat, dancerBody } from "./enkaArt.js";
 import { drawDancerHero, drawDancerGround, drawDancerOver, DANCER_FROST, dancerAirborne } from './dancerArt.js';
-import { drawWeaponmasterHero, drawWeaponmasterLights, WEAPONMASTER_CAP } from './weaponmasterArt.js';
+import { drawWeaponmasterHero, drawWeaponmasterLights, wmCallColor, WEAPONMASTER_CAP } from './weaponmasterArt.js';
 import { NECRO_CAP, necroShadowsOf, drawNecroShadowOf, drawNecroTraces, drawNecroScythe, setNecroMobPainter } from './necroArt.js';   // 그림자 병사 · 추출 가능 흔적
 import { ADV_BY_ID } from "./advData.js";
 import { warmAdvArt, drawAdvGiant, drawAdvHero, drawAdvHeldItem, drawAdvShield, drawAdvMob, drawAdvNpc, drawExecMark, drawExecTick } from "./advArt.js";
@@ -3410,7 +3410,10 @@ export function drawRpg(ctx, g, bgs) {
     else if (crowd && f.kind === "dmg" && f.by >= 0 && f.by !== g.mySeat) return;   // 남이 주고받은 피해 숫자 — 보스 체력바로 본다
     else if (f.kind === "call" && f.mine && f.who !== g.mySeat) return;   // 주인에게만 보이는 외침(그림자 이름)
     else if (crowd && f.kind === "call" && f.who >= 0 && f.who !== g.mySeat) return;   // 남의 스킬 이름 외침
-    else if (f.kind !== "art" || (FX_ART[f.art] || {}).over) drawFx(ctx, angelCall(f, g) ? { ...f, color: "#E3BC62" } : f);
+    else if (f.kind !== "art" || (FX_ART[f.art] || {}).over) {
+      const cc = angelCall(f, g) ? "#E3BC62" : wmCallColor(f, g);   // 한 벌 옷 — 기술 이름 글자 색
+      drawFx(ctx, cc ? { ...f, color: cc } : f);
+    }
   });
   drawSpFx(ctx, spFx, g);
   ctx.globalAlpha = 1;

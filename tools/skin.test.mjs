@@ -29,7 +29,7 @@ test('보이는 스킨 — 일반은 누구나, 히든 직업 전용은 그 직�
   assert.deepEqual(SKINS.filter((s) => skinSeen(plain, s, '')).map((s) => s.id), ['night', 'banquet', 'masque']);
   const gm = world({ hj: gamblerHj }).h;
   assert.equal(hiddenOf(gm), 'gambler');
-  assert.deepEqual(SKINS.filter((s) => skinSeen(gm, s, 'gambler')).map((s) => s.id), ['gm_bunny', 'gm_dealer', 'night', 'banquet', 'masque']);
+  assert.deepEqual(SKINS.filter((s) => !s.xs && skinSeen(gm, s, 'gambler')).map((s) => s.id), ['gm_bunny', 'gm_dealer', 'night', 'banquet', 'masque']);
   for (const j of ['blood', 'engineer', 'necromancer', 'illusionist', 'wyvern'])
     assert.ok(SKINS.filter((s) => s.job === j).every((s) => !skinSeen(gm, s, 'gambler')), `${j} 전용은 도박꾼에게 보이지 않는다`);
   const ad = world({ admin: true }).h;
@@ -143,4 +143,26 @@ test('새벽별의 천사(12월 1일) — BLOOD-001 전용 · 600 오닉스 · �
   for (const f of ['sword', 'sword_g', 'au_spark', 'au_feather', 'au_sun', 'bj_burst', 'bj_burst_g'])
     assert.ok(fs.existsSync(`public/assets/game/rpg/effects/blood-job/px/angel/${f}.webp`), f);
   assert.ok(fs.existsSync('public/assets/game/rpg/effects/blood-gun/angel/bg_boom.webp'));
+});
+
+test('푸른 뇌신(12월 30일) — 웨폰마스터 전용 · 600 오닉스 · 남성만 · 입으면 연출이 푸른 번개', async () => {
+  const { wmBoltOn, wmCallColor, boltColor } = await import('../src/game/weaponmasterArt.js');
+  const { WM_PFX } = await import('../src/game/weaponmasterPxData.js');
+  const hj = { active: 'weaponmaster', jobs: { weaponmaster: { own: ['wm_sword'], slots: ['wm_sword'], hand: 0, show: 1 } }, version: 1 };
+  const { g, h } = world({ hj, ox: 1000 });
+  assert.equal(hiddenOf(h), 'weaponmaster');
+  assert.ok(!skinSeen(world({ hj: wyvernHj }).h, SKIN_BY_ID.wm_bolt, 'wyvern'), '다른 히든 직업에는 안 보인다');
+  assert.equal(wmBoltOn(h), false);
+  rpgShop(g, 0, { op: 'oxbuy', kind: 'skin', id: 'wm_bolt' });
+  assert.equal(h.bag.ox, 400);
+  assert.equal(wmBoltOn(h), true);
+  assert.equal(wmBoltOn({ gender: 'm', skv: SKIN_BY_ID.wm_bolt.i + 1 }), true, '남의 화면 — 스냅샷 값으로도 켜진다');
+  assert.equal(advArtPath(h, 'front'), '/assets/characters/rpg/skins/wm-bolt-m/front.webp');
+  assert.equal(wmCallColor({ kind: 'call', who: 0, color: '#e0603a' }, g), '#7fd0ff');
+  assert.equal(wmCallColor({ kind: 'call', who: 0, color: '#123456' }, g), null);
+  assert.match(boltColor('rgba(156,34,48,0.5)'), /^rgba\(\d+,\d+,\d+,0\.5\)$/);
+  assert.equal(boltColor('#06040c'), '#06040c');
+  assert.deepEqual(whyOxBuy(world({ hj, gender: 'f' }).h, 'skin', 'wm_bolt'), ['남성 캐릭터만 입을 수 있습니다']);
+  for (const n of Object.keys(WM_PFX)) assert.ok(fs.existsSync(`public/assets/game/rpg/effects/hidden-jobs/weaponmaster/px/bolt/${n}.webp`), n);
+  for (const v of ['front', 'back', 'side', 'turn', 'walk-front-3', 'walk-back-3', 'walk-side-3']) assert.ok(fs.existsSync(`public/assets/characters/rpg/skins/wm-bolt-m/${v}.webp`), v);
 });

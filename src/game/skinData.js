@@ -44,6 +44,8 @@ export const SKINS = [
   { id: "lv_xmas", name: "사과 토끼 요정", job: "leviathan", ox: 0, xs: 1, dir: "xm-leviathan", g: "f", note: "레비아탄 전용 크리스마스 옷. 붉은 토끼 귀와 사과 장식 차림입니다." },
   { id: "wm_xmas", name: "금방울 순록", job: "weaponmaster", ox: 0, xs: 1, dir: "xm-weapon", g: "f", note: "웨폰마스터 전용 크리스마스 옷. 순록 뿔 머리띠와 금방울 장식 차림입니다." },
   { id: "ks_xmas", name: "산타 여우", job: "kitsune", ox: 0, xs: 1, dir: "xm-kitsune", g: "f", note: "키츠네 전용 크리스마스 옷. 여우 귀 위에 산타 모자를 쓴 차림입니다." },
+  // 12월 30일 사용자 그림 2장 한 벌(사용자 결정 — 600 오닉스 · 스킬 연출도 무기 전부 푸른 번개). 그림이 남성 한 벌뿐이라 남성만. 이름 · 설명은 정한 값. 연출은 weaponmasterArt.js wmBoltOn
+  { id: "wm_bolt", name: "푸른 뇌신", job: "weaponmaster", ox: 600, dir: "wm-bolt", g: "m", set: true, note: "웨폰마스터 전용 한 벌. 푸른 불꽃을 두른 뇌신 차림에 모든 무기의 평타와 기술 연출이 푸른 번개로 바뀝니다." },
 ];
 export const SKIN_BY_ID = Object.fromEntries(SKINS.map((s, i) => [s.id, { ...s, i }]));
 export const SKIN_BIT = Object.fromEntries(SKINS.map((s, i) => [s.id, 2 ** i]));

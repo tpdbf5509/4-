@@ -4,9 +4,10 @@
    - 연출은 pixelfx(MIT) 시트(참격 · 화살 · 낙인 마법진 · 광선 · 타격 섬광)에 코드로 그린 빛(lighter)을 섞는다.
    판정은 weaponmasterJob.js. 그림을 못 불러와도 코드 빛만으로 보인다. */
 import { WM_BY_ID, WM_COLORS as C, WM_SEVER as SV } from "./weaponmasterData.js";
-import { WM_EDGE_LEFT, WM_SRC, WM_PFX as PFX, WM_BACK, WM_LOOK, WM_HAND, WM_HOLD, WM_LIGHT, WM_LIGHT_ALL as LA } from "./weaponmasterPxData.js";
+import { WM_EDGE_LEFT, WM_SRC, WM_PFX as PFX, WM_BACK, WM_LOOK, WM_HAND, WM_HOLD, WM_LIGHT, WM_LIGHT_ALL as LA, WM_BOLT_HAND } from "./weaponmasterPxData.js";
 import { weaponmasterView } from "./weaponmasterJob.js";
 import { adminLook } from "./rpg.js";
+import { skinLookOf } from "./skinData.js";
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -27,9 +28,102 @@ export const wmWeaponSrc = (id) => `${WM_SRC}weapons/${id}.webp`;
 let warmed = 0;
 export function warmWeaponmaster() { if (warmed) return; warmed = 1; Object.keys(PFX).forEach((n) => load(`px/${n}.webp`)); Object.keys(WM_BY_ID).forEach(wmWeaponImg); }
 
+/* ── 한 벌 「푸른 뇌신」(12월 30일 사용자 그림 · 「스킬 이펙트도 무기 전부 파란 번개로」) — 입은 사람의 모든 기술 · 평타 · 무기 기운을 푸른 번개로 그린다.
+   색은 B() 하나로 바꾸고 시트는 px/bolt/(tools/tint-wm-bolt.py), 갈라지는 번개는 아래 코드로 덧그린다. 판정은 그대로 */
+export const wmBoltOn = (h) => skinLookOf(h, "weaponmaster")?.id === "wm_bolt";
+let BOLT = false, NOW = 0;                            // 지금 그리는 연출의 주인이 이 옷을 입었나 · 지난 시간(번개 모양을 바꾸는 박자)
+const BOLT_HZ = 16;                                   // 번개 모양이 1초에 바뀌는 횟수
+const BOLT_RAMP = [[8, 26, 110], [14, 62, 208], [24, 124, 255], [64, 196, 255], [170, 240, 255], [244, 254, 255]];
+const BOLT_LIGHT = "96,176,255";
+const boltMemo = new Map();
+// 색 하나 → 같은 밝기의 푸른 번개 색(투명도는 그대로). 거의 검은 색(사건의 지평선 가운데)은 두고, 이 옷이 아니면 그대로 돌려준다
+export function boltColor(c) {
+  let v = boltMemo.get(c);
+  if (v !== undefined) return v;
+  const hex = /^#([0-9a-f]{6})$/i.exec(c), m = hex ? null : /^rgba?\(([^)]+)\)$/.exec(c);
+  const q = hex ? [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)) : m ? m[1].split(",").map(Number) : null;
+  const lum = q ? (q[0] * 0.3 + q[1] * 0.55 + q[2] * 0.15) / 255 : 0;
+  if (!q || lum < 0.05) v = c;
+  else {
+    const u = Math.min(0.999, lum * 1.05) * (BOLT_RAMP.length - 1), i = Math.floor(u), k = u - i;
+    const o = BOLT_RAMP[i].map((x, j) => Math.round(x + (BOLT_RAMP[i + 1][j] - x) * k));
+    v = `rgba(${o.join(",")},${q[3] ?? 1})`;
+  }
+  boltMemo.set(c, v);
+  return v;
+}
+const B = (c) => (BOLT && typeof c === "string" ? boltColor(c) : c);
+const tick = (seed) => seed + Math.floor(NOW * BOLT_HZ) * 13;
+// 꺾인 길을 세 겹(짙은 파랑 · 하늘 · 흰 심)으로 긋는다 — 밝은 풀밭에서도 보이게 바깥 겹은 빛 더하기를 쓰지 않는다
+function strokeBolt(ctx, w, a) {
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  const base = ctx.globalAlpha;
+  for (const [lw, c, k, op] of [[w * 4.2, "#0e3ed0", 0.4, "source-over"], [w * 2, "#2fb4ff", 0.8, "lighter"], [w * 0.8, "#f4feff", 1, "lighter"]]) {
+    ctx.globalCompositeOperation = op; ctx.globalAlpha = base * clamp(a) * k; ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.stroke();
+  }
+}
+/* 번개 한 줄기 — 끝점은 고정, 가운데가 크게 꺾인다. 긴 줄기는 옆으로 곁가지를 친다. amp 꺾이는 폭 */
+function arc(ctx, x0, y0, x1, y1, seed, w = 2, a = 1, amp = 0) {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+  if (!BOLT || a <= 0.02 || L < 6) return;
+  const n = Math.max(4, Math.min(20, Math.round(L / 15))), nx = -dy / L, ny = dx / L, A = amp || Math.min(26, 5 + L * 0.12), s = tick(seed), P = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, o = i && i < n ? (rnd(s, i) - 0.5) * 2 * A * Math.sin(u * Math.PI) ** 0.4 : 0;
+    P.push([x0 + dx * u + nx * o, y0 + dy * u + ny * o]);
+  }
+  ctx.save(); ctx.beginPath();
+  P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  for (let j = 0; j < (n > 12 ? 3 : n > 6 ? 2 : 1); j++) {   // 곁가지
+    let [x, y] = P[1 + Math.floor(rnd(s, 40 + j) * (n - 2))];
+    const d = Math.atan2(dy, dx) + (rnd(s, 50 + j) < 0.5 ? -1 : 1) * (0.45 + rnd(s, 60 + j) * 0.6), l = Math.min(46, L * 0.24) / 3;
+    ctx.moveTo(x, y);
+    for (let q = 0; q < 3; q++) { const e = d + (rnd(s + j, 70 + q) - 0.5) * 1.3; x += Math.cos(e) * l; y += Math.sin(e) * l; ctx.lineTo(x, y); }
+  }
+  strokeBolt(ctx, w, a);
+  ctx.restore();
+}
+// 휘어진 번개 — 타원 둘레 a0 → a1 을 따라 꺾인다(초승달 참격 · 바닥 테두리 · 감도는 전류)
+function curve(ctx, x, y, rx, ry, a0, a1, seed, w = 2, a = 1, amp = 0.1) {
+  if (!BOLT || a <= 0.02 || rx < 4) return;
+  const n = Math.max(5, Math.min(40, Math.round(Math.abs(a1 - a0) * Math.max(rx, ry) / 13))), s = tick(seed);
+  ctx.save(); ctx.beginPath();
+  for (let i = 0; i <= n; i++) {
+    const q = a0 + (a1 - a0) * i / n, o = 1 + (rnd(s, i) - 0.5) * 2 * amp;
+    ctx[i ? "lineTo" : "moveTo"](x + Math.cos(q) * rx * o, y + Math.sin(q) * ry * o);
+  }
+  strokeBolt(ctx, w, a);
+  ctx.restore();
+}
+// 사방으로 터지는 번개
+function burst(ctx, x, y, rx, ry, n, seed, w, a) {
+  for (let i = 0; i < nq(n); i++) {
+    const q = (i + rnd(seed, i)) / n * TAU, l = 0.65 + rnd(seed + 5, i) * 0.4;
+    arc(ctx, x + Math.cos(q) * rx * 0.12, y + Math.sin(q) * ry * 0.12, x + Math.cos(q) * rx * l, y + Math.sin(q) * ry * l, seed + i * 7, w, a);
+  }
+}
+/* 시트에 덧그리는 번개 꼴 — slash 초승달을 따라 · burst 사방으로 · pillar 하늘에서 바닥으로 · orb 둘레를 감돈다 */
+const BOLT_ON = {
+  slash: ["wm_pf_slash", "wm_pf_cross", "wm_aw_fslash", "wm_aw_fcross", "wm_aw_reap"],
+  burst: ["wm_pf_hit", "wm_aw_burst", "wm_aw_boom", "wm_aw_blast", "wm_aw_dark", "wm_aw_firework", "wm_aw_implode", "wm_aw_nova", "wm_aw_feather", "wm_aw_cleave"],
+  pillar: ["wm_aw_hpillar", "wm_aw_smite", "wm_aw_starfall", "wm_aw_spikes", "wm_aw_bolt", "wm_aw_dflame", "wm_pf_fall"],
+  orb: ["wm_pf_rune", "wm_aw_sigil", "wm_aw_shield", "wm_aw_sun", "wm_aw_sunorb", "wm_aw_sunfall", "wm_aw_hole"],
+};
+const BOLT_SHAPE = Object.fromEntries(Object.entries(BOLT_ON).flatMap(([k, l]) => l.map((n) => [n, k])));
+// 참격 시트 속 초승달 자리(기준점에서 가운데 x · y, 반지름 둘, 시작 · 끝 각도) — 번개가 칼자국 위에 겹치게
+const BOLT_CRESCENT = { wm_pf_slash: [-2, -22, 44, 34, -2.5, 0.3], wm_pf_cross: [26, -26, 38, 30, -2.2, 0.9], wm_aw_reap: [5, -22, 54, 24, -1.8, 1.2] };
+// 시트와 같은 좌표(기준점이 0, 0)에서 부른다. u 는 시트가 지난 몫
+function boltOver(ctx, name, T, k, cy, u, seed) {
+  const kind = BOLT_SHAPE[name]; if (!kind) return;
+  const w = T.w * k, h = T.h * k, x = (T.w / 2 - T.cx) * k, y = (T.h / 2 - cy) * k, lw = Math.max(1.1, Math.min(3, w / 130)), a = T.loop ? 0.8 : 1 - u;
+  if (kind === "slash") { const [sx, sy, rx, ry, a0, a1] = BOLT_CRESCENT[name] || BOLT_CRESCENT.wm_pf_slash; curve(ctx, sx * k, sy * k, rx * k, ry * k, a0, a1, seed, lw, a * 1.2, 0.09); }
+  else if (kind === "burst") burst(ctx, x, y, w * (0.2 + 0.3 * ease(u * 3)), h * (0.2 + 0.28 * ease(u * 3)), w > 260 ? 9 : 6, seed, lw, a);
+  else if (kind === "pillar") for (let i = 0; i < nq(w > 200 ? 3 : 2); i++) arc(ctx, x + (rnd(seed, i) - 0.5) * w * 0.5, -cy * k, (rnd(seed, i + 9) - 0.5) * w * 0.3, 0, seed + i * 5, lw * (i ? 1 : 1.5), a);
+  else for (let i = 0; i < 3; i++) { const q = i / 3 * TAU + NOW * 3; curve(ctx, x, y, w * 0.34, h * 0.32, q, q + 1.3, seed + i, lw, a, 0.14); }
+}
+
 /* pixelfx 한 칸 — 지난 시간 t 로 칸을 고른다(한 번짜리는 끝에서 사라진다). (x, y) 에 기준점, k 배, rot 회전 */
 function pfx(ctx, name, t, x, y, k = 1, { a = 1, rot = 0, fy = false, op = null, sy = 1, cy = null } = {}) {
-  const T = PFX[name], im = load(`px/${name}.webp`);
+  const T = PFX[name], im = load(BOLT ? `px/bolt/${name}.webp` : `px/${name}.webp`);
   if (!im || a <= 0 || t < 0) return false;
   let i = Math.floor(t * T.fps);
   if (T.loop) i %= T.n; else if (i >= T.n) return false;
@@ -39,6 +133,7 @@ function pfx(ctx, name, t, x, y, k = 1, { a = 1, rot = 0, fy = false, op = null,
   ctx.imageSmoothingEnabled = false;
   ctx.translate(x, y); if (rot) ctx.rotate(rot); if (fy || sy !== 1) ctx.scale(1, (fy ? -1 : 1) * sy);
   ctx.drawImage(im, (i % T.cols) * T.w, Math.floor(i / T.cols) * T.h, T.w, T.h, -T.cx * k, -(cy ?? T.cy) * k, T.w * k, T.h * k);
+  if (BOLT) boltOver(ctx, name, T, k, cy ?? T.cy, i / T.n, Math.round(x + y * 3) % 997);
   ctx.restore();
   return true;
 }
@@ -46,17 +141,27 @@ function pfx(ctx, name, t, x, y, k = 1, { a = 1, rot = 0, fy = false, op = null,
 function glow(ctx, x, y, r, color, a = 1) {
   if (r <= 0 || a <= 0) return;
   const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
-  gr.addColorStop(0, color); gr.addColorStop(1, "rgba(0,0,0,0)");
+  gr.addColorStop(0, B(color)); gr.addColorStop(1, "rgba(0,0,0,0)");
   ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= clamp(a); ctx.fillStyle = gr;
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.restore();
+}
+function glowLine(ctx, x0, y0, x1, y1, w, a) {
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.globalAlpha *= clamp(a) * 0.6;
+  ctx.strokeStyle = "#1450d8"; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore();
 }
 // 곧은 빛 띠(시작 → 끝, 폭 w) — 가운데가 밝고 가장자리로 흐려진다
 function streak(ctx, x0, y0, x1, y1, w, outer, inner, a = 1) {
   if (a <= 0) return;
+  if (BOLT) {                                         // 번개 — 굵은 띠는 여러 줄기가 얽힌다
+    glowLine(ctx, x0, y0, x1, y1, w, a * 0.5);
+    const n = w > 100 ? 5 : w > 20 ? 3 : w > 9 ? 2 : 1;
+    for (let i = 0; i < nq(n); i++) arc(ctx, x0, y0, x1, y1, i * 11 + Math.round(w), Math.max(1.2, Math.min(3.4, w * 0.14)) * (i ? 0.75 : 1), a, Math.min(w > 100 ? w * 0.42 : 24, 5 + w * 0.8));
+    return;
+  }
   ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
-  ctx.globalAlpha *= clamp(a) * 0.45; ctx.strokeStyle = outer; ctx.lineWidth = w;
+  ctx.globalAlpha *= clamp(a) * 0.45; ctx.strokeStyle = B(outer); ctx.lineWidth = w;
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-  ctx.globalAlpha = clamp(a); ctx.strokeStyle = inner; ctx.lineWidth = Math.max(1, w * 0.28);
+  ctx.globalAlpha = clamp(a); ctx.strokeStyle = B(inner); ctx.lineWidth = Math.max(1, w * 0.28);
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
   ctx.restore();
 }
@@ -73,7 +178,8 @@ function weapon(ctx, id, x, y, H, rot = 0, { a = 1, aura = 0, center = false, gr
   const oy = center ? -h / 2 : -h * grip;   // grip — 쥔 자리(아래에서부터 몫)가 (x, y)에 온다
   if (aura) glow(ctx, 0, -h * 0.55 - oy, h * 0.55, w.color, 0.35 * aura);
   if (im) ctx.drawImage(im, -wd / 2, -h - oy, wd, h);
-  else { ctx.fillStyle = w.color; ctx.fillRect(-2, -h - oy, 4, h); }
+  else { ctx.fillStyle = B(w.color); ctx.fillRect(-2, -h - oy, 4, h); }
+  if (BOLT && aura >= 0.6 && rnd(tick(Math.round(x * 7 + rot * 50)), 6) < (aura < 1 ? 0.5 : 0.22)) arc(ctx, (rnd(tick(3), 1) - 0.5) * wd * 0.7, -h * 0.12 - oy, (rnd(tick(4), 2) - 0.5) * wd * 0.7, -h * 0.95 - oy, Math.round(h), 0.7, 0.8, Math.min(8, wd * 0.25));   // 날을 타고 흐르는 전류 — 등 뒤 무기까지 늘 켜지면 몸이 가려져 가끔만
   ctx.restore();
 }
 const dirRot = (ax, ay, sq) => Math.atan2(ay * sq, ax);
@@ -82,6 +188,8 @@ const dirRot = (ax, ay, sq) => Math.atan2(ay * sq, ax);
 export function drawWeaponmasterHero(ctx, h, ww, hh, top, back, time, view) {
   const v = weaponmasterView(h);
   if (!v) return;
+  BOLT = wmBoltOn(h); NOW = time;
+  if (BOLT) ww = hh * WM_BOLT_HAND.body;              // 그림에 푸른 불꽃이 함께 있어 폭이 넓다 — 등 뒤 무기는 몸 폭으로 놓는다
   const behind = view !== "back";                    // 뒤를 볼 때는 등 뒤 무기가 몸 앞에 보인다
   if (back === behind && v.show) {
     v.slots.forEach((id, i) => {
@@ -91,11 +199,16 @@ export function drawWeaponmasterHero(ctx, h, ww, hh, top, back, time, view) {
     });
   }
   if (back) return;
+  if (BOLT) for (let i = 0; i < 3; i++) {              // 몸을 타고 튀는 전류
+    const s = tick(i * 31), q = rnd(s, 1) * TAU, x = Math.cos(q) * ww * 0.5, y = -hh * (0.12 + rnd(s, 2) * 0.75);
+    if (rnd(s, 3) < 0.55) arc(ctx, x, y, x * (0.3 + rnd(s, 4)), y - hh * (0.1 + rnd(s, 5) * 0.14), i, 0.9, 0.9);
+  }
   // 손에 든 무기 — 검은 휘두를 때 크게 돈다, 활 · 지팡이는 세워 든다
   const id = v.slots[v.hand], w = WM_BY_ID[id];
   if (!w) return;
   const side = view === "side", P = (WM_HAND[adminLook(h) ? "a" : h.gender === "f" ? "f" : "m"] || WM_HAND.m)[view] || WM_HAND.m.front;
-  const hx = (P[0] - 0.5) * ww, hy = top + P[1] * hh, K = WM_HOLD[w.kind] || WM_HOLD.sword, H = hh * K.size;
+  const BP = BOLT && WM_BOLT_HAND[side && h.anim?.walk >= 0.05 ? "walkSide" : view];
+  const hx = BP ? BP[0] * hh : (P[0] - 0.5) * ww, hy = top + (BP ? BP[1] : P[1]) * hh, K = WM_HOLD[w.kind] || WM_HOLD.sword, H = hh * K.size;
   if (v.buff > 0) glow(ctx, hx, hy - H * 0.4, H * 0.7, "rgba(106,62,142,0.8)", 0.7 + Math.sin(time * 9) * 0.2);   // 멸계의 연격 지속 — 낫에 검은 기운
   if (v.win > 0) glow(ctx, hx, hy - H * 0.4, H * 0.6, "#f0dcae", 0.8);                                             // 반격 뒤 추가 입력 시간
   const out = side ? -1 : hx > 0 ? 1 : -1;   // 바깥 쪽(몸 가운데에서 주먹 쪽) — 옆 모습은 앞(왼쪽 그림 기준)이 바깥이다
@@ -228,12 +341,12 @@ function ring(ctx, x, y, r, rot, spin, a) {
   if (a <= 0) return;
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(0.3, 1);
   ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= clamp(a);
-  ctx.strokeStyle = "#c9423a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
-  ctx.strokeStyle = "#e0703a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, TAU); ctx.stroke();
-  ctx.fillStyle = "#f09a6a";
+  ctx.strokeStyle = B("#c9423a"); ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = B("#e0703a"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, TAU); ctx.stroke();
+  ctx.fillStyle = B("#f09a6a");
   const n = nq(12);
   for (let i = 0; i < n; i++) { const q = spin + i / n * TAU; ctx.fillRect(Math.cos(q) * r * 0.89 - 3, Math.sin(q) * r * 0.89 - 3, 6, 6); }
-  ctx.strokeStyle = "rgba(240,154,106,0.6)"; ctx.lineWidth = 1.5;
+  ctx.strokeStyle = B("rgba(240,154,106,0.6)"); ctx.lineWidth = 1.5;
   ctx.beginPath(); for (let i = 0; i < 3; i++) { const q = -spin * 0.7 + i / 3 * TAU; ctx.lineTo(Math.cos(q) * r * 0.76, Math.sin(q) * r * 0.76); } ctx.closePath(); ctx.stroke();
   ctx.restore();
 }
@@ -276,9 +389,10 @@ function floor(ctx, x, y, r, sq, line, fill, a) {
   if (a <= 0) return;
   ctx.save(); ctx.globalAlpha *= clamp(a);
   ctx.beginPath(); ctx.ellipse(x, y, r, r * sq, 0, 0, TAU);
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.stroke();
+  if (fill) { ctx.fillStyle = B(fill); ctx.fill(); }
+  ctx.strokeStyle = B(line); ctx.lineWidth = 1; ctx.stroke();
   ctx.restore();
+  if (BOLT) for (let i = 0; i < nq(4); i++) { const q = i / 4 * TAU + rnd(tick(i), 3); curve(ctx, x, y, r, r * sq, q, q + 1.1, i * 9, 1.4, a * 0.9, 0.035); }   // 테두리를 달리는 전류
 }
 // 영겁의 빙하 — 철퇴 내려찍기 → 서리 확산 → 빙판(남청 면 · 얼음 반짝임) → 결정 융기 → 붕괴
 function awFrost(ctx, f, t, sq) {
@@ -313,8 +427,9 @@ function fireArc(ctx, x, y, R, rot, span, u, sq) {
   if (a <= 0) return;
   ctx.save(); ctx.translate(x, y); ctx.scale(1, sq * 1.3); ctx.rotate(rot); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
   const a0 = -span / 2, a1 = a0 + span * grow;
+  if (BOLT) { curve(ctx, 0, 0, R, R, a0, a1, Math.round(x + y), Math.min(3, R * 0.02), a, 0.08); }
   for (const [w, c, k] of [[R * 0.32, "rgba(156,34,48,0.55)", 1], [R * 0.16, "rgba(224,96,58,0.85)", 1], [R * 0.05, "#fbe6da", 0.9]]) {
-    ctx.globalAlpha = a * k; ctx.strokeStyle = c; ctx.lineWidth = w * (1 - u * 0.5);
+    ctx.globalAlpha = a * k * (BOLT ? 0.2 : 1); ctx.strokeStyle = B(c); ctx.lineWidth = w * (1 - u * 0.5);   // 번개일 때 매끈한 띠는 옅은 바탕빛만
     ctx.beginPath(); ctx.arc(0, 0, R, a0, a1); ctx.stroke();
   }
   ctx.restore();
@@ -464,8 +579,9 @@ function awHolyWave(ctx, f, t, sq) {
   const u = clamp(t / f.fly), x = f.x + f.ax * f.len * u, y = f.y - 24 + f.ay * f.len * u * sq, rot = dirRot(f.ax, f.ay, sq), a = 1 - clamp((t - f.fly) / 0.4);
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= a;
   for (const [w, c] of [[16, "rgba(212,178,106,0.5)"], [7, "#f0dcae"], [2, "#fbf3df"]]) {
-    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(0, 0, 26, f.w * 0.55, 0, -1.25, 1.25); ctx.stroke();
+    ctx.strokeStyle = B(c); ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(0, 0, 26, f.w * 0.55, 0, -1.25, 1.25); ctx.stroke();
   }
+  for (let i = 0; i < 2; i++) curve(ctx, -i * 12, 0, 26, f.w * 0.55, -1.25, 1.25, i * 5, 2.2, 1, 0.12);
   ctx.restore();
   streak(ctx, f.x + f.ax * 20, f.y - 24 + f.ay * 20 * sq, x, y, 8, "#d4b26a", "#fbf3df", a * 0.6);
   for (let i = 0; i < nq(5); i++) glow(ctx, x - f.ax * rnd(i) * 80, y + (rnd(i, 3) - 0.5) * f.w * 0.8, 5, "#f0dcae", a);
@@ -496,8 +612,8 @@ function awLavaFx(ctx, f, t, sq) {
   const zone = clamp((t - f.fly) / 0.2) * (1 - clamp((t - f.fly - f.lava) / 0.5));
   if (zone > 0) {                                      // 용암 지대 — 바닥 띠(판정 폭)
     ctx.save(); ctx.translate(x0, y0); ctx.rotate(rot); ctx.globalAlpha *= zone;
-    ctx.fillStyle = "rgba(92,20,32,0.35)"; ctx.fillRect(0, -f.w / 2 * sq, f.len, f.w * sq);
-    ctx.strokeStyle = "rgba(240,154,106,0.7)"; ctx.lineWidth = 1; ctx.strokeRect(0, -f.w / 2 * sq, f.len, f.w * sq);
+    ctx.fillStyle = B("rgba(92,20,32,0.35)"); ctx.fillRect(0, -f.w / 2 * sq, f.len, f.w * sq);
+    ctx.strokeStyle = B("rgba(240,154,106,0.7)"); ctx.lineWidth = 1; ctx.strokeRect(0, -f.w / 2 * sq, f.len, f.w * sq);
     ctx.restore();
     for (let i = 0; i < nq(10); i++) { const s = rnd(i), tw = 0.5 + 0.5 * Math.sin(t * 5 + i); glow(ctx, x0 + (x1 - x0) * s, y0 + (y1 - y0) * s + (rnd(i, 2) - 0.5) * f.w * sq * 0.6, 10, "#d4503a", zone * tw); }
   }
@@ -534,7 +650,7 @@ function awZodiacFx(ctx, f, t, sq) {
     const on = clamp((t - 0.3 - i * 0.04) / 0.2) * out, conv = clamp((t - f.prep - f.n * f.gap) / f.lastAt);
     if (on <= 0) continue;
     const px = cx + (f.x - cx) * conv, py = cy + (top - 50 - cy) * conv;
-    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= on; ctx.strokeStyle = "rgba(143,176,216,0.7)"; ctx.lineWidth = 1;
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= on; ctx.strokeStyle = B("rgba(143,176,216,0.7)"); ctx.lineWidth = 1;
     ctx.beginPath();
     for (let j = 0; j < 4; j++) { const sx = px + (rnd(i, j) - 0.5) * 50, sy = py + (rnd(j, i) - 0.5) * 30; if (j) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); }
     ctx.stroke(); ctx.restore();
@@ -560,8 +676,9 @@ function awWings(ctx, f, t, sq, g) {
     ctx.save(); ctx.translate(x, y - 48 + lift); ctx.scale(side, 1); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= fade * 0.85;
     for (let j = 0; j < 5; j++) {
       const a = -0.5 - j * 0.28 + Math.sin(t * 9) * 0.06, L = (60 - j * 6) * k * ease(t / 0.15);
-      ctx.strokeStyle = j ? "#d4b26a" : "#fbf3df"; ctx.lineWidth = 7 - j;
+      ctx.strokeStyle = B(j ? "#d4b26a" : "#fbf3df"); ctx.lineWidth = 7 - j;
       ctx.beginPath(); ctx.moveTo(6, 0); ctx.quadraticCurveTo(L * 0.6 * Math.cos(a + 0.4), L * 0.6 * Math.sin(a + 0.4), L * Math.cos(a), L * Math.sin(a)); ctx.stroke();
+      if (j % 2 === 0) arc(ctx, 6, 0, L * 1.15 * Math.cos(a), L * 1.15 * Math.sin(a), j * 3 + side, 1.5, 1);   // 번개 날개
     }
     ctx.restore();
   }
@@ -595,9 +712,10 @@ function awSunFx(ctx, f, t, sq) {
 // 천뢰의 감옥 — 여섯 꼭짓점에 벼락 → 기둥 사이 전류 → 안쪽 불규칙 낙뢰 → 전류가 가운데로 → 집중 낙뢰
 function zig(ctx, x0, y0, x1, y1, seed, w, a) {
   if (a <= 0) return;
+  if (BOLT) return arc(ctx, x0, y0, x1, y1, seed, w * 0.9, a);
   ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= clamp(a); ctx.lineJoin = "round";
   for (const [lw, c] of [[w * 3, "rgba(47,98,184,0.5)"], [w, "#c4dcf8"]]) {
-    ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0);
+    ctx.strokeStyle = B(c); ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0);
     for (let i = 1; i < 6; i++) { const u = i / 6, j = (rnd(seed, i) - 0.5) * 22; ctx.lineTo(x0 + (x1 - x0) * u + j, y0 + (y1 - y0) * u + j * 0.5); }
     ctx.lineTo(x1, y1); ctx.stroke();
   }
@@ -607,7 +725,7 @@ function awPrisonFx(ctx, f, t, sq) {
   const end = f.at0 + f.dur, out = 1 - clamp((t - end - f.endAt - 0.3) / 0.4), P = [];
   for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + Math.PI / 6; P.push([f.x + Math.cos(a) * f.r, f.y + Math.sin(a) * f.r * sq]); }
   ctx.save(); ctx.globalAlpha *= out * clamp(t / f.at0); ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
-  ctx.fillStyle = "rgba(28,52,112,0.18)"; ctx.fill(); ctx.strokeStyle = "rgba(196,220,248,0.8)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+  ctx.fillStyle = B("rgba(28,52,112,0.18)"); ctx.fill(); ctx.strokeStyle = B("rgba(196,220,248,0.8)"); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
   P.forEach(([x, y], i) => {
     pfx(ctx, "wm_aw_bolt", t - i * 0.04, x, y + 6, 0.55, { op: "lighter", a: out });                     // 꼭짓점 벼락
     glow(ctx, x, y - 40, 16, "#6fa0e8", out * clamp((t - f.at0) / 0.1));
@@ -636,7 +754,7 @@ function awHoleFx(ctx, f, t, sq) {
     }
     const k = (1.9 - squeeze * 1.3) * grow;
     pfx(ctx, "wm_aw_hole", t, f.x, f.y - 30, k, { op: "lighter", cy: 48 });   // 원반 가운데(칸 위에서 48)에 맞춘다
-    ctx.save(); ctx.fillStyle = "#06040c"; ctx.beginPath(); ctx.arc(f.x, f.y - 30, 14 * k, 0, TAU); ctx.fill(); ctx.restore();   // 사건의 지평선 — 빛이 없는 가운데
+    ctx.save(); ctx.fillStyle = B("#06040c"); ctx.beginPath(); ctx.arc(f.x, f.y - 30, 14 * k, 0, TAU); ctx.fill(); ctx.restore();   // 사건의 지평선 — 빛이 없는 가운데
   } else {
     const b = t - end;
     pfx(ctx, "wm_aw_implode", b + 0.95, f.x, f.y - 10, 3, { op: "lighter" });
@@ -652,9 +770,9 @@ function awJudgeFx(ctx, f, t, sq) {
     const ap = clamp((t - i * 0.12) / 0.25) * out, R = (150 - i * 40) * (1 - align * 0.35), ox = [-90, 90, 0][i] * (1 - align), oy = [0, 0, -30][i] * (1 - align);
     if (ap <= 0) continue;
     ctx.save(); ctx.translate(f.x + ox, top + oy); ctx.scale(1, 0.32); ctx.rotate(t * (i % 2 ? -1 : 1)); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= ap;
-    ctx.strokeStyle = "#d4b26a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = "#fbf3df"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, R * 0.8, 0, TAU); ctx.stroke();
-    for (let j = 0; j < 6; j++) { const q = j / 6 * TAU; ctx.fillStyle = "#f0dcae"; ctx.fillRect(Math.cos(q) * R * 0.9 - 3, Math.sin(q) * R * 0.9 - 3, 6, 6); }
+    ctx.strokeStyle = B("#d4b26a"); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = B("#fbf3df"); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, R * 0.8, 0, TAU); ctx.stroke();
+    for (let j = 0; j < 6; j++) { const q = j / 6 * TAU; ctx.fillStyle = B("#f0dcae"); ctx.fillRect(Math.cos(q) * R * 0.9 - 3, Math.sin(q) * R * 0.9 - 3, 6, 6); }
     ctx.restore();
   }
   if (t < endAt) pfx(ctx, "wm_aw_feather", t * 0.6, f.x, top + 40, 1.4, { op: "lighter", a: out * 0.6, sy: 0.6 });   // 빛의 날개 · 깃털
@@ -683,15 +801,18 @@ export const WEAPONMASTER_GROUND = new Set();
 export function drawWeaponmasterFx(ctx, f, p, sq, g, _time, quality = 1) {
   const fn = KINDS[f.kind]; if (!fn) return false;
   DETAIL = clamp(quality, 0.15, 1);
+  const bolt = BOLT = wmBoltOn(heroOf(g, f));
+  NOW = clamp(p) * f.life;
   warmWeaponmaster();
   const h = HERO_LIT.has(f.kind) && heroOf(g, f);
   SPOT = h ? { x: h.x, y: h.y, k: 1 } : { x: f.x, y: f.y, k: 1 };
   ctx.save();
   try { fn(ctx, f, clamp(p) * f.life, sq, g); } finally { ctx.restore(); }
+  BOLT = false;
   const L = WM_LIGHT[f.kind], t = clamp(p) * f.life;
   if (L && Number.isFinite(SPOT.x) && Number.isFinite(SPOT.y)) {
     const env = clamp(t / LA.rise) * (1 - clamp((p - (1 - LA.fade)) / LA.fade)) * SPOT.k;
-    if (env > 0.01) LIGHTS.push({ x: SPOT.x, y: SPOT.y, r: L.r, c: L.c, a: L.a * env, dim: (L.dim || 0) * env });
+    if (env > 0.01) LIGHTS.push({ x: SPOT.x, y: SPOT.y, r: L.r, c: bolt ? BOLT_LIGHT : L.c, a: L.a * env, dim: (L.dim || 0) * env });
   }
   return true;
 }
@@ -724,6 +845,10 @@ export function drawWeaponmasterLights(ctx, x0, y0, w, h, sq) {
   }
   ctx.restore();
 }
+
+/* 기술 이름 외침 — 푸른 뇌신을 입었으면 무기 색 글자를 푸른빛으로(rpgArt.js). 바꿀 것이 없으면 null */
+const CALL_COLORS = new Set(Object.values(WM_BY_ID).map((w) => w.color));
+export const wmCallColor = (f, g) => (f.kind === "call" && f.who >= 0 && CALL_COLORS.has(f.color) && wmBoltOn(g.heroes?.[f.who]) ? "#7fd0ff" : null);
 
 /* 슬롯 아이콘 — 무기 그림을 칸에 맞춰 보인다(모양 · 번호로 구분, 부록 D 10) */
 export function wmIconStyle(id, size = 40) {

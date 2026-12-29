@@ -1550,27 +1550,40 @@ kbd {
 }
 @media (prefers-reduced-motion: reduce) { .rpg-load-art, .rpg-load-box { animation: none; } .rpg-load-art { transform: scale(1.04); } }
 
-/* 첫 10분 길 안내 — 위 가운데 한 칸(guideData.js). 판 위 금빛 화살표와 짝 */
+/* 첫 모험 동행 안내 — 위 가운데 칸 · 창 안 한마디 · 짚어 주는 단추(guideData.js, GuidePanel.jsx). 판 위 금빛 화살표와 짝 */
 .rpg-guide {
-  position: absolute; top: 12px; left: max(330px, calc(50% - 230px)); right: max(120px, calc(50% - 230px)); z-index: 3;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 12px;
-  padding: 8px 12px 9px 14px; border-radius: 10px;
+  position: absolute; top: 12px; left: max(330px, calc(50% - 250px)); right: max(120px, calc(50% - 250px)); z-index: 3;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 8px 12px 9px 10px; border-radius: 10px;
   background: rgba(20, 14, 8, 0.84); border: 1px solid rgba(214, 178, 106, 0.45);
 }
-.rpg-guide-n { grid-column: 1; font-size: 10.5px; color: #8d8068; letter-spacing: -0.01em; }
-.rpg-guide b { grid-column: 1; font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 17px; line-height: 1.15; color: #ffe08a; letter-spacing: -0.03em; }
-.rpg-guide-line { grid-column: 1; font-size: 12px; line-height: 1.5; color: #e8dcc0; letter-spacing: -0.02em; }
-.rpg-guide > button { grid-column: 2; grid-row: 1 / 4; }
-.rpg-guide > button + button { grid-column: 2; grid-row: auto; justify-self: end; }
-.rpg-guide-x {
-  align-self: start; padding: 2px 8px; cursor: pointer; font-family: inherit; font-size: 11px; color: #a8987a;
-  background: none; border: 1px solid rgba(214, 186, 140, 0.25); border-radius: 999px;
-}
-.rpg-guide-x:hover { color: #e8dcc0; border-color: rgba(214, 186, 140, 0.5); }
-.rpg-guide.end { border-color: #d6b26a; }
+.rpg-guide-face { width: 58px; height: 58px; object-fit: cover; object-position: 50% 0; border-radius: 8px; background: rgba(160, 176, 130, 0.22); }
+.rpg-guide-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rpg-guide-n { font-size: 10.5px; color: #a8987a; letter-spacing: -0.01em; }
+.rpg-guide b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 17px; line-height: 1.15; color: #ffe08a; letter-spacing: -0.03em; }
+.rpg-guide-line { font-size: 12.5px; line-height: 1.45; color: #e8dcc0; letter-spacing: -0.02em; }
+.rpg-guide-acts { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.rpg-guide-x { padding: 1px 8px; cursor: pointer; font-family: inherit; font-size: 11px; color: #a8987a; background: none; border: 0; }
+.rpg-guide-x:hover { color: #e8dcc0; }
+.guide-tip { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 6px 12px 6px 8px; border: 1px solid rgba(214, 178, 106, 0.45); border-radius: 8px; font-size: 13px; line-height: 1.45; letter-spacing: -0.02em; color: #f1e4c8; }
+.guide-tip img { width: 36px; height: 36px; object-fit: cover; object-position: 50% 0; border-radius: 6px; background: rgba(160, 176, 130, 0.22); }
+.guide-tip b { margin-right: 8px; font-family: 'Do Hyeon', sans-serif; font-weight: 400; color: #ffe08a; }
+.guide-hot:not(:disabled) { border-color: #ffe08a; animation: guide-hot 1.1s ease-in-out infinite; }
+@keyframes guide-hot { 50% { box-shadow: 0 0 0 4px rgba(255, 224, 138, 0.4); } }
+@media (prefers-reduced-motion: reduce) { .guide-hot:not(:disabled) { animation: none; box-shadow: 0 0 0 3px rgba(255, 224, 138, 0.4); } }
 @media (max-width: 600px) {
-  .rpg-guide { left: 8px; right: 8px; top: auto; bottom: 128px; padding: 6px 10px; }
+  .rpg-guide { left: 8px; right: 8px; top: auto; bottom: 128px; padding: 6px 8px; gap: 8px; }
+  .rpg-guide-face { width: 40px; height: 40px; }
   .rpg-guide b { font-size: 15px; }
+}
+/* 가로로 눕힌 휴대폰 — 왼쪽 위 레벨 칸과 오른쪽 단추 사이에 얼굴 없이 작게(유안은 판 위에 서 있다) */
+@media (max-height: 520px) and (min-width: 601px) {
+  .rpg-guide { left: 252px; right: 78px; top: 8px; bottom: auto; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 5px 10px 6px; }
+  .rpg-guide-face, .rpg-guide-n { display: none; }
+  .rpg-guide b { font-size: 14px; }
+  .rpg-guide-line { font-size: 11px; line-height: 1.35; }
+  .rpg-guide-acts { flex-direction: row; align-items: center; }
+  .rpg-guide-acts .rpg-win-btn { padding: 3px 8px; font-size: 11px; }
 }
 
 /* 사냥꾼과의 대화 */

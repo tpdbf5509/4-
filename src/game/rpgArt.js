@@ -117,6 +117,7 @@ import { herbUp, herbNear } from "./alchemy.js";
 import { drawHerb, drawHerbLabel, drawGatherBar } from "./alchemyArt.js";
 import { drawGift, drawGiftLabel, drawGiftOpen, giftNear } from "./santaGiftArt.js";
 import { petOf, petSpot, drawPet } from "./christmasArt.js";
+import { mateSpot, drawGuideMate } from "./guideArt.js";   // 첫 모험 동행 안내 유안(내 화면만)
 import { xmasCoatOn, drawXmasCoat, XMAS_CAP } from "./xmasGearArt.js";   // 눈사람 외투(산타 장신구 4세트 결투)   // 크리스마스 펫(테스트 서버)   // 산타 선물 상자(테스트 서버)
 
 /* 캐릭터 그림은 시트 배율 그대로 줄인다 — 방향마다 그림 크기가 달라도 키가 같게 보인다.
@@ -3310,6 +3311,7 @@ export function drawRpg(ctx, g, bgs) {
   g.mobs.forEach((m) => { if (!m.dead && m.map === M.id && inView(m.x, m.y)) order.push({ y: m.y, m }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id) order.push({ y: h.y, h }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id && petOf(h) && !(h.down > 0)) { const p = petSpot(h); order.push({ y: p.y, pet: h }); } });   // 크리스마스 펫 — 주인 뒤를 따라온다
+  if (me && me.map === M.id && g.guideMate) { const p = mateSpot(g.guideMate, me); order.push({ y: p.y, mate: p }); }   // 첫 모험 동행 안내 — 내 곁을 따라온다
   g.heroes.forEach((h) => { if (h && h.map === M.id && checkmaterLook(h)) checkmaterBodies(h).forEach((q) => { if (inView(q.x, q.y, 220)) order.push({ y: q.y, ckBody: q }); }); });   // CHECKMATER 012 전장에 남은 기물
   g.heroes.forEach((h) => { const us = h && h.map === M.id && engineerUnits(h); if (us) us.forEach((q) => { if (inView(q.u.x, q.u.y, 200)) order.push({ y: q.oy ?? q.u.y, enUnit: q }); }); });   // Engineer 003 터렛 · 드론 · 수호자 — 제 발 높이로 줄을 선다
   g.heroes.forEach((h) => { const wu = h && h.map === M.id && (h.wy || h.wyv) && wyvernUnitOf(h); if (wu && inView(wu.u.x, wu.u.y, 220)) order.push({ y: wu.u.y, wyUnit: wu }); });   // Wyvern Knight 006 와이번 — 그림자 발 높이로 줄을 선다
@@ -3373,6 +3375,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.herb) drawHerb(ctx, o.herb, herbUp(g, o.herb.i), time);
     else if (o.gift) drawGift(ctx, o.gift, time, o.gift === gNear);
     else if (o.pet) drawPet(ctx, o.pet, time);
+    else if (o.mate) drawGuideMate(ctx, o.mate, time);
     else if (o.nc) drawNecroShadowOf(ctx, o.own, o.nc, time, o.own === me);   // 내린 이름은 주인 화면에만
     else if (o.wyUnit) drawWyvernUnit(ctx, o.wyUnit, time, RPG.squash, crowd ? Math.min(lod.q, CROWD.q) : lod.q);
   });
@@ -3418,6 +3421,7 @@ export function drawRpg(ctx, g, bgs) {
   drawSpFx(ctx, spFx, g);
   ctx.globalAlpha = 1;
   // 채팅 말풍선 — 모든 것 위에
+  if (g.guideMate?.map === M.id && g.guideMate.until > performance.now()) drawBubble(ctx, g.guideMate.x, g.guideMate.y - 88, g.guideMate.say, Math.min(1, (g.guideMate.until - performance.now()) / 400));
   if (g.bubbles) {
     const now = performance.now();
     g.heroes.forEach((h, pi) => {

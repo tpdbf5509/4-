@@ -230,7 +230,9 @@ import { OX_DAILY } from "./game/onyxData.js";
 import { oxDayView, whyOxDaily } from "./game/onyxSource.js";   // 일일 의뢰 오닉스(11월 27일)
 import RpgAccount from "./RpgAccount.jsx";
 import JobTrial from "./JobTrial.jsx";
-import { GUIDE, GUIDE_STEPS, guideStep } from "./game/guideData.js";
+import { GUIDE, guideStat } from "./game/guideData.js";
+import useGuide from "./useGuide.js";
+import { GuideCard, GuideTip, GuideTalk } from "./GuidePanel.jsx";
 import { drawGuideArrow } from "./game/guideArt.js";
 import { tickWbIntro, drawWbIntroHud, resetWbIntro } from "./game/worldBossIntro.js";
 import { tickBwIntro, drawBwIntroHud, stopBwIntro, bwIntroOn } from "./game/leviBwIntro.js";
@@ -815,14 +817,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const mouseMoveOn = isMouseMode(moveMode);
   useEffect(() => { moveModeRef.current = moveMode; }, [moveMode]);
   const [hud, setHud] = useState(null);
-  // 첫 10분 길 안내 — 끝냈거나 닫았으면 이 기기에 캐릭터 이름별로 남긴다(guideData.js)
-  const [guideDone, setGuideDone] = useState(() => { try { return localStorage.getItem(GUIDE.store + selfName.current) === "done"; } catch { return false; } });
-  const guideRef = useRef(null);                    // 판 위 화살표가 가리킬 곳 — 루프가 읽는다
-  const closeGuide = () => {
-    try { localStorage.setItem(GUIDE.store + selfName.current, "done"); } catch { /* 저장이 막혀 있으면 이번만 */ }
-    guideRef.current = null;
-    setGuideDone(true);
-  };
+  const guideRef = useRef(null);                    // 첫 모험 안내(useGuide.js) — 판 위 화살표가 가리킬 곳, 루프가 읽는다
+  const guideGift = useRef(null);                   // 새 캐릭터는 업데이트 안내 대신 유안의 인사부터 — 선물 알림은 안내가 끝난 뒤에
   const [volume, setVolume] = useState(() => {
     const saved = Number(localStorage.getItem("flg:rpgVolume") ?? 60);
     return Number.isFinite(saved) ? Math.min(100, Math.max(0, saved)) : 60;
@@ -2323,7 +2319,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           let seen = "";
           try { seen = localStorage.getItem(NOTICE_KEY) || ""; localStorage.setItem(NOTICE_KEY, RPG_NOTICE.id); } catch { /* 저장이 막혀 있으면 이번만 */ }
           const notes = [...new Set([...(seen !== RPG_NOTICE.id ? RPG_NOTICE.notes : []), ...(gift ? GIFT.notes : [])])];
-          if (gift || notes.length) setGiftOpen({ gift, notes });
+          const fresh = me.lv === 1 && !me.rec.req && !me.admin;
+          if (fresh) guideGift.current = gift ? { gift, notes: [] } : null;
+          else if (gift || notes.length) setGiftOpen({ gift, notes });
           giftRef.current = true;
         }
         if (me && me.map !== lastMap) lastMap = me.map;   // 맵 이름은 불러오기 가림막이 걷힐 때 띄운다
@@ -2370,8 +2368,16 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     setToast({ name: on ? `${n}님을 차단했습니다` : `${n}님의 차단을 풀었습니다`, at: Date.now() });
   };
   const blockedList = me ? [...new Set([...(me.self.bag.bk || []), ...Object.keys(blockPend)])].filter(blockedNow) : [];
-  const guide = !guideDone && me ? guideStep(me, metNpc(me.self, QUEST_NPC) || me.quest.on, (id) => (touch ? "" : keyOf(binds, id))) : null;
-  guideRef.current = guide && guide.target;
+  const kName = (id) => (touch ? "" : keyOf(binds, id));
+  const guide = useGuide({
+    me, seat: mySeat, name: selfName.current, job: myLook?.job, getGame: () => G.current, closeAll, keyName: kName,
+    busy: !!mapLoad || anyWin,                      // 불러오는 중이거나 다른 창을 보는 동안에는 말을 걸지 않는다
+    moveHow: touch ? "왼쪽 조이스틱으로" : mouseMoveOn ? "땅을 오른쪽 클릭해서" : `${["up", "left", "down", "right"].map(kName).join(" ")} 키로`,
+    open: (w) => { closeAll(); if (w === "stat") { setStatTab("stat"); setStatOpen(true); } else setQuestOpen(true); },
+    onDone: () => { if (guideGift.current) setGiftOpen(guideGift.current); guideGift.current = null; },
+  });
+  guideRef.current = guide.view && guide.view.target;
+  const guideHot = (on) => (on ? " guide-hot" : "");   // 지금 누를 단추를 짚어 준다
   const inDuelOrDg = !!me && ((me.dvs ?? -1) >= 0 || !!me.run || !!me.arun || (me.map==="worldboss"||me.map.startsWith("guildraid-")));   // 결투 · 던전 중에는 서버를 옮기지 않는다
   const nearShopNpc = me && me.near && me.near.shop ? SHOP_BY_ID[me.near.shop] : null;
   const myEl = elemOf(myLook);
@@ -2907,6 +2913,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                     ))}
                   </div>
                   {statTab === "rune" ? <RunePanel hero={me.self} act={act} sheet={statSheet(G.current.heroes[mySeat])} /> : statTab === "set" ? <StatSetPanel hero={me.self} act={act} /> : <>
+                  {guide.at === "stat" && <GuideTip>{room > 0 ? "반짝이는 + 를 눌러 포인트를 올려." : "이제 아래 「적용하기」를 누르면 끝이야."}</GuideTip>}
                   <p className="rpg-stat-rule">
                     400레벨까지 레벨당 2포인트 · 이후 3포인트 · 스탯마다 최대 {STAT_MAX} · {LV_MAX}레벨까지 모두 {statEarned(LV_MAX)}포인트
                   </p>
@@ -2937,7 +2944,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                                 const most = Math.max(0, Math.min(STAT_MAX - cur, room + add));
                                 setPlan((p) => ({ ...p, [t.id]: Math.max(0, Math.min(want, most)) }));
                               }} />
-                            <button type="button" aria-label={`${t.name} 올리기`}
+                            <button type="button" aria-label={`${t.name} 올리기`} className={guideHot(guide.at === "stat" && room > 0 && t.id === guideStat(me.self.job))}
                               disabled={!me.loaded || room <= 0 || cur + add >= STAT_MAX}
                               onClick={() => setPlan((p) => ({ ...p, [t.id]: p[t.id] + 1 }))}>+</button>
                           </span>
@@ -2958,7 +2965,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   <HiddenStat id="specialist" v={sxGrowView(G.current.heroes[mySeat])} />
                   {(() => { const v = dancerView(G.current.heroes[mySeat]); return v ? <HiddenStat id={v.job} v={v} /> : null; })()}
                   <div className="rpg-stat-foot">
-                    <button type="button" className="btn-main" disabled={planned <= 0} onClick={applyStats}>
+                    <button type="button" className={`btn-main${guideHot(guide.at === "stat" && planned > 0 && room <= 0)}`} disabled={planned <= 0} onClick={applyStats}>
                       적용하기{planned > 0 ? ` (${planned})` : ""}
                     </button>
                     <button type="button" className="btn-ghost" disabled={planned <= 0} onClick={() => setPlan(noStats())}>다시 고르기</button>
@@ -3387,7 +3394,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             const cur = me.self.reqs[npc.id];
             const curQ = cur && list[cur.i];
             const master = npc.id === "questmaster";
-            const open = master ? list.map((q,i)=>({q,i})).filter(({q})=>q.area===questArea) : list.map((q, i) => ({ q, i })).filter(({ q }) => me.lv >= q.lv).slice(-REQ_SHOW).reverse();
+            const guideOne = master && (guide.at === "master" || guide.at === "report");   // 안내 중에는 사냥터 탭 · 일일 의뢰를 접어 받을 의뢰만 보인다
+            const open = master ? list.map((q,i)=>({q,i})).filter(({q})=>q.area===(guideOne ? QUEST_AREAS[0].id : questArea)) : list.map((q, i) => ({ q, i })).filter(({ q }) => me.lv >= q.lv).slice(-REQ_SHOW).reverse();
             const next = list.find((q) => me.lv < q.lv);
             const why = curQ ? whyReqDone(me.self, npc.id) : [];
             return (
@@ -3400,7 +3408,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                     <button type="button" className="rpg-win-btn ghost" onClick={() => setReqOpen(null)}>닫기</button>
                   </div>
                   <p className="rpg-stat-rule">{npc.line} {master ? "사냥터 시작 레벨부터 수락 가능합니다. 권장 레벨 상한을 넘기면 상한 레벨 기준 경험치의 " + QUEST_MASTER.lowAreaXp * 100 + "%를 받습니다." : ""} 의뢰는 한 사람에게 하나씩 맡깁니다. 끝낸 의뢰는 다시 받을 수 있습니다. 어디서든 받고 끝낼 수 있습니다.</p>
-                  {master && <div className="quest-area-tabs" role="tablist" aria-label="사냥터">
+                  {master && guide.at === "master" && <GuideTip>{cur ? "보스 의뢰는 아직 어려워. 「포기」를 누르고 다른 의뢰를 받자." : `「${reqTitle(list[GUIDE.quest])}」 의뢰의 받기를 눌러 봐.`}</GuideTip>}
+                  {master && guide.at === "report" && <GuideTip>「완료」를 누르면 보상이 들어와.</GuideTip>}
+                  {master && !guideOne && <div className="quest-area-tabs" role="tablist" aria-label="사냥터">
                     {QUEST_AREAS.map(a=><button type="button" role="tab" aria-selected={questArea===a.id} aria-controls="quest-area-panel" id={`quest-tab-${a.id}`} tabIndex={questArea===a.id?0:-1} onKeyDown={e=>{
                       const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
                       if (!step && e.key !== "Home" && e.key !== "End") return;
@@ -3410,7 +3420,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                       document.getElementById(`quest-tab-${QUEST_AREAS[index].id}`)?.focus();
                     }} key={a.id} className="rpg-win-btn" onClick={()=>setQuestArea(a.id)}>{a.name} · {a.lv[0]}~{a.lv[1]}{me.lv<a.lv[0]?" 🔒":""}</button>)}
                   </div>}
-                  {master && <div className="rpg-stat-list ox-daily"><OxDailyRows bag={me.self.bag} act={act} /></div>}
+                  {master && !guideOne && <div className="rpg-stat-list ox-daily"><OxDailyRows bag={me.self.bag} act={act} /></div>}
                   <div className="rpg-stat-list" id={master ? "quest-area-panel" : undefined} role={master ? "tabpanel" : undefined} aria-labelledby={master ? `quest-tab-${questArea}` : undefined}>
                     {curQ && (
                       <div className="rpg-win-row on">
@@ -3419,9 +3429,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                           <em>{reqProg(curQ, cur, me.self)} · 보상 {reqPay(curQ, me.lv, cur.coinOnly??(me.lv>curQ.lv))}{why.length ? ` · ${why.join(" · ")}` : ""}</em>
                         </span>
                         <span className="rpg-win-acts">
-                          <button type="button" className="rpg-win-btn" disabled={why.length > 0}
+                          <button type="button" className={`rpg-win-btn${guideHot(master && guide.at === "report")}`} disabled={why.length > 0}
                             onClick={() => act("req", { op: "done", npc: npc.id })}>완료</button>
-                          <button type="button" className="rpg-win-btn ghost" onClick={() => act("req", { op: "drop", npc: npc.id })}>포기</button>
+                          <button type="button" className={`rpg-win-btn ghost${guideHot(master && guide.at === "master")}`} onClick={() => act("req", { op: "drop", npc: npc.id })}>포기</button>
                         </span>
                       </div>
                     )}
@@ -3430,7 +3440,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                         <span className="rpg-stat-name"><b>{reqTitle(q)}</b><em>{q.lv}레벨부터 · 보상 {reqPay(q, me.lv)}{q.area && me.lv>q.maxLv && me.lv<LV_MAX ? ` · 경험치 ${QUEST_MASTER.lowAreaXp * 100}% 적용` : ""}</em></span>
                         {cur && cur.i === i
                           ? <span className="rpg-win-tag">맡음</span>
-                          : <button type="button" className="rpg-win-btn" disabled={!!cur || me.lv < q.lv} onClick={() => act("req", { op: "take", npc: npc.id, i })}>받기</button>}
+                          : <button type="button" className={`rpg-win-btn${guideHot(master && guide.at === "master" && i === GUIDE.quest && !cur)}`} disabled={!!cur || me.lv < q.lv} onClick={() => act("req", { op: "take", npc: npc.id, i })}>받기</button>}
                       </div>
                     ))}
                     {!open.length && <p className="rpg-stat-rule">{list[0].lv}레벨부터 의뢰를 받을 수 있습니다.</p>}
@@ -3553,9 +3563,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   <span>끝낸 의뢰 <em>{me.rec.req || 0}</em></span>
                 </div>
                 <p className="rpg-stat-rule">처음 한 번은 의뢰인에게 말을 걸어 받습니다. 그 뒤로는 여기서 받고 · 끝내고 · 포기할 수 있습니다.</p>
-                {me.story && <StoryCard st={me.story} onGo={() => { setQuestOpen(false); act("story", { op: "go" }); }} />}
+                {guide.at === "report" && <GuideTip>퀘스트 마스터 줄의 「완료」를 눌러 봐.</GuideTip>}
+                {me.story && guide.at !== "report" && <StoryCard st={me.story} onGo={() => { setQuestOpen(false); act("story", { op: "go" }); }} />}
                 <div className="rpg-stat-list">
-                  <OxDailyRows bag={me.self.bag} act={act} />
+                  {guide.at !== "report" && <OxDailyRows bag={me.self.bag} act={act} />}
                   <div className={`rpg-win-row ${me.quest.on ? "on" : ""}`}>
                     <span className="rpg-stat-name">
                       <b>사냥꾼 · {QUEST.name}</b>
@@ -3580,9 +3591,9 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                           <em>{q ? `${reqProg(q, r, me.self)}${done ? " · 완료할 수 있습니다" : ""}` : met ? "맡은 의뢰가 없습니다" : "처음에는 광장에서 말을 걸어 받습니다"}</em>
                         </span>
                         <span className="rpg-win-acts">
-                          {done && <button type="button" className="rpg-win-btn" onClick={() => act("req", { op: "done", npc: npc.id })}>완료</button>}
+                          {done && <button type="button" className={`rpg-win-btn${guideHot(guide.at === "report" && npc.id === "questmaster")}`} onClick={() => act("req", { op: "done", npc: npc.id })}>완료</button>}
                           {met
-                            ? <button type="button" className="rpg-win-btn ghost" onClick={() => { setQuestOpen(false); setReqOpen(npc.id); }}>{q ? "보기" : "의뢰 고르기"}</button>
+                            ? <button type="button" className={`rpg-win-btn ghost${guideHot(guide.at === "master" && npc.id === "questmaster")}`} onClick={() => { setQuestOpen(false); setReqOpen(npc.id); }}>{q ? "보기" : "의뢰 고르기"}</button>
                             : <span className="rpg-win-tag">말 걸기 전</span>}
                         </span>
                       </div>
@@ -3625,15 +3636,11 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             </div>
           )}
 
-          {guide && me?.map !== "race" && me?.self.map !== ICE_FISHING_MAP.id && (   /* 미니게임 진행 칸을 가리지 않게 길 안내를 잠깐 숨긴다 */
-            <div className={`rpg-guide ${guide.end ? "end" : ""}`} role="status">
-              <span className="rpg-guide-n">첫 10분 · {guide.n}/{GUIDE_STEPS}</span>
-              <b>{guide.title}</b>
-              <span className="rpg-guide-line">{guide.line}</span>
-              {guide.id === "stat" && <button type="button" className="rpg-win-btn" onClick={() => { closeAll(); setStatOpen(true); }}>스탯 창 열기</button>}
-              <button type="button" className={guide.end ? "rpg-win-btn" : "rpg-guide-x"} onClick={closeGuide} title="안내 닫기">{guide.end ? "안내 끝내기" : "닫기"}</button>
-            </div>
+          {guide.view && !guide.talk && (
+            <GuideCard view={guide.view} at={guide.at} onAsk={() => guide.ask("ask")} onQuit={() => guide.ask("quit")} onEnd={guide.finish}
+              onOpen={(w) => { closeAll(); if (w === "stat") { setStatTab("stat"); setStatOpen(true); } else setQuestOpen(true); }} />
           )}
+          {guide.talk && <GuideTalk key={guide.talk.key} seq={guide.talk.seq} myName={selfName.current} onEnd={guide.end} />}
 
           {me?.near?.village && !villageOpen && !eqOpen && (
             <div className="rpg-talk">

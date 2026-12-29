@@ -254,6 +254,7 @@ python3 tools/png-to-webp.py             # public/assets/game 에 WebP 와 manif
 - `rpg/story/ground/fd_*.webp` · `fr_*.webp` — 전용 맵 12곳 바닥, 1536×1024 를 맵 2000×1300 으로 늘려 그린다. 못 불러오면 코드 도트 바닥(`dancerQuestArt.js paintDqGround`).
 - `characters/rpg/dancer-flame-m/*`(12월 20일) — ENKA 010 남성은 사용자 새 그림(`design/dancer-job/flame-m-standing-sheet.png` 2 × 2 · `flame-m-walk-sheet.png` 4 × 4). 여성은 옛 그림 그대로. 다시 뽑기 `tools/cut-dancer-char.py`.
 - `characters/rpg/dancer-frost-m/*`(12월 20일) — SEKKA 011 남성은 사용자 새 그림(`design/dancer-job/frost-m-standing-sheet.png` 한 줄 4칸 · `frost-m-walk-sheet.png` 4 × 4). 여성은 설꽃 드레스 그림 그대로. 흰 옷이라 구멍 지우기는 끈다.
+- `characters/rpg/checkmater-f/*`(12월 29일) — CHECKMATER 012 여성. 사용자 그림 `design/checkmater-job/`(서기 한 줄 4칸 · 걷기 4 × 4)을 `tools/cut-checkmater-char.py` 로 자른다. 몸 축이 그림 가운데, 투명 여백 6.
 - `rpg/dancer-quest/mirror · mirror_lit · fd_npc · fr_npc.webp` — 512 칸 · 발 472, 투명. 원본 `design/dancer-quest/`.
 - `rpg/dancer-quest/dq_*.webp` — 퍼즐 대상 11장(허수아비 · 잿빛 인형 · 등 · 켠 등 · 허상 · 얼음 수정 · 목각 인형 · 검객 · 봉인핵 · 열린 핵 · 검영). 512 칸 · 발 472, 높이 432 기준. 등 · 핵 짝은 같은 배율. 높이는 `dancerQuestArt.js DQ_PIC`. 못 불러오면 도트로 그린다.
 

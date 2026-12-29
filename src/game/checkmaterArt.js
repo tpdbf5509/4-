@@ -725,15 +725,17 @@ export function drawCheckmaterMarks(ctx, g, M, time) {
     else spr(ctx, "mark", fr, o.x, o.y - top - Math.sin(time * 5) * 3, 1.8);
   }
 }
+export const checkmaterSeated = (h) => ckSeen(h)?.throne > 0;
 // 몸 — 흑백 작은 킹 둘이 돈다 · 왕좌 · 블라인드폴드 검은 천
-export function drawCheckmaterHero(ctx, h, ww, hh, back, time, view) {
+export function drawCheckmaterHero(ctx, h, ww, hh, back, time, view, own = false) {   // own — 전용 여성 그림(왕관이 높고 머리가 넓어 자리를 따로 잰다)
   const s = ckSeen(h);
   if (!s) return;
   warmCheckmater();
+  if (own) { ww = 44; hh *= 0.83; }                            // 왕관 끝을 뺀 몸 크기로 센다
   if (back && s.throne > 0) spr(ctx, "throne", 0, 0, 6, (hh * 1.55) / 200, { up: out((UL.busy - s.throne) / 0.3) * clamp(s.throne / 0.25) });
-  [0, 1].forEach((c) => { const a = time * 1.7 + c * Math.PI, z = Math.sin(a); if ((z < 0) === back) piece(ctx, "king", c, Math.cos(a) * ww * 0.85, -hh * 0.42 + z * 8 + Math.sin(time * 3 + c) * 3, hh / 330); });
+  [0, 1].forEach((c) => { const a = time * 1.7 + c * Math.PI, z = Math.sin(a); if ((z < 0) === back) piece(ctx, "king", c, Math.cos(a) * ww * 0.85, -hh * (own ? 0.16 : 0.42) + z * 8 + Math.sin(time * 3 + c) * 3, hh / (own ? 520 : 330)); });   // 전용 그림은 얼굴 · 옷을 가리지 않게 작게, 치맛자락 높이로 돈다
   if (!back && s.blind && view !== "back") {
-    const y = -Math.round(hh * 0.735), w = Math.round(ww * (view === "side" ? 0.3 : 0.42)), x = view === "side" ? -Math.round(ww * 0.05) : 0, th = Math.max(5, Math.round(hh * 0.07));
+    const y = -Math.round(hh * (own ? 0.72 : 0.735)), w = Math.round(ww * (view === "side" ? 0.3 : 0.42)), x = view === "side" ? -Math.round(ww * 0.05) : 0, th = Math.max(5, Math.round(hh * 0.07));
     ctx.fillStyle = "#17131f"; ctx.fillRect(x - w / 2, y, w, th); ctx.fillStyle = "#3a3350"; ctx.fillRect(x - w / 2, y, w, 2);
     ctx.fillStyle = "#17131f"; for (let i = 0; i < 6; i++) ctx.fillRect(x + w / 2 + i * 5, y + 2 + Math.round(Math.sin(time * 7 - i * 0.8) * i * 0.9) + i, 6, Math.max(3, th - i));
   }

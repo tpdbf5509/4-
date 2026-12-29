@@ -67,7 +67,7 @@ import { kitsuneLook } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(�
 import { drawKitsuneHero, drawKitsuneMarks, KITSUNE_CAP } from './kitsuneArt.js';   // 히든 직업 Weapon Master 008(연습장)
 import { kitsuneAir } from './kitsuneJob.js';
 import { checkmaterLook } from './checkmaterJob.js';   // 히든 직업 CHECKMATER 012
-import { drawCheckmaterHero, drawCheckmaterGround, drawCheckmaterBody, checkmaterBodies, drawCheckmaterMarks, drawCheckmaterShade, drawCheckmaterScreen, CHECKMATER_CAP } from './checkmaterArt.js';
+import { drawCheckmaterHero, checkmaterSeated, drawCheckmaterGround, drawCheckmaterBody, checkmaterBodies, drawCheckmaterMarks, drawCheckmaterShade, drawCheckmaterScreen, CHECKMATER_CAP } from './checkmaterArt.js';
 import { dancerLook, dancerLookId } from './dancerJob.js';   // 히든 직업 010 · 011(연습장)
 import { cameraBeat, dancerBody } from "./enkaArt.js";
 import { drawDancerHero, drawDancerGround, drawDancerOver, DANCER_FROST, dancerAirborne } from './dancerArt.js';
@@ -350,6 +350,7 @@ const XMAS_HID_HAND = {
   "weaponmaster-f": { front: [0.2, 0.57], side: [0.4, 0.58], back: [0.82, 0.56] },
   "kitsune-m": { front: [0.15, 0.62], side: [0.5, 0.6], back: [0.88, 0.6] },
   "kitsune-f": { front: [0.15, 0.58], side: [0.32, 0.6], back: [0.85, 0.58] },
+  "checkmater-f": { front: [0.28, 0.74], side: [0.56, 0.72], back: [0.8, 0.7] },
 };
 // 무기 각도(도, 왼쪽 손 기준) — 검 · 대검은 아래 바깥으로, 지팡이 · 마도서 · 활 · 석궁은 위로 세워 든다. 길이는 화면 px(정한 값)
 const XMAS_HID_POSE = {
@@ -2595,6 +2596,7 @@ function drawHero(ctx, g, h, time) {
     view = ["front","turn","side","back","back","side","turn","front"][step];
     flip = step >= 4;
   }
+  if (checkmaterSeated(h)) { view = "front"; flip = false; }   // 012 — 왕좌에 앉은 동안은 앞을 본다
   const advIm = advBody(h, view);                    // 전직 그림은 무기 · 방패를 이미 들고 있다 — 특별 무기를 끼면 무기 지운 그림에 그 무기를 들린다
   const hide = h.hideGear || 0;                     // 장비 외형 숨기기(rpg.js HIDE_GEAR) — 겉모습만, 능력치는 그대로
   const sk = skinOf(h);                              // 입은 스킨(skinData.js) — 옷까지 그린 그림
@@ -2603,7 +2605,7 @@ function drawHero(ctx, g, h, time) {
   if (advIm && !(hide & HIDE_GEAR.weapon) && !adminLook(h) && !sk && (held ? held.none : hiddenOf(h) || h.bdv)) held = hiddenXmasHeld(h, view, held ? held.body : artImg(advArtPath(h, `${view}-bare`))) || held;   // 히든 직업 — 크리스마스 무기를 손에(12월 13일)
   let im = held ? held.body : advIm || heroImg(h, view) || heroImg(h, "front");
   // 히든 직업 BLOOD-001 여성 · Gambler 002 · Engineer 003 남녀 · Necromancer 004 남녀 — 걸을 때는 걷는 그림 4장(walk-<보기>-<0~3>.webp, tools/cut-blood-f.py · cut-gambler-char.py)을 걸음에 맞춰 바꾼다. 서 있을 때는 기본 그림. 아래로 갈 때(turn)는 앞 그림. 못 불러오면 기본 그림 그대로
-  if (!down && advIm && h.anim && h.anim.walk >= 0.05 && /\/(admin-skin|skins\/[a-z-]+|blood-f|gambler-[mf]|engineer-[mf]|necro-[mf]|wyvern-[mf]|illusion-[mf]|leviathan-[mf]|weaponmaster-[mf]|kitsune-[mf]|dancer-(?:flame|frost)-[mf])\//.test(advIm.src)) {
+  if (!down && advIm && h.anim && h.anim.walk >= 0.05 && /\/(admin-skin|skins\/[a-z-]+|blood-f|gambler-[mf]|engineer-[mf]|necro-[mf]|wyvern-[mf]|illusion-[mf]|leviathan-[mf]|weaponmaster-[mf]|kitsune-[mf]|checkmater-f|dancer-(?:flame|frost)-[mf])\//.test(advIm.src)) {
     const k = Math.floor((((h.anim.ph / (Math.PI / 2)) % 4) + 4) % 4);
     im = artImg(advArtPath(h, `walk-${view === "turn" ? "front" : view}-${k}`)) || im;
   }
@@ -2711,14 +2713,15 @@ function drawHero(ctx, g, h, time) {
     const ksh = !down && kitsuneLook(h);           // Kitsune 009 — 등 뒤 푸른 불꽃 꼬리(몸 뒤) · 현신 · 잔상 빛(몸 앞)
     if (ksh) drawKitsuneHero(ctx, h, ww, hh, top, true, time, view);
     const ckh = !down && checkmaterLook(h);          // CHECKMATER 012 — 도는 흑백 킹 · 황금 왕좌 · 눈가리개
-    if (ckh) drawCheckmaterHero(ctx, h, ww, hh, true, time, view);
+    const ckOwn = ckh && /\/checkmater-f\//.test(im.src);   // 012 전용 그림 — 왕관 위에 투구가 얹혀 입은 방어구를 겹치지 않는다
+    if (ckh) drawCheckmaterHero(ctx, h, ww, hh, true, time, view, ckOwn);
     const dch = !down && dancerLook(h);            // 010 · 011 — 변신 후광 · 체온 서리(몸 뒤) · 홍연 · 월백(몸 앞)
     if (dch) drawDancerHero(ctx, h, ww, hh, top, true, time, view, frostWorld);
     if (side && !down) drawSideOutline(ctx, im, side.c, -ww / 2, top, ww, hh);
     if (dch && dancerLookId(h)==="flameDancer") dancerBody(ctx,h,im,ww,top,hh);
     else ctx.drawImage(im, -ww / 2, top, ww, hh);
     if (!down && engineerLook(h)) drawEngineerVisor(ctx, h, view, ww, hh, top, im, time);   // Engineer 003 패러독스 쌍포 — 얼굴 홀로그램
-    if (!down && !(hide & HIDE_GEAR.armor) && !adminLook(h) && !sk) drawWear(ctx, wearOf(h) || h.wear, view, im, ww, hh, top);   // 입은 전설 방어구(wearData.js) — 내 가방 · 방장 판정이면 직접, 남의 화면이면 스냅샷 값. 관리자 스킨은 옷까지 그린 그림이라 겹쳐 그리지 않는다
+    if (!down && !(hide & HIDE_GEAR.armor) && !adminLook(h) && !sk && !ckOwn) drawWear(ctx, wearOf(h) || h.wear, view, im, ww, hh, top);   // 입은 전설 방어구(wearData.js) — 내 가방 · 방장 판정이면 직접, 남의 화면이면 스냅샷 값. 관리자 스킨은 옷까지 그린 그림이라 겹쳐 그리지 않는다
     if (oxw) drawOxFront(ctx, h, oxw, view, ww, hh, top, time);
     if (xaw) drawXmasAcc(ctx, h, xaw, view, ww, hh, top, time, 1, im);
     if (held?.adv) drawAdvHeldItem(ctx, held, ww, top, HERO_K, false);
@@ -2732,7 +2735,7 @@ function drawHero(ctx, g, h, time) {
     if (wyh) drawWyvernHero(ctx, h, ww, hh, top, false, time, view, flip);
     if (wmh) drawWeaponmasterHero(ctx, h, ww, hh, top, false, time, view);
     if (ksh) drawKitsuneHero(ctx, h, ww, hh, top, false, time, view);
-    if (ckh) drawCheckmaterHero(ctx, h, ww, hh, false, time, view);
+    if (ckh) drawCheckmaterHero(ctx, h, ww, hh, false, time, view, ckOwn);
     if (dch) drawDancerHero(ctx, h, ww, hh, top, false, time, view);
     if (al & LOOK_BIT.weapon && (!held || held.none || held.adv || !held.wpn)) drawAbyssHandGlow(ctx, time, hh, top);   // 무기 그림이 몸에 붙은 전직 · 맨손 — 손 자리 불씨
     if (al) drawAbyssFront(ctx, h, al, time, view, hh, top);   // 후광 · 뒤를 볼 때 날개
@@ -2749,7 +2752,7 @@ function drawHero(ctx, g, h, time) {
   ctx.restore();
 
   // 체력 · 레벨 · 이름
-  const tallK = !down && h.spec ? 64 * SPEC_BODY_SCALE + 4 : !down && im && (adminLook(h) || (sk && !sk.base) || gamblerLook(h) || wyvernLook(h) || necroLook(h) || illusionLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || dancerLook(h)) ? Math.max(66, im.naturalHeight * HERO_K - 4) : 66;   // Wyvern Knight 006 — 큰 몸 그림(11월 18일 1.3배)은 체력 줄을 머리 위로 올린다 · Necromancer 004 도 11월 19일 1.4배 · 관리자 스킨 · Gambler 002(1.25배, 11월 22일)
+  const tallK = !down && h.spec ? 64 * SPEC_BODY_SCALE + 4 : !down && im && (adminLook(h) || (sk && !sk.base) || gamblerLook(h) || wyvernLook(h) || necroLook(h) || illusionLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || checkmaterLook(h) || dancerLook(h)) ? Math.max(66, im.naturalHeight * HERO_K - 4) : 66;   // Wyvern Knight 006 — 큰 몸 그림(11월 18일 1.3배)은 체력 줄을 머리 위로 올린다 · Necromancer 004 도 11월 19일 1.4배 · 관리자 스킨 · Gambler 002(1.25배, 11월 22일)
   const bw = side ? 56 : 40, bh = side ? 7 : 4, byy = h.y - tallK * bk - 12;
   const r = Math.max(0, Math.min(1, h.hp / (h.max || 1)));
   ctx.save();

@@ -103,7 +103,8 @@ test('움직이는 진짜 몹에게도 추크츠방이 걸린다', () => {
   cast(g, 'zug', [m.x, m.y]); run(g, 4); assert.ok(h.ckm.zug.length && Object.keys(h.ckm.zug[0].used).length >= 1);
 });
 
-test('갬빗 — 남은 기물도 희생하고 많을수록 세다', () => {
+test('갬빗 — 남은 기물도 희생하고 많을수록 세다', (t) => {
+  t.mock.method(Math, 'random', () => 0.5);   // 치명타 · 피해 흔들림이 비교를 뒤집지 않게
   const dmg = (n) => { const g = world(), h = g.heroes[0], [m] = put(g, [200, 0]); for (let i = 0; i < n; i++) piece(h, 'pawn', -3, i - 2); cast(g, 'gambit', [m.x, m.y]); assert.equal(h.ckm.pcs.length, 0); run(g, 4); return tot(g); };
   assert.ok(dmg(4) > dmg(0) * 1.2);
 });

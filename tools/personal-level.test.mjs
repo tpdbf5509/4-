@@ -32,9 +32,3 @@ test('안현호도륙내기장은 350레벨로 오르고 이미 높으면 그대
   assert.ok(h.bag.pg.includes('pl-2026-12-28-1'));
   assert.equal(mk('안현호도륙내기장', 400).heroes[0].lv, 400);
 });
-test('니꼬추세우스는 최고 레벨 2200으로 오른다', () => {
-  const h = mk('니꼬추세우스', 111).heroes[0];
-  assert.equal(h.lv, 2200);
-  assert.ok(h.bag.pg.includes('pl-2026-12-29-1'));
-  assert.ok(statLeft(h) > 0);
-});

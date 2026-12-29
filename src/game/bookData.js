@@ -56,6 +56,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-29-duel-potions", title: "패치노트 · 12월 29일 (2)", sub: "결투 물약", color: "#8fa9c4",
+    pages: [{ h: "결투 물약", p: ["제작 60레벨이 결투마다 받는 회복 물약 (소)가 10개 → 7개로 줄었습니다."] }] },
   { id: "patch-2026-12-29-item-icons", title: "패치노트 · 12월 29일", sub: "아이템 그림", color: "#c8b48a",
     pages: [{ h: "아이템 그림", p: ["가방에서 색 보석으로만 보이던 재료 37종에 저마다 그림이 생겼습니다. 던전 입장권과 보스 재료가 들어 있습니다.", "전직 초기화 물약과 원소 전환 물약, 경험치 2배권, 이름 변경권도 새 그림으로 보입니다."] }] },
   { id: "patch-2026-12-28-bag-ui", title: "패치노트 · 12월 28일 (12)", sub: "새 가방 화면", color: "#9bb8c0",

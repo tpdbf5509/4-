@@ -7,6 +7,6 @@ export function draw(p, t, o) {
   p.shade(-Q, -Q, Q, Q, (x, y, q) => {
     const r = Math.hypot(x, y), v = ((-Math.atan2(y, x) + TAU) % TAU) / 3.5; if (r > Q || v > 1) return;
     const w = 76 * (1 - v) ** 0.55 * Math.min(1, 0.35 + v * 6), u = (Q - r) / w; if (u > 1) return; const band = Math.floor(r / 3); if (dry(band, v * 2, v * 0.75 + (u > 0.35 ? u * 0.2 : 0), f * 0.13)) return;
-    q.a = 1; q.c = u < 0.08 || v < 0.018 ? (o.crim ? R[4] : WHITE) : u < 0.2 ? C[5] : u < 0.36 ? C[4] : u < 0.56 ? C[3] : u < 0.68 ? R[1] : nz(band, f) > 0.8 ? N[3] : N[0];
+    q.a = 1; q.c = u < 0.04 ? (o.crim ? R[4] : WHITE) : u < 0.09 ? C[5] : u < 0.15 ? C[4] : u < 0.22 ? C[3] : u < 0.26 ? R[1] : nz(band, f) > 0.72 ? N[3] : N[0];
   });
 }

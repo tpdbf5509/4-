@@ -5,14 +5,14 @@ export const meta = { name: "Iaido crescent", desc: "A white-edged crimson cresc
 const SW = 1.42, RO = 140;
 export function create(o) {
   const g = new Rng(7), m = new Motes(g); let t = 0, n = 0;
-  return { update(dt) { t += dt; m.update(dt); while (n < 34 && t > n * 0.003) { const a = -SW + 2 * SW * n / 34, r = g.range(105, 140), v = g.range(80, 260), c = Math.cos(a), s = Math.sin(a); m.add(n % 4 ? "dot" : "stone", c * r, s * r, -s * v + c * 90, c * v + s * 70, n % 4 ? 2.2 : 3.6, n % 4 ? (n % 5 ? R : G) : N, g.range(0.14, 0.3), { g: 120 }); n++; } },
+  return { update(dt) { t += dt; m.update(dt); while (n < 34 && t > n * 0.003) { const a = -SW + 2 * SW * n / 34, r = g.range(105, 140), v = g.range(80, 260), c = Math.cos(a), s = Math.sin(a); m.add(n % 4 ? "dot" : "stone", c * r, s * r, -s * v + c * 90, c * v + s * 70, n % 4 ? 2.2 : 3.6, n % 4 ? (n % 3 ? N : R) : N, g.range(0.14, 0.3), { g: 120 }); n++; } },
     draw(p) {
       const h = cb(seg(t, -0.03, 0.12)), e = seg(t, 0.1, 0.4), C = o.crim ? N : R; if (e >= 1) return;
       p.shade(-60, -RO - 2, RO + 2, RO + 2, (x, y, q) => {
         const r = Math.hypot(x, y), a = Math.atan2(y, x), u = (a + SW) / (2 * SW); if (u < 0 || u > h || r > RO) return;
         const b = u / h, w = 58 * Math.sin(Math.PI * Math.min(1, b * 0.9 + 0.06)) ** 0.75 * (0.55 + 0.45 * b) * (1 - 0.35 * e), v = (RO - r) / w; if (v > 1) return;
-        const band = Math.floor(r / 2.4), tail = (1 - b) * 0.8 + v * 0.55; if (dry(band, u, (v > 0.3 ? 0.18 * v : 0) + e * (0.35 + tail), 3)) return;
-        q.a = 1; q.c = v < 0.07 || (v < 0.13 && b > 0.6) ? (o.crim ? R[5] : WHITE) : v < 0.2 ? C[5] : v < 0.34 ? C[4] : v < 0.52 ? C[3] : v < 0.62 ? C[2] : v < 0.7 ? R[1] : nz2(band, u) ? N[2] : N[0];
+        const band = Math.floor(r / 2.4), tail = (1 - b) * 0.8 + v * 0.55; if (dry(band, u, (v > 0.5 ? 0.14 * v : 0) + e * (v < 0.24 ? 0.75 : 0.45 + tail * 0.4), 3)) return;
+        q.a = 1; q.c = v < 0.035 || (v < 0.06 && b > 0.6) ? (o.crim ? R[5] : WHITE) : v < 0.09 ? C[5] : v < 0.14 ? C[4] : v < 0.2 ? C[3] : v < 0.24 ? R[1] : nz2(band, u) ? N[v < 0.6 ? 3 : 2] : N[v < 0.5 ? 1 : 0];
       });
       m.draw(p);
     } };

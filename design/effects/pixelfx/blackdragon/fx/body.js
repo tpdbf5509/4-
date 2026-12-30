@@ -8,9 +8,9 @@ export function draw(p, t, o) {
   p.shade(-13, -r - 2, 13, r + 2, (x, y, q) => {
     const v = y / r, lim = 9.5 * Math.sqrt(Math.max(0, 1 - v * v * 0.96)); if (Math.abs(y) > r + 0.6 || x > lim || x < -10) return; q.a = 1;
     const d = lim - x;                                                             // 앞전에서 잰 깊이
-    if (v < -0.9) q.c = red ? R[4] : N[5]; else if (v > 0.93) q.c = N[0];
+    if (v < -0.9) q.c = red ? R[3] : N[5]; else if (v > 0.93) q.c = N[0];
     else if (v > 0.42) q.c = d < 1.6 ? B[1] : d < 5 ? (v > 0.75 ? B[3] : B[4]) : B[2];                 // 배
-    else if (d < 1.4) q.c = red ? R[5] : v < -0.35 ? N[5] : N[4]; else if (d < 2.8) q.c = red ? R[1] : N[0];
-    else { const s = Math.floor((y + r) / 5), z = ((x + 20 + (s % 2) * 3) % 6) / 6; q.c = red ? (z > 0.75 ? R[1] : v < -0.45 ? R[3] : R[2]) : z > 0.78 ? N[0] : v < -0.55 ? N[3] : v < 0 ? N[2] : N[1]; }
+    else if (d < 1.4) q.c = red ? R[3] : v < -0.35 ? N[5] : N[4]; else if (d < 2.8) q.c = N[0];
+    else { const s = Math.floor((y + r) / 5), z = ((x + 20 + (s % 2) * 3) % 6) / 6; q.c = red ? (z > 0.84 ? R[1] : v < -0.4 ? N[3] : v < 0 ? N[2] : N[1]) : z > 0.78 ? N[0] : v < -0.55 ? N[3] : v < 0 ? N[2] : N[1]; }
   });
 }

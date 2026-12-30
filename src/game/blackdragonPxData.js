@@ -16,11 +16,11 @@ export const BD_PX = {
   rift: { w: 354, h: 438, n: 17, cols: 11, cx: 182, cy: 393, fps: 20 }, // 용오름 — 칸 0~2 솟음 · 3~8 도는 되풀이 · 9~ 흩어짐
   pool: { w: 434, h: 344, n: 8, cols: 8, cx: 217, cy: 171, fps: 10, loop: 1 }, // 검은 수면(바닥, 반지름 206)
   mirror: { w: 478, h: 359, n: 15, cols: 8, cx: 239, cy: 269, fps: 20 }, // 역방향 참격
-  bolt: { w: 160, h: 61, n: 6, cols: 6, cx: 0, cy: 31, fps: 20, loop: 1 }, // 붉은 전류 한 도막(160)
-  thunder: { w: 256, h: 400, n: 12, cols: 12, cx: 111, cy: 335, fps: 20 }, // 묵뢰
+  bolt: { w: 160, h: 62, n: 6, cols: 6, cx: 0, cy: 31, fps: 20, loop: 1 }, // 붉은 전류 한 도막(160)
+  thunder: { w: 258, h: 400, n: 12, cols: 12, cx: 112, cy: 335, fps: 20 }, // 묵뢰
   claw: { w: 220, h: 341, n: 12, cols: 12, cx: 48, cy: 186, fps: 24 }, // 용의 왼손
   aura: { w: 100, h: 106, n: 8, cols: 8, cx: 49, cy: 100, fps: 10, loop: 1 }, // 역린의 붉은 연기 — 줄은 세기
-  crack: { w: 225, h: 189, n: 11, cols: 11, cx: 101, cy: 94, fps: 10 }, // 진홍 균열(바닥)
+  crack: { w: 226, h: 189, n: 11, cols: 11, cx: 101, cy: 94, fps: 10 }, // 진홍 균열(바닥)
   scale: { w: 46, h: 34, n: 8, cols: 8, cx: 22, cy: 17, fps: 10, loop: 1 }, // 비늘 한 장
   fang: { w: 265, h: 112, n: 11, cols: 11, cx: 0, cy: 50, fps: 24 }, // 용아 — 소용돌이 창
   nova: { w: 627, h: 594, n: 19, cols: 6, cx: 325, cy: 474, fps: 18 }, // 흑염 대폭발(큰 마무리 뒤)

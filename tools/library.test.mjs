@@ -56,8 +56,8 @@ test('도서관 위치는 손님 스냅샷에 그대로 보인다',()=>{
 });
 
 import {LIB_BOOKS,LIB_TABS,LIB_LOOKS,shelfRows,libBookOpen,libBooksFor} from '../src/game/libraryBooks.js';
-test('공통 장서 17권 — 탭 셋 · 여러 쪽 · 책장에 한 번씩 꽂히고 나머지는 고를 수 없는 꽂이 책',()=>{
- assert.equal(LIB_BOOKS.filter(b=>!b.only).length,17);
+test('공통 장서 34권 — 탭 셋 · 여러 쪽 · 책장에 한 번씩 꽂히고 나머지는 고를 수 없는 꽂이 책',()=>{
+ assert.equal(LIB_BOOKS.filter(b=>!b.only).length,34);
  assert.deepEqual(LIB_TABS.map(t=>t.name),['마을 기록','수송대','전설 · 민담']);
  for(const b of LIB_BOOKS){assert.ok(b.pages.length>=2,b.id);assert.ok(LIB_LOOKS[b.look]&&b.spine&&b.title&&b.by,b.id);}
  for(const t of LIB_TABS){
@@ -94,7 +94,7 @@ test('양쪽 도서관 모든 층에서 새 원고 5권과 기존 전용 책을 
   const hero={map};
   const books=libBooksFor(hero).filter(b=>b.tab==='legend');
   const rows=shelfRows('legend',hero);
-  assert.equal(rows.length,2,map+' 책장은 두 단');
+  assert.equal(rows.length,3,map+' 책장은 세 단');
   assert.ok(rows.every(row=>row.length===13));
   const shown=rows.flat().filter(s=>s.book).map(s=>s.book.id);
   assert.deepEqual(shown.slice().sort(),books.map(b=>b.id).sort(),map);
@@ -104,5 +104,15 @@ test('양쪽 도서관 모든 층에서 새 원고 5권과 기존 전용 책을 
    assert.equal(b.pages.length,id==='goblin-warrior'?4:3);
    b.pages.forEach((page,k)=>assert.ok(page[0].startsWith(`${k+1}쪽 — `)));
   }
+ }
+});
+
+import {LORE_BOOKS} from '../src/game/libraryLore.js';
+test('전승 책 17권 — 다섯 쪽씩 전설 · 민담에 처음부터 열리고 직업 번호가 드러나지 않는다',()=>{
+ assert.equal(LORE_BOOKS.length,17);assert.equal(new Set(LIB_BOOKS.map(b=>b.id)).size,LIB_BOOKS.length);
+ for(const b of LORE_BOOKS){
+  assert.equal(b.tab,'legend');assert.equal(b.pages.length,5,b.id);assert.ok(libBookOpen(b,null,false));assert.ok(LIB_LOOKS[b.look].spine);
+  b.pages.forEach((p,k)=>{assert.ok(p[0].startsWith(`${k+1}쪽 — `),b.id);assert.ok(p.length>=5,b.id);});
+  assert.doesNotMatch([b.title,b.by,b.spine,...b.pages.flat()].join(' '),/[A-Za-z\u0400-\u04ff]|0\d\d/,b.id);
  }
 });

@@ -5,6 +5,7 @@
    only: 'luen' 인 책은 루엔 도서관에서 그 루트가 보이는 사람에게만 꽂힌다(libBooksFor). */
 import { wqOn } from './wyvernQuest.js';
 import { WQ_VERSE } from './wyvernQuestData.js';
+import { LORE_BOOKS, LORE_LOOKS } from './libraryLore.js';
 
 // 펼친 책 바탕(공용) · 삽화. 그림이 없으면 CSS 종이색으로 그린다
 export const LIB_ART = {
@@ -357,6 +358,7 @@ export const LIB_BOOKS = [
         {end: '"원래 우리 수송대의 비공개 수칙은 6번까지만 존재합니다. 지금 당신 옆에 앉아 이 책을 건네준 길잡이가 소리 없이 웃고 있다면, 이미 마차에 탄 것이 사람이 아닐지도 모릅니다."'},
       ],
     ]},
+  ...LORE_BOOKS,
 ];
 export const LIB_BOOK_BY_ID = Object.fromEntries(LIB_BOOKS.map((b) => [b.id, b]));
 
@@ -378,6 +380,7 @@ export const LIB_LOOKS = {
   king: {spine: '#434452', band: '#bdb4d8', mark: '♛'},     // 죽은 자들의 왕 — 먹빛 · 왕관
   goblin: {spine: '#98523b', band: '#edc18b', mark: '⚔'},   // 도깨비 용사 — 적동색 · 쌍검
   wing: {spine: '#5a6672', band: '#b8a27a', mark: '⟡'},    // 북쪽 발자국 — 서리 낀 청회색 천
+  ...LORE_LOOKS,
 };
 
 // 책장 채우기 — 고를 수 없는 꽂이 책(색 · 굵기 · 높이 · 무늬). 탭마다 정해진 씨앗으로 같은 모양
@@ -394,12 +397,13 @@ export function shelfRows(tab, hero) {
   let seed = tab.length * 977 + tab.charCodeAt(0) * 31;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const real = libBooksFor(hero).filter((b) => b.tab === tab);
-  const rows = [[], []], PER = 13;
-  // 두 단을 유지한다. 여섯 권을 넘으면 장식 책 사이 간격을 줄여 모두 꽂는다.
+  const PER = 13, R = real.length > 16 ? 3 : 2;   // 열여섯 권을 넘는 탭만 세 단
+  const rows = Array.from({length: R}, () => []);
+  // 여섯 권을 넘으면 장식 책 사이 간격을 줄여 모두 꽂는다.
   const at = real.map((b, k) => {
-    const row = k % 2, index = Math.floor(k / 2);
+    const row = k % R, index = Math.floor(k / R);
     const slot = real.length <= 6 ? 1 + index * 4 + row * 2 + Math.floor(rnd() * 2)
-      : Math.floor((index + 1) * PER / (Math.ceil((real.length - row) / 2) + 1));
+      : Math.floor((index + 1) * PER / (Math.ceil((real.length - row) / R) + 1));
     return {b, row, slot};
   });
   for (let r = 0; r < rows.length; r++) for (let s = 0; s < PER; s++) {

@@ -49,7 +49,7 @@ test('연습장에서만 켜진다 · 스킬 13칸 · 키가 겹치지 않는다
 
 test('상대 피해량 — 분노 0 · 한 명 · 키 하나만 눌러도 6장 숫자가 다 나온다', () => {
   // 천근추 1300 — 두 번째 충격 400 은 앞서 건 방어 감소 15% 를 받는다
-  const want = { pole: 420, combo: 600, slab: 720, whirl: 650, chase: 850, counter: 530, cloud: 760, clone: 1050, pillar: 1100, heavy: 900 + 400 * 1.15, sky: 1750, ult: 2400 };
+  const want = { pole: 420, combo: 600, slab: 720, whirl: 650, chase: 850, counter: 720, cloud: 760, clone: 1050, pillar: 1450, heavy: 900 + 400 * 1.15, sky: 1750, ult: 3000 };
   for (const [s, n] of Object.entries(want)) assert.equal(Math.round(dmg(s) / UNIT), n, WK_SKILLS[s].name);
   WK_FORMS.forEach((f, i) => assert.equal(Math.round(dmg('form', { form: i }) / UNIT), [800, 900, 850][i], WK_FORM[f.id].name));
 });
@@ -82,16 +82,16 @@ test('강화 — 정한 분노부터 더 세고, 먼 적 · 뒤쪽만 노리는 
   const up2 = (r) => 1 + WK_RAGE.tiers[wkTier(r)][1], k = (s, r) => dmg(s, { rage: r }) / UNIT / up2(r);
   const near = (a, b, m) => assert.ok(Math.abs(a - b) < b * 0.01, `${m} ${a} ≠ ${b}`);
   near(k('pole', 50), 540, '여의만봉'); near(k('combo', 50), 600, '칠십이변'); near(k('whirl', 50), 800, '질풍회천'); near(k('chase', 75), 1000, '축지난무');
-  near(k('cloud', 50), 960, '근두운'); near(k('clone', 75), 1050, '신외신법'); near(k('sky', 75), 2000, '천궁대란'); near(k('ult', 100), 2400, '일봉멸천(앞)');
+  near(k('cloud', 50), 960, '근두운'); near(k('clone', 75), 1050, '신외신법'); near(k('sky', 75), 2000, '천궁대란'); near(k('ult', 100), 3000, '일봉멸천(앞)');
 });
 
-test('금고반격 — 막지 못해도 공격 · 막으면 즉시 · 정밀하면 등 뒤 추가타와 분노 20', () => {
+test('삼두육비 — 막지 못해도 공격 · 막으면 즉시 · 정밀하면 포효와 분노 20', () => {
   const g = world(), h = g.heroes[0]; put(g, [90, 0]);
   cast(g, 'counter', [h.x + 90, h.y]); run(g, 0.1); const hp = h.hp; rpgSandboxHit(g, 0, 0.08);
-  assert.equal(h.hp, hp); run(g, 2); assert.equal(h.wk.rage, WK_COUNTER.rageMax); assert.equal(Math.round(tot(g) / UNIT), 730);
+  assert.equal(h.hp, hp); run(g, 2); assert.equal(h.wk.rage, WK_COUNTER.rageMax); assert.equal(Math.round(tot(g) / UNIT), 1020);
   const g2 = world(), h2 = g2.heroes[0]; put(g2, [90, 0]);
   cast(g2, 'counter', [h2.x + 90, h2.y]); run(g2, 0.4); rpgSandboxHit(g2, 0, 0.08); run(g2, 2);
-  assert.equal(h2.wk.rage, WK_COUNTER.rage); assert.equal(Math.round(tot(g2) / UNIT), 530);
+  assert.equal(h2.wk.rage, WK_COUNTER.rage); assert.equal(Math.round(tot(g2) / UNIT), 720);
 });
 
 test('근두운 — 제자리에서 끝내도 760 · 질주 중 길에 있던 적은 한 번만 · 최대 4초', () => {
@@ -116,7 +116,7 @@ test('천근추 — 짧게 떼면 약하고 끝까지 모으면 도착점에 두
 test('일봉멸천 — 14.9초에 써도 뒤쪽 타격까지 강화가 간다', () => {
   const g = world(), h = g.heroes[0], [, back] = put(g, [120, 0], [-150, 0]), hp = back.hp;
   h.wk.rage = 100; h.wk.maxT = 0.1; cast(g, 'ult', [h.x + 120, h.y]); run(g, 0.3); assert.equal(h.wk.rage, 0);
-  run(g, 5); assert.equal(Math.round((hp - back.hp) / UNIT), Math.round(1200 * 1.4)); assert.ok(WK_ULT.back.rage === 100);
+  run(g, 5); assert.equal(Math.round((hp - back.hp) / UNIT), Math.round(1500 * 1.4)); assert.ok(WK_ULT.back.rage === 100);
 });
 
 test('대소여의 — 짧게는 전환 · 길게는 공격 · 전환해도 공격 대기는 그대로 · 대기 중 길게 눌러도 형태가 안 바뀐다', () => {
@@ -163,4 +163,9 @@ test('새 1 · 2 · 3번 — 일찍 다시 눌러도 피해가 줄지 않고, �
   assert.equal(Math.round(dmg('pole', { go: (g, h, m) => { run(g, 0.05); cast(g, 'pole', [m.x, m.y]); } }) / UNIT), 420);
   assert.equal(Math.round(dmg('slab', { go: (g, h, m) => { run(g, 0.1); cast(g, 'slab', [m.x, m.y]); run(g, 1.05); assert.equal(h.wk.act, null); } }) / UNIT), 720);
   for (const at of [-90, 60, 140]) assert.equal(Math.round(dmg('combo', { at, go: (g, h) => { run(g, 0.3); assert.ok(wukongHidden(h)); run(g, 1.3); assert.ok(!wukongHidden(h)); } }) / UNIT), 600, `거리 ${at}`);
+});
+
+test('정해신침 — 바로 걷어차도 1450 이 다 들어가고, 소용돌이가 적을 기둥 쪽으로 끈다', () => {
+  assert.equal(Math.round(dmg('pillar', { go: (g, h, m) => { run(g, 0.5); cast(g, 'pillar', [m.x + 90, m.y]); } }) / UNIT), 1450);
+  const g = world(), h = g.heroes[0], [m] = put(g, [150, 0]), x = m.x; cast(g, 'pillar', [h.x + 260, h.y]); run(g, 1); assert.ok(m.x > x + 20, `${m.x - x}`);
 });

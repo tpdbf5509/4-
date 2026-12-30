@@ -48,22 +48,22 @@ export const WK_WHIRL = { name: "질풍회천", cd: 12, turn: 0.45, r: 160, pull
 export const WK_CHASE = { name: "축지난무", cd: 15, reach: 280, dash: 0.14, lock: 90,
   first: { at: 0.2, mul: P(200), kb: 150 }, second: { at: 0.58, mul: P(250), kb: 130, air: 0.5 }, jump: 0.7, hop: 95,
   slam: { at: 1.05, r: 125, mul: P(400), stun: 0.3 }, end: 1.35, sink: { rage: 75, at: 0.25, mul: P(150), bind: 0.8 } };
-export const WK_COUNTER = { name: "금고반격", cd: 10, guard: 0.6, perfect: 0.2, rage: 10, rageMax: 20,
-  up: { at: 0.12, r: 140, half: 1.2, step: 45, mul: P(200), air: 0.4 }, push: { at: 0.4, len: 260, w: 80, mul: P(330), kb: 200 }, end: 0.7,
-  behind: { at: 0.68, r: 110, mul: P(200), kb: 90 } };                     // behind — 정밀 반격의 추가타
+export const WK_COUNTER = { name: "삼두육비", cd: 10, guard: 0.6, perfect: 0.2, rage: 10, rageMax: 20,
+  step: 45, flurry: { at: 0.08, gap: 0.07, n: 6, r: 170, half: 1.2, mul: P(50), air: 0.5 }, push: { at: 0.58, len: 280, w: 120, mul: P(420), kb: 200 }, end: 0.9,
+  roar: { at: 0.03, r: 190, mul: P(300), stun: 0.6 } };                     // flurry — 여섯 팔이 한 번씩 · roar — 정밀하게 막았을 때 세 머리의 포효
 export const WK_CLOUD = { name: "근두운", cd: 16, vault: { at: 0.16, r: 110, mul: P(160), air: 0.4 }, max: 4, spd: 2, hop: 46, gapPt: 36, w: 130, maxPts: 90,
   land: { at: 0.26, r: 130, mul: P(200), stun: 0.3 }, path: { at: 0.12, run: 0.55, mul: P(400) }, end: 0.5, back: { rage: 50, mul: P(200) } };   // run — 길 전체가 차례로 터지는 데 걸리는 시간
 export const WK_CLONE = { name: "신외신법", cd: 22, reach: 380, ring: 95, r: 75,
   hits: [{ at: 0.4, mul: P(110), air: 0.5 }, { at: 0.72, mul: P(130) }, { at: 1.0, mul: P(130) }, { at: 1.32, mul: P(180), air: 0.7 }],
   rush: 0.6, leap: 0.22, hop: 120, last: { at: 0.42, r: 95, mul: P(500), stun: 0.4 }, end: 0.45, outer: { rage: 75, r: 210, mul: P(300) } };   // rush — 일찍 끝내면 남은 분신 피해가 이 몫만
-export const WK_PILLAR = { name: "정해신침", cd: 25, reach: 380, drop: { at: 0.42, r: 125, mul: P(350), slow: 2.5 }, aim: 2, kick: 0.24, fall: 0.3,
-  len: 380, back: 50, w: 125, mul: P(750), end: 0.45, roll: { rage: 75, at: 0.4, d: 170, w: 170, mul: P(300) } };
+export const WK_PILLAR = { name: "정해신침", cd: 25, reach: 380, drop: { at: 0.42, r: 125, mul: P(350), slow: 2.5 }, swirl: { n: 3, gap: 0.22, r: 175, pull: 45, mul: P(60) }, aim: 2, kick: 0.24, fall: 0.3,
+  len: 380, back: 50, w: 175, mul: P(920), stun: 0.5, kb: 110, end: 0.45, roll: { rage: 75, at: 0.4, d: 170, w: 170, mul: P(300) } };
 export const WK_HEAVY = { name: "천근추", cd: 28, full: 3, quick: 1, over: 1.5, r: 230, half: 1.15, at: 0.14, mul: [P(500), P(900)], kb: [120, 320],
   shred: [4, 0.15], air: { r: 380, mul: 0.6 }, second: { at: 0.32, r: 130, mul: P(400) }, end: 0.5, quickRage: 100 };   // air — 압축된 공기(뒤쪽 적만) · second — 끝까지 모았을 때 도착점 충격
 export const WK_SKY = { name: "천궁대란", cd: 45, reach: 360, r: 230, n: 8, drop: { at: 0.6, mul: P(100) }, runs: 3, gap: 0.42, dash: 0.3, w: 120, run: P(300),
   fall: { at: 0.5, mul: P(750), stun: 0.6 }, end: 0.6, crack: { rage: 75, w: 90, mul: P(250) } };
-export const WK_ULT = { name: "일봉멸천", cd: 75, up: 0.75, len: 540, core: 105, wide: 300, mul: P(1200), side: P(600), wait: 1, pull: { at: 0.28, w: [170, 270], mul: P(1200), air: 0.8 }, end: 0.6,
-  back: { rage: 100, at: 0.7, mul: P(1200), side: P(600) } };
+export const WK_ULT = { name: "일봉멸천", cd: 75, up: 0.75, len: 540, core: 105, wide: 300, mul: P(1500), side: P(750), wait: 1, pull: { at: 0.28, w: [170, 270], mul: P(1500), air: 0.8 }, end: 0.6,
+  back: { rage: 100, at: 0.7, mul: P(1500), side: P(750) } };
 
 /* ── 5장 대소여의 — 짧게 누르면 전환, hold 초 이상 누르면 지금 형태의 공격 ── */
 export const WK_FORM = { name: "대소여의", cd: 2, hold: 0.35, atkCd: 18,

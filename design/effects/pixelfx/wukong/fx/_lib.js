@@ -94,3 +94,24 @@ export function blob(p, pts, R, { out = R[0], fur = 0, stripe, mark = R[0], cut,
 }
 /** 흩어짐 — e(0~1) 만큼 도트가 덩어리로 빠진다 */
 export const melt = (e) => (e <= 0 ? undefined : (x, y) => { const v = Math.sin(Math.floor(x / 3) * 12.99 + Math.floor(y / 3) * 78.23) * 43758.5; return v - Math.floor(v) < e; });
+
+/** 제천대성 머리 — 오른쪽을 보는 비스듬한 얼굴. 봉시 금관(긴 꿩 깃 둘) · 금고 · 붉은 눈매. k 크기, feather 0 이면 깃이 없다 */
+export function sage(p, x, y, k, { cut, F, S, B, A, feather = 1, t = 0, roar = 0 } = {}) {
+  const V = (a, b, r) => [x + a * k, y + b * k, r * k], sw = Math.sin(t * 9) * 3;
+  if (feather) for (const s of [0, 1]) { const q = [[-4 - s * 7, -20], [-14 - s * 8, -44], [-34 - s * 10, -62 + s * 6], [-62 - s * 10, -62 + s * 12 + sw], [-86 - s * 6, -44 + s * 14 + sw * 2]]; blob(p, q.map(([a, b], i) => V(a, b, 3.6 - i * 0.55)), B, { cut, stripe: (u) => u % 0.5 < 0.13, mark: A[4] }); }
+  for (const [a, b, l] of [[-18, 2, 20], [-16, 12, 18], [-19, -8, 18], [-12, 20, 14]]) if (!cut) needle(p, x + a * k, y + b * k, 2.95 + b * 0.012, 0, l * k, 10 * k, F, 0.3, F[5]);
+  blob(p, [V(-17, 3, 6)], S, { cut, out: F[1] });
+  blob(p, [V(-3, -3, 19), V(1, 5, 17)], F, { cut, fur: 2.2 * k });
+  blob(p, [V(5, -3, 9.5), V(13, -3, 8)], S, { cut, out: F[1] }); blob(p, [V(8, 9, 11), V(15, 9, 8.5)], S, { cut, out: F[1], lift: 0.1 });
+  const h = 2.5 + 5 * roar;
+  if (!cut) {
+    const [mx, my] = V(12, 12, 0); blob(p, [[mx - 3 * k, my + h * 0.4, h * k * 0.7], [mx + 6 * k, my + h * 0.4, h * k * 0.62]], C, { lift: -0.7, out: K[0] });
+    if (roar > 0.3) for (const d of [-3, 7]) { needle(p, mx + d * k, my - h * 0.3 * k, Math.PI / 2, 0, 7 * k, 4 * k, K, 0.05, WHITE); needle(p, mx + d * k, my + h * 1.1 * k, -Math.PI / 2, 0, 5.5 * k, 3.4 * k, K, 0.05, WHITE); }
+    for (const [a, d] of [[4, 1], [14, -1]]) { const [ex, ey] = V(a, -3, 0); p.poly([[ex - 4.4 * k, ey - d * 2.4 * k], [ex + 4.4 * k, ey + d * 1.6 * k], [ex, ey + 3 * k]], K[0]); p.poly([[ex - 3 * k, ey - d * 0.8 * k], [ex + 3 * k, ey + d * 1.6 * k], [ex, ey + 2.6 * k]], G[5]); p.rect(Math.round(ex - 0.5 * k), Math.round(ey), Math.max(1, Math.round(1.6 * k)), Math.max(2, Math.round(1.9 * k)), C[2]); needle(p, ex - d * 5 * k, ey - 4.6 * k - d * 1.6 * k, d > 0 ? 0.42 : Math.PI - 0.42, 0, 10 * k, 3.4 * k, K, 0.4, K[0]); }
+    p.rect(Math.round(x + 18 * k), Math.round(y + 3 * k), Math.max(1, Math.round(2 * k)), Math.max(1, Math.round(1.5 * k)), K[1]);
+  }
+  blob(p, [V(-19, -8, 3.4), V(-4, -13, 4), V(17, -10, 3.2)], A, { cut, lift: 0.3 });                              // 금고
+  for (const [a, b, l] of [[-10, -15, 13], [-2, -17, 19], [8, -15, 13]]) blob(p, [V(a, b, 3.4), V(a - 1, b - l * 0.6, 2.6), V(a - 2, b - l, 0.8)], A, { cut, lift: 0.15 }); blob(p, [V(1, -17, 4)], B, { cut, lift: 0.35, out: A[1] });   // 봉시관
+}
+/** 봉 — 무쇠 몸통에 금테 양 끝 */
+export function staff(p, x0, y0, x1, y1, w, A, cut) { blob(p, [[x0, y0, w], [x1, y1, w]], K, { cut, lift: 0.15 }); const c = (x1 - x0) * 0.16, d = (y1 - y0) * 0.16; for (const [a, b, s] of [[x0, y0, 1], [x1, y1, -1]]) blob(p, [[a, b, w + 0.8], [a + c * s, b + d * s, w + 0.8]], A, { cut, lift: 0.15 }); }

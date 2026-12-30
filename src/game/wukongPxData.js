@@ -35,6 +35,10 @@ export const WK_PX = {
   ape: {w: 179, h: 190, n: 19, cx: 161, cy: 180, fps: 20.0, px: 1}, // 거원(기준점은 주먹이 닿는 자리)
   mount: {w: 203, h: 185, n: 8, cx: 102, cy: 176, fps: 10.0, loop: 1, px: 1}, // 오행산
   ruin: {w: 380, h: 258, n: 16, cx: 190, cy: 198, fps: 20.0, px: 1}, // 깨지는 오행산
+  asura: {w: 273, h: 207, n: 18, cx: 104, cy: 203, fps: 20.0, px: 1}, // 삼두육비 금신
+  titan: {w: 278, h: 351, n: 19, cx: 162, cy: 317, fps: 20.0, px: 1}, // 일봉멸천 — 법천상지
+  surge: {w: 248, h: 176, n: 16, cx: 113, cy: 161, fps: 20.0, one: 1, px: 1}, // 정해신침 — 해일
+  vortex: {w: 298, h: 192, n: 6, cx: 150, cy: 97, fps: 10.0, loop: 1, one: 1, px: 1}, // 정해신침 — 소용돌이(바닥)
   sash: {w: 262, h: 141, n: 18, cx: 131, cy: 137, fps: 15.0, loop: 1, px: 1}, // 등 뒤 천 자락 — 줄 0 평상시 · 1 분노 · 2 분노 75 이상
 };
 export const WK_ICONS = ["fire", "pole", "combo", "slab", "whirl", "chase", "counter", "cloud", "clone", "pillar", "heavy", "sky", "ult", "form"];

@@ -317,13 +317,24 @@ def icons():
     D(peaks)
     D(lambda im: ([arc(im, 12, 12, r, -3.1, 2.2, 2.5, P) for r, P in ((11, GOLD), (7, PALE))], staff(im, 6, 15, 18, 9)))         # 회천
     D(lambda im: ([line(im, 2, y, 11, y, PALE[2], 1) for y in (8, 12, 16)], arc(im, 11, 12, 10, -1.2, 1.2, 4), rock(im, 5, 20, 1.6)))           # 축지
-    D(lambda im: (staff(im, 4, 19, 20, 5), staff(im, 4, 5, 20, 19), blobs(im, [(12, 12, 3.2)], GOLD, .4)))                      # 반격
+    def three(im):                                 # 삼두육비 — 봉 여섯과 세 얼굴
+        for a in (-2.7, -2.1, -1.5, -1.0, -.4): staff(im, 12, 15, 12 + np.cos(a) * 12, 15 + np.sin(a) * 13, 2)
+        for x, y, q in ((6, 15, 4), (18, 15, 4), (12, 15, 5.5)): blobs(im, [(x, y, q)], CRIM, -.3); blobs(im, [(x, y + 1, q * .62)], CLOUD, .1); line(im, x - q + 1, y - q * .55, x + q - 1, y - q * .55, GOLD[4], 1)
+        line(im, 9, 14, 11, 15, BLACK[0], 1); line(im, 15, 14, 13, 15, BLACK[0], 1); line(im, 11, 18, 13, 18, BLACK[0], 1)
+    D(three)
     D(lambda im: (blobs(im, [(6, 15, 4), (11, 12, 5), (16, 14, 4.5), (20, 17, 3), (11, 17, 5)], CLOUD), staff(im, 5, 9, 20, 5, 2)))              # 근두운
     D(lambda im: ([(blobs(im, [(x, y - 4, 2.2)], P, .1), poly(im, [(x - 2.6, y + 4), (x - 1.8, y - 2), (x + 1.8, y - 2), (x + 2.6, y + 4)], .6, P)) for x, y, P in ((5, 9, GOLD), (19, 9, GOLD), (5, 19, GOLD), (19, 19, GOLD))], poly(im, [(9, 19), (10, 10), (14, 10), (15, 19)], .5, CRIM), blobs(im, [(12, 8, 3)], CRIM, .15)))   # 분신
-    D(lambda im: (staff(im, 12, 1, 12, 19, 6), [line(im, 12, 20, 12 + d, 22, BLACK[0], 1) for d in (-9, -4, 4, 9)], rock(im, 6, 20, 1.8), rock(im, 18, 20, 1.8)))   # 정해
+    def sea(im):                                   # 정해신침 — 기둥과 해일
+        x, y = grid(S, S, 9, 15); r = np.hypot(x, y); a = np.arctan2(y, x); BL = pal("1f4750", "3b7278", "6da39f", "a5cfc2", "ffffff")
+        put(im, ((r < 11) & (r > 5) & (a < .5)) | ((y > 1) & (x < 9 - y * .3)), .3 + (np.sin(r * 1.7) + 1) * .3, BL); arc(im, 9, 15, 11.5, -2.6, .55, 2, BL); [line(im, 17 + d, 15 + e, 18 + d, 17 + e, (255, 255, 255), 1) for d, e in ((0, 0), (2, -2), (-3, 1))]; staff(im, 18, 1, 18, 22, 5, True)
+    D(sea)
     D(lambda im: (arc(im, 8, 13, 14, -1.3, 1.1, 6), staff(im, 3, 19, 15, 8, 5)))                                                # 천근추
     D(lambda im: ([staff(im, x, y0, x, y1, 3) for x, y0, y1 in ((5, 4, 15), (10, 2, 12), (15, 2, 12), (19, 4, 15))], line(im, 3, 20, 21, 15, GOLD[4], 1), line(im, 4, 15, 20, 21, GOLD[4], 1)))   # 천궁
-    D(lambda im: (staff(im, 3, 3, 16, 17, 7, True), spike(im, 19, 22, 8, CRIM), spike(im, 11, 22, 5, CRIM), line(im, 6, 22, 22, 21, BLACK[0], 2)))              # 일봉
+    def giant(im):                                 # 일봉멸천 — 봉시관을 쓴 거대한 얼굴과 봉
+        staff(im, 3, 23, 22, 3, 4, True)
+        for d in (0, 3): [line(im, 9 - k, 6 - np.sin(k / 8 * 2.4) * 5 + d, 9 - k, 6 - np.sin(k / 8 * 2.4) * 5 + d, CRIM[3 - k % 3 // 2], 2) for k in range(9)]
+        blobs(im, [(11, 13, 7)], CRIM, -.3); blobs(im, [(13, 12, 3.4), (14, 16, 4)], CLOUD, .1); line(im, 5, 9, 17, 9, GOLD[4], 2); [line(im, x, 8, x, 5, GOLD[3], 1) for x in (8, 11, 14)]; line(im, 11, 12, 13, 13, BLACK[0], 1); line(im, 17, 12, 15, 13, BLACK[0], 1); line(im, 12, 18, 16, 18, BLACK[0], 2)
+    D(giant)
     D(lambda im: (staff(im, 3, 19, 9, 5, 2), staff(im, 11, 19, 16, 4, 5), staff(im, 18, 19, 21, 12, 2)))                        # 대소여의
     return [np.array(Image.fromarray(f).resize((48, 48), Image.NEAREST)) for f in fr]
 sheet("icons", icons())

@@ -22,10 +22,14 @@ function load(name) {
 let warmed = 0;
 const warm = () => { if (!warmed) { warmed = 1; Object.keys(WK_PX).forEach(load); } };
 
+/* 이펙트 크기(12월 30일 사용자 「스킬 이팩트도 좀 크게 해줘」) — 터지고 번지는 그림을 한꺼번에 키운다. 숫자는 여기 하나만 고친다.
+   KEEP 은 몸에 붙거나(천 자락 · 기류 · 구름) 판정 길이 · 범위에 맞춘 그림, 손 자리와 묶인 거신이라 그대로 둔다 */
+const BIG = 1.3, KEEP = new Set(["sash", "aura", "bolt", "cloud", "nimbus", "gates", "vortex", "dragon", "coil", "titan", "flurry"]);
 // 한 칸 — (x, y) 에 기준점, k 배. row 색 줄 · up 땅에서 솟은 몫
 function spr(ctx, name, i, x, y, k = 1, { a = 1, rot = 0, sx = 1, sy = 1, row = 0, up = 1 } = {}) {
   const S = WK_PX[name], im = load(name);
   if (!im || a <= 0 || k <= 0 || up <= 0) return;
+  if (!KEEP.has(name)) k *= BIG;
   const f = Math.floor(clamp(i, 0, S.n - 1)), h = up < 1 ? Math.max(1, Math.round(S.cy * up)) : S.h;
   ctx.save(); if (a < 1) ctx.globalAlpha *= a;
   ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); if (rot) ctx.rotate(rot); ctx.scale(sx * k, sy * k);
@@ -147,8 +151,8 @@ const FX = {
   crack: (ctx, f, T) => { rocks(ctx, T, f.x, f.y, 7, { R: f.r * 0.7, seed: 5 }); },
   shards: (ctx, f, T) => { rocks(ctx, T, f.x, f.y, 20, { R: f.r, up: 120, k: 1.7, life: f.life, seed: 3 }); anim(ctx, "dust", T, f.x, f.y, f.r / 90); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.4; pfx(ctx, "lotus", T - i * 0.02, f.x + Math.cos(a) * f.r * 0.6, f.y + Math.sin(a) * f.r * 0.6 * SQ, 0.6, f.tier); } },
   dragon(ctx, f, T) {                              // 여의만봉 — 모인 봉이 뻗고 용이 감아 돈다(봉 뒤로 도는 몫 → 봉 → 앞몫)
-    const n = Math.hypot(f.ax, f.ay * SQ), rot = Math.atan2(f.ay * SQ, f.ax), sy = f.ax < 0 ? -1 : 1, k = f.len / 330 * n, hy = f.y - HAND, L = f.len * (T < 0.1 ? 0.2 + 0.8 * inn(T / 0.1) : 1 - inn((T - 0.34) / 0.16)), w = mix(12, 30, out(T / 0.1)) * (1 - 0.5 * clamp((T - 0.34) / 0.16));
-    const o = { rot, sy: sy * Math.max(1.25, 0.95 / k), row: crim(f.tier) }; anim(ctx, "coil", T, f.x, hy, k, o);
+    const n = Math.hypot(f.ax, f.ay * SQ), rot = Math.atan2(f.ay * SQ, f.ax), sy = f.ax < 0 ? -1 : 1, k = f.len / 330 * n, hy = f.y - HAND, L = f.len * (T < 0.1 ? 0.2 + 0.8 * inn(T / 0.1) : 1 - inn((T - 0.34) / 0.16)), w = mix(14, 40, out(T / 0.1)) * (1 - 0.5 * clamp((T - 0.34) / 0.16));
+    const o = { rot, sy: sy * Math.max(1.4, 1.05 / k), row: crim(f.tier) }; anim(ctx, "coil", T, f.x, hy, k, o);
     if (L > 24) { const [x0, y0] = at(f.x, hy, f.ax, f.ay, 14), [x1, y1] = at(f.x, hy, f.ax, f.ay, L); rod(ctx, x0, y0, x1, y1, w, f.tier); }
     pfx(ctx, "lance", T - 0.1, ...at(f.x, hy, f.ax, f.ay, f.len * 0.94), 0.95, f.tier, { rot });
     anim(ctx, "dragon", T, f.x, hy, k, o);
@@ -160,11 +164,26 @@ const FX = {
     for (let i = 0; i < 4; i++) { const pts = []; for (let j = 0; j <= 12; j++) { const v = j / 12; if (v < b || v > u) continue; pts.push([f.x + s * (-30 + v * 62 + i * 9 - Math.sin(v * Math.PI) * -10), f.y - 74 + v * 66 + i * 11 - 14]); } if (pts.length > 1) trail(ctx, pts, 10 - Math.abs(i - 1.5) * 2, i % 2 ? 1 - crim(f.tier) : crim(f.tier)); }
     pfx(ctx, "ruyi", T, f.x, f.y - 30, 1.2, f.tier);
   },
+  roar: (ctx, f, T) => { pfx(ctx, "hoop", T, f.x, f.y - 30, f.r / 72, f.tier, { sy: 0.8 }); pfx(ctx, "lotus", T, f.x, f.y, f.r / 125, f.tier); anim(ctx, "dust", T, f.x, f.y, f.r / 80); },
+  sixjab(ctx, f, T) {                              // 여섯 팔의 찌르기 — 팔마다 다른 높이와 각
+    const a = Math.atan2(f.ay, f.ax) + [-0.3, 0.32, 0, -0.55, 0.55, 0.12][f.i], u = T / f.life, L = f.r * (u < 0.35 ? out(u / 0.35) : 1), hy = f.y - 36 - [30, 4, 18, 40, 0, 12][f.i], c = Math.cos(a), s = Math.sin(a);
+    if (u < 0.7) trail(ctx, Array.from({ length: 9 }, (_, j) => at(f.x, hy, c, s, Math.max(30, L - (8 - j) * 13))), 11 * (1 - u), f.i % 2 ? 1 - crim(f.tier) : crim(f.tier));
+    pfx(ctx, "ruyi", T, ...at(f.x, hy, c, s, L * 0.92), 0.8, f.tier, { rot: f.i });
+  },
+  six(ctx, f, T) {                                 // 여섯 자루를 한꺼번에 내지른다
+    const u = T / f.life, L = f.len * (u < 0.3 ? out(u / 0.3) : 1 - inn((u - 0.55) / 0.45)), hy = f.y - 34, rot = Math.atan2(f.ay * SQ, f.ax); if (L < 20) return;
+    for (let i = 0; i < 6; i++) { const q = (i - 2.5) * f.w / 6, l = L * (1 - Math.abs(i - 2.5) * 0.045), [x0, y0] = at(f.x, hy, f.ax, f.ay, Math.max(16, l - 150), q * 0.5), [x1, y1] = at(f.x, hy, f.ax, f.ay, l, q); if (u < 0.6) trail(ctx, Array.from({ length: 6 }, (_, j) => at(f.x, hy, f.ax, f.ay, Math.max(16, l - 30 - (5 - j) * 16), q)), 8, i % 2 ? 1 : crim(f.tier)); rod(ctx, x0, y0, x1, y1, 15, Math.max(1, f.tier)); }
+    pfx(ctx, "lance", T - 0.08, ...at(f.x, hy, f.ax, f.ay, f.len * 0.9), 1.5, f.tier, { rot }); for (const q of [-1, 1]) pfx(ctx, "ruyi", T - 0.1, ...at(f.x, hy, f.ax, f.ay, f.len * 0.8, q * f.w * 0.35), 0.9, f.tier);
+  },
+  surge(ctx, f, T) {                               // 해일 — 쓰러지는 기둥을 따라 큰 물마루 하나와 곁물결 둘이 달린다
+    const sx = f.ax < 0 ? -1 : 1, rot = clamp(Math.atan2(f.ay * SQ, Math.abs(f.ax)), -0.3, 0.3) * sx;
+    for (const [q, b, k] of [[-0.36, 46, 0.7], [0, 0, 1.08], [0.36, 60, 0.62]].sort((a, c) => a[0] * f.ax - c[0] * f.ax)) anim(ctx, "surge", T, ...at(f.x, f.y + 8, f.ax, f.ay, Math.max(0, f.len * 0.86 * clamp(T / 0.52) - b), q * f.w), k, { sx, rot });
+  },
   ruin(ctx, f, T) { anim(ctx, "dust", T, f.x, f.y, f.r / 75); pfx(ctx, "heaven", T - 0.06, f.x, f.y, 1.05, f.tier); anim(ctx, "ruin", T, f.x, f.y, MOUNT, { row: crim(f.tier) }); rocks(ctx, T - 0.06, f.x, f.y, 16, { R: f.r, up: 130, k: 1.6, life: 0.7, seed: 4 }); },
   dust: (ctx, f, T) => anim(ctx, "dust", T, f.x, f.y, f.r / 62),
   puff: (ctx, f, T) => anim(ctx, "puff", T, f.x, f.y + 4, f.small ? 0.9 : 1.6, { dur: f.life }) || (f.small || pfx(ctx, f.hair ? "hairs" : "step", T, f.x, f.y, f.hair ? 0.95 : 0.85)),
   spurt: (ctx, f, T) => { anim(ctx, "spurt", T, f.x, f.y + 6, 1.35, { row: crim(f.tier) }); spr(ctx, "crack", 1, f.x, f.y, 0.55, { a: clamp((f.life - T) / 0.2), rot: (f.i || 0) * 1.3 }); if (!((f.i || 0) % 3)) pfx(ctx, "lotus", T, f.x, f.y, 0.5, f.tier); },
-  fan: (ctx, f, T) => { const S = WK_PX.fan, im = load("fan"), i = Math.floor(T / f.life * S.n); pfx(ctx, "lance", T, f.x, f.y - HAND, f.r / 135, f.tier, { rot: Math.atan2(f.ay * SQ, f.ax) }); if (!im || i >= S.n) return; const k = f.r / 88; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(f.x, f.y - HAND); ctx.scale(1, SQ); ctx.rotate(Math.atan2(f.ay, f.ax)); ctx.scale(k, k); ctx.drawImage(im, i * S.w, crim(f.tier) * S.h, S.w, S.h, -S.cx, -S.cy, S.w, S.h); ctx.restore(); },
+  fan: (ctx, f, T) => { const S = WK_PX.fan, im = load("fan"), i = Math.floor(T / f.life * S.n); pfx(ctx, "lance", T, f.x, f.y - HAND, f.r / 135, f.tier, { rot: Math.atan2(f.ay * SQ, f.ax) }); if (!im || i >= S.n) return; const k = f.r / 88; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(f.x, f.y - HAND); ctx.scale(1, SQ); ctx.rotate(Math.atan2(f.ay, f.ax)); ctx.scale(k * 1.15, k * 1.15); ctx.drawImage(im, i * S.w, crim(f.tier) * S.h, S.w, S.h, -S.cx, -S.cy, S.w, S.h); ctx.restore(); },
   wave(ctx, f, T) {
     const u = T / f.fly, S = WK_PX.wave, im = load("wave"); if (!im) return;
     const [x, y] = at(f.x, f.y - 14, f.ax, f.ay, 40 + (f.len - 40) * Math.min(1, u)), k = f.w / 124, s = u > 1 ? 1 - (T - f.fly) / Math.max(0.01, f.life - f.fly) : Math.min(1, 0.6 + u * 2); if (s <= 0.05) return;
@@ -215,6 +234,7 @@ export function drawWukongGround(ctx, g, M, sq) {
       if (A.twin && A.on.down && !A.on.back) dash(ctx, box(h.x, h.y, -A.ax, -A.ay, A.len2, UL.core), RED);
     }
     if (A.k === "pillar") { if (!A.on.drop) { shade(ctx, A.x, A.y, 20 + 30 * clamp(A.t / PI.drop.at)); dash(ctx, ring(A.x, A.y, PI.drop.r), LINE); } else if (!A.on.fall) dash(ctx, box(A.x, A.y, A.ax, A.ay, A.len || PI.len, PI.w), LINE); }
+    if (A.k === "pillar" && A.on.drop && !A.on.fall) pfx(ctx, "vortex", A.t, A.x, A.y, PI.swirl.r / 146 * out((A.t - PI.drop.at) / 0.25) * (A.T === undefined ? 1 : 1 - inn((A.t - A.T) / (PI.kick + PI.fall))));
     if (A.k === "sky") {
       pfx(ctx, "gates", A.t, A.x, A.y, SK.r / 152 * out(A.t / 0.3));
       if (!A.on.drop) { dash(ctx, ring(A.x, A.y, SK.r, 0, TAU, 40), LINE); for (let i = 0; i < SK.n; i++) { const a = i / SK.n * TAU; shade(ctx, A.x + Math.cos(a) * SK.r, A.y + Math.sin(a) * SK.r * SQ, 8 + 14 * clamp(A.t / SK.drop.at)); } }
@@ -236,6 +256,7 @@ export function wukongBodies(h) {
   if (A.k === "combo") {
     if (A.t < 0.46) add(h.x, h.y, "hawk"); if (A.t >= CO.tiger.from - 0.02 && !A.on.grow) add(h.x, h.y, "tiger"); if (A.on.grow) add(A.x, A.y + 2, "ape");
   }
+  if (A.k === "counter" || A.k === "ult") add(h.x, h.y - 3, A.k === "ult" ? "titan" : "asura");
   if (A.k === "sky" && A.t > SK.drop.at - 0.22) for (let i = 0; i < SK.n; i++) { const a = i / SK.n * TAU; add(A.x + Math.cos(a) * SK.r, A.y + Math.sin(a) * SK.r * SQ, "post", { i, a }); }
   return o;
 }
@@ -249,15 +270,19 @@ export function drawWukongBody(ctx, q, time, sq, art) {
     if (!hit) rod(ctx, X + (flip ? 9 : -9) - 6, Y - 6, X + (flip ? 9 : -9) + 6, Y - 60, 7, 2);
   } else if (q.k === "pillar") {
     const fall = A.T === undefined ? 0 : inn((A.t - A.T - PI.kick) / PI.fall), T2 = A.T === undefined ? Infinity : A.T + PI.kick + PI.fall, fade = A.k === "pillar" && A.on.fall ? clamp((T2 + (A.src.rage >= PI.roll.rage ? PI.roll.at + 0.1 : 0) + PI.end - A.t) / 0.2) : 1;
-    const drop = (1 - clamp((A.t - PI.drop.at + 0.2) / 0.2)) * 420, L = mix(168, A.len || PI.len, fall), ph = (1 - fall) * Math.PI / 2, roll = A.src.rage >= PI.roll.rage && A.t > T2 ? out((A.t - T2) / PI.roll.at) * PI.roll.d * (A.side || 1) : 0, [bx, by] = at(x, y, A.ax, A.ay, 0, roll);
-    shade(ctx, bx, by, 34); rod(ctx, bx, by + 6 - drop, bx + A.ax * L * Math.cos(ph), by + 6 - drop + A.ay * L * SQ * Math.cos(ph) - Math.sin(ph) * L - fall * 16, 46 * fade, Math.max(1, tier));
+    const drop = (1 - clamp((A.t - PI.drop.at + 0.2) / 0.2)) * 420, L = mix(236, A.len || PI.len, fall), ph = (1 - fall) * Math.PI / 2, roll = A.src.rage >= PI.roll.rage && A.t > T2 ? out((A.t - T2) / PI.roll.at) * PI.roll.d * (A.side || 1) : 0, [bx, by] = at(x, y, A.ax, A.ay, 0, roll);
+    shade(ctx, bx, by, 34); rod(ctx, bx, by + 6 - drop, bx + A.ax * L * Math.cos(ph), by + 6 - drop + A.ay * L * SQ * Math.cos(ph) - Math.sin(ph) * L - fall * 16, 60 * fade, Math.max(1, tier));
   } else if (q.k === "post") {
     const T = A.T === undefined ? 0 : A.t - A.T, fall = inn(T / SK.fall.at), gone = clamp((T - SK.fall.at) / 0.25), drop = (1 - clamp((A.t - SK.drop.at + 0.22) / 0.22)) * 380, ph = Math.PI / 2 * (1 - fall), L = 118 + 40 * fall, c = -Math.cos(q.a) * Math.cos(ph), s = -Math.sin(q.a) * SQ * Math.cos(ph) - Math.sin(ph);
     if (gone < 0.7) { shade(ctx, x, y, 18); rod(ctx, x, y + 4 - drop, x + c * L, y + 4 - drop + s * L, 22 * (1 - gone), Math.max(1, tier)); }
   } else if (q.k === "mount") {                     // 오행산 — 하늘에서 떨어져 눌러앉는다. 부적이 빛난다
     const u = clamp((A.t - SL.drop.at + 0.2) / 0.2), t = A.t - SL.drop.at, Y = y - 12 - 430 * (1 - u * u) + (t > 0 && t < 0.1 ? Math.round(Math.sin(t * 90) * 4) : 0);
     shade(ctx, x, y - 10, 90 * u); pfx(ctx, "mount", A.t, x, Y, MOUNT, tier); if (t > 0) { rocks(ctx, t, x, y, 14, { R: 120, up: 70, k: 1.4, seed: 6 }); anim(ctx, "dust", t, x - 60, y, 0.9); anim(ctx, "dust", t - 0.03, x + 60, y, 0.9); }
-  } else if (q.k === "hawk") { const a = Math.atan2(A.ay * SQ, Math.abs(A.ax)); shade(ctx, x, y, 26); pfx(ctx, "hawk", A.t, x, y - 34 - h.wk.air, 0.8, tier, { sx: A.ax < 0 ? -1 : 1, rot: clamp(a, -0.7, 0.7) * (A.ax < 0 ? -1 : 1) }); }
+  } else if (q.k === "asura") {                     // 삼두육비 — 막는 동안 여섯 봉을 돌리고, 반격이 시작되면 몰아친다
+    const p = A.t - A.T, i = A.T === undefined ? (A.t < 0.15 ? A.t / 0.05 : 3 + Math.floor(A.t * 12) % 4) : p < CT.push.at - 0.06 ? 7 + Math.min(5, Math.max(0, p - 0.05) / CT.flurry.gap) : p < CT.push.at + 0.14 ? (p < CT.push.at ? 13 : 14) : 15 + (p - CT.push.at - 0.14) / 0.06;
+    if (i < 18) spr(ctx, "asura", i, x, y, 0.95, { sx: A.ax < 0 ? -1 : 1, row: crim(tier) });
+  } else if (q.k === "titan") { const p = titanAt(A); if (p) { shade(ctx, x, y, 90); spr(ctx, "titan", p.i, x, y + 6, TITAN, { sx: p.sx, row: crim(tier) }); } }
+  else if (q.k === "hawk") { const a = Math.atan2(A.ay * SQ, Math.abs(A.ax)); shade(ctx, x, y, 26); pfx(ctx, "hawk", A.t, x, y - 34 - h.wk.air, 0.8, tier, { sx: A.ax < 0 ? -1 : 1, rot: clamp(a, -0.7, 0.7) * (A.ax < 0 ? -1 : 1) }); }
   else if (q.k === "tiger") { const a = Math.atan2(A.ay * SQ, Math.abs(A.ax)); shade(ctx, x, y, 40); pfx(ctx, "tiger", A.t - CO.tiger.from, x, y + 2 - h.wk.air, 0.95, tier, { sx: A.ax < 0 ? -1 : 1, rot: clamp(a, -0.35, 0.35) * (A.ax < 0 ? -1 : 1) }); }
   else if (q.k === "ape") { shade(ctx, x - A.sx * 88, y, 56); pfx(ctx, "ape", A.t - CO.ape.at + 0.42, x, y, 0.95, tier, { sx: A.sx }); }
 }
@@ -297,7 +322,7 @@ export function drawWukongOver(ctx, g, M, time, sq) {
         const q = [0, 5, 2, 7, 1, 6, 3, 4][i], a = b + (q - 3.5) * 0.155 * (1 - P), u = (A.t - 0.02 - (i % 4) * 0.09 - (i > 3 ? 0.035 : 0)) / 0.17, L2 = P ? mix(150, 60, P) : u < 0 ? 0 : PO.jab.r * (u < 0.4 ? out(u / 0.4) : u < 1 ? 1 - 0.55 * (u - 0.4) / 0.6 : 0.45); if (L2 < 20) continue;
         const [x1, y1] = at(x, hy, Math.cos(a), Math.sin(a), L2), [x0, y0] = at(x, hy, Math.cos(a), Math.sin(a), Math.max(12, L2 - 128));
         if (u > 0 && u < 0.7) trail(ctx, Array.from({ length: 7 }, (_, j) => at(x, hy, Math.cos(a), Math.sin(a), Math.max(12, L2 - (6 - j) * 16), 7)), 6, i % 2 ? 1 : crim(tier));
-        rod(ctx, x0, y0, x1, y1, u > 0 && u < 0.6 ? 11 : 8, u > 0 && u < 0.6 ? 2 : tier); if (!P) pfx(ctx, "ruyi", (u - 0.3) * 0.17, x1, y1, 0.5, tier, { rot: i });
+        rod(ctx, x0, y0, x1, y1, u > 0 && u < 0.6 ? 15 : 10, u > 0 && u < 0.6 ? 2 : tier); if (!P) pfx(ctx, "ruyi", (u - 0.3) * 0.17, x1, y1, 0.5, tier, { rot: i });
       }
     }
     if (A.k === "whirl" && !A.T) {                  // 두 바퀴 회전 — 봉과 초승달이 함께 돈다
@@ -319,18 +344,31 @@ export function drawWukongOver(ctx, g, M, time, sq) {
   }
 }
 // 일봉멸천 — 하늘로 솟아 커진 봉이 앞으로 넘어지고 · 땅에 박혀 있다가 · 뽑혀 올라 · (분노 100) 등 뒤로 넘어간다. phi 는 앞 땅에서 잰 각
+/* 법천상지 — 지금 칸과 손 자리. 손은 design/effects/pixelfx/wukong/fx/titan.js pose · hand 와 같은 셈이다(둘을 함께 고친다) */
+const TITAN = 1.04, titanPose = (f) => (f < 6 ? 0 : f < 10 ? [0.25, 0.62, 0.94, 1][f - 6] : f < 12 ? 1 : f < 15 ? 1 - 0.55 * out((f - 11) / 3) : 0.45);
+function titanAt(A) {
+  const rise = UL.up - 0.2, t = A.t, p = t - A.T, q = UL.pull.at, b = q + UL.back.at; let i, sd = 1;
+  if (!A.on.down) i = t < rise ? Math.min(5, t / 0.07) : 6 + Math.min(3, (t - rise) / 0.05);
+  else if (A.T === undefined) i = 10 + Math.floor(t * 5) % 2;
+  else if (p < q) i = 12 + Math.min(2, p / q * 3);
+  else if (!A.twin) i = 15 + (p - q) / 0.1;
+  else if (p < q + 0.16) i = 14; else { sd = -1; i = p < b - 0.2 ? 5 : p < b ? 6 + Math.min(3, (p - b + 0.2) / 0.05) : p < b + 0.22 ? 10 : 15 + (p - b - 0.22) / 0.09; }
+  i = Math.floor(i); if (i > 18) return null;
+  const s = titanPose(i), sx = (A.ax < 0 ? -1 : 1) * sd, rx = i < 5 ? (1 - out((i + 1) / 5)) * 36 : 0;
+  return { i, sx, hx: sx * mix(-30, 92, s) * TITAN, hy: (mix(-292, -74, s * s) + rx) * TITAN + 6 };
+}
 function ultRod(ctx, h, A, x, y, tier) {
-  const rise = UL.up - 0.2, t = A.t; let phi, L = A.len, w = 48, ax = A.ax, ay = A.ay;
-  if (!A.on.down) { phi = t < rise ? Math.PI / 2 + 0.12 : (Math.PI / 2 + 0.12) * (1 - inn((t - rise) / 0.2)); const u = out(t / rise); L = mix(90, 330, u); w = mix(14, 48, u); if (t > rise) L = mix(330, A.len, inn((t - rise) / 0.2)); }
-  else if (A.T === undefined) { phi = 0; w = 48 + 8 * clamp((t - UL.up) / UL.wait); }
+  const rise = UL.up - 0.2, t = A.t, H = titanAt(A), UP = 230; let phi, L = A.len, w = 62; const ax = A.ax, ay = A.ay; if (!H) return;
+  if (!A.on.down) { phi = t < rise ? Math.PI / 2 + 0.12 : (Math.PI / 2 + 0.12) * (1 - inn((t - rise) / 0.2)); const u = out(t / rise); L = mix(60, UP, u); w = mix(14, 62, u); if (t > rise) L = mix(UP, A.len, inn((t - rise) / 0.2)); }
+  else if (A.T === undefined) { phi = 0; w = 62 + 10 * clamp((t - UL.up) / UL.wait); }
   else {
     const p = t - A.T, q = UL.pull.at;
-    if (p < q) phi = 0.05 + 0.5 * inn(p / q); else if (!A.twin) { const u = clamp((p - q) / 0.35); phi = 0.55 + 0.9 * out(u); L = mix(A.len, 60, u); w = mix(48, 8, u); if (u >= 1) return; }
-    else { const b = UL.back.at, u = (p - q) / b; if (u < 1) { phi = mix(0.55, Math.PI, u < 0.6 ? 0.45 * out(u / 0.6) : 0.45 + 0.55 * inn((u - 0.6) / 0.4)); L = mix(330, A.len2, inn((u - 0.6) / 0.4)); if (u < 0.2) L = mix(A.len, 330, u / 0.2); } else { phi = Math.PI; L = A.len2 * clamp(1 - (p - q - b - 0.2) / 0.3); w = 48 * clamp(1 - (p - q - b - 0.2) / 0.3); if (w < 6) return; } }
+    if (p < q) phi = 0.05 + 0.5 * inn(p / q); else if (!A.twin) { const u = clamp((p - q) / 0.35); phi = 0.55 + 0.9 * out(u); L = mix(A.len, 60, u); w = mix(62, 8, u); if (u >= 1) return; }
+    else { const b = UL.back.at, u = (p - q) / b; if (u < 1) { phi = mix(0.55, Math.PI, u < 0.6 ? 0.45 * out(u / 0.6) : 0.45 + 0.55 * inn((u - 0.6) / 0.4)); L = mix(UP, A.len2, inn((u - 0.6) / 0.4)); if (u < 0.2) L = mix(A.len, UP, u / 0.2); } else { phi = Math.PI; L = A.len2 * clamp(1 - (p - q - b - 0.2) / 0.3); w = 62 * clamp(1 - (p - q - b - 0.2) / 0.3); if (w < 6) return; } }
   }
-  const c = Math.cos(phi), s = Math.sin(phi), tip = [x + ax * L * c, y + ay * L * SQ * c - s * L + HAND * Math.abs(c) * 0.7];
-  if (!A.on.down && t > rise) { const pts = []; for (let i = 0; i < 14; i++) { const v = Math.max(0, (t - rise) / 0.2 - (13 - i) * 0.05), ph = (Math.PI / 2 + 0.12) * (1 - inn(v)), l = mix(330, A.len, inn(v)); pts.push([x + ax * l * Math.cos(ph), y + ay * l * SQ * Math.cos(ph) - Math.sin(ph) * l]); } trail(ctx, pts, 26, crim(tier)); }
-  rod(ctx, x, y + 6 - 46 * Math.abs(s), tip[0], tip[1] - 30 * Math.abs(s), w, Math.max(1, tier));   // 세웠을 때는 머리 위로 받쳐 들어 몸을 가리지 않는다
+  const foot = y + HAND, hand = [x + H.hx, foot + H.hy], tipAt = (ph, l, k = Math.abs(Math.sin(ph))) => [x + ax * l * Math.cos(ph) + H.hx * k, foot - 8 + ay * l * SQ * Math.cos(ph) - Math.sin(ph) * l + H.hy * k], tip = tipAt(phi, L);   // 봉은 거대한 두 손에서 나와 땅에 닿는다
+  if (!A.on.down && t > rise) trail(ctx, Array.from({ length: 16 }, (_, i) => { const v = inn(Math.max(0, (t - rise) / 0.2 - (15 - i) * 0.05)); return tipAt((Math.PI / 2 + 0.12) * (1 - v), mix(UP, A.len, v)); }), 28, crim(tier));
+  const n = Math.hypot(tip[0] - hand[0], tip[1] - hand[1]) || 1, g = Math.min(34, L * 0.2); rod(ctx, hand[0] - (tip[0] - hand[0]) / n * g, hand[1] - (tip[1] - hand[1]) / n * g, ...tip, w, Math.max(1, tier));
 }
 
 export function wukongIconStyle(s, size = 48) {

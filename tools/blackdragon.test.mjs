@@ -64,6 +64,8 @@ test('다시 누르기 — 절룡 광역 4000 · 참천멸룡 최대 충전 4200
   assert.ok(Math.abs(shot('sever').sum / UNIT - 4000) < 4);
   let up = 0; const v = shot('heaven', { go: (g, h, m, t) => { if (!up && t >= 0.8) { up = 1; send(g, { op: 'up', s: 'heaven' }); } } });
   assert.ok(Math.abs(v.sum / UNIT - 4200) < 6 && Math.abs(v.hits[0][1] / UNIT - 2310) < 4, `${v.sum / UNIT}`); assert.ok(Math.abs(v.hits[0][0] - 0.95) < 0.02 && Math.abs(v.free - 1.72) < 0.02 && Math.abs(v.hits.at(-1)[0] - 1.92) < 0.02, `${v.free}`);
+  { const g = world(), h = g.heroes[0], [m] = put(g, [90, 0]); cast(g, 'heaven', [m.x, m.y]); run(g, 10); assert.equal(tot(g), 0, '10초를 쥐고 있어도 저절로 나가지 않는다'); assert.equal(blackdragonView(h).charge, 1);
+    send(g, { op: 'up', s: 'heaven' }); run(g, 2.5); assert.ok(Math.abs(tot(g) / UNIT - 4200) < 6, '오래 쥐어도 피해는 최대 충전과 같다'); assert.equal(h.hr.act, null); }
   assert.ok(Math.abs(shot('thunder', { go: once({ s: 'thunder' })(0.2) }).sum / UNIT - 1620) < 3);
   for (const dy of [-80, 80]) assert.ok(Math.abs(shot('fang', { go: once({ s: 'fang', pt: (h, m) => [m.x, m.y + dy] })(0.2) }).sum / UNIT - 1300) < 3);
   const cut = shot('flurry', { go: once({ s: 'flurry' })(0.25) }); assert.ok(cut.hits.at(-1)[0] < 0.4 && cut.free < 0.4, '난무는 바로 끝난다'); assert.ok(cut.sum / UNIT > 1470 && cut.sum / UNIT < 1800);

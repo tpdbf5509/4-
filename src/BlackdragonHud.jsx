@@ -19,7 +19,7 @@ export function BlackdragonBar({ v, keyOf: key, onUse, onUp, onFire }) {
         {BD_SLOTS.map((q) => {
           const D = BD_SKILLS[q.s], more = v.act === q.s && v.more, cd = v.act === q.s ? 0 : v.cd[q.s] || 0, up = q.s === "heaven" ? () => onUp(q.s) : undefined, shut = q.s === "awake" && !v.open && !on;
           return (
-            <button key={q.s} type="button" className={`gm-skill ${cd > 0 || shut ? "wait" : ""} ${more || (q.s === "awake" && v.open) ? "wk-more" : ""}`} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }} onPointerUp={up} onPointerLeave={up} title={D.name}>
+            <button key={q.s} type="button" className={`gm-skill ${cd > 0 || shut ? "wait" : ""} ${more || (q.s === "awake" && v.open) ? "wk-more" : ""}`} onPointerDown={(e) => { e.preventDefault(); if (up) e.currentTarget.setPointerCapture(e.pointerId); onUse(q.s); }} onPointerUp={up} onPointerCancel={up} title={D.name}>
               <span className="gm-ico" style={blackdragonIconStyle(q.s, 48)}>{cd > 0 ? <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b> : more && q.s === "heaven" ? <b>{Math.round(v.charge * 100)}</b> : null}</span>
               <span className="gm-label">{D.name}</span>
               {key(q.act) && <kbd>{key(q.act)}</kbd>}

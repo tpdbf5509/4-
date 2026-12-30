@@ -489,7 +489,7 @@ function blackdragon() {
     twin: { desc: [`첫 칼은 ${K.twin.near} 거리 안에서 온전히 들어갑니다. 멀면 ${pct(K.twin.far)}입니다.`], stats: [["거리", K.twin.r], ["피해", ["a", "b", "c"].map((q) => P(K.twin[q].mul)).join(" · ")]] },
     nine: { desc: ["세 번째와 여섯 번째 칼에서 중심을 옮길 수 있습니다."], stats: [["거리", K.nine.reach], ["첫 칼", P(K.nine.a.mul)], ["연속 베기", `${P(K.nine.mul)} × ${K.nine.n}`], ["마무리", P(K.nine.last.mul)]] },
     domain: { desc: ["분신의 칼은 처음 자리에 남아 이어집니다."], stats: [["거리", K.domain.r], ["본체", ["a", "b", "c"].map((q) => P(K.domain[q].mul)).join(" · ")], ["분신", `${P(K.domain.b2.mul)} · ${P(K.domain.c2.mul)}`], ["마무리", P(K.domain.d.mul)]] },
-    heaven: { desc: [`누르고 있으면 ${K.heaven.full}초까지 모읍니다. 바로 떼면 피해가 ${pct(K.heaven.quick)}이고 폭이 좁습니다.`], stats: [["거리", K.heaven.len], ["피해", `${P(K.heaven.a.mul)} · ${P(K.heaven.b.mul)}`]] },
+    heaven: { desc: [`누르고 있는 동안 계속 모으고 떼면 나갑니다. ${K.heaven.full}초면 다 모입니다. 바로 떼면 피해가 ${pct(K.heaven.quick)}이고 폭이 좁습니다.`], stats: [["거리", K.heaven.len], ["피해", `${P(K.heaven.a.mul)} · ${P(K.heaven.b.mul)}`]] },
     end: { ult: 1, desc: ["마지막 피해는 스킬이 끝난 뒤에 들어갑니다. 그 사이 다른 스킬을 쓸 수 있습니다."], stats: [["거리", K.end.reach], ["피해", ["a", "b", "c", "d"].map((q) => P(K.end[q].mul)).join(" · ")]] },
     sever: { desc: [`${K.sever.win}초 안에 다시 누르면 둘째 피해를 한 명에게 모읍니다. 두면 앞쪽 모두에게 나뉩니다.`], stats: [["거리", K.sever.len], ["베기", P(K.sever.a.mul)], ["집중", P(K.sever.b.focus)], ["부채꼴", P(K.sever.b.wide)]] },
     awake: { desc: [`체력이 ${pct(W.at)} 이하로 내려가면 한 번 쓸 수 있습니다. ${W.life}초 동안 스킬마다 총 피해의 ${pct(W.extra)}만큼 한 번 더 때립니다.`], stats: [["지속", `${W.life}초`]] },

@@ -301,7 +301,7 @@ const S = {
       if (A.T === undefined) {
         A.c = A.t <= D.tap ? 0 : Math.min(1, A.t / D.full); const v = steer(E, h, A); if (v) { [A.ax, A.ay] = v; look(h, ...v); }
         at(A, "full", D.full, () => { F(E, g, h, "parry", 0.3, { x: h.x, y: h.y - 30 }); snd(E, g, h, "ckRay"); });
-        if (!(A.up || again(A) || A.t >= D.full + D.over)) return;
+        if (!(A.up || again(A))) return;                     // 누르고 있는 동안은 계속 쥔다. 떼야 나간다
         A.T = A.t <= D.tap ? 0 : A.t; A.end = A.T + D.next; A.m = D.quick + (1 - D.quick) * A.c; A.w = D.w[0] + (D.w[1] - D.w[0]) * A.c; const [x, y] = [h.x, h.y]; A.len = pathOf(E, h, x, y, A.ax, A.ay, D.len);
         F(E, g, h, "heaven", D.b.at + 0.55, { x, y, ax: A.ax, ay: A.ay, len: A.len, w: A.w, c: A.c, a: D.a.at - (A.t - A.T), b: D.b.at - (A.t - A.T) });
         const cut = lane, src = A.src, mid = off(E, x, y, A.ax, A.ay, A.len * 0.45), { ax, ay, len, w, m } = A;

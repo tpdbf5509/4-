@@ -28,6 +28,6 @@ export const WK_PX = {
   heaven: {w: 268, h: 308, n: 17, cx: 134, cy: 250, fps: 15.0, px: 1}, // 큰 마무리
   gates: {w: 304, h: 238, n: 15, cx: 152, cy: 119, fps: 5.0, loop: 1, one: 1, px: 1}, // 천궁대란(바닥)
   sunder: {w: 143, h: 164, n: 12, cx: 74, cy: 133, fps: 15.0, px: 1}, // 일봉멸천
-  sash: {w: 202, h: 141, n: 18, cx: 101, cy: 137, fps: 15.0, loop: 1, one: 1, px: 1}, // 분노 75 이상(몸 뒤)
+  sash: {w: 262, h: 141, n: 18, cx: 131, cy: 137, fps: 15.0, loop: 1, px: 1}, // 등 뒤 천 자락 — 줄 0 평상시 · 1 분노 · 2 분노 75 이상
 };
 export const WK_ICONS = ["fire", "pole", "combo", "slab", "whirl", "chase", "counter", "cloud", "clone", "pillar", "heavy", "sky", "ult", "form"];

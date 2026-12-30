@@ -44,7 +44,7 @@ const GLOW = 0.1;                                  // 번쩍이는 시간(초)
 const HEAD = { ruyi: 0.05, lance: 0.05, lotus: 0.08, heaven: 0.14, sunder: 0.08 };   // 첫 흰 칸을 건너뛴다 — 맞는 순간 멈칫(halt)할 때 활짝 벌어진 칸이 보이게
 function pfx(ctx, name, t, x, y, k, tier = 0, o = {}) {
   if (t < 0) return;
-  const S = WK_PX[name], q = { ...o, row: S.one ? 0 : crim(tier) };
+  const S = WK_PX[name], q = { ...o, row: o.row ?? (S.one ? 0 : crim(tier)) };
   if (HEAD[name] && !o.dur) t += HEAD[name];
   anim(ctx, name, t, x, y, k, q);
   if (!S.loop && t < GLOW + (HEAD[name] || 0) && DETAIL > 0.5) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= 0.45 * (1 - t / (GLOW + (HEAD[name] || 0))); anim(ctx, name, t, x, y, k, q); ctx.restore(); }
@@ -252,9 +252,10 @@ function goldBody(im) {
 /* ── 사람 — 등 뒤 붉은 기류 · 손에 든 봉 · 몸 앞 번개. drawHero 안(발밑 기준, 떠오른 높이 · 좌우 뒤집힘이 걸린 자리)에서 부른다 ── */
 const FX_HOLD = ["swing", "chop", "stab", "thrust", "lash", "dashcut"].map((k) => `sk_wk_${k}`);
 const busy = (h, s, g) => { const A = s.act; if (A && !(A.k === "clone" && A.T === undefined) && !(A.k === "pillar" && A.T === undefined) && !(A.k === "slab" && A.t > SL.lift.at + 0.1) && A.k !== "chase" && A.k !== "form" && A.k !== "combo") return true; return !!g?.fx?.some((f) => f.own && f.pi === h.pi && FX_HOLD.includes(f.kind)); };
+const SASH = [0.62, 0.66, 0.7, 0.78, 0.85];         // 천 자락 크기 — 분노 단계(0 · 25 · 50 · 75 · 100)마다 조금씩 커진다. 색은 25 부터 진한 붉은색과 황금색
 export function drawWukongHero(ctx, h, back, time, g, view) {
   const s = wukongSeen(h) || null, tier = s ? wkTier(s.rage) : 0; warm();
-  if (back) { if (tier >= 3) { pfx(ctx, "sash", time, 0, 2, tier >= 4 ? 0.85 : 0.65); anim(ctx, "aura", time, 0, 4, 1.05); } }
+  if (back) { if (s) pfx(ctx, "sash", time, 0, 2, SASH[tier], 0, { row: tier >= 3 ? 2 : tier ? 1 : 0 }); if (tier >= 3) { anim(ctx, "aura", time, 0, 4, 1.05); } }
   const behind = view === "back";
   if (back === (behind || WK_FORMS[s?.form]?.id === "giant") && s && !busy(h, s, g)) {     // 손에 든 봉 — 장봉은 비스듬히, 거대봉은 어깨에, 단봉은 짧게
     const f = WK_FORMS[s.form].id, sw = Math.sin(time * 2.2) * 0.8;

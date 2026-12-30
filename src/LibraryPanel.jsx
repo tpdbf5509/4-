@@ -32,7 +32,7 @@ function Block({b}) {
 // 브라우저의 다단 조판으로 긴 문단도 실제 줄 높이에 맞춰 다음 종이로 흐른다.
 function FlowPage({book, index, measure}) {
   return <div className="lib-flow-window">
-    <div ref={measure} className="lib-flow" style={{transform: `translateX(-${index * 100}%)`}}>
+    <div ref={measure} className={`lib-flow${book.reflow === 'page' ? ' paged' : ''}`} style={{transform: `translateX(-${index * 100}%)`}}>
       {book.pages.flat().map((line, i) => {
         if (typeof line !== 'string') return <Block key={i} b={line}/>;
         const section = /^\d+쪽 [–—] (.+)$/.exec(line);

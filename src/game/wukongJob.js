@@ -1,27 +1,85 @@
-/* ── 히든 직업 WUKONG 013(제천대성) 판정 — 평타 3타 · 스킬 12종 · 대소여의 · 분노(12월 30일 사용자 기획서 v2.0, 격자 연습장에만) ─────────────
+/* ── 히든 직업 WUKONG 013(제천대성) 판정 — 평타 3타 · 스킬 12종 · 대소여의 · 분노(12월 30일 사용자 기획서 v2.0, 같은 날 실제 게임) ─────────────
    수치는 wukongData.js. 여기서는 셈만 하고, 화면은 연출(fx sk_wk_*)과 h.wk 상태(wukongArt.js)만 그린다.
-   켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "wukong", jobs: { wukong: { lv } }, version: 1 }.
+   켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "wukong", jobs: { wukong: { lv, xp, tr } }, version: 1 }.
    상태 h.wk — 대기 · 분노 · 봉 형태 · 지금 하는 기술 act(한 번에 하나) · 예약 q · 이동 move. 저장하지 않는다.
    분노 단계는 기술을 처음 누른 때의 값(src.rage)이 후속타까지 간다. 자리 셈은 checkmaterJob.js, 엔진 E 는 rpg.js leviathanEngine 을 함께 쓴다.
-   shortcut: 실제 게임 · 손님 화면으로 가는 스냅샷이 없다. 실제 게임에 열 때 영웅 줄 끝에 더한다. */
+   손님 화면은 스냅샷 값 h.wkv(영웅 줄 81, packWukong)를 같은 꼴로 읽고, 스냅샷 사이의 시간은 wukongVisual 이 흘린다. */
+import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";
 import { faceAim } from "./faceDir.js";
 import { JOB_TUNE } from "./jobTuneData.js";
 import { gd, off, unit, foes, lane, wallCut, nearest, aim, spot } from "./checkmaterJob.js";
 import { WUKONG, WUKONG_ID, WK_RAGE as RG, WK_DEF, WK_FORMS, WK_BASIC as BA, WK_SKILLS, WK_POLE as PO, WK_COMBO as CO, WK_SLAB as SL, WK_WHIRL as WH, WK_CHASE as CH,
-  WK_COUNTER as CT, WK_CLOUD as CL, WK_CLONE as CN, WK_PILLAR as PI, WK_HEAVY as HV, WK_SKY as SK, WK_ULT as UL, WK_FORM as FM, WK_FORCE as FC, wkTier } from "./wukongData.js";
+  WK_COUNTER as CT, WK_CLOUD as CL, WK_CLONE as CN, WK_PILLAR as PI, WK_HEAVY as HV, WK_SKY as SK, WK_ULT as UL, WK_FORM as FM, WK_FORCE as FC, WK_JOB as JB, WK_TRAIN_NAMES, WK_TRAIN_OF, WK_SLOTS, WUKONG_NAME, wkTier, wkDmgMul } from "./wukongData.js";
 
 const DIM = "#c9c0a8", WARN = "#f0dcb4", GOLD = "#e8c874", TAU = Math.PI * 2;
 
 export const wukongOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.active === WUKONG_ID && h.bag.hj.jobs?.[WUKONG_ID] && (WUKONG.live || h.map === "sandbox"));
 
+// 그림 — 손님 화면은 스냅샷 값(h.wkv)
+export const wukongLook = (h) => !!h && (!!h.wkv || wukongOn(h));
+
+const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.floor(Number(v) || 0)));
+// 저장 칸 { lv, xp, tr } — 체크메이터 cleanCkJob 과 같은 꼴
+export const wkJobNeed = (lv) => JB.xp.base + JB.xp.per * lv;
+export const wkTrainNeed = (l) => JB.train.base + JB.train.per * l;
+export function cleanWkJob(d) {
+  d = d && typeof d === "object" ? d : {};
+  const lv = clampN(d.lv, 1, JB.maxLv) || 1;
+  const tr = [0, 1, 2].map((i) => {
+    const q = Array.isArray(d.tr) && Array.isArray(d.tr[i]) ? d.tr[i] : [0, 0], l = clampN(q[0], 0, JB.train.max);
+    return [l, l >= JB.train.max ? 0 : clampN(q[1], 0, wkTrainNeed(l) - 1)];
+  });
+  return { lv, xp: lv >= JB.maxLv ? 0 : clampN(d.xp, 0, wkJobNeed(lv) - 1), tr };
+}
+const jobOf = (h) => { const J = h.bag.hj.jobs[WUKONG_ID]; if (!Array.isArray(J.tr) || !Number.isFinite(J.xp)) Object.assign(J, cleanWkJob(J)); return J; };
+
 /* 켜기 — 1차 전직 · BLOOD-001 · 다른 히든 직업과 함께 쓰지 못한다 */
-export function unlockWukong(h) {
-  h.bag.hj = { active: WUKONG_ID, jobs: { ...(h.bag.hj?.jobs || {}), [WUKONG_ID]: { lv: 1 } }, version: 1 };
+export function unlockWukong(h, opt = {}) {
+  const old = h.bag.hj?.jobs || {};
+  h.bag.hj = { active: WUKONG_ID, jobs: { ...old, [WUKONG_ID]: cleanWkJob({ ...cleanWkJob(old[WUKONG_ID]), ...(opt.lv ? { lv: opt.lv, xp: 0 } : {}), ...(opt.tr ? { tr: opt.tr } : {}) }) }, version: 1 };
+  h.env = null; h.gm = null; h.gmv = null; h.en = null; h.nc = null; h.ncv = null; h.il = null; h.ilv = null; h.wy = null; h.wyv = null; h.lev = null; h.levv = null; h.ks = null; h.ksv = null; h.dc = null; h.dcv = null; h.wm = null; h.wmv = null; h.ckm = null; h.ckv = null;
   if (h.bag.bd?.on) h.bag.bd = { ...h.bag.bd, on: 0 };
   h.advClass = ""; h.advQ = null; h.advM = 0; h.as = null; h.healMode = false;
-  h.bd = null; h.bag.e = 0; h.wk = null;
+  h.bd = null; h.bag.e = 0; h.wk = null; h.wkv = null;
   h.bag.v = (h.bag.v || 0) + 1;
+}
+export function dropWukong(h) {
+  if (h.bag?.hj?.active !== WUKONG_ID) return;
+  h.bag.hj = { ...h.bag.hj, active: "" };
+  h.wk = null; h.wkv = null;
+  h.bag.v = (h.bag.v || 0) + 1;
+}
+
+/* ── 직업 경험치 · 연마 — 체크메이터 jobXp · trainXp 와 같은 꼴. 1분에 직업 경험치 120 까지 ── */
+const grew = (E, g, h, text, up) => { h.bag.v = (h.bag.v || 0) + 1; E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - (up ? 140 : 160), text, color: GOLD, t: 1.4, life: 1.4, who: h.pi, ...(up ? { snd: "lvup" } : {}) }); };
+function jobXp(E, g, h, n) {
+  if (!wukongOn(h)) return;
+  const J = jobOf(h), s = st(h);
+  if (J.lv >= JB.maxLv) return;
+  if (!s.xm || (g.t || 0) - s.xm[0] >= 60) s.xm = [g.t || 0, 0];
+  n = Math.min(n, JB.xp.perMin - s.xm[1]);
+  if (n <= 0) return;
+  s.xm[1] += n; J.xp += n * growMul(h);
+  const was = J.lv;
+  while (J.lv < JB.maxLv && J.xp >= wkJobNeed(J.lv)) { J.xp -= wkJobNeed(J.lv); J.lv += 1; }
+  if (J.lv >= JB.maxLv) J.xp = 0;
+  if (J.lv > was) grew(E, g, h, `${WUKONG_NAME} 직업 레벨 ${J.lv}`, 1);
+}
+function trainXp(E, g, h, i) {
+  const q = jobOf(h).tr[i];
+  if (!q || q[0] >= JB.train.max) return;
+  const was = q[0];
+  q[1] += JB.train.cast * growMul(h);
+  while (q[0] < JB.train.max && q[1] >= wkTrainNeed(q[0])) { q[1] -= wkTrainNeed(q[0]); q[0] += 1; }
+  if (q[0] >= JB.train.max) q[1] = 0;
+  if (q[0] > was) grew(E, g, h, `${WK_TRAIN_NAMES[i]} ${q[0]}`);
+}
+// 처치 — 직업 경험치(허수아비 제외). 일반 몹 1 · 사냥터 보스 10 · 던전 · 토벌 20
+export function wukongKill(E, g, m, got) {
+  if (!m || m.type === "dummy") return;
+  const n = m.boss ? (m.dg || m.raid ? JB.xp.raid : JB.xp.boss) : JB.xp.mob;
+  for (const h of got) jobXp(E, g, h, n);
 }
 
 const NO_CD = { ...Object.fromEntries(Object.keys(WK_SKILLS).map((k) => [k, 0])), atk: 0 };   // form — 전환 · atk — 대소여의 공격
@@ -38,7 +96,7 @@ export function wukongRage(h, n) {
 // 실제로 깎인 체력만큼(rpg.js hurtHero 가 보호막 · 감소를 모두 거친 뒤 부른다). 체력 소모(drain)는 부르지 않는다
 export function wukongHurt(h, lost) { if (wukongOn(h) && lost > 0) { st(h).calm = 0; wukongRage(h, lost / (h.max || 1) * RG.gain); } }
 export const wukongFill = (h) => { if (wukongOn(h)) { const s = st(h); s.rage = RG.max; s.maxT = RG.hold; } };   // 훈련장 「스택 가득」
-const makeSrc = (E, h, basic) => { const s = st(h), tier = wkTier(s.rage); return { cast: E.cast(h, basic ? "basic" : s.act?.k === "ult" ? "ult" : "wk"), basic, rage: s.rage, tier, base: E.base(h) * (1 + RG.tiers[tier][1]) }; };
+const makeSrc = (E, h, basic) => { const s = st(h), tier = wkTier(s.rage), k = basic ? "basic" : s.act?.k; return { k, cast: E.cast(h, basic ? "basic" : s.act?.k === "ult" ? "ult" : "wk"), basic, rage: s.rage, tier, base: E.base(h) * (1 + RG.tiers[tier][1]) * wkDmgMul(jobOf(h), k) }; };
 const mad = (src, D) => src.rage >= D.rage;       // 강화 조건 — 처음 누른 때의 분노
 // 기본 방어력 80% — 바탕 직업의 기본 감소를 걷고 근접 직업(검사) 감소로 다시 센다
 export const wukongTake = (h) => (h && h.wk && wukongOn(h) ? (1 - JOB_TUNE.warrior.cut) / (h.job === "warrior" ? 1 - JOB_TUNE.warrior.cut : 1) / WK_DEF : 1);
@@ -58,6 +116,7 @@ const pathOf = (E, h, x, y, ax, ay, len) => wallCut(E, h, ax, ay, len, x, y);
 function hit(E, g, h, src, o, mul) {
   const prev = h.cast; h.cast = src.cast;
   try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul); } finally { h.cast = prev; }
+  if (!src.tx && o.type !== "dummy") { src.tx = 1; trainXp(E, g, h, WK_TRAIN_OF[src.k]); }   // 시전당 한 번 · 허수아비는 연마를 주지 않는다
   st(h).calm = 0;
   F(E, g, h, "hit", 0.3, { x: o.x, y: o.y, tier: src.tier, soft: h.wk?.act?.k === "ult" ? 1 : 0 });
 }
@@ -140,7 +199,7 @@ function blocked(E, g, h, k) {
 }
 function begin(E, g, h, k, reach, more = {}) {
   const s = st(h), D = WK_SKILLS[k], [ax, ay] = aim(E, g, h, reach);
-  const A = s.act = { k, t: 0, ax, ay, on: {}, root: 1, pt: null, seen: new Set(), ...more };
+  const A = s.act = { k, id: (s.n = ((s.n || 0) + 1) % 1000), t: 0, ax, ay, on: {}, root: 1, pt: null, seen: new Set(), ...more };
   A.src = makeSrc(E, h); s.fk = null; s.step = 0;
   s.cd[k === "form" ? "atk" : k] = k === "form" ? FM.atkCd : D.cd;
   call(E, g, h, k === "form" ? FM[A.f].name : D.name);
@@ -578,6 +637,7 @@ export function wukongGuard(E, g, h, source) {
 export function tickWukong(E, g, h, dt) {
   if (!wukongOn(h)) { h.wk = null; return; }
   const s = st(h);
+  h.wkv = null;                                                          // 판정하는 쪽은 스냅샷 값을 쓰지 않는다(손님이 방장이 된 뒤)
   if (s.map !== h.map) { wukongStop(h); s.map = h.map; }
   for (const k in s.cd) s.cd[k] = E.cdOff(g, h) ? 0 : Math.max(0, s.cd[k] - dt);
   s.stepT = Math.max(0, s.stepT - dt); s.swing = Math.max(0, s.swing - dt);
@@ -608,14 +668,57 @@ export function wukongDown(h) { if (h.wk) { wukongStop(h); Object.assign(h.wk, {
 /* ── 화면 값 ── */
 // 일봉멸천 — 바퀴 q 의 지금 모습. u 시간 몫 · e 돈 몫(0~1) · ang 봉이 가리키는 각(땅 기준)
 export function ultSweep(A, q) { const u = Math.max(0, Math.min(1, (A.t - q.t0) / q.dur)), e = u * u * (3 - 2 * u); return { u, e, ang: Math.atan2(A.ay, A.ax) + q.dir * TAU * e }; }
-export const wukongSeen = (h) => (h && h.wk && wukongOn(h) ? h.wk : null);
+export const wukongSeen = (h) => (h ? h.wkv || (h.wk && wukongOn(h) ? h.wk : null) : null);
 export const wukongAir = (h) => wukongSeen(h)?.air || 0;
 export const wukongHidden = (h) => { const A = !(h.down > 0) && wukongSeen(h)?.act; return !!A && A.k === "combo" && A.t > 0.05 && A.t < CO.body; };   // 칠십이변 — 변신한 동안 본래 몸을 그리지 않는다
 export function wukongSpd(h) { const A = wukongSeen(h)?.act; return !A ? 1 : A.root ? 0 : A.k === "whirl" ? WH.walk : A.k === "cloud" ? CL.spd : 1; }
 export function wukongView(h) {
   const s = wukongSeen(h) || (wukongOn(h) ? st(h) : null);
   if (!s) return null;
-  const A = s.act;
-  return { lv: 1, cd: { ...s.cd }, rage: s.rage, tier: wkTier(s.rage), maxT: s.maxT, form: s.form, act: A ? A.k : "", charge: A?.k === "heavy" && A.T === undefined ? A.c : 0,
+  const A = s.act, J = h.wkv || jobOf(h);
+  return { lv: J.lv, xp: J.xp, tr: J.tr, cd: { ...s.cd }, rage: s.rage, tier: wkTier(s.rage), maxT: s.maxT, form: s.form, act: A ? A.k : "", charge: A?.k === "heavy" && A.T === undefined ? A.c : 0,
     more: !!A && (A.k === "pole" ? A.T === undefined : A.k === "slab" ? A.on.drop && A.T === undefined : A.k === "whirl" ? !A.T && A.t >= WH.turn : A.k === "counter" ? A.T === undefined : A.k === "cloud" ? A.ride && A.T === undefined : A.k === "clone" ? A.T === undefined : A.k === "pillar" ? A.on.drop && A.T === undefined : A.k === "ult" ? A.t >= UL.up + UL.turn && A.T === undefined : A.k === "heavy" && A.T === undefined) };
+}
+
+/* ── 스냅샷 — 영웅 줄 81. 뒤에만 더한다. 0 이면 이 직업이 아니다 ──
+   act 칸은 그림(wukongArt.js)과 화면 값이 읽는 것만 싣는다. 근두운이 지나온 길(pts)은 길어서 싣지 않고 손님 화면이 걸은 자리로 스스로 잇는다 */
+const r2 = (v) => Math.round((+v || 0) * 100) / 100, CDS = [...WK_SLOTS.map((q) => q.s), "atk"], ACTS = Object.keys(S);
+const ON = ["drop", "fall", "wave", "grow", "smash", "land"], EXTRA = ["root", "c", "full", "side", "len", "sx", "a0", "ride", "gone", "f"];
+function packAct(A) {
+  const e = {};
+  for (const k of EXTRA) if (A[k] !== undefined) e[k] = typeof A[k] === "number" ? r2(A[k]) : A[k];
+  if (A.hitT) e.hitT = A.hitT.map(r2);
+  if (A.cracks?.length) e.cracks = A.cracks.map((q) => q.map(Math.round));
+  if (A.spins) e.spins = A.spins.map((q) => [r2(q.t0), q.dur, q.dir, Math.round(q.r), q.done ? 1 : 0]);
+  return [ACTS.indexOf(A.k), A.id, r2(A.t), A.T === undefined ? -1 : r2(A.T), r2(A.ax), r2(A.ay), Math.round(A.x || 0), Math.round(A.y || 0), r2(A.src.rage), ON.reduce((v, k, i) => v | (A.on[k] ? 1 << i : 0), 0), e];
+}
+export function packWukong(h) {
+  if (!wukongOn(h)) return 0;
+  const J = jobOf(h), s = st(h);
+  return [1, J.lv, J.xp, J.tr, CDS.map((k) => r2(s.cd[k])), r2(s.rage), r2(s.maxT), s.form, r2(s.air), r2(s.mv[0]), r2(s.mv[1]), s.act ? packAct(s.act) : 0];
+}
+export function applyWukong(h, a) {
+  if (!Array.isArray(a) || a[0] !== 1) { h.wkv = null; return; }           // 누락 · 0 · 모르는 버전 — 표시 상태를 지운다
+  const old = h.wkv, cd = Array.isArray(a[4]) ? a[4] : [], q = a[11], k = Array.isArray(q) && ACTS[q[0]];
+  let A = null;
+  if (k) {
+    const e = q[10] && typeof q[10] === "object" ? q[10] : {}, was = old?.act?.k === k && old.act.id === q[1] ? old.act : null, rage = +q[8] || 0;
+    A = { k, id: q[1], t: was && Math.abs(was.t - q[2]) < 0.12 ? was.t + (q[2] - was.t) * 0.2 : q[2], ax: q[4], ay: q[5], x: q[6], y: q[7], src: { rage, tier: wkTier(rage) },   // 시간은 조금씩만 맞춰 그림이 앞뒤로 떨지 않게 한다
+      on: Object.fromEntries(ON.filter((_, i) => q[9] & (1 << i)).map((n) => [n, 1])), cracks: [], pts: was?.pts || [[h.x, h.y]] };
+    for (const n of [...EXTRA, "hitT", "cracks"]) if (e[n] !== undefined) A[n] = e[n];
+    if (q[3] >= 0) A.T = q[3];
+    if (Array.isArray(e.spins)) A.spins = e.spins.map((z) => ({ t0: z[0], dur: z[1], dir: z[2], r: z[3], done: z[4] }));
+  }
+  h.wkv = { ...cleanWkJob({ lv: a[1], xp: a[2], tr: a[3] }), cd: Object.fromEntries(CDS.map((n, i) => [n, +cd[i] || 0])), rage: +a[5] || 0, maxT: +a[6] || 0, form: WK_FORMS[a[7]] ? a[7] : 0,
+    air: old ? old.air : +a[8] || 0, air1: +a[8] || 0, mv: [+a[9] || 0, +a[10] || 0], act: A };
+}
+// 손님 화면 — 스냅샷 사이의 시간과 높이를 흘리고 근두운이 지나온 길을 잇는다. 그림만
+export function wukongVisual(h, dt) {
+  const s = h.wkv; if (!s) return;
+  s.air += (s.air1 - s.air) * Math.min(1, dt * 18);
+  const A = s.act; if (!A) return;
+  A.t += dt;
+  if (A.k !== "cloud" || !A.ride || A.T !== undefined) return;
+  const L = A.pts.at(-1);
+  if (Math.hypot(h.x - L[0], h.y - L[1]) >= CL.gapPt && A.pts.length < CL.maxPts) A.pts.push([Math.round(h.x), Math.round(h.y)]);
 }

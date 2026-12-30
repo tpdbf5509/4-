@@ -8,7 +8,7 @@ import { SLASH, WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW, LV_JOB, LV_TRAIN_NAMES, LV_UNLOCK, lvLock, lvUnlockText } from "./leviathanData.js";
 import { CHECKMATER_NAME, CHECKMATER_TITLE, CK_BASE_MUL, CK_PIECE, CK_CHECK, CK_MATE, CK_TAP, CK_SKILLS, CK_SLOTS, CK_JOB, CK_TRAIN_NAMES, CK_TRAIN_OF } from "./checkmaterData.js";
 import { BLACKDRAGON_NAME, BLACKDRAGON_TITLE, BD_BASE_MUL, BD_SCALE, BD_AWAKE, BD_BASIC, BD_SKILLS, BD_SLOTS, BD_JOB, BD_TRAIN_NAMES, BD_TRAIN_OF } from "./blackdragonData.js";
-import { WUKONG_NAME, WUKONG_TITLE, WK_BASE_MUL, WK_RAGE, WK_BASIC, WK_FORMS, WK_FORM, WK_SKILLS, WK_SLOTS } from "./wukongData.js";
+import { WUKONG_NAME, WUKONG_TITLE, WK_BASE_MUL, WK_RAGE, WK_BASIC, WK_FORMS, WK_FORM, WK_SKILLS, WK_SLOTS, WK_JOB, WK_TRAIN_NAMES, WK_TRAIN_OF } from "./wukongData.js";
 import { KITSUNE_NAME, KITSUNE_TITLE, KS_BASE_MUL, KS_FOX, KS_MARK, KS_BACK, KS_CLAW, KS_CRESCENT, KS_THREAD, KS_DROP, KS_SPIN, KS_COUNTER, KS_MOON, KS_AWAKEN, KS_JAW, KS_GATE, KS_ULT,
   KS_SLOTS, KS_JOB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX } from "./kitsuneData.js";
 import { FLAME_ID, FROST_ID, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITLE, DC_BASE_MUL, DC_FREEZE, DC_JOB, FL_FLOWER, FL_BASIC, FL_EMP, FL_SKILLS, FL_SLOTS,
@@ -463,13 +463,16 @@ function wukong() {
   };
   const T = WK_RAGE.tiers.slice(1);
   return {
-    id: "wukong", name: WUKONG_NAME, title: WUKONG_TITLE,
+    id: "wukong", name: WUKONG_NAME, title: WUKONG_TITLE, trainNames: WK_TRAIN_NAMES,
     rules: [`맞아서 잃은 체력만큼 분노가 쌓입니다. 최대 체력의 절반을 잃으면 ${WK_RAGE.max}입니다. 보호막이 막은 피해와 스스로 쓴 체력은 세지 않습니다.`,
       `분노 ${T.map((q) => q[0]).join(", ")}에서 공격력이 ${T.map((q) => pct(q[1])).join(", ")} 오릅니다. 분노 ${T[1][0]}부터 평타도 빨라집니다.`,
       `분노가 ${WK_RAGE.max}이 되면 ${WK_RAGE.hold}초 동안 유지되고 0으로 돌아갑니다. 그 전에는 싸움을 멈춘 지 ${WK_RAGE.calm}초 뒤부터 줄어듭니다.`,
-      "스킬의 강화는 처음 누른 때의 분노로 정해집니다.", "무기를 들 수 없습니다."],
-    basic: { s: "fire", act: "fire", name: WK_BASIC.name, lv: 1, desc: ["거대봉의 세 번째 타격은 앞쪽으로 좁은 충격파를 보냅니다."], stats: [["사거리", WK_BASIC.range], ["타격", WK_BASIC.hits.map((q) => P(q.mul)).join(" · ")]] },
-    skills: WK_SLOTS.map((q) => ({ ...q, name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${q.s === "form" ? F.atkCd : K[q.s].cd}초`], ...D[q.s].stats] })),
+      "스킬의 강화는 처음 누른 때의 분노로 정해집니다.",
+      `직업 레벨은 몬스터를 잡으면 오릅니다(최대 ${WK_JOB.maxLv}). 1레벨마다 모든 피해가 ${pct(WK_JOB.fx.lvDmg)} 늘어납니다.`,
+      `연마는 그 갈래 스킬이 맞으면 시전마다 오릅니다(각 최대 ${WK_JOB.train.max}). 1레벨마다 그 갈래 피해가 ${pct(WK_JOB.fx.trDmg)} 늘어납니다. 여의 연마는 평타도 올립니다. 허수아비는 연마를 주지 않습니다.`,
+      "무기를 들 수 없습니다."],
+    basic: { s: "fire", act: "fire", tag: WK_TRAIN_NAMES[WK_TRAIN_OF.basic], name: WK_BASIC.name, lv: 1, desc: ["거대봉의 세 번째 타격은 앞쪽으로 좁은 충격파를 보냅니다."], stats: [["사거리", WK_BASIC.range], ["타격", WK_BASIC.hits.map((q) => P(q.mul)).join(" · ")]] },
+    skills: WK_SLOTS.map((q) => ({ ...q, tag: WK_TRAIN_NAMES[WK_TRAIN_OF[q.s]], name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${q.s === "form" ? F.atkCd : K[q.s].cd}초`], ...D[q.s].stats] })),
   };
 }
 

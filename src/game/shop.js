@@ -37,6 +37,8 @@ import { engineerOn } from "./engineerJob.js";
 import { dancerDuelPotion } from "./dancerJob.js";
 import { checkmaterOn } from "./checkmaterJob.js";
 import { CHECKMATER_NAME } from "./checkmaterData.js";
+import { wukongOn } from "./wukongJob.js";
+import { WUKONG_NAME } from "./wukongData.js";
 import { blackdragonOn } from "./blackdragonJob.js";
 import { BLACKDRAGON_NAME } from "./blackdragonData.js";
 import { hiddenName } from "./hiddenUnique.js";
@@ -469,6 +471,7 @@ export function whyEquip(h, u) {
   else if (leviathanOn(h)) out.push("Leviathan 007 은 무기를 들 수 없습니다");   // 카드는 직업 고유 투사체(무기 아님)
   else if (necroOn(h) && !ncWeaponOk(w)) out.push(`Necromancer 004 는 ${NC_WEAPON_ITEM.name}만 들 수 있습니다`);   // 11월 20일 사용자 — 아르카디온처럼 전용 무기 하나만   // 히든 직업 공통 — 무기 금지(연습장에서만 켜진다)   // 무기 장착 금지(사용자 기획) — 가방의 무기는 그대로 남는다
   else if (checkmaterOn(h)) out.push(`${CHECKMATER_NAME} 는 무기를 들 수 없습니다`);
+  else if (wukongOn(h)) out.push(`${WUKONG_NAME} 은 무기를 들 수 없습니다`);
   else if (blackdragonOn(h)) out.push(`${BLACKDRAGON_NAME} 는 흑룡도만 씁니다`);
   return out;
 }

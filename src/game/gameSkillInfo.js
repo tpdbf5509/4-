@@ -18,6 +18,7 @@ import { leviathanOn } from "./leviathanJob.js";   // Leviathan 007(12월 6일 �
 import { kitsuneOn, kitsuneView } from "./kitsuneJob.js";   // Kitsune 009(12월 15일 스킬 설명 창)
 import { dancerJob } from './dancerJob.js';
 import { checkmaterView } from './checkmaterJob.js';
+import { wukongView } from './wukongJob.js';
 import { blackdragonView } from './blackdragonJob.js';
 import { slashInfo, hiddenSkillInfo, withLvLocks } from "./hiddenSkillInfo.js";
 
@@ -219,6 +220,8 @@ export function gameSkillInfo(h) {
   if (dj) return { info: hiddenSkillInfo(dj), lv: (h.bag.hj.jobs[dj] || {}).lv || 1 };
   const cv = checkmaterView(h);   // CHECKMATER 012(12월 29일 실제 게임)
   if (cv) return { info: hiddenSkillInfo("checkmater"), lv: cv.lv };
+  const wk = wukongView(h);   // WUKONG 013(12월 30일 실제 게임)
+  if (wk) return { info: hiddenSkillInfo("wukong"), lv: wk.lv };
   const hr = blackdragonView(h);   // BLACK DRAGON 014(12월 31일 실제 게임)
   if (hr) return { info: hiddenSkillInfo("blackdragon"), lv: hr.lv };
   const bv = bloodView(h);

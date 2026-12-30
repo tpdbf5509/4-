@@ -45,7 +45,7 @@ function anim(ctx, name, t, x, y, k, o = {}) {
 }
 /* 전용 pixelfx 이펙트 — 터지는 첫 두세 칸은 빛 더하기로 한 번 더 얹어 번쩍이게 한다. tier 가 100 이면 진홍 줄. skip 앞 칸을 건너뛴다 */
 const GLOW = 0.1;                                  // 번쩍이는 시간(초)
-const HEAD = { ruyi: 0.05, lance: 0.05, lotus: 0.08, heaven: 0.14, sunder: 0.08, bloom: 0.08 };   // 첫 흰 칸을 건너뛴다 — 맞는 순간 멈칫(halt)할 때 활짝 벌어진 칸이 보이게
+const HEAD = { ruyi: 0.05, lance: 0.05, lotus: 0.08, heaven: 0.14, sunder: 0.08, bloom: 0.08, blast: 0.125 };   // 첫 흰 칸을 건너뛴다 — 맞는 순간 멈칫(halt)할 때 활짝 벌어진 칸이 보이게
 function pfx(ctx, name, t, x, y, k, tier = 0, o = {}) {
   if (t < 0) return;
   const S = WK_PX[name], q = { ...o, row: o.row ?? (S.one ? 0 : crim(tier)) };
@@ -121,7 +121,7 @@ const FLOOR = {
   ruin(ctx, f, T) { pfx(ctx, "ripple", T, f.x, f.y, f.r / 220, f.tier); pfx(ctx, "vein", T, f.x, f.y, f.r / 80, f.tier); spr(ctx, "crack", 2, f.x, f.y, f.r / 66, { a: clamp((f.life - T) / 0.25) }); },
   roar: (ctx, f, T) => pfx(ctx, "ripple", T, f.x, f.y, f.r / 260, f.tier),
   crack(ctx, f, T) { pfx(ctx, "ripple", T, f.x, f.y, f.r / 160, f.tier); pfx(ctx, "vein", T, f.x, f.y, f.r / 88, f.tier); spr(ctx, "crack", T < 0.05 ? 1 : 2, f.x, f.y, f.r / 60, { a: clamp((f.life - T) / 0.3) }); },
-  quake(ctx, f, T) { pfx(ctx, "whorl", T, f.x, f.y, f.r / 205 * (f.fin ? 1 : 0.8), f.tier); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; pfx(ctx, "vein", T, f.x + Math.cos(a) * f.r * 0.62, f.y + Math.sin(a) * f.r * 0.62 * SQ, 1.2, f.tier); spr(ctx, "crack", 2, f.x + Math.cos(a) * f.r * 0.62, f.y + Math.sin(a) * f.r * 0.62 * SQ, 1.25, { a: clamp((f.life - T) / 0.25) }); } },
+  quake: (ctx, f, T) => pfx(ctx, "whorl", T, f.x, f.y, f.r / 205 * (f.fin ? 1 : 0.8), f.tier),
 };
 const smash = (ctx, f, T) => {                     // 충격 — 낮은 먼지 고리 · 돌 몇 개 · 짧은 금빛 솟음
   const { x, y, r } = f, k = r / 62;
@@ -134,7 +134,8 @@ const smash = (ctx, f, T) => {                     // 충격 — 낮은 먼지 �
 
 const MOUNT = 0.95;                                // 오행산 크기 배율
 const FX = {
-  hit: (ctx, f, T) => { anim(ctx, "hit", T, f.x, f.y - 24, 1.15, { row: crim(f.tier), dur: f.life }); pfx(ctx, "ruyi", T, f.x, f.y - 26, 0.9, f.tier, { rot: rnd(f.x, f.y) * TAU }); },
+  // soft — 일봉멸천의 이펙트. 곧은 칼날 · 막대 모양을 쓰지 않는다(12월 30일 사용자)
+  hit: (ctx, f, T) => { if (f.soft) return anim(ctx, "puff", T, f.x, f.y - 4, 0.75, { dur: f.life }); anim(ctx, "hit", T, f.x, f.y - 24, 1.15, { row: crim(f.tier), dur: f.life }); pfx(ctx, "ruyi", T, f.x, f.y - 26, 0.9, f.tier, { rot: rnd(f.x, f.y) * TAU }); },
   swing: (ctx, f, T, x, y) => { const u = T / f.life; if (f.tier >= 4 && u > 0.12) swing(ctx, x, y, f.ax, f.ay, f.r * 0.9, f.w, f.step, u - 0.12, 0, 0, 0.45); else if (!f.pale && u > 0.1) swing(ctx, x, y, f.ax, f.ay, f.r * 0.8, f.w, f.step, u - 0.1, 0, 1, 0.8);   // 평상시 — 금빛 자취 안쪽을 진홍 자취가 뒤따른다
     swing(ctx, x, y, f.ax, f.ay, f.r, f.w, f.step, f.slow ? Math.max(0, (u - 0.25) / 0.75) : u, f.tier, f.pale ? 2 : crim(f.tier)); },
   chop: (ctx, f, T, x, y) => chop(ctx, x, y, f.ax, f.ay, f.len, f.w, T, f.at, f.life - T, f.tier),
@@ -199,13 +200,14 @@ const FX = {
   longcrack(ctx, f, T) {
     crackLine(ctx, f.x, f.y, f.ax, f.ay, f.len, f.w, T / 0.14, clamp((f.life - T) / 0.3));
     const n = Math.round(f.len / 62); for (let i = 1; i <= n; i++) { const d = f.len * i / (n + 0.3), t0 = d / f.len * 0.14, [x, y] = at(f.x, f.y, f.ax, f.ay, d, (i % 2 ? 1 : -1) * 12 * f.w); if (i % 2) anim(ctx, "dust", T - t0, x, y, 0.6); rocks(ctx, T - t0, x, y, 3, { R: 40 * f.w, seed: i }); }
+    if (f.soft) return pfx(ctx, "blast", T - 0.08, ...at(f.x, f.y, f.ax, f.ay, f.len * 0.94), 0.8, f.tier);
     pfx(ctx, "bloom", T - 0.12, ...at(f.x, f.y, f.ax, f.ay, f.len * 0.92), 0.4 * f.w, f.tier); pfx(ctx, "lotus", T - 0.12, ...at(f.x, f.y, f.ax, f.ay, f.len * 0.92), 0.7 * f.w, f.tier);
   },
   spike(ctx, f, T) { const n = Math.max(1, Math.round(f.len / 60)); crackLine(ctx, f.x, f.y, f.ax, f.ay, f.len, 0.7, T / 0.15, clamp((f.life - T) / 0.25)); for (let i = 1; i <= n; i++) { const t0 = i / n * 0.15, [x, y] = at(f.x, f.y, f.ax, f.ay, f.len * i / n), q = T - t0, up = q < 0 ? 0 : Math.min(1, q / 0.06) * clamp((f.life - T) / 0.15); if (up > 0.1) rod(ctx, x, y + 2, x + f.ax * 10, y - 46 * up, 10, f.tier); anim(ctx, "spurt", q, x, y + 5, 1.1, { row: crim(f.tier) }); pfx(ctx, "sunder", q, x, y + 2, 0.45, f.tier); } },
   quake(ctx, f, T) {                               // 일봉멸천 — 한 바퀴를 마치면 둘레의 땅이 솟는다. 마지막 바퀴는 가운데서 크게 터진다. 바닥 소용돌이는 FLOOR.quake
     const n = nq(12), P = Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [f.x + Math.cos(a) * f.r * 0.8, f.y + Math.sin(a) * f.r * 0.8 * SQ, i]; }).sort((a, b) => a[1] - b[1]);
-    for (const [x, y, i] of P) { const t = T - (i % 3) * 0.03, z = t > 0 ? Math.max(0, 300 * t - 480 * t * t) : 0; if (t < 0) continue; if (i % 2) { if (t < 0.6) spr(ctx, "slab", i % 4 > 1 ? 1 : 0, x, y - z, 0.6, { rot: t * (i % 4 - 1.5), sy: 0.8 }); else rocks(ctx, t - 0.6, x, y, 4, { R: 40, life: 0.3, seed: i }); } pfx(ctx, "sunder", t, x, y, 0.8, f.tier); }
-    if (f.fin) pfx(ctx, "bloom", T, f.x, f.y, 0.65, f.tier);
+    for (const [x, y, i] of P) { const t = T - (i % 3) * 0.03, z = t > 0 ? Math.max(0, 300 * t - 480 * t * t) : 0; if (t < 0) continue; if (i % 2) { if (t < 0.6) spr(ctx, "slab", i % 4 > 1 ? 1 : 0, x, y - z, 0.6, { rot: t * (i % 4 - 1.5), sy: 0.8 }); else rocks(ctx, t - 0.6, x, y, 4, { R: 40, life: 0.3, seed: i }); } anim(ctx, "dust", t, x, y, 0.8); if (i % 4 === 0) anim(ctx, "puff", t, x, y, 1.1); }
+    if (f.fin) pfx(ctx, "blast", T, f.x, f.y + 6, 1.15, f.tier);
   },
   turn: (ctx, f, T) => anim(ctx, "hit", T, f.x + 12, f.y - 30, 0.9, { dur: f.life }) || pfx(ctx, "hoop", T, f.x, f.y - 32, 0.5, f.tier, { dur: f.life }),
 };
@@ -229,7 +231,7 @@ export function drawWukongGround(ctx, g, M, sq) {
   for (const h of g.heroes) {
     const s = h && h.map === M.id && !(h.down > 0) && wukongSeen(h), A = s && s.act; if (!A) continue;
     ctx.save();
-    if (A.t < 0.55 && A.k !== "form") pfx(ctx, "ripple", A.t, h.x, h.y, 0.38, A.src?.tier || 0);   // 시전하는 발밑의 불꽃 고리
+    if (A.t < 0.55 && A.k !== "form") pfx(ctx, A.k === "ult" ? "whorl" : "ripple", A.t, h.x, h.y, A.k === "ult" ? 0.8 : 0.38, A.src?.tier || 0);   // 시전하는 발밑의 불꽃 고리
     if (A.k === "heavy" && A.T === undefined) { const b = Math.atan2(A.ay, A.ax); dash(ctx, [[h.x, h.y], ...ring(h.x, h.y, HV.r, b - HV.half, b + HV.half, 16), [h.x, h.y]], A.c >= 1 ? LINE : "rgba(236,204,132,.5)"); if (A.c >= 1) dash(ctx, ring(...at(h.x, h.y, A.ax, A.ay, HV.r * 0.7), HV.second.r), RED); }
     if (A.k === "whirl" && !A.T) { anim(ctx, "dust", A.t % 0.45, h.x, h.y, 1.1); pfx(ctx, "cyclone", A.t, h.x, h.y + 10, 1.3, A.src.tier); }
     if (A.k === "heavy" && A.T === undefined && A.c > 0.3) anim(ctx, "dust", A.t % 0.47, h.x, h.y, 0.6 + A.c * 0.3);
@@ -306,7 +308,7 @@ const busy = (h, s, g) => { const A = s.act; if (A && !(A.k === "clone" && A.T =
 const SASH = [0.62, 0.66, 0.7, 0.78, 0.85];         // 천 자락 크기 — 분노 단계(0 · 25 · 50 · 75 · 100)마다 조금씩 커진다. 색은 25 부터 진한 붉은색과 황금색
 export function drawWukongHero(ctx, h, back, time, g, view) {
   const s = wukongSeen(h) || null, tier = s ? wkTier(s.rage) : 0; warm();
-  if (back && s?.act && s.act.k !== "form" && s.act.t < 0.7) pfx(ctx, "halo", s.act.t, 0, -36, 0.72, tier);   // 시전 섬광 — 등 뒤 광배
+  if (back && s?.act && s.act.k !== "form" && s.act.k !== "ult" && s.act.t < 0.7) pfx(ctx, "halo", s.act.t, 0, -36, 0.72, tier);   // 시전 섬광 — 등 뒤 광배
   if (back) { if (s) pfx(ctx, "sash", time, 0, 2, SASH[tier], 0, { row: tier >= 3 ? 2 : tier ? 1 : 0 }); if (s) anim(ctx, "aura", time, 0, 4, tier >= 3 ? 1.05 : 0.8); }
   const behind = view === "back";
   if (back === (behind || WK_FORMS[s?.form]?.id === "giant") && s && !busy(h, s, g)) {     // 손에 든 봉 — 장봉은 비스듬히, 거대봉은 어깨에, 단봉은 짧게

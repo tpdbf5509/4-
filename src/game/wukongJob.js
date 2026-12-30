@@ -59,7 +59,7 @@ function hit(E, g, h, src, o, mul) {
   const prev = h.cast; h.cast = src.cast;
   try { (src.basic ? E.basic : E.strike)(g, h, o, src.base * mul); } finally { h.cast = prev; }
   st(h).calm = 0;
-  F(E, g, h, "hit", 0.3, { x: o.x, y: o.y, tier: src.tier });
+  F(E, g, h, "hit", 0.3, { x: o.x, y: o.y, tier: src.tier, soft: h.wk?.act?.k === "ult" ? 1 : 0 });
 }
 // 무리를 친다 — seen 을 주면 그 묶음에서 한 번만
 function each(E, g, h, src, list, mul, cc, seen) {
@@ -462,7 +462,7 @@ const S = {
     cast(E, g, h) { const A = begin(E, g, h, "ult", UL.r); A.spins = [{ t0: UL.up, dur: UL.turn, dir: 1, r: UL.r, mul: UL.mul, cc: { stun: UL.stun } }]; snd(E, g, h, `ckGrind:${UL.up - 0.12}`); },
     tick(E, g, h, s, A) {
       const D = UL, a0 = Math.atan2(A.ay, A.ax), T1 = D.up + D.turn;
-      at(A, "down", D.up, () => { F(E, g, h, "longcrack", 1, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: D.r, w: 1.4, tier: A.src.tier }); snd(E, g, h, "ckSlam", 0.25); snd(E, g, h, "ckRush:0.3"); halt(g, h, 0.08); A.again = 0; });
+      at(A, "down", D.up, () => { F(E, g, h, "longcrack", 1, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: D.r, w: 1.4, tier: A.src.tier, soft: 1 }); snd(E, g, h, "ckSlam", 0.25); snd(E, g, h, "ckRush:0.3"); halt(g, h, 0.08); A.again = 0; });
       if (A.T === undefined && A.t >= T1 && (again(A) || A.t >= T1 + D.wait)) {
         const N = D.second, L = D.third, t0 = (A.T = A.t) + D.back, r = N.r[0] + (N.r[1] - N.r[0]) * Math.min(1, (A.t - T1) / D.wait);
         A.spins.push({ t0, dur: N.turn, dir: -1, r, mul: N.mul, cc: { air: N.air } });

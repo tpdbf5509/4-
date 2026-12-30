@@ -28,6 +28,7 @@ const st = (h) => h.hr || (h.hr = { map: h.map, cd: { ...NO_CD }, act: null, q: 
 const ratio = (h) => Math.max(0, Math.min(1, (h.hp || 0) / (h.max || 1)));
 
 /* ── 도움 함수 ── */
+const look = (h, ax, ay) => { st(h).look = [ax, ay]; faceAim(h, ax, ay); };   // 몸과 검이 함께 보는 쪽 — 기술 도중에는 걷기 키가 몸을 돌리지 못한다(blackdragonAimLock)
 const say = (E, g, h, text, color = DIM) => void E.say(g, h.map, h.x, h.y - 90, text, color);
 const F = (E, g, h, kind, life, o = {}) => E.fx(g, h.map, { kind: `sk_hr_${kind}`, pi: h.pi, by: h.pi, t: life, life, ...o });
 const snd = (E, g, h, s, kick) => E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: s, ...(kick ? { kick, kickBy: h.pi } : {}) });
@@ -62,7 +63,7 @@ function glide(E, g, h, x, y, dur, { air = 0, arc = 0, ghost = 1 } = {}) {
   if (d > 1) { const l = pathOf(E, h, h.x, h.y, ax, ay, d); [to.x, to.y] = off(E, h.x, h.y, ax, ay, l); }
   E.keep(to, h.map);
   s.move = { t: 0, dur, from: [h.x, h.y], to: [to.x, to.y], a0: s.air, a1: air, arc };
-  if (ghost && Math.hypot(to.x - h.x, to.y - h.y) > 24) F(E, g, h, "ghost", 0.34, { x: h.x, y: h.y, x1: to.x, y1: to.y, z0: s.air, z1: air, dir: to.x < h.x ? -1 : 1 });
+  if (ghost && Math.hypot(to.x - h.x, to.y - h.y) > 24) F(E, g, h, "ghost", 0.34, { x: h.x, y: h.y, x1: to.x, y1: to.y, z0: s.air, z1: air, dir: Math.abs(to.x - h.x) < 8 ? h.dir : to.x < h.x ? -1 : 1 });
   return [to.x, to.y];
 }
 // 원을 따라 돈다 — 막힌 자리에서는 그 앞에 선다
@@ -77,7 +78,7 @@ function keysOf(h) { const H = h.hold || [], dx = (H.includes("right") ? 1 : 0) 
 /* ── 시전 ── */
 function begin(E, g, h, k, more = {}) {
   const s = st(h), D = BD_SKILLS[k], A = s.act = { k, t: 0, ax: h.dir || 1, ay: 0, on: {}, pt: null, end: D.next, x: h.x, y: h.y, ...more };
-  A.src = makeSrc(E, h); s.step = 0; s.cd[k] = D.cd; s.draw = D.next + 0.12;
+  A.src = makeSrc(E, h); s.step = 0; s.cd[k] = D.cd; s.draw = D.next + 0.12; look(h, A.ax, A.ay);
   E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text: D.name, color: RED, who: h.pi, t: 0.8, life: 0.8 });
   snd(E, g, h, "hrDraw");
   return A;
@@ -92,7 +93,7 @@ function line(E, g, h, k, len) {
 function place(E, g, h, k, reach) {
   const p = spot(E, g, h, reach), o = nearest(E, g, h, p[0], p[1], LOCK) || (h.inputPt ? null : nearest(E, g, h, h.x, h.y, reach)), A = begin(E, g, h, k);
   A.o = o; [A.x, A.y] = o ? [o.x, o.y] : p;
-  const [ax, ay, d] = unit(E, h.x, h.y, A.x, A.y); [A.ax, A.ay] = d > 1 ? [ax, ay] : E.face(h); faceAim(h, A.ax, A.ay); A.from = [h.x, h.y];
+  const [ax, ay, d] = unit(E, h.x, h.y, A.x, A.y); [A.ax, A.ay] = d > 1 ? [ax, ay] : E.face(h); look(h, A.ax, A.ay); A.from = [h.x, h.y];
   return A;
 }
 // 첫 칼에 벤 적만 중심이 따라간다. 피한 적은 쫓지 않는다
@@ -109,7 +110,7 @@ function wake(E, g, h, A, x, y, r = 150, wait = 0.1) {
     else if (D.awk === "tail") {                   // 지나온 길 전체와 마무리 자리
       const [tx, ty, len] = unit(E, fx, fy, x, y), set = new Set([...lane(E, g, h, fx, fy, tx, ty, len, 110), ...area(E, g, h, x, y, 100)]);
       each(E, g, h, src, [...set], mul); F(E, g, h, "tail", 0.5, { x: fx, y: fy, x1: x, y1: y });
-    } else { boom(E, g, h, src, x, y, r, mul); F(E, g, h, "jaws", 0.55, { x, y, r: r * 1.15, gold: 1 }); }
+    } else { boom(E, g, h, src, x, y, r, mul); F(E, g, h, "jaws", 0.55, { ax, ay, x, y, r: r * 1.15, gold: 1 }); }
     snd(E, g, h, "ckCross", 0.08);
   });
 }
@@ -125,7 +126,7 @@ const S = {
       glide(E, g, h, ...off(E, h.x, h.y, A.ax, A.ay, stay ? Math.max(0, A.o ? d - 58 : 0) : A.len), D.dash);
       const { x, y, src, ax, ay } = A;
       post(h, A, D.jaw.at, () => { boom(E, g, h, src, x, y, D.jaw.r, D.jaw.mul); F(E, g, h, "burst", 0.5, { x, y, r: D.jaw.r }); finish(E, g, h, 0.1, 0.04); wake(E, g, h, A, ...off(E, x, y, ax, ay, 40)); });
-      post(h, A, D.jaw.at - 0.2, () => F(E, g, h, "jaws", 0.62, { x, y, r: D.jaw.r * 1.35, bite: 0.2 }));
+      post(h, A, D.jaw.at - 0.2, () => F(E, g, h, "jaws", 0.62, { ax, ay, x, y, r: D.jaw.r * 1.35, bite: 0.2 }));
     },
     tick(E, g, h, s, A) {
       const D = BD_SKILLS.draw;
@@ -139,7 +140,7 @@ const S = {
       const D = BD_SKILLS.cross, Q = D.parry;
       if (A.ok && !A.on.ok) {
         A.on.ok = 1; const o = A.ok, [ax, ay] = unit(E, h.x, h.y, o.x, o.y); say(E, g, h, "정밀 반격", WARN); snd(E, g, h, "ckRay"); halt(g, h, 0.06); F(E, g, h, "parry", 0.35, { x: h.x + ax * 26, y: h.y - 32 + ay * 16 });
-        glide(E, g, h, ...off(E, o.x, o.y, ax, ay, 56), 0.08); [A.ax, A.ay] = [-ax, -ay]; faceAim(h, A.ax, A.ay);
+        glide(E, g, h, ...off(E, o.x, o.y, ax, ay, 56), 0.08); [A.ax, A.ay] = [-ax, -ay]; look(h, A.ax, A.ay);
         later(h, Q.at, () => { boom(E, g, h, A.src, o.x, o.y, Q.r, Q.mul); F(E, g, h, "line", 0.4, { x: o.x + ax * 120, y: o.y + ay * 90, ax: -ax, ay: -ay, len: 240, w: 1 }); snd(E, g, h, "ckCross", 0.08); });
       }
       at(A, "a", D.a.at, () => { first(E, g, h, A, cone(E, g, h, h.x, h.y, A.ax, A.ay, D.r, D.half), D.a.mul, { ax: A.ax, ay: A.ay }); F(E, g, h, "slash", 0.36, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, r: D.r, step: 0, tilt: 1 }); snd(E, g, h, "ckCut"); halt(g, h, 0.03); });
@@ -154,7 +155,7 @@ const S = {
       at(A, "turn", D.turn, () => {
         const px = -A.ay, py = A.ax, v = A.again ? steer(E, h, A) : null, sd = !A.again ? 0 : v && v[0] * px + v[1] * py < 0 ? -1 : 1, { x, y, src } = A, from = [h.x, h.y];
         if (sd) { const p = off(E, x, y, px * sd, py * sd, D.side); glide(E, g, h, ...p, 0.1); } else glide(E, g, h, ...A.from, 0.1);
-        const [bx, by] = sd ? [px * sd, py * sd] : [-A.ax, -A.ay];
+        const [bx, by] = sd ? [px * sd, py * sd] : [-A.ax, -A.ay]; if (sd) look(h, -px * sd, -py * sd);
         post(h, A, D.b.at, () => { boom(E, g, h, src, x, y, D.b.r, D.b.mul, { ax: bx, ay: by }); F(E, g, h, "line", 0.45, { x: x - bx * 130, y: y - by * 130 * E.squash, ax: bx, ay: by, len: 270, w: 1.3 }); F(E, g, h, "burst", 0.45, { x, y, r: 95 }); finish(E, g, h, 0.1, 0.04); A.from = from; wake(E, g, h, A, x, y); });
       });
     },
@@ -168,10 +169,10 @@ const S = {
       if (A.T === undefined && A.again && A.on.a) { A.T = A.t + D.cutIn; A.end = A.T; }
       if (A.T === undefined) while (A.n < D.n && A.t >= D.a.at + (A.n + 1) * D.gap - 1e-6) {
         A.n++; track(E, g, h, A); each(E, g, h, A.src, area(E, g, h, A.x, A.y, D.r), D.mul, { sm: 1 }); web(A.n); if (A.n % 2) snd(E, g, h, "ckCut");
-        if (A.n % 4 === 0 && ++A.side < D.swaps) glide(E, g, h, ...ringAt(E, A, D.ring, A.a0 + (A.side % 2 ? 0 : Math.PI) + (A.side > 1 ? 0.7 : 0)), 0.06);
+        if (A.n % 4 === 0 && ++A.side < D.swaps) glide(E, g, h, ...ringAt(E, A, D.ring, A.a0 + (A.side % 2 ? 0 : Math.PI) + (A.side > 1 ? 0.7 : 0)), 0.06), look(h, A.x - s.move.to[0], (A.y - s.move.to[1]) / E.squash);
       }
       const go = A.T !== undefined ? A.T : A.n >= D.n ? D.last.at : null;
-      if (go !== null) at(A, "last", go - 0.14, () => { track(E, g, h, A); const { x, y, src } = A, [ax, ay, d] = unit(E, h.x, h.y, x, y); if (d > 1) { A.ax = ax; A.ay = ay; faceAim(h, ax, ay); }
+      if (go !== null) at(A, "last", go - 0.14, () => { track(E, g, h, A); const { x, y, src } = A, [ax, ay, d] = unit(E, h.x, h.y, x, y); if (d > 1) { A.ax = ax; A.ay = ay; look(h, ax, ay); }
         F(E, g, h, "rift", 0.7, { x, y, w: 1, lead: 0.12 }); post(h, A, go, () => { boom(E, g, h, src, x, y, D.last.r, D.last.mul); F(E, g, h, "burst", 0.6, { x, y, r: D.last.r, big: 1 }); finish(E, g, h, 0.16, 0.06); wake(E, g, h, A, x, y); }); });
       function web(i) { const a = i * 2.4 + A.a0, R = 135; F(E, g, h, "line", 0.34, { x: A.x - Math.cos(a) * R, y: A.y - Math.sin(a) * R * E.squash, ax: Math.cos(a), ay: Math.sin(a), len: R * 2, w: i ? 0.6 : 1.1 }); }
     },
@@ -181,9 +182,9 @@ const S = {
     cast(E, g, h) { const D = BD_SKILLS.spin, [ax, ay] = aim(E, g, h, D.r); begin(E, g, h, "spin", { ax, ay }); snd(E, g, h, "ckRush:0.1"); },
     tick(E, g, h, s, A) {
       const D = BD_SKILLS.spin;
-      at(A, "s1", D.a.at - 0.05, () => F(E, g, h, "ring", 0.36, { x: h.x, y: h.y, r: D.r, ax: A.ax, ay: A.ay, dir: 1 }));
+      at(A, "s1", D.a.at - 0.05, () => F(E, g, h, "ring", 0.36, { x: h.x, y: h.y, r: D.r, ax: A.ax, ay: A.ay, dir: A.ax < 0 ? -1 : 1 }));
       at(A, "a", D.a.at, () => { first(E, g, h, A, area(E, g, h, h.x, h.y, D.r), D.a.mul); snd(E, g, h, "ckCut"); halt(g, h, 0.03); });
-      at(A, "s2", D.b.at - 0.06, () => { F(E, g, h, "ring", 0.4, { x: h.x, y: h.y, r: D.r * 0.9, ax: -A.ax, ay: -A.ay, dir: 1, up: 1 }); F(E, g, h, "drake", 0.8, { x: h.x, y: h.y, shape: "helix", r: 95, top: 230, k: 0.8 }); });
+      at(A, "s2", D.b.at - 0.06, () => { F(E, g, h, "ring", 0.4, { x: h.x, y: h.y, r: D.r * 0.9, ax: -A.ax, ay: -A.ay, dir: A.ax < 0 ? -1 : 1, up: 1 }); F(E, g, h, "drake", 0.8, { x: h.x, y: h.y, ax: s.look?.[0] ?? h.dir, shape: "helix", r: 95, top: 230, k: 0.8 }); });
       at(A, "b", D.b.at, () => { boom(E, g, h, A.src, h.x, h.y, D.r, D.b.mul, { cc: { air: D.b.air } }); snd(E, g, h, "ckHit"); });
       at(A, "drop", D.b.at + 0.02, () => {
         const v = steer(E, h, A), p = v ? off(E, h.x, h.y, ...v, pathOf(E, h, h.x, h.y, ...v, D.land.step)) : [h.x, h.y]; glide(E, g, h, ...p, 0.23, { arc: 70, ghost: 0 });
@@ -213,7 +214,7 @@ const S = {
         post(h, A, D.boom.at, () => { if (A.back) return; const [x, y] = A.to, set = new Set([...hitLane(), ...area(E, g, h, x, y, D.boom.r)]); each(E, g, h, A.src, [...set], D.boom.mul); F(E, g, h, "thunder", 0.6, { x, y, r: D.boom.r }); snd(E, g, h, "hrBolt"); finish(E, g, h, 0.16, 0.05); wake(E, g, h, A, x, y); });
       });
       if (!A.back && A.on.a && A.t <= D.back.win && again(A)) {
-        A.back = 1; A.end = Math.max(D.next, A.t + D.back.rest); glide(E, g, h, ...A.from, 0.07); faceAim(h, -A.ax, -A.ay);
+        A.back = 1; A.end = Math.max(D.next, A.t + D.back.rest); glide(E, g, h, ...A.from, 0.07); look(h, -A.ax, -A.ay);
         later(h, D.back.at, () => { each(E, g, h, A.src, hitLane(), D.back.mul, { ax: -A.ax, ay: -A.ay }); F(E, g, h, "line", 0.45, { x: A.to[0] + A.ax * 25, y: A.to[1] + A.ay * 20, ax: -A.ax, ay: -A.ay, len: A.len + 50, w: 1.3 }); F(E, g, h, "drake", 0.5, { x: A.to[0], y: A.to[1], x1: A.from[0], y1: A.from[1], shape: "dash", k: 0.95, red: 1 }); F(E, g, h, "thunder", 0.5, { ...cxy(off(E, ...A.from, A.ax, A.ay, A.len * 0.6)), r: 105 }); snd(E, g, h, "hrBolt"); finish(E, g, h, 0.12, 0.05); const to = A.from; A.from = A.to; wake(E, g, h, A, ...to); });
       }
     },
@@ -227,7 +228,7 @@ const S = {
       at(A, "b", D.b.at, () => { boom(E, g, h, A.src, A.x, A.y, D.r, D.b.mul); half(1); snd(E, g, h, "ckCut"); });
       at(A, "c", D.c.at, () => {
         boom(E, g, h, A.src, A.x, A.y, D.r, D.c.mul); F(E, g, h, "squeeze", 0.4, { x: A.x, y: A.y, r: D.r }); snd(E, g, h, "ckGrind:0.2");
-        const v = steer(E, h, A) || (([ax, ay, d]) => (d > 5 ? [ax, ay] : [A.ax, A.ay]))(unit(E, h.x, h.y, A.x, A.y)), { x, y, src } = A; [A.ax, A.ay] = v; faceAim(h, ...v); const from = off(E, x, y, ...v, -D.d.len / 2);
+        const v = steer(E, h, A) || (([ax, ay, d]) => (d > 5 ? [ax, ay] : [A.ax, A.ay]))(unit(E, h.x, h.y, A.x, A.y)), { x, y, src } = A; [A.ax, A.ay] = v; look(h, ...v); const from = off(E, x, y, ...v, -D.d.len / 2);
         glide(E, g, h, ...off(E, x, y, ...v, D.ring), 0.12); F(E, g, h, "line", D.d.at - D.c.at + 0.4, { x: from[0], y: from[1], ax: v[0], ay: v[1], len: D.d.len, w: 1.7, wait: D.d.at - D.c.at - 0.05 });
         post(h, A, D.d.at, () => { each(E, g, h, src, lane(E, g, h, ...from, ...v, D.d.len, D.d.w), D.d.mul, { ax: v[0], ay: v[1] }); F(E, g, h, "burst", 0.6, { x, y, r: 140, big: 1 }); finish(E, g, h, 0.18, 0.06); wake(E, g, h, A, x, y); });
       });
@@ -242,7 +243,7 @@ const S = {
       at(A, "b", D.b.at, () => { track(E, g, h, A); boom(E, g, h, A.src, A.x, A.y, D.r, D.b.mul, { sm: 1 }); F(E, g, h, "slash", 0.34, { x: h.x, y: h.y - D.hop, ax: A.ax, ay: A.ay, r: 130, step: 1, tilt: 1 }); snd(E, g, h, "ckCut"); });
       at(A, "dive", D.c.at - 0.12, () => {
         if (A.pt) { const [ax, ay, d] = unit(E, A.x, A.y, ...A.pt); [A.x, A.y] = off(E, A.x, A.y, ax, ay, pathOf(E, h, A.x, A.y, ax, ay, Math.min(90, d))); } else track(E, g, h, A);
-        glide(E, g, h, ...off(E, A.x, A.y, A.ax, A.ay, -30), 0.12); F(E, g, h, "drake", 0.72, { x: A.x, y: A.y, shape: "dive", top: 420, hit: D.d.at - D.c.at + 0.12, k: 1.05 }); snd(E, g, h, "ckRush:0.1");
+        glide(E, g, h, ...off(E, A.x, A.y, A.ax, A.ay, -30), 0.12); F(E, g, h, "drake", 0.72, { x: A.x, y: A.y, ax: A.ax, shape: "dive", top: 420, hit: D.d.at - D.c.at + 0.12, k: 1.05 }); snd(E, g, h, "ckRush:0.1");
         const { x, y, src } = A; post(h, A, D.d.at, () => { boom(E, g, h, src, x, y, D.d.r, D.d.mul); F(E, g, h, "burst", 0.7, { x, y, r: D.d.r, big: 1 }); F(E, g, h, "crack", 1, { x, y, r: D.d.r }); finish(E, g, h, 0.2, 0.06); wake(E, g, h, A, x, y); });
       });
       at(A, "c", D.c.at, () => { boom(E, g, h, A.src, A.x, A.y, D.r, D.c.mul); F(E, g, h, "rift", 0.45, { x: A.x, y: A.y, w: 0.7, lead: 0 }); snd(E, g, h, "ckHit", 0.1); });
@@ -270,7 +271,7 @@ const S = {
       while (A.n < D.n && A.t >= D.from + A.n * D.gap - 1e-6) {
         A.n++;
         if (A.n === 3 || A.n === 6) { const v = A.pt ? unit(E, A.x, A.y, ...A.pt) : keysOf(h); if (v) { const d = pathOf(E, h, A.x, A.y, v[0], v[1], Math.min(D.shift, v[2] ?? D.shift)); [A.x, A.y] = off(E, A.x, A.y, v[0], v[1], d); A.pt = null; } else track(E, g, h, A); }
-        const a = A.a0 + A.n * (Math.PI + TAU / 9); A.path.push([A.x, A.y, a]); glide(E, g, h, ...ringAt(E, A, D.ring, a), 0.06); faceAim(h, Math.cos(a), Math.sin(a));
+        const a = A.a0 + A.n * (Math.PI + TAU / 9); A.path.push([A.x, A.y, a]); glide(E, g, h, ...ringAt(E, A, D.ring, a), 0.06); look(h, -Math.cos(a), -Math.sin(a));
         boom(E, g, h, A.src, A.x, A.y, D.r, D.mul, { sm: 1 }); cut(a, 0.8); snd(E, g, h, "ckCut");
       }
       if (A.n >= D.n) at(A, "rush", D.from + (D.n - 1) * D.gap + 0.02, () => {
@@ -288,7 +289,7 @@ const S = {
     tick(E, g, h, s, A) {
       const D = BD_SKILLS.domain;
       at(A, "a", D.a.at, () => { first(E, g, h, A, area(E, g, h, A.x, A.y, D.r), D.a.mul); F(E, g, h, "ring", 0.4, { x: A.x, y: A.y, r: D.r, ax: A.ax, ay: A.ay, dir: 1 }); snd(E, g, h, "ckCross", 0.1); halt(g, h, 0.04); });
-      for (const [k, i] of [["b", 0], ["c", 1]]) at(A, k, D[k].at, () => { boom(E, g, h, A.src, A.x, A.y, D.r, D[k].mul); F(E, g, h, "slash", 0.36, { x: h.x, y: h.y, ax: i ? -A.ax : A.ax, ay: i ? -A.ay : A.ay, r: D.r * 0.92, step: i }); snd(E, g, h, "ckCut"); });
+      for (const [k, i] of [["b", 0], ["c", 1]]) at(A, k, D[k].at, () => { look(h, i ? -A.ax : A.ax, i ? -A.ay : A.ay); boom(E, g, h, A.src, A.x, A.y, D.r, D[k].mul); F(E, g, h, "slash", 0.36, { x: h.x, y: h.y, ax: i ? -A.ax : A.ax, ay: i ? -A.ay : A.ay, r: D.r * 0.92, step: i }); snd(E, g, h, "ckCut"); });
       at(A, "stab", D.next - 0.12, () => { F(E, g, h, "crack", 0.7, { x: A.x, y: A.y, r: 120 }); snd(E, g, h, "ckHit", 0.1); });
     },
   },
@@ -298,7 +299,7 @@ const S = {
     tick(E, g, h, s, A) {
       const D = BD_SKILLS.heaven;
       if (A.T === undefined) {
-        A.c = A.t <= D.tap ? 0 : Math.min(1, A.t / D.full); const v = steer(E, h, A); if (v) { [A.ax, A.ay] = v; faceAim(h, ...v); }
+        A.c = A.t <= D.tap ? 0 : Math.min(1, A.t / D.full); const v = steer(E, h, A); if (v) { [A.ax, A.ay] = v; look(h, ...v); }
         at(A, "full", D.full, () => { F(E, g, h, "parry", 0.3, { x: h.x, y: h.y - 30 }); snd(E, g, h, "ckRay"); });
         if (!(A.up || again(A) || A.t >= D.full + D.over)) return;
         A.T = A.t <= D.tap ? 0 : A.t; A.end = A.T + D.next; A.m = D.quick + (1 - D.quick) * A.c; A.w = D.w[0] + (D.w[1] - D.w[0]) * A.c; const [x, y] = [h.x, h.y]; A.len = pathOf(E, h, x, y, A.ax, A.ay, D.len);
@@ -315,7 +316,7 @@ const S = {
     tick(E, g, h, s, A) {
       const D = BD_SKILLS.end, cut = (sgn, w) => F(E, g, h, "line", 0.5, { x: A.x - A.ax * 190 * sgn, y: A.y - A.ay * 190 * sgn * E.squash, ax: A.ax * sgn, ay: A.ay * sgn, len: 380, w });
       at(A, "a", D.a.at, () => { first(E, g, h, A, area(E, g, h, A.x, A.y, D.r), D.a.mul, { ax: A.ax, ay: A.ay }); cut(1, 1.7); snd(E, g, h, "ckCross", 0.14); halt(g, h, 0.05); });
-      at(A, "run", D.b.at - 0.08, () => { track(E, g, h, A); glide(E, g, h, ...off(E, A.x, A.y, A.ax, A.ay, -D.past), 0.08); });
+      at(A, "run", D.b.at - 0.08, () => { track(E, g, h, A); look(h, -A.ax, -A.ay); glide(E, g, h, ...off(E, A.x, A.y, A.ax, A.ay, -D.past), 0.08); });
       at(A, "b", D.b.at, () => { boom(E, g, h, A.src, A.x, A.y, D.r, D.b.mul); cut(-1, 1.5); snd(E, g, h, "ckCross", 0.1); });
       at(A, "c", D.c.at, () => {
         track(E, g, h, A); boom(E, g, h, A.src, A.x, A.y, D.r, D.c.mul, { cc: { air: D.c.air } }); F(E, g, h, "rise", 0.5, { x: A.x, y: A.y, dir: A.ax < 0 ? -1 : 1, r: 230 }); snd(E, g, h, "ckCross", 0.12); glide(E, g, h, A.x, A.y, 0.5, { air: D.hop, ghost: 0 });
@@ -334,7 +335,7 @@ const S = {
         F(E, g, h, "sever", D.b.at - D.a.at + 0.55, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: D.len, half: D.half, cut: D.b.at - D.a.at }); snd(E, g, h, "ckCross", 0.16); halt(g, h, 0.07);
         const { x, y, ax, ay, src } = A; post(h, A, D.b.at, () => {
           const o = A.focus && A.o && E.alive(g, h, A.o, h.map) ? A.o : null, near = o && gd(E, ...A.focus, o) < 130;
-          if (A.focus) { const [fx, fy] = near ? [o.x, o.y] : A.focus; if (near) each(E, g, h, src, [o], D.b.focus); F(E, g, h, "jaws", 0.6, { x: fx, y: fy, r: 170 }); F(E, g, h, "burst", 0.7, { x: fx, y: fy, r: 165, big: 2 }); }
+          if (A.focus) { const [fx, fy] = near ? [o.x, o.y] : A.focus; if (near) each(E, g, h, src, [o], D.b.focus); { const [jx, jy, jd] = unit(E, x, y, fx, fy); F(E, g, h, "jaws", 0.6, { ax: jd > 5 ? jx : ax, ay: jd > 5 ? jy : ay, x: fx, y: fy, r: 170 }); } F(E, g, h, "burst", 0.7, { x: fx, y: fy, r: 165, big: 2 }); }
           else { each(E, g, h, src, cone(E, g, h, x, y, ax, ay, D.len, D.half, 60), D.b.wide); for (const [d, a] of [[90, 0], [190, -0.45], [190, 0.45], [285, 0]]) { const c = Math.cos(a), q = Math.sin(a); F(E, g, h, "burst", 0.55, { ...cxy(off(E, x, y, ax * c - ay * q, ay * c + ax * q, d)), r: 95 }); } }
           finish(E, g, h, 0.26, 0.09); wake(E, g, h, A, ...(A.focus || off(E, x, y, ax, ay, 130)), 190);
         });
@@ -350,7 +351,7 @@ const S = {
   },
   /* 역린개방 — 반인반룡. 저장해 둔 기회를 쓴다 */
   awake: {
-    cast(E, g, h) { const s = st(h), A = begin(E, g, h, "awake"); s.open = 0; s.awake = AW.life; s.cd.awake = 0; F(E, g, h, "awake", 1.1, { x: h.x, y: h.y }); F(E, g, h, "drake", 1.1, { x: h.x, y: h.y, shape: "helix", r: 110, top: 300, k: 1.05 }); F(E, g, h, "crack", 1.1, { x: h.x, y: h.y, r: 150 }); finish(E, g, h, 0.2, 0.06); A.woke = 1; },
+    cast(E, g, h) { const s = st(h), A = begin(E, g, h, "awake"); s.open = 0; s.awake = AW.life; s.cd.awake = 0; F(E, g, h, "awake", 1.1, { x: h.x, y: h.y }); F(E, g, h, "drake", 1.1, { x: h.x, y: h.y, ax: s.look?.[0] ?? h.dir, shape: "helix", r: 110, top: 300, k: 1.05 }); F(E, g, h, "crack", 1.1, { x: h.x, y: h.y, r: 150 }); finish(E, g, h, 0.2, 0.06); A.woke = 1; },
     tick() {},
   },
 };
@@ -365,7 +366,7 @@ export function blackdragonBasic(E, g, h, force) {
   const o = nearest(E, g, h, h.x, h.y, BA.range);
   if (!o && !force) return 0;
   const [ax, ay] = o ? unit(E, h.x, h.y, o.x, o.y) : E.face(h), i = s.stepT > 0 ? s.step : 0, H = BA.hits[i], src = makeSrc(E, h, 1), fast = 1 + BD_SCALE[src.tier][2];
-  faceAim(h, ax, ay);
+  look(h, ax, ay);
   s.step = (i + 1) % 3; s.stepT = BA.keep; s.draw = 0.24; h.swing = 0.25;
   if (H.kb) F(E, g, h, "sheath", 0.2, { x: h.x, y: h.y, ax, ay });
   later(h, H.at / fast, () => {
@@ -428,7 +429,7 @@ export function tickBlackdragon(E, g, h, dt) {
   else if (h.down <= 0 && !s.open && s.cd.awake <= 0 && s.calm <= CALM && ratio(h) <= AW.at + 1e-9) { s.open = 1; E.say(g, h.map, h.x, h.y - 104, `${AW.name} 준비`, RED); snd(E, g, h, "hrRoar"); }
   if (s.move) {
     const m = s.move, u = Math.min(1, (m.t += dt) / m.dur);
-    if (m.orb) { const [cx, cy, r, a0, a1] = m.orb, a = a0 + (a1 - a0) * u, p = { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * E.squash }; E.keep(p, h.map); if (E.open(p.x, p.y, h.map, h)) { h.x = p.x; h.y = p.y; } else s.move = null; }
+    if (m.orb) { const [cx, cy, r, a0, a1] = m.orb, a = a0 + (a1 - a0) * u, p = { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * E.squash }; E.keep(p, h.map); if (E.open(p.x, p.y, h.map, h)) { h.x = p.x; h.y = p.y; } else s.move = null; if (s.act) look(h, cx - h.x, (cy - h.y) / E.squash); }
     else { h.x = m.from[0] + (m.to[0] - m.from[0]) * u; h.y = m.from[1] + (m.to[1] - m.from[1]) * u; }
     s.air = Math.max(0, m.a0 + (m.a1 - m.a0) * u + Math.sin(Math.PI * u) * m.arc);
     if (u >= 1) { s.move = null; s.air = m.a1; E.keep(h, h.map); }
@@ -460,6 +461,7 @@ export const blackdragonFill = (h) => { if (blackdragonOn(h)) { const s = st(h);
 /* ── 화면 값 ── */
 export const blackdragonSeen = (h) => (h && h.hr && blackdragonOn(h) ? h.hr : null);
 export const blackdragonAir = (h) => blackdragonSeen(h)?.air || 0;
+export const blackdragonAimLock = (h) => { const s = blackdragonSeen(h); return !!s && (!!s.act || s.draw > 0); };
 export const blackdragonSpd = (h) => (blackdragonSeen(h)?.act ? 0 : 1);
 export const blackdragonTier = (h) => bdTier(ratio(h));
 export function blackdragonView(h) {

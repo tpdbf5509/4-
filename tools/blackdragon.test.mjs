@@ -115,3 +115,15 @@ test('움직이는 몹 · 허공에 모든 기술을 써도 멈추지 않고 판
     for (const o of [h, ...g.mobs.filter((m) => m.map === h.map)]) assert.ok(Number.isFinite(o.x) && Number.isFinite(o.y) && o.x > 0 && o.y > 0, s);
   }
 });
+
+test('방향 — 기술 도중 몸과 검은 표적을 보고, 걷기 키가 몸을 돌리지 못한다', () => {
+  for (const sx of [1, -1]) for (const s of ['draw', 'thunder', 'coil', 'nine', 'flurry']) {
+    const g = world(), h = g.heroes[0], [m] = put(g, [sx * 90, 0]); cast(g, s, [m.x, m.y]); let n = 0;
+    assert.equal(h.dir, sx, s); h.hold = [sx > 0 ? 'left' : 'right'];
+    while (h.hr.act && n++ < HZ * 2) {
+      rpgStep(g, 1 / HZ); const [lx] = h.hr.look; if (Math.abs(lx) > 0.1) assert.equal(h.dir, Math.sign(lx), `${s} 몸과 검`);
+      if (s === 'draw') assert.equal(h.dir, sx, s);
+      if (s === 'coil' && h.hr.move?.orb && Math.abs(m.x - h.x) > 20) assert.equal(h.dir, Math.sign(m.x - h.x), s);
+    }
+  }
+});

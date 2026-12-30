@@ -151,7 +151,7 @@ test('조련 연마 — 와이번이 때리면 레벨이 아니라 경험치가 
   const hit = (r, extra) => {
     const { g, h } = setup(); mob(g, h.x + 200, h.y, extra);
     Math.random = () => r;
-    try { full(h); use(g, 'contract'); for (let n = 0; n < (CT.appear + .5) * 100; n++) rpgStep(g, .01); } finally { Math.random = rnd; }
+    try { full(h); rpgInput(g, { cls: 0, kind: 'hidden', dir: { op: 'use', s: 'contract' } }); for (let n = 0; n < (CT.appear + .5) * 100; n++) rpgStep(g, .01); } finally { Math.random = rnd; }
     assert.ok(h.wy.blood > 0);
     return h.bag.hj.jobs.wyvern.tr[0];
   };

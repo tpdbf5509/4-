@@ -52,3 +52,6 @@ export const BD_SLOTS = [
   { s: "heaven", act: "bPierce" }, { s: "end", act: "advUlt" }, { s: "sever", act: "wskill" }, { s: "awake", act: "adv" },
 ];
 export const BD_RANGE = BD_BASIC.range;
+
+/* 뽑은 흑룡도(12월 31일 사용자 「칼이 너무 빨리 사라지는거 같아」) — out 마지막 칼 뒤 뽑아 든 채로 있는 시간(예전 0.24초) · put 그 끝에 검집에 넣는 동작 · cut 한 번 휘두르는 시간 · hold 벤 끝에서 멈춘 시간. 초, 정한 값 */
+export const BD_SWORD = { out: 2, put: 0.4, cut: 0.16, hold: 0.32 };

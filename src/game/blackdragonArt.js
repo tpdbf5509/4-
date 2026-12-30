@@ -3,6 +3,7 @@
    - 한 번짜리는 연출 fx sk_hr_*. 용과 잔상 · 분신은 사람과 줄을 서야 해서 blackdragonBodies 로 내보낸다(둘러 감을 때 뒤쪽 절반은 몸 뒤).
    - 시트 규격은 blackdragonPxData.js(design/effects/pixelfx/blackdragon/pack.py 가 쓴다). 그림을 못 불러오면 그 조각만 빠진다. 크기는 판정 크기에서 셈한다. */
 import { blackdragonSeen, blackdragonTier } from "./blackdragonJob.js";
+import { BD_SWORD } from "./blackdragonData.js";
 import { BD_SRC, BD_PX, BD_ICONS } from "./blackdragonPxData.js";
 
 /* 이펙트 크기(12월 30일 사용자 「이팩트 좀 더 크고 화려하게」) — 그림만 키운다. 판정은 blackdragonData.js 그대로 */
@@ -113,7 +114,7 @@ const ROUND = { helix: 1, ring: 1, end: 1 };       // 둘러 감는 길 — 앞�
 /* ── 연출 ── */
 const cut = (ctx, f, i, len = f.len, w = f.w, x = f.x, y = f.y, ax = f.ax, ay = f.ay) => { const dy = ay * SQ, n = Math.hypot(ax, dy) || 1; ctx.save(); ctx.translate(x, y - HAND); ctx.rotate(Math.atan2(dy, ax)); ctx.scale(len * n / 300, w * (ax < 0 ? -1.2 : 1.2)); cell(ctx, "line", i); ctx.restore(); };
 const holdLine = (T, end) => (T > end - 0.3 ? 5 + (T - end + 0.3) * 24 : Math.min(5, T * 24));   // 벌어진 채 버티다가 흩어진다
-const crescent = (ctx, f, x, y, t, dur, k, o = {}) => { const s = f.step % 2 ? -1 : 1, i = t / dur * BD_PX.slash.n; if (i < 0 || i >= BD_PX.slash.n) return; spr(ctx, "slash", i, x, y - HAND, k, { rot: Math.atan2(f.ay, f.ax) + (f.tilt ? s * 0.42 : 0), sy: s, flat: !f.tilt, ...o }); };
+const crescent = (ctx, f, x, y, t, dur, k, o = {}) => { const s = (f.step % 2 ? -1 : 1) * (f.ax < 0 ? -1 : 1), i = t / dur * BD_PX.slash.n; if (i < 0 || i >= BD_PX.slash.n) return; spr(ctx, "slash", i, x, y - HAND, k, { rot: Math.atan2(f.ay, f.ax) + (f.tilt ? s * 0.42 : 0), sy: s, flat: !f.tilt, ...o }); };
 // 자리 하나를 휘며 스치는 검기 — (dx, dy) 벤 방향, r 반길이, side 볼록한 쪽
 const moon = (ctx, x, y, dx, dy, r, i, side = 1) => { if (i < 0 || i >= BD_PX.slash.n) return; const a = Math.atan2(dy, dx) - Math.PI / 2 * side, k = r / 138, d = 118 * k; spr(ctx, "slash", i, x - Math.cos(a) * d, y - Math.sin(a) * d, k, { rot: a, sy: side }); };
 const around = (f, n) => Array.from({ length: n }, (_, i) => { const a = i * 7 % n / n * TAU; return [f.x + Math.cos(a) * f.r * 0.85, f.y + Math.sin(a) * f.r * 0.85 * SQ]; }).sort((a, b) => a[1] - b[1]);
@@ -132,7 +133,7 @@ const FX = {
     const i = T > f.life - 0.2 ? 5 + (T - f.life + 0.2) * 24 : Math.min(4, T * 24), k = f.r / 250, a = Math.atan2(f.ay, f.ax) + (f.life - T) * -1.6, c = Math.cos(a), s = Math.sin(a);
     spr(ctx, "slash", i, f.x - (c * 22 + s * 138) * k, f.y - HAND - (s * 22 - c * 138) * k * SQ, k, { rot: a, flat: 1 });
   },
-  guard(ctx, f, T) { spr(ctx, "sword", 1, f.x, f.y - 44, 0.8, { rot: 1.35 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + T * 4; spr(ctx, "scale", T * 14 + i, f.x + Math.cos(a) * 26, f.y - 32 + Math.sin(a) * 30, 0.5, { rot: a }); } },
+  guard(ctx, f, T) { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + T * 4; spr(ctx, "scale", T * 14 + i, f.x + Math.cos(a) * 26, f.y - 32 + Math.sin(a) * 30, 0.5, { rot: a }); } },
   parry(ctx, f, T) { anim(ctx, "hit", T, f.x, f.y, 1.5, { dur: f.life }); anim(ctx, "hit", T - 0.03, f.x, f.y, 1.2, { rot: 1.5, dur: f.life }); },
   fang: (ctx, f, T) => anim(ctx, "fang", T, f.x, f.y - HAND, f.len / 205 * 1.4, { rot: Math.atan2(f.ay * SQ, f.ax), sy: f.ax < 0 ? -1 : 1 }),
   rift(ctx, f, T) { if (T < f.lead) spr(ctx, "rift", 1, f.x, f.y, 0.95, { sx: 0.6 }); else anim(ctx, "rift", T - f.lead, f.x, f.y, 0.78 + f.w * 0.14, { sx: 0.9 + f.w * 0.2, dur: f.life - f.lead }); },
@@ -218,7 +219,7 @@ export function drawBlackdragonBody(ctx, q, sq, art) {
     const { h, A, part } = q, a = -A.t * 9, r = mix(175, 46, A.c), fn = (v) => [h.x + Math.cos(a + v * 5.4) * r * (0.3 + 0.7 * v), h.y - 30 + Math.sin(a + v * 5.4) * r * (0.3 + 0.7 * v) * SQ];
     drake(ctx, curve(fn, 1, 0.12, 50), { k: mix(0.78, 0.42, A.c) * clamp(A.t / 0.12), open: 1, show: (x, y) => (y > h.y - 30 ? 1 : -1) === part });
   } else {
-    const im = art?.(q.h, "side"), W = im && inkBody(im, q.crim); if (W) { const hh = /\/blackdragon-f\//.test(im.src) ? 68 * OWN : 68, ww = hh * W.width / W.height, up = q.rise ?? 1; ctx.translate(q.x, q.y - q.z); if (q.dir > 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false;   /* 옆 그림은 왼쪽을 본다 */ ctx.drawImage(W, 0, 0, W.width, W.height * up, -ww / 2, -hh * up + 3, ww, hh * up); if (q.sword && up > 0.9) spr(ctx, "sword", 0, -10, -30, 0.7, { rot: 0.3, sx: -1 }); }
+    const im = art?.(q.h, "side"), W = im && inkBody(im, q.crim); if (W) { const hh = /\/blackdragon-f\//.test(im.src) ? 68 * OWN : 68, ww = hh * W.width / W.height, up = q.rise ?? 1; ctx.translate(q.x, q.y - q.z); if (q.dir > 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false;   /* 옆 그림은 왼쪽을 본다 */ ctx.drawImage(W, 0, 0, W.width, W.height * up, -ww / 2, -hh * up + 3, ww, hh * up); if (q.sword && up > 0.9) spr(ctx, "sword", 0, -10, -30, 0.7, { rot: 0.3, sx: -1, sy: -1 }); }
   }
   ctx.restore();
 }
@@ -233,6 +234,27 @@ function inkBody(im, crim) {
 
 /* ── 몸 — 왼손의 검집 · 뽑은 검 · 역린 단계 · 반인반룡. 몸 그림은 보기마다 보는 쪽이 달라(front 오른쪽 · turn 과 side 왼쪽, heroView)
    먼저 +x 가 h.dir 쪽이 되게 맞춘다. 뽑은 검은 공격한 쪽(s.look)을 가리킨다 ── */
+/* 뽑은 흑룡도의 자세 [x, y, 각도, 날 뒤집기] — 그림의 볼록한 쪽이 날이라 늘 그쪽이 베는 방향을 앞서게 뒤집는다(sy -1 이면 날이 아래)
+   당기기 → 검기와 같은 쪽으로 베기 → 벤 끝에서 멈춤 → 앞으로 겨눔(GUARD) → 검집에 넣기 */
+const GUARD = 0.42, PUT = 2.72, PULL = 1.9, OVER = 1.2;   // PUT 검집이 놓인 각 · PULL 당기는 각 · OVER 겨눈 쪽을 지나 베어 넘기는 각
+const near = (a, b) => { const d = (b - a) % TAU; return a + (d > Math.PI ? d - TAU : d < -Math.PI ? d + TAU : d); };   // a 에서 가까운 쪽으로 도는 b
+function bladePose(h, s, time) {
+  const c = s.cut, W = BD_SWORD, dir = h.dir || 1, [lx, ly] = s.look || [dir, 0], th = Math.atan2(ly * SQ, lx * dir), fl = (lx < 0 ? -1 : 1) * dir;
+  const hand = (a, e) => [Math.cos(a) * 12, -30 + Math.sin(a) * 8, a, e];
+  if (!s.act && s.out < W.put) {                    // 검집에 넣기 — 칼을 돌려 입구에 대고 밀어 넣는다
+    const u = 1 - s.out / W.put, r = soft(u / 0.5), d = 46 * (1 - soft((u - 0.5) / 0.5)), a = mix(GUARD, PUT, r), [x, y] = hand(a);
+    return [mix(x, -5 - Math.cos(PUT) * d, r), mix(y, -26 - Math.sin(PUT) * d, r), a, -1];
+  }
+  if (!c) return hand(GUARD, -1);
+  const ls = c.sd * fl, end = th + ls * OVER, a0 = th - ls * PULL;
+  if (c.t < 0) {
+    const u = out(c.age / 0.12), from = c.p ? th + c.p * fl * OVER : c.fresh ? PUT : GUARD, to = s.act?.k === "cross" ? -1.35 : a0;   // 역린참은 칼을 세워 막으며 기다린다
+    return hand(mix(from, near(from, to), u) + (s.act?.k === "heaven" ? 0.03 * Math.sin(time * 40) : 0), mix(c.p ? -c.p * fl : -1, -ls, u));
+  }
+  if (c.t < W.cut) return hand(mix(a0, end, soft(c.t / W.cut)), -ls);
+  const v = s.act ? 0 : soft((c.t - W.hold) / 0.22);
+  return hand(mix(end, near(end, GUARD), v) + v * 0.03 * Math.sin(time * 2.2), mix(-ls, -1, v));
+}
 const OWN = 1.28;                                  // 여성 전용 그림(blackdragon-f)은 바탕 직업보다 이만큼 크다 — 검 · 뿔 · 잔상도 함께 키운다
 export function drawBlackdragonHero(ctx, h, back, time, view, own) {
   const k = own ? OWN : 1; ctx.save(); ctx.scale((view === "front" ? 1 : view === "back" ? h.dir || 1 : -1) * k, k); hero(ctx, h, back, time, view, own); ctx.restore();
@@ -243,13 +265,10 @@ function hero(ctx, h, back, time, view, own) {
     if (tier || awake) anim(ctx, "aura", time, -2, 5, awake ? 1.15 : 0.95, { row: awake ? 2 : tier - 1 });
     if (awake) drake(ctx, curve((v) => [-8 - v * 82, -14 + 14 * Math.sin(v * 2.4) + v * (6 + 16 * Math.sin(time * 3 - v * 3))], 1, 0, 24), { k: 0.4, head: 0, legs: 0 });
   }
-  const drawn = s && (s.draw > 0 || s.act), small = own ? 1 / OWN : 1;   // 검은 전용 그림에서도 같은 크기
+  const drawn = s && (s.draw > 0 || s.act || s.out > 0), small = own ? 1 / OWN : 1;   // 검은 전용 그림에서도 같은 크기
   if (own ? back : back === behind) spr(ctx, "sword", drawn ? 2 : 1, (side ? 3 : -5) + (own ? 9 : 0), (own ? -28 : -25) + sw, (own ? 0.68 : 0.6) * small, { rot: 2.72, sy: -1 });   // 검집은 몸 앞(뒷모습이면 몸 뒤). 전용 그림은 옷이 가리지 않게 늘 몸 뒤
   if (back === behind) {                            // 뽑은 검은 몸 앞(뒷모습이면 몸 뒤)
-    if (drawn) {
-      const [lx, ly] = s.look || [h.dir || 1, 0], th = Math.atan2(ly * SQ, lx * (h.dir || 1)), A = s.act, u = A ? out(A.t / 0.18) : 1 - clamp(s.draw / 0.24);   // 등 뒤에서 뽑아 겨눈 쪽으로 내려온다
-      spr(ctx, "sword", 0, Math.cos(th) * 13, -30 + Math.sin(th) * 8, 0.68 * (own ? 1.12 / OWN : 1), { rot: th + mix(-1.5, 0.12, u) + (A && A.t > 0.18 ? 0.16 * Math.sin(A.t * 16) : 0) });
-    }
+    if (drawn) { const [x, y, a, e] = bladePose(h, s, time); spr(ctx, "sword", 0, x + (own ? 2 : 0), y, 0.68 * (own ? 1.12 / OWN : 1), { rot: a, sy: e }); }
   }
   if (back) return;
   if ((awake || tier >= 2) && !behind) { if (awake) spr(ctx, "horns", 2, side ? -7 : 11, -37, 0.62); else for (let i = 0; i < 4; i++) spr(ctx, "scale", 0, (side ? -5 : 11) + i, -35 + i * 4.5, 0.2, { rot: 1.4 }); }

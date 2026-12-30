@@ -8,7 +8,7 @@
 import { wide } from "./rune.js";
 import { faceAim } from "./faceDir.js";
 import { gd, off, unit, foes, lane, wallCut, nearest, aim, spot } from "./checkmaterJob.js";
-import { BLACKDRAGON, BLACKDRAGON_ID, BD_SCALE, BD_AWAKE as AW, BD_BASIC as BA, BD_BUFFER, BD_SKILLS, bdP, bdTier } from "./blackdragonData.js";
+import { BD_SWORD, BLACKDRAGON, BLACKDRAGON_ID, BD_SCALE, BD_AWAKE as AW, BD_BASIC as BA, BD_BUFFER, BD_SKILLS, bdP, bdTier } from "./blackdragonData.js";
 
 const DIM = "#c9c0a8", WARN = "#f0dcb4", RED = "#e0584a", TAU = Math.PI * 2, LOCK = 100, CALM = 20;   // LOCK — 포인터 둘레에서 적을 찾는 거리 · CALM — 싸움이 끝났다고 보는 시간(초)
 
@@ -30,7 +30,18 @@ const ratio = (h) => Math.max(0, Math.min(1, (h.hp || 0) / (h.max || 1)));
 /* ── 도움 함수 ── */
 const look = (h, ax, ay) => { st(h).look = [ax, ay]; faceAim(h, ax, ay); };   // 몸과 검이 함께 보는 쪽 — 기술 도중에는 걷기 키가 몸을 돌리지 못한다(blackdragonAimLock)
 const say = (E, g, h, text, color = DIM) => void E.say(g, h.map, h.x, h.y - 90, text, color);
-const F = (E, g, h, kind, life, o = {}) => E.fx(g, h.map, { kind: `sk_hr_${kind}`, pi: h.pi, by: h.pi, t: life, life, ...o });
+/* 뽑은 검의 휘두름 — 검기가 나가는 때와 도는 쪽에 손의 검을 맞춘다. sd 1 내려 베기 · -1 올려 베기(바라보는 쪽 기준), t 는 베기까지 남은 시간의 음수
+   p 는 바로 앞 칼이 끝난 쪽(이어 베기), fresh 는 검집에서 막 뽑는 칼 */
+const CUTS = { slash: 0, line: 0, ring: 0, petal: 0, sever: 0, fallcut: 1, rise: -1 };
+function swing(h, sd, t = 0) {
+  const s = st(h), c = s.cut;
+  if (c && t >= 0 && c.t < 0.06) { if (c.t < 0) { c.t = 0; if (sd) c.sd = sd; } return; }   // 기다리던 칼이 나간다 · 같은 순간의 두 번째 검기
+  s.cut = { t, age: 0, sd: sd || -(c?.sd ?? -1), p: c && c.t >= 0 && c.t < BD_SWORD.hold ? c.sd : 0, fresh: !(s.out > 0) };
+}
+const F = (E, g, h, kind, life, o = {}) => {
+  if (kind in CUTS) swing(h, kind === "slash" ? (o.step % 2 ? -1 : 1) : CUTS[kind]);
+  return E.fx(g, h.map, { kind: `sk_hr_${kind}`, pi: h.pi, by: h.pi, t: life, life, ...o });
+};
 const snd = (E, g, h, s, kick) => E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: s, ...(kick ? { kick, kickBy: h.pi } : {}) });
 const later = (h, t, fn) => st(h).q.push({ t, map: h.map, fn });
 const halt = (g, h, sec) => { if (h.pi === g.mySeat && h.map === "sandbox") g.halt = sec; };   // 큰 타격의 짧은 정지 — 연습장 루프만 읽는다
@@ -79,6 +90,7 @@ function keysOf(h) { const H = h.hold || [], dx = (H.includes("right") ? 1 : 0) 
 function begin(E, g, h, k, more = {}) {
   const s = st(h), D = BD_SKILLS[k], A = s.act = { k, t: 0, ax: h.dir || 1, ay: 0, on: {}, pt: null, end: D.next, x: h.x, y: h.y, ...more };
   A.src = makeSrc(E, h); s.step = 0; s.cd[k] = D.cd; s.draw = D.next + 0.12; look(h, A.ax, A.ay);
+  swing(h, k === "heaven" ? -1 : 1, -Math.min(0.2, ...Object.values(D).map((v) => v?.at).filter((v) => v > 0)));
   E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text: D.name, color: RED, who: h.pi, t: 0.8, life: 0.8 });
   snd(E, g, h, "hrDraw");
   return A;
@@ -302,7 +314,7 @@ const S = {
         A.c = A.t <= D.tap ? 0 : Math.min(1, A.t / D.full); const v = steer(E, h, A); if (v) { [A.ax, A.ay] = v; look(h, ...v); }
         at(A, "full", D.full, () => { F(E, g, h, "parry", 0.3, { x: h.x, y: h.y - 30 }); snd(E, g, h, "ckRay"); });
         if (!(A.up || again(A))) return;                     // 누르고 있는 동안은 계속 쥔다. 떼야 나간다
-        A.T = A.t <= D.tap ? 0 : A.t; A.end = A.T + D.next; A.m = D.quick + (1 - D.quick) * A.c; A.w = D.w[0] + (D.w[1] - D.w[0]) * A.c; const [x, y] = [h.x, h.y]; A.len = pathOf(E, h, x, y, A.ax, A.ay, D.len);
+        A.T = A.t <= D.tap ? 0 : A.t; A.end = A.T + D.next; A.m = D.quick + (1 - D.quick) * A.c; A.w = D.w[0] + (D.w[1] - D.w[0]) * A.c; const [x, y] = [h.x, h.y]; A.len = pathOf(E, h, x, y, A.ax, A.ay, D.len); s.cut.t = -D.a.at;
         F(E, g, h, "heaven", D.b.at + 0.55, { x, y, ax: A.ax, ay: A.ay, len: A.len, w: A.w, c: A.c, a: D.a.at - (A.t - A.T), b: D.b.at - (A.t - A.T) });
         const cut = lane, src = A.src, mid = off(E, x, y, A.ax, A.ay, A.len * 0.45), { ax, ay, len, w, m } = A;
         post(h, A, A.T + D.b.at, () => { each(E, g, h, src, cut(E, g, h, x, y, ax, ay, len, w), D.b.mul * m); finish(E, g, h, 0.22, 0.07); wake(E, g, h, A, ...mid, 190); });
@@ -368,6 +380,7 @@ export function blackdragonBasic(E, g, h, force) {
   const [ax, ay] = o ? unit(E, h.x, h.y, o.x, o.y) : E.face(h), i = s.stepT > 0 ? s.step : 0, H = BA.hits[i], src = makeSrc(E, h, 1), fast = 1 + BD_SCALE[src.tier][2];
   look(h, ax, ay);
   s.step = (i + 1) % 3; s.stepT = BA.keep; s.draw = 0.24; h.swing = 0.25;
+  swing(h, i % 2 ? -1 : 1, -H.at / fast);
   if (H.kb) F(E, g, h, "sheath", 0.2, { x: h.x, y: h.y, ax, ay });
   later(h, H.at / fast, () => {
     if (s.act && s.act.t > 0.05) return;                                    // 스킬로 끊었다
@@ -424,6 +437,8 @@ export function tickBlackdragon(E, g, h, dt) {
   if (s.map !== h.map) { blackdragonDown(h); s.map = h.map; }
   for (const k in s.cd) s.cd[k] = E.cdOff(g, h) ? 0 : Math.max(0, s.cd[k] - dt);
   s.stepT = Math.max(0, s.stepT - dt); s.draw = Math.max(0, s.draw - dt);
+  s.out = s.act || s.draw > 0 ? BD_SWORD.out : Math.max(0, (s.out || 0) - dt);
+  if (s.cut) { s.cut.age += dt; if (!(s.act?.k === "heaven" && s.act.T === undefined)) s.cut.t += dt; }   // 참천멸룡은 모으는 동안 칼을 뒤로 당긴 채 버틴다
   if ((s.calm += dt) > CALM) s.open = 0;                                      // 싸움이 끝나면 저장한 기회가 사라진다
   if (s.awake > 0) { if ((s.awake -= dt) <= 1e-6) { s.awake = 0; s.cd.awake = AW.cd; } }
   else if (h.down <= 0 && !s.open && s.cd.awake <= 0 && s.calm <= CALM && ratio(h) <= AW.at + 1e-9) { s.open = 1; E.say(g, h.map, h.x, h.y - 104, `${AW.name} 준비`, RED); snd(E, g, h, "hrRoar"); }

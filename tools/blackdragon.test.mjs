@@ -129,3 +129,15 @@ test('방향 — 기술 도중 몸과 검은 표적을 보고, 걷기 키가 몸
     }
   }
 });
+
+test('흑룡도 — 검기가 나가는 순간 휘두르고, 벤 뒤에도 뽑아 들고 있다가 넣는다', () => {
+  const g = world(), h = g.heroes[0], [m] = put(g, [90, 0]); cast(g, 'cross', [m.x, m.y]); let n = 0;
+  assert.ok(h.hr.cut.t < 0, '베기 전에는 당기고 있다');
+  while (!g.fx.some((f) => f.kind === 'sk_hr_slash') && n++ < HZ) rpgStep(g, 1 / HZ);
+  assert.ok(h.hr.cut.t >= 0 && h.hr.cut.t < 0.05 && h.hr.cut.sd === 1, `첫 검기와 같은 때 ${h.hr.cut.t}`);
+  while (h.hr.act) rpgStep(g, 1 / HZ);
+  for (let i = 0; i < HZ; i++) rpgStep(g, 1 / HZ);
+  assert.ok(h.hr.out > 0, '1초 뒤에도 들고 있다');
+  for (let i = 0; i < HZ * 1.5; i++) rpgStep(g, 1 / HZ);
+  assert.equal(h.hr.out, 0);
+});

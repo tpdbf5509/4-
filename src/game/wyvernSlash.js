@@ -132,7 +132,8 @@ function dash(E, g, h, q, from, wallCut) {
     if (along < -12 || along > len + 12 || Math.abs(dx * ay - dy * ax) > q.width / 2 + (o.r || o.rad || 0)) continue;
     q.hit.set(o, { at: (q.moved + Math.max(0, along)) / Math.max(1, q.len), n: 0 });
     damage(E, g, h, q, o, q.power + (q.joint ? D.wing : 0));
-    if (q.p === 1 && !E.boss(o) && valid(E, g, h, o)) E.cc(g, h, o, { stun: D.stun });
+    // 기절은 몹에게만 — 결투 상대가 1.5초 멈추던 것을 뺐다(12월 30일 사용자)
+    if (q.p === 1 && g.mobs.includes(o) && !E.boss(o) && valid(E, g, h, o)) E.cc(g, h, o, { stun: D.stun });
   }
   q.moved += len;
   q.ex = h.x;

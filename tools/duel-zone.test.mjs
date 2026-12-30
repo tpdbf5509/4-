@@ -68,6 +68,7 @@ test('와이번 나이트 결투 평타는 직업 배율과 전용 한도를 쓴
 test('와이번 나이트 전용 한도 — 스킬 · 궁극기 · 일섬은 충전한 만큼, 다른 직업은 공통 한도 그대로(12월 29일)', () => {
   const C = DUEL.jobCap.wyvern;
   assert.deepEqual([DUEL.basicPct, DUEL.skillPct, DUEL.ultPct], [0.04, 0.18, 0.25]);
+  let stop = 0;
   const hit = (s, charge) => {
     const { g, h, o } = setup();
     [h, o].forEach((q, i) => { q.x = R0(g) + i * 110; q.inv = 0; q.auto = 0; q.fire = 0; });
@@ -75,7 +76,7 @@ test('와이번 나이트 전용 한도 — 스킬 · 궁극기 · 일섬은 충
     h.wy.blood = 100; h.wy.aw = 0; h.buff = 100; h.buffAmt = 100000; h.look = [1, 0]; h.dir = 1;
     const press = (phase) => rpgInput(g, { cls: 0, kind: 'hidden', dir: { op: 'use', s, phase }, aim: [1, 0], pt: [o.x, o.y] });
     let sum = 0;   // 맞을 때마다 체력을 채워 쓰러짐 · 처형 없이 한 시전 합계만 잰다
-    const go = (t) => { for (let n = 0; n < Math.round(t / .01); n++) { o.hp = o.max; rpgStep(g, .01); sum += o.max - o.hp; } };
+    const go = (t) => { for (let n = 0; n < Math.round(t / .01); n++) { o.hp = o.max; rpgStep(g, .01); sum += o.max - o.hp; if (o.cc) stop = Math.max(stop, o.cc.stun, o.cc.air, o.cc.root); } };
     if (charge) { press('start'); go(charge); press('release'); go(3); } else { press(); go(3); }
     return sum / o.max;
   };
@@ -83,4 +84,5 @@ test('와이번 나이트 전용 한도 — 스킬 · 궁극기 · 일섬은 충
   near(hit('ult'), C.ult, 1e-3);
   near(hit('slash', 4), (C.slash[0] + C.slash[1]) / 2, 3e-3);
   near(hit('slash', 8.1), C.slash[1], 1e-3);
+  assert.equal(stop, 0, '맞은 상대가 기절 · 띄움 · 속박에 걸리지 않는다(12월 30일)');
 });

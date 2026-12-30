@@ -24,7 +24,7 @@ const warm = () => { if (!warmed) { warmed = 1; Object.keys(WK_PX).forEach(load)
 
 /* 이펙트 크기(12월 30일 사용자 「스킬 이팩트도 좀 크게 해줘」) — 터지고 번지는 그림을 한꺼번에 키운다. 숫자는 여기 하나만 고친다.
    KEEP 은 몸에 붙거나(천 자락 · 기류 · 구름) 판정 길이 · 범위에 맞춘 그림, 손 자리와 묶인 거신이라 그대로 둔다 */
-const BIG = 1.6, MORPH = { hawk: 1.45, tiger: 1.45, ape: 1.45, mount: 1.4, ruin: 1.4, asura: 1.45, surge: 1.5, ruyi: 1.45, hit: 1.4, crack: 1.4, puff: 1.4 }, KEEP = new Set(["sash", "aura", "bolt", "cloud", "nimbus", "gates", "vortex", "dragon", "coil", "titan", "orbit", "flurry", "halo"]);
+const BIG = 1.6, MORPH = { hawk: 1.45, tiger: 1.45, ape: 1.45, mount: 1.4, ruin: 1.4, asura: 1.45, surge: 1.5, ruyi: 1.45, hit: 1.4, crack: 1.4, puff: 1.4 }, KEEP = new Set(["sash", "aura", "bolt", "cloud", "nimbus", "gates", "vortex", "dragon", "coil", "titan", "orbit", "flurry", "halo", "wyrm"]);
 // 한 칸 — (x, y) 에 기준점, k 배. row 색 줄 · up 땅에서 솟은 몫
 function spr(ctx, name, i, x, y, k = 1, { a = 1, rot = 0, sx = 1, sy = 1, row = 0, up = 1 } = {}) {
   const S = WK_PX[name], im = load(name);
@@ -202,11 +202,10 @@ const FX = {
     pfx(ctx, "bloom", T - 0.12, ...at(f.x, f.y, f.ax, f.ay, f.len * 0.92), 0.4 * f.w, f.tier); pfx(ctx, "lotus", T - 0.12, ...at(f.x, f.y, f.ax, f.ay, f.len * 0.92), 0.7 * f.w, f.tier);
   },
   spike(ctx, f, T) { const n = Math.max(1, Math.round(f.len / 60)); crackLine(ctx, f.x, f.y, f.ax, f.ay, f.len, 0.7, T / 0.15, clamp((f.life - T) / 0.25)); for (let i = 1; i <= n; i++) { const t0 = i / n * 0.15, [x, y] = at(f.x, f.y, f.ax, f.ay, f.len * i / n), q = T - t0, up = q < 0 ? 0 : Math.min(1, q / 0.06) * clamp((f.life - T) / 0.15); if (up > 0.1) rod(ctx, x, y + 2, x + f.ax * 10, y - 46 * up, 10, f.tier); anim(ctx, "spurt", q, x, y + 5, 1.1, { row: crim(f.tier) }); pfx(ctx, "sunder", q, x, y + 2, 0.45, f.tier); } },
-  quake(ctx, f, T) {                               // 일봉멸천 — 한 바퀴를 마치면 둘레의 땅이 솟는다. 마지막 바퀴는 가운데서 하늘을 뚫는다
+  quake(ctx, f, T) {                               // 일봉멸천 — 한 바퀴를 마치면 둘레의 땅이 솟는다. 마지막 바퀴는 가운데서 크게 터지고 화룡이 하늘로 오른다(ultWyrm)
     const n = nq(12), P = Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [f.x + Math.cos(a) * f.r * 0.8, f.y + Math.sin(a) * f.r * 0.8 * SQ, i]; }).sort((a, b) => a[1] - b[1]);
     for (const [x, y, i] of P) { const t = T - (i % 3) * 0.03, z = t > 0 ? Math.max(0, 300 * t - 480 * t * t) : 0; if (t < 0) continue; if (i % 2) { if (t < 0.6) spr(ctx, "slab", i % 4 > 1 ? 1 : 0, x, y - z, 0.6, { rot: t * (i % 4 - 1.5), sy: 0.8 }); else rocks(ctx, t - 0.6, x, y, 4, { R: 40, life: 0.3, seed: i }); } pfx(ctx, "sunder", t, x, y, 0.8, f.tier); }
     if (f.fin) pfx(ctx, "bloom", T, f.x, f.y, 0.9, f.tier);
-    if (f.fin) pfx(ctx, "heaven", T, f.x, f.y, 1.15, f.tier);
   },
   turn: (ctx, f, T) => anim(ctx, "hit", T, f.x + 12, f.y - 30, 0.9, { dur: f.life }) || pfx(ctx, "hoop", T, f.x, f.y - 32, 0.5, f.tier, { dur: f.life }),
 };
@@ -261,7 +260,7 @@ export function wukongBodies(h) {
     if (A.t < 0.46) add(h.x, h.y, "hawk"); if (A.t >= CO.tiger.from - 0.02 && !A.on.grow) add(h.x, h.y, "tiger"); if (A.on.grow) add(A.x, A.y + 2, "ape");
   }
   if (A.k === "counter" || A.k === "ult") add(h.x, h.y - 3, A.k === "ult" ? "titan" : "asura");
-  if (A.k === "ult" && Math.sin(ultRodAng(A)) < -0.05 && A.t > UL.up) add(h.x, h.y - 6, "ultrod");   // 봉이 등 뒤를 지날 때는 거신보다 먼저 그린다
+  if (A.k === "ult") add(h.x, h.y - 6, "wyrm");   // 화룡의 등 뒤로 도는 몫 — 거신보다 먼저 그린다
   if (A.k === "sky" && A.t > SK.drop.at - 0.22) for (let i = 0; i < SK.n; i++) { const a = i / SK.n * TAU; add(A.x + Math.cos(a) * SK.r, A.y + Math.sin(a) * SK.r * SQ, "post", { i, a }); }
   return o;
 }
@@ -287,7 +286,7 @@ export function drawWukongBody(ctx, q, time, sq, art) {
     const p = A.t - A.T, i = A.T === undefined ? (A.t < 0.15 ? A.t / 0.05 : 3 + Math.floor(A.t * 12) % 4) : p < CT.push.at - 0.06 ? 7 + Math.min(5, Math.max(0, p - 0.05) / CT.flurry.gap) : p < CT.push.at + 0.14 ? (p < CT.push.at ? 13 : 14) : 15 + (p - CT.push.at - 0.14) / 0.06;
     if (i < 18) spr(ctx, "asura", i, x, y, 0.95, { sx: A.ax < 0 ? -1 : 1, row: crim(tier) });
   } else if (q.k === "titan") { const p = titanAt(A); if (p) { shade(ctx, x, y, 90); spr(ctx, "titan", p.i, x, y + 6, TITAN, { sx: p.sx * p.thin, row: crim(tier) }); } }
-  else if (q.k === "ultrod") ultRod(ctx, h, A, h.x, h.y - h.wk.air - HAND, tier);
+  else if (q.k === "wyrm") ultWyrm(ctx, A, x, h.y - h.wk.air, tier, true, time);
   else if (q.k === "hawk") { const a = Math.atan2(A.ay * SQ, Math.abs(A.ax)); shade(ctx, x, y, 26); pfx(ctx, "hawk", A.t, x, y - 34 - h.wk.air, 0.8, tier, { sx: A.ax < 0 ? -1 : 1, rot: clamp(a, -0.7, 0.7) * (A.ax < 0 ? -1 : 1) }); }
   else if (q.k === "tiger") { const a = Math.atan2(A.ay * SQ, Math.abs(A.ax)); shade(ctx, x, y, 40); pfx(ctx, "tiger", A.t - CO.tiger.from, x, y + 2 - h.wk.air, 0.95, tier, { sx: A.ax < 0 ? -1 : 1, rot: clamp(a, -0.35, 0.35) * (A.ax < 0 ? -1 : 1) }); }
   else if (q.k === "ape") { shade(ctx, x - A.sx * 88, y, 56); pfx(ctx, "ape", A.t - CO.ape.at + 0.42, x, y, 0.95, tier, { sx: A.sx }); }
@@ -347,13 +346,12 @@ export function drawWukongOver(ctx, g, M, time, sq) {
       pfx(ctx, "gather", A.t, x1, y1 - 14, 0.6 + 0.5 * A.c, tier); if (A.t > A.full) pfx(ctx, "hoop", A.t - A.full, x1, y1 - 14, 0.8, tier);
     }
     if (A.k === "sky" && A.T !== undefined && !A.on.fall) rod(ctx, x - 26, hy - 20, x + 26, hy - 44, 9, tier);
-    if (A.k === "ult" && !(Math.sin(ultRodAng(A)) < -0.05 && A.t > UL.up)) ultRod(ctx, h, A, x, hy, tier);
+    if (A.k === "ult") ultWyrm(ctx, A, x, h.y - s.air, tier, false, time);
     ctx.restore();
   }
 }
-// 일봉멸천 — 하늘로 솟아 커진 봉이 앞으로 넘어지고 · 땅에 박혀 있다가 · 뽑혀 올라 · (분노 100) 등 뒤로 넘어간다. phi 는 앞 땅에서 잰 각
-/* 법천상지 — 지금 칸과 손 자리. 손은 design/effects/pixelfx/wukong/fx/titan.js pose · hand 와 같은 셈이다(둘을 함께 고친다) */
-const TITAN = 1.18, titanPose = (f) => (f < 6 ? 0 : f < 10 ? [0.25, 0.62, 0.94, 1][f - 6] : f < 12 ? 1 : f < 15 ? 1 - 0.55 * out((f - 11) / 3) : 0.45);
+/* 법천상지 — 지금 칸과 바라보는 쪽 */
+const TITAN = 1.18;
 const ultNow = (A) => { let q = A.spins[0]; for (const o of A.spins) if (A.t >= o.t0) q = o; return q; };
 const ultRodAng = (A) => ultSweep(A, ultNow(A)).ang;
 const ultEnd = (A) => { const Z = A.spins[A.spins.length - 1]; return A.T === undefined ? -1 : A.t - Z.t0 - Z.dur; };   // 마지막 바퀴 뒤 흐른 시간
@@ -361,22 +359,43 @@ function titanAt(A) {
   const rise = UL.up - 0.2, t = A.t, e = ultEnd(A), c = Math.cos(ultRodAng(A)), now = ultSweep(A, ultNow(A)); let i;
   if (t < UL.up) i = t < rise ? Math.min(5, t / 0.07) : 6 + Math.min(3, (t - rise) / 0.05); else if (e > 0.12) i = 15 + (e - 0.12) / 0.11; else i = 10 + Math.floor(t * (now.u < 1 ? 14 : 5)) % 2;
   i = Math.floor(i); if (i > 18) return null;
-  const s = titanPose(i), sx = c < 0 ? -1 : 1, spin = t >= UL.up, thin = spin && now.u > 0 && now.u < 1 ? Math.max(0.55, Math.min(1, Math.abs(c) * 1.5)) : 1, rx = i < 5 ? (1 - out((i + 1) / 5)) * 36 : 0;   // thin — 돌아설 때 옆으로 좁아져 몸을 튼 것처럼 보인다
-  return { i, sx, thin, hx: (spin && i < 12 ? c * 92 : sx * mix(-30, 92, s)) * TITAN, hy: (mix(-292, -74, s * s) + rx) * TITAN + 6 };
+  const sx = c < 0 ? -1 : 1, spin = t >= UL.up, thin = spin && now.u > 0 && now.u < 1 ? Math.max(0.55, Math.min(1, Math.abs(c) * 1.5)) : 1;   // thin — 돌아설 때 옆으로 좁아져 몸을 튼 것처럼 보인다
+  return { i, sx, thin };
 }
-function ultRod(ctx, h, A, x, y, tier) {
-  const rise = UL.up - 0.2, t = A.t, H = titanAt(A), UP = 230, foot = y + HAND; if (!H) return;
-  if (t < UL.up) {                                 // 치켜들었다가 앞 땅에 내리꽂는다
-    const tipAt = (ph, l, k = Math.abs(Math.sin(ph))) => [x + A.ax * l * Math.cos(ph) + H.hx * k, foot - 8 + A.ay * l * SQ * Math.cos(ph) - Math.sin(ph) * l + H.hy * k], v = inn((t - rise) / 0.2), u = out(t / rise);
-    if (t > rise) trail(ctx, Array.from({ length: 16 }, (_, i) => { const q = inn(Math.max(0, (t - rise) / 0.2 - (15 - i) * 0.05)); return tipAt((Math.PI / 2 + 0.12) * (1 - q), mix(UP, UL.r, q)); }), 28, crim(tier));
-    held(tipAt((Math.PI / 2 + 0.12) * (1 - v), t > rise ? mix(UP, UL.r, v) : mix(60, UP, u)), mix(14, 62, u)); return;
+/* 일봉멸천의 화룡 — 여의봉이 용으로 변해 거신을 감고 올랐다 앞 땅에 내리꽂히고, 몸을 휘며 한 바퀴씩 휩쓴 뒤 하늘로 오른다.
+   머리가 늘 판정 각(ultSweep)과 반지름 위에 있다. 조각은 fx/wyrm.js, back 은 거신 등 뒤로 도는 몫만 */
+const WYRM = { k: 1.5, gap: 17, lag: 2.5 };        // 크기 · 조각 사이(px) · 꼬리가 머리에 뒤처지는 각(라디안)
+function wyrmPath(A, x, y, time) {                 // 꼬리 → 머리 점 [x, y, 앞쪽이면 1]
+  const t = A.t, aim = Math.atan2(A.ay, A.ax), rise = UL.up - 0.2, N = 48, P = [], ease = (u) => u * u * (3 - 2 * u);
+  const spot = (a, r, z) => [x + Math.cos(a) * r, y - 26 + Math.sin(a) * r * SQ - z, Math.sin(a) >= -0.05 ? 1 : 0];
+  const climb = (s) => {                           // 0~0.7 감고 오르기 · 0.7~1 내리꽂기
+    const u = clamp(s / 0.7), p = spot(aim - (1 - u) * 1.4 * TAU, mix(165, 105, u), 300 * u); if (s <= 0.7) return p;
+    const v = (s - 0.7) / 0.3, e = spot(aim, UL.r - 30, 0); return [mix(p[0], e[0], v), mix(p[1], e[1], v * v) - Math.sin(v * Math.PI) * 46, 1];
+  };
+  const head = t < rise ? 0.7 * ease(clamp(t / rise)) : 0.7 + 0.3 * inn((t - rise) / 0.2);
+  const q = ultNow(A), w = ultSweep(A, q), i = A.spins.indexOf(q), e = Math.max(0, ultEnd(A)), wait = A.T === undefined && w.u >= 1 ? clamp((t - UL.up - UL.turn) / UL.wait) : 0;
+  const lag = WYRM.lag * (i > 0 ? mix(A.spins[i - 1].dir, q.dir, ease(clamp(w.u / 0.35))) : q.dir), into = out((t - UL.up) / 0.2);
+  for (let n = 0; n <= N; n++) {
+    const u = n / N, c = climb(Math.max(0, head - (1 - u) * 0.62)); if (t < UL.up) { P.push(c); continue; }
+    const fly = inn(clamp((e - 0.04 - (1 - u) * 0.2) / 0.36)), R = mix(80, q.r - 30 + wait * 26, 1 - (1 - u) ** 1.6) + Math.sin(u * 11 - time * 9) * 13 * (1 - u * 0.6);
+    const p = spot(w.ang - lag * (1 - u) + q.dir * fly * 3, mix(R, 120, Math.min(1, fly * 3)), fly * 950);
+    P.push([mix(c[0], p[0], into), mix(c[1], p[1], into), into < 0.5 ? c[2] : p[2]]);
   }
-  const q = ultNow(A), w = ultSweep(A, q), e = ultEnd(A), k = e > 0.12 ? 1 - out((e - 0.12) / 0.3) : 1; if (k < 0.1) return;
-  const R = q.r * (0.985 - 0.5 * (1 - k)), c = Math.cos(w.ang), s = Math.sin(w.ang), wait = A.T === undefined && w.u >= 1 ? clamp((t - UL.up - UL.turn) / UL.wait) : 0;
-  const fade = w.u < 1 ? clamp(w.u / 0.12) : 1 - clamp((t - q.t0 - q.dur) / 0.16);
-  if (fade > 0.05) { orbit(ctx, x, foot - 34, w.ang, q.r / 220, q.dir, Math.floor(t * 20) % 4, crim(tier), 0.35 + 0.65 * fade); }
-  held([x + c * (R + wait * 26), foot - 14 + s * (R + wait * 26) * SQ], (62 + 10 * wait) * k);
-  function held(tip, wd) { const hand = [x + H.hx, foot + H.hy], n = Math.hypot(tip[0] - hand[0], tip[1] - hand[1]) || 1, g = Math.min(34, n * 0.2); rod(ctx, hand[0] - (tip[0] - hand[0]) / n * g, hand[1] - (tip[1] - hand[1]) / n * g, ...tip, wd, Math.max(1, tier)); }
+  return P;
+}
+function ultWyrm(ctx, A, x, y, tier, back, time) {
+  const t = A.t, row = crim(tier), w = ultSweep(A, ultNow(A)), q = ultNow(A);
+  if (t >= UL.up && back === Math.sin(w.ang) < -0.05) { const fade = w.u < 1 ? clamp((w.u - 0.1) / 0.25) : 1 - clamp((t - q.t0 - q.dur) / 0.16); if (fade > 0.05) orbit(ctx, x, y - 30, w.ang - q.dir * 0.3, q.r / 215, q.dir, Math.floor(t * 20) % 4, row, 0.2 + 0.4 * fade); }
+  const P = wyrmPath(A, x, y, time), S = []; let left = 0;   // 머리에서 꼬리 쪽으로 같은 간격으로 다시 찍는다
+  for (let n = P.length - 1; n > 0; n--) { const [x1, y1, f] = P[n], [x0, y0] = P[n - 1], d = Math.hypot(x1 - x0, y1 - y0); if (d < 0.5) continue; for (; left <= d; left += WYRM.gap) { const v = left / d; S.push([mix(x1, x0, v), mix(y1, y0, v), f, Math.atan2(y1 - y0, x1 - x0)]); } left -= d; }
+  const M = S.length, grow = clamp(t / 0.12);
+  for (let n = M - 1; n >= 0; n--) {
+    const [px, py, f, a] = S[n], u = n / Math.max(1, M - 1), k = WYRM.k * grow * (n ? mix(1, 0.3, clamp((u - 0.45) / 0.55)) : 1), o = { rot: a, sy: Math.cos(a) < 0 ? -1 : 1, row }, fr = Math.floor(time * 14 + n) % 4; if (!!f === back) continue;
+    if (!n) { spr(ctx, "wyrm", fr, px, py, k, o); continue; }
+    if (n === M - 1) spr(ctx, "wyrm", 14 + (fr >> 1), px, py, WYRM.k * grow * 0.7, o);
+    if (n === 6 || n === Math.round(M * 0.45)) spr(ctx, "wyrm", 12 + (fr >> 1), px, py, k * 0.9, o);
+    spr(ctx, "wyrm", (n % 3 ? 4 : 8) + fr, px, py, k, { ...o, sx: Math.max(1, WYRM.gap * 1.2 / (19 * k)) });   // 가는 꼬리는 늘여 틈을 메운다
+  }
 }
 
 export function wukongIconStyle(s, size = 48) {

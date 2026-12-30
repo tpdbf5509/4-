@@ -109,9 +109,11 @@ Object.assign(SHAPE, {
 const ROUND = { helix: 1, ring: 1, end: 1 };       // 둘러 감는 길 — 앞뒤로 나눠 그린다
 
 /* ── 연출 ── */
-const cut = (ctx, f, i, len = f.len, w = f.w, x = f.x, y = f.y, ax = f.ax, ay = f.ay) => { const dy = ay * SQ, n = Math.hypot(ax, dy) || 1; ctx.save(); ctx.translate(x, y - HAND); ctx.rotate(Math.atan2(dy, ax)); ctx.scale(len * n / 300, w * 1.35); cell(ctx, "line", i); ctx.restore(); };
+const cut = (ctx, f, i, len = f.len, w = f.w, x = f.x, y = f.y, ax = f.ax, ay = f.ay) => { const dy = ay * SQ, n = Math.hypot(ax, dy) || 1; ctx.save(); ctx.translate(x, y - HAND); ctx.rotate(Math.atan2(dy, ax)); ctx.scale(len * n / 300, w * (ax < 0 ? -1.2 : 1.2)); cell(ctx, "line", i); ctx.restore(); };
 const holdLine = (T, end) => (T > end - 0.3 ? 5 + (T - end + 0.3) * 24 : Math.min(5, T * 24));   // 벌어진 채 버티다가 흩어진다
 const crescent = (ctx, f, x, y, t, dur, k, o = {}) => { const s = f.step % 2 ? -1 : 1, i = t / dur * BD_PX.slash.n; if (i < 0 || i >= BD_PX.slash.n) return; spr(ctx, "slash", i, x, y - HAND, k, { rot: Math.atan2(f.ay, f.ax) + (f.tilt ? s * 0.42 : 0), sy: s, flat: !f.tilt, ...o }); };
+// 자리 하나를 휘며 스치는 검기 — (dx, dy) 벤 방향, r 반길이, side 볼록한 쪽
+const moon = (ctx, x, y, dx, dy, r, i, side = 1) => { if (i < 0 || i >= BD_PX.slash.n) return; const a = Math.atan2(dy, dx) - Math.PI / 2 * side, k = r / 138, d = 118 * k; spr(ctx, "slash", i, x - Math.cos(a) * d, y - Math.sin(a) * d, k, { rot: a, sy: side }); };
 const around = (f, n) => Array.from({ length: n }, (_, i) => { const a = i * 7 % n / n * TAU; return [f.x + Math.cos(a) * f.r * 0.85, f.y + Math.sin(a) * f.r * 0.85 * SQ]; }).sort((a, b) => a[1] - b[1]);
 // 칼길을 따라 줄지어 솟는 불길
 const flames = (ctx, T, pts, k = 1) => pts.forEach(([x, y], i) => anim(ctx, "flame", T - i / pts.length * 0.12, x, y + 4, k * (0.8 + 0.4 * rnd(i, 3)), { sx: i % 2 ? -1 : 1, row: i % 3 === 1 ? 1 : 0 }));
@@ -122,11 +124,15 @@ const FX = {
     anim(ctx, "bite", T + 0.375 - (f.bite ?? 0.12), f.x, f.y - 34, f.r / 122 * 1.25, { rot, sx: L ? -1 : 1 }); },
   burst(ctx, f, T) { const k = f.r / 128 * BIG * (f.big ? 1.22 : 1); if (f.big === 2) for (const s of [-1, 1]) anim(ctx, "burst", T - 0.07, f.x + s * f.r * 0.72, f.y - 14, k * 0.66, { sx: s }); anim(ctx, "burst", T, f.x, f.y, k, { dur: Math.max(f.life, 0.6) }); },
   slash: (ctx, f, T) => crescent(ctx, f, f.x, f.y, f.thin ? T + 0.03 : T, f.life, f.r / 134 * WIDE),
-  wound(ctx, f, T) { for (const s of [-1, 1]) cut(ctx, f, T * 24, f.r * 2.2, 1.6, f.x - f.r * 0.78 * s, f.y - f.r * 0.62, s * 0.78, 0.8); },
+  wound(ctx, f, T) { for (const s of [-1, 1]) moon(ctx, f.x, f.y - HAND, s * 0.8, 0.62, f.r * 1.1, T * 24); },
+  petal(ctx, f, T) {                                // 흑룡난무 · 구룡연섬 — 벨 때마다 휜 검기 한 장이 남아 천천히 돌며 소용돌이 꽃이 된다
+    const i = T > f.life - 0.2 ? 5 + (T - f.life + 0.2) * 24 : Math.min(4, T * 24), k = f.r / 250, a = Math.atan2(f.ay, f.ax) + (f.life - T) * -1.6, c = Math.cos(a), s = Math.sin(a);
+    spr(ctx, "slash", i, f.x - (c * 22 + s * 138) * k, f.y - HAND - (s * 22 - c * 138) * k * SQ, k, { rot: a, flat: 1 });
+  },
   guard(ctx, f, T) { spr(ctx, "sword", 1, f.x, f.y - 44, 0.8, { rot: 1.35 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + T * 4; spr(ctx, "scale", T * 14 + i, f.x + Math.cos(a) * 26, f.y - 32 + Math.sin(a) * 30, 0.5, { rot: a }); } },
   parry(ctx, f, T) { anim(ctx, "hit", T, f.x, f.y, 1.5, { dur: f.life }); anim(ctx, "hit", T - 0.03, f.x, f.y, 1.2, { rot: 1.5, dur: f.life }); },
   fang: (ctx, f, T) => anim(ctx, "fang", T, f.x, f.y - HAND, f.len / 205 * 1.4, { rot: Math.atan2(f.ay * SQ, f.ax), sy: f.ax < 0 ? -1 : 1 }),
-  rift(ctx, f, T) { if (T < f.lead) spr(ctx, "rift", 1, f.x, f.y, 0.95, { sx: 0.6 }); else anim(ctx, "rift", T - f.lead, f.x, f.y, 1.1 + f.w * 0.15, { sx: 1 + f.w * 0.55, dur: f.life - f.lead }); },
+  rift(ctx, f, T) { if (T < f.lead) spr(ctx, "rift", 1, f.x, f.y, 0.95, { sx: 0.6 }); else anim(ctx, "rift", T - f.lead, f.x, f.y, 0.78 + f.w * 0.14, { sx: 0.9 + f.w * 0.2, dur: f.life - f.lead }); },
   ring(ctx, f, T) { const u = out(T / (f.life * 0.72)), a = (f.a ?? Math.atan2(f.ay, f.ax)) + f.dir * u * (f.half ? Math.PI : TAU), up = f.up ? 50 * u : 0; for (const q of f.half ? [0] : [0, Math.PI]) spr(ctx, "ring", T * 20 % 4, f.x, f.y - HAND - up, f.r / 192 * 1.12, { rot: a + q, sy: f.dir, flat: 1, row: f.dark ? 1 : 0, a: clamp((f.life - T) / 0.1) }); },
   scales(ctx, f, T) {                               // 부채꼴로 펼쳐졌다가 칼끝 한 점에 포개지고 다시 튄다
     const n = 18, b = Math.atan2(f.ay, f.ax); for (let i = 0; i < n; i++) {
@@ -139,21 +145,24 @@ const FX = {
   squeeze(ctx, f, T) { const u = out(T / 0.3), k = f.r / 192 * mix(1.15, 0.45, u); for (const q of [0, Math.PI]) spr(ctx, "ring", 0, f.x, f.y - HAND, k, { rot: T * 14 + q, flat: 1, a: clamp((f.life - T) / 0.12) }); anim(ctx, "hit", T, f.x, f.y - HAND, 1.8, { rot: 0.8, dur: f.life }); flames(ctx, T, around(f, 12), 0.9); },
   rise(ctx, f, T) { const u = out(T / f.life); spr(ctx, "slash", T / f.life * BD_PX.slash.n, f.x - f.dir * 40, f.y - 30 - 90 * u, f.r / 118 * WIDE, { rot: f.dir > 0 ? -0.75 : Math.PI + 0.75, sy: f.dir > 0 ? -1 : 1 }); anim(ctx, "burst", T, f.x, f.y, f.r / 210, { dur: 0.6 }); },
   mirror(ctx, f, T) { flames(ctx, T, around(f, 18), 1.15); anim(ctx, "mirror", T, f.x, f.y + 20, f.r / 205 * 1.2); },
-  heaven(ctx, f, T) {                               // 정면에 크게 선 칼길 하나가 하늘을 가르고, 버티다가 닫힌다. 바닥에는 곧은 칼길
-    if (T < f.a) return; const t = T - f.a, hold = f.b - f.a, i = t < 0.2 ? t * 20 : t < hold ? 4 + Math.floor(t * 8) % 2 : 6 + (t - hold) * 20; if (i >= BD_PX.rift.n) return;
-    cut(ctx, f, t < hold ? Math.min(4, t * 24) : 5 + (t - hold) * 20, f.len * 1.04, f.w / 62, f.x, f.y + 14);
-    [0.24, 0.52, 0.82].map((d, j) => [at(f.x, f.y, f.ax, f.ay, f.len * d), j]).sort((p, q) => p[0][1] - q[0][1]).forEach(([[x, y], j]) => { const v = j === 1 ? i : Math.max(0, i - 0.6); spr(ctx, "rift", v, x, y, (j === 1 ? 1.3 : 0.95) + f.c * 0.3, { sx: (j === 1 ? 1.25 : 0.8) + f.c * 0.5 }); });
+  heaven(ctx, f, T) {                               // 겨눈 길을 따라 치켜 벤 검기 세 겹이 서고 그 한가운데서 용오름이 하늘로 감겨 오른다. 바닥에는 휜 칼길
+    if (T < f.a) return; const t = T - f.a, hold = f.b - f.a, i = t < 0.15 ? t * 20 : t < hold ? 3 + Math.floor(t * 20) % 6 : 9 + (t - hold) * 20;   // 3~8 칸은 도는 되풀이
+     if (i >= BD_PX.rift.n) return;
+    cut(ctx, f, t < hold ? Math.min(4, t * 24) : 5 + (t - hold) * 20, f.len * 1.04, f.w / 120, f.x, f.y + 14);
+    const [mx, my] = at(f.x, f.y, f.ax, f.ay, f.len * 0.55), d = f.ax < 0 ? -1 : 1, v = t < hold ? Math.min(4, t * 24) : 4 + (t - hold) * 24;
+    for (const [q, k] of [[0.22, 1], [0.48, 1.35], [0.78, 1.75]]) { const [x, y] = at(f.x, f.y, f.ax, f.ay, f.len * q - 90 * k); if (v - q * 2 > 0) spr(ctx, "slash", v - q * 2, x, y - 105 * k, k * (1 + 0.15 * f.c), { rot: d > 0 ? -0.25 : Math.PI + 0.25, sy: -d }); }   // 땅에서 하늘로 치켜 벤 검기 세 겹
+    spr(ctx, "rift", i, mx, my, 0.95 + f.c * 0.25);
     if (t > hold) for (let j = 0; j < 3; j++) anim(ctx, "burst", t - hold - j * 0.05, ...at(f.x, f.y, f.ax, f.ay, f.len * (0.25 + j * 0.3)), 0.8 + 0.35 * f.c);
   },
-  sever(ctx, f, T) {                                // 이미 벤 자리에 칼길이 남았다가 cut 에 한꺼번에 터진다. 모으면 한 점에서 겹친다
-    const b = Math.atan2(f.ay, f.ax), n = 7, i = T < f.cut ? Math.min(4, T * 24) : 5 + (T - f.cut) * 16; if (i >= BD_PX.line.n) return;
-    const u = f.ft === undefined ? 0 : out((T - f.ft) / 0.22); for (let j = 0; j < n; j++) {
-      const a0 = b + (j / (n - 1) - 0.5) * 2 * f.half, a1 = j / n * Math.PI * 2 + 0.3, a = mix(a0, a1, u), L = mix(f.len, 290, u), c = Math.cos(a), s = Math.sin(a), [x, y] = f.ft === undefined ? at(f.x, f.y, c, s, 24) : [mix(f.x, f.fx - c * L / 2, u), mix(f.y, f.fy - s * L / 2 * SQ, u)];
-      cut(ctx, f, Math.max(0, i - (j % 3) * 0.4), L, j % 2 ? 0.8 : 1.35, x, y, c, s);
+  sever(ctx, f, T) {                                // 겨눈 쪽으로 검기 네 겹이 물결처럼 서 있다가 cut 에 밀려 나가며 터진다. 모으면 한 점을 감는 소용돌이가 된다
+    const b = Math.atan2(f.ay, f.ax), n = 4, go = Math.max(0, T - f.cut), i = T < f.cut ? Math.min(3.5, T * 24) : 4 + go * 16; if (i >= BD_PX.slash.n) return;
+    const u = f.ft === undefined ? 0 : out((T - f.ft) / 0.22);
+    for (let j = 0; j < n; j++) {
+      const r0 = f.len * (0.34 + 0.22 * j) * (1 + 0.5 * go), a = b + u * (j / n * TAU + (T - (f.ft || 0)) * 7), k = mix(r0 / 140, 1.1, u), c = Math.cos(a), s = Math.sin(a), q = i - j * 0.4; if (q < 0) continue;
+      spr(ctx, "slash", q, mix(f.x, (f.fx ?? f.x) - (c * 22 + s * 138) * k, u), mix(f.y, (f.fy ?? f.y) - (s * 22 - c * 138) * k * SQ, u) - HAND, k, { rot: a, sy: j % 2 && !u ? -1 : 1, flat: 1 });
     }
-    if (T < 0.3) crescent(ctx, { ...f, step: 0 }, f.x, f.y, T, 0.34, f.len / 150);
   },
-  fallcut(ctx, f, T) { spr(ctx, "rift", T * 34, f.x, f.y, f.top / 385 * 1.05, { sx: 1.2 }); anim(ctx, "burst", T - 0.1, f.x, f.y, 0.9); },
+  fallcut(ctx, f, T) { const s = f.ax < 0 ? -1 : 1; anim(ctx, "slash", T, f.x - s * 46, f.y - f.top * 0.55, f.top / 175, { rot: s > 0 ? 0.35 : Math.PI - 0.35, sy: s, dur: f.life }); anim(ctx, "burst", T - 0.1, f.x, f.y, 0.9); },
   claw(ctx, f, T) { anim(ctx, "claw", T, f.x, f.y - HAND, f.r / 172 * WIDE, { rot: Math.atan2(f.ay, f.ax), sy: f.ax < 0 ? -1 : 1, flat: 1 }); },
   tail(ctx, f, T) { const d = Math.hypot(f.x1 - f.x, f.y1 - f.y) || 1, nx = -(f.y1 - f.y) / d, ny = (f.x1 - f.x) / d, u = out(T / 0.2), v = inn((T - 0.24) / 0.24), fn = (q) => { const b = Math.sin(q * Math.PI) * 80 * (1 - u * 0.6); return [mix(f.x, f.x1, q * 1.12) + nx * b, mix(f.y, f.y1, q * 1.12) + ny * b * SQ - 24]; }; if (u - v > 0.05) drake(ctx, curve(fn, u, v, 24), { k: 0.85, head: 0, legs: 0 }); anim(ctx, "burst", T - 0.12, f.x1, f.y1, 1.05); },
   awake(ctx, f, T) { flames(ctx, T - 0.1, around({ ...f, r: 170 }, 16), 1.1); anim(ctx, "burst", T, f.x, f.y, 2, { dur: 0.95 }); anim(ctx, "burst", T - 0.16, f.x, f.y, 1.1); anim(ctx, "aura", T, f.x, f.y, 1.7, { row: 2, a: clamp((f.life - T) / 0.2) }); },

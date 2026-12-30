@@ -174,7 +174,7 @@ const S = {
       const go = A.T !== undefined ? A.T : A.n >= D.n ? D.last.at : null;
       if (go !== null) at(A, "last", go - 0.14, () => { track(E, g, h, A); const { x, y, src } = A, [ax, ay, d] = unit(E, h.x, h.y, x, y); if (d > 1) { A.ax = ax; A.ay = ay; look(h, ax, ay); }
         F(E, g, h, "rift", 0.7, { x, y, w: 1, lead: 0.12 }); post(h, A, go, () => { boom(E, g, h, src, x, y, D.last.r, D.last.mul); F(E, g, h, "burst", 0.6, { x, y, r: D.last.r, big: 1 }); finish(E, g, h, 0.16, 0.06); wake(E, g, h, A, x, y); }); });
-      function web(i) { const a = i * 2.4 + A.a0, R = 135; F(E, g, h, "line", 0.34, { x: A.x - Math.cos(a) * R, y: A.y - Math.sin(a) * R * E.squash, ax: Math.cos(a), ay: Math.sin(a), len: R * 2, w: i ? 0.6 : 1.1 }); }
+      function web(i) { const a = i * 2.4 + A.a0, R = 135; F(E, g, h, "petal", 0.34, { x: A.x, y: A.y, ax: Math.cos(a), ay: Math.sin(a), r: R * (i ? 1.3 : 1.7) }); }
     },
   },
   /* 05 회천룡섬 — 낮게 한 바퀴, 발밑에서 위로 한 바퀴. 흑룡이 나선으로 솟고 적과 함께 내려앉는다 */
@@ -266,7 +266,7 @@ const S = {
   nine: {
     cast(E, g, h) { const D = BD_SKILLS.nine, A = place(E, g, h, "nine", D.reach); A.a0 = Math.atan2(A.ay, A.ax); A.n = 0; A.path = [[A.x, A.y, A.a0]]; glide(E, g, h, ...ringAt(E, A, D.ring, A.a0), 0.07); },
     tick(E, g, h, s, A) {
-      const D = BD_SKILLS.nine, cut = (a, w) => F(E, g, h, "line", D.last.at - A.t, { x: A.x - Math.cos(a) * 165, y: A.y - Math.sin(a) * 165 * E.squash, ax: Math.cos(a), ay: Math.sin(a), len: 330, w, keep: 1 });
+      const D = BD_SKILLS.nine, cut = (a, w) => F(E, g, h, "petal", D.last.at - A.t, { x: A.x, y: A.y, ax: Math.cos(a), ay: Math.sin(a), r: 175 });
       at(A, "a", D.a.at, () => { first(E, g, h, A, area(E, g, h, A.x, A.y, D.r), D.a.mul, { ax: A.ax, ay: A.ay }); cut(A.a0, 1.2); snd(E, g, h, "ckCross", 0.06); halt(g, h, 0.03); });
       while (A.n < D.n && A.t >= D.from + A.n * D.gap - 1e-6) {
         A.n++;
@@ -322,7 +322,7 @@ const S = {
         track(E, g, h, A); boom(E, g, h, A.src, A.x, A.y, D.r, D.c.mul, { cc: { air: D.c.air } }); F(E, g, h, "rise", 0.5, { x: A.x, y: A.y, dir: A.ax < 0 ? -1 : 1, r: 230 }); snd(E, g, h, "ckCross", 0.12); glide(E, g, h, A.x, A.y, 0.5, { air: D.hop, ghost: 0 });
         const { x, y, src } = A; post(h, A, D.d.at, () => { boom(E, g, h, src, x, y, D.d.r, D.d.mul); F(E, g, h, "burst", 1, { x, y, r: D.d.r, big: 2 }); F(E, g, h, "crack", 1.3, { x, y, r: D.d.r }); F(E, g, h, "rift", 0.8, { x, y, w: 1.8, lead: 0 }); finish(E, g, h, 0.32, 0.1); wake(E, g, h, A, x, y, 200, 0.14); });
       });
-      at(A, "dive", D.next - 0.14, () => { glide(E, g, h, A.x, A.y, 0.13, {}); F(E, g, h, "fallcut", 0.4, { x: A.x, y: A.y, top: D.hop + 40 }); snd(E, g, h, "ckRush:0.2"); });
+      at(A, "dive", D.next - 0.14, () => { glide(E, g, h, A.x, A.y, 0.13, {}); F(E, g, h, "fallcut", 0.4, { x: A.x, y: A.y, top: D.hop + 40, ax: A.ax }); snd(E, g, h, "ckRush:0.2"); });
     },
   },
   /* 무기 천하무쌍·절룡 — 색이 빠진 순간 이미 베었다. 검을 거두기 전에 다시 누르면 한 명에게 겹치고, 기다리면 부채꼴로 벌어진다 */

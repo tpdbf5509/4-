@@ -1,12 +1,10 @@
-// 흑염 대폭발 — 하늘까지 치솟는 검은 불기둥과 진홍 불꽃 왕관. 큰 마무리의 사람 뒤에 깔린다
-import { seg, TAU, Rng } from "../../core/index.js";
-import { N, R, G, opts, cb, tongue, Motes, dry } from "./_lib.js";
-export const meta = { name: "Black inferno", desc: "A towering crown of black fire with crimson cores and flying embers.", tags: ["blackdragon"], size: [680, 600], origin: [340, 470], duration: 1, loop: false, fps: 18, bg: "ground", options: { ...opts } };
+// 흑염 대폭발 — 하늘로 부풀어 오르는 거대한 먹불. 큰 마무리의 사람 뒤에 깔린다
+import { seg, Rng } from "../../core/index.js";
+import { R, G, opts, cb, fire, swirl, Motes } from "./_lib.js";
+export const meta = { name: "Black inferno", desc: "A towering, rolling wall of black fire with crimson rims.", tags: ["blackdragon"], size: [780, 660], origin: [390, 530], duration: 1, loop: false, fps: 18, bg: "ground", options: { ...opts } };
 export function create() {
-  const g = new Rng(41), m = new Motes(g); let t = 0; m.burst("dot", 0, -20, 90, 640, 620, 3.4, [R, R, G], 0.9, { sy: 0.5, floor: 60 }); m.burst("stone", 0, -10, 34, 460, 520, 7, [N], 0.95, { sy: 0.45, g: 800, floor: 60, drag: 1 });
-  const T = []; for (const [n, l, w, C, sp, d] of [[25, 330, 62, N, 118, 0], [23, 270, 44, R, 100, 0.02], [17, 190, 38, N, 84, 0.05], [15, 150, 30, R, 66, 0.07], [5, 96, 20, G, 34, 0.09]]) for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : 0.5, a = -Math.PI * (0.06 + u * 0.88); T.push({ x: Math.cos(a) * sp, y: g.range(-10, 16), a: a + g.range(-0.12, 0.12), l: l * (0.5 + 0.5 * Math.sin(u * Math.PI) ** 1.5) * g.range(0.72, 1.12), w: w * g.range(0.7, 1.1), c: g.range(-1, 1), C: C === R && i % 2 ? N : C, d: d + g.range(0, 0.06) }); }
+  const g = new Rng(41), m = new Motes(g); let t = 0; m.burst("dot", 0, -60, 110, 560, 560, 3.6, [R, R, G], 1, { sy: 0.6, floor: 60, g: 160 });
   return { update(dt) { t += dt; m.update(dt); }, draw(p) {
-    const u = seg(t, 0, 0.5); if (u < 1) { const r = 70 + 262 * cb(u), w = 46 * (1 - u) + 3; p.shade(-r - 2, -r * 0.42 - 2, r + 2, r * 0.42 + 2, (x, y, q) => { const d = Math.hypot(x, y / 0.4); if (d > r || d < r - w) return; const v = (r - d) / w; if (dry(Math.floor(Math.atan2(y, x) * 18), v, u * 0.85, 2)) return; q.a = 1; q.c = v < 0.15 ? R[5] : v < 0.4 ? R[4] : v < 0.65 ? R[3] : v < 0.85 ? R[1] : N[0]; }); }
-    for (const q of T) { const a = cb(seg(t, q.d, q.d + 0.17)), e = seg(t, 0.34 + q.d, 0.95); if (a < 0.15 || e >= 1) continue; tongue(p, q.x * (1 + e * 0.5), q.y - 60 * e, q.a, q.l * a * (1 - e * 0.15) * (1 + 0.05 * Math.sin(t * 26 + q.c * 9)), q.w * (1 - e) ** 0.6, q.c * (1 + e) + 0.18 * Math.sin(t * 17 + q.c * 12), q.C, e * 0.8); }
-    m.draw(p); } };
+    const u = cb(seg(t, -0.04, 0.45)), s = seg(t, 0.3, 0.8), up = cb(seg(t, -0.05, 0.24)), e = seg(t, 0.4, 0.98); if (s < 1) swirl(p, 325 * u, 280 * s, 0.2 + 2.2 * u, { arms: 7, tw: 0.75, sy: 0.38, e: s });
+for (const [x, W, H, q] of [[-215, 58, 175, 0.12], [215, 62, 190, 0.1], [-122, 76, 300, 0.05], [118, 80, 285, 0.06], [0, 118, 440, 0]]) fire(p, W, H, t * 0.9 + q * 20, cb(seg(t, q - 0.05, q + 0.2)), Math.min(1, e * (1 + q * 2)), { seed: 4 + q * 50, x, y: 8 - Math.abs(x) * 0.05, lean: x / 420, tail: 6 }); fire(p, 78, 120, t, up, Math.min(1, e * 1.4), { seed: 8, crim: 1, y: 12, tail: 6 }); m.draw(p); } };
 }

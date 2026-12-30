@@ -14,7 +14,7 @@ export function create(o) {
         const band = Math.floor(r / 2.4), tail = (1 - b) * 0.8 + v * 0.55; if (dry(band, u, (v > 0.3 ? 0.18 * v : 0) + e * (0.35 + tail), 3)) return;
         q.a = 1; q.c = v < 0.07 || (v < 0.13 && b > 0.6) ? (o.crim ? R[5] : WHITE) : v < 0.2 ? C[5] : v < 0.34 ? C[4] : v < 0.52 ? C[3] : v < 0.62 ? C[2] : v < 0.7 ? R[1] : nz2(band, u) ? N[2] : N[0];
       });
-      if (h < 1 || t < 0.14) { const a = -SW + 2 * SW * h; needle(p, Math.cos(a) * 80, Math.sin(a) * 80, a, 0, 66, 9, I, 0.3, WHITE); } m.draw(p);
+      m.draw(p);
     } };
 }
 const nz2 = (b, u) => Math.sin(b * 5.1 + u * 30) > 0.4;

@@ -52,3 +52,38 @@ export function tongue(p, x, y, a, l, w, c, C, e = 0) {
 }
 /** 붓결 — 띠마다 다른 자리에서 끊긴다. e(0~1) 가 클수록 많이 비고, v 는 안쪽 몫 */
 export const dry = (band, u, e, s = 0) => nz(band, s) * 0.75 + 0.25 * Math.sin(u * 21 + band * 2.7) < e;
+
+/* ── 12월 30일 사용자 「막대 같은 이팩트 지우고 더 자연스럽고 멋지게」 — 곧은 칼날 · 바늘 대신 쓰는 흐르는 것들 ── */
+/** 매끈한 잡음 0~1 · 세 겹 */
+export const sn = (x, y) => { const a = Math.floor(x), b = Math.floor(y), f = x - a, g = y - b, s = f * f * (3 - 2 * f), r = g * g * (3 - 2 * g), m = (p, q) => nz(p + 0.37, q + 0.71); return (m(a, b) * (1 - s) + m(a + 1, b) * s) * (1 - r) + (m(a, b + 1) * (1 - s) + m(a + 1, b + 1) * s) * r; };
+export const fbm = (x, y) => sn(x, y) * 0.55 + sn(x * 2.1 + 7, y * 2.1 + 3) * 0.3 + sn(x * 4.3 + 1, y * 4.3 + 9) * 0.15;
+/** 흑염 덩어리 — 속은 먹, 겉은 진홍으로 타며 일렁인다. W 반폭, H 높이, up 솟은 몫, e 스러진 몫 */
+export function fire(p, W, H, t, up, e, { seed = 1, crim = 0, x: X = 0, y: Y = 0, tail = 5, lean = 0 } = {}) {
+  if (up < 0.05 || e >= 1) return;
+  p.shade(X - W * 1.3, Y - H * 1.4, X + W * 1.3, Y + W * 0.16, (px, py, q) => {
+    const v = (Y - py) / H, w0 = Math.max(0, v), u0 = (px - X) / W - lean * w0 * w0 - (fbm(seed * 5, w0 * 2.4 - t * 3) - 0.5) * 0.7 * w0;
+    const u = u0 + (fbm(u0 * 2.6 + seed * 3, w0 * 2.8 - t * 3.4) - 0.5) * 0.9 * (0.15 + w0), k = 1 - (u / (0.72 + 0.28 * Math.min(1, (v + 0.08) * 4))) ** 2; if (k <= 0) return;
+    if (py - Y > W * 0.14 * Math.sqrt(k) - 0.3 * W * fbm(u * 5 + seed, t * 2.5 + 3) * (0.4 + 0.6 * Math.abs(u))) return;   // 밑동은 들쭉날쭉하게 바닥에 스민다
+    const h = up * k ** 0.75 * (0.34 + 1.05 * fbm(u * tail + seed * 11, t * 1.1)), f = h - w0 * (0.92 + 0.3 * (fbm(u * 6 + 4, w0 * 5 - t * 5) - 0.5)) - e * (0.25 + 0.95 * fbm(u * 5 + 2, w0 * 6 - t * 3)); if (f < 0) return;
+    const d = f / (0.3 + 0.25 * h) + (fbm(u * 7, w0 * 6 - t * 4) - 0.5) * 0.5; q.a = 1;
+    q.c = crim ? (d < 0.1 ? R[1] : d < 0.34 ? R[3] : d < 0.62 ? R[4] : d < 0.95 ? R[5] : d < 1.2 ? R[4] : R[3]) : d < 0.09 ? R[1] : d < 0.24 ? R[3] : d < 0.36 ? R[4] : d < 0.43 ? R[5] : d < 0.55 ? R[3] : d < 0.68 ? R[1] : d < 0.95 ? N[0] : N[fbm(u * 9, w0 * 7 - t * 4) > 0.62 ? 3 : 1];
+  });
+}
+/** 용오름 — 비틀리며 감겨 오르는 불 리본. 길이 len, rad(v) 굵기, turn 화면 방향(세로 0 · 가로 1), ph 도는 몫(1 이면 제자리) */
+export function whirl(p, len, rad, { ph = 0, from = 0, to = 1, e = 0, arms = 3, twist = 1.5, sway = 0, flat = 0, seed = 1 } = {}) {
+  const M = Math.max(rad(0), rad(0.5), rad(1)) * 1.25 + Math.abs(sway) + 4, tone = (c, back) => back ? (c < 0.14 ? R[3] : c < 0.5 ? R[1] : N[0]) : c < 0.07 ? N[0] : c < 0.17 ? WHITE : c < 0.27 ? R[5] : c < 0.42 ? R[4] : c < 0.62 ? R[3] : c < 0.76 ? R[1] : N[0];
+  p.shade(flat ? 0 : -M, flat ? -M : -len, flat ? len : M, flat ? M : 4, (x, y, q) => {
+    const v = flat ? x / len : -y / len; if (v < from || v > to) return; const s0 = (flat ? y : x) + (fbm(v * 8 + seed, ph * 3) - 0.5) * 0.35 * rad(v);
+    const c0 = sway * Math.sin(v * 5 + ph * TAU), r = rad(v) * (0.86 + 0.28 * fbm(v * 7 + seed, ph * 2)), s = (s0 - c0) / r; if (Math.abs(s) > 1) return;
+    const a = Math.asin(s) / TAU, edge = Math.min(1, (to - v) * 7, (v - from) * 9 + 0.35), warp = (fbm(v * 5 + seed * 7, s * 1.3 - ph) - 0.5) * 0.55, tear = 0.55 * (fbm(s * 5 + 5, v * 22 - ph * 4) - 0.4), arm = (g) => 0.42 + 0.34 * sn(Math.floor(g) % arms * 3.7 + seed, v * 4 + 2);
+    for (const back of [0, 1]) { const raw = ((back ? 0.5 - a : a) + v ** 0.8 * twist - ph / arms) * arms + warp + 9 * arms, g = raw % 1, wide = (arm(raw) + tear) * edge * (1 - e); if (g < wide && !(e && fbm(s * 4, v * 14 + g) < e * 0.95)) { q.a = 1; q.c = tone(g / wide, back); return; } }
+  });
+}
+/** 바닥이나 허공에 도는 불꽃 소용돌이 — 갈래마다 끝으로 갈수록 가늘게 휜다 */
+export function swirl(p, r1, r0, rot, { arms = 5, tw = 0.8, sy = 1, e = 0, x: X = 0, y: Y = 0, dir = 1, fat = 0.72 } = {}) {
+  if (r1 < 3) return;
+  p.shade(X - r1, Y - r1 * sy, X + r1, Y + r1 * sy, (px, py, q) => {
+    const dx = (px - X) * dir, dy = (py - Y) / sy, r = Math.hypot(dx, dy); if (r > r1 || r < r0) return; const v = r / r1, ph = ((Math.atan2(dy, dx) - rot + v * TAU * tw) / TAU * arms % arms + arms) % arms, f = ph % 1, w = (fat * (1 - v ** 2.2) + 0.03) * (1 - e * 0.8) * Math.min(1, (r - r0) / (r1 * 0.16)) * (0.75 + 0.5 * fbm(v * 6, Math.floor(ph) * 3)); if (f > w) return;
+    const c = f / w; q.a = 1; q.c = c < 0.08 ? N[0] : c < 0.2 ? WHITE : c < 0.34 ? R[5] : c < 0.52 ? R[4] : c < 0.7 ? R[3] : c < 0.82 ? R[1] : N[0];
+  });
+}

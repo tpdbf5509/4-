@@ -50,6 +50,8 @@ import { KITSUNE, KITSUNE_NAME, KS_JOB } from "./kitsuneData.js";
 import { unlockDancer, dropDancer } from "./dancerJob.js";   // 010 · 011 무희(12월 19일 실제 게임)
 import { unlockCheckmater, dropCheckmater } from "./checkmaterJob.js";   // CHECKMATER 012(12월 29일 실제 게임 — 얻는 길은 이 명령어뿐)
 import { CHECKMATER_ID, CHECKMATER_NAME, CK_JOB, CK_TRAIN_NAMES } from "./checkmaterData.js";
+import { unlockBlackdragon, dropBlackdragon } from "./blackdragonJob.js";   // BLACK DRAGON 014(12월 31일 실제 게임 — 얻는 길은 이 명령어뿐)
+import { BLACKDRAGON_ID, BLACKDRAGON_NAME, BD_JOB, BD_TRAIN_NAMES } from "./blackdragonData.js";
 import { DANCER, FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, DC_JOB } from "./dancerData.js";
 import { GAMBLER, GAMBLER_ID, GAMBLER_NAME } from "./gamblerData.js";
 import { MATERIALS } from "./itemData.js";
@@ -75,6 +77,7 @@ const HELP = [
   "/키츠네 <이름> [직업레벨 | 연마 N | 끄기] — 테스트 서버 전용: 히든 직업 Kitsune 009 켜기 · 끄기",
   "/엔카 · /세카 <이름> [직업레벨 | 연마 N | 끄기] — 히든 직업 ENKA 010 · SEKKA 011 켜기 · 끄기",
   "/체크메이터 <이름> [직업레벨 | 연마 N | 연마 기물 특수 전략 | 끄기] — 히든 직업 CHECKMATER 012 켜기 · 직업 레벨 · 연마 셋(한꺼번에 또는 따로) · 끄기",
+  "/흑룡 <이름> [직업레벨 | 연마 N | 연마 발도 흑룡 오의 | 끄기] — 히든 직업 BLACK DRAGON 014 켜기 · 직업 레벨 · 연마 셋(한꺼번에 또는 따로) · 끄기",
   "/웨폰마스터 <이름> [전부 | 직업레벨 | 연마 <0~50> | 끄기] — 테스트 서버 전용: 히든 직업 Weapon Master 008 켜기(전부 = 무기 16종) · 직업 레벨 · 연마 셋 · 끄기",
   "/섬멸자 <이름> [직업레벨 | 끄기 | 연마 <0~50> | 루트 <0~8>] — 총사 2차 각성 섬멸자 켜기(1차 총사만) · 직업 레벨 · 연마 셋 · 끄기 · 루트 단계로 옮기기",
   "/도박꾼 <이름> [직업레벨 | 끄기 | 연마 <0~50>] — 히든 직업 Gambler 002 켜기(시험용) · 직업 레벨 · 연마 셋 레벨 바꾸기 · 끄기",
@@ -689,6 +692,30 @@ export function rpgAdminCmd(g, pi, text) {
     const J = t.bag.hj.jobs[CHECKMATER_ID];
     say(`${who(g, ti)}님을 ${CHECKMATER_NAME}(직업 레벨 ${J.lv} · ${CK_TRAIN_NAMES.map((n, i) => `${n} ${J.tr[i][0]}`).join(" · ")})로 바꿨습니다.`);
     if (ti !== pi) sys(g, ti, `관리자가 히든 직업 ${CHECKMATER_NAME} 를 열었습니다.`);
+    return true;
+  }
+
+  if (cmd === "흑룡" || cmd.toLowerCase() === "blackdragon") {   // 히든 직업 BLACK DRAGON 014(12월 31일) — /키츠네 와 같은 꼴. 연마는 숫자 하나면 셋 모두, 셋이면 발도 · 흑룡 · 오의 차례
+    const at = words.lastIndexOf("연마"), nums = at > 0 ? words.slice(at + 1) : [], tune = (nums.length === 1 || nums.length === 3) && nums.every((n) => /^[0-9]{1,2}$/.test(n));
+    if (tune) words.splice(at);
+    const last = tune ? "" : words[words.length - 1] || "", off = last === "끄기", lv = /^[0-9]{1,3}$/.test(last) ? Math.min(BD_JOB.maxLv, Number(last)) : 0;
+    if (off || lv) words.pop();
+    const [ti, rest] = takeName(g, pi, words);
+    if (ti < 0 || rest.length) return void say("이름이나 숫자를 다시 봐 주세요. 예) /흑룡 나 · /흑룡 나 100(직업 레벨) · /흑룡 나 연마 30(셋 모두) · /흑룡 나 연마 10 20 30(발도 · 흑룡 · 오의) · /흑룡 나 끄기");
+    const t = g.heroes[ti];
+    if (!t.loaded || !t.bag) return void say("그 사람의 기록을 아직 불러오는 중입니다.");
+    if (trading(t)) return void say("그 사람은 거래 중입니다.");
+    if ((t.dvs ?? -1) >= 0) return void say(`${who(g, ti)}님이 결투 중이라 바꿀 수 없습니다.`);
+    if (t.bag.hj && t.bag.hj.trial) return void say(`${who(g, ti)}님이 해금 시험 중입니다. 시험이 끝난 뒤 다시 해 주세요.`);
+    if (off) {
+      if (t.bag.hj?.active !== BLACKDRAGON_ID) return void say(`${who(g, ti)}님은 ${BLACKDRAGON_NAME} 가 아닙니다.`);
+      dropBlackdragon(t); bump(t); return void say(`${who(g, ti)}님의 ${BLACKDRAGON_NAME} 를 껐습니다.`);
+    }
+    unlockBlackdragon(t, { ...(lv ? { lv } : {}), ...(tune ? { tr: BD_TRAIN_NAMES.map((_, i) => [Math.min(BD_JOB.train.max, Number(nums[i] ?? nums[0])), 0]) } : {}) });
+    bump(t);
+    const J = t.bag.hj.jobs[BLACKDRAGON_ID];
+    say(`${who(g, ti)}님을 ${BLACKDRAGON_NAME}(직업 레벨 ${J.lv} · ${BD_TRAIN_NAMES.map((n, i) => `${n} ${J.tr[i][0]}`).join(" · ")})로 바꿨습니다.`);
+    if (ti !== pi) sys(g, ti, `관리자가 히든 직업 ${BLACKDRAGON_NAME} 를 열었습니다.`);
     return true;
   }
 

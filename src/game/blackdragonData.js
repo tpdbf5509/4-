@@ -1,15 +1,26 @@
 /* ── 히든 직업 BLACK DRAGON 014(흑룡 — 흑룡도) — 수치는 모두 여기 한 곳(12월 30일 사용자 전투 기획 v2.0) ─────────────
-   규칙은 blackdragonJob.js, 그림은 blackdragonArt.js, 시트 규격은 blackdragonPxData.js. 격자 연습장에서만 켜진다(BLACKDRAGON.live).
+   규칙은 blackdragonJob.js, 그림은 blackdragonArt.js, 시트 규격은 blackdragonPxData.js. 12월 31일 실제 게임(BLACKDRAGON.live) — 저장 bag.hj · 스냅샷 영웅 줄 82 · 유일 규칙 · 관리자 /흑룡. 획득 루트는 없다(사용자 「나만 얻을 수 있게 명령어로」).
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 기획서에 없어 정한 값은 docs/규칙/히든-014-흑룡.md.
    피해는 기획서의 상대 피해량 그대로: 기본 발도 첫 타 = 100 = P(100). at 은 처음 누른 뒤 판정 시각(초), next 는 다음 행동이 되는 때.
    next 뒤의 타격은 이미 나간 것이라 끝까지 들어간다. 한 명 총합 · 시각은 tools/blackdragon.test.mjs 가 지킨다. r · len · w · reach 는 게임 거리. */
 
+import { CK_JOB, ckLvDmg, ckTrDmg } from "./checkmaterData.js";
+
 export const BLACKDRAGON_NAME = "BLACK DRAGON 014";
 export const BLACKDRAGON_TITLE = "흑룡";
 export const BLACKDRAGON_ID = "blackdragon";
-export const BLACKDRAGON = { live: false };   // false 면 격자 연습장 맵에서만
+export const BLACKDRAGON = { live: true };   // false 면 격자 연습장 맵에서만
 
 export const BD_BASE_MUL = 2.0;               // 100 = 기준 피해 × 이 값. 직업 전체의 세기는 이 숫자 하나로 바꾼다(다른 히든 직업과 잰 값은 규칙 문서)
+
+/* ── 직업 레벨 · 연마 셋(12월 31일) — 상한 · 경험치 · 효과 크기는 CHECKMATER 012(CK_JOB)와 같다. 정한 값(사용자 확인 전)
+   직업 레벨 1마다 모든 피해 +0.1%(200 에 +20%) · 연마 1마다 그 갈래 피해 +0.6%(50 에 +30%) ── */
+export const BD_JOB = CK_JOB;
+export const BD_COLORS = { gold: "#e0b4ac", bar: "#a8484a" };
+// 갈래 — 발도(짧은 대기의 첫 줄) · 흑룡(용을 부르는 가운데 줄) · 오의(긴 대기의 큰 기술). 평타는 발도, 역린개방의 추가 공격은 그 기술의 갈래를 따른다
+export const BD_TRAIN_NAMES = ["발도 연마", "흑룡 연마", "오의 연마"];
+export const BD_TRAIN_OF = { tap: 0, draw: 0, cross: 0, fang: 0, flurry: 0, thunder: 0, spin: 1, scales: 1, coil: 1, fall: 1, twin: 1, nine: 2, domain: 2, heaven: 2, end: 2, sever: 2, awake: 2 };
+export const bdDmgMul = (J, k) => (1 + ckLvDmg(J)) * (1 + ckTrDmg(J, BD_TRAIN_OF[k]));
 export const bdP = (n) => (n / 100) * BD_BASE_MUL;
 
 /* ── 3장 역린 — 현재 체력 비율. [이 비율 이하, 피해 보너스, 평타 속도 보너스]. 지금 구간 하나만 쓴다 ── */

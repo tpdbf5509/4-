@@ -19,6 +19,7 @@ import { DC_JOB, DC_TRAIN_NAMES, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITL
 import { dcJobNeed, dcTrainNeed } from "./game/dancerJob.js";
 import { CK_JOB, CK_COLORS, CK_TRAIN_NAMES, CHECKMATER_NAME, CHECKMATER_TITLE, ckLvDmg, ckTrDmg } from "./game/checkmaterData.js";
 import { ckJobNeed, ckTrainNeed } from "./game/checkmaterJob.js";
+import { BD_JOB, BD_COLORS, BD_TRAIN_NAMES, BLACKDRAGON_NAME, BLACKDRAGON_TITLE } from "./game/blackdragonData.js";
 import { SX_JOB, SX_TRAIN_NAMES, SX_TRAIN_FX, SX_PASSIVE, sxJobNeed, sxTrainNeed } from "./game/sxJob.js";
 import { SX } from "./game/sxQuestData.js";
 
@@ -57,6 +58,10 @@ const JOBS = {
     head: FROST_COLORS.ice, bar: FROST_COLORS.crack,
     eff: (v) => { const m = dcDrainMul(v); return [...DC_TRAIN_NAMES.frostDancer.map((n, i) => `${n.replace(" 연마", "")} 피해 +${pc(dcTrDmg(v, i))}`),
       `체온 소모 −${pc(1 - m)}`, `절대영도 버티기 ${Math.round(10000 / FR_TIERS[FR_TIERS.length - 1].drain / m * 10) / 10}초`]; } },
+  // BLACK DRAGON 014(12월 31일) — 경험치 표와 효과 크기는 CHECKMATER 012 와 같다
+  blackdragon: { D: BD_JOB, name: BLACKDRAGON_NAME, title: BLACKDRAGON_TITLE, trains: BD_TRAIN_NAMES, jobNeed: ckJobNeed, trainNeed: ckTrainNeed,
+    head: BD_COLORS.gold, bar: BD_COLORS.bar,
+    eff: (v) => [`모든 피해 +${pc(ckLvDmg(v))}`, ...BD_TRAIN_NAMES.map((n, i) => `${n.replace(" 연마", "")} 피해 +${pc(ckTrDmg(v, i))}`)] },
   // CHECKMATER 012(12월 29일) — 합계 색 없음(tint 없음). 효과 줄 — 직업 레벨 몫 · 갈래 피해
   checkmater: { D: CK_JOB, name: CHECKMATER_NAME, title: CHECKMATER_TITLE, trains: CK_TRAIN_NAMES, jobNeed: ckJobNeed, trainNeed: ckTrainNeed,
     head: CK_COLORS.gold, bar: CK_COLORS.violet,

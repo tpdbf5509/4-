@@ -1,26 +1,68 @@
-/* ── 히든 직업 BLACK DRAGON 014(흑룡) 판정 — 발도 3타 · 주력기 14종 · 천하무쌍·절룡 · 역린 · 역린개방(12월 30일 사용자 전투 기획 v2.0, 격자 연습장에만) ─────────────
+/* ── 히든 직업 BLACK DRAGON 014(흑룡) 판정 — 발도 3타 · 주력기 14종 · 천하무쌍·절룡 · 역린 · 역린개방(12월 30일 사용자 전투 기획 v2.0, 12월 31일 실제 게임) ─────────────
    수치는 blackdragonData.js. 여기서는 셈만 하고, 화면은 연출(fx sk_hr_*)과 h.hr 상태(blackdragonArt.js)만 그린다.
-   켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "blackdragon", jobs: { blackdragon: { lv } }, version: 1 }.
+   켜는 꼴은 다른 히든 직업과 같은 bag.hj = { active: "blackdragon", jobs: { blackdragon: { lv, xp, tr } }, version: 1 }.
    상태 h.hr — 대기 · 지금 하는 기술 act(한 번에 하나) · 예약 q · 이동 move · 미리 누른 기술 buf · 각성. 저장하지 않는다.
    기술은 next 에 끝나고 다음 행동이 된다. 그 뒤의 타격은 q 에 예약해 정한 자리에서 끝까지 들어간다. 빠른 이동에 무적은 없다.
    역린 구간과 각성은 처음 발도한 때의 값(A.src)이 후속타까지 간다. 자리 셈은 checkmaterJob.js, 엔진 E 는 rpg.js leviathanEngine 을 함께 쓴다.
-   shortcut: 실제 게임 · 손님 화면으로 가는 스냅샷이 없다. 실제 게임에 열 때 영웅 줄 끝에 더한다. */
+   손님 화면은 스냅샷 값 h.hrv(영웅 줄 82, packBlackdragon). 둘을 함께 읽는 것은 blackdragonSeen. */
+import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";
 import { faceAim } from "./faceDir.js";
-import { gd, off, unit, foes, lane, wallCut, nearest, aim, spot } from "./checkmaterJob.js";
-import { BD_SWORD, BLACKDRAGON, BLACKDRAGON_ID, BD_SCALE, BD_AWAKE as AW, BD_BASIC as BA, BD_BUFFER, BD_SKILLS, bdP, bdTier } from "./blackdragonData.js";
+import { gd, off, unit, foes, lane, wallCut, nearest, aim, spot, cleanCkJob, ckJobNeed, ckTrainNeed } from "./checkmaterJob.js";
+import { BD_SWORD, BLACKDRAGON, BLACKDRAGON_ID, BLACKDRAGON_NAME, BD_SCALE, BD_AWAKE as AW, BD_BASIC as BA, BD_BUFFER, BD_SKILLS, BD_SLOTS, BD_JOB as JB, BD_COLORS, BD_TRAIN_NAMES, BD_TRAIN_OF, bdDmgMul, bdP, bdTier } from "./blackdragonData.js";
 
 const DIM = "#c9c0a8", WARN = "#f0dcb4", RED = "#e0584a", TAU = Math.PI * 2, LOCK = 100, CALM = 20;   // LOCK — 포인터 둘레에서 적을 찾는 거리 · CALM — 싸움이 끝났다고 보는 시간(초)
 
 export const blackdragonOn = (h) => !!(h && h.bag && h.bag.hj && h.bag.hj.active === BLACKDRAGON_ID && h.bag.hj.jobs?.[BLACKDRAGON_ID] && (BLACKDRAGON.live || h.map === "sandbox"));
 
+// 그림 — 손님 화면은 스냅샷 값(h.hrv)
+export const blackdragonLook = (h) => !!h && (!!h.hrv || blackdragonOn(h));
+const jobOf = (h) => { const J = h.bag.hj.jobs[BLACKDRAGON_ID]; if (!Array.isArray(J.tr) || !Number.isFinite(J.xp)) Object.assign(J, cleanCkJob(J)); return J; };   // 저장 칸 { lv, xp, tr } — 상한이 같아 cleanCkJob 을 함께 쓴다
+
 /* 켜기 — 1차 전직 · BLOOD-001 · 다른 히든 직업과 함께 쓰지 못한다 */
-export function unlockBlackdragon(h) {
-  h.bag.hj = { active: BLACKDRAGON_ID, jobs: { ...(h.bag.hj?.jobs || {}), [BLACKDRAGON_ID]: { lv: 1 } }, version: 1 };
+export function unlockBlackdragon(h, opt = {}) {
+  const old = h.bag.hj?.jobs || {};
+  h.bag.hj = { active: BLACKDRAGON_ID, jobs: { ...old, [BLACKDRAGON_ID]: cleanCkJob({ ...cleanCkJob(old[BLACKDRAGON_ID]), ...(opt.lv ? { lv: opt.lv, xp: 0 } : {}), ...(opt.tr ? { tr: opt.tr } : {}) }) }, version: 1 };
+  h.env = null; h.gm = null; h.gmv = null; h.en = null; h.nc = null; h.ncv = null; h.il = null; h.ilv = null; h.wy = null; h.wyv = null; h.lev = null; h.levv = null; h.ks = null; h.ksv = null; h.dc = null; h.dcv = null; h.wm = null; h.wmv = null; h.ckv = null; h.wkv = null;
   if (h.bag.bd?.on) h.bag.bd = { ...h.bag.bd, on: 0 };
   h.advClass = ""; h.advQ = null; h.advM = 0; h.as = null; h.healMode = false;
-  h.bd = null; h.bag.e = 0; h.hr = null;
+  h.bd = null; h.bag.e = 0; h.hr = null; h.hrv = null;
   h.bag.v = (h.bag.v || 0) + 1;
+}
+export function dropBlackdragon(h) {
+  if (h.bag?.hj?.active !== BLACKDRAGON_ID) return;
+  h.bag.hj = { ...h.bag.hj, active: "" };
+  h.hr = null; h.hrv = null;
+  h.bag.v = (h.bag.v || 0) + 1;
+}
+
+/* ── 직업 경험치 · 연마 — 체크메이터와 같은 꼴. 1분에 직업 경험치 perMin 까지 ── */
+const grew = (E, g, h, text, up) => { h.bag.v = (h.bag.v || 0) + 1; E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - (up ? 140 : 160), text, color: BD_COLORS.gold, t: 1.4, life: 1.4, who: h.pi, ...(up ? { snd: "lvup" } : {}) }); };
+function trainXp(E, g, h, i) {
+  const q = jobOf(h).tr[i];
+  if (!q || q[0] >= JB.train.max) return;
+  const was = q[0];
+  q[1] += JB.train.cast * growMul(h);
+  while (q[0] < JB.train.max && q[1] >= ckTrainNeed(q[0])) { q[1] -= ckTrainNeed(q[0]); q[0] += 1; }
+  if (q[0] >= JB.train.max) q[1] = 0;
+  if (q[0] > was) grew(E, g, h, `${BD_TRAIN_NAMES[i]} ${q[0]}`);
+}
+// 처치 — 직업 경험치(허수아비 제외)
+export function blackdragonKill(E, g, m, got) {
+  if (!m || m.type === "dummy") return;
+  const n0 = m.boss ? (m.dg || m.raid ? JB.xp.raid : JB.xp.boss) : JB.xp.mob;
+  for (const h of got) {
+    if (!blackdragonOn(h)) continue;
+    const J = jobOf(h), s = st(h);
+    if (J.lv >= JB.maxLv) continue;
+    if (!s.xm || (g.t || 0) - s.xm[0] >= 60) s.xm = [g.t || 0, 0];
+    const n = Math.min(n0, JB.xp.perMin - s.xm[1]), was = J.lv;
+    if (n <= 0) continue;
+    s.xm[1] += n; J.xp += n * growMul(h);
+    while (J.lv < JB.maxLv && J.xp >= ckJobNeed(J.lv)) { J.xp -= ckJobNeed(J.lv); J.lv += 1; }
+    if (J.lv >= JB.maxLv) J.xp = 0;
+    if (J.lv > was) grew(E, g, h, `${BLACKDRAGON_NAME} 직업 레벨 ${J.lv}`, 1);
+  }
 }
 
 const NO_CD = Object.fromEntries(Object.keys(BD_SKILLS).map((k) => [k, 0]));
@@ -52,7 +94,7 @@ const area = (E, g, h, x, y, r) => foes(E, g, h, x, y, wide(E, h, r));
 const pathOf = (E, h, x, y, ax, ay, len) => wallCut(E, h, ax, ay, len, x, y);
 const front = (E, h, A, d) => off(E, h.x, h.y, A.ax, A.ay, pathOf(E, h, h.x, h.y, A.ax, A.ay, d));
 const again = (A) => { const v = A.again; A.again = 0; return v; };
-const makeSrc = (E, h, basic) => { const s = st(h), tier = bdTier(ratio(h)); return { cast: E.cast(h, basic ? "basic" : s.act?.k === "end" ? "ult" : "hr"), basic, tier, awake: s.awake > 0, base: E.base(h) * (1 + BD_SCALE[tier][1]) }; };
+const makeSrc = (E, h, basic) => { const s = st(h), tier = bdTier(ratio(h)); return { cast: E.cast(h, basic ? "basic" : s.act?.k === "end" ? "ult" : "hr"), basic, k: basic ? "tap" : s.act?.k, tier, awake: s.awake > 0, base: E.base(h) * (1 + BD_SCALE[tier][1]) * bdDmgMul(jobOf(h), basic ? "tap" : s.act?.k) }; };
 
 function each(E, g, h, src, list, mul, { cc, sm, ax, ay } = {}) {
   for (const o of list) {
@@ -62,6 +104,7 @@ function each(E, g, h, src, list, mul, { cc, sm, ax, ay } = {}) {
     if (cc) E.cc(g, h, o, cc);
   }
   if (list.length) st(h).calm = 0;
+  if (!src.fed && list.some((o) => o.type !== "dummy")) { src.fed = 1; trainXp(E, g, h, BD_TRAIN_OF[src.k]); }   // 시전마다 한 번
   return list.length;
 }
 const boom = (E, g, h, src, x, y, r, mul, o) => each(E, g, h, src, area(E, g, h, x, y, r), mul, o);
@@ -434,6 +477,7 @@ export const blackdragonHurt = (h) => { if (h.hr && blackdragonOn(h)) h.hr.calm 
 export function tickBlackdragon(E, g, h, dt) {
   if (!blackdragonOn(h)) { h.hr = null; return; }
   const s = st(h);
+  h.hrv = null;                                                               // 판정하는 쪽은 스냅샷 값을 쓰지 않는다(손님이 방장이 된 뒤)
   if (s.map !== h.map) { blackdragonDown(h); s.map = h.map; }
   for (const k in s.cd) s.cd[k] = E.cdOff(g, h) ? 0 : Math.max(0, s.cd[k] - dt);
   s.stepT = Math.max(0, s.stepT - dt); s.draw = Math.max(0, s.draw - dt);
@@ -474,15 +518,39 @@ export const blackdragonHold = (h) => (h.map === "sandbox" && h.hr?.fix) || 1;
 export const blackdragonFill = (h) => { if (blackdragonOn(h)) { const s = st(h); s.calm = 0; if (!(s.awake > 0)) { s.open = 1; s.cd.awake = 0; } } };   // 훈련장 「스택 가득」
 
 /* ── 화면 값 ── */
-export const blackdragonSeen = (h) => (h && h.hr && blackdragonOn(h) ? h.hr : null);
+export const blackdragonSeen = (h) => (h ? (h.hr && blackdragonOn(h) ? h.hr : h.hrv || null) : null);
 export const blackdragonAir = (h) => blackdragonSeen(h)?.air || 0;
 export const blackdragonAimLock = (h) => { const s = blackdragonSeen(h); return !!s && (!!s.act || s.draw > 0); };
 export const blackdragonSpd = (h) => (blackdragonSeen(h)?.act ? 0 : 1);
 export const blackdragonTier = (h) => bdTier(ratio(h));
+// 다시 누르면 이어지는 때인가 — 칸 테두리
+const moreOf = (A) => !!A && !!(A.k === "fang" ? !A.on.turn && !A.again : A.k === "flurry" ? A.on.a && A.T === undefined && !A.on.last : A.k === "thunder" ? A.on.a && !A.back && A.t <= BD_SKILLS.thunder.back.win : A.k === "sever" ? A.on.a && !A.focus && A.t <= BD_SKILLS.sever.win : A.k === "heaven" && A.T === undefined);
 export function blackdragonView(h) {
-  const s = blackdragonSeen(h) || (blackdragonOn(h) ? st(h) : null);
-  if (!s) return null;
-  const A = s.act;
-  return { lv: 1, cd: { ...s.cd }, tier: blackdragonTier(h), hp: ratio(h), awake: s.awake, open: !!s.open, act: A ? A.k : "", charge: A?.k === "heaven" && A.T === undefined ? A.c : 0,
-    more: !!A && (A.k === "fang" ? !A.on.turn && !A.again : A.k === "flurry" ? A.on.a && A.T === undefined && !A.on.last : A.k === "thunder" ? A.on.a && !A.back && A.t <= BD_SKILLS.thunder.back.win : A.k === "sever" ? A.on.a && !A.focus && A.t <= BD_SKILLS.sever.win : A.k === "heaven" && A.T === undefined) };
+  if (!blackdragonLook(h)) return null;
+  const s = blackdragonSeen(h) || st(h), A = s.act, J = s === h.hrv ? s : jobOf(h);
+  return { lv: J.lv, xp: J.xp, tr: J.tr, cd: { ...s.cd }, tier: blackdragonTier(h), hp: ratio(h), awake: s.awake, open: !!s.open, act: A ? A.k : "", charge: A?.k === "heaven" && A.T === undefined ? A.c : 0, more: s === h.hrv ? !!s.more : moreOf(A) };
+}
+
+/* ── 스냅샷 — 영웅 줄 82. 칸은 뒤에만 더한다:
+   [버전 1, 직업 레벨, 경험치, 연마 [[레벨, 경험치] × 3], 대기 16칸(BD_SLOTS 차례), 지금 기술 [칸 번호, 시각, 모으는 중, 모은 몫, 다시 누르기] | 0, 역린개방 남음, 저장한 기회,
+    뜬 높이, 겨눔 남음, 칼을 든 시간, 보는 쪽 [x, y] | 0, 휘두름 [시각, 나이, 도는 쪽, 앞 칼, 막 뽑음] | 0] ── */
+const r2 = (v) => Math.round((v || 0) * 100) / 100, KS = BD_SLOTS.map((q) => q.s);
+export function packBlackdragon(h) {
+  if (!blackdragonOn(h)) return 0;
+  const J = jobOf(h), s = st(h), A = s.act, C = s.cut;
+  return [1, J.lv, J.xp, J.tr, KS.map((k) => r2(s.cd[k])), A ? [KS.indexOf(A.k), r2(A.t), A.k === "heaven" && A.T === undefined ? 1 : 0, r2(A.c), moreOf(A) ? 1 : 0] : 0, r2(s.awake), s.open ? 1 : 0,
+    Math.round(s.air), r2(s.draw), r2(s.out), s.look ? s.look.map(r2) : 0, C && s.out > 0 ? [r2(Math.min(C.t, 9)), r2(Math.min(C.age, 9)), C.sd, C.p, C.fresh ? 1 : 0] : 0];
+}
+export function applyBlackdragon(h, a) {
+  if (!Array.isArray(a) || a[0] !== 1) { h.hrv = null; return; }           // 누락 · 0 · 모르는 버전 — 표시 상태를 지운다
+  const cd = Array.isArray(a[4]) ? a[4] : [], A = a[5], C = a[12];
+  h.hrv = { ...cleanCkJob({ lv: a[1], xp: a[2], tr: a[3] }), cd: Object.fromEntries(KS.map((k, i) => [k, +cd[i] || 0])), awake: +a[6] || 0, open: a[7] ? 1 : 0, air: +a[8] || 0, draw: +a[9] || 0, out: +a[10] || 0, look: Array.isArray(a[11]) ? a[11] : null,
+    act: Array.isArray(A) && KS[A[0]] ? { k: KS[A[0]], t: +A[1] || 0, c: +A[3] || 0, ...(A[2] ? {} : { T: 0 }) } : null, more: !!(Array.isArray(A) && A[4]),
+    cut: Array.isArray(C) ? { t: +C[0] || 0, age: +C[1] || 0, sd: C[2] < 0 ? -1 : 1, p: +C[3] || 0, fresh: !!C[4] } : null };
+}
+// 손님 화면 — 스냅샷 사이에 휘두름과 납도를 잇는다(그림만)
+export function stepBlackdragonVisual(h, dt) {
+  const s = h.hrv; if (!s) return;
+  if (s.act) { s.act.t += dt; s.act.T === undefined && s.act.k === "heaven" && (s.act.c = Math.min(1, s.act.t / BD_SKILLS.heaven.full)); } else s.out = Math.max(0, s.out - dt);
+  if (s.cut) { s.cut.age += dt; if (!(s.act?.k === "heaven" && s.act.T === undefined)) s.cut.t += dt; }
 }

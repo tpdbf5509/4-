@@ -38,11 +38,11 @@ function shot(s, { at = 90, prep, go } = {}) {
 const once = (o = {}) => (t0) => { let d = 0; return (g, h, m, t) => { if (!d && t >= t0) { d = 1; cast(g, o.s, o.pt?.(h, m) || [m.x, m.y]); } }; };
 const UNIT = shot('draw').sum / 980;             // 기본 발도 첫 타 = 100
 
-test('연습장에서만 켜진다 · 15기술과 역린개방 · 키가 겹치지 않는다', () => {
-  assert.equal(BLACKDRAGON.live, false);
+test('실제 게임에 열렸다 · 15기술과 역린개방 · 키가 겹치지 않는다', () => {
+  assert.equal(BLACKDRAGON.live, true);
   const g = world(), h = g.heroes[0];
   assert.ok(blackdragonOn(h)); assert.equal(hiddenOf(h), 'blackdragon');
-  h.map = 'plaza'; assert.ok(!blackdragonOn(h)); rpgStep(g, 1 / 60); assert.equal(h.hr, null);
+  h.map = 'plaza'; assert.ok(blackdragonOn(h));
   assert.equal(BD_SLOTS.length, 16); assert.equal(new Set(BD_SLOTS.map((q) => q.act)).size, 16);
   assert.deepEqual(BD_SLOTS.map((q) => q.s), Object.keys(BD_SKILLS));
 });

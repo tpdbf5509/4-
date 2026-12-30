@@ -135,6 +135,10 @@ import { CheckmaterBar } from "./CheckmaterHud.jsx";   // 히든 직업 CHECKMAT
 import { checkmaterView, checkmaterBlind } from "./game/checkmaterJob.js";
 import { checkmaterIconStyle } from "./game/checkmaterArt.js";
 import { CHECKMATER_NAME, CK_SLOTS, CK_SKILLS, CK_TAP } from "./game/checkmaterData.js";
+import { BlackdragonBar } from "./BlackdragonHud.jsx";   // 히든 직업 BLACK DRAGON 014(12월 31일 실제 게임 — 관리자 명령어로만)
+import { blackdragonView } from "./game/blackdragonJob.js";
+import { blackdragonIconStyle } from "./game/blackdragonArt.js";
+import { BLACKDRAGON_NAME, BD_SLOTS, BD_SKILLS, BD_BASIC } from "./game/blackdragonData.js";
 import { dancerIconStyle } from "./game/dancerArt.js";   // 무희 스킬 설명 창 아이콘(12월 19일)
 import { FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, dcKeys, FL_SLOTS, FR_SLOTS, FR_TEMP_ACTS, DC_WEAPON_ACT2 } from "./game/dancerData.js";
 import { WEAPONMASTER_NAME, WM_KEYS, WM_MENU_ACT, WM_KEY_HIDDEN } from "./game/weaponmasterData.js";
@@ -321,6 +325,7 @@ const LV_BY_ACT = Object.fromEntries(LV_SLOTS.map((q) => [q.act, q.s]));
 // Weapon Master 008 — 슬롯 1~8 은 기존 행동 키(weaponmasterData.js WM_KEYS), 무기 메뉴는 전직 키
 // Kitsune 009 — 기존 행동 키를 빌린다(kitsuneData.js KS_SLOTS, 연습장과 같다)
 const CK_BY_ACT = Object.fromEntries(CK_SLOTS.map((q) => [q.act, q.s]));   // CHECKMATER 012 — 기존 행동 키를 빌린다
+const HR_BY_ACT = Object.fromEntries(BD_SLOTS.map((q) => [q.act, q.s]));   // BLACK DRAGON 014
 const KS_BY_ACT = Object.fromEntries(KS_SLOTS.map((q) => [q.act, q.s]));
 // 총사 2차 섬멸자 — 연습장과 같은 키(specialist.js kit). 평타는 그대로 fire
 const SP_BY_ACT = Object.fromEntries(SP_KIT.slice(1).map((q) => [q.act, q.s]));
@@ -344,7 +349,7 @@ function keyWhoOf(h) {
   if (!h) return null;
   const adv = ADV_BY_ID[h.advClass], nt = nqView(h)?.tr;
   const trial = lqView(h)?.tr ? LQ_TRIAL_KEYS : wqView(h)?.tr ? WQ_TRIAL_KEYS : iqView(h)?.tr ? IQ_TRIAL_KEYS : nt ? (NQ_TRIALS[nt.id]?.cmd ? NQ_TRIAL_CMD_KEYS : NQ_TRIAL_KEYS) : null;
-  return { blood: !!bloodView(h), gambler: !!gamblerView(h), adv: adv && adv.job === h.job ? adv.id : "", hidden: trial || (dancerView(h) ? dcKeys(dancerView(h).job) : engineerView(h) ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name } : necroView(h) ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusionView(h) ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name } : wyvernView(h) ? WY_KEYS : kitsuneView(h) ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : weaponmasterView(h) ? WM_KEY_HIDDEN : leviathanView(h) ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : checkmaterView(h) ? { slots: CK_SLOTS, skills: CK_SKILLS, fire: CK_TAP.name } : sxView(h) ? SP_KEYS : undefined) };
+  return { blood: !!bloodView(h), gambler: !!gamblerView(h), adv: adv && adv.job === h.job ? adv.id : "", hidden: trial || (dancerView(h) ? dcKeys(dancerView(h).job) : engineerView(h) ? { slots: EN_KEY_SLOTS, skills: EN_KEY_SKILLS, fire: EN_PULSE.name } : necroView(h) ? { slots: NC_SLOTS, skills: NC_SKILLS, fire: NC_SCYTHE.name } : illusionView(h) ? { slots: IL_SLOTS, skills: IL_SKILLS, fire: IL_CARD.name } : wyvernView(h) ? WY_KEYS : kitsuneView(h) ? { slots: KS_SLOTS, skills: KS_SKILLS, fire: KS_CLAW.name } : weaponmasterView(h) ? WM_KEY_HIDDEN : leviathanView(h) ? { slots: LV_SLOTS, skills: LV_SKILLS, fire: LV_SLASH.name } : checkmaterView(h) ? { slots: CK_SLOTS, skills: CK_SKILLS, fire: CK_TAP.name } : blackdragonView(h) ? { slots: BD_SLOTS, skills: BD_SKILLS, fire: BD_BASIC.name } : sxView(h) ? SP_KEYS : undefined) };
 }
 const EQ_COOL_R = 130;   // 최종 시험 냉각 장치 — 이만큼 가까우면 말 걸기 키로 돌린다(engineerQuest.js trialCool 과 같은 값)
 const LOAD_BLOCK = new Set(["hold", "mv", "fire", "dash", "use", "skill", "wskill", "wcharge", "adv", "talk", "herb", "blood", "hidden"]);
@@ -1365,7 +1370,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     const id = setInterval(() => {
       const g = G.current, h = g.heroes[mySeat], v = h && engineerView(h);
       const slash = (h?.wy || h?.wyv)?.sbSlash?.charging;
-      if ((!slash && (!v || !v.hr || v.hr.end)) || !skillFollowRef.current) { last = null; return; }
+      if ((!slash && (!v || !v.hr || v.hr.end) && !blackdragonView(h)?.act) || !skillFollowRef.current) { last = null; return; }
       const p = pointerSkillPt(h, g.cam, skillPointer.current);
       if (!p || (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 20)) return;
       last = p;
@@ -1611,6 +1616,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     const isKs = () => !!kitsuneView(G.current.heroes[mySeat]);   // Kitsune 009 — 손님은 스냅샷 h.ksv
     const isLv = () => !!leviathanView(G.current.heroes[mySeat]);   // Leviathan 007 — 손님은 스냅샷 h.levv
     const isCk = () => !!checkmaterView(G.current.heroes[mySeat]);   // CHECKMATER 012 — 손님은 스냅샷 h.ckv
+    const isHr = () => !!blackdragonView(G.current.heroes[mySeat]);   // BLACK DRAGON 014 — 손님은 스냅샷 h.hrv
     const dcJob = () => dancerView(G.current.heroes[mySeat])?.job || "";
     const isSp = () => !!sxView(G.current.heroes[mySeat]);   // 총사 2차 섬멸자(각성 · 각성 시험) — 손님은 스냅샷 h.spec   // 무희 010 · 011 — 손님은 스냅샷 h.dcv
     const kmap = () => keyMap(bindsRef.current, keyOrder(keyWhoOf(G.current.heroes[mySeat])));
@@ -1661,6 +1667,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       }
       if (isKs()) {                                 // Kitsune 009 — 평타 · 대쉬와 전용 스킬만(SHIFT 쌍월귀환)
         if (KS_BY_ACT[a]) return void act("hidden", { op: "use", s: KS_BY_ACT[a] });
+        if (GM_OFF.test(a)) return;
+      }
+      if (isHr()) {                                 // BLACK DRAGON 014 — 평타 · 대쉬와 전용 스킬만
+        if (HR_BY_ACT[a]) return void act("hidden", { op: "use", s: HR_BY_ACT[a] });
         if (GM_OFF.test(a)) return;
       }
       if (isCk()) {                                 // CHECKMATER 012 — 평타 · 대쉬와 전용 스킬만
@@ -1739,6 +1749,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (isWm() && (WM_KEYS.includes(a) || a === WM_MENU_ACT || GM_OFF.test(a))) return;
       if (isKs() && (KS_BY_ACT[a] || GM_OFF.test(a))) return;
       if (isCk() && (CK_BY_ACT[a] || GM_OFF.test(a))) return;
+      if (isHr() && (HR_BY_ACT[a] || GM_OFF.test(a))) return void (HR_BY_ACT[a] === "heaven" && act("hidden", { op: "up", s: "heaven" }));   // 참천멸룡은 떼는 순간 나간다
       if (dcJob() && (FL_BY_ACT[a] || FR_BY_ACT[a] || FR_TEMP_ACTS.includes(a) || GM_OFF.test(a))) return;
       if (isGm() && (GM_BY_ACT[a] || GM_OFF.test(a))) return;
       if (isEn() && (EN_BY_ACT[a] || GM_OFF.test(a))) return;
@@ -1802,7 +1813,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     window.addEventListener("mousedown", onMouseDown);
     window.addEventListener("mouseup", onMouseUp);
     window.addEventListener("auxclick", onAux);
-    const onBlur = () => { slashAction("cancelAll"); chargeRef.current = false; skillPointer.current=null; dragRef.current=null; mouseHeld.current.clear(); clearDirs(); act("fire", false); act("wcharge", "cancel"); act("blood", { op: "cancel", s: "shot" }); };
+    const onBlur = () => { slashAction("cancelAll"); chargeRef.current = false; skillPointer.current=null; dragRef.current=null; mouseHeld.current.clear(); clearDirs(); act("fire", false); act("wcharge", "cancel"); act("blood", { op: "cancel", s: "shot" }); if (isHr()) act("hidden", { op: "up", s: "heaven" }); };
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("keydown", onKey);
@@ -2228,6 +2239,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           dqSpot: (() => { const s = dqSpotNear(me, true); return s ? { id: s.id, name: s.name, npc: s.npc || "", btn: s.btn } : null; })(),   // 무희 010 · 011 획득 루트 조사 자리(단우 · 은솔 단추 포함)
           dqv: dqView(me), dqMap: DQ_ACTS[me.map] ? me.map : "",
           ckj: checkmaterView(me),                  // 히든 직업 CHECKMATER 012 — 기물 · 스킬
+          hrj: blackdragonView(me),                 // 히든 직업 BLACK DRAGON 014 — 역린 · 스킬
           dcj: dancerView(me),                      // 히든 직업 010 · 011 — 꽃 · 체온 · 스킬(획득 루트에서 빌린 것도)
           wmqSpot: (() => { const s = wmqSpotNear(me); return s ? { id: s.id, name: s.name, line: wmqSpotLine(me, s) } : null; })(),   // Weapon Master 008 획득 루트 조사 자리
           wmqv: wmqView(me),
@@ -2240,10 +2252,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           wmj: weaponmasterView(me),                // 히든 직업 Weapon Master 008 — 슬롯 · 손에 든 무기
           lvj: leviathanView(me),                   // 히든 직업 Leviathan 007 — 수압 · 스킬(me.lv 는 캐릭터 레벨이라 다른 이름)
           nc: necroView(me),                        // 히든 직업 Necromancer 004 — 영혼 · 스킬 · 명부
-          wsk: (gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) || checkmaterView(me) || dancerView(me) || sxView(me)) && !isXmasWeapon(heldSpecial(me)) ? null : weaponHud(me),   // 크리스마스 무기는 히든 직업도 칸을 보인다   // Gambler 002 는 무기 스킬 · 전직 스킬 칸이 없다
-          adv: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) || checkmaterView(me) || dancerView(me) || sxView(me) ? null : advHud(me),      // 전직 스킬 칸
+          wsk: (gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) || checkmaterView(me) || blackdragonView(me) || dancerView(me) || sxView(me)) && !isXmasWeapon(heldSpecial(me)) ? null : weaponHud(me),   // 크리스마스 무기는 히든 직업도 칸을 보인다   // Gambler 002 는 무기 스킬 · 전직 스킬 칸이 없다
+          adv: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) || checkmaterView(me) || blackdragonView(me) || dancerView(me) || sxView(me) ? null : advHud(me),      // 전직 스킬 칸
           gm: gamblerHud(gamblerView(me)),          // 히든 직업 Gambler 002 — 베팅 칩 · 전용 스킬(해금 시험 중에도)
-          blood: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) || checkmaterView(me) || dancerView(me) || sxView(me) ? null : bloodHud(bloodView(me)),   // 히든 직업 BLOOD-001 — 혈량 게이지 · 적혈탄 · 혈량 전환(Gambler 002 시험 중에는 숨긴다)
+          blood: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) || checkmaterView(me) || blackdragonView(me) || dancerView(me) || sxView(me) ? null : bloodHud(bloodView(me)),   // 히든 직업 BLOOD-001 — 혈량 게이지 · 적혈탄 · 혈량 전환(Gambler 002 시험 중에는 숨긴다)
           wb:worldBossView(g,me),guild:guildView(g,me),
           gift: giftNear(g, me), gifts: g.gifts ? { n: g.gifts.n ?? g.gifts.l.length } : null,   // 산타 선물 상자 — 곁의 상자 · 이 서버에 남은 수
           inRace: me?.map === "race",               // 몹 레이스 트랙 — 마우스 이동이어도 이동키를 쓴다(rainKeys)
@@ -2390,6 +2402,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     if (weaponmasterView(G.current.heroes[pi])) return WEAPONMASTER_NAME;
     { const dj = dancerView(G.current.heroes[pi])?.job; if (dj) return dj === FLAME_ID ? FLAME_NAME : FROST_NAME; }   // 무희 010 · 011
     if (checkmaterView(G.current.heroes[pi])) return CHECKMATER_NAME;   // 히든 직업 CHECKMATER 012
+    if (blackdragonView(G.current.heroes[pi])) return BLACKDRAGON_NAME;   // 히든 직업 BLACK DRAGON 014
     if (kitsuneView(G.current.heroes[pi])) return KITSUNE_NAME;   // 히든 직업 Kitsune 009   // 히든 직업 Weapon Master 008
     if (leviathanView(G.current.heroes[pi])) return LEVIATHAN_NAME;   // 히든 직업 Leviathan 007
     if (necroView(G.current.heroes[pi])) return NECRO_NAME;   // 히든 직업 Necromancer 004   // 히든 직업 Engineer 003   // 히든 직업 Gambler 002 — 직업 이름을 바꿔 보인다
@@ -2398,12 +2411,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   };
 
   // 스킬 · 물약 칸 — 넓은 화면(SIDE_MQ)은 판 오른쪽 rpg-side 에, 아니면 예전처럼 판 안 아래에 둔다
-  const hidJob = !!(me && (me.gm || me.en || me.nc || me.il || me.wy || me.lvj || me.wmj || me.ksj || me.ckj || me.dcj || me.spj));   // 히든 직업 — 일반 스킬 · 무기 스킬 · 전직 스킬 입력을 판정이 버리니 칸도 숨긴다(rpgInput.js)
+  const hidJob = !!(me && (me.gm || me.en || me.nc || me.il || me.wy || me.lvj || me.wmj || me.ksj || me.ckj || me.hrj || me.dcj || me.spj));   // 히든 직업 — 일반 스킬 · 무기 스킬 · 전직 스킬 입력을 판정이 버리니 칸도 숨긴다(rpgInput.js)
   const hidStat = (
-    me && !shopOpen && !bagOpen && (me.nc || me.en || me.il || me.wy || me.lvj || me.wmj || me.ksj || me.ckj || me.dcj) && <div className="rpg-hid-stat">{/* 전력 · 영혼 · 명부 줄 — 정보창에서 스킬 탭으로(11월 21일) */}
+    me && !shopOpen && !bagOpen && (me.nc || me.en || me.il || me.wy || me.lvj || me.wmj || me.ksj || me.ckj || me.hrj || me.dcj) && <div className="rpg-hid-stat">{/* 전력 · 영혼 · 명부 줄 — 정보창에서 스킬 탭으로(11월 21일) */}
       {me.il && <IllusionBar part="stat" v={me.il} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
       {me.lvj && <LeviathanBar part="stat" v={me.lvj} keyOf={(a) => keyOf(binds, a)} onUse={() => {}} onFire={() => {}} />}
       {me.ckj && <CheckmaterBar part="stat" v={me.ckj} keyOf={(a) => keyOf(binds, a)} onUse={() => {}} onFire={() => {}} />}
+      {me.hrj && <BlackdragonBar part="stat" v={me.hrj} />}
       {me.ksj && <KitsuneBar part="stat" v={me.ksj} keyOf={(a) => keyOf(binds, a)} onUse={() => {}} onFire={() => {}} />}
       {me.dcj && <DancerBar part="stat" v={me.dcj} keyOf={(a, all) => keyOf(binds, a, all)} onUse={() => {}} onFire={() => {}} onTemp={(i) => act("hidden", { op: "temp", tier: i })} />}
       {me.wmj && <WeaponmasterBar part="stat" v={me.wmj} keyOf={(a) => keyOf(binds, a)} onUse={() => {}} onHand={() => {}} onMenu={() => wmMenuRef.current()} onFire={() => {}} />}
@@ -2495,6 +2509,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         {me.dcj && <DancerBar part="skills" v={me.dcj} keyOf={(a, all) => keyOf(binds, a, all)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onTemp={(i) => act("hidden", { op: "temp", tier: i })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.spj && <SpecialistBar part="skills" cd={me.spj.cd || []} allow={me.spj.allow ?? 1023} keyOf={(a) => keyOf(binds, a)} use={(sk) => act("hidden", { op: "use", s: sk })} fire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.ckj && <CheckmaterBar part="skills" v={me.ckj} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
+        {me.hrj && <BlackdragonBar part="skills" v={me.hrj} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onUp={(sk) => act("hidden", { op: "up", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.ksj && <KitsuneBar part="skills" v={me.ksj} keyOf={(a) => keyOf(binds, a)} onUse={(sk) => act("hidden", { op: "use", s: sk })} onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
         {me.wmj && <WeaponmasterBar part="skills" v={me.wmj} keyOf={(a) => keyOf(binds, a)} onUse={(i) => act("hidden", { op: "use", s: i })} onHand={(i) => act("hidden", { op: "hand", s: i })} onMenu={() => wmMenuRef.current()}
           onFire={() => { act("fire", true); setTimeout(() => act("fire", false), 120); }} />}
@@ -2961,6 +2976,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   <HiddenStat id="leviathan" v={leviathanView(G.current.heroes[mySeat])} />
                   <HiddenStat id="weaponmaster" v={weaponmasterView(G.current.heroes[mySeat])} />
                   <HiddenStat id="checkmater" v={checkmaterView(G.current.heroes[mySeat])} />
+                  <HiddenStat id="blackdragon" v={blackdragonView(G.current.heroes[mySeat])} />
                   <HiddenStat id="kitsune" v={kitsuneView(G.current.heroes[mySeat])} />
                   <HiddenStat id="specialist" v={sxGrowView(G.current.heroes[mySeat])} />
                   {(() => { const v = dancerView(G.current.heroes[mySeat]); return v ? <HiddenStat id={v.job} v={v} /> : null; })()}
@@ -2985,7 +3001,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               <>
                 <div className="rpg-menu-back" onClick={() => setSkOpen(false)} />
                 <SkillInfoPanel info={r.info} lv={r.lv} keyOf={kOf} onClose={() => setSkOpen(false)}
-                  icon={r.info.id === "illusionist" ? (s) => illusionIconStyle(ILLUSION_ICON[s], 40) : r.info.id === "wyvern" ? (s) => wySkillIcon(s, 40) : gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : r.info.id === "checkmater" ? (s) => checkmaterIconStyle(s, 40) : ks ? (s) => kitsuneIconStyle(s, 40) : dc ? (s) => dancerIconStyle(r.info.id, s, 40) : en ? (s) => engineerSkillIcon(s, 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
+                  icon={r.info.id === "illusionist" ? (s) => illusionIconStyle(ILLUSION_ICON[s], 40) : r.info.id === "wyvern" ? (s) => wySkillIcon(s, 40) : gm ? (s) => gamblerIconStyle(GAMBLER_ICON[s], 40) : r.info.id === "checkmater" ? (s) => checkmaterIconStyle(s, 40) : r.info.id === "blackdragon" ? (s) => blackdragonIconStyle(s, 40) : ks ? (s) => kitsuneIconStyle(s, 40) : dc ? (s) => dancerIconStyle(r.info.id, s, 40) : en ? (s) => engineerSkillIcon(s, 40) : bl ? (s) => iconStyle(SKILL_ICON_SHEET, SKILL_ICONS[s]) : null} />
               </>
             );
           })()}

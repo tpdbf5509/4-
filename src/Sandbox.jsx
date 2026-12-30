@@ -57,7 +57,7 @@ import { CHECKMATER_NAME, CHECKMATER_ID, CK_SLOTS, CK_SKILLS, CK_TAP, CK_BLIND, 
 import { unlockCheckmater, checkmaterView } from "./game/checkmaterJob.js";
 import { checkmaterIconStyle } from "./game/checkmaterArt.js";
 import { CheckmaterBar } from "./CheckmaterHud.jsx";
-import { BLACKDRAGON_NAME, BLACKDRAGON_ID, BD_SLOTS, BD_SKILLS, BD_BASIC, BD_AWAKE } from "./game/blackdragonData.js";   // 히든 직업 BLACK DRAGON 014 흑룡(12월 30일 — 연습장에만)
+import { BLACKDRAGON_NAME, BLACKDRAGON_ID, BD_SLOTS, BD_SKILLS, BD_BASIC, BD_AWAKE, BD_JOB, BD_TRAIN_NAMES } from "./game/blackdragonData.js";   // 히든 직업 BLACK DRAGON 014 흑룡
 import { unlockBlackdragon, blackdragonView, blackdragonTest } from "./game/blackdragonJob.js";
 import { blackdragonIconStyle } from "./game/blackdragonArt.js";
 import { BlackdragonBar } from "./BlackdragonHud.jsx";
@@ -172,6 +172,7 @@ const DEFAULT = {
   ilLv: ILLUSION.maxLv, ilTr: [ILLUSION.train.max, ILLUSION.train.max, ILLUSION.train.max],   // Illusionist 005 — 직업 레벨 · 연마 셋(카드 · 공간 · 트릭)
   ncLv: NECRO.maxLv, ncTr: [NECRO.train.max, NECRO.train.max, NECRO.train.max], ncGrade: 3,   // Necromancer 004 — 직업 레벨 · 연마 셋(추출 · 지휘 · 군주) · 처음 명부 등급(0 이면 빈 명부)
   ksLv: KS_JOB.maxLv, ksTr: [KS_JOB.train.max, KS_JOB.train.max, KS_JOB.train.max],   // Kitsune 009 — 직업 레벨(스킬 해금 · 요력 소모 감소) · 연마 셋(요화 · 살기 · 천호)
+  hrLv: 1, hrTr: [0, 0, 0],                       // BLACK DRAGON 014 — 직업 레벨 · 연마 셋(발도 · 흑룡 · 오의)
   ckLv: CK_JOB.maxLv, ckTr: [CK_JOB.train.max, CK_JOB.train.max, CK_JOB.train.max],   // CHECKMATER 012 — 직업 레벨 · 연마 셋(기물 · 특수 · 전략, 12월 29일)
   lvLv: LV_JOB.maxLv, lvTr: [LV_JOB.train.max, LV_JOB.train.max, LV_JOB.train.max],   // Leviathan 007 — 직업 레벨(수압 최대치 · 스킬 해금) · 연마 셋(12월 7일)
   wyLv: WYVERN.maxLv, wyTr: [WYVERN.train.max, WYVERN.train.max, WYVERN.train.max],   // Wyvern Knight 006 — 직업 레벨 · 연마 셋(조련 · 용혈 · 천공)
@@ -240,7 +241,10 @@ function sandboxWorld(c) {
     unlockKitsune(h, { lv: n(c.ksLv, 1, KS_JOB.maxLv), tr: [0, 1, 2].map((i) => [n((c.ksTr || [])[i], 0, KS_JOB.train.max), 0]) });
     refreshHp(h, true);
   }
-  if (c.adv === BLACKDRAGON_ID) { unlockBlackdragon(h); refreshHp(h, true); }   // BLACK DRAGON 014 — 연습장에서만 켠다(BLACKDRAGON.live)
+  if (c.adv === BLACKDRAGON_ID) {                 // BLACK DRAGON 014
+    const n = (v, a, b) => Math.max(a, Math.min(b, Math.floor(v) || 0));
+    unlockBlackdragon(h, { lv: n(c.hrLv, 1, BD_JOB.maxLv), tr: [0, 1, 2].map((i) => [n((c.hrTr || [])[i], 0, BD_JOB.train.max), 0]) }); refreshHp(h, true);
+  }
   if (c.adv === WUKONG_ID) { unlockWukong(h); refreshHp(h, true); }   // WUKONG 013 — 연습장에서만 켠다(WUKONG.live). 직업 레벨 · 연마 없음
   if (c.adv === CHECKMATER_ID) {                  // CHECKMATER 012 — 연습장에서만 켠다(CHECKMATER.live)
     const n = (v, a, b) => Math.max(a, Math.min(b, Math.floor(v) || 0));
@@ -907,6 +911,16 @@ export default function Sandbox() {
                 {CK_TRAIN_NAMES.map((n, i) => (
                   <label key={n} className="sb-row">{n}
                     <input type="number" min="0" max={CK_JOB.train.max} value={(cfg.ckTr || [])[i] ?? 0} onChange={(e) => { const t = (cfg.ckTr || [0, 0, 0]).slice(); t[i] = Number(e.target.value); set({ ckTr: t }); }} />
+                  </label>
+                ))}
+              </>}
+              {bdragon && <>
+                <label className="sb-row">직업 레벨
+                  <input type="number" min="1" max={BD_JOB.maxLv} value={cfg.hrLv} onChange={(e) => set({ hrLv: Number(e.target.value) })} />
+                </label>
+                {BD_TRAIN_NAMES.map((n, i) => (
+                  <label key={n} className="sb-row">{n}
+                    <input type="number" min="0" max={BD_JOB.train.max} value={(cfg.hrTr || [])[i] ?? 0} onChange={(e) => { const t = (cfg.hrTr || [0, 0, 0]).slice(); t[i] = Number(e.target.value); set({ hrTr: t }); }} />
                   </label>
                 ))}
               </>}

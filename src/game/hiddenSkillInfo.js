@@ -7,7 +7,7 @@ import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC
 import { SLASH, WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW, LV_JOB, LV_TRAIN_NAMES, LV_UNLOCK, lvLock, lvUnlockText } from "./leviathanData.js";
 import { CHECKMATER_NAME, CHECKMATER_TITLE, CK_BASE_MUL, CK_PIECE, CK_CHECK, CK_MATE, CK_TAP, CK_SKILLS, CK_SLOTS, CK_JOB, CK_TRAIN_NAMES, CK_TRAIN_OF } from "./checkmaterData.js";
-import { BLACKDRAGON_NAME, BLACKDRAGON_TITLE, BD_BASE_MUL, BD_SCALE, BD_AWAKE, BD_BASIC, BD_SKILLS, BD_SLOTS } from "./blackdragonData.js";
+import { BLACKDRAGON_NAME, BLACKDRAGON_TITLE, BD_BASE_MUL, BD_SCALE, BD_AWAKE, BD_BASIC, BD_SKILLS, BD_SLOTS, BD_JOB, BD_TRAIN_NAMES, BD_TRAIN_OF } from "./blackdragonData.js";
 import { WUKONG_NAME, WUKONG_TITLE, WK_BASE_MUL, WK_RAGE, WK_BASIC, WK_FORMS, WK_FORM, WK_SKILLS, WK_SLOTS } from "./wukongData.js";
 import { KITSUNE_NAME, KITSUNE_TITLE, KS_BASE_MUL, KS_FOX, KS_MARK, KS_BACK, KS_CLAW, KS_CRESCENT, KS_THREAD, KS_DROP, KS_SPIN, KS_COUNTER, KS_MOON, KS_AWAKEN, KS_JAW, KS_GATE, KS_ULT,
   KS_SLOTS, KS_JOB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX } from "./kitsuneData.js";
@@ -473,7 +473,7 @@ function wukong() {
   };
 }
 
-/* BLACK DRAGON 014(12월 30일 — 연습장에만). 피해는 기획서 숫자 그대로(100% = 기준 피해 × BD_BASE_MUL) */
+/* BLACK DRAGON 014(12월 31일 실제 게임). 피해는 기획서 숫자 그대로(100% = 기준 피해 × BD_BASE_MUL) */
 function blackdragon() {
   const P = (m) => `${Math.round((m / BD_BASE_MUL) * 100)}%`, K = BD_SKILLS, T = BD_SCALE.slice(1), W = BD_AWAKE;
   const D = {
@@ -495,10 +495,12 @@ function blackdragon() {
     awake: { desc: [`체력이 ${pct(W.at)} 이하로 내려가면 한 번 쓸 수 있습니다. ${W.life}초 동안 스킬마다 총 피해의 ${pct(W.extra)}만큼 한 번 더 때립니다.`], stats: [["지속", `${W.life}초`]] },
   };
   return {
-    id: "blackdragon", name: BLACKDRAGON_NAME, title: BLACKDRAGON_TITLE,
-    rules: [`체력 ${T.map((q) => pct(q[0])).join(", ")} 이하에서 공격력이 ${T.map((q) => pct(q[1])).join(", ")} 오르고 평타도 빨라집니다.`, "스킬의 강화는 처음 누른 때의 체력으로 정해집니다.", "빠르게 움직이는 동안에도 맞습니다.", "무기를 들 수 없습니다."],
-    basic: { s: "fire", act: "fire", name: BD_BASIC.name, lv: 1, desc: ["세 번째 타격은 적을 조금 밀어냅니다."], stats: [["사거리", BD_BASIC.range], ["타격", BD_BASIC.hits.map((q) => P(q.mul)).join(" · ")]] },
-    skills: BD_SLOTS.map((q) => ({ ...q, name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${K[q.s].cd}초`], ...D[q.s].stats] })),
+    id: "blackdragon", name: BLACKDRAGON_NAME, title: BLACKDRAGON_TITLE, trainNames: BD_TRAIN_NAMES,
+    rules: [`직업 레벨은 몬스터를 잡으면 오릅니다(최대 ${BD_JOB.maxLv}). 1레벨마다 모든 피해가 ${pct(BD_JOB.fx.lvDmg)} 늘어납니다.`,
+      `연마는 그 갈래 스킬이 맞으면 시전마다 오릅니다(각 최대 ${BD_JOB.train.max}). 1레벨마다 그 갈래 피해가 ${pct(BD_JOB.fx.trDmg)} 늘어납니다. 발도 연마는 평타 피해도 올립니다. 허수아비는 연마를 주지 않습니다.`,
+      `체력 ${T.map((q) => pct(q[0])).join(", ")} 이하에서 공격력이 ${T.map((q) => pct(q[1])).join(", ")} 오르고 평타도 빨라집니다.`, "스킬의 강화는 처음 누른 때의 체력으로 정해집니다.", "빠르게 움직이는 동안에도 맞습니다.", "무기를 들 수 없습니다."],
+    basic: { s: "fire", act: "fire", tag: BD_TRAIN_NAMES[BD_TRAIN_OF.tap], name: BD_BASIC.name, lv: 1, desc: ["세 번째 타격은 적을 조금 밀어냅니다."], stats: [["사거리", BD_BASIC.range], ["타격", BD_BASIC.hits.map((q) => P(q.mul)).join(" · ")]] },
+    skills: BD_SLOTS.map((q) => ({ ...q, tag: BD_TRAIN_NAMES[BD_TRAIN_OF[q.s]], name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${K[q.s].cd}초`], ...D[q.s].stats] })),
   };
 }
 

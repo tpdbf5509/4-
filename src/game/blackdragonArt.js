@@ -184,20 +184,20 @@ export function drawBlackdragonFx(ctx, f, p, sq, g) {
 }
 
 /* ── 바닥 ── */
-export function drawBlackdragonGround(ctx, g, M, sq) {
+export function drawBlackdragonGround(ctx, g, M, sq, show) {   // show — 사람이 많을 때 덜어 낸 남의 연출은 거짓(rpgArt.js CROWD)
   SQ = sq;
   for (const f of g.fx || []) {
-    if (f.map !== M.id || !f.kind?.startsWith("sk_hr_")) continue; const T = f.life - f.t, k = f.kind.slice(6);
+    if (f.map !== M.id || !f.kind?.startsWith("sk_hr_") || (show && !show(f))) continue; const T = f.life - f.t, k = f.kind.slice(6);
     if (k === "crack") anim(ctx, "crack", T, f.x, f.y, f.r / 118, { dur: f.life });
     if (k === "pool") { const s = out(T / 0.22) * (1 - inn((f.life - T < 0.25 ? 1 - (f.life - T) / 0.25 : 0))); anim(ctx, "pool", T, f.x, f.y, f.r / 206 * s); if (T > f.split - 0.26) spr(ctx, "crack", T < f.split ? 1 + (T - f.split + 0.26) * 8 : 4 + (T - f.split) * 10, f.x, f.y, f.r / 112 * s); }
   }
 }
 
 /* ── 사람과 줄 서는 것 — 용 · 잔상 · 물속의 분신 · 검집으로 빨려 드는 용 ── */
-export function blackdragonBodies(g, M) {
+export function blackdragonBodies(g, M, show) {
   const o = [];
   for (const f of g.fx || []) {
-    if (f.map !== M.id || !f.kind?.startsWith("sk_hr_")) continue; const T = f.life - f.t, k = f.kind.slice(6), h = g.heroes[f.pi];
+    if (f.map !== M.id || !f.kind?.startsWith("sk_hr_") || (show && !show(f))) continue; const T = f.life - f.t, k = f.kind.slice(6), h = g.heroes[f.pi];
     if (k === "drake") { if (ROUND[f.shape]) o.push({ y: f.y - 3, k, f, T, part: -1 }, { y: f.y + 3, k, f, T, part: 1 }); else o.push({ y: drakeY(f), k, f, T, part: 0 }); }
     const top = Math.min(f.y - 5, dragonY(g, f) - 1, ...g.heroes.filter((q) => q && q.map === M.id).map((q) => q.y - 5));   // 불 위쪽에 선 사람도 가리지 않는다(12월 30일 사용자 「불이 캐릭터를 가리지 않게 해줘」)
     if (FIRE[k] || (BLADE[k] && dragonY(g, f) < Infinity)) o.push({ y: top, k: "fx", fn: k, f, T });
@@ -219,7 +219,7 @@ export function drawBlackdragonBody(ctx, q, sq, art) {
     const { h, A, part } = q, a = -A.t * 9, r = mix(175, 46, A.c), fn = (v) => [h.x + Math.cos(a + v * 5.4) * r * (0.3 + 0.7 * v), h.y - 30 + Math.sin(a + v * 5.4) * r * (0.3 + 0.7 * v) * SQ];
     drake(ctx, curve(fn, 1, 0.12, 50), { k: mix(0.78, 0.42, A.c) * clamp(A.t / 0.12), open: 1, show: (x, y) => (y > h.y - 30 ? 1 : -1) === part });
   } else {
-    const im = art?.(q.h, "side"), W = im && inkBody(im, q.crim); if (W) { const hh = /\/blackdragon-f\//.test(im.src) ? 68 * OWN : 68, ww = hh * W.width / W.height, up = q.rise ?? 1; ctx.translate(q.x, q.y - q.z); if (q.dir > 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false;   /* 옆 그림은 왼쪽을 본다 */ ctx.drawImage(W, 0, 0, W.width, W.height * up, -ww / 2, -hh * up + 3, ww, hh * up); if (q.sword && up > 0.9) spr(ctx, "sword", 0, -10, -30, 0.7, { rot: 0.3, sx: -1, sy: -1 }); }
+    const im = art?.(q.h, "side"), W = im && inkBody(im, q.crim); if (W) { const hh = /\/blackdragon-[mf]\//.test(im.src) ? 68 * OWN : 68, ww = hh * W.width / W.height, up = q.rise ?? 1; ctx.translate(q.x, q.y - q.z); if (q.dir > 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false;   /* 옆 그림은 왼쪽을 본다 */ ctx.drawImage(W, 0, 0, W.width, W.height * up, -ww / 2, -hh * up + 3, ww, hh * up); if (q.sword && up > 0.9) spr(ctx, "sword", 0, -10, -30, 0.7, { rot: 0.3, sx: -1, sy: -1 }); }
   }
   ctx.restore();
 }
@@ -255,7 +255,7 @@ function bladePose(h, s, time) {
   const v = s.act ? 0 : soft((c.t - W.hold) / 0.22);
   return hand(mix(end, near(end, GUARD), v) + v * 0.03 * Math.sin(time * 2.2), mix(-ls, -1, v));
 }
-const OWN = 1.28;                                  // 여성 전용 그림(blackdragon-f)은 바탕 직업보다 이만큼 크다 — 검 · 뿔 · 잔상도 함께 키운다
+const OWN = 1.28;                                  // 전용 그림(blackdragon-m · f)은 바탕 직업보다 이만큼 크다 — 검 · 뿔 · 잔상도 함께 키운다
 export function drawBlackdragonHero(ctx, h, back, time, view, own) {
   const k = own ? OWN : 1; ctx.save(); ctx.scale((view === "front" ? 1 : view === "back" ? h.dir || 1 : -1) * k, k); hero(ctx, h, back, time, view, own); ctx.restore();
 }

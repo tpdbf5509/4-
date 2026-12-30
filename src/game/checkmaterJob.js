@@ -142,8 +142,8 @@ const slam = (E, g, h, s, kick) => E.fx(g, h.map, { kind: "sound", t: 0.2, life:
 /* 예약 — t 초 뒤에 fn. 맵을 옮기면 버린다 */
 const later = (h, t, fn) => st(h).q.push({ t, map: h.map, fn });
 
-/* 한 대 — src = { cast, base, k }. 체크에 걸린 적은 맞은 스킬 종류를 센다(need 가지면 체크메이트) */
-const makeSrc = (E, h, k) => ({ cast: E.cast(h, k === "mate" ? "ult" : k === "tap" ? "basic" : "ck"), base: E.base(h) * ckDmgMul(jobOf(h), k || "check"), k });
+/* 한 대 — src = { cast, base, k }(cast.k 는 획득 루트 시험 rtQuest.js 가 읽는다). 체크에 걸린 적은 맞은 스킬 종류를 센다(need 가지면 체크메이트) */
+const makeSrc = (E, h, k) => ({ cast: Object.assign(E.cast(h, k === "mate" ? "ult" : k === "tap" ? "basic" : "ck"), { k }), base: E.base(h) * ckDmgMul(jobOf(h), k || "check"), k });
 function hit(E, g, h, src, o, mul) {
   const prev = h.cast; h.cast = src.cast;
   try { (src.k === "tap" ? E.basic : E.strike)(g, h, o, src.base * mul); } finally { h.cast = prev; }

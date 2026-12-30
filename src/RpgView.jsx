@@ -120,6 +120,9 @@ import { weaponmasterView } from "./game/weaponmasterJob.js";
 import { kitsuneView } from "./game/kitsuneJob.js";   // 히든 직업 Kitsune 009(12월 12일 테스트 서버)
 import { KITSUNE_NAME, KS_SLOTS, KS_SKILLS, KS_CLAW } from "./game/kitsuneData.js";
 import { KitsuneBar } from "./KitsuneHud.jsx";
+import RouteQuestPanel, { RouteQuestHud } from "./RouteQuestPanel.jsx";   // 히든 직업 012 · 013 · 014 획득 루트(12월 31일)
+import { rtSpotNear, rtSpots, rtView } from "./game/rtQuest.js";
+import { RT_STAGES, rtMap } from "./game/rtData.js";
 import DancerQuestPanel from "./DancerQuestPanel.jsx";   // 무희 010 · 011 획득 루트 조사 창(12월 19일 테스트 서버)
 import { dqSpotNear, dqView } from "./game/dancerQuest.js";
 import SxQuestPanel from "./SxQuestPanel.jsx";   // 총사 2차 각성 「사라진 부대」 기지 조사 창(12월 21일)
@@ -929,6 +932,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const wmMenuRef = useRef(() => {});
   wmMenuRef.current = () => setWmOpen((o) => !o);
   const [wmqOpen, setWmqOpen] = useState(null);       // Weapon Master 008 획득 루트 조사 창 — 자리 id(습격 장면은 "amb")
+  const [rtOpen, setRtOpen] = useState(null);       // 012 · 013 · 014 획득 루트 창 — 자리 id, 시험 뒷이야기는 "scene"
+  const rtAck = useRef({ sc: -1, at: 0 });           // 방금 넘긴 뒷이야기 — 서버가 답하기 전에 다시 열리지 않게
   const [dqOpen, setDqOpen] = useState(null);       // 무희 010 · 011 획득 루트 조사 창 — 자리 id
   const [sxOpen, setSxOpen] = useState(null);       // 총사 2차 각성 기지 조사 창 — 자리 id
   const [kqOpen, setKqOpen] = useState(null);       // Kitsune 009 획득 루트 조사 창 — 자리 id(장면은 "ghost" · "won")
@@ -936,7 +941,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [iqOpen, setIqOpen] = useState(null);       // Illusionist 005 획득 루트 조사 창 — 자리 id
   const [nqOpen, setNqOpen] = useState(null);       // Necromancer 004 획득 루트 조사 창 — 자리 id
   const routeWinRef = useRef(false);                 // 키 처리(onKey)가 획득 루트 조사 창 · 장면 창이 열렸는지 본다
-  const routeWin = !!(eqOpen || nqOpen || iqOpen || wqOpen || lqOpen || wmqOpen || kqOpen || dqOpen || sxOpen) || ["amb", "bye"].includes(hud?.wmqv?.sc?.k) || ["ghost", "won"].includes(hud?.kqv?.sc?.k);
+  const routeWin = !!(eqOpen || nqOpen || iqOpen || wqOpen || lqOpen || wmqOpen || kqOpen || dqOpen || rtOpen || sxOpen) || ["amb", "bye"].includes(hud?.wmqv?.sc?.k) || ["ghost", "won"].includes(hud?.kqv?.sc?.k);
   useEffect(() => { routeWinRef.current = routeWin; }, [routeWin]);
   const [ncOpen, setNcOpen] = useState(false);      // Necromancer 004 그림자 명부 창
   const [ncRename, setNcRename] = useState(null);   // 명부 창 「이름」 — 고칠 그림자
@@ -1038,7 +1043,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     setMenu(false); setStatOpen(false); setShopOpen(null); setBagOpen(false);
     setEventOpen(false); setFishingShop(false);
     setTitleOpen(false); setCodexOpen(false); setPartyOpen(false); setKeysOpen(false); setInqOpen(false); setWaitKey(null); setHonorOpen(false); setReqOpen(null); setQuestOpen(false); setGiftOpen(null);
-    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setKqOpen(null); setDqOpen(null); setSxOpen(null); setWmqOpen(null); setWmOpen(false); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);   // 12월 19일 — 웨폰마스터 무기 메뉴도 Esc 로 닫는다
+    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setKqOpen(null); setDqOpen(null); setRtOpen(null); setSxOpen(null); setWmqOpen(null); setWmOpen(false); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);   // 12월 19일 — 웨폰마스터 무기 메뉴도 Esc 로 닫는다
   }, []);
   const toggleWin = useCallback((open, set) => { closeAll(); setNote(null); if (!open) set(true); }, [closeAll]);
   // 이야기 연출 미리보기 — 장면의 대화 상대(없으면 단서 대상)로 대화 창을 열고, 실제 장면처럼 카메라를 잠깐 옮긴다
@@ -1193,8 +1198,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => { raceRef.current = raceOpen; }, [raceOpen]);
   // 창이 하나라도 열려 있거나 채팅 중이면 마우스 이동을 무시한다(onMoveDown)
   const anyWin = menu || statOpen || !!shopOpen || bagOpen || titleOpen || codexOpen || partyOpen || keysOpen || inqOpen || honorOpen || !!reqOpen || questOpen
-    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || bbsOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || !!kqOpen || !!dqOpen || !!sxOpen || !!wmqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey || eventOpen || fishingShop;
+    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || bbsOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || !!kqOpen || !!dqOpen || !!rtOpen || !!sxOpen || !!wmqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey || eventOpen || fishingShop;
   useEffect(() => { winOpenRef.current = anyWin; }, [anyWin]);
+  // 012 · 013 · 014 획득 루트 — 시험을 끝내면 뒷이야기를 저절로 띄운다. 넘긴 뒤 답이 오기까지는 다시 열지 않는다(2.5초가 지나도 그대로면 다시)
+  useEffect(() => {
+    const sc = hud?.rtSc ?? -1, q = rtAck.current;
+    if (sc < 0) { q.sc = -1; return; }
+    if (!anyWin && !(q.sc === sc && performance.now() - q.at < 2500)) setRtOpen("scene");
+  }, [hud, anyWin]);
 
   // 전체 화면 — 브라우저 전체 화면으로 게임 판을 펼친다(지원하지 않는 기기 · 아이폰 사파리는 줄을 숨긴다)
   const [fs, setFs] = useState(false);
@@ -1280,6 +1291,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
       if (kqs) { closeAll(); setKqOpen(kqs.id); return; }
       const dqs = !npc0 && h && dqSpotNear(h);         // 무희 010 · 011 획득 루트 — 조사 자리(화로 · 웅덩이 · 전단 · 일지 · 숨은 맵). 단우 · 은솔 단추는 말풍선에서 연다
       if (dqs) { closeAll(); setDqOpen(dqs.id); return; }
+      const rts = !npc0 && h && rtSpotNear(h);         // 012 · 013 · 014 획득 루트 — 조사 자리. quick 은 창 없이 바로(손잡이 · 문 · 수문)
+      if (rts) { if (rts.quick) { actRef.current?.("rt", { op: "act", id: rts.id }); return; } closeAll(); setRtOpen(rts.id); return; }
       const sxs = !npc0 && h && sxSpotNear(h);         // 총사 2차 각성 — 기지 조사 자리(전력선 · 문 · 레이븐 · 무기 상자 · 폭파 장치)
       if (sxs) { closeAll(); setSxOpen(sxs.id); return; }
       if (!npc) return;
@@ -2264,6 +2277,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           kqSpot: (() => { const s = kqSpotNear(me, true); return s ? { id: s.id, name: s.name, npc: s.npc || "", line: kqSpotLine(me, s) } : null; })(),   // Kitsune 009 획득 루트 조사 자리(소은 · 서하 단추 포함)
           kqv: kqView(me),
           dqSpot: (() => { const s = dqSpotNear(me, true); return s ? { id: s.id, name: s.name, npc: s.npc || "", btn: s.btn } : null; })(),   // 무희 010 · 011 획득 루트 조사 자리(단우 · 은솔 단추 포함)
+          rtSpot: (() => { const s = rtSpotNear(me); return s ? { id: s.id, name: s.name, btn: s.btn } : null; })(), rtNpc: rtSpots(me).filter((s) => s.npc).map((s) => ({ id: s.id, npc: s.npc, btn: s.btn })),   // 012 · 013 · 014 획득 루트
+          rtSc: rtView(me)?.sc ?? -1, rtMap: rtMap(me.map) ? me.map : "",
           dqv: dqView(me), dqMap: DQ_ACTS[me.map] ? me.map : "",
           wkj: wukongView(me),                      // 히든 직업 WUKONG 013 — 분노 · 봉 형태 · 스킬
           ckj: checkmaterView(me),                  // 히든 직업 CHECKMATER 012 — 기물 · 스킬
@@ -3092,6 +3107,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
             onAct={(id, v) => act("kq", { op: "act", id, v })} onClose={() => { if (kqOpen === "ghost" || kqOpen === "won") act("kq", { op: "ack" }); setKqOpen(null); }} />}
           {me && sxOpen && <SxQuestPanel key={sxOpen} spotId={sxOpen} getHero={() => G.current.heroes[mySeat]}
             onAct={(id) => act("sx", { op: "act", id })} onAwaken={() => act("sx", { op: "awaken" })} onClose={() => setSxOpen(null)} />}
+          {me && rtOpen && <RouteQuestPanel key={rtOpen} spotId={rtOpen} getHero={() => G.current.heroes[mySeat]} onAct={(id, v) => act("rt", { op: "act", id, v })}
+            onAck={() => { rtAck.current = { sc: me.rtSc, at: performance.now() }; act("rt", { op: "ack" }); }} onClose={() => setRtOpen(null)} />}
           {me && dqOpen && <DancerQuestPanel key={dqOpen} spotId={dqOpen} getHero={() => G.current.heroes[mySeat]}
             onAct={(id, v) => act("dq", { op: "act", id, v })} onClose={() => setDqOpen(null)} />}
           {me && !kqOpen && ["ghost", "won"].includes(me.kqv?.sc?.k) && <KqQuestPanel key={me.kqv.sc.k} spotId={me.kqv.sc.k} getHero={() => G.current.heroes[mySeat]} onAct={() => {}} onClose={() => act("kq", { op: "ack" })} />}
@@ -3702,6 +3719,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               {me.wqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setWqOpen(me.wqSpot.id); }}>{me.wqSpot.line[1]}</button>}
               {me.lqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setLqOpen(me.lqSpot.id); }}>{me.lqSpot.line[1]}</button>}
               {me.kqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setKqOpen(me.kqSpot.id); }}>{me.kqSpot.line[1]}</button>}
+              {me.rtNpc?.filter((s) => s.npc === me.near.id).map((s) => <button key={s.id} type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setRtOpen(s.id); }}>{s.btn}</button>)}
               {me.dqSpot?.npc === me.near.id && <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => { closeAll(); setDqOpen(me.dqSpot.id); }}>{me.dqSpot.btn}</button>}
             </div>
           )}
@@ -3783,6 +3801,15 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               {line && <span>{line}</span>}
               {me.sxMap === "sx_arena" && a && !a.done && <span className="eq-meter nq-bar"><i style={{ width: `${a.hp}%` }} /></span>}
             </div>); })()}
+          {me?.rtSpot && !me.near && !rtOpen && (
+            <div className="rpg-talk">
+              <span className="rpg-talk-who">{me.rtSpot.name}</span>
+              <button type="button" className="btn-ghost rpg-talk-btn" onClick={() => act("talk")}>
+                {me.rtSpot.btn}{!touch && keyOf(binds, "talk") && <kbd>{keyOf(binds, "talk")}</kbd>}
+              </button>
+            </div>
+          )}
+          {me?.rtMap && <RouteQuestHud h={G.current.heroes[mySeat]} keyOf={(a) => (touch || !a ? "" : keyOf(binds, a))} onHint={() => act("rt", { op: "hint" })} />}
           {me?.dqSpot && !me.dqSpot.npc && !me.near && !dqOpen && (
             <div className="rpg-talk">
               <span className="rpg-talk-who">{me.dqSpot.name}</span>
@@ -4035,6 +4062,14 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                     <span className="rpg-test-spots">
                       {KQ_STAGES.map((q, i) => (
                         <button key={q.name} type="button" className="rpg-win-btn" onClick={() => act("train", { op: "kq", n: i })}>{q.name}</button>
+                      ))}
+                    </span>
+                  </div>
+                  <div className="rpg-test-go">
+                    <span className="rpg-test-go-head">012 · 013 · 014 획득 루트 <em>앞 시험은 끝낸 것으로 하고 그 맵 처음 자리에 섭니다</em></span>
+                    <span className="rpg-test-spots">
+                      {RT_STAGES.map((q, i) => (
+                        <button key={q.name} type="button" className="rpg-win-btn" onClick={() => act("train", { op: "rt", n: i })}>{q.name}</button>
                       ))}
                     </span>
                   </div>

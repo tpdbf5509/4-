@@ -56,6 +56,7 @@ import { cleanIu } from "./illusionQuest.js";
 import { cleanWu, cleanAu } from "./wyvernQuest.js";   // Wyvern Knight 006 획득 루트 진행(11월 23일)   // Illusionist 005 획득 루트 진행(11월 23일)
 import { cleanWk } from "./wmQuest.js";
 import { cleanKq } from "./kqQuest.js";   // Kitsune 009 획득 루트(12월 12일)
+import { cleanRt } from "./rtQuest.js";   // 012 · 013 · 014 획득 루트(12월 31일)
 import { cleanDq } from "./dancerQuest.js";   // 010 · 011 획득 루트(12월 19일)
 import { cleanSx } from "./sxJob.js";   // 총사 2차 각성 · 섬멸자 성장(12월 21일)
 import { cleanLu } from "./leviQuest.js";   // Leviathan 007 획득 루트 진행(12월 5일)
@@ -329,6 +330,8 @@ export function cleanBag(d, admin) {   // admin 이면 관리자 가방 칸(admi
   if (wku) b.wk = wku;                            // Weapon Master 008 획득 루트 — 깃발 · 남은 한 자루(wmQuest.js)
   const kqu = cleanKq(d.kq);
   if (kqu) b.kq = kqu;                            // Kitsune 009 획득 루트 — 깃발(kqQuest.js)
+  const rtu = cleanRt(d.rt);
+  if (rtu) b.rt = rtu;                            // 012 · 013 · 014 획득 루트 — 단서 · 끝낸 시험(rtQuest.js)
   const dqu = cleanDq(d.dq);
   if (dqu) b.dq = dqu;                            // 010 · 011 획득 루트 — 깃발(dancerQuest.js)
   const sxu = cleanSx(d.sx);

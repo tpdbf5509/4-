@@ -94,7 +94,7 @@ const area = (E, g, h, x, y, r) => foes(E, g, h, x, y, wide(E, h, r));
 const pathOf = (E, h, x, y, ax, ay, len) => wallCut(E, h, ax, ay, len, x, y);
 const front = (E, h, A, d) => off(E, h.x, h.y, A.ax, A.ay, pathOf(E, h, h.x, h.y, A.ax, A.ay, d));
 const again = (A) => { const v = A.again; A.again = 0; return v; };
-const makeSrc = (E, h, basic) => { const s = st(h), tier = bdTier(ratio(h)); return { cast: E.cast(h, basic ? "basic" : s.act?.k === "end" ? "ult" : "hr"), basic, k: basic ? "tap" : s.act?.k, tier, awake: s.awake > 0, base: E.base(h) * (1 + BD_SCALE[tier][1]) * bdDmgMul(jobOf(h), basic ? "tap" : s.act?.k) }; };
+const makeSrc = (E, h, basic) => { const s = st(h), tier = bdTier(ratio(h)); return { cast: Object.assign(E.cast(h, basic ? "basic" : s.act?.k === "end" ? "ult" : "hr"), { k: basic ? "tap" : s.act?.k }), basic, k: basic ? "tap" : s.act?.k, tier, awake: s.awake > 0, base: E.base(h) * (1 + BD_SCALE[tier][1]) * bdDmgMul(jobOf(h), basic ? "tap" : s.act?.k) }; };
 
 function each(E, g, h, src, list, mul, { cc, sm, ax, ay } = {}) {
   for (const o of list) {

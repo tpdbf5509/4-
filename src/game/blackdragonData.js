@@ -1,5 +1,5 @@
 /* ── 히든 직업 BLACK DRAGON 014(흑룡 — 흑룡도) — 수치는 모두 여기 한 곳(12월 30일 사용자 전투 기획 v2.0) ─────────────
-   규칙은 blackdragonJob.js, 그림은 blackdragonArt.js, 시트 규격은 blackdragonPxData.js. 12월 31일 실제 게임(BLACKDRAGON.live) — 저장 bag.hj · 스냅샷 영웅 줄 82 · 유일 규칙 · 관리자 /흑룡. 획득 루트는 없다(사용자 「나만 얻을 수 있게 명령어로」).
+   규칙은 blackdragonJob.js, 그림은 blackdragonArt.js, 시트 규격은 blackdragonPxData.js. 12월 31일 실제 게임(BLACKDRAGON.live) — 저장 bag.hj · 스냅샷 영웅 줄 82 · 유일 규칙 · 관리자 /흑룡. 획득 루트는 rtData.js.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 기획서에 없어 정한 값은 docs/규칙/히든-014-흑룡.md.
    피해는 기획서의 상대 피해량 그대로: 기본 발도 첫 타 = 100 = P(100). at 은 처음 누른 뒤 판정 시각(초), next 는 다음 행동이 되는 때.
    next 뒤의 타격은 이미 나간 것이라 끝까지 들어간다. 한 명 총합 · 시각은 tools/blackdragon.test.mjs 가 지킨다. r · len · w · reach 는 게임 거리. */

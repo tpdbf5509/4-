@@ -1,6 +1,6 @@
 /* ── 히든 직업 CHECKMATER 012(체크메이터 — 흑백의 집행자) — 수치는 모두 여기 한 곳(12월 28일 사용자 기획서) ─────────────
    규칙은 checkmaterJob.js, 그림은 checkmaterArt.js, 시트 규격은 checkmaterPxData.js.
-   12월 29일 실제 게임(CHECKMATER.live) — 저장 bag.hj · 스냅샷 영웅 줄 80 · 유일 규칙 · 관리자 /체크메이터. 획득 루트는 아직 없다(사용자만 명령어로 써 본다).
+   12월 29일 실제 게임(CHECKMATER.live) — 저장 bag.hj · 스냅샷 영웅 줄 80 · 유일 규칙 · 관리자 /체크메이터. 획득 루트는 rtData.js.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 기획서에 없어 정한 값은 docs/규칙/히든-012-체크메이터.md.
    at 은 시전 뒤 판정 시각(초), r · len · w · reach 는 게임 거리(연습장 한 칸 = 50). 그림(checkmaterArt.js)도 같은 at 을 읽는다. */
 

@@ -23,9 +23,9 @@ export const HIDDEN_JOBS = [
   { id: "kitsune", name: "Kitsune 009" },
   { id: "flameDancer", name: "ENKA 010" },   // 12월 18일 화염의 무희 — 12월 19일 획득 루트와 함께 실제 게임에 열었다
   { id: "frostDancer", name: "SEKKA 011" },   // 12월 18일 설화의 무희 — 12월 19일 획득 루트와 함께 실제 게임에 열었다
-  { id: "checkmater", name: "CHECKMATER 012" },   // 12월 29일 실제 게임(관리자 명령어로만, 획득 루트 없음)
-  { id: "wukong", name: "WUKONG 013" },   // 12월 30일 실제 게임(관리자 명령어로만, 획득 루트 없음)
-  { id: "blackdragon", name: "BLACK DRAGON 014" },   // 12월 31일 실제 게임(관리자 명령어로만, 획득 루트 없음)
+  { id: "checkmater", name: "CHECKMATER 012" },   // 12월 29일 실제 게임 · 12월 31일 획득 루트(rtData.js)
+  { id: "wukong", name: "WUKONG 013" },   // 12월 30일 실제 게임 · 12월 31일 획득 루트(rtData.js)
+  { id: "blackdragon", name: "BLACK DRAGON 014" },   // 12월 31일 실제 게임 · 12월 31일 획득 루트(rtData.js)
 ];
 export const HIDDEN_IDS = HIDDEN_JOBS.map((j) => j.id);
 export const hiddenName = (id) => (HIDDEN_JOBS.find((j) => j.id === id) || { name: "히든 직업" }).name;

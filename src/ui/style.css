@@ -3634,6 +3634,34 @@ button.forge-stage:disabled { cursor: default; }
 .eq-contract b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 20px; color: #ffe08a; letter-spacing: -0.03em; }
 .eq-contract p { margin: 0; font-size: 15px; color: #f1e4c8; letter-spacing: -0.02em; }
 .eq-hud { position: absolute; left: 12px; top: 64px; z-index: 6; display: grid; gap: 4px; min-width: 210px; padding: 8px 12px; border: 1px solid rgba(186,160,106,.6); border-radius: 8px; background: rgba(43,33,23,.9); color: #f1e4c8; font-size: 13px; letter-spacing: -0.02em; pointer-events: auto; }
+/* 012 · 013 · 014 획득 루트(RouteQuestPanel.jsx) — 체스판 · 고르기 · 시험 안내 */
+.shop.village-panel.rt-wide { max-width: 560px; margin: 0 auto; }
+.rt-board-wrap { display: grid; justify-items: center; gap: 8px; padding: 10px 16px 12px; }
+.rt-board { display: grid; width: min(100%, calc(100dvh - 230px)); border: 1px solid #6d5b3c; background: #2b2117; }
+.rt-cell { position: relative; min-width: 0; padding: 0; border: 0; border-radius: 0; background: #cdbf9f; cursor: pointer; }
+.rt-cell.dark { background: #9c8a68; }
+.rt-cell.wall { background: #3a3026; cursor: default; }
+.rt-cell.hot::before { content: ''; position: absolute; inset: 0; background: rgba(176,66,52,.46); }
+.rt-cell.can::after { content: ''; position: absolute; inset: 34%; border-radius: 50%; background: rgba(52,74,60,.72); }
+.rt-cell.sel { box-shadow: inset 0 0 0 3px #ffe08a; }
+.rt-cell.goal { box-shadow: inset 0 0 0 2px #5e7f78; }
+.rt-cell.done { background: #b8cfa8; }
+.rt-cell:focus-visible { outline: 2px solid #ffe08a; outline-offset: -2px; z-index: 1; }
+.rt-cell em { position: absolute; left: 4px; top: 2px; z-index: 1; font-style: normal; font-size: 12px; color: #33564f; }
+.rt-piece { position: absolute; left: 50%; bottom: 3%; width: 56%; aspect-ratio: 96 / 160; transform: translateX(-50%); background-size: 600% 100%; image-rendering: pixelated; }
+.rt-piece.ally { filter: sepia(.7) hue-rotate(60deg) saturate(.8); }
+.rt-board-wrap .eq-note { text-align: center; }
+.rt-board-wrap .rt-warn { color: #e8a08c; }
+.rt-opts { display: grid; gap: 6px; justify-items: stretch; }
+.rt-opts .shop-btn { text-align: left; padding: 9px 14px; font-size: 14px; }
+.rt-panel.talk .eq-contract { max-width: 620px; margin: 0 auto; }
+.rt-hud { left: auto; right: 12px; top: 112px; min-width: 0; max-width: 250px; background: rgba(43,33,23,.8); }   /* 왼쪽은 이야기 안내 줄과 출발 자리를 가린다 */
+.rt-hud .rt-dim { color: #b8a684; font-size: 12px; }
+.rt-hud .rt-hint { color: #ffe08a; }
+.rt-hud .rt-num { color: #fff4d8; }
+.rt-hud .rt-skills { display: flex; flex-wrap: wrap; gap: 3px 8px; font-size: 12px; color: #d8c8a4; }
+.rt-hud .rt-skills kbd { margin-right: 4px; padding: 0 4px; border: 1px solid rgba(241,228,200,.45); border-radius: 4px; font-size: 11px; }
+.rt-hud .btn-ghost { justify-self: start; min-height: 26px; padding: 3px 10px; font-size: 12px; }
 /* 창(키 설정 · 메뉴 · 스탯)이 열리면 시험 안내 칸은 그 뒤로 — 창 제목을 가렸다(12월 28일 사용자 「루트 테스트에서 키 설정이 겹쳐」) */
 :has(> .rpg-menu-back) > .eq-hud { z-index: 3; }
 .eq-hud b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 15px; color: #e4c987; }

@@ -96,7 +96,7 @@ export function wukongRage(h, n) {
 // 실제로 깎인 체력만큼(rpg.js hurtHero 가 보호막 · 감소를 모두 거친 뒤 부른다). 체력 소모(drain)는 부르지 않는다
 export function wukongHurt(h, lost) { if (wukongOn(h) && lost > 0) { st(h).calm = 0; wukongRage(h, lost / (h.max || 1) * RG.gain); } }
 export const wukongFill = (h) => { if (wukongOn(h)) { const s = st(h); s.rage = RG.max; s.maxT = RG.hold; } };   // 훈련장 「스택 가득」
-const makeSrc = (E, h, basic) => { const s = st(h), tier = wkTier(s.rage), k = basic ? "basic" : s.act?.k; return { k, cast: E.cast(h, basic ? "basic" : s.act?.k === "ult" ? "ult" : "wk"), basic, rage: s.rage, tier, base: E.base(h) * (1 + RG.tiers[tier][1]) * wkDmgMul(jobOf(h), k) }; };
+const makeSrc = (E, h, basic) => { const s = st(h), tier = wkTier(s.rage), k = basic ? "basic" : s.act?.k; return { k, cast: Object.assign(E.cast(h, basic ? "basic" : s.act?.k === "ult" ? "ult" : "wk"), { k }), basic, rage: s.rage, tier, base: E.base(h) * (1 + RG.tiers[tier][1]) * wkDmgMul(jobOf(h), k) }; };
 const mad = (src, D) => src.rage >= D.rage;       // 강화 조건 — 처음 누른 때의 분노
 // 기본 방어력 80% — 바탕 직업의 기본 감소를 걷고 근접 직업(검사) 감소로 다시 센다
 export const wukongTake = (h) => (h && h.wk && wukongOn(h) ? (1 - JOB_TUNE.warrior.cut) / (h.job === "warrior" ? 1 - JOB_TUNE.warrior.cut : 1) / WK_DEF : 1);

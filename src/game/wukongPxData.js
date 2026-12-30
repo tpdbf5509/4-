@@ -40,6 +40,9 @@ export const WK_PX = {
   surge: {w: 248, h: 176, n: 16, cx: 113, cy: 161, fps: 20.0, one: 1, px: 1}, // 정해신침 — 해일
   vortex: {w: 298, h: 192, n: 6, cx: 150, cy: 97, fps: 10.0, loop: 1, one: 1, px: 1}, // 정해신침 — 소용돌이(바닥)
   orbit: {w: 408, h: 220, n: 4, cx: 188, cy: 220, fps: 20.0, loop: 1, px: 1}, // 일봉멸천 — 한 바퀴 자취
+  bloom: {w: 416, h: 300, n: 18, cx: 208, cy: 218, fps: 24.0, px: 1}, // 큰 폭발
+  halo: {w: 294, h: 294, n: 15, cx: 147, cy: 147, fps: 24.0, px: 1}, // 시전 광배
+  ripple: {w: 436, h: 282, n: 13, cx: 217, cy: 141, fps: 24.0, px: 1}, // 땅을 도는 충격 고리(바닥)
   sash: {w: 262, h: 141, n: 18, cx: 131, cy: 137, fps: 15.0, loop: 1, px: 1}, // 등 뒤 천 자락 — 줄 0 평상시 · 1 분노 · 2 분노 75 이상
 };
 export const WK_ICONS = ["fire", "pole", "combo", "slab", "whirl", "chase", "counter", "cloud", "clone", "pillar", "heavy", "sky", "ult", "form"];

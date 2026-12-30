@@ -94,7 +94,7 @@ export default function SkillInfoPanel({ info, lv, keyOf, icon, onClose }) {
                 <section className="skw-sec"><ul className="skw-list">{info.rules.map((r) => <li key={r}>{r}</li>)}</ul></section>
               </article>
             : <Detail q={cards[sel]} lv={lv} keyOf={keyOf} icon={icon} basic={cards[sel] === info.basic} />}
-          <p className="ncw-note skw-foot">{info.note || `피해는 내 공격력에 곱하는 값입니다. 연마는 ${info.trainNames.join(" · ")} 셋입니다.`}</p>
+          <p className="ncw-note skw-foot">{info.note || `피해는 내 공격력에 곱하는 값입니다.${info.trainNames ? ` 연마는 ${info.trainNames.join(" · ")} 셋입니다.` : ""}`}</p>
         </div>
       </div>
     </div>

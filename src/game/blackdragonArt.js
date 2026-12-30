@@ -1,0 +1,227 @@
+/* ── 히든 직업 BLACK DRAGON 014(흑룡) 그리기(12월 30일 사용자 「크고 화려하게 흑룡 분위기에 맞춰서, 도트로」 — 격자 연습장) ─────────────
+   흑룡은 한 장짜리 그림이 아니다. 머리 · 몸 마디 · 앞발 · 꼬리를 각도 칸(-90 ~ 90도, 15도 간격)으로 찍어 두고 칼길을 따라 이어 붙인다(drake).
+   - 한 번짜리는 연출 fx sk_hr_*. 용과 잔상 · 분신은 사람과 줄을 서야 해서 blackdragonBodies 로 내보낸다(둘러 감을 때 뒤쪽 절반은 몸 뒤).
+   - 시트 규격은 blackdragonPxData.js(design/effects/pixelfx/blackdragon/pack.py 가 쓴다). 그림을 못 불러오면 그 조각만 빠진다. 크기는 판정 크기에서 셈한다. */
+import { blackdragonSeen, blackdragonTier } from "./blackdragonJob.js";
+import { BD_SRC, BD_PX, BD_ICONS } from "./blackdragonPxData.js";
+
+const TAU = Math.PI * 2, HAND = 28;               // HAND — 칼이 지나는 높이(발밑에서)
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), out = (u) => 1 - (1 - clamp(u)) ** 3, inn = (u) => clamp(u) ** 3, soft = (u) => { u = clamp(u); return u * u * (3 - 2 * u); }, mix = (a, b, u) => a + (b - a) * u;
+const rnd = (a, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+let SQ = 0.78;
+
+const imgs = {};
+function load(name) {
+  if (typeof Image === "undefined") return null;
+  let im = imgs[name];
+  if (im === undefined) { im = imgs[name] = new Image(); im.onerror = () => { imgs[name] = null; }; im.src = `${BD_SRC}${name}.webp`; }
+  return im && im.complete && im.naturalWidth ? im : null;
+}
+let warmed = 0;
+const warm = () => { if (!warmed) { warmed = 1; Object.keys(BD_PX).forEach(load); } };
+// 지금 좌표에 i 번째 칸을 찍는다. 줄이 넘치는 시트는 cols 칸마다 아래로 이어진다
+function cell(ctx, name, i, row = 0) {
+  const S = BD_PX[name], im = load(name); if (!im) return;
+  const f = Math.floor(clamp(i, 0, S.n - 1)), lines = Math.ceil(S.n / S.cols);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(im, (f % S.cols) * S.w, (row * lines + Math.floor(f / S.cols)) * S.h, S.w, S.h, -S.cx, -S.cy, S.w, S.h);
+}
+// (x, y) 에 기준점. flat 이면 바닥 비율로 눌러 그린다(방향이 있는 참격)
+function spr(ctx, name, i, x, y, k = 1, { a = 1, rot = 0, sx = 1, sy = 1, row = 0, flat = 0 } = {}) {
+  if (a <= 0 || k <= 0) return;
+  ctx.save(); if (a < 1) ctx.globalAlpha *= a; ctx.translate(Math.round(x), Math.round(y)); if (flat) ctx.scale(1, SQ); if (rot) ctx.rotate(rot); ctx.scale(sx * k, sy * k); cell(ctx, name, i, row); ctx.restore();
+}
+function anim(ctx, name, t, x, y, k, o = {}) {     // dur 를 주면 그 시간에 맞춰 늘인다
+  const S = BD_PX[name]; if (t < 0) return;
+  let i = Math.floor(o.dur ? (t / o.dur) * S.n : t * S.fps);
+  if (S.loop) i %= S.n; else if (i >= S.n) return;
+  spr(ctx, name, i, x, y, k, o);
+}
+const at = (x, y, ax, ay, d, s = 0) => [x + ax * d - ay * s, y + (ay * d + ax * s) * SQ];
+
+/* ── 흑룡 — pts 는 꼬리부터 머리까지의 화면 길. k 1 이 머리 200px. head 0 이면 꼬리만, show(x, y, u) 가 거짓인 마디는 건너뛴다 ── */
+const facing = (dx, dy) => { const L = dx < 0; return [Math.round((Math.atan2(dy, Math.abs(dx)) / Math.PI * 180 + 90) / 15), L ? -1 : 1]; };
+function drake(ctx, pts, { k = 1, open = 0, red = 0, head = 1, show, legs = 1 }) {
+  const step = 10 * k, P = []; let left = 0;
+  for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], l = Math.hypot(x1 - x0, y1 - y0); let d = left; for (; d < l; d += step) P.push([x0 + (x1 - x0) * d / l, y0 + (y1 - y0) * d / l]); left = d - l; }
+  const n = P.length; if (n < 3) return;
+  const dir = (i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)]; return [b[0] - a[0], b[1] - a[1]]; };
+  const ok = (i) => !show || show(P[i][0], P[i][1], i / (n - 1));
+  if (ok(0)) { const [f, s] = facing(...dir(0)); spr(ctx, "tail", f, P[0][0], P[0][1], k * 0.95, { sx: s }); }
+  const foot = legs && n > 22 ? [Math.round(n * 0.38), Math.round(n * 0.8)] : [];
+  for (let i = 0; i < n; i++) {
+    if (!ok(i)) continue;
+    const u = i / (n - 1), th = k * 1.2 * mix(0.38, 1, soft(u / 0.55)) * (u > 0.9 ? mix(1, 0.86, (u - 0.9) / 0.1) : 1), [f, s] = facing(...dir(i));
+    if (foot.includes(i)) spr(ctx, "leg", f, P[i][0], P[i][1] + 5 * th, k * 0.95, { sx: s });
+    spr(ctx, "body", f, P[i][0], P[i][1], th, { sx: s, row: (red ? 2 : 0) + (i % 3 === 1 ? 1 : 0) });
+  }
+  if (head && ok(n - 1)) { const [f, s] = facing(...dir(n - 2)), big = k > 0.62; spr(ctx, big ? "bighead" : "head", f, P[n - 1][0], P[n - 1][1], big ? k : k * 2, { sx: s, row: open ? 1 : 0 }); }
+}
+const curve = (fn, a, b, n = 40) => { const o = []; for (let i = 0; i <= n; i++) o.push(fn(a + (b - a) * i / n)); return o; };
+
+/* 기술마다 용이 지나는 길 — T 흐른 시간. 돌려주는 back 은 「몸 뒤로 도는 마디」의 판정 */
+const SHAPE = {
+  helix(f, T) {                                    // 발밑에서 나선으로 솟는다
+    const s = 1.5 * out(T / f.life * 1.05), fn = (v) => { const a = v * 2.1 * TAU + 0.6, r = f.r * (1.05 - 0.3 * Math.min(1, v)); return [f.x + Math.cos(a) * r, f.y - 12 + Math.sin(a) * r * SQ * 0.8 - f.top * Math.max(0, v) ** 1.15]; };
+    return { pts: curve(fn, Math.max(0, s - 0.62), s, 60), open: s > 0.8, k: f.k * clamp((f.life - T) / 0.12), round: (v) => v };
+  },
+  ring(f, T) {                                     // 원을 닫고 안쪽으로 조인다
+    const u = soft((T - f.squeeze + 0.22) / 0.22), r = f.r * mix(1.12, 0.62, u), h = f.a0 + T * 9;
+    return { pts: curve((a) => [f.x + Math.cos(a) * r, f.y - 26 + Math.sin(a) * r * SQ], h - Math.min(5.2, T * 26), h, 60), open: u > 0.2, k: f.k * clamp((f.life - T) / 0.14) };
+  },
+  dive(f, T) {                                     // 하늘에서 같은 자리를 꿰뚫는다. 땅에 닿은 마디는 땅속으로 사라진다
+    const v = T < f.hit ? 0.15 + 0.85 * inn(T / f.hit) ** 0.7 : 1 + (T - f.hit) / (f.life - f.hit) * 1.15, s = rnd(f.x) > 0.5 ? 1 : -1;
+    return { pts: curve((q) => [f.x + s * (230 * (1 - q) + Math.sin(q * 7) * 46 * (1 - q)), f.y - f.top * (1 - q) * 1.15], v - 1.1, Math.min(1, v), 50), head: v < 1, open: 1, k: f.k };
+  },
+  twin(f, T) {                                     // 좌우로 갈라졌다가 가슴 앞에서 맞부딪친다
+    const v = T / f.hit * 0.98, w = f.i ? -1 : 1, [sx, sy] = at(f.x, f.y, f.ax, f.ay, -150, w * 60), [cx, cy] = at(f.x, f.y, f.ax, f.ay, 30, w * 330), [ex, ey] = at(f.x1, f.y1, f.ax, f.ay, 0, w * 16);
+    const fn = (q) => { const p = 1 - q; return [p * p * sx + 2 * p * q * cx + q * q * ex, p * p * (sy - 24) + 2 * p * q * (cy - 24) + q * q * (ey - 24)]; };
+    return { pts: v - 0.85 < 1 ? curve(fn, Math.max(0, v - 0.85), Math.min(1, v), 40) : [], head: v < 1.25, open: v > 0.5, k: f.k * clamp((f.life - T) / 0.12) };
+  },
+  rush(f, T) {                                     // 아홉 칼길에서 쇄도한다
+    const R = 380, v = 0.2 + 0.8 * inn(T / f.hit) ** 0.8, q0 = T > f.hit ? (T - f.hit) / (f.life - f.hit) : 0, c = Math.cos(f.a), s = Math.sin(f.a);
+    return { pts: curve((q) => { const d = -R * (1 - q), w = Math.sin(q * 9 + f.i) * 24 * (1 - q); return [f.x + c * d - s * w, f.y - 26 + (s * d + c * w) * SQ]; }, mix(v - 0.8, 1, q0), v, 26), head: !q0, open: v > 0.45, k: f.k };
+  },
+  end(f, T) {                                      // 세 검로를 돌다가 나선으로 승천한다. 끝은 하늘로 빠져나간다
+    const a0 = Math.atan2(f.ay, f.ax), fn = (t) => { const z = soft((t - 0.85) / 1.25), a = a0 + 6.6 * t, r = f.r * mix(1.12, 0.42, z); return [f.x + Math.cos(a) * r, f.y - 34 + Math.sin(a) * r * SQ - 620 * z ** 1.25]; };
+    return { pts: curve(fn, Math.max(0, T - 0.95), T, 80), open: T > 0.9, k: f.k * clamp(T / 0.1) * clamp((f.life - T) / 0.15) };
+  },
+};
+function drawDrake(ctx, f, T, part) {
+  const S = SHAPE[f.shape]?.(f, T); if (!S || S.pts.length < 2 || S.k < 0.1) return;
+  const { pts } = S, dirs = pts.map((p, i) => pts[Math.min(pts.length - 1, i + 1)][0] - pts[Math.max(0, i - 1)][0]);
+  // 화면 시계 방향으로 도는 길에서는 오른쪽으로 가는 마디가 뒤쪽이다
+  drake(ctx, pts, { ...S, red: f.red, show: part ? (x, y, u) => (dirs[Math.round(u * (pts.length - 1))] > 0 ? -1 : 1) === part : null });
+}
+const ROUND = { helix: 1, ring: 1, end: 1 };       // 둘러 감는 길 — 앞뒤로 나눠 그린다
+
+/* ── 연출 ── */
+const cut = (ctx, f, i, len = f.len, w = f.w, x = f.x, y = f.y, ax = f.ax, ay = f.ay) => { const dy = ay * SQ, n = Math.hypot(ax, dy) || 1; ctx.save(); ctx.translate(x, y - HAND); ctx.rotate(Math.atan2(dy, ax)); ctx.scale(len * n / 300, w * 1.35); cell(ctx, "line", i); ctx.restore(); };
+const holdLine = (T, end) => (T > end - 0.3 ? 5 + (T - end + 0.3) * 24 : Math.min(5, T * 24));   // 벌어진 채 버티다가 흩어진다
+const crescent = (ctx, f, x, y, t, dur, k, o = {}) => { const s = f.step % 2 ? -1 : 1, i = t / dur * BD_PX.slash.n; if (i < 0 || i >= BD_PX.slash.n) return; spr(ctx, "slash", i, x, y - HAND, k, { rot: Math.atan2(f.ay, f.ax) + (f.tilt ? s * 0.42 : 0), sy: s, flat: !f.tilt, ...o }); };
+const FX = {
+  hit: (ctx, f, T) => anim(ctx, "hit", T, f.x, f.y - HAND, f.sm ? 0.62 : 1.05, { rot: f.ax !== undefined ? Math.atan2(f.ay * SQ, f.ax) + 0.35 : rnd(f.x, f.y) * TAU, dur: f.life }),
+  line(ctx, f, T) { const t = T - (f.wait || 0); cut(ctx, f, t < 0 ? 0 : f.keep ? holdLine(t, f.life) : t / Math.max(0.1, f.life - (f.wait || 0)) * BD_PX.line.n, f.len, t < 0 ? 0.7 : f.w); },
+  jaws(ctx, f, T, h) { anim(ctx, "bite", T + 0.375 - (f.bite ?? 0.12), f.x, f.y - 34, f.r / 122, { sx: h && h.x > f.x ? -1 : 1 }); },
+  burst(ctx, f, T) { const k = f.r / 128 * (f.big ? 1.22 : 1); if (f.big === 2) for (const s of [-1, 1]) anim(ctx, "burst", T - 0.07, f.x + s * f.r * 0.72, f.y - 14, k * 0.66, { sx: s }); anim(ctx, "burst", T, f.x, f.y, k, { dur: Math.max(f.life, 0.6) }); },
+  slash: (ctx, f, T) => crescent(ctx, f, f.x, f.y, f.thin ? T + 0.03 : T, f.life, f.r / 134),
+  wound(ctx, f, T) { for (const s of [-1, 1]) cut(ctx, f, T * 24, f.r * 2.2, 1.1, f.x - f.r * 0.78 * s, f.y - f.r * 0.62, s * 0.78, 0.8); },
+  guard(ctx, f, T) { spr(ctx, "sword", 1, f.x, f.y - 44, 0.8, { rot: 1.35 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + T * 4; spr(ctx, "scale", T * 14 + i, f.x + Math.cos(a) * 26, f.y - 32 + Math.sin(a) * 30, 0.5, { rot: a }); } },
+  parry(ctx, f, T) { anim(ctx, "hit", T, f.x, f.y, 1.5, { dur: f.life }); anim(ctx, "hit", T - 0.03, f.x, f.y, 1.2, { rot: 1.5, dur: f.life }); },
+  fang: (ctx, f, T) => anim(ctx, "fang", T, f.x, f.y - HAND, f.len / 205, { rot: Math.atan2(f.ay * SQ, f.ax), sy: f.ax < 0 ? -1 : 1 }),
+  rift(ctx, f, T) { if (T < f.lead) spr(ctx, "rift", 1, f.x, f.y, 0.95, { sx: 0.6 }); else anim(ctx, "rift", T - f.lead, f.x, f.y, 0.95 + f.w * 0.12, { sx: 0.7 + f.w * 0.45, dur: f.life - f.lead }); },
+  ring(ctx, f, T) { const u = out(T / (f.life * 0.72)), a = (f.a ?? Math.atan2(f.ay, f.ax)) + f.dir * u * (f.half ? Math.PI : TAU), up = f.up ? 50 * u : 0; for (const q of f.half ? [0] : [0, Math.PI]) spr(ctx, "ring", T * 20 % 4, f.x, f.y - HAND - up, f.r / 192, { rot: a + q, sy: f.dir, flat: 1, row: f.dark ? 1 : 0, a: clamp((f.life - T) / 0.1) }); },
+  scales(ctx, f, T) {                               // 부채꼴로 펼쳐졌다가 칼끝 한 점에 포개지고 다시 튄다
+    const n = 18, b = Math.atan2(f.ay, f.ax); for (let i = 0; i < n; i++) {
+      const a = b + (i / (n - 1) - 0.5) * 2.5, r = f.r * (0.55 + 0.45 * rnd(i, 2)), [ox, oy] = at(f.x, f.y - 34, Math.cos(a), Math.sin(a), r * out(T / 0.16)), z = rnd(i, 3) * 40, q = inn((T - f.fold * 0.5) / (f.fold * 0.5)), w = out((T - f.pop) / 0.32), [tx, ty] = at(f.px, f.py - 30, Math.cos(a), Math.sin(a), w * f.r * 1.1 * (0.6 + rnd(i) * 0.6), (rnd(i, 5) - 0.5) * 60 * w);
+      const x = mix(ox, tx + (1 - w) * Math.cos(i * 2.4) * 10, q), y = mix(oy - z, ty + (1 - w) * Math.sin(i * 2.4) * 10, q), rot = mix(a, T < f.pop ? i * 2.4 : a, q); if (T < f.life - 0.06) spr(ctx, "scale", q > 0.3 && T < f.pop ? 0 : T * 14 + i, x, y, (1.15 + rnd(i, 4) * 0.6) * (1 - 0.6 * clamp((T - f.pop) / 0.4)), { rot });
+    }
+  },
+  bolt(ctx, f, T) { const dx = f.x1 - f.x, dy = f.y1 - f.y, d = Math.hypot(dx, dy), n = Math.max(1, Math.round(d / 130)); ctx.save(); ctx.translate(f.x, f.y - 22); ctx.rotate(Math.atan2(dy, dx)); for (let i = 0; i < n; i++) { ctx.save(); ctx.translate(d / n * i, 0); ctx.scale(d / n / 160, 0.9 + 0.5 * inn(T / f.life)); cell(ctx, "bolt", (Math.floor(T * 20) + i * 2) % 6); ctx.restore(); } ctx.restore(); },
+  thunder: (ctx, f, T) => anim(ctx, "thunder", T, f.x, f.y, f.r / 118),
+  squeeze(ctx, f, T) { const u = out(T / 0.3), k = f.r / 192 * mix(1.15, 0.45, u); for (const q of [0, Math.PI]) spr(ctx, "ring", 0, f.x, f.y - HAND, k, { rot: T * 14 + q, flat: 1, a: clamp((f.life - T) / 0.12) }); anim(ctx, "hit", T, f.x, f.y - HAND, 1.3, { rot: 0.8, dur: f.life }); },
+  rise(ctx, f, T) { const u = out(T / f.life); spr(ctx, "slash", T / f.life * BD_PX.slash.n, f.x - f.dir * 40, f.y - 30 - 90 * u, f.r / 118, { rot: f.dir > 0 ? -0.75 : Math.PI + 0.75, sy: f.dir > 0 ? -1 : 1 }); anim(ctx, "burst", T, f.x, f.y, f.r / 210, { dur: 0.6 }); },
+  mirror: (ctx, f, T) => anim(ctx, "mirror", T, f.x, f.y + 20, f.r / 205),
+  heaven(ctx, f, T) {                               // 정면에 크게 선 칼길 하나가 하늘을 가르고, 버티다가 닫힌다. 바닥에는 곧은 칼길
+    if (T < f.a) return; const t = T - f.a, hold = f.b - f.a, i = t < 0.2 ? t * 20 : t < hold ? 4 + Math.floor(t * 8) % 2 : 6 + (t - hold) * 20; if (i >= BD_PX.rift.n) return;
+    cut(ctx, f, t < hold ? Math.min(4, t * 24) : 5 + (t - hold) * 20, f.len * 1.04, f.w / 62, f.x, f.y + 14);
+    [0.24, 0.52, 0.82].map((d, j) => [at(f.x, f.y, f.ax, f.ay, f.len * d), j]).sort((p, q) => p[0][1] - q[0][1]).forEach(([[x, y], j]) => { const v = j === 1 ? i : Math.max(0, i - 0.6); spr(ctx, "rift", v, x, y, (j === 1 ? 1.3 : 0.95) + f.c * 0.3, { sx: (j === 1 ? 1.25 : 0.8) + f.c * 0.5 }); });
+    if (t > hold) for (let j = 0; j < 3; j++) anim(ctx, "burst", t - hold - j * 0.05, ...at(f.x, f.y, f.ax, f.ay, f.len * (0.25 + j * 0.3)), 0.8 + 0.35 * f.c);
+  },
+  sever(ctx, f, T) {                                // 이미 벤 자리에 칼길이 남았다가 cut 에 한꺼번에 터진다. 모으면 한 점에서 겹친다
+    const b = Math.atan2(f.ay, f.ax), n = 7, i = T < f.cut ? Math.min(4, T * 24) : 5 + (T - f.cut) * 16; if (i >= BD_PX.line.n) return;
+    const u = f.ft === undefined ? 0 : out((T - f.ft) / 0.22); for (let j = 0; j < n; j++) {
+      const a0 = b + (j / (n - 1) - 0.5) * 2 * f.half, a1 = j / n * Math.PI * 2 + 0.3, a = mix(a0, a1, u), L = mix(f.len, 290, u), c = Math.cos(a), s = Math.sin(a), [x, y] = f.ft === undefined ? at(f.x, f.y, c, s, 24) : [mix(f.x, f.fx - c * L / 2, u), mix(f.y, f.fy - s * L / 2 * SQ, u)];
+      cut(ctx, f, Math.max(0, i - (j % 3) * 0.4), L, j % 2 ? 0.8 : 1.35, x, y, c, s);
+    }
+    if (T < 0.3) crescent(ctx, { ...f, step: 0 }, f.x, f.y, T, 0.34, f.len / 150);
+  },
+  fallcut(ctx, f, T) { spr(ctx, "rift", T * 34, f.x, f.y, f.top / 385 * 1.05, { sx: 1.2 }); anim(ctx, "burst", T - 0.1, f.x, f.y, 0.9); },
+  claw(ctx, f, T) { anim(ctx, "claw", T, f.x, f.y - HAND, f.r / 172, { rot: Math.atan2(f.ay, f.ax), sy: f.ax < 0 ? -1 : 1, flat: 1 }); },
+  tail(ctx, f, T) { const d = Math.hypot(f.x1 - f.x, f.y1 - f.y) || 1, nx = -(f.y1 - f.y) / d, ny = (f.x1 - f.x) / d, u = out(T / 0.2), v = inn((T - 0.24) / 0.24), fn = (q) => { const b = Math.sin(q * Math.PI) * 80 * (1 - u * 0.6); return [mix(f.x, f.x1, q * 1.12) + nx * b, mix(f.y, f.y1, q * 1.12) + ny * b * SQ - 24]; }; if (u - v > 0.05) drake(ctx, curve(fn, u, v, 24), { k: 0.85, head: 0, legs: 0 }); anim(ctx, "burst", T - 0.12, f.x1, f.y1, 0.75); },
+  awake(ctx, f, T) { anim(ctx, "burst", T, f.x, f.y, 1.55, { dur: 0.95 }); anim(ctx, "burst", T - 0.16, f.x, f.y, 1.1); anim(ctx, "aura", T, f.x, f.y, 1.7, { row: 2, a: clamp((f.life - T) / 0.2) }); },
+  sheath: (ctx, f, T) => { const [x, y] = at(f.x, f.y - HAND, f.ax, f.ay, 14 + 26 * Math.sin(clamp(T / f.life) * Math.PI)); spr(ctx, "sword", 2, x, y, 0.72, { rot: Math.atan2(f.ay * SQ, f.ax) }); anim(ctx, "hit", T - 0.06, ...at(f.x, f.y - HAND, f.ax, f.ay, 78), 0.6); },
+};
+export function drawBlackdragonFx(ctx, f, p, sq, g) {
+  if (!f.kind.startsWith("sk_hr_")) return false;
+  const fn = FX[f.kind.slice(6)]; if (!fn) return true;
+  SQ = sq; warm(); ctx.save(); fn(ctx, f, p * f.life, g?.heroes?.[f.pi]); ctx.restore();
+  return true;
+}
+
+/* ── 바닥 ── */
+export function drawBlackdragonGround(ctx, g, M, sq) {
+  SQ = sq;
+  for (const f of g.fx || []) {
+    if (f.map !== M.id || !f.kind?.startsWith("sk_hr_")) continue; const T = f.life - f.t, k = f.kind.slice(6);
+    if (k === "crack") anim(ctx, "crack", T, f.x, f.y, f.r / 118, { dur: f.life });
+    if (k === "pool") { const s = out(T / 0.22) * (1 - inn((f.life - T < 0.25 ? 1 - (f.life - T) / 0.25 : 0))); anim(ctx, "pool", T, f.x, f.y, f.r / 206 * s); if (T > f.split - 0.26) spr(ctx, "crack", T < f.split ? 1 + (T - f.split + 0.26) * 8 : 4 + (T - f.split) * 10, f.x, f.y, f.r / 112 * s); }
+  }
+}
+
+/* ── 사람과 줄 서는 것 — 용 · 잔상 · 물속의 분신 · 검집으로 빨려 드는 용 ── */
+export function blackdragonBodies(g, M) {
+  const o = [];
+  for (const f of g.fx || []) {
+    if (f.map !== M.id || !f.kind?.startsWith("sk_hr_")) continue; const T = f.life - f.t, k = f.kind.slice(6), h = g.heroes[f.pi];
+    if (k === "drake") { if (ROUND[f.shape]) o.push({ y: f.y - 3, k, f, T, part: -1 }, { y: f.y + 3, k, f, T, part: 1 }); else o.push({ y: f.y + 6, k, f, T, part: 0 }); }
+    if (!h) continue;
+    if (k === "ghost") for (let i = 0; i < 4; i++) { const u = (i + 0.5) / 4, x = mix(f.x, f.x1, u), y = mix(f.y, f.y1, u); if (T > u * 0.05 && f.t > (1 - u) * 0.2) o.push({ y: y - 1, k, h, x, z: mix(f.z0, f.z1, u), dir: f.dir, side: 1, crim: i > 2 }); }
+    if (k === "pool") for (const [t, s] of f.clones) { const v = T - t + 0.16; if (v < 0 || v > 0.42) continue; const [x, y] = at(f.x, f.y, f.ax, f.ay, 0, s * f.r * 0.6); o.push({ y, k: "ghost", h, x, z: 0, dir: x > f.x ? -1 : 1, side: 1, crim: 1, rise: Math.min(clamp(v / 0.1), clamp((0.42 - v) / 0.1)), sword: 1 }); }
+  }
+  for (const h of g.heroes) { const s = h && h.map === M.id && !(h.down > 0) && blackdragonSeen(h), A = s?.act; if (A?.k === "heaven" && A.T === undefined) o.push({ y: h.y - 3, k: "charge", h, A, part: -1 }, { y: h.y + 3, k: "charge", h, A, part: 1 }); }
+  return o;
+}
+export function drawBlackdragonBody(ctx, q, sq, art) {
+  SQ = sq; warm(); ctx.save();
+  if (q.k === "drake") drawDrake(ctx, q.f, q.T, q.part);
+  else if (q.k === "charge") {                     // 모을수록 좁게 감기며 검집으로 빨려 들어간다
+    const { h, A, part } = q, a = -A.t * 9, r = mix(175, 46, A.c), fn = (v) => [h.x + Math.cos(a + v * 5.4) * r * (0.3 + 0.7 * v), h.y - 30 + Math.sin(a + v * 5.4) * r * (0.3 + 0.7 * v) * SQ];
+    drake(ctx, curve(fn, 1, 0.12, 50), { k: mix(0.78, 0.42, A.c) * clamp(A.t / 0.12), open: 1, show: (x, y) => (y > h.y - 30 ? 1 : -1) === part });
+  } else {
+    const im = art?.(q.h, "side"), W = im && inkBody(im, q.crim); if (W) { const hh = 68, ww = hh * W.width / W.height, up = q.rise ?? 1; ctx.translate(q.x, q.y - q.z); if (q.dir < 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false; ctx.drawImage(W, 0, 0, W.width, W.height * up, -ww / 2, -hh * up + 3, ww, hh * up); if (q.sword && up > 0.9) spr(ctx, "sword", 0, 10, -30, 0.7, { rot: -0.3 }); }
+  }
+  ctx.restore();
+}
+/* 먹빛 잔상 — 내 몸 그림을 검정 · 진홍 네 단계로 눌러 비춘다 */
+const inks = [new WeakMap(), new WeakMap()], INK = [[[13, 10, 14], [28, 20, 26], [66, 18, 26], [150, 26, 34]], [[30, 8, 14], [110, 16, 26], [213, 25, 32], [255, 150, 110]]];
+function inkBody(im, crim) {
+  const m = inks[crim ? 1 : 0], G = INK[crim ? 1 : 0]; let c = m.get(im); if (c !== undefined) return c;
+  c = null; const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height; if (!w || typeof document === "undefined") return null;
+  try { c = document.createElement("canvas"); c.height = 68; c.width = Math.max(1, Math.round(68 * w / h)); const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const l = p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11, q = G[Math.min(3, Math.floor(l / 62))]; p[i] = q[0]; p[i + 1] = q[1]; p[i + 2] = q[2]; p[i + 3] = p[i + 3] > 110 ? 255 : 0; } x.putImageData(d, 0, 0); } catch { c = null; }
+  m.set(im, c); return c;
+}
+
+/* ── 몸 — 왼손의 검집 · 뽑은 검 · 역린 단계 · 반인반룡. 좌표는 몸 그림 안(오른쪽을 보고 발밑이 0) ── */
+export function drawBlackdragonHero(ctx, h, back, time, view) {
+  warm(); const s = blackdragonSeen(h), tier = blackdragonTier(h), awake = s?.awake > 0, behind = view === "back", side = view === "side", sw = Math.sin(time * 2.2) * 0.7;
+  if (back) {
+    if (tier || awake) anim(ctx, "aura", time, -2, 5, awake ? 1.15 : 0.95, { row: awake ? 2 : tier - 1 });
+    if (awake) drake(ctx, curve((v) => [-8 - v * 82, -14 + 14 * Math.sin(v * 2.4) + v * (6 + 16 * Math.sin(time * 3 - v * 3))], 1, 0, 24), { k: 0.4, head: 0, legs: 0 });
+  }
+  if (back === behind) {                            // 검은 몸 앞(뒷모습이면 몸 뒤)
+    const x = side ? 3 : -9, y = -25 + sw, drawn = s && (s.draw > 0 || s.act);
+    spr(ctx, "sword", drawn ? 2 : 1, x, y, 0.6, { rot: 2.72, sy: -1 });
+    if (drawn) spr(ctx, "sword", 0, side ? 13 : 12, -31, 0.68, { rot: s.act ? -0.35 + 0.5 * Math.sin(time * 9) : mix(0.5, -1.1, clamp(s.draw / 0.24)) });
+  }
+  if (back) return;
+  if ((awake || tier >= 2) && !behind) { if (awake) spr(ctx, "horns", 2, side ? -7 : 11, -37, 0.62); else for (let i = 0; i < 4; i++) spr(ctx, "scale", 0, (side ? -5 : 11) + i, -35 + i * 4.5, 0.2, { rot: 1.4 }); }
+  if (awake) spr(ctx, "horns", side ? 0 : 1, side ? 0 : 0, -59, 0.62);
+  if ((awake || tier >= 3) && !behind) { ctx.fillStyle = "#ff3a34"; for (const x of side ? [7] : [-6, 7]) { ctx.fillRect(x, -41, 3, 2); if (side) ctx.fillRect(x - 5 - Math.floor(time * 10) % 3, -41, 4, 1); } }
+}
+
+/* 화면의 빛 — 시전한 사람의 화면에만 짧게. 절룡은 0.3초 색이 빠지고, 종언은 어두워진다 */
+export function drawBlackdragonShade(ctx, g, M, x, y, w, h, floor) {   // floor — 바닥만 어둡게 해 용과 사람은 또렷이 남긴다
+  const full = (a, color, op) => { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; if (op) ctx.globalCompositeOperation = op; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); ctx.restore(); };
+  for (const f of g.fx) {
+    if (f.map !== M.id || f.pi !== g.mySeat) continue; const T = f.life - f.t;
+    if (!floor && f.kind === "sk_hr_still") { full(clamp(f.t / 0.08), "#808080", "saturation"); full(0.3 * clamp(f.t / 0.08), "#0d0b10"); }
+    if (floor && f.kind === "sk_hr_dim") full(0.55 * clamp(T / 0.25) * clamp(f.t / 0.4), "#0d0809");
+    if (floor && f.kind === "sk_hr_heaven") full(0.4 * clamp((T - f.a) / 0.06) * clamp((f.b + 0.1 - T) / 0.4), "#0d0809");
+  }
+}
+
+// 스킬 아이콘 — 48×48 한 줄. 칸 차례는 BD_ICONS
+export function blackdragonIconStyle(s, size = 48) {
+  const i = Math.max(0, BD_ICONS.indexOf(s));
+  return { width: size, height: size, backgroundImage: `url(${BD_SRC}icons.webp)`, backgroundSize: `${BD_ICONS.length * size}px ${size}px`, backgroundPosition: `${-i * size}px 0`, backgroundRepeat: "no-repeat", imageRendering: "pixelated", borderRadius: 4 };
+}

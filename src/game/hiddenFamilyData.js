@@ -2,6 +2,7 @@ import { LV_RANGE } from "./leviathanData.js";
 import { WM_RANGE } from "./weaponmasterData.js";
 import { KS_RANGE } from "./kitsuneData.js";
 import { CK_RANGE } from "./checkmaterData.js";
+import { BD_RANGE } from "./blackdragonData.js";
 import { WK_RANGE } from "./wukongData.js";
 import { FL_RANGE, FR_RANGE } from "./dancerData.js";
 
@@ -28,6 +29,7 @@ export const HIDDEN_RANGE = {
   leviathan: LV_RANGE,  // 심해의 파쇄격 사거리
   kitsune: KS_RANGE,    // 청염조 3타 가장 긴 거리(지침서 제안 160)
   checkmater: CK_RANGE, // 012 기물 낙하(기획서에 없어 정한 값)
+  blackdragon: BD_RANGE, // 014 발도 사거리
   wukong: WK_RANGE,     // 013 장봉 기본 사거리(형태마다 배율)
   flameDancer: FL_RANGE,   // 010 홍연 부채춤 사거리(기획서 제안 310)
   frostDancer: FR_RANGE,   // 011 월백 검무 전방 150

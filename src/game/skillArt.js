@@ -17,6 +17,7 @@ import { drawIllusionFx, ILLUSION_GROUND } from './illusionArt.js';
 import { drawWeaponmasterFx } from './weaponmasterArt.js';   // 히든 직업 Weapon Master 008(연습장)
 import { drawKitsuneFx, KITSUNE_GROUND } from './kitsuneArt.js';
 import { drawCheckmaterFx } from './checkmaterArt.js';   // 히든 직업 CHECKMATER 012(연습장)
+import { drawBlackdragonFx } from './blackdragonArt.js';   // 히든 직업 BLACK DRAGON 014(연습장)
 import { drawWukongFx } from './wukongArt.js';   // 히든 직업 WUKONG 013(연습장)
 import { drawDancerFx, DANCER_GROUND } from './dancerArt.js';   // 히든 직업 010 · 011(연습장)   // 히든 직업 Kitsune 009(연습장)
 import { drawLeviathanFx, LEVIATHAN_GROUND } from './leviathanArt.js';   // 히든 직업 Leviathan 007(연습장)   // 히든 직업 Illusionist 005(연습장)
@@ -86,6 +87,7 @@ export function drawSkillFx(ctx, f, time, g) {
   if (drawWyvernFx(ctx, f, p, SQ(), g, time, Q)) return;    // 히든 직업 Wyvern Knight 006(wyvernArt.js)
   if (drawDancerFx(ctx, f, p, SQ(), g)) return;   // 히든 직업 010 · 011(dancerArt.js)
   if (drawCheckmaterFx(ctx, f, p, SQ(), g, time, Q)) return;   // 히든 직업 CHECKMATER 012(checkmaterArt.js)
+  if (drawBlackdragonFx(ctx, f, p, SQ(), g)) return;   // 히든 직업 BLACK DRAGON 014(blackdragonArt.js)
   if (drawWukongFx(ctx, f, p, SQ(), g, time, Q)) return;   // 히든 직업 WUKONG 013(wukongArt.js)
   if (drawKitsuneFx(ctx, f, p, SQ(), g, time, Q)) return;   // 히든 직업 Kitsune 009(kitsuneArt.js)
   if (drawWeaponmasterFx(ctx, f, p, SQ(), g, time, Q)) return;   // 히든 직업 Weapon Master 008(weaponmasterArt.js)

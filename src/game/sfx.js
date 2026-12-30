@@ -348,9 +348,17 @@ const CK_SND = {
   ckCannon: () => { noise({ t: 0.4, gain: 0.34, f: 720, f1: 160, q: 0.5 }); tone({ type: "sawtooth", f0: 900, f1: 70, t: 0.3, gain: 0.1 }); tone({ f0: 92, f1: 30, t: 0.5, gain: 0.32 }); },
   ckVoid: () => { tone({ f0: 66, f1: 26, t: 0.9, gain: 0.38 }); noise({ t: 0.45, gain: 0.26, f: 200, q: 0.5 }); },
 };
+/* BLACK DRAGON 014 전용(12월 30일) — 첫 칼은 칼날이 검집을 긁는 소리, 끝은 코등이가 검집에 딸깍 물리는 소리 */
+const HR_SND = {
+  hrDraw: () => { noise({ t: 0.13, gain: 0.13, f: 2600, f1: 7200, q: 3.5 }); tone({ type: "triangle", f0: 1900, f1: 3300, t: 0.16, gain: 0.05 }); tone({ f0: 4100, t: 0.3, gain: 0.018, delay: 0.05 }); },
+  hrRoar: () => { tone({ type: "sawtooth", f0: 118, f1: 46, t: 0.55, gain: 0.1 }); noise({ t: 0.5, gain: 0.16, f: 260, f1: 120, q: 1.2 }); tone({ f0: 58, f1: 30, t: 0.6, gain: 0.2 }); },
+  hrBolt: () => { noise({ t: 0.09, gain: 0.26, f: 4600, q: 0.5 }); noise({ t: 0.3, gain: 0.14, f: 1500, f1: 300, q: 0.7, delay: 0.03 }); tone({ type: "square", f0: 1300, f1: 90, t: 0.12, gain: 0.05 }); },
+  hrClick: () => { noise({ t: 0.03, gain: 0.2, f: 3800, q: 5 }); tone({ type: "square", f0: 1650, f1: 1200, t: 0.035, gain: 0.05 }); tone({ f0: 330, f1: 220, t: 0.07, gain: 0.1, delay: 0.012 }); },
+};
 const CK_GATE = 80;   // 같은 소리 사이(ms) — 여럿이 한꺼번에 맞아도 한 번만
 
 export function play(name) {
+  if (HR_SND[name]) { if (gate(name, CK_GATE)) HR_SND[name](); return; }
   if (name.startsWith("ck")) { const [k, t] = name.split(":"); if (CK_SND[k] && gate(k, CK_GATE)) CK_SND[k](+t || 0.3); return; }
   if (name === "page") {                       // 책장 넘기기 · 책 꺼내기(에르덴 도서관) — 짧은 종이 스침
     if (!gate("page", 90)) return;

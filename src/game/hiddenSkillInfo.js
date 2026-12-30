@@ -7,6 +7,7 @@ import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC
 import { SLASH, WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW, LV_JOB, LV_TRAIN_NAMES, LV_UNLOCK, lvLock, lvUnlockText } from "./leviathanData.js";
 import { CHECKMATER_NAME, CHECKMATER_TITLE, CK_BASE_MUL, CK_PIECE, CK_CHECK, CK_MATE, CK_TAP, CK_SKILLS, CK_SLOTS, CK_JOB, CK_TRAIN_NAMES, CK_TRAIN_OF } from "./checkmaterData.js";
+import { BLACKDRAGON_NAME, BLACKDRAGON_TITLE, BD_BASE_MUL, BD_SCALE, BD_AWAKE, BD_BASIC, BD_SKILLS, BD_SLOTS } from "./blackdragonData.js";
 import { WUKONG_NAME, WUKONG_TITLE, WK_BASE_MUL, WK_RAGE, WK_BASIC, WK_FORMS, WK_FORM, WK_SKILLS, WK_SLOTS } from "./wukongData.js";
 import { KITSUNE_NAME, KITSUNE_TITLE, KS_BASE_MUL, KS_FOX, KS_MARK, KS_BACK, KS_CLAW, KS_CRESCENT, KS_THREAD, KS_DROP, KS_SPIN, KS_COUNTER, KS_MOON, KS_AWAKEN, KS_JAW, KS_GATE, KS_ULT,
   KS_SLOTS, KS_JOB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX } from "./kitsuneData.js";
@@ -472,7 +473,36 @@ function wukong() {
   };
 }
 
-const MAKERS = { wukong, checkmater,  gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan, kitsune, [FLAME_ID]: flameDancer, [FROST_ID]: frostDancer };
+/* BLACK DRAGON 014(12월 30일 — 연습장에만). 피해는 기획서 숫자 그대로(100% = 기준 피해 × BD_BASE_MUL) */
+function blackdragon() {
+  const P = (m) => `${Math.round((m / BD_BASE_MUL) * 100)}%`, K = BD_SKILLS, T = BD_SCALE.slice(1), W = BD_AWAKE;
+  const D = {
+    draw: { desc: ["적을 지나쳐 섭니다. 이동 키를 뒤로 당기면 적 앞에서 멈춥니다."], stats: [["거리", K.draw.len], ["베기", P(K.draw.cut.mul)], ["용의 턱", P(K.draw.jaw.mul)]] },
+    cross: { desc: [`${K.cross.parry.win}초 안에 공격을 받으면 흘려내고 ${P(K.cross.parry.mul)} 피해로 되받아칩니다. 즉사 기술은 흘리지 못합니다.`], stats: [["거리", K.cross.r], ["베기", `${P(K.cross.a.mul)} · ${P(K.cross.b.mul)}`]] },
+    fang: { desc: ["다시 누르면 고른 옆으로 비켜서며 벱니다. 두면 온 길로 물러납니다."], stats: [["거리", K.fang.len], ["찌르기", P(K.fang.a.mul)], ["뽑기", P(K.fang.b.mul)]] },
+    flurry: { desc: ["다시 누르면 바로 마지막 칼로 넘어갑니다. 남은 베기 피해는 사라집니다."], stats: [["거리", K.flurry.reach], ["첫 칼", P(K.flurry.a.mul)], ["연속 베기", `${P(K.flurry.mul)} × ${K.flurry.n}`], ["마지막", P(K.flurry.last.mul)]] },
+    spin: { desc: ["둘째 바퀴가 적을 띄웁니다. 방향을 고르면 그쪽에 내려섭니다."], stats: [["거리", K.spin.r], ["피해", `${P(K.spin.a.mul)} · ${P(K.spin.b.mul)} · ${P(K.spin.land.mul)}`]] },
+    scales: { desc: [`마지막 피해는 가운데 ${K.scales.c.core} 거리와 앞쪽 부채꼴에 들어갑니다.`], stats: [["거리", K.scales.r], ["피해", `${P(K.scales.a.mul)} · ${P(K.scales.b.mul)} · ${P(K.scales.c.mul)}`]] },
+    thunder: { desc: [`${K.thunder.back.win}초 안에 다시 누르면 온 길로 돌아가며 벱니다. 두면 도착한 자리에서 터집니다.`], stats: [["거리", K.thunder.len], ["베기", P(K.thunder.a.mul)], ["되베기 · 폭발", P(K.thunder.boom.mul)]] },
+    coil: { desc: ["마지막 칼의 방향을 고를 수 있습니다."], stats: [["거리", K.coil.reach], ["피해", ["a", "b", "c", "d"].map((q) => P(K.coil[q].mul)).join(" · ")]] },
+    fall: { desc: ["첫 칼이 적을 띄웁니다. 떨어질 자리를 고를 수 있습니다."], stats: [["거리", K.fall.reach], ["피해", ["a", "b", "c", "d"].map((q) => P(K.fall[q].mul)).join(" · ")]] },
+    twin: { desc: [`첫 칼은 ${K.twin.near} 거리 안에서 온전히 들어갑니다. 멀면 ${pct(K.twin.far)}입니다.`], stats: [["거리", K.twin.r], ["피해", ["a", "b", "c"].map((q) => P(K.twin[q].mul)).join(" · ")]] },
+    nine: { desc: ["세 번째와 여섯 번째 칼에서 중심을 옮길 수 있습니다."], stats: [["거리", K.nine.reach], ["첫 칼", P(K.nine.a.mul)], ["연속 베기", `${P(K.nine.mul)} × ${K.nine.n}`], ["마무리", P(K.nine.last.mul)]] },
+    domain: { desc: ["분신의 칼은 처음 자리에 남아 이어집니다."], stats: [["거리", K.domain.r], ["본체", ["a", "b", "c"].map((q) => P(K.domain[q].mul)).join(" · ")], ["분신", `${P(K.domain.b2.mul)} · ${P(K.domain.c2.mul)}`], ["마무리", P(K.domain.d.mul)]] },
+    heaven: { desc: [`누르고 있으면 ${K.heaven.full}초까지 모읍니다. 바로 떼면 피해가 ${pct(K.heaven.quick)}이고 폭이 좁습니다.`], stats: [["거리", K.heaven.len], ["피해", `${P(K.heaven.a.mul)} · ${P(K.heaven.b.mul)}`]] },
+    end: { ult: 1, desc: ["마지막 피해는 스킬이 끝난 뒤에 들어갑니다. 그 사이 다른 스킬을 쓸 수 있습니다."], stats: [["거리", K.end.reach], ["피해", ["a", "b", "c", "d"].map((q) => P(K.end[q].mul)).join(" · ")]] },
+    sever: { desc: [`${K.sever.win}초 안에 다시 누르면 둘째 피해를 한 명에게 모읍니다. 두면 앞쪽 모두에게 나뉩니다.`], stats: [["거리", K.sever.len], ["베기", P(K.sever.a.mul)], ["집중", P(K.sever.b.focus)], ["부채꼴", P(K.sever.b.wide)]] },
+    awake: { desc: [`체력이 ${pct(W.at)} 이하로 내려가면 한 번 쓸 수 있습니다. ${W.life}초 동안 스킬마다 총 피해의 ${pct(W.extra)}만큼 한 번 더 때립니다.`], stats: [["지속", `${W.life}초`]] },
+  };
+  return {
+    id: "blackdragon", name: BLACKDRAGON_NAME, title: BLACKDRAGON_TITLE,
+    rules: [`체력 ${T.map((q) => pct(q[0])).join(", ")} 이하에서 공격력이 ${T.map((q) => pct(q[1])).join(", ")} 오르고 평타도 빨라집니다.`, "스킬의 강화는 처음 누른 때의 체력으로 정해집니다.", "빠르게 움직이는 동안에도 맞습니다.", "무기를 들 수 없습니다."],
+    basic: { s: "fire", act: "fire", name: BD_BASIC.name, lv: 1, desc: ["세 번째 타격은 적을 조금 밀어냅니다."], stats: [["사거리", BD_BASIC.range], ["타격", BD_BASIC.hits.map((q) => P(q.mul)).join(" · ")]] },
+    skills: BD_SLOTS.map((q) => ({ ...q, name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${K[q.s].cd}초`], ...D[q.s].stats] })),
+  };
+}
+
+const MAKERS = { blackdragon, wukong, checkmater,  gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan, kitsune, [FLAME_ID]: flameDancer, [FROST_ID]: frostDancer };
 export const HIDDEN_SKILL_JOBS = Object.keys(MAKERS);
 export const hiddenSkillInfo = (id) => (MAKERS[id] ? MAKERS[id]() : null);
 

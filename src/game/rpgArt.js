@@ -69,6 +69,8 @@ import { kitsuneAir } from './kitsuneJob.js';
 import { checkmaterLook } from './checkmaterJob.js';   // 히든 직업 CHECKMATER 012
 import { drawCheckmaterHero, checkmaterSeated, drawCheckmaterGround, drawCheckmaterBody, checkmaterBodies, drawCheckmaterMarks, drawCheckmaterShade, drawCheckmaterScreen, CHECKMATER_CAP } from './checkmaterArt.js';
 import { wukongOn, wukongAir, wukongHidden } from './wukongJob.js';   // 히든 직업 WUKONG 013(연습장)
+import { blackdragonOn, blackdragonAir } from './blackdragonJob.js';   // 히든 직업 BLACK DRAGON 014(연습장)
+import { drawBlackdragonHero, drawBlackdragonGround, blackdragonBodies, drawBlackdragonBody, drawBlackdragonShade } from './blackdragonArt.js';
 import { drawWukongHero, drawWukongGround, wukongBodies, drawWukongBody, drawWukongOver } from './wukongArt.js';
 import { dancerLook, dancerLookId } from './dancerJob.js';   // 히든 직업 010 · 011(연습장)
 import { cameraBeat, dancerBody } from "./enkaArt.js";
@@ -2604,7 +2606,7 @@ function drawHero(ctx, g, h, time) {
   const hide = h.hideGear || 0;                     // 장비 외형 숨기기(rpg.js HIDE_GEAR) — 겉모습만, 능력치는 그대로
   const sk = skinOf(h);                              // 입은 스킨(skinData.js) — 옷까지 그린 그림
   const adminGun = !(hide & HIDE_GEAR.weapon) && adminLook(h) && !sk && heldSpecial(h) === "blood_gun" ? bloodGunHeld(h, view) : null;   // 관리자 스킨도 레퀴엠은 손에 쥔다
-  let held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || checkmaterLook(h) || wukongOn(h) || dancerLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
+  let held = adminGun ? adminGun : hide & HIDE_GEAR.weapon || adminLook(h) || (sk && sk.base && hiddenOf(h)) || gamblerLook(h) || engineerLook(h) || necroLook(h) || illusionLook(h) || wyvernLook(h) || leviathanLook(h) || weaponmasterLook(h) || kitsuneLook(h) || checkmaterLook(h) || wukongOn(h) || blackdragonOn(h) || dancerLook(h) ? bareHands(h, view, advIm) : advIm ? advHeld(h, view) : heldWeapon(h, view);
   if (advIm && !(hide & HIDE_GEAR.weapon) && !adminLook(h) && !sk && (held ? held.none : hiddenOf(h) || h.bdv)) held = hiddenXmasHeld(h, view, held ? held.body : artImg(advArtPath(h, `${view}-bare`))) || held;   // 히든 직업 — 크리스마스 무기를 손에(12월 13일)
   let im = held ? held.body : advIm || heroImg(h, view) || heroImg(h, "front");
   // 히든 직업 BLOOD-001 여성 · Gambler 002 · Engineer 003 남녀 · Necromancer 004 남녀 — 걸을 때는 걷는 그림 4장(walk-<보기>-<0~3>.webp, tools/cut-blood-f.py · cut-gambler-char.py)을 걸음에 맞춰 바꾼다. 서 있을 때는 기본 그림. 아래로 갈 때(turn)는 앞 그림. 못 불러오면 기본 그림 그대로
@@ -2652,7 +2654,7 @@ function drawHero(ctx, g, h, time) {
 
   ctx.save();
   const frostWorld = !down && dancerLookId(h) === DANCER_FROST ? ctx.getTransform() : null;
-  const air = down ? 0 : Math.max(wyvernAir(h), kitsuneAir(h), wukongAir(h));   // Kitsune 009 낙월참 도약 · 청월종언 떠오름도 그림만 띄운다. Wyvern Knight 006 — 천공 낙하 · 천룡 강림 중 공중 높이(그림만 띄운다, 판정은 땅)
+  const air = down ? 0 : Math.max(wyvernAir(h), kitsuneAir(h), wukongAir(h), blackdragonAir(h));   // Kitsune 009 낙월참 도약 · 청월종언 떠오름도 그림만 띄운다. Wyvern Knight 006 — 천공 낙하 · 천룡 강림 중 공중 높이(그림만 띄운다, 판정은 땅)
   const lift = Math.max(mo ? mo.lift : 0, Math.min(3, air / 40));   // 떠오르면 그림자가 작고 옅어진다
   shadow(ctx, h.x, h.y + 3, 15 * (1 - lift * 0.18), 5 * (1 - lift * 0.18), 0.3 * (1 - lift * 0.3));
   ctx.translate(h.x, h.y + (mo ? mo.hop : 0) - air);
@@ -2720,6 +2722,8 @@ function drawHero(ctx, g, h, time) {
     if (ckh) drawCheckmaterHero(ctx, h, ww, hh, true, time, view, ckOwn);
     const wkh = !down && wukongOn(h);              // WUKONG 013 — 여의봉 · 분노 기류
     if (wkh) drawWukongHero(ctx, h, true, time, g, view);
+    const hrh = !down && blackdragonOn(h);         // BLACK DRAGON 014 — 검집 · 흑룡검 · 역린 단계
+    if (hrh) drawBlackdragonHero(ctx, h, true, time, view);
     const dch = !down && dancerLook(h);            // 010 · 011 — 변신 후광 · 체온 서리(몸 뒤) · 홍연 · 월백(몸 앞)
     if (dch) drawDancerHero(ctx, h, ww, hh, top, true, time, view, frostWorld);
     if (side && !down) drawSideOutline(ctx, im, side.c, -ww / 2, top, ww, hh);
@@ -2742,6 +2746,7 @@ function drawHero(ctx, g, h, time) {
     if (ksh) drawKitsuneHero(ctx, h, ww, hh, top, false, time, view);
     if (ckh) drawCheckmaterHero(ctx, h, ww, hh, false, time, view, ckOwn);
     if (wkh) drawWukongHero(ctx, h, false, time, g, view);
+    if (hrh) drawBlackdragonHero(ctx, h, false, time, view);
     if (dch) drawDancerHero(ctx, h, ww, hh, top, false, time, view);
     if (al & LOOK_BIT.weapon && (!held || held.none || held.adv || !held.wpn)) drawAbyssHandGlow(ctx, time, hh, top);   // 무기 그림이 몸에 붙은 전직 · 맨손 — 손 자리 불씨
     if (al) drawAbyssFront(ctx, h, al, time, view, hh, top);   // 후광 · 뒤를 볼 때 날개
@@ -3276,6 +3281,8 @@ export function drawRpg(ctx, g, bgs) {
   const skFx = pickSkillFx(g.fx.filter((f) => here(f) && f.kind.startsWith("sk_") && fxSeen(f)), crowd, g.mySeat);
   drawCheckmaterGround(ctx, g, M, RPG.squash, skFx);     // CHECKMATER 012 — 체스판 · 문양 · 남은 기물이 노리는 칸
   drawWukongGround(ctx, g, M, RPG.squash);               // WUKONG 013 — 기술이 갈 자리
+  drawBlackdragonShade(ctx, g, M, cam.x - 8, cam.y - 8, VW + 16, VH + 16, true);
+  drawBlackdragonGround(ctx, g, M, RPG.squash);          // BLACK DRAGON 014 — 검은 수면 · 균열
   g.fx.forEach((f) => {
     if (!skFx.has(f)) return;
     if (f.show) drawSkillTuned(ctx, { ...f, under: 1 }, time, g, crowd);   // 도박꾼 · 마술사 새 연출 — 땅 겹을 먼저, 위 겹은 아래에서
@@ -3320,6 +3327,7 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id && g.guideMate) { const p = mateSpot(g.guideMate, me); order.push({ y: p.y, mate: p }); }   // 첫 모험 동행 안내 — 내 곁을 따라온다
   g.heroes.forEach((h) => { if (h && h.map === M.id && checkmaterLook(h)) checkmaterBodies(h).forEach((q) => { if (inView(q.x, q.y, 220)) order.push({ y: q.y, ckBody: q }); }); });   // CHECKMATER 012 전장에 남은 기물
   g.heroes.forEach((h) => { if (h && h.map === M.id && wukongOn(h)) wukongBodies(h).forEach((q) => { if (inView(q.x, q.y, 420)) order.push({ y: q.y, wkBody: q }); }); });   // WUKONG 013 분신 · 기둥 · 암반
+  blackdragonBodies(g, M).forEach((q) => order.push({ y: q.y, hrBody: q }));   // BLACK DRAGON 014 — 용 · 잔상 · 분신
   g.heroes.forEach((h) => { const us = h && h.map === M.id && engineerUnits(h); if (us) us.forEach((q) => { if (inView(q.u.x, q.u.y, 200)) order.push({ y: q.oy ?? q.u.y, enUnit: q }); }); });   // Engineer 003 터렛 · 드론 · 수호자 — 제 발 높이로 줄을 선다
   g.heroes.forEach((h) => { const wu = h && h.map === M.id && (h.wy || h.wyv) && wyvernUnitOf(h); if (wu && inView(wu.u.x, wu.u.y, 220)) order.push({ y: wu.u.y, wyUnit: wu }); });   // Wyvern Knight 006 와이번 — 그림자 발 높이로 줄을 선다
   g.heroes.forEach((h) => { if (h && h.map === M.id) necroShadowsOf(h).forEach((sd) => { if (inView(sd.x, sd.y)) order.push({ y: sd.y, nc: sd, own: h }); }); });   // Necromancer 004 그림자 병사 — 사람 · 몹과 앞뒤를 맞춘다
@@ -3350,6 +3358,7 @@ export function drawRpg(ctx, g, bgs) {
     }
     if (lift) ctx.restore();
     if (who && (o.m || o.h.cc)) drawCcMark(ctx, who, time);
+    else if (o.hrBody) drawBlackdragonBody(ctx, o.hrBody, RPG.squash, heroImg);
     else if (o.wkBody) drawWukongBody(ctx, o.wkBody, time, RPG.squash, heroImg);
     else if (o.ckBody) drawCheckmaterBody(ctx, o.ckBody, time, RPG.squash);
     else if (o.duelProp) drawGuildProp(ctx, gr, o.duelProp, g.heroes);
@@ -3400,6 +3409,7 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id) drawBloodJobMarks(ctx, g, M, bloodView(me), time, inView, angelTintOf(me) || undefined);   // BLOOD-001 — 내가 남긴 혈흔만(새벽별의 천사 옷이면 금빛)
   drawKqOver(ctx, me, M, time);                         // Kitsune 009 획득 루트 — 내실 계승 장면(부적 · 꼬리 불빛)
   drawKitsuneMarks(ctx, g, M, time);
+  drawBlackdragonShade(ctx, g, M, cam.x - 8, cam.y - 8, VW + 16, VH + 16);   // BLACK DRAGON 014 — 시전자 화면에만 짧게
   drawCheckmaterShade(ctx, g, M, cam.x - 8, cam.y - 8, VW + 16, VH + 16);   // CHECKMATER 012 — 색이 빠지고 어두워지는 세계
   drawCheckmaterMarks(ctx, g, M, time);
   drawWukongOver(ctx, g, M, time, RPG.squash);          // WUKONG 013 — 늘어난 봉 · 회전 · 근두운

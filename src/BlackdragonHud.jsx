@@ -1,0 +1,33 @@
+import { BLACKDRAGON_NAME, BLACKDRAGON_TITLE, BD_SLOTS, BD_SKILLS, BD_BASIC, BD_SCALE, BD_AWAKE } from "./game/blackdragonData.js";
+import { blackdragonIconStyle } from "./game/blackdragonArt.js";
+
+/* BLACK DRAGON 014 칸 — 체력 줄(역린개방 중이면 남은 시간) · 스킬(누르면 쓴다). 틀은 다른 히든 직업 칸(.gm-bar)과 같다. 참천멸룡은 뗌(onUp)도 보낸다 */
+export function BlackdragonBar({ v, keyOf: key, onUse, onUp, onFire }) {
+  const on = v.awake > 0;
+  return (
+    <div className="gm-bar hr-bar">
+      <div className="gm-top">
+        <span className="gm-name">{BLACKDRAGON_NAME} <em>{BLACKDRAGON_TITLE}</em></span>
+        <span className={`wk-rage ${on ? "on" : ""}`} role="img" aria-label={on ? `역린개방 ${Math.ceil(v.awake)}초` : `체력 ${Math.round(v.hp * 100)}%`}><i style={{ width: `${(on ? v.awake / BD_AWAKE.life : v.hp) * 100}%` }} /></span>
+      </div>
+      <div className="gm-skills">
+        <button type="button" className="gm-skill" onPointerDown={(e) => { e.preventDefault(); onFire(); }} title={`${BD_BASIC.name} — 기본 공격`}>
+          <span className="gm-ico" style={blackdragonIconStyle("fire", 48)} />
+          <span className="gm-label">{BD_BASIC.name}</span>
+          {key("fire") && <kbd>{key("fire")}</kbd>}
+        </button>
+        {BD_SLOTS.map((q) => {
+          const D = BD_SKILLS[q.s], more = v.act === q.s && v.more, cd = v.act === q.s ? 0 : v.cd[q.s] || 0, up = q.s === "heaven" ? () => onUp(q.s) : undefined, shut = q.s === "awake" && !v.open && !on;
+          return (
+            <button key={q.s} type="button" className={`gm-skill ${cd > 0 || shut ? "wait" : ""} ${more || (q.s === "awake" && v.open) ? "wk-more" : ""}`} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }} onPointerUp={up} onPointerLeave={up} title={D.name}>
+              <span className="gm-ico" style={blackdragonIconStyle(q.s, 48)}>{cd > 0 ? <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b> : more && q.s === "heaven" ? <b>{Math.round(v.charge * 100)}</b> : null}</span>
+              <span className="gm-label">{D.name}</span>
+              {key(q.act) && <kbd>{key(q.act)}</kbd>}
+            </button>
+          );
+        })}
+      </div>
+      <p className="gm-notes">{[`체력 ${Math.round(v.hp * 100)}%`, v.tier > 0 && `공격력 +${Math.round(BD_SCALE[v.tier][1] * 100)}%`, on ? `역린개방 ${v.awake.toFixed(1)}초` : v.open && "역린개방 준비"].filter(Boolean).join(" · ")}</p>
+    </div>
+  );
+}

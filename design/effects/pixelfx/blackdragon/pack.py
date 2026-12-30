@@ -3,7 +3,7 @@
   python3 pack.py render <pixelfx 폴더> <임시 폴더> [이름 …]   → fx/*.js 를 pixelfx 에 옮겨 시트를 뽑는다(찍는 도구를 빌리는 ../wukong/fx 도 함께)
   python3 pack.py <임시 폴더>                                 → public/.../blackdragon/*.webp + src/game/blackdragonPxData.js
 빛 번짐은 끄고(light 0) 꽉 찬 도트만 남긴다. 줄(row)은 색 · 부위다."""
-import glob, json, os, shutil, subprocess, sys
+import glob, json, os, re, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -21,9 +21,12 @@ PICK = {
     "hit": (0, [{}], "베인 자국"), "burst": (0, [{}], "흑염 폭발"), "ring": (1, C(2), "도는 칼의 자취(위에서 본 것, 반지름 200)"), "rift": (0, [{}], "용오름 — 칸 0~2 솟음 · 3~8 도는 되풀이 · 9~ 흩어짐"),
     "pool": (1, [{}], "검은 수면(바닥, 반지름 206)"), "mirror": (0, [{}], "역방향 참격"), "bolt": (1, [{}], "붉은 전류 한 도막(160)"), "thunder": (0, [{}], "묵뢰"),
     "claw": (0, [{}], "용의 왼손"), "aura": (1, C(3), "역린의 붉은 연기 — 줄은 세기"), "crack": (0, [{}], "진홍 균열(바닥)"), "scale": (1, [{}], "비늘 한 장"), "fang": (0, [{}], "용아 — 소용돌이 창"),
-    "nova": (0, [{}], "흑염 대폭발(큰 마무리 뒤)"), "flame": (0, C(2), "칼길에서 솟는 불길 — 줄 1 은 붉은 불길이 앞"),
+    "nova": (0, [{}], "흑염 대폭발(큰 마무리 뒤, 절반 크기)"), "flame": (0, [{"crim": i % 2, "core": i // 2} for i in range(4)], "칼길에서 솟는 불길 — 줄 1 은 붉은 불길, 줄 2 · 3 은 그 속"),
     "sword": (1, [{}], "흑룡검 — 칸 0 뽑은 검 · 1 검집에 든 검 · 2 빈 검집"), "horns": (1, [{}], "반인반룡 — 칸 0 옆 뿔 · 1 앞 뿔 · 2 용의 팔"),
 }
+# 장면 사이를 메우는 배수 — 게임은 옛 칸 번호(n) 그대로 쓰고 그 사이 장면까지 고른다(12월 30일 사용자 「끊겨보여서 어색해」)
+UP = {**{n: 2 for n in ("bite", "slash", "line", "hit", "burst", "ring", "rift", "pool", "mirror", "claw", "aura", "crack", "fang", "flame")}, "nova": 5 / 3}
+def fps(n): return int(re.search(r"fps: (\d+)", open(os.path.join(HERE, "fx", n + ".js")).read())[1])
 
 # 아이콘 — 위 시트의 칸을 어두운 바탕에 줄여 담는다. (이름, [(시트, 줄, 칸, 배율, 기준점이 놓일 x, y, 회전)])
 ICONS = [
@@ -57,7 +60,7 @@ def render(root, tmp, only):
         into = os.path.join(root, "src/fx", job); os.makedirs(into, exist_ok=True)
         for f in glob.glob(os.path.join(HERE, "..", job, "fx/*.js")): shutil.copy(f, into)
     def one(j):
-        n, i, o = j; subprocess.run(["node", "tools/render.mjs", f"blackdragon/{n}", "--sheet", "--no-actor", "--out", os.path.join(tmp, f"{n}{i}"), "--opts", json.dumps({"light": 0, **o})], cwd=root, check=True, capture_output=True)
+        n, i, o = j; subprocess.run(["node", "tools/render.mjs", f"blackdragon/{n}", "--sheet", "--no-actor", "--out", os.path.join(tmp, f"{n}{i}"), "--opts", json.dumps({"light": 0, **o}), "--fps", str(round(fps(n) * UP.get(n, 1)))], cwd=root, check=True, capture_output=True)
     with ThreadPoolExecutor(4) as ex: list(ex.map(one, [(n, i, o) for n, v in PICK.items() if not only or n in only for i, o in enumerate(v[1])]))
 
 def pack(tmp):
@@ -76,11 +79,11 @@ def pack(tmp):
         for r, L in enumerate(fr):
             for j, f in enumerate(L): sheet.paste(Image.fromarray(f[y0:y1, x0:x1]), (j % cols * fw, (r * lines + j // cols) * fh))
         sheet.save(os.path.join(OUT, n + ".webp"), lossless=True, method=6)
-        sheets[n] = ([[f[y0:y1, x0:x1] for f in L] for L in fr], m["pivot"][0] - x0, m["pivot"][1] - y0)
-        v = {"w": fw, "h": fh, "n": N, "cols": cols, "cx": int(m["pivot"][0] - x0), "cy": int(m["pivot"][1] - y0), "fps": m["fps"], **({"loop": 1} if loop else {})}
+        up = UP.get(n, 1); sheets[n] = ([[f[y0:y1, x0:x1] for f in L[::round(up)]] for L in fr], m["pivot"][0] - x0, m["pivot"][1] - y0)
+        v = {"w": fw, "h": fh, "n": round(N / up, 3) if N % up else int(N / up), "cols": cols, "cx": int(m["pivot"][0] - x0), "cy": int(m["pivot"][1] - y0), "fps": fps(n), **({"up": round(up, 4)} if up != 1 else {}), **({"loop": 1} if loop else {})}
         rows.append(f"  {n}: {{ " + ", ".join(f"{a}: {b}" for a, b in v.items()) + f" }}, // {note}")
     icons(sheets)
-    open(os.path.join(ROOT, "src/game/blackdragonPxData.js"), "w").write("/* 히든 직업 BLACK DRAGON 014 — 도트 시트 규격. design/effects/pixelfx/blackdragon/pack.py 가 쓴다(손으로 고치지 않는다).\n   w · h 한 칸, n 칸 수, cols 한 줄 칸 수(넘으면 다음 줄로), cx · cy 기준점, fps 빠르기, loop 되풀이. 색 · 부위 줄은 그 아래로 이어진다 */\nexport const BD_SRC = \"/assets/game/rpg/effects/hidden-jobs/blackdragon/\";\nexport const BD_PX = {\n" + "\n".join(rows) + "\n};\nexport const BD_ICONS = " + json.dumps([n for n, _ in ICONS]) + ";   // icons.webp 의 칸 차례\n")
+    open(os.path.join(ROOT, "src/game/blackdragonPxData.js"), "w").write("/* 히든 직업 BLACK DRAGON 014 — 도트 시트 규격. design/effects/pixelfx/blackdragon/pack.py 가 쓴다(손으로 고치지 않는다).\n   w · h 한 칸, n 칸 수, up 한 칸을 나눈 장면 수, cols 한 줄 칸 수(넘으면 다음 줄로), cx · cy 기준점, fps 빠르기, loop 되풀이. 색 · 부위 줄은 그 아래로 이어진다 */\nexport const BD_SRC = \"/assets/game/rpg/effects/hidden-jobs/blackdragon/\";\nexport const BD_PX = {\n" + "\n".join(rows) + "\n};\nexport const BD_ICONS = " + json.dumps([n for n, _ in ICONS]) + ";   // icons.webp 의 칸 차례\n")
 
 if __name__ == "__main__":
     render(os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3]), sys.argv[4:]) if sys.argv[1] == "render" else pack(sys.argv[1])

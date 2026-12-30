@@ -5,6 +5,6 @@ export const meta = { name: "Dragon spout", desc: "A twisting spout of black fir
 export function create() {
   const g = new Rng(21), m = new Motes(g); let t = 0; for (let i = 0; i < 54; i++) { const y = g.range(0, 350); m.add("dot", g.range(-1, 1) * (20 + y * 0.2), -y, g.range(-190, 190), -g.range(60, 260), 2.8, i % 3 ? N : R, g.range(0.35, 0.7), { g: -60, delay: g.range(0, 0.35) }); }
   return { update(dt) { t += dt; m.update(dt); }, draw(p) {
-    const f = Math.floor(t * 20 + 0.01), ph = f / 6, top = Math.min(1, [0.42, 0.78, 0.95][f] ?? 1), e = seg(f, 8, 15.5), rad = (v) => (13 + 128 * v ** 1.5) * (1 + 0.45 * e);
+    const f = t * 20 + 0.01, ph = f / 6, top = Math.min(1, 0.42 + 0.58 * cb(f / 3)), e = seg(f, 8, 15.5), rad = (v) => (13 + 128 * v ** 1.5) * (1 + 0.45 * e);
     swirl(p, 118 * top * (1 + 0.2 * e), 14 + 90 * e, ph * TAU / 5, { arms: 5, tw: 0.6, sy: 0.4, e }); whirl(p, 375, rad, { ph, to: top, from: 0.7 * cb(e) * e, e: e * 0.8, twist: 1.5, sway: 24, arms: 4 });  m.draw(p); } };
 }

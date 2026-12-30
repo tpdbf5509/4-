@@ -50,25 +50,27 @@ export function tongue(p, x, y, a, l, w, c, C, e = 0) {
   for (const [q, r, s, u] of Q) if (s > 0.5) p.circle(q, r, s, C === N || C === R ? N[C === R && u > 0.82 ? 4 : u > 0.5 ? 2 : 1] : C[u > 0.7 ? 2 : 3]);   // 검정 75 : 붉은색 25(12월 30일 사용자) — 진홍 혀도 몸은 먹, 심만 붉다
   for (const [q, r, s, u] of Q) if (s > 1.8 && u < 0.8) p.circle(q - 0.3, r - s * 0.2, s * 0.36, C === N ? N[u > 0.6 ? 4 : 3] : C[u > 0.55 ? 3 : 4]);
 }
-/** 붓결 — 띠마다 다른 자리에서 끊긴다. e(0~1) 가 클수록 많이 비고, v 는 안쪽 몫 */
-export const dry = (band, u, e, s = 0) => nz(band, s) * 0.75 + 0.25 * Math.sin(u * 21 + band * 2.7) < e;
+/** 붓결 — 검기 안쪽 자락이 길게 갈라지는 자리(0~1). 끊긴 토막이 아니라 결이 이어진다(12월 30일 사용자 「끊겨보여서 어색해」) */
+export const lock = (r, u, s = 0) => 0.42 + 0.75 * sn(r / 5 + s, u * 3.2 + s);
 
 /* ── 12월 30일 사용자 「막대 같은 이팩트 지우고 더 자연스럽고 멋지게」 — 곧은 칼날 · 바늘 대신 쓰는 흐르는 것들 ── */
 /** 매끈한 잡음 0~1 · 세 겹 */
 export const sn = (x, y) => { const a = Math.floor(x), b = Math.floor(y), f = x - a, g = y - b, s = f * f * (3 - 2 * f), r = g * g * (3 - 2 * g), m = (p, q) => nz(p + 0.37, q + 0.71); return (m(a, b) * (1 - s) + m(a + 1, b) * s) * (1 - r) + (m(a, b + 1) * (1 - s) + m(a + 1, b + 1) * s) * r; };
 export const fbm = (x, y) => sn(x, y) * 0.55 + sn(x * 2.1 + 7, y * 2.1 + 3) * 0.3 + sn(x * 4.3 + 1, y * 4.3 + 9) * 0.15;
 /** 흑염 덩어리 — 속은 먹, 겉은 진홍으로 타며 일렁인다. W 반폭, H 높이, up 솟은 몫, e 스러진 몫 */
-export function fire(p, W, H, t, up, e, { seed = 1, crim = 0, x: X = 0, y: Y = 0, tail = 5, lean = 0 } = {}) {
+export function fire(p, W, H, t, up, e, { seed = 1, crim = 0, x: X = 0, y: Y = 0, tail = 5, lean = 0, core = 0 } = {}) {
   if (up < 0.05 || e >= 1) return;
   p.shade(X - W * 1.3, Y - H * 1.4, X + W * 1.3, Y + W * 0.16, (px, py, q) => {
     const v = (Y - py) / H, w0 = Math.max(0, v), u0 = (px - X) / W - lean * w0 * w0 - (fbm(seed * 5, w0 * 2.4 - t * 3) - 0.5) * 0.7 * w0;
-    const u = u0 + (fbm(u0 * 2.6 + seed * 3, w0 * 2.8 - t * 3.4) - 0.5) * 0.9 * (0.15 + w0), k = 1 - (u / (0.72 + 0.28 * Math.min(1, (v + 0.08) * 4))) ** 2; if (k <= 0) return;
-    if (py - Y > W * 0.14 * Math.sqrt(k) - 0.3 * W * fbm(u * 5 + seed, t * 2.5 + 3) * (0.4 + 0.6 * Math.abs(u))) return;   // 밑동은 들쭉날쭉하게 바닥에 스민다
+    const u = u0 + (fbm(u0 * 2.6 + seed * 3, w0 * 2.8 - t * 3.4) - 0.5) * 0.9 * (0.15 + w0), k = 1 - (u / (0.5 + 0.5 * Math.min(1, Math.max(0, v + 0.1) * 3.2) ** 0.6)) ** 2; if (k <= 0) return;   // 밑동은 오므라든다
+    const low = W * 0.2 * k - 0.26 * W * fbm(u * 3 + seed, t * 2.5 + 3) * (0.3 + 0.7 * Math.abs(u)) - (py - Y); if (low < 0) return;   // 밑동은 둥글게 바닥에 스민다
     const h = up * k ** 0.75 * (0.34 + 1.05 * fbm(u * tail + seed * 11, t * 1.1)), f = h - w0 * (0.92 + 0.3 * (fbm(u * 6 + 4, w0 * 5 - t * 5) - 0.5)) - e * (0.25 + 0.95 * fbm(u * 5 + 2, w0 * 6 - t * 3)); if (f < 0) return;
-    const d = f / (0.3 + 0.25 * h) + (fbm(u * 7, w0 * 6 - t * 4) - 0.5) * 0.5; q.a = 1;
+    const d = Math.min(f / (0.3 + 0.25 * h) + (fbm(u * 7, w0 * 6 - t * 4) - 0.5) * 0.5, low / (W * 0.18)); if (core && d < 0.25) return; q.a = 1;
     q.c = d < 0.03 ? R[1] : d < 0.1 ? R[3] : d < 0.14 ? R[4] : d < 0.17 ? R[5] : d < 0.21 ? R[3] : d < 0.25 ? R[1] : crim && d > 1.02 && d < 1.2 ? R[d > 1.08 ? 4 : 3] : d < 0.5 ? N[0] : N[fbm(u * 9, w0 * 7 - t * 4) > 0.56 ? 3 : fbm(u * 6 + 3, w0 * 5 - t * 4) > 0.5 ? 2 : 1];   // 테두리만 타고 속은 먹
   });
 }
+/** 불길 여럿을 한 덩어리로 — 테두리를 모두 찍은 뒤 속을 다시 덮어, 겹친 자리에 금이 남지 않는다. L [[W, H, t, up, e, 옵션]] */
+export const fires = (p, L) => { for (const core of [0, 1]) for (const [W, H, t, up, e, o] of L) fire(p, W, H, t, up, e, { ...o, core }); };
 /** 용오름 — 비틀리며 감겨 오르는 불 리본. 길이 len, rad(v) 굵기, turn 화면 방향(세로 0 · 가로 1), ph 도는 몫(1 이면 제자리) */
 export function whirl(p, len, rad, { ph = 0, from = 0, to = 1, e = 0, arms = 3, twist = 1.5, sway = 0, flat = 0, seed = 1 } = {}) {
   const M = Math.max(rad(0), rad(0.5), rad(1)) * 1.25 + Math.abs(sway) + 4, tone = (c, back) => back ? (c < 0.1 ? R[1] : c < 0.5 ? N[1] : N[0]) : c < 0.04 ? N[0] : c < 0.09 ? WHITE : c < 0.14 ? R[5] : c < 0.21 ? R[4] : c < 0.31 ? R[3] : c < 0.37 ? R[1] : c < 0.62 ? N[0] : N[c < 0.74 ? 3 : 1];
@@ -83,7 +85,7 @@ export function whirl(p, len, rad, { ph = 0, from = 0, to = 1, e = 0, arms = 3, 
 export function swirl(p, r1, r0, rot, { arms = 5, tw = 0.8, sy = 1, e = 0, x: X = 0, y: Y = 0, dir = 1, fat = 0.72 } = {}) {
   if (r1 < 3) return;
   p.shade(X - r1, Y - r1 * sy, X + r1, Y + r1 * sy, (px, py, q) => {
-    const dx = (px - X) * dir, dy = (py - Y) / sy, r = Math.hypot(dx, dy); if (r > r1 || r < r0) return; const v = r / r1, ph = ((Math.atan2(dy, dx) - rot + v * TAU * tw) / TAU * arms % arms + arms) % arms, f = ph % 1, w = (fat * (1 - v ** 2.2) + 0.03) * (1 - e * 0.8) * Math.min(1, (r - r0) / (r1 * 0.16)) * (0.75 + 0.5 * fbm(v * 6, Math.floor(ph) * 3)); if (f > w) return;
+    const dx = (px - X) * dir, dy = (py - Y) / sy, r = Math.hypot(dx, dy); if (r > r1 || r < r0) return; const v = r / r1, ph = ((Math.atan2(dy, dx) - rot + v * TAU * tw) / TAU * arms % arms + arms) % arms, f = ph % 1, w = (fat * (1 - v ** 2.2) + 0.03) * (1 - e * 0.8) * Math.min(1, (r - r0) / (r1 * 0.16)) * (0.75 + 0.5 * fbm(v * 6, Math.floor(ph) * 3)); if (f > w || w * TAU / arms * r / Math.hypot(1, TAU * tw * v) * (sy + (1 - sy) * Math.abs(dx) / r) < 1.6) return;   // 도트 한 알보다 가는 끝은 점선이 되므로 버린다
     const c = f / w; q.a = 1; q.c = c < 0.1 ? N[0] : c < 0.16 ? WHITE : c < 0.22 ? R[5] : c < 0.3 ? R[4] : c < 0.4 ? R[3] : c < 0.8 ? N[0] : N[2];
   });
 }

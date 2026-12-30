@@ -456,10 +456,11 @@ const S = {
       if (A.t >= T + D.fall.at + D.end) done(h);
     },
   },
+  /* 쓰는 동안 걷고 대쉬할 수 있다(12월 30일 사용자). 거신 · 봉 · 판정이 시전자를 따라간다. 기절하면 끊기는 것은 그대로다 */
   /* 12 일봉멸천 — 법천상지의 거대한 몸이 기둥 같은 봉을 내리꽂고 한 바퀴 휘두른 뒤 거꾸로 한 바퀴 더 돌린다. 분노 100 이면 한 바퀴 더.
      봉이 지나가는 순간 맞는다(한 바퀴에 한 번). 바퀴 목록 A.spins 는 그림(wukongArt.js)도 ultSweep 으로 함께 읽는다 */
   ult: {
-    cast(E, g, h) { const A = begin(E, g, h, "ult", UL.r); A.spins = [{ t0: UL.up, dur: UL.turn, dir: 1, r: UL.r, mul: UL.mul, cc: { stun: UL.stun } }]; snd(E, g, h, `ckGrind:${UL.up - 0.12}`); },
+    cast(E, g, h) { const A = begin(E, g, h, "ult", UL.r, { root: 0 }); A.spins = [{ t0: UL.up, dur: UL.turn, dir: 1, r: UL.r, mul: UL.mul, cc: { stun: UL.stun } }]; snd(E, g, h, `ckGrind:${UL.up - 0.12}`); },
     tick(E, g, h, s, A) {
       const D = UL, a0 = Math.atan2(A.ay, A.ax), T1 = D.up + D.turn;
       at(A, "down", D.up, () => { F(E, g, h, "longcrack", 1, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: D.r, w: 1.4, tier: A.src.tier, soft: 1 }); snd(E, g, h, "ckSlam", 0.25); snd(E, g, h, "ckRush:0.3"); halt(g, h, 0.08); A.again = 0; });
@@ -596,7 +597,7 @@ export function tickWukong(E, g, h, dt) {
   if (s.fk && !s.fk.used && (s.fk.t += dt) >= FM.hold && !s.act) { s.fk.used = 1; if (!blocked(E, g, h, "atk")) S.form.cast(E, g, h); }
   if (s.act) {
     const A = s.act; A.t += dt;
-    if (E.locked(h) && A.root) { wukongStop(h, 1); return; }                 // 기절 · 띄움에 걸리면 끊긴다
+    if (E.locked(h) && (A.root || A.k === "ult")) { wukongStop(h, 1); return; }                 // 기절 · 띄움에 걸리면 끊긴다
     S[A.k].tick(E, g, h, s, A, dt);
   }
 }

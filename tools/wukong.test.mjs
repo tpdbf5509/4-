@@ -176,3 +176,13 @@ test('일봉멸천 — 봉이 원으로 돌며 지나가는 차례대로 맞고,
   for (let i = 0; i < 90; i++) { rpgStep(g, 1 / 60); M.forEach((m, k) => { if (first[k] === undefined && m.hp < hp[k]) first[k] = i; }); }
   assert.ok(first[0] < first[1] && first[1] < first[2] && first[2] < first[3], `${first}`); assert.equal(first[4], undefined);
 });
+
+test('일봉멸천 — 쓰는 동안 걷고 대쉬해도 이어지고 피해가 다 들어간다. 기절하면 끊긴다', () => {
+  const g = world(), h = g.heroes[0], [m] = put(g, [60, 0]), x0 = h.x;
+  cast(g, 'ult', [m.x, m.y]); rpgInput(g, { cls: 0, kind: 'hold', dir: ['right'] }); run(g, 0.4);
+  const x1 = h.x; assert.ok(x1 > x0 + 30, `걷기 ${x1 - x0}`); assert.equal(h.wk.act?.k, 'ult');
+  rpgInput(g, { cls: 0, kind: 'hold', dir: [] }); rpgInput(g, { cls: 0, kind: 'dash' }); run(g, 0.3);
+  assert.ok(h.x > x1 + 60, `대쉬 ${h.x - x1}`); assert.equal(h.wk.act?.k, 'ult');
+  run(g, 5); assert.equal(h.wk.act, null); assert.equal(Math.round(tot(g) / UNIT), 3000);
+  h.wk.cd.ult = 0; cast(g, 'ult', [m.x, m.y]); run(g, 0.2); h.cc = { ...h.cc, stun: 1 }; run(g, 0.1); assert.notEqual(h.wk.act?.k, 'ult');
+});

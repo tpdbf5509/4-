@@ -7,6 +7,7 @@ import { NECRO, NECRO_NAME, NECRO_TITLE, NC_SLOTS, NC_TRAIN_NAMES, NC_SCYTHE, NC
 import { SLASH, WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_BLOOD, WY_CLAW, WY_CONTRACT, WY_ROAR, WY_DIVE, WY_SCALE, WY_SKY, WY_AWAKE, WY_ULT, WY_ASSAULT, WY_ARCADION, WY_COST_CUT } from "./wyvernData.js";
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW, LV_JOB, LV_TRAIN_NAMES, LV_UNLOCK, lvLock, lvUnlockText } from "./leviathanData.js";
 import { CHECKMATER_NAME, CHECKMATER_TITLE, CK_BASE_MUL, CK_PIECE, CK_CHECK, CK_MATE, CK_TAP, CK_SKILLS, CK_SLOTS, CK_JOB, CK_TRAIN_NAMES, CK_TRAIN_OF } from "./checkmaterData.js";
+import { WUKONG_NAME, WUKONG_TITLE, WK_BASE_MUL, WK_RAGE, WK_BASIC, WK_FORMS, WK_FORM, WK_SKILLS, WK_SLOTS } from "./wukongData.js";
 import { KITSUNE_NAME, KITSUNE_TITLE, KS_BASE_MUL, KS_FOX, KS_MARK, KS_BACK, KS_CLAW, KS_CRESCENT, KS_THREAD, KS_DROP, KS_SPIN, KS_COUNTER, KS_MOON, KS_AWAKEN, KS_JAW, KS_GATE, KS_ULT,
   KS_SLOTS, KS_JOB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX } from "./kitsuneData.js";
 import { FLAME_ID, FROST_ID, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITLE, DC_BASE_MUL, DC_FREEZE, DC_JOB, FL_FLOWER, FL_BASIC, FL_EMP, FL_SKILLS, FL_SLOTS,
@@ -441,7 +442,37 @@ function checkmater() {
   };
 }
 
-const MAKERS = { checkmater,  gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan, kitsune, [FLAME_ID]: flameDancer, [FROST_ID]: frostDancer };
+/* WUKONG 013(12월 30일 — 연습장에만). 피해는 % 그대로(100% = 기준 피해 × 2.0) */
+function wukong() {
+  const P = (m) => `${Math.round((m / WK_BASE_MUL) * 100)}%`, K = WK_SKILLS, F = WK_FORM, R = (q, text) => `분노 ${q.rage}부터 ${text}`;
+  const D = {
+    pole: { desc: ["다시 누르면 그 길이에서 바로 터집니다.", R(K.pole.back, `봉이 돌아오며 ${P(K.pole.back.mul)} 피해를 한 번 더 줍니다.`)], stats: [["거리", K.pole.len], ["찌르기", P(K.pole.mul)], ["폭발", P(K.pole.burst.mul)]] },
+    combo: { desc: ["타격 사이에 방향을 바꿀 수 있습니다.", R(K.combo.spike, `세 번째 타격이 앞으로 뻗어 빗겨 난 적에게 ${P(K.combo.spike.mul)} 피해를 줍니다.`)], stats: [["타격", `${K.combo.hits.map((q) => P(q.mul)).join(" · ")} · ${P(K.combo.last.mul)}`]] },
+    slab: { desc: ["암반이 서 있는 동안 떨어질 방향을 고릅니다.", R(K.slab.shard, `파편이 둘레에 ${P(K.slab.shard.mul)} 피해를 더합니다.`)], stats: [["띄우기", P(K.slab.lift.mul)], ["덮기", P(K.slab.fall.mul)]] },
+    whirl: { desc: ["첫 바퀴 뒤 다시 누르면 바로 충격파를 쏩니다. 두 바퀴를 다 돌면 충격파 폭이 두 배입니다.", "도는 동안 멀리서 날아온 공격을 되돌립니다. 보스 공격은 되돌리지 못합니다.", R(K.whirl.gale, `회오리가 따라가며 ${P(K.whirl.gale.mul)} 피해를 ${K.whirl.gale.n}번 줍니다.`)], stats: [["회전", `${P(K.whirl.mul)} × ${K.whirl.ticks}`], ["충격파", P(K.whirl.wave.mul)]] },
+    chase: { desc: ["첫 타 뒤 겨눈 쪽으로 적을 되받아칩니다. 적이 없으면 돌진한 끝을 내려찍습니다.", R(K.chase.sink, `땅이 꺼지며 ${P(K.chase.sink.mul)} 피해와 ${K.chase.sink.bind}초 속박을 줍니다.`)], stats: [["거리", K.chase.reach], ["타격", `${P(K.chase.first.mul)} · ${P(K.chase.second.mul)} · ${P(K.chase.slam.mul)}`]] },
+    counter: { desc: [`${K.counter.guard}초 동안 첫 공격을 막습니다. 막지 못해도 반격은 나갑니다. 다시 누르면 바로 공격합니다.`, `막으면 분노 ${K.counter.rage}, ${K.counter.perfect}초 안에 막으면 ${K.counter.rageMax}을 얻고 등 뒤에서 ${P(K.counter.behind.mul)} 피해를 더합니다.`], stats: [["올려치기", P(K.counter.up.mul)], ["밀어내기", P(K.counter.push.mul)]] },
+    cloud: { desc: [`최대 ${K.cloud.max}초 동안 두 배 빠르게 달립니다. 다시 누르면 내립니다. 달리는 동안에도 맞습니다.`, "내리면 지나온 길이 차례로 터집니다. 적은 길에서 한 번만 맞습니다.", R(K.cloud.back, `길이 되돌아오며 ${P(K.cloud.back.mul)} 피해를 한 번 더 줍니다.`)], stats: [["도약", P(K.cloud.vault.mul)], ["착지", P(K.cloud.land.mul)], ["길", P(K.cloud.path.mul)]] },
+    clone: { desc: [`협공 도중 다시 누르면 남은 분신이 함께 치고 바로 마무리합니다. 이때 남은 분신의 피해는 ${pct(K.clone.rush)}입니다.`, R(K.clone.outer, `마무리가 바깥까지 번져 ${P(K.clone.outer.mul)} 피해를 줍니다.`)], stats: [["거리", K.clone.reach], ["분신", K.clone.hits.map((q) => P(q.mul)).join(" · ")], ["마무리", P(K.clone.last.mul)]] },
+    pillar: { desc: [`기둥을 박은 뒤 ${K.pillar.aim}초 안에 쓰러뜨릴 방향을 고릅니다. 다시 누르면 바로 쓰러집니다.`, R(K.pillar.roll, `기둥이 옆으로 굴러 ${P(K.pillar.roll.mul)} 피해를 더합니다.`)], stats: [["거리", K.pillar.reach], ["낙하", P(K.pillar.drop.mul)], ["쓰러짐", P(K.pillar.mul)]] },
+    heavy: { desc: [`누르고 있으면 ${K.heavy.full}초까지 모읍니다. 분노 ${K.heavy.quickRage}에서는 ${K.heavy.quick}초면 됩니다.`, `맞은 적은 ${K.heavy.shred[0]}초 동안 방어력이 ${pct(K.heavy.shred[1])} 줄어듭니다.`, `끝까지 모으면 적이 밀려난 자리에서 ${P(K.heavy.second.mul)} 피해가 한 번 더 터집니다.`], stats: [["피해", `${P(K.heavy.mul[0])} ~ ${P(K.heavy.mul[1])}`], ["거리", K.heavy.r]] },
+    sky: { desc: ["가로지를 때마다 다음 기둥을 방향으로 고릅니다. 고르지 않으면 가운데를 지납니다.", R(K.sky.crack, `지나간 자리가 갈라지며 ${P(K.sky.crack.mul)} 피해를 줍니다.`)], stats: [["거리", K.sky.reach], ["낙하", P(K.sky.drop.mul)], ["가로지르기", `${P(K.sky.run)} × ${K.sky.runs}`], ["붕괴", P(K.sky.fall.mul)]] },
+    ult: { ult: 1, desc: [`내려찍은 뒤 ${K.ult.wait}초까지 기다릴수록 뽑아 올리는 폭이 넓어집니다. 다시 누르면 바로 뽑습니다.`, R(K.ult.back, "반대쪽에도 같은 힘으로 내려찍습니다.")], stats: [["거리", K.ult.len], ["내려찍기", `${P(K.ult.mul)}, 옆 ${P(K.ult.side)}`], ["뽑아 올리기", P(K.ult.pull.mul)]] },
+    form: { desc: [`짧게 누르면 봉 형태가 바뀝니다(대기 ${F.cd}초). ${F.hold}초 이상 누르면 지금 형태의 공격이 나갑니다.`, ...WK_FORMS.map((q) => `${q.name} — 평타 속도 ${pct(q.spd)}, 피해 ${pct(q.dmg)}, 사거리 ${pct(q.reach)}`)], stats: WK_FORMS.map((q) => [F[q.id].name, q.id === "long" ? `${P(F.long.pierce.mul)} · ${P(F.long.sweep.mul)}` : `${P(F[q.id].first.mul)} · ${P(F[q.id].second.mul)}`]) },
+  };
+  const T = WK_RAGE.tiers.slice(1);
+  return {
+    id: "wukong", name: WUKONG_NAME, title: WUKONG_TITLE,
+    rules: [`맞아서 잃은 체력만큼 분노가 쌓입니다. 최대 체력의 절반을 잃으면 ${WK_RAGE.max}입니다. 보호막이 막은 피해와 스스로 쓴 체력은 세지 않습니다.`,
+      `분노 ${T.map((q) => q[0]).join(", ")}에서 공격력이 ${T.map((q) => pct(q[1])).join(", ")} 오릅니다. 분노 ${T[1][0]}부터 평타도 빨라집니다.`,
+      `분노가 ${WK_RAGE.max}이 되면 ${WK_RAGE.hold}초 동안 유지되고 0으로 돌아갑니다. 그 전에는 싸움을 멈춘 지 ${WK_RAGE.calm}초 뒤부터 줄어듭니다.`,
+      "스킬의 강화는 처음 누른 때의 분노로 정해집니다.", "무기를 들 수 없습니다."],
+    basic: { s: "fire", act: "fire", name: WK_BASIC.name, lv: 1, desc: ["거대봉의 세 번째 타격은 앞쪽으로 좁은 충격파를 보냅니다."], stats: [["사거리", WK_BASIC.range], ["타격", WK_BASIC.hits.map((q) => P(q.mul)).join(" · ")]] },
+    skills: WK_SLOTS.map((q) => ({ ...q, name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${q.s === "form" ? F.atkCd : K[q.s].cd}초`], ...D[q.s].stats] })),
+  };
+}
+
+const MAKERS = { wukong, checkmater,  gambler, engineer, necromancer: necro, illusionist: illusion, wyvern, leviathan, kitsune, [FLAME_ID]: flameDancer, [FROST_ID]: frostDancer };
 export const HIDDEN_SKILL_JOBS = Object.keys(MAKERS);
 export const hiddenSkillInfo = (id) => (MAKERS[id] ? MAKERS[id]() : null);
 

@@ -2,6 +2,7 @@ import { LV_RANGE } from "./leviathanData.js";
 import { WM_RANGE } from "./weaponmasterData.js";
 import { KS_RANGE } from "./kitsuneData.js";
 import { CK_RANGE } from "./checkmaterData.js";
+import { WK_RANGE } from "./wukongData.js";
 import { FL_RANGE, FR_RANGE } from "./dancerData.js";
 
 /* 히든 직업 계열(11월 20일 사용자 "히든 직업은 히든직업이고, 전용 사거리를 만들어줘")
@@ -27,6 +28,7 @@ export const HIDDEN_RANGE = {
   leviathan: LV_RANGE,  // 심해의 파쇄격 사거리
   kitsune: KS_RANGE,    // 청염조 3타 가장 긴 거리(지침서 제안 160)
   checkmater: CK_RANGE, // 012 기물 낙하(기획서에 없어 정한 값)
+  wukong: WK_RANGE,     // 013 장봉 기본 사거리(형태마다 배율)
   flameDancer: FL_RANGE,   // 010 홍연 부채춤 사거리(기획서 제안 310)
   frostDancer: FR_RANGE,   // 011 월백 검무 전방 150
   weaponmaster: WM_RANGE,   // 손에 든 무기 평타 중 가장 먼 화살(검 · 지팡이는 무기마다 WM_BASIC)

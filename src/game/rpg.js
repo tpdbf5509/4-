@@ -69,6 +69,7 @@ import { leviathanInput, leviathanBasic, tickLeviathan, leviathanDown, leviathan
 import { LV_SLASH } from './leviathanData.js';
 import { dancerInput, dancerBasic, tickDancer, dancerDown, dancerOn, dancerLook, dancerLookId, dancerGuard, dancerSpd, packDancer, applyDancer, dancerKill } from './dancerJob.js';   // 히든 직업 010 화염의 무희 · 011 설화의 무희(12월 18일 — 격자 연습장에만)
 import { checkmaterOn, checkmaterLook, checkmaterInput, checkmaterBasic, tickCheckmater, checkmaterDown, checkmaterSpd, checkmaterTake, checkmaterKill, packCheckmater, applyCheckmater } from './checkmaterJob.js';   // 히든 직업 CHECKMATER 012(12월 29일 실제 게임 — 관리자 명령어로만)
+import { wukongOn, wukongInput, wukongBasic, tickWukong, wukongDown, wukongSpd, wukongTake, wukongHurt, wukongGuard, wukongFill } from './wukongJob.js';   // 히든 직업 WUKONG 013 제천대성(12월 30일 — 격자 연습장에만)
 import { kitsuneInput, kitsuneBasic, tickKitsune, kitsuneDown, kitsuneOn, kitsuneLook, kitsuneGuard, kitsuneTake, kitsuneKill, kitsuneFill, kitsuneSpd, packKs, applyKs } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만)
 import { weaponmasterInput, weaponmasterBasic, tickWeaponmaster, weaponmasterDown, weaponmasterOn, weaponmasterLook, weaponmasterGuard, weaponmasterKill, weaponmasterRaidKill, packWm, applyWm } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(12월 6일 — 격자 연습장에만)
 import { illusionInput, illusionBasic, tickIllusion, illusionDown, illusionFill, illusionKill, illusionRaidKill, illusionOn, illusionLook, packIllusion, applyIllusion } from './illusionJob.js';   // 히든 직업 Illusionist 005(11월 17일 — 격자 연습장에만)
@@ -967,7 +968,7 @@ export const jobOf = (h) => JOB_BY_ID[h && h.job] || JOBS[0];
 /* 히든 계열(11월 20일 사용자 "히든 직업은 히든직업이고") — 켜진 히든 직업 id, 아니면 "".
    손님 화면은 스냅샷 값(h.bdv · h.gmv · h.env · h.ncv)으로 본다. 사거리 · 다른 무기 판정이 이것을 먼저 본다(hiddenFamilyData.js) */
 export const hiddenOf = (h) => !h ? "" : (h.bdv || bloodOn(h)) ? "blood" : gamblerLook(h) ? "gambler" : engineerLook(h) ? "engineer"
-  : necroLook(h) ? "necromancer" : illusionLook(h) ? "illusionist" : wyvernLook(h) ? "wyvern" : leviathanLook(h) ? "leviathan" : weaponmasterLook(h) ? "weaponmaster" : kitsuneLook(h) ? "kitsune" : checkmaterLook(h) ? "checkmater" : dancerLook(h) ? dancerLookId(h) : "";
+  : necroLook(h) ? "necromancer" : illusionLook(h) ? "illusionist" : wyvernLook(h) ? "wyvern" : leviathanLook(h) ? "leviathan" : weaponmasterLook(h) ? "weaponmaster" : kitsuneLook(h) ? "kitsune" : checkmaterLook(h) ? "checkmater" : wukongOn(h) ? "wukong" : dancerLook(h) ? dancerLookId(h) : "";
 // 평타 모양을 정하는 직업 — 히든 직업은 바탕 직업(검사 회전 베기 · 마법사 구슬)을 따르지 않는다. BLOOD-001 은 레퀴엠으로 한 대상을 쏜다(피해 · 간격은 바탕 그대로)
 const basicJob = (h) => (hiddenOf(h) ? { ...jobOf(h), id: HIDDEN_FAMILY.id, splash: 0 } : jobOf(h));
 export const elemOf = (h) => (hasElem(jobOf(h).id) ? REAL_ELEM[h.elem] || ELEMS[0] : NO_ELEM);
@@ -1797,7 +1798,7 @@ export function rpgWalk(h, dt) {
     h.look = [dx / len, dy / len]; h.lookF = h.face;
   }   // 마지막으로 걸은 쪽 — 키를 떼도 이쪽을 바라본다(aimDir)
   // 이속 물약 · 신발 — 방장과 손님이 같은 값(스냅샷의 물약 효과 · h.arm)으로 걷는다
-  const v = RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx / len, dy / len) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * dancerSpd(h) * groundSpd(h);   // 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
+  const v = RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx / len, dy / len) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * dancerSpd(h) * groundSpd(h);   // 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
   stepWalk(h, MAPS[h.map], (dx / len) * v * dt, (dy / len) * v * RPG.squash * dt);
 }
 
@@ -1819,7 +1820,7 @@ function walkTo(h, dt) {
   else if ((h.destP = (h.destP || 0) + dt) >= MOVE.progT) return void stopMove(h);   // 한참 나아가지 못했다 — 좁은 틈에서 왔다 갔다 한다
   const ux = dx / (d || 1), uy = dy / (d || 1);
   const [sx, sy] = MOVE.steer ? steerAround(h, M, D, ux, uy, d, dt) : [ux, uy];
-  const v = RPG.spd * mapSpeed(M) * (speedMul(h) + armorSpeed(h, sx, sy) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * dancerSpd(h) * groundSpd(h);
+  const v = RPG.spd * mapSpeed(M) * (speedMul(h) + armorSpeed(h, sx, sy) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * dancerSpd(h) * groundSpd(h);
   const step = v * dt;
   if (d <= Math.max(MOVE.arrive, step)) {          // 닿았다
     h.x = D.x; h.y = D.y;
@@ -1928,7 +1929,7 @@ export function rpgFire(g, pi, on) {
   if (!on || h.down > 0) return;
   if (MAPS[h.map].race) return void rpgRace(g, pi, { op: "item" });   // 몹 레이스 — 공격 키 · 버튼으로 아이템을 쓴다
   if (bloodSwordPress(bloodJobEngine, g, h, fresh)) { h.fireQ = 0; return; }   // BLOOD-001 혈검을 들고 있다 — 새 누름마다 한 번 벤다(원래 무기 평타는 나가지 않는다)
-  h.fireQ = leviathanOn(h) || weaponmasterOn(h) || kitsuneOn(h) || checkmaterOn(h) || dancerOn(h) ? Math.max(0.35, h.cd + 0.05) : 0.35;  // 레비아탄은 빠르게 눌러도 다음 평타 틱까지 입력을 남긴다.
+  h.fireQ = leviathanOn(h) || weaponmasterOn(h) || kitsuneOn(h) || checkmaterOn(h) || wukongOn(h) || dancerOn(h) ? Math.max(0.35, h.cd + 0.05) : 0.35;  // 레비아탄은 빠르게 눌러도 다음 평타 틱까지 입력을 남긴다.
   if (MAPS[h.map].safe) return say(g, h.map, h.x, h.y - 90, MAPS[h.map].story ? "이곳에서는 싸울 수 없다" : MAPS[h.map].village ? "마을에서는 싸울 수 없다" : "광장에서는 싸울 수 없다", "#d9c9a6");
   if (isPvp(h.map) && h.dph === 1) say(g, h.map, h.x, h.y - 90, "곧 시작합니다", "#d9c9a6");
   // 사거리 안에 아무도 없어도 친다 — 겨눈 쪽으로 허공을 벤다 · 쏜다(heroAttack)
@@ -2704,6 +2705,7 @@ function giveXp(g, h, amt) {
 function hurtHero(g, h, raw, source, kind) {
   if (!h || h.down > 0 || MAPS[h.map].safe || HOLD.has(h.map)) return;   // 탑 카드 단계 — 피해 없음
   if (h.wm?.stance > 0 && weaponmasterGuard(h)) return;   // Weapon Master 008 천상의 심판 반격 자세 — 연습장 무적이어도 맞으면 반격한다
+  if (h.wk && wukongGuard(leviathanEngine, g, h, source)) return;   // WUKONG 013 금고반격 · 회천 반사 — 연습장 무적이어도 막는다
   if (g.test && h.trn && h.trn.god && !source?.sbHit && !source?.drain) return;   // 011 체온 소모(drain)는 무적 · 회피 · 방어 · 보호막을 모두 지난다       // 테스트 서버 무적 — 즉사 기술까지 모두 막는다(연습장 시험 타격 sbHit 만 지나간다 — 보호막을 써 보려고)
   if (h.inv > 0 && !source?.drain) {              // 대쉬로 피했다
     if (h.numT <= 0) { say(g, h.map, h.x, h.y - 80, "회피", "#cfe6ff"); h.numT = 0.3; }
@@ -2719,7 +2721,7 @@ function hurtHero(g, h, raw, source, kind) {
   else {
     const defended=advTakeCut(h,0)>0||armorTakeMul(h)<1||h.guard>0||h.jb?.iron>0||h.as?.gT>0||h.as?.pT>0||h.as?.blT>0;
     if(source?.boss)raw*=COMBAT_RULES.bossDamage*(defended?COMBAT_RULES.defendedBossDamage:1);
-    dmg = raw * (h.guard > 0 ? 0.5 : 1) * armorTakeMul(h) * advTakeMul(h) * kitsuneTake(h) * checkmaterTake(h);   // Kitsune 009 — 현신 발동 중 −50%   // 갑옷 — 받는 피해 감소(위기 때 더) · 엘프는 더 받는다
+    dmg = raw * (h.guard > 0 ? 0.5 : 1) * armorTakeMul(h) * advTakeMul(h) * kitsuneTake(h) * checkmaterTake(h) * wukongTake(h);   // Kitsune 009 — 현신 발동 중 −50%   // 갑옷 — 받는 피해 감소(위기 때 더) · 엘프는 더 받는다
     dmg*=worldTurtleTake(h);
     if (h.xg) dmg *= xmasCoatTake(xmasEngine, g, h, source);   // 산타 장신구 4세트(결투) — 눈사람 외투
     const pierce=source?.exec?null:worldTurtlePierce(source?.hero);
@@ -2750,6 +2752,7 @@ function hurtHero(g, h, raw, source, kind) {
   if (h.hp <= 0 && sxRescue(sxEngine, g, h)) return;   // 총사 2차 각성 맵 — 손실 없이 시험마다 정한 자리로   // 010 · 011 획득 루트 맵 — 손실 없이 그 막 처음 자리로
   if (source?.drain) { if (h.hp > 0) return; }    // 체온 소모 — 숫자 · 반짝임 · 대기 초기화 없이 체력만(0 이면 아래 쓰러짐으로)
   else if (h.ac) acAfterHurt(g, h, dmg, source);  // 마지막 버팀목 · 비상 장벽 · 되받아치기
+  if (!source?.drain) wukongHurt(h, hpBefore - Math.max(0, h.hp));   // WUKONG 013 — 실제로 잃은 체력만큼 분노(보호막 · 체력 소모 제외)
   advHurt(advEngine, g, h);                       // 기사 — 철벽 방어 반격 · 생존 시험
   h.flash = 0.18;
   h.calm = 0;
@@ -2782,6 +2785,7 @@ function hurtHero(g, h, raw, source, kind) {
     dancerDown(dancerEngine, g, h);               // 010 · 011 — 꽃 · 진행 중인 기술 · 변신 · 예약(대기 시간은 남긴다)
     kitsuneDown(leviathanEngine, g, h);
     checkmaterDown(h);                            // CHECKMATER 012 — 예약한 타격 · 지정한 자리
+    wukongDown(h);                               // WUKONG 013 — 진행 중인 기술 · 분노
     sxDown(h);                                    // 섬멸자 — 진행 중인 자세           // Kitsune 009 — 진행 중인 기술 · 여우불 · 결계 · 현신
     illusionDown(illusionEngine, g, h);           // Illusionist 005 — 진행 중인 스킬 · 잔상 · 거울 집 · 트릭 해제
     fx(g, h.map, { kind: "burst", x: h.x, y: h.y - 30, r: 40, color: "#ff9a8a", n: 10, t: 0.5, life: 0.5 });
@@ -3874,7 +3878,7 @@ function trainTick(g, h) {
   if (t.stack) wyvernFill(h);                       // Wyvern Knight 006 — 용혈 100
   if (t.stack) necroFill(h);                        // Necromancer 004 — 영혼 100
   if (t.stack) illusionFill(h);                     // Illusionist 005 — 트릭 5
-  if (t.stack) { leviathanFill(h); kitsuneFill(h); }                    // Leviathan 007 — 수압 가득
+  if (t.stack) { leviathanFill(h); kitsuneFill(h); wukongFill(h); }   // Leviathan 007 — 수압 가득
   if (t.god && h.down <= 0 && !(h.dc && h.dc.job === "frostDancer")) h.hp = h.max;   // 011 은 무적이어도 체온 소모가 깎는다(다른 피해는 hurtHero 가 막는다)
 }
 // 교관 창 — req = { op: "nocd" | "stack" | "god" } 켜고 끄기 · { op: "reset" } 기록 지우기 · { op: "heal" } 체력 · 대기 시간 처음으로
@@ -4234,7 +4238,7 @@ const illusionEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold =
 const leviathanEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold = []; }, pull: pullMob, kbTime: KB_TIME };
 // 히든 직업 010 · 011 — 체온 소모(drain: 막을 수 없는 피해) · 마을 · 광장인가(체온을 36.5℃ 로)
 const dancerEngine = { ...leviathanEngine, drain: (g, h, n) => hurtHero(g, h, n, { drain: 1 }), safe: (h) => !!MAPS[h.map]?.safe, skillOk: dqSkillOk };   // skillOk — 획득 루트 막마다 빌린 기술만
-export const rpgHidden = (g, pi, req) => { if (sxOn(g.heroes[pi])) return void sxInput(specEngine, g, pi, req); if (waBusy(g.heroes[pi]) && req && (req.op === "use" || req.op === "hand")) return void (req.op === "use" && waSkill(eqEngine, g, g.heroes[pi])); if (dancerOn(g.heroes[pi])) return dancerInput(dancerEngine, g, pi, req); if (kitsuneOn(g.heroes[pi])) return kitsuneInput(leviathanEngine, g, pi, req); if (checkmaterOn(g.heroes[pi])) return checkmaterInput(leviathanEngine, g, pi, req); if (weaponmasterOn(g.heroes[pi])) return weaponmasterInput(leviathanEngine, g, pi, req); if (leviathanOn(g.heroes[pi])) return leviathanInput(leviathanEngine, g, pi, req); if (wyvernOn(g.heroes[pi])) return wyvernInput(wyvernEngine, g, pi, req); if (engineerOn(g.heroes[pi])) return engineerInput(engineerEngine, g, pi, req); if (illusionOn(g.heroes[pi])) return illusionInput(illusionEngine, g, pi, req); gamblerInput(gamblerEngine, g, pi, req); necroInput(necroEngine, g, pi, req); };
+export const rpgHidden = (g, pi, req) => { if (sxOn(g.heroes[pi])) return void sxInput(specEngine, g, pi, req); if (waBusy(g.heroes[pi]) && req && (req.op === "use" || req.op === "hand")) return void (req.op === "use" && waSkill(eqEngine, g, g.heroes[pi])); if (dancerOn(g.heroes[pi])) return dancerInput(dancerEngine, g, pi, req); if (kitsuneOn(g.heroes[pi])) return kitsuneInput(leviathanEngine, g, pi, req); if (checkmaterOn(g.heroes[pi])) return checkmaterInput(leviathanEngine, g, pi, req); if (wukongOn(g.heroes[pi])) return wukongInput(leviathanEngine, g, pi, req); if (weaponmasterOn(g.heroes[pi])) return weaponmasterInput(leviathanEngine, g, pi, req); if (leviathanOn(g.heroes[pi])) return leviathanInput(leviathanEngine, g, pi, req); if (wyvernOn(g.heroes[pi])) return wyvernInput(wyvernEngine, g, pi, req); if (engineerOn(g.heroes[pi])) return engineerInput(engineerEngine, g, pi, req); if (illusionOn(g.heroes[pi])) return illusionInput(illusionEngine, g, pi, req); gamblerInput(gamblerEngine, g, pi, req); necroInput(necroEngine, g, pi, req); };
 // 격자 연습장 시험 타격 — 허수아비는 때리지 않아 보호막(칩 장막)을 써 볼 수 없다. 연습장 맵에서만 최대 체력의 pct 만큼 한 대
 export function rpgSandboxHit(g, pi, pct) {
   const h = g.heroes[pi];
@@ -4718,6 +4722,7 @@ function stepHeroes(g, dt) {
     h.kst = g.test ? 1 : 0;                       // Kitsune 009 — 테스트 서버 표시(12월 12일). 12월 15일부터 실제 게임은 KITSUNE.live 로 켜진다
     tickKitsune(leviathanEngine, g, h, cdt);
     tickCheckmater(leviathanEngine, g, h, cdt);    // CHECKMATER 012 — 예약 타격 · 남은 기물 · 체크
+    tickWukong(leviathanEngine, g, h, cdt);        // WUKONG 013 — 기술 · 분노 · 예약 타격
     tickDq(dqEngine, g, h, cdt);
     tickSxQuest(sxEngine, g, h, cdt);              // 총사 2차 각성 — 시험 · 과녁 · 병사 · 그레이브
     tickSx(specEngine, g, h, cdt);                 // 섬멸자 — 판정 객체 h.spec(각성한 총사 · 시험 맵)                   // 010 · 011 획득 루트 — 진입 의식 · 막 · 계약(빌린 기술은 무희 판정 앞에서)
@@ -4853,6 +4858,11 @@ function stepHeroes(g, dt) {
       if (gap) { h.cd = gap / aspdOf(h); h.fireQ = 0; }
       return;
     }
+    if (wukongOn(h)) {                            // WUKONG 013 — 여의금고봉 3타
+      const gap = wukongBasic(leviathanEngine, g, h, force);
+      if (gap) { h.cd = gap / aspdOf(h); h.fireQ = 0; }
+      return;
+    }
     if (weaponmasterOn(h)) {                      // Weapon Master 008 — 평타는 손에 든 무기 종류(검 베기 · 화살 · 마탄)
       const gap = weaponmasterBasic(leviathanEngine, g, h, force);
       if (gap) { h.cd = gap / aspdOf(h); h.swing = 0.2; h.fireQ = 0; }
@@ -4869,7 +4879,7 @@ function stepHeroes(g, dt) {
 
 /* 걷는 속도(px/초) — 명사수 약점 포착(나보다 느린 적)이 견준다. 사람은 걷는 식 그대로(신발은 앞쪽 몫),
    몹은 종류마다 쫓는 속도 · 둔화 · 기절이면 0 */
-const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * dancerSpd(h) * groundSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
+const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * dancerSpd(h) * groundSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
 const MOB_WALK = { rabbit: 160, wolf: 175, boar: BOAR.walk };   // 그 밖은 BRUTE 값 · 보스 AI 값, 모르면 180
 function moveSpeedOf(o) {
   if (o.clone) return o.spd;

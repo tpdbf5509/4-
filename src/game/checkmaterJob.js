@@ -134,6 +134,9 @@ function spot(E, g, h, reach) {
   return off(E, h.x, h.y, ax, ay, wallCut(E, h, ax, ay, d));
 }
 
+// 자리 · 방향 셈 — 직업 상태를 읽지 않아 013 제천대성(wukongJob.js)도 함께 쓴다
+export { gd, off, unit, foes, lane, wallCut, nearest, aim, spot };
+
 // 큰 충돌 — 소리는 모두에게, 흔들림은 시전한 사람의 화면에만(kickBy)
 const slam = (E, g, h, s, kick) => E.fx(g, h.map, { kind: "sound", t: 0.2, life: 0.2, snd: s, kick, kickBy: h.pi });
 /* 예약 — t 초 뒤에 fn. 맵을 옮기면 버린다 */

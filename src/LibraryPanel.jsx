@@ -56,7 +56,8 @@ function Reader({book, onClose, hero, onRead}) {
     const el = measure.current;
     if (!el) return;
     const update = () => {
-      if (el.isConnected && el.clientWidth) setCount(Math.max(1, Math.round(el.scrollWidth / el.getBoundingClientRect().width)));
+      // 창 확대(--wz)가 걸리면 getBoundingClientRect 만 커져 쪽 수를 적게 센다. 같은 자로 재는 clientWidth 로 나눈다
+      if (el.isConnected && el.clientWidth) setCount(Math.max(1, Math.round(el.scrollWidth / el.clientWidth)));
     };
     update();
     const observer = new ResizeObserver(update);

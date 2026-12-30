@@ -134,7 +134,7 @@ const S = {
   },
   /* 02 역린참 — 검집으로 밀며 대각선, 손목을 뒤집어 반대 대각선. 0.2초 안에 공격을 흘리면 등 뒤로 돌아 한 번 더 벤다 */
   cross: {
-    cast(E, g, h) { const D = BD_SKILLS.cross, [ax, ay] = aim(E, g, h, D.r), A = begin(E, g, h, "cross", { ax, ay }); F(E, g, h, "guard", D.parry.win + 0.08, { x: h.x + ax * 26, y: h.y + ay * 18 }); post(h, A, D.b.at, () => { const x = h.x, y = h.y; each(E, g, h, A.src, cone(E, g, h, x, y, A.ax, A.ay, D.r, D.half), D.b.mul, { ax: -A.ax, ay: A.ay }); F(E, g, h, "slash", 0.4, { x, y, ax: A.ax, ay: A.ay, r: D.r * 1.12, step: 1, tilt: 1 }); F(E, g, h, "wound", 0.6, { ...cxy(off(E, x, y, A.ax, A.ay, 80)), r: 100 }); finish(E, g, h, 0.12); }); },
+    cast(E, g, h) { const D = BD_SKILLS.cross, [ax, ay] = aim(E, g, h, D.r), A = begin(E, g, h, "cross", { ax, ay }); F(E, g, h, "guard", D.parry.win + 0.08, { x: h.x + ax * 26, y: h.y + ay * 18 }); post(h, A, D.b.at, () => { const x = h.x, y = h.y; each(E, g, h, A.src, cone(E, g, h, x, y, A.ax, A.ay, D.r, D.half), D.b.mul, { ax: -A.ax, ay: A.ay }); F(E, g, h, "slash", 0.4, { x, y, ax: A.ax, ay: A.ay, r: D.r * 1.12, step: 1, tilt: 1 }); F(E, g, h, "drake", 0.6, { x, y, ax: A.ax, ay: A.ay, shape: "arc", r: D.r, step: 1, k: 0.62 }); F(E, g, h, "wound", 0.6, { ...cxy(off(E, x, y, A.ax, A.ay, 80)), r: 100 }); finish(E, g, h, 0.12); }); },
     tick(E, g, h, s, A) {
       const D = BD_SKILLS.cross, Q = D.parry;
       if (A.ok && !A.on.ok) {
@@ -150,7 +150,7 @@ const S = {
     cast(E, g, h) { const D = BD_SKILLS.fang, A = line(E, g, h, "fang", D.len), d = A.o ? gd(E, h.x, h.y, A.o) : D.step + 60; glide(E, g, h, ...front(E, h, A, Math.max(0, Math.min(d - 62, D.len))), 0.07); [A.x, A.y] = A.o ? [A.o.x, A.o.y] : off(E, h.x, h.y, A.ax, A.ay, d); },
     tick(E, g, h, s, A) {
       const D = BD_SKILLS.fang;
-      at(A, "a", D.a.at, () => { const [x, y] = A.from, len = pathOf(E, h, x, y, A.ax, A.ay, D.len); first(E, g, h, A, lane(E, g, h, x, y, A.ax, A.ay, len, D.w), D.a.mul, { ax: A.ax, ay: A.ay }); F(E, g, h, "fang", 0.45, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: 210 }); snd(E, g, h, "ckHit"); halt(g, h, 0.03); });
+      at(A, "a", D.a.at, () => { const [x, y] = A.from, len = pathOf(E, h, x, y, A.ax, A.ay, D.len); first(E, g, h, A, lane(E, g, h, x, y, A.ax, A.ay, len, D.w), D.a.mul, { ax: A.ax, ay: A.ay }); F(E, g, h, "fang", 0.45, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: 210 }); { const [x1, y1] = off(E, h.x, h.y, A.ax, A.ay, 330); F(E, g, h, "drake", 0.55, { x: h.x, y: h.y, x1, y1, shape: "dash", k: 0.6 }); } snd(E, g, h, "ckHit"); halt(g, h, 0.03); });
       at(A, "turn", D.turn, () => {
         const px = -A.ay, py = A.ax, v = A.again ? steer(E, h, A) : null, sd = !A.again ? 0 : v && v[0] * px + v[1] * py < 0 ? -1 : 1, { x, y, src } = A, from = [h.x, h.y];
         if (sd) { const p = off(E, x, y, px * sd, py * sd, D.side); glide(E, g, h, ...p, 0.1); } else glide(E, g, h, ...A.from, 0.1);
@@ -161,7 +161,7 @@ const S = {
   },
   /* 04 흑룡난무 — 앞뒤를 네 번 바꾸며 네 줄씩 열여섯 칼길, 마지막은 머리 위에서 발끝까지. 다시 누르면 바로 마지막 칼 */
   flurry: {
-    cast(E, g, h) { const D = BD_SKILLS.flurry, A = place(E, g, h, "flurry", D.reach); A.a0 = Math.atan2(-A.ay, -A.ax); glide(E, g, h, ...ringAt(E, A, D.ring, A.a0 + Math.PI), 0.06); A.n = 0; A.side = 0; },
+    cast(E, g, h) { const D = BD_SKILLS.flurry, A = place(E, g, h, "flurry", D.reach); A.a0 = Math.atan2(-A.ay, -A.ax); glide(E, g, h, ...ringAt(E, A, D.ring, A.a0 + Math.PI), 0.06); A.n = 0; A.side = 0; F(E, g, h, "drake", 1.05, { x: A.x, y: A.y, shape: "ring", r: 185, a0: A.a0, squeeze: D.last.at, k: 0.62, red: 1 }); },
     tick(E, g, h, s, A) {
       const D = BD_SKILLS.flurry;
       at(A, "a", D.a.at, () => { first(E, g, h, A, area(E, g, h, A.x, A.y, D.r), D.a.mul, { ax: A.ax, ay: A.ay }); web(0); snd(E, g, h, "ckCross", 0.06); halt(g, h, 0.03); });
@@ -172,7 +172,7 @@ const S = {
       }
       const go = A.T !== undefined ? A.T : A.n >= D.n ? D.last.at : null;
       if (go !== null) at(A, "last", go - 0.14, () => { track(E, g, h, A); const { x, y, src } = A, [ax, ay, d] = unit(E, h.x, h.y, x, y); if (d > 1) { A.ax = ax; A.ay = ay; faceAim(h, ax, ay); }
-        F(E, g, h, "rift", 0.7, { x, y, w: 1, lead: 0.12 }); post(h, A, go, () => { boom(E, g, h, src, x, y, D.last.r, D.last.mul); F(E, g, h, "burst", 0.55, { x, y, r: D.last.r }); finish(E, g, h, 0.16, 0.06); wake(E, g, h, A, x, y); }); });
+        F(E, g, h, "rift", 0.7, { x, y, w: 1, lead: 0.12 }); post(h, A, go, () => { boom(E, g, h, src, x, y, D.last.r, D.last.mul); F(E, g, h, "burst", 0.6, { x, y, r: D.last.r, big: 1 }); finish(E, g, h, 0.16, 0.06); wake(E, g, h, A, x, y); }); });
       function web(i) { const a = i * 2.4 + A.a0, R = 135; F(E, g, h, "line", 0.34, { x: A.x - Math.cos(a) * R, y: A.y - Math.sin(a) * R * E.squash, ax: Math.cos(a), ay: Math.sin(a), len: R * 2, w: i ? 0.6 : 1.1 }); }
     },
   },
@@ -196,7 +196,7 @@ const S = {
     cast(E, g, h) { const D = BD_SKILLS.scales, [ax, ay] = aim(E, g, h, D.r), o = nearest(E, g, h, h.x, h.y, D.r); const A = begin(E, g, h, "scales", { ax, ay }); A.d = o ? Math.min(120, Math.max(50, gd(E, h.x, h.y, o))) : D.b.ahead; },
     tick(E, g, h, s, A) {
       const D = BD_SKILLS.scales;
-      at(A, "a", D.a.at, () => { first(E, g, h, A, cone(E, g, h, h.x, h.y, A.ax, A.ay, D.r, D.half), D.a.mul, { ax: A.ax, ay: A.ay }); F(E, g, h, "slash", 0.4, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, r: D.r, step: 0 }); F(E, g, h, "scales", D.c.at - D.a.at + 0.4, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, r: D.r, ...pxy(front(E, h, A, A.d)), fold: D.b.at - D.a.at, pop: D.c.at - D.a.at }); snd(E, g, h, "ckCut"); halt(g, h, 0.03); });
+      at(A, "a", D.a.at, () => { first(E, g, h, A, cone(E, g, h, h.x, h.y, A.ax, A.ay, D.r, D.half), D.a.mul, { ax: A.ax, ay: A.ay }); F(E, g, h, "slash", 0.4, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, r: D.r, step: 0 }); F(E, g, h, "scales", D.c.at - D.a.at + 0.4, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, r: D.r, ...pxy(front(E, h, A, A.d)), fold: D.b.at - D.a.at, pop: D.c.at - D.a.at }); F(E, g, h, "drake", 0.6, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, shape: "arc", r: D.r * 0.9, step: 0, k: 0.62 }); snd(E, g, h, "ckCut"); halt(g, h, 0.03); });
       at(A, "b", D.b.at, () => {
         const [x, y] = front(E, h, A, A.d), src = A.src, { ax, ay } = A, [hx, hy] = [h.x, h.y]; boom(E, g, h, src, x, y, D.b.r, D.b.mul); F(E, g, h, "slash", 0.34, { x: h.x, y: h.y, ax, ay, r: D.r * 0.85, step: 1, tilt: 1 }); F(E, g, h, "crack", 0.8, { x, y, r: 85 }); snd(E, g, h, "ckHit", 0.08);
         post(h, A, D.c.at, () => { const core = area(E, g, h, x, y, D.c.core), rest = cone(E, g, h, hx, hy, ax, ay, D.c.r, D.c.half, 0).filter((o) => !core.includes(o)); each(E, g, h, src, [...core, ...rest], D.c.mul); F(E, g, h, "burst", 0.55, { x, y, r: 130 }); finish(E, g, h, 0.14, 0.05); wake(E, g, h, A, x, y); });
@@ -209,12 +209,12 @@ const S = {
     tick(E, g, h, s, A) {
       const D = BD_SKILLS.thunder, hitLane = (mul, o) => lane(E, g, h, ...A.from, A.ax, A.ay, Math.max(60, A.len), D.w);
       at(A, "a", D.a.at, () => {
-        first(E, g, h, A, hitLane(), D.a.mul, { ax: A.ax, ay: A.ay }); F(E, g, h, "line", 0.4, { x: A.from[0], y: A.from[1], ax: A.ax, ay: A.ay, len: A.len + 50, w: 1 }); F(E, g, h, "bolt", D.boom.at - D.a.at, { x: A.from[0], y: A.from[1], x1: A.to[0], y1: A.to[1], own: h.pi }); snd(E, g, h, "ckCross", 0.06); snd(E, g, h, "hrBolt"); halt(g, h, 0.03);
+        first(E, g, h, A, hitLane(), D.a.mul, { ax: A.ax, ay: A.ay }); F(E, g, h, "line", 0.4, { x: A.from[0], y: A.from[1], ax: A.ax, ay: A.ay, len: A.len + 50, w: 1 }); F(E, g, h, "bolt", D.boom.at - D.a.at, { x: A.from[0], y: A.from[1], x1: A.to[0], y1: A.to[1], own: h.pi }); F(E, g, h, "drake", 0.5, { x: A.from[0], y: A.from[1], x1: A.to[0], y1: A.to[1], shape: "dash", k: 0.95, red: 1 }); snd(E, g, h, "ckCross", 0.06); snd(E, g, h, "hrBolt"); halt(g, h, 0.03);
         post(h, A, D.boom.at, () => { if (A.back) return; const [x, y] = A.to, set = new Set([...hitLane(), ...area(E, g, h, x, y, D.boom.r)]); each(E, g, h, A.src, [...set], D.boom.mul); F(E, g, h, "thunder", 0.6, { x, y, r: D.boom.r }); snd(E, g, h, "hrBolt"); finish(E, g, h, 0.16, 0.05); wake(E, g, h, A, x, y); });
       });
       if (!A.back && A.on.a && A.t <= D.back.win && again(A)) {
         A.back = 1; A.end = Math.max(D.next, A.t + D.back.rest); glide(E, g, h, ...A.from, 0.07); faceAim(h, -A.ax, -A.ay);
-        later(h, D.back.at, () => { each(E, g, h, A.src, hitLane(), D.back.mul, { ax: -A.ax, ay: -A.ay }); F(E, g, h, "line", 0.45, { x: A.to[0] + A.ax * 25, y: A.to[1] + A.ay * 20, ax: -A.ax, ay: -A.ay, len: A.len + 50, w: 1.3 }); F(E, g, h, "thunder", 0.5, { ...cxy(off(E, ...A.from, A.ax, A.ay, A.len * 0.6)), r: 105 }); snd(E, g, h, "hrBolt"); finish(E, g, h, 0.12, 0.05); const to = A.from; A.from = A.to; wake(E, g, h, A, ...to); });
+        later(h, D.back.at, () => { each(E, g, h, A.src, hitLane(), D.back.mul, { ax: -A.ax, ay: -A.ay }); F(E, g, h, "line", 0.45, { x: A.to[0] + A.ax * 25, y: A.to[1] + A.ay * 20, ax: -A.ax, ay: -A.ay, len: A.len + 50, w: 1.3 }); F(E, g, h, "drake", 0.5, { x: A.to[0], y: A.to[1], x1: A.from[0], y1: A.from[1], shape: "dash", k: 0.95, red: 1 }); F(E, g, h, "thunder", 0.5, { ...cxy(off(E, ...A.from, A.ax, A.ay, A.len * 0.6)), r: 105 }); snd(E, g, h, "hrBolt"); finish(E, g, h, 0.12, 0.05); const to = A.from; A.from = A.to; wake(E, g, h, A, ...to); });
       }
     },
   },
@@ -334,10 +334,14 @@ const S = {
         F(E, g, h, "sever", D.b.at - D.a.at + 0.55, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: D.len, half: D.half, cut: D.b.at - D.a.at }); snd(E, g, h, "ckCross", 0.16); halt(g, h, 0.07);
         const { x, y, ax, ay, src } = A; post(h, A, D.b.at, () => {
           const o = A.focus && A.o && E.alive(g, h, A.o, h.map) ? A.o : null, near = o && gd(E, ...A.focus, o) < 130;
-          if (A.focus) { const [fx, fy] = near ? [o.x, o.y] : A.focus; if (near) each(E, g, h, src, [o], D.b.focus); F(E, g, h, "jaws", 0.6, { x: fx, y: fy, r: 170 }); F(E, g, h, "burst", 0.7, { x: fx, y: fy, r: 165, big: 1 }); }
+          if (A.focus) { const [fx, fy] = near ? [o.x, o.y] : A.focus; if (near) each(E, g, h, src, [o], D.b.focus); F(E, g, h, "jaws", 0.6, { x: fx, y: fy, r: 170 }); F(E, g, h, "burst", 0.7, { x: fx, y: fy, r: 165, big: 2 }); }
           else { each(E, g, h, src, cone(E, g, h, x, y, ax, ay, D.len, D.half, 60), D.b.wide); for (const [d, a] of [[90, 0], [190, -0.45], [190, 0.45], [285, 0]]) { const c = Math.cos(a), q = Math.sin(a); F(E, g, h, "burst", 0.55, { ...cxy(off(E, x, y, ax * c - ay * q, ay * c + ax * q, d)), r: 95 }); } }
           finish(E, g, h, 0.26, 0.09); wake(E, g, h, A, ...(A.focus || off(E, x, y, ax, ay, 130)), 190);
         });
+      });
+      at(A, "fan", D.win + 0.02, () => {              // 모으지 않았으면 용 셋이 부채꼴로 앞서 내닫는다
+        if (!A.focus) for (const a of [-0.5, 0.5, 0]) { const c = Math.cos(a), q = Math.sin(a), [x1, y1] = off(E, A.x, A.y, A.ax * c - A.ay * q, A.ay * c + A.ax * q, D.len); F(E, g, h, "drake", 0.62, { x: A.x, y: A.y, x1, y1, shape: "dash", k: a ? 0.75 : 1, red: a ? 1 : 0 }); }
+        snd(E, g, h, "ckRush:0.2");
       });
       if (!A.focus && A.on.a && A.t <= D.win && again(A)) {
         A.focus = A.o ? [A.o.x, A.o.y] : off(E, A.x, A.y, A.ax, A.ay, 130); const f = (g.fx || []).findLast((q) => q.kind === "sk_hr_sever" && q.pi === h.pi); if (f) Object.assign(f, { fx: A.focus[0], fy: A.focus[1], ft: f.life - f.t }); snd(E, g, h, "ckGather:0.25");
@@ -367,6 +371,7 @@ export function blackdragonBasic(E, g, h, force) {
   later(h, H.at / fast, () => {
     if (s.act && s.act.t > 0.05) return;                                    // 스킬로 끊었다
     F(E, g, h, "slash", 0.26, { x: h.x, y: h.y, ax, ay, r: BA.range * (i === 2 ? 1.12 : 1), step: i % 2, thin: i < 2 });
+    if (i === 2) F(E, g, h, "drake", 0.42, { x: h.x, y: h.y, ax, ay, shape: "arc", r: BA.range * 0.95, step: 0, k: 0.42 });
     if (each(E, g, h, src, cone(E, g, h, h.x, h.y, ax, ay, BA.range, BA.half), H.mul, { sm: i < 2, ax, ay, cc: H.kb ? { kb: [ax, ay, H.kb] } : null })) snd(E, g, h, "ckHit");
     snd(E, g, h, "ckCut");
   });

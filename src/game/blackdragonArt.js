@@ -41,41 +41,43 @@ function anim(ctx, name, t, x, y, k, o = {}) {     // dur 를 주면 그 시간�
 const at = (x, y, ax, ay, d, s = 0) => [x + ax * d - ay * s, y + (ay * d + ax * s) * SQ];
 
 /* ── 흑룡 — pts 는 꼬리부터 머리까지의 화면 길. k 1 이 머리 200px. head 0 이면 꼬리만, show(x, y, u) 가 거짓인 마디는 건너뛴다 ── */
-const facing = (dx, dy) => { const L = dx < 0; return [Math.round((Math.atan2(dy, Math.abs(dx)) / Math.PI * 180 + 90) / 15), L ? -1 : 1]; };
+// lean — 거의 위아래로 갈 때 어느 쪽을 볼지(용 전체가 가는 쪽). 없으면 곧게 오르내리는 용의 머리와 몸이 마디마다 좌우로 뒤집힌다
+const facing = (dx, dy, lean = 0) => { const L = Math.abs(dx) < 0.22 * Math.abs(dy) ? lean < 0 : dx < 0; return [Math.round((Math.atan2(dy, Math.max(0, L ? -dx : dx)) / Math.PI * 180 + 90) / 15), L ? -1 : 1]; };
 function drake(ctx, pts, { k = 1, open = 0, red = 0, head = 1, show, legs = 1 }) {
   const step = 10 * k, P = []; let left = 0;
   for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], l = Math.hypot(x1 - x0, y1 - y0); let d = left; for (; d < l; d += step) P.push([x0 + (x1 - x0) * d / l, y0 + (y1 - y0) * d / l]); left = d - l; }
   const n = P.length; if (n < 3) return;
   const dir = (i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)]; return [b[0] - a[0], b[1] - a[1]]; };
+  const lean = P[n - 1][0] - P[0][0];
   const ok = (i) => !show || show(P[i][0], P[i][1], i / (n - 1));
-  if (ok(0)) { const [f, s] = facing(...dir(0)); spr(ctx, "tail", f, P[0][0], P[0][1], k * 0.95, { sx: s }); }
+  if (ok(0)) { const [f, s] = facing(...dir(0), lean); spr(ctx, "tail", f, P[0][0], P[0][1], k * 0.95, { sx: s }); }
   const foot = legs && n > 22 ? [Math.round(n * 0.38), Math.round(n * 0.8)] : [];
   for (let i = 0; i < n; i++) {
     if (!ok(i)) continue;
-    const u = i / (n - 1), th = k * 1.2 * mix(0.38, 1, soft(u / 0.55)) * (u > 0.9 ? mix(1, 0.86, (u - 0.9) / 0.1) : 1), [f, s] = facing(...dir(i));
+    const u = i / (n - 1), th = k * 1.2 * mix(0.38, 1, soft(u / 0.55)) * (u > 0.9 ? mix(1, 0.86, (u - 0.9) / 0.1) : 1), [f, s] = facing(...dir(i), lean);
     if (foot.includes(i)) spr(ctx, "leg", f, P[i][0], P[i][1] + 5 * th, k * 0.95, { sx: s });
     spr(ctx, "body", f, P[i][0], P[i][1], th, { sx: s, row: (red ? 2 : 0) + (i % 3 === 1 ? 1 : 0) });
   }
-  if (head && ok(n - 1)) { const [f, s] = facing(...dir(n - 2)), big = k > 0.62; spr(ctx, big ? "bighead" : "head", f, P[n - 1][0], P[n - 1][1], big ? k : k * 2, { sx: s, row: open ? 1 : 0 }); }
+  if (head && ok(n - 1)) { const H = P[Math.max(0, n - 6)], [f, s] = facing(P[n - 1][0] - H[0], P[n - 1][1] - H[1], lean), big = k > 0.62; spr(ctx, big ? "bighead" : "head", f, P[n - 1][0], P[n - 1][1], big ? k : k * 2, { sx: s, row: open ? 1 : 0 }); }
 }
 const curve = (fn, a, b, n = 40) => { const o = []; for (let i = 0; i <= n; i++) o.push(fn(a + (b - a) * i / n)); return o; };
 
 /* 기술마다 용이 지나는 길 — T 흐른 시간. 돌려주는 back 은 「몸 뒤로 도는 마디」의 판정 */
 const SHAPE = {
-  helix(f, T) {                                    // 발밑에서 나선으로 솟는다
-    const s = 1.5 * out(T / f.life * 1.05), fn = (v) => { const a = v * 2.1 * TAU + 0.6, r = f.r * (1.05 - 0.3 * Math.min(1, v)); return [f.x + Math.cos(a) * r, f.y - 12 + Math.sin(a) * r * SQ * 0.8 - f.top * Math.max(0, v) ** 1.15]; };
-    return { pts: curve(fn, Math.max(0, s - 0.62), s, 60), open: s > 0.8, k: f.k * clamp((f.life - T) / 0.12), round: (v) => v };
+  helix(f, T) {                                    // 발밑에서 나선으로 솟는다. 왼쪽을 보고 쓰면 거꾸로 감아 머리도 왼쪽을 본다
+    const m = f.ax < 0 ? -1 : 1, s = 1.5 * out(T / f.life * 1.05), fn = (v) => { const a = v * 2.1 * TAU + 0.6, r = f.r * (1.05 - 0.3 * Math.min(1, v)); return [f.x + m * Math.cos(a) * r, f.y - 12 + Math.sin(a) * r * SQ * 0.8 - f.top * Math.max(0, v) ** 1.15]; };
+    return { pts: curve(fn, Math.max(0, s - 0.62), s, 60), open: s > 0.8, k: f.k * clamp((f.life - T) / 0.12), turn: m };
   },
   ring(f, T) {                                     // 원을 닫고 안쪽으로 조인다
     const u = soft((T - f.squeeze + 0.22) / 0.22), r = f.r * mix(1.12, 0.62, u), h = f.a0 + T * 9;
     return { pts: curve((a) => [f.x + Math.cos(a) * r, f.y - 26 + Math.sin(a) * r * SQ], h - Math.min(5.2, T * 26), h, 60), open: u > 0.2, k: f.k * clamp((f.life - T) / 0.14) };
   },
   dive(f, T) {                                     // 하늘에서 같은 자리를 꿰뚫는다. 땅에 닿은 마디는 땅속으로 사라진다
-    const v = T < f.hit ? 0.15 + 0.85 * inn(T / f.hit) ** 0.7 : 1 + (T - f.hit) / (f.life - f.hit) * 1.15, s = rnd(f.x) > 0.5 ? 1 : -1;
+    const v = T < f.hit ? 0.15 + 0.85 * inn(T / f.hit) ** 0.7 : 1 + (T - f.hit) / (f.life - f.hit) * 1.15, s = f.ax < 0 ? 1 : -1;   // 시전한 사람 쪽 하늘에서 공격한 쪽으로
     return { pts: curve((q) => [f.x + s * (230 * (1 - q) + Math.sin(q * 7) * 46 * (1 - q)), f.y - f.top * (1 - q) * 1.15], v - 1.1, Math.min(1, v), 50), head: v < 1, open: 1, k: f.k };
   },
-  twin(f, T) {                                     // 좌우로 갈라졌다가 가슴 앞에서 맞부딪친다
-    const v = T / f.hit * 0.98, w = f.i ? -1 : 1, [sx, sy] = at(f.x, f.y, f.ax, f.ay, -150, w * 60), [cx, cy] = at(f.x, f.y, f.ax, f.ay, 30, w * 330), [ex, ey] = at(f.x1, f.y1, f.ax, f.ay, 0, w * 16);
+  twin(f, T) {                                     // 검에서 좌우로 갈라져 나가 겨눈 자리에서 맞부딪친다
+    const v = T / f.hit * 0.98, w = f.i ? -1 : 1, [sx, sy] = at(f.x, f.y, f.ax, f.ay, 10, w * 14), [cx, cy] = at(f.x, f.y, f.ax, f.ay, 190, w * 210), [ex, ey] = at(f.x1, f.y1, f.ax, f.ay, 0, w * 16);
     const fn = (q) => { const p = 1 - q; return [p * p * sx + 2 * p * q * cx + q * q * ex, p * p * (sy - 24) + 2 * p * q * (cy - 24) + q * q * (ey - 24)]; };
     return { pts: v - 0.85 < 1 ? curve(fn, Math.max(0, v - 0.85), Math.min(1, v), 40) : [], head: v < 1.25, open: v > 0.5, k: f.k * clamp((f.life - T) / 0.12) };
   },
@@ -83,21 +85,21 @@ const SHAPE = {
     const R = 380, v = 0.2 + 0.8 * inn(T / f.hit) ** 0.8, q0 = T > f.hit ? (T - f.hit) / (f.life - f.hit) : 0, c = Math.cos(f.a), s = Math.sin(f.a);
     return { pts: curve((q) => { const d = -R * (1 - q), w = Math.sin(q * 9 + f.i) * 24 * (1 - q); return [f.x + c * d - s * w, f.y - 26 + (s * d + c * w) * SQ]; }, mix(v - 0.8, 1, q0), v, 26), head: !q0, open: v > 0.45, k: f.k };
   },
-  end(f, T) {                                      // 세 검로를 돌다가 나선으로 승천한다. 끝은 하늘로 빠져나간다
-    const a0 = Math.atan2(f.ay, f.ax), fn = (t) => { const z = soft((t - 0.85) / 1.25), a = a0 + 6.6 * t, r = f.r * mix(1.12, 0.42, z); return [f.x + Math.cos(a) * r, f.y - 34 + Math.sin(a) * r * SQ - 620 * z ** 1.25]; };
+  end(f, T) {                                      // 공격한 쪽으로 나가 세 검로를 돌다가 나선으로 승천한다. 끝은 하늘로 빠져나간다
+    const a0 = Math.atan2(f.ay, f.ax) - Math.PI / 2, fn = (t) => { const z = soft((t - 0.85) / 1.25), a = a0 + 6.6 * t, r = f.r * mix(1.12, 0.42, z); return [f.x + Math.cos(a) * r, f.y - 34 + Math.sin(a) * r * SQ - 620 * z ** 1.25]; };
     return { pts: curve(fn, Math.max(0, T - 0.95), T, 80), open: T > 0.9, k: f.k * clamp(T / 0.1) * clamp((f.life - T) / 0.15) };
   },
 };
 function drawDrake(ctx, f, T, part) {
   const S = SHAPE[f.shape]?.(f, T); if (!S || S.pts.length < 2 || S.k < 0.1) return;
   const { pts } = S, dirs = pts.map((p, i) => pts[Math.min(pts.length - 1, i + 1)][0] - pts[Math.max(0, i - 1)][0]);
-  // 화면 시계 방향으로 도는 길에서는 오른쪽으로 가는 마디가 뒤쪽이다
-  drake(ctx, pts, { ...S, k: S.k * DRAGON, red: f.red, show: part ? (x, y, u) => (dirs[Math.round(u * (pts.length - 1))] > 0 ? -1 : 1) === part : null });
+  // 화면 시계 방향으로 도는 길에서는 오른쪽으로 가는 마디가 뒤쪽이다(turn −1 은 거꾸로 돈다)
+  drake(ctx, pts, { ...S, k: S.k * DRAGON, red: f.red, show: part ? (x, y, u) => (dirs[Math.round(u * (pts.length - 1))] * (S.turn || 1) > 0 ? -1 : 1) === part : null });
 }
 Object.assign(SHAPE, {
-  dash(f, T) {                                     // 칼길을 따라 내달려 뚫고 나간다
-    const dx = f.x1 - f.x, dy = f.y1 - f.y, v = 1.9 * T / f.life, fn = (q) => [f.x + dx * q, f.y + dy * q - HAND + Math.sin(q * 6 + 1) * 16];
-    return { pts: v - 0.95 < 1.25 ? curve(fn, Math.max(-0.25, v - 0.95), Math.min(1.25, v), 30) : [], head: v < 1.25, open: 1, k: f.k };
+  dash(f, T) {                                     // 검에서 나와 칼길을 따라 뚫고 나간다
+    const dx = f.x1 - f.x, dy = f.y1 - f.y, v = 1.9 * T / f.life, l = Math.hypot(dx, dy) || 1, fn = (q) => { const w = Math.sin(q * 6) * 9; return [f.x + dx * q - dy / l * w, f.y + dy * q + dx / l * w - HAND]; };
+    return { pts: v - 0.95 < 1.25 ? curve(fn, Math.max(0, v - 0.95), Math.min(1.25, v), 30) : [], head: v < 1.25, open: 1, k: f.k };
   },
   arc(f, T) {                                      // 초승달을 따라 휘감아 문다
     const s = f.step % 2 ? -1 : 1, b = Math.atan2(f.ay, f.ax), v = 1.75 * T / f.life, fn = (q) => { const a = b + s * (-1.7 + 3.4 * q); return [f.x + Math.cos(a) * f.r, f.y - HAND + Math.sin(a) * f.r * SQ]; };
@@ -116,7 +118,8 @@ const flames = (ctx, T, pts, k = 1) => pts.forEach(([x, y], i) => anim(ctx, "fla
 const FX = {
   hit: (ctx, f, T) => anim(ctx, "hit", T, f.x, f.y - HAND, (f.sm ? 0.62 : 1.05) * BIG, { rot: f.ax !== undefined ? Math.atan2(f.ay * SQ, f.ax) + 0.35 : rnd(f.x, f.y) * TAU, dur: f.life }),
   line(ctx, f, T) { const t = T - (f.wait || 0); cut(ctx, f, t < 0 ? 0 : f.keep ? holdLine(t, f.life) : t / Math.max(0.1, f.life - (f.wait || 0)) * BD_PX.line.n, f.len, t < 0 ? 0.7 : f.w * BIG); if (!f.keep && f.w >= 1) flames(ctx, t - 0.05, Array.from({ length: Math.round(f.len / 46) }, (_, i) => at(f.x, f.y, f.ax, f.ay, 34 + i * 46, (i % 2 ? 10 : -10))), 0.75 * f.w); },
-  jaws(ctx, f, T, h) { anim(ctx, "bite", T + 0.375 - (f.bite ?? 0.12), f.x, f.y - 34, f.r / 122 * 1.25, { sx: h && h.x > f.x ? -1 : 1 }); },
+  jaws(ctx, f, T) { const L = f.ax < 0, rot = Math.atan2(f.ay * SQ, f.ax) - (L ? Math.PI : 0);   // 공격한 쪽으로 물며 나간다
+    anim(ctx, "bite", T + 0.375 - (f.bite ?? 0.12), f.x, f.y - 34, f.r / 122 * 1.25, { rot, sx: L ? -1 : 1 }); },
   burst(ctx, f, T) { const k = f.r / 128 * BIG * (f.big ? 1.22 : 1); if (f.big === 2) for (const s of [-1, 1]) anim(ctx, "burst", T - 0.07, f.x + s * f.r * 0.72, f.y - 14, k * 0.66, { sx: s }); anim(ctx, "burst", T, f.x, f.y, k, { dur: Math.max(f.life, 0.6) }); },
   slash: (ctx, f, T) => crescent(ctx, f, f.x, f.y, f.thin ? T + 0.03 : T, f.life, f.r / 134 * WIDE),
   wound(ctx, f, T) { for (const s of [-1, 1]) cut(ctx, f, T * 24, f.r * 2.2, 1.6, f.x - f.r * 0.78 * s, f.y - f.r * 0.62, s * 0.78, 0.8); },
@@ -195,7 +198,7 @@ export function drawBlackdragonBody(ctx, q, sq, art) {
     const { h, A, part } = q, a = -A.t * 9, r = mix(175, 46, A.c), fn = (v) => [h.x + Math.cos(a + v * 5.4) * r * (0.3 + 0.7 * v), h.y - 30 + Math.sin(a + v * 5.4) * r * (0.3 + 0.7 * v) * SQ];
     drake(ctx, curve(fn, 1, 0.12, 50), { k: mix(0.78, 0.42, A.c) * clamp(A.t / 0.12), open: 1, show: (x, y) => (y > h.y - 30 ? 1 : -1) === part });
   } else {
-    const im = art?.(q.h, "side"), W = im && inkBody(im, q.crim); if (W) { const hh = 68, ww = hh * W.width / W.height, up = q.rise ?? 1; ctx.translate(q.x, q.y - q.z); if (q.dir < 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false; ctx.drawImage(W, 0, 0, W.width, W.height * up, -ww / 2, -hh * up + 3, ww, hh * up); if (q.sword && up > 0.9) spr(ctx, "sword", 0, 10, -30, 0.7, { rot: -0.3 }); }
+    const im = art?.(q.h, "side"), W = im && inkBody(im, q.crim); if (W) { const hh = 68, ww = hh * W.width / W.height, up = q.rise ?? 1; ctx.translate(q.x, q.y - q.z); if (q.dir > 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false;   /* 옆 그림은 왼쪽을 본다 */ ctx.drawImage(W, 0, 0, W.width, W.height * up, -ww / 2, -hh * up + 3, ww, hh * up); if (q.sword && up > 0.9) spr(ctx, "sword", 0, -10, -30, 0.7, { rot: 0.3, sx: -1 }); }
   }
   ctx.restore();
 }
@@ -208,17 +211,24 @@ function inkBody(im, crim) {
   m.set(im, c); return c;
 }
 
-/* ── 몸 — 왼손의 검집 · 뽑은 검 · 역린 단계 · 반인반룡. 좌표는 몸 그림 안(오른쪽을 보고 발밑이 0) ── */
+/* ── 몸 — 왼손의 검집 · 뽑은 검 · 역린 단계 · 반인반룡. 몸 그림은 보기마다 보는 쪽이 달라(front 오른쪽 · turn 과 side 왼쪽, heroView)
+   먼저 +x 가 h.dir 쪽이 되게 맞춘다. 뽑은 검은 공격한 쪽(s.look)을 가리킨다 ── */
 export function drawBlackdragonHero(ctx, h, back, time, view) {
+  ctx.save(); ctx.scale(view === "front" ? 1 : view === "back" ? h.dir || 1 : -1, 1); hero(ctx, h, back, time, view); ctx.restore();
+}
+function hero(ctx, h, back, time, view) {
   warm(); const s = blackdragonSeen(h), tier = blackdragonTier(h), awake = s?.awake > 0, behind = view === "back", side = view === "side", sw = Math.sin(time * 2.2) * 0.7;
   if (back) {
     if (tier || awake) anim(ctx, "aura", time, -2, 5, awake ? 1.15 : 0.95, { row: awake ? 2 : tier - 1 });
     if (awake) drake(ctx, curve((v) => [-8 - v * 82, -14 + 14 * Math.sin(v * 2.4) + v * (6 + 16 * Math.sin(time * 3 - v * 3))], 1, 0, 24), { k: 0.4, head: 0, legs: 0 });
   }
   if (back === behind) {                            // 검은 몸 앞(뒷모습이면 몸 뒤)
-    const x = side ? 3 : -9, y = -25 + sw, drawn = s && (s.draw > 0 || s.act);
+    const x = side ? 3 : -5, y = -25 + sw, drawn = s && (s.draw > 0 || s.act);
     spr(ctx, "sword", drawn ? 2 : 1, x, y, 0.6, { rot: 2.72, sy: -1 });
-    if (drawn) spr(ctx, "sword", 0, side ? 13 : 12, -31, 0.68, { rot: s.act ? -0.35 + 0.5 * Math.sin(time * 9) : mix(0.5, -1.1, clamp(s.draw / 0.24)) });
+    if (drawn) {
+      const [lx, ly] = s.look || [h.dir || 1, 0], th = Math.atan2(ly * SQ, lx * (h.dir || 1)), A = s.act, u = A ? out(A.t / 0.18) : 1 - clamp(s.draw / 0.24);   // 등 뒤에서 뽑아 겨눈 쪽으로 내려온다
+      spr(ctx, "sword", 0, Math.cos(th) * 13, -30 + Math.sin(th) * 8, 0.68, { rot: th + mix(-1.5, 0.12, u) + (A && A.t > 0.18 ? 0.16 * Math.sin(A.t * 16) : 0) });
+    }
   }
   if (back) return;
   if ((awake || tier >= 2) && !behind) { if (awake) spr(ctx, "horns", 2, side ? -7 : 11, -37, 0.62); else for (let i = 0; i < 4; i++) spr(ctx, "scale", 0, (side ? -5 : 11) + i, -35 + i * 4.5, 0.2, { rot: 1.4 }); }

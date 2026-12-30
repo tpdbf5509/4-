@@ -69,7 +69,7 @@ import { leviathanInput, leviathanBasic, tickLeviathan, leviathanDown, leviathan
 import { LV_SLASH } from './leviathanData.js';
 import { dancerInput, dancerBasic, tickDancer, dancerDown, dancerOn, dancerLook, dancerLookId, dancerGuard, dancerSpd, packDancer, applyDancer, dancerKill } from './dancerJob.js';   // 히든 직업 010 화염의 무희 · 011 설화의 무희(12월 18일 — 격자 연습장에만)
 import { checkmaterOn, checkmaterLook, checkmaterInput, checkmaterBasic, tickCheckmater, checkmaterDown, checkmaterSpd, checkmaterTake, checkmaterKill, packCheckmater, applyCheckmater } from './checkmaterJob.js';   // 히든 직업 CHECKMATER 012(12월 29일 실제 게임 — 관리자 명령어로만)
-import { blackdragonOn, blackdragonInput, blackdragonBasic, tickBlackdragon, blackdragonDown, blackdragonSpd, blackdragonHurt, blackdragonGuard, blackdragonFill, blackdragonHold } from './blackdragonJob.js';   // 히든 직업 BLACK DRAGON 014 흑룡(12월 30일 — 격자 연습장에만)
+import { blackdragonOn, blackdragonInput, blackdragonBasic, tickBlackdragon, blackdragonDown, blackdragonSpd, blackdragonHurt, blackdragonGuard, blackdragonFill, blackdragonHold, blackdragonAimLock } from './blackdragonJob.js';   // 히든 직업 BLACK DRAGON 014 흑룡(12월 30일 — 격자 연습장에만)
 import { wukongOn, wukongInput, wukongBasic, tickWukong, wukongDown, wukongSpd, wukongTake, wukongHurt, wukongGuard, wukongFill } from './wukongJob.js';   // 히든 직업 WUKONG 013 제천대성(12월 30일 — 격자 연습장에만)
 import { kitsuneInput, kitsuneBasic, tickKitsune, kitsuneDown, kitsuneOn, kitsuneLook, kitsuneGuard, kitsuneTake, kitsuneKill, kitsuneFill, kitsuneSpd, packKs, applyKs } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만)
 import { weaponmasterInput, weaponmasterBasic, tickWeaponmaster, weaponmasterDown, weaponmasterOn, weaponmasterLook, weaponmasterGuard, weaponmasterKill, weaponmasterRaidKill, packWm, applyWm } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(12월 6일 — 격자 연습장에만)
@@ -1793,7 +1793,7 @@ export function rpgWalk(h, dt) {
   });
   if (!dx && !dy) return;
   const len = Math.hypot(dx, dy);
-  if (!bloodAimLock(h) && !bloodJobAimLock(h)) {                         // 레퀴엠 차징 중 포인터로 겨누면 몸 방향은 포인터가 정한다
+  if (!bloodAimLock(h) && !bloodJobAimLock(h) && !blackdragonAimLock(h)) {                         // 레퀴엠 차징 중 포인터로 겨누면 몸 방향은 포인터가 정한다
     if (dx) h.dir = dx < 0 ? -1 : 1;
     h.face = dy < 0 ? 2 : dx ? 1 : 0;              // 0 비스듬히 앞 · 1 옆 · 2 뒤
     h.look = [dx / len, dy / len]; h.lookF = h.face;
@@ -1829,7 +1829,7 @@ function walkTo(h, dt) {
     return void stopMove(h);
   }
   const hx = Math.abs(sx) > MOVE.look ? Math.sign(sx) : 0, hy = Math.abs(sy) > MOVE.look ? Math.sign(sy) : 0;
-  if (!bloodAimLock(h) && !bloodJobAimLock(h)) {
+  if (!bloodAimLock(h) && !bloodJobAimLock(h) && !blackdragonAimLock(h)) {
     if (hx) h.dir = hx;                              // 8방향으로 끊어 바라본다 — 거의 위아래로 걸을 때 좌우가 떨지 않게
     h.face = hy < 0 ? 2 : hx ? 1 : 0;
     h.look = [sx, sy]; h.lookF = h.face;

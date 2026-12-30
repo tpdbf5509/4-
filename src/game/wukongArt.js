@@ -272,7 +272,7 @@ export function drawWukongBody(ctx, q, time, sq, art) {
   if (q.k === "clone") {                           // 금빛 털로 빚은 분신 — 내 몸 그림을 금빛 하나로 눌러 비춘다
     const t = A.t - A.hitT[q.i], hit = t < 0.3, d = Math.hypot(A.x - x, (A.y - y) / SQ) || 1, jump = hit ? Math.sin(Math.min(1, t / 0.3) * Math.PI) * 26 : 0, X = x + (A.x - x) / d * jump, Y = y + (A.y - y) / d * jump, flip = A.x < x, v = Math.abs(A.y - y) > Math.abs(A.x - x) * 1.3 ? (A.y < y ? "back" : "front") : "side";
     const im = art?.(h, v), W = im && goldBody(im); shade(ctx, X, Y + 2, 14);
-    if (W) { const hh = 66, ww = hh * W.width / W.height; ctx.save(); ctx.translate(X, Y); if (flip) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false; ctx.drawImage(W, -ww / 2, -hh + 3, ww, hh); ctx.restore(); }
+    if (W) { const hh = /\/wukong-m\//.test(im.src) ? 66 * OWN : 66, ww = hh * W.width / W.height; ctx.save(); ctx.translate(X, Y); if (flip) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false; ctx.drawImage(W, -ww / 2, -hh + 3, ww, hh); ctx.restore(); }
     if (!hit) rod(ctx, X + (flip ? 9 : -9) - 6, Y - 6, X + (flip ? 9 : -9) + 6, Y - 60, 7, 2);
   } else if (q.k === "pillar") {
     const fall = A.T === undefined ? 0 : inn((A.t - A.T - PI.kick) / PI.fall), T2 = A.T === undefined ? Infinity : A.T + PI.kick + PI.fall, fade = A.k === "pillar" && A.on.fall ? clamp((T2 + (A.src.rage >= PI.roll.rage ? PI.roll.at + 0.1 : 0) + PI.end - A.t) / 0.2) : 1;
@@ -306,14 +306,19 @@ function goldBody(im) {
 const FX_HOLD = ["swing", "chop", "stab", "thrust", "lash", "dashcut"].map((k) => `sk_wk_${k}`);
 const busy = (h, s, g) => { const A = s.act; if (A && !(A.k === "clone" && A.T === undefined) && !(A.k === "pillar" && A.T === undefined) && !(A.k === "slab" && A.T === undefined) && A.k !== "chase" && A.k !== "form" && A.k !== "combo") return true; return !!g?.fx?.some((f) => f.own && f.pi === h.pi && FX_HOLD.includes(f.kind)); };
 const SASH = [0.62, 0.66, 0.7, 0.78, 0.85];         // 천 자락 크기 — 분노 단계(0 · 25 · 50 · 75 · 100)마다 조금씩 커진다. 색은 25 부터 진한 붉은색과 황금색
-export function drawWukongHero(ctx, h, back, time, g, view) {
+const OWN = 1.28;                                  // 남성 전용 그림(wukong-m)은 바탕 직업보다 이만큼 크다 — 봉 · 기류 · 분신도 함께 키운다
+export function drawWukongHero(ctx, h, back, time, g, view, own) {
+  ctx.save(); if (own) ctx.scale(OWN, OWN); hero(ctx, h, back, time, g, view, own); ctx.restore();
+}
+function hero(ctx, h, back, time, g, view, own) {
   const s = wukongSeen(h) || null, tier = s ? wkTier(s.rage) : 0; warm();
   if (back && s?.act && s.act.k !== "form" && s.act.k !== "ult" && s.act.t < 0.7) pfx(ctx, "halo", s.act.t, 0, -36, 0.72, tier);   // 시전 섬광 — 등 뒤 광배
   if (back) { if (s) pfx(ctx, "sash", time, 0, 2, SASH[tier], 0, { row: tier >= 3 ? 2 : tier ? 1 : 0 }); if (s) anim(ctx, "aura", time, 0, 4, tier >= 3 ? 1.05 : 0.8); }
   const behind = view === "back";
   if (back === (behind || WK_FORMS[s?.form]?.id === "giant") && s && !busy(h, s, g)) {     // 손에 든 봉 — 장봉은 비스듬히, 거대봉은 어깨에, 단봉은 짧게
     const f = WK_FORMS[s.form].id, sw = Math.sin(time * 2.2) * 0.8;
-    if (f === "giant") rod(ctx, 12, -14 + sw, -22, -76 + sw, 17, tier); else if (f === "short") rod(ctx, 6, -16 + sw, 17, -42 + sw, 8, tier); else rod(ctx, 4, 0 + sw, 18, -74 + sw, 7.5, tier);
+    if (f === "giant") rod(ctx, 12, -14 + sw, -22, -76 + sw, 17, tier); else if (f === "short") rod(ctx, 6, -16 + sw, 17, -42 + sw, 8, tier); else if (own) { const d = view === "side" ? 0 : 5; rod(ctx, 5 + d, sw, 15 + d, -72 + sw, 5.4, tier); }   // 전용 그림 — 갑옷이 보이게 가늘게, 손 자리(바깥쪽)에
+    else rod(ctx, 4, 0 + sw, 18, -74 + sw, 7.5, tier);
   }
   if (!back && tier >= 4 && Math.floor(time * 11) % 5 < 3) anim(ctx, "bolt", time, 0, 4, 1);
 }

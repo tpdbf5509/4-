@@ -1,8 +1,8 @@
-/* ── 히든 직업 WUKONG 013(제천대성) 그리기(12월 30일 — 격자 연습장) ─────────────
+/* ── 히든 직업 WUKONG 013(제천대성) 그리기(12월 30일 — 격자 연습장 · 실제 게임) ─────────────
    여의봉은 rod(손에 든 것) · big(커진 것) 조각을 이어 붙여 어떤 길이로든 그린다. 나머지는 작은 도트 시트(wukongPxData.js)다.
    - 한 번짜리(휘두름 · 충격 · 폭발)는 연출 fx sk_wk_*. 이어지는 모습(늘어나는 봉 · 회전 · 구름 · 분신 · 기둥 · 커진 봉)은 h.wk 상태에서 읽는다.
    - 이펙트는 판정 크기를 넘지 않게 작게 쓴다(사용자 「너무 크지않게」). 그림을 못 불러오면 그 조각만 빠진다. */
-import { wukongSeen, cloneAt, ultSweep } from "./wukongJob.js";
+import { wukongSeen, wukongAir, cloneAt, ultSweep } from "./wukongJob.js";
 import { WK_SRC, WK_PX, WK_ICONS } from "./wukongPxData.js";
 import { WK_FORMS, WK_POLE as PO, WK_COMBO as CO, WK_SLAB as SL, WK_WHIRL as WH, WK_PILLAR as PI, WK_HEAVY as HV, WK_SKY as SK, WK_ULT as UL, WK_COUNTER as CT, wkTier } from "./wukongData.js";
 
@@ -211,12 +211,14 @@ const FX = {
   },
   turn: (ctx, f, T) => anim(ctx, "hit", T, f.x + 12, f.y - 30, 0.9, { dur: f.life }) || pfx(ctx, "hoop", T, f.x, f.y - 32, 0.5, f.tier, { dur: f.life }),
 };
+// 같은 종류 연출을 한 화면에 그리는 수(rpgArt.js FX_LOD.cap) — 무리를 칠 때 타격 불꽃이 화면을 덮지 않게
+export const WUKONG_CAP = { sk_wk_hit: 16, sk_wk_spurt: 24, sk_wk_puff: 12, sk_wk_smash: 6, sk_wk_dust: 10, sk_wk_crack: 6 };
 export function drawWukongFx(ctx, f, p, sq, g, time, q) {
   if (!f.kind.startsWith("sk_wk_")) return false;
   const fn = FX[f.kind.slice(6)]; if (!fn) return true;
   SQ = sq; DETAIL = q ?? 1; warm();
   const h = f.follow ? g?.heroes?.[f.pi] : null;
-  ctx.save(); fn(ctx, f, p * f.life, h ? h.x : f.x, h ? h.y - (h.wk?.air || 0) : f.y); ctx.restore();
+  ctx.save(); fn(ctx, f, p * f.life, h ? h.x : f.x, h ? h.y - wukongAir(h) : f.y); ctx.restore();
   return true;
 }
 
@@ -288,9 +290,9 @@ export function drawWukongBody(ctx, q, time, sq, art) {
     const p = A.t - A.T, i = A.T === undefined ? (A.t < 0.15 ? A.t / 0.05 : 3 + Math.floor(A.t * 12) % 4) : p < CT.push.at - 0.06 ? 7 + Math.min(5, Math.max(0, p - 0.05) / CT.flurry.gap) : p < CT.push.at + 0.14 ? (p < CT.push.at ? 13 : 14) : 15 + (p - CT.push.at - 0.14) / 0.06;
     if (i < 18) spr(ctx, "asura", i, x, y, 0.95, { sx: A.ax < 0 ? -1 : 1, row: crim(tier) });
   } else if (q.k === "titan") { const p = titanAt(A); if (p) { shade(ctx, x, y, 90); spr(ctx, "titan", p.i, x, y + 6, TITAN, { sx: p.sx * p.thin, row: crim(tier) }); } }
-  else if (q.k === "ultrod") ultRod(ctx, h, A, h.x, h.y - h.wk.air - HAND, tier);
-  else if (q.k === "hawk") { const a = Math.atan2(A.ay * SQ, Math.abs(A.ax)); shade(ctx, x, y, 26); pfx(ctx, "hawk", A.t, x, y - 34 - h.wk.air, 0.8, tier, { sx: A.ax < 0 ? -1 : 1, rot: clamp(a, -0.7, 0.7) * (A.ax < 0 ? -1 : 1) }); }
-  else if (q.k === "tiger") { const a = Math.atan2(A.ay * SQ, Math.abs(A.ax)); shade(ctx, x, y, 40); pfx(ctx, "tiger", A.t - CO.tiger.from, x, y + 2 - h.wk.air, 0.95, tier, { sx: A.ax < 0 ? -1 : 1, rot: clamp(a, -0.35, 0.35) * (A.ax < 0 ? -1 : 1) }); }
+  else if (q.k === "ultrod") ultRod(ctx, h, A, h.x, h.y - wukongAir(h) - HAND, tier);
+  else if (q.k === "hawk") { const a = Math.atan2(A.ay * SQ, Math.abs(A.ax)); shade(ctx, x, y, 26); pfx(ctx, "hawk", A.t, x, y - 34 - wukongAir(h), 0.8, tier, { sx: A.ax < 0 ? -1 : 1, rot: clamp(a, -0.7, 0.7) * (A.ax < 0 ? -1 : 1) }); }
+  else if (q.k === "tiger") { const a = Math.atan2(A.ay * SQ, Math.abs(A.ax)); shade(ctx, x, y, 40); pfx(ctx, "tiger", A.t - CO.tiger.from, x, y + 2 - wukongAir(h), 0.95, tier, { sx: A.ax < 0 ? -1 : 1, rot: clamp(a, -0.35, 0.35) * (A.ax < 0 ? -1 : 1) }); }
   else if (q.k === "ape") { shade(ctx, x - A.sx * 88, y, 56); pfx(ctx, "ape", A.t - CO.ape.at + 0.42, x, y, 0.95, tier, { sx: A.sx }); }
 }
 // 분신 몸 — 원래 그림의 밝기만 남겨 금빛 네 단계로(그림마다 한 번)

@@ -1,5 +1,5 @@
 /* ── 히든 직업 WUKONG 013(제천대성 — 여의금고봉) — 수치는 모두 여기 한 곳(12월 30일 사용자 기획서 v2.0) ─────────────
-   규칙은 wukongJob.js, 그림은 wukongArt.js, 시트 규격은 wukongPxData.js. 격자 연습장에서만 켜진다(WUKONG.live).
+   규칙은 wukongJob.js, 그림은 wukongArt.js, 시트 규격은 wukongPxData.js. 12월 30일 실제 게임에 열었다. 얻는 길은 관리자 명령어(/제천대성)뿐이다.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 기획서에 없어 정한 값은 docs/규칙/히든-013-제천대성.md.
    at 은 그 동작을 시작한 뒤 판정 시각(초), r · len · w · reach 는 게임 거리(연습장 한 칸 = 50). 그림도 같은 at 을 읽는다.
    피해는 기획서 6장의 상대 피해량 그대로: 장봉 첫 타 = 100 = P(100). 스킬마다 단일 대상 합계는 tools/wukong.test.mjs 가 지킨다. */
@@ -7,10 +7,26 @@
 export const WUKONG_NAME = "WUKONG 013";
 export const WUKONG_TITLE = "제천대성";
 export const WUKONG_ID = "wukong";
-export const WUKONG = { live: false };   // false 면 격자 연습장 맵에서만
+export const WUKONG = { live: true };   // false 면 격자 연습장 맵에서만
 
 export const WK_BASE_MUL = 2.0;          // 다른 히든 직업과 같은 자리: 100% = 기준 피해 × 2.0
 const P = (pct) => (pct / 100) * WK_BASE_MUL;
+
+/* ── 직업 레벨 · 연마(12월 30일 사용자 「직업레벨과 연마 레벨 만들고」) — 경험치 표와 효과는 체크메이터 012(CK_JOB)와 같다(정한 값) ── */
+export const WK_JOB = {
+  maxLv: 200,
+  xp: { base: 10, per: 1, mob: 1, boss: 10, raid: 20, perMin: 120 },
+  train: { max: 50, base: 100, per: 20, cast: 10 },
+  fx: { lvDmg: 0.001, trDmg: 0.006 },    // 직업 레벨마다 모든 피해 +0.1% · 연마마다 그 갈래 피해 +0.6%
+};
+export const WK_COLORS = { gold: "#e8c874", red: "#c1484a" };
+// 갈래(정한 값) — 여의: 봉으로 치는 기술과 평타 · 변화: 몸을 바꾸고 움직이는 기술 · 천지: 산과 바다와 하늘을 부르는 큰 기술
+export const WK_TRAIN_NAMES = ["여의 연마", "변화 연마", "천지 연마"];
+export const WK_TRAIN_OF = { basic: 0, pole: 0, whirl: 0, heavy: 0, form: 0, combo: 1, chase: 1, counter: 1, cloud: 1, clone: 1, slab: 2, pillar: 2, sky: 2, ult: 2 };
+// 판정(wukongJob.js)과 화면(HiddenStat)이 같은 식을 쓴다. J = { lv, xp, tr: [[연마 레벨, 경험치] × 3] }
+export const wkLvDmg = (J) => Math.max(0, Math.min(WK_JOB.maxLv, (J && +J.lv) || 1)) * WK_JOB.fx.lvDmg;
+export const wkTrDmg = (J, i) => Math.max(0, Math.min(WK_JOB.train.max, (J && Array.isArray(J.tr) && J.tr[i] && +J.tr[i][0]) || 0)) * WK_JOB.fx.trDmg;
+export const wkDmgMul = (J, k) => (1 + wkLvDmg(J)) * (1 + wkTrDmg(J, WK_TRAIN_OF[k]));
 
 /* ── 3장 역천지분(분노) ── */
 export const WK_RAGE = {

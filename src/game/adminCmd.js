@@ -50,6 +50,13 @@ import { KITSUNE, KITSUNE_NAME, KS_JOB } from "./kitsuneData.js";
 import { unlockDancer, dropDancer } from "./dancerJob.js";   // 010 · 011 무희(12월 19일 실제 게임)
 import { unlockCheckmater, dropCheckmater } from "./checkmaterJob.js";   // CHECKMATER 012(12월 29일 실제 게임 — 얻는 길은 이 명령어뿐)
 import { CHECKMATER_ID, CHECKMATER_NAME, CK_JOB, CK_TRAIN_NAMES } from "./checkmaterData.js";
+import { unlockWukong, dropWukong } from "./wukongJob.js";   // WUKONG 013(12월 30일 실제 게임 — 얻는 길은 이 명령어뿐)
+import { WUKONG_ID, WUKONG_NAME, WK_JOB, WK_TRAIN_NAMES } from "./wukongData.js";
+/* 직업 레벨과 연마 셋을 받는 히든 직업 명령어 — /이름 <사람> [직업레벨 | 연마 N | 연마 a b c | 끄기] */
+const HJ_CMD = [
+  { cmd: "체크메이터", en: "checkmater", id: CHECKMATER_ID, name: CHECKMATER_NAME, job: CK_JOB, tr: CK_TRAIN_NAMES, on: unlockCheckmater, off: dropCheckmater },
+  { cmd: "제천대성", en: "wukong", id: WUKONG_ID, name: WUKONG_NAME, job: WK_JOB, tr: WK_TRAIN_NAMES, on: unlockWukong, off: dropWukong },
+];
 import { DANCER, FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, DC_JOB } from "./dancerData.js";
 import { GAMBLER, GAMBLER_ID, GAMBLER_NAME } from "./gamblerData.js";
 import { MATERIALS } from "./itemData.js";
@@ -75,6 +82,7 @@ const HELP = [
   "/키츠네 <이름> [직업레벨 | 연마 N | 끄기] — 테스트 서버 전용: 히든 직업 Kitsune 009 켜기 · 끄기",
   "/엔카 · /세카 <이름> [직업레벨 | 연마 N | 끄기] — 히든 직업 ENKA 010 · SEKKA 011 켜기 · 끄기",
   "/체크메이터 <이름> [직업레벨 | 연마 N | 연마 기물 특수 전략 | 끄기] — 히든 직업 CHECKMATER 012 켜기 · 직업 레벨 · 연마 셋(한꺼번에 또는 따로) · 끄기",
+  "/제천대성 <이름> [직업레벨 | 연마 N | 연마 여의 변화 천지 | 끄기] — 히든 직업 WUKONG 013 켜기 · 직업 레벨 · 연마 셋(한꺼번에 또는 따로) · 끄기",
   "/웨폰마스터 <이름> [전부 | 직업레벨 | 연마 <0~50> | 끄기] — 테스트 서버 전용: 히든 직업 Weapon Master 008 켜기(전부 = 무기 16종) · 직업 레벨 · 연마 셋 · 끄기",
   "/섬멸자 <이름> [직업레벨 | 끄기 | 연마 <0~50> | 루트 <0~8>] — 총사 2차 각성 섬멸자 켜기(1차 총사만) · 직업 레벨 · 연마 셋 · 끄기 · 루트 단계로 옮기기",
   "/도박꾼 <이름> [직업레벨 | 끄기 | 연마 <0~50>] — 히든 직업 Gambler 002 켜기(시험용) · 직업 레벨 · 연마 셋 레벨 바꾸기 · 끄기",
@@ -668,27 +676,29 @@ export function rpgAdminCmd(g, pi, text) {
     return true;
   }
 
-  if (cmd === "체크메이터" || cmd.toLowerCase() === "checkmater") {   // 히든 직업 CHECKMATER 012(12월 29일) — /키츠네 와 같은 꼴. 연마는 숫자 하나면 셋 모두, 셋이면 기물 · 특수 · 전략 차례
+  const HJ = HJ_CMD.find((q) => q.cmd === cmd || q.en === cmd.toLowerCase());
+  if (HJ) {                                       // CHECKMATER 012 · WUKONG 013 — 연마는 숫자 하나면 셋 모두, 셋이면 갈래 차례대로
+    const kinds = HJ.tr.map((n) => n.replace(" 연마", ""));
     const at = words.lastIndexOf("연마"), nums = at > 0 ? words.slice(at + 1) : [], tune = (nums.length === 1 || nums.length === 3) && nums.every((n) => /^[0-9]{1,2}$/.test(n));
     if (tune) words.splice(at);
-    const last = tune ? "" : words[words.length - 1] || "", off = last === "끄기", lv = /^[0-9]{1,3}$/.test(last) ? Math.min(CK_JOB.maxLv, Number(last)) : 0;
+    const last = tune ? "" : words[words.length - 1] || "", off = last === "끄기", lv = /^[0-9]{1,3}$/.test(last) ? Math.min(HJ.job.maxLv, Number(last)) : 0;
     if (off || lv) words.pop();
     const [ti, rest] = takeName(g, pi, words);
-    if (ti < 0 || rest.length) return void say("이름이나 숫자를 다시 봐 주세요. 예) /체크메이터 나 · /체크메이터 나 100(직업 레벨) · /체크메이터 나 연마 30(셋 모두) · /체크메이터 나 연마 10 20 30(기물 · 특수 · 전략) · /체크메이터 나 끄기");
+    if (ti < 0 || rest.length) return void say(`이름이나 숫자를 다시 봐 주세요. 예) /${HJ.cmd} 나 · /${HJ.cmd} 나 100(직업 레벨) · /${HJ.cmd} 나 연마 30(셋 모두) · /${HJ.cmd} 나 연마 10 20 30(${kinds.join(" · ")}) · /${HJ.cmd} 나 끄기`);
     const t = g.heroes[ti];
     if (!t.loaded || !t.bag) return void say("그 사람의 기록을 아직 불러오는 중입니다.");
     if (trading(t)) return void say("그 사람은 거래 중입니다.");
     if ((t.dvs ?? -1) >= 0) return void say(`${who(g, ti)}님이 결투 중이라 바꿀 수 없습니다.`);
     if (t.bag.hj && t.bag.hj.trial) return void say(`${who(g, ti)}님이 해금 시험 중입니다. 시험이 끝난 뒤 다시 해 주세요.`);
     if (off) {
-      if (t.bag.hj?.active !== CHECKMATER_ID) return void say(`${who(g, ti)}님은 ${CHECKMATER_NAME} 가 아닙니다.`);
-      dropCheckmater(t); bump(t); return void say(`${who(g, ti)}님의 ${CHECKMATER_NAME} 를 껐습니다.`);
+      if (t.bag.hj?.active !== HJ.id) return void say(`${who(g, ti)}님은 ${HJ.name} 가 아닙니다.`);
+      HJ.off(t); bump(t); return void say(`${who(g, ti)}님의 ${HJ.name} 를 껐습니다.`);
     }
-    unlockCheckmater(t, { ...(lv ? { lv } : {}), ...(tune ? { tr: CK_TRAIN_NAMES.map((_, i) => [Math.min(CK_JOB.train.max, Number(nums[i] ?? nums[0])), 0]) } : {}) });
+    HJ.on(t, { ...(lv ? { lv } : {}), ...(tune ? { tr: HJ.tr.map((_, i) => [Math.min(HJ.job.train.max, Number(nums[i] ?? nums[0])), 0]) } : {}) });
     bump(t);
-    const J = t.bag.hj.jobs[CHECKMATER_ID];
-    say(`${who(g, ti)}님을 ${CHECKMATER_NAME}(직업 레벨 ${J.lv} · ${CK_TRAIN_NAMES.map((n, i) => `${n} ${J.tr[i][0]}`).join(" · ")})로 바꿨습니다.`);
-    if (ti !== pi) sys(g, ti, `관리자가 히든 직업 ${CHECKMATER_NAME} 를 열었습니다.`);
+    const J = t.bag.hj.jobs[HJ.id];
+    say(`${who(g, ti)}님을 ${HJ.name}(직업 레벨 ${J.lv} · ${HJ.tr.map((n, i) => `${n} ${J.tr[i][0]}`).join(" · ")})로 바꿨습니다.`);
+    if (ti !== pi) sys(g, ti, `관리자가 히든 직업 ${HJ.name} 를 열었습니다.`);
     return true;
   }
 

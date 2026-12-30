@@ -38,11 +38,11 @@ const dmg = (s, { rage = 0, form = 0, at = 90, go } = {}) => {
 };
 const UNIT = dmg('pole') / 420;                  // 기획서 「여의만봉 = 420」 한 단위
 
-test('연습장에서만 켜진다 · 스킬 13칸 · 키가 겹치지 않는다', () => {
-  assert.equal(WUKONG.live, false);
+test('실제 게임에 열려 있다 · 스킬 13칸 · 키가 겹치지 않는다', () => {
+  assert.equal(WUKONG.live, true);
   const g = world(), h = g.heroes[0];
   assert.ok(wukongOn(h)); assert.equal(hiddenOf(h), 'wukong');
-  h.map = 'plaza'; assert.ok(!wukongOn(h)); rpgStep(g, 1 / 60); assert.equal(h.wk, null);
+  h.map = 'plaza'; assert.ok(wukongOn(h));
   assert.equal(WK_SLOTS.length, 13); assert.equal(new Set(WK_SLOTS.map((q) => q.act)).size, 13);
   assert.deepEqual(WK_SLOTS.map((q) => q.s), Object.keys(WK_SKILLS));
 });

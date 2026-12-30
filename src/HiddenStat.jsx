@@ -19,6 +19,8 @@ import { DC_JOB, DC_TRAIN_NAMES, FLAME_NAME, FLAME_TITLE, FROST_NAME, FROST_TITL
 import { dcJobNeed, dcTrainNeed } from "./game/dancerJob.js";
 import { CK_JOB, CK_COLORS, CK_TRAIN_NAMES, CHECKMATER_NAME, CHECKMATER_TITLE, ckLvDmg, ckTrDmg } from "./game/checkmaterData.js";
 import { ckJobNeed, ckTrainNeed } from "./game/checkmaterJob.js";
+import { WK_JOB, WK_COLORS, WK_TRAIN_NAMES, WUKONG_NAME, WUKONG_TITLE, wkLvDmg, wkTrDmg } from "./game/wukongData.js";
+import { wkJobNeed, wkTrainNeed } from "./game/wukongJob.js";
 import { SX_JOB, SX_TRAIN_NAMES, SX_TRAIN_FX, SX_PASSIVE, sxJobNeed, sxTrainNeed } from "./game/sxJob.js";
 import { SX } from "./game/sxQuestData.js";
 
@@ -61,6 +63,10 @@ const JOBS = {
   checkmater: { D: CK_JOB, name: CHECKMATER_NAME, title: CHECKMATER_TITLE, trains: CK_TRAIN_NAMES, jobNeed: ckJobNeed, trainNeed: ckTrainNeed,
     head: CK_COLORS.gold, bar: CK_COLORS.violet,
     eff: (v) => [`모든 피해 +${pc(ckLvDmg(v))}`, ...CK_TRAIN_NAMES.map((n, i) => `${n.replace(" 연마", "")} 피해 +${pc(ckTrDmg(v, i))}`)] },
+  // WUKONG 013(12월 30일) — 체크메이터와 같은 꼴
+  wukong: { D: WK_JOB, name: WUKONG_NAME, title: WUKONG_TITLE, trains: WK_TRAIN_NAMES, jobNeed: wkJobNeed, trainNeed: wkTrainNeed,
+    head: WK_COLORS.gold, bar: WK_COLORS.red,
+    eff: (v) => [`모든 피해 +${pc(wkLvDmg(v))}`, ...WK_TRAIN_NAMES.map((n, i) => `${n.replace(" 연마", "")} 피해 +${pc(wkTrDmg(v, i))}`)] },
   // 총사 2차 섬멸자(12월 21일) — 일반 직업의 2차 각성. 연마는 직업 Lv.20 · 30 · 40 에 열린다. 효과 줄 — 계열 피해 · 대기 · 직업 레벨 몫 · 패시브
   specialist: { D: SX_JOB, name: SX.name, title: "총사 2차", trains: SX_TRAIN_NAMES, jobNeed: sxJobNeed, trainNeed: sxTrainNeed,
     head: "#bfe6ff", bar: "#5f8fbf",

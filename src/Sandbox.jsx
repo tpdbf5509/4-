@@ -61,7 +61,7 @@ import { BLACKDRAGON_NAME, BLACKDRAGON_ID, BD_SLOTS, BD_SKILLS, BD_BASIC, BD_AWA
 import { unlockBlackdragon, blackdragonView, blackdragonTest } from "./game/blackdragonJob.js";
 import { blackdragonIconStyle } from "./game/blackdragonArt.js";
 import { BlackdragonBar } from "./BlackdragonHud.jsx";
-import { WUKONG_NAME, WUKONG_ID, WK_SLOTS, WK_SKILLS, WK_BASIC, WK_FORMS } from "./game/wukongData.js";   // 히든 직업 WUKONG 013 제천대성(12월 30일 — 연습장에만)
+import { WUKONG_NAME, WUKONG_ID, WK_SLOTS, WK_SKILLS, WK_BASIC, WK_FORMS } from "./game/wukongData.js";   // 히든 직업 WUKONG 013 제천대성(12월 30일)
 import { unlockWukong, wukongView, wukongRage } from "./game/wukongJob.js";
 import { wukongIconStyle } from "./game/wukongArt.js";
 import { WukongBar } from "./WukongHud.jsx";
@@ -241,7 +241,7 @@ function sandboxWorld(c) {
     refreshHp(h, true);
   }
   if (c.adv === BLACKDRAGON_ID) { unlockBlackdragon(h); refreshHp(h, true); }   // BLACK DRAGON 014 — 연습장에서만 켠다(BLACKDRAGON.live)
-  if (c.adv === WUKONG_ID) { unlockWukong(h); refreshHp(h, true); }   // WUKONG 013 — 연습장에서만 켠다(WUKONG.live). 직업 레벨 · 연마 없음
+  if (c.adv === WUKONG_ID) { unlockWukong(h); refreshHp(h, true); }   // WUKONG 013 — 직업 레벨 1 · 연마 0 으로 켠다
   if (c.adv === CHECKMATER_ID) {                  // CHECKMATER 012 — 연습장에서만 켠다(CHECKMATER.live)
     const n = (v, a, b) => Math.max(a, Math.min(b, Math.floor(v) || 0));
     unlockCheckmater(h, { lv: n(c.ckLv, 1, CK_JOB.maxLv), tr: [0, 1, 2].map((i) => [n((c.ckTr || [])[i], 0, CK_JOB.train.max), 0]) });

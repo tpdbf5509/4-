@@ -23,6 +23,8 @@ export const BD_PX = {
   crack: { w: 225, h: 189, n: 11, cols: 11, cx: 101, cy: 94, fps: 10 }, // 진홍 균열(바닥)
   scale: { w: 46, h: 34, n: 8, cols: 8, cx: 22, cy: 17, fps: 10, loop: 1 }, // 비늘 한 장
   fang: { w: 275, h: 123, n: 11, cols: 11, cx: 0, cy: 61, fps: 24 }, // 용아
+  nova: { w: 662, h: 494, n: 18, cols: 6, cx: 332, cy: 364, fps: 18 }, // 흑염 대폭발(큰 마무리 뒤)
+  flame: { w: 111, h: 149, n: 10, cols: 10, cx: 60, cy: 131, fps: 24 }, // 칼길에서 솟는 불길 — 줄 1 은 붉은 불길이 앞
   sword: { w: 147, h: 36, n: 3, cols: 3, cx: 38, cy: 18, fps: 10, loop: 1 }, // 흑룡검 — 칸 0 뽑은 검 · 1 검집에 든 검 · 2 빈 검집
   horns: { w: 78, h: 53, n: 3, cols: 3, cx: 39, cy: 25, fps: 10, loop: 1 }, // 반인반룡 — 칸 0 옆 뿔 · 1 앞 뿔 · 2 용의 팔
 };

@@ -25,7 +25,8 @@ const warm = () => { if (!warmed) { warmed = 1; Object.keys(BD_PX).forEach(load)
 function cell(ctx, name, i, row = 0) {
   const S = BD_PX[name], im = load(name); if (!im) return;
   const N = Math.round(S.n * (S.up || 1)), f = Math.floor(clamp((S.loop ? i % S.n : i) * (S.up || 1) + 1e-6, 0, N - 1)), lines = Math.ceil(N / S.cols);
-  ctx.imageSmoothingEnabled = false; ctx.drawImage(im, (f % S.cols) * S.w, (row * lines + Math.floor(f / S.cols)) * S.h, S.w, S.h, -S.cx, -S.cy, S.w, S.h);
+  const q = S.q || 1; ctx.imageSmoothingEnabled = q > 1; if (q > 1) ctx.imageSmoothingQuality = "high";   // 사용자 그림(흑룡도)은 도트가 아니라 매끈하게 줄인다
+  ctx.drawImage(im, (f % S.cols) * S.w, (row * lines + Math.floor(f / S.cols)) * S.h, S.w, S.h, -S.cx / q, -S.cy / q, S.w / q, S.h / q);
 }
 // (x, y) 에 기준점. flat 이면 바닥 비율로 눌러 그린다(방향이 있는 참격)
 function spr(ctx, name, i, x, y, k = 1, { a = 1, rot = 0, sx = 1, sy = 1, row = 0, flat = 0 } = {}) {
@@ -243,7 +244,7 @@ function hero(ctx, h, back, time, view, own) {
     if (awake) drake(ctx, curve((v) => [-8 - v * 82, -14 + 14 * Math.sin(v * 2.4) + v * (6 + 16 * Math.sin(time * 3 - v * 3))], 1, 0, 24), { k: 0.4, head: 0, legs: 0 });
   }
   const drawn = s && (s.draw > 0 || s.act), small = own ? 1 / OWN : 1;   // 검은 전용 그림에서도 같은 크기
-  if (own ? back : back === behind) spr(ctx, "sword", drawn ? 2 : 1, side ? 3 : -5, -25 + sw, 0.6 * small, { rot: 2.72, sy: -1 });   // 검집은 몸 앞(뒷모습이면 몸 뒤). 전용 그림은 옷이 가리지 않게 늘 몸 뒤
+  if (own ? back : back === behind) spr(ctx, "sword", drawn ? 2 : 1, (side ? 3 : -5) + (own ? 9 : 0), (own ? -28 : -25) + sw, (own ? 0.68 : 0.6) * small, { rot: 2.72, sy: -1 });   // 검집은 몸 앞(뒷모습이면 몸 뒤). 전용 그림은 옷이 가리지 않게 늘 몸 뒤
   if (back === behind) {                            // 뽑은 검은 몸 앞(뒷모습이면 몸 뒤)
     if (drawn) {
       const [lx, ly] = s.look || [h.dir || 1, 0], th = Math.atan2(ly * SQ, lx * (h.dir || 1)), A = s.act, u = A ? out(A.t / 0.18) : 1 - clamp(s.draw / 0.24);   // 등 뒤에서 뽑아 겨눈 쪽으로 내려온다

@@ -22,7 +22,7 @@ PICK = {
     "pool": (1, [{}], "검은 수면(바닥, 반지름 206)"), "mirror": (0, [{}], "역방향 참격"), "bolt": (1, [{}], "붉은 전류 한 도막(160)"), "thunder": (0, [{}], "묵뢰"),
     "claw": (0, [{}], "용의 왼손"), "aura": (1, C(3), "역린의 붉은 연기 — 줄은 세기"), "crack": (0, [{}], "진홍 균열(바닥)"), "scale": (1, [{}], "비늘 한 장"), "fang": (0, [{}], "용아 — 소용돌이 창"),
     "nova": (0, [{}], "흑염 대폭발(큰 마무리 뒤, 절반 크기)"), "flame": (0, [{"crim": i % 2, "core": i // 2} for i in range(4)], "칼길에서 솟는 불길 — 줄 1 은 붉은 불길, 줄 2 · 3 은 그 속"),
-    "sword": (1, [{}], "흑룡검 — 칸 0 뽑은 검 · 1 검집에 든 검 · 2 빈 검집"), "horns": (1, [{}], "반인반룡 — 칸 0 옆 뿔 · 1 앞 뿔 · 2 용의 팔"),
+    "sword": (1, [{}], "흑룡도(사용자 그림, 도트가 아니다) — 칸 0 뽑은 검 · 1 검집에 든 검 · 2 빈 검집"), "horns": (1, [{}], "반인반룡 — 칸 0 옆 뿔 · 1 앞 뿔 · 2 용의 팔"),
 }
 # 장면 사이를 메우는 배수 — 게임은 옛 칸 번호(n) 그대로 쓰고 그 사이 장면까지 고른다(12월 30일 사용자 「끊겨보여서 어색해」)
 UP = {**{n: 2 for n in ("bite", "slash", "line", "hit", "burst", "ring", "rift", "pool", "mirror", "claw", "aura", "crack", "fang", "flame")}, "nova": 5 / 3}
@@ -55,18 +55,40 @@ def icons(sheets):
         S.paste(T, (j * 48, 0))
     S.save(os.path.join(OUT, "icons.webp"), lossless=True, method=6)
 
+# 흑룡도(黑龍刀) — 12월 31일 사용자 그림(design/blackdragon-job/sword.png, 왼쪽 납도 · 오른쪽 발도). 손잡이가 왼쪽으로 가게 눕히고 코등이를 기준점에 둔다
+SWORD_Q, SWORD_LEN, SWORD_FAT = 3, 150, 1.25      # 한 칸을 세 배로 촘촘히 담는다 · 손잡이 끝에서 칼끝까지 · 작은 화면에서 깃과 용무늬가 보이게 폭만 키운 몫(정한 값)
+def sword():
+    from scipy import ndimage
+    a = np.asarray(Image.open(os.path.join(ROOT, "design/blackdragon-job/sword.png")).convert("RGB")).astype(float); bg = np.median(a[:20].reshape(-1, 3), 0); d = np.abs(a - bg).max(2)
+    g, _ = ndimage.label(d < 16); out = ~np.isin(g, list(set(np.r_[g[0], g[-1], g[:, 0], g[:, -1]]) - {0})); near = out & ndimage.binary_dilation(~out, iterations=2)
+    al = np.where(near, np.clip(d / np.maximum(ndimage.maximum_filter(d, 5), 1), 0, 1), out * 1.0); rgb = np.where(near[..., None], np.clip((a - bg * (1 - al[..., None])) / np.maximum(al[..., None], .1), 0, 255), a)
+    body, n = ndimage.label(al > .3); big = np.argsort(ndimage.sum(np.ones(body.shape), body, range(1, n + 1)))[::-1][:2] + 1; big = sorted(big, key=lambda i: np.where(body == i)[1].mean())
+    k = SWORD_LEN * SWORD_Q / 1535; W, H, cx, cy = 164 * SWORD_Q, 38 * SWORD_Q, 36 * SWORD_Q, 18 * SWORD_Q; fr = []
+    yy, xx = np.mgrid[:a.shape[0], :a.shape[1]]
+    for i, px in ((big[1], 604), (big[0], 325), (big[0], 325)):                    # 뽑은 검 · 검집에 든 검 · 빈 검집
+        m = ndimage.binary_dilation(body == i, iterations=2) * al
+        if len(fr) == 2: m = m * (yy < 1165) * ((yy < 1010) | ((xx > 277) & (xx < 352)))   # 빈 검집은 코등이와 깃을 뺀 것
+        f = Image.fromarray(np.dstack([rgb, m * 255]).round().astype(np.uint8), "RGBA").rotate(-90, expand=True)          # (x, y) → (높이 - y, x)
+        f = f.resize((round(f.width * k), round(f.height * k * SWORD_FAT)), Image.LANCZOS); c = Image.new("RGBA", (W, H)); c.paste(f, (round(cx - (a.shape[0] - 1250) * k), round(cy - px * k * SWORD_FAT)))
+        q = np.array(c); rim = ndimage.binary_dilation(q[..., 3] > 110, iterations=2) & (q[..., 3] < 200); u = Image.new("RGBA", (W, H)); v = np.array(u); v[rim] = (0x8c, 0x88, 0x98, 255)   # 검은 칼이 어두운 바닥에 묻히지 않게 옅은 은빛 테
+        u = Image.fromarray(v); u.alpha_composite(c); fr.append(np.array(u))
+    return [fr], cx, cy
+
 def render(root, tmp, only):
     for job in ("wukong", "blackdragon"):
         into = os.path.join(root, "src/fx", job); os.makedirs(into, exist_ok=True)
         for f in glob.glob(os.path.join(HERE, "..", job, "fx/*.js")): shutil.copy(f, into)
     def one(j):
         n, i, o = j; subprocess.run(["node", "tools/render.mjs", f"blackdragon/{n}", "--sheet", "--no-actor", "--out", os.path.join(tmp, f"{n}{i}"), "--opts", json.dumps({"light": 0, **o}), "--fps", str(round(fps(n) * UP.get(n, 1)))], cwd=root, check=True, capture_output=True)
-    with ThreadPoolExecutor(4) as ex: list(ex.map(one, [(n, i, o) for n, v in PICK.items() if not only or n in only for i, o in enumerate(v[1])]))
+    with ThreadPoolExecutor(4) as ex: list(ex.map(one, [(n, i, o) for n, v in PICK.items() if n != "sword" and (not only or n in only) for i, o in enumerate(v[1])]))
 
 def pack(tmp):
     os.makedirs(OUT, exist_ok=True); rows = []; sheets = {}
     for n, (loop, opts, note) in PICK.items():
         fr = []
+        if n == "sword":
+            fr, cx, cy = sword(); h, w = fr[0][0].shape[:2]; sheet = Image.new("RGBA", (w * 3, h)); [sheet.paste(Image.fromarray(f), (j * w, 0)) for j, f in enumerate(fr[0])]; sheet.save(os.path.join(OUT, "sword.webp"), quality=95, method=6)
+            q = SWORD_Q; sheets[n] = ([[np.array(Image.fromarray(f).resize((w // q, h // q), Image.LANCZOS)) for f in fr[0]]], cx // q, cy // q); rows.append(f"  sword: {{ w: {w}, h: {h}, n: 3, cols: 3, cx: {cx}, cy: {cy}, fps: 10, loop: 1, q: {q} }}, // {note}"); continue
         for r in range(len(opts)):
             base = os.path.join(tmp, f"{n}{r}", "blackdragon", n, n); m = json.load(open(base + ".json"))["meta"]["pixelfx"]; w, h = m["frameSize"]; c = m["columns"]; im = np.array(Image.open(base + ".png").convert("RGBA")); L = []
             for i in range(m["frames"]):
@@ -83,7 +105,7 @@ def pack(tmp):
         v = {"w": fw, "h": fh, "n": round(N / up, 3) if N % up else int(N / up), "cols": cols, "cx": int(m["pivot"][0] - x0), "cy": int(m["pivot"][1] - y0), "fps": fps(n), **({"up": round(up, 4)} if up != 1 else {}), **({"loop": 1} if loop else {})}
         rows.append(f"  {n}: {{ " + ", ".join(f"{a}: {b}" for a, b in v.items()) + f" }}, // {note}")
     icons(sheets)
-    open(os.path.join(ROOT, "src/game/blackdragonPxData.js"), "w").write("/* 히든 직업 BLACK DRAGON 014 — 도트 시트 규격. design/effects/pixelfx/blackdragon/pack.py 가 쓴다(손으로 고치지 않는다).\n   w · h 한 칸, n 칸 수, up 한 칸을 나눈 장면 수, cols 한 줄 칸 수(넘으면 다음 줄로), cx · cy 기준점, fps 빠르기, loop 되풀이. 색 · 부위 줄은 그 아래로 이어진다 */\nexport const BD_SRC = \"/assets/game/rpg/effects/hidden-jobs/blackdragon/\";\nexport const BD_PX = {\n" + "\n".join(rows) + "\n};\nexport const BD_ICONS = " + json.dumps([n for n, _ in ICONS]) + ";   // icons.webp 의 칸 차례\n")
+    open(os.path.join(ROOT, "src/game/blackdragonPxData.js"), "w").write("/* 히든 직업 BLACK DRAGON 014 — 도트 시트 규격. design/effects/pixelfx/blackdragon/pack.py 가 쓴다(손으로 고치지 않는다).\n   w · h 한 칸, n 칸 수, q 촘촘히 담은 배수(사용자 그림), up 한 칸을 나눈 장면 수, cols 한 줄 칸 수(넘으면 다음 줄로), cx · cy 기준점, fps 빠르기, loop 되풀이. 색 · 부위 줄은 그 아래로 이어진다 */\nexport const BD_SRC = \"/assets/game/rpg/effects/hidden-jobs/blackdragon/\";\nexport const BD_PX = {\n" + "\n".join(rows) + "\n};\nexport const BD_ICONS = " + json.dumps([n for n, _ in ICONS]) + ";   // icons.webp 의 칸 차례\n")
 
 if __name__ == "__main__":
     render(os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3]), sys.argv[4:]) if sys.argv[1] == "render" else pack(sys.argv[1])

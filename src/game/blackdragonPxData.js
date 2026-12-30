@@ -1,5 +1,5 @@
 /* 히든 직업 BLACK DRAGON 014 — 도트 시트 규격. design/effects/pixelfx/blackdragon/pack.py 가 쓴다(손으로 고치지 않는다).
-   w · h 한 칸, n 칸 수, up 한 칸을 나눈 장면 수, cols 한 줄 칸 수(넘으면 다음 줄로), cx · cy 기준점, fps 빠르기, loop 되풀이. 색 · 부위 줄은 그 아래로 이어진다 */
+   w · h 한 칸, n 칸 수, q 촘촘히 담은 배수(사용자 그림), up 한 칸을 나눈 장면 수, cols 한 줄 칸 수(넘으면 다음 줄로), cx · cy 기준점, fps 빠르기, loop 되풀이. 색 · 부위 줄은 그 아래로 이어진다 */
 export const BD_SRC = "/assets/game/rpg/effects/hidden-jobs/blackdragon/";
 export const BD_PX = {
   head: { w: 100, h: 96, n: 13, cols: 13, cx: 50, cy: 48, fps: 10, loop: 1 }, // 흑룡 머리 — 칸은 각도 -90 ~ 90도(15도 간격), 줄 0 다문 입 · 1 벌린 입
@@ -25,7 +25,7 @@ export const BD_PX = {
   fang: { w: 265, h: 112, n: 11, cols: 15, cx: 0, cy: 50, fps: 24, up: 2 }, // 용아 — 소용돌이 창
   nova: { w: 313, h: 295, n: 18.6, cols: 13, cx: 159, cy: 238, fps: 18, up: 1.6667 }, // 흑염 대폭발(큰 마무리 뒤, 절반 크기)
   flame: { w: 81, h: 175, n: 11, cols: 22, cx: 40, cy: 167, fps: 24, up: 2 }, // 칼길에서 솟는 불길 — 줄 1 은 붉은 불길, 줄 2 · 3 은 그 속
-  sword: { w: 147, h: 36, n: 3, cols: 3, cx: 38, cy: 18, fps: 10, loop: 1 }, // 흑룡검 — 칸 0 뽑은 검 · 1 검집에 든 검 · 2 빈 검집
+  sword: { w: 492, h: 114, n: 3, cols: 3, cx: 108, cy: 54, fps: 10, loop: 1, q: 3 }, // 흑룡도(사용자 그림, 도트가 아니다) — 칸 0 뽑은 검 · 1 검집에 든 검 · 2 빈 검집
   horns: { w: 78, h: 53, n: 3, cols: 3, cx: 39, cy: 25, fps: 10, loop: 1 }, // 반인반룡 — 칸 0 옆 뿔 · 1 앞 뿔 · 2 용의 팔
 };
 export const BD_ICONS = ["fire", "draw", "cross", "fang", "flurry", "spin", "scales", "thunder", "coil", "fall", "twin", "nine", "domain", "heaven", "end", "sever", "awake"];   // icons.webp 의 칸 차례

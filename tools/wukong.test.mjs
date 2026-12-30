@@ -82,7 +82,7 @@ test('강화 — 정한 분노부터 더 세고, 먼 적 · 뒤쪽만 노리는 
   const up2 = (r) => 1 + WK_RAGE.tiers[wkTier(r)][1], k = (s, r) => dmg(s, { rage: r }) / UNIT / up2(r);
   const near = (a, b, m) => assert.ok(Math.abs(a - b) < b * 0.01, `${m} ${a} ≠ ${b}`);
   near(k('pole', 50), 540, '여의만봉'); near(k('combo', 50), 600, '칠십이변'); near(k('whirl', 50), 800, '질풍회천'); near(k('chase', 75), 1000, '축지난무');
-  near(k('cloud', 50), 960, '근두운'); near(k('clone', 75), 1050, '신외신법'); near(k('sky', 75), 2000, '천궁대란'); near(k('ult', 100), 3000, '일봉멸천(앞)');
+  near(k('cloud', 50), 960, '근두운'); near(k('clone', 75), 1050, '신외신법'); near(k('sky', 75), 2000, '천궁대란'); near(k('ult', 100), 3750, '일봉멸천');
 });
 
 test('삼두육비 — 막지 못해도 공격 · 막으면 즉시 · 정밀하면 포효와 분노 20', () => {
@@ -113,10 +113,10 @@ test('천근추 — 짧게 떼면 약하고 끝까지 모으면 도착점에 두
   const g = world(), h = g.heroes[0], [m] = put(g, [90, 0]); h.wk.rage = 100; h.wk.maxT = 15; cast(g, 'heavy', [m.x, m.y]); run(g, 1.02); assert.equal(h.wk.act.c, 1, '분노 100 은 1초에 완충');
 });
 
-test('일봉멸천 — 14.9초에 써도 뒤쪽 타격까지 강화가 간다', () => {
+test('일봉멸천 — 14.9초에 써도 마지막 바퀴까지 강화가 가고, 등 뒤 적도 똑같이 맞는다', () => {
   const g = world(), h = g.heroes[0], [, back] = put(g, [120, 0], [-150, 0]), hp = back.hp;
   h.wk.rage = 100; h.wk.maxT = 0.1; cast(g, 'ult', [h.x + 120, h.y]); run(g, 0.3); assert.equal(h.wk.rage, 0);
-  run(g, 5); assert.equal(Math.round((hp - back.hp) / UNIT), Math.round(1500 * 1.4)); assert.ok(WK_ULT.back.rage === 100);
+  run(g, 5); assert.equal(Math.round((hp - back.hp) / UNIT), Math.round(3750 * 1.4)); assert.ok(WK_ULT.third.rage === 100);
 });
 
 test('대소여의 — 짧게는 전환 · 길게는 공격 · 전환해도 공격 대기는 그대로 · 대기 중 길게 눌러도 형태가 안 바뀐다', () => {
@@ -168,4 +168,11 @@ test('새 1 · 2 · 3번 — 일찍 다시 눌러도 피해가 줄지 않고, �
 test('정해신침 — 바로 걷어차도 1450 이 다 들어가고, 소용돌이가 적을 기둥 쪽으로 끈다', () => {
   assert.equal(Math.round(dmg('pillar', { go: (g, h, m) => { run(g, 0.5); cast(g, 'pillar', [m.x + 90, m.y]); } }) / UNIT), 1450);
   const g = world(), h = g.heroes[0], [m] = put(g, [150, 0]), x = m.x; cast(g, 'pillar', [h.x + 260, h.y]); run(g, 1); assert.ok(m.x > x + 20, `${m.x - x}`);
+});
+
+test('일봉멸천 — 봉이 원으로 돌며 지나가는 차례대로 맞고, 반지름 밖은 맞지 않는다', () => {
+  const g = world(), h = g.heroes[0], M = put(g, [120, 0], [0, 150], [-150, 0], [0, -150], [600, 0]), hp = M.map((m) => m.hp), first = [];
+  cast(g, 'ult', [h.x + 120, h.y]);
+  for (let i = 0; i < 90; i++) { rpgStep(g, 1 / 60); M.forEach((m, k) => { if (first[k] === undefined && m.hp < hp[k]) first[k] = i; }); }
+  assert.ok(first[0] < first[1] && first[1] < first[2] && first[2] < first[3], `${first}`); assert.equal(first[4], undefined);
 });

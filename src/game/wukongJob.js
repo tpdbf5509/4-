@@ -456,24 +456,27 @@ const S = {
       if (A.t >= T + D.fall.at + D.end) done(h);
     },
   },
-  /* 12 일봉멸천 — 등 뒤에 법천상지의 거대한 몸이 솟아 기둥 같은 봉을 내리꽂고, 뽑아 올려 땅을 뒤집는다. 분노 100 이면 뒤쪽에 한 번 더 */
+  /* 12 일봉멸천 — 법천상지의 거대한 몸이 기둥 같은 봉을 내리꽂고 한 바퀴 휘두른 뒤 거꾸로 한 바퀴 더 돌린다. 분노 100 이면 한 바퀴 더.
+     봉이 지나가는 순간 맞는다(한 바퀴에 한 번). 바퀴 목록 A.spins 는 그림(wukongArt.js)도 ultSweep 으로 함께 읽는다 */
   ult: {
-    cast(E, g, h) { const A = begin(E, g, h, "ult", UL.len); A.len = pathOf(E, h, h.x, h.y, A.ax, A.ay, UL.len); A.len2 = pathOf(E, h, h.x, h.y, -A.ax, -A.ay, UL.len); A.twin = mad(A.src, UL.back); snd(E, g, h, `ckGrind:${UL.up - 0.12}`); },
+    cast(E, g, h) { const A = begin(E, g, h, "ult", UL.r); A.spins = [{ t0: UL.up, dur: UL.turn, dir: 1, r: UL.r, mul: UL.mul, cc: { stun: UL.stun } }]; snd(E, g, h, `ckGrind:${UL.up - 0.12}`); },
     tick(E, g, h, s, A) {
-      const D = UL, strike = (sd, len) => {
-        const seen = new Set(), ax = A.ax * sd, ay = A.ay * sd, B = sd > 0 ? D : D.back;
-        each(E, g, h, A.src, lane(E, g, h, h.x, h.y, ax, ay, len, D.core), B.mul, { stun: 0.5 }, seen); each(E, g, h, A.src, lane(E, g, h, h.x, h.y, ax, ay, len, D.wide), B.side, null, seen);   // 겹치면 큰 피해 한 건만
-        F(E, g, h, "longcrack", sd > 0 ? 2.4 : 1, { x: h.x, y: h.y, ax, ay, len, w: 1.5, wave: 1, tier: A.src.tier }); snd(E, g, h, "ckSlam", 0.3); halt(g, h, 0.09);
-      };
-      at(A, "down", D.up, () => { strike(1, A.len); A.again = 0; });
-      if (!A.on.down) return;
-      if (A.T === undefined) { if (!(again(A) || A.t >= D.up + D.wait)) return; A.T = A.t; A.wide = D.pull.w[0] + (D.pull.w[1] - D.pull.w[0]) * Math.min(1, (A.t - D.up) / D.wait); snd(E, g, h, `ckGrind:${D.pull.at - 0.04}`); }
-      at(A, "pull", A.T + D.pull.at, () => {
-        each(E, g, h, A.src, lane(E, g, h, h.x, h.y, A.ax, A.ay, A.len, A.wide), D.pull.mul, { air: D.pull.air }); F(E, g, h, "upheave", 0.8, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: A.len, w: A.wide, tier: A.src.tier }); snd(E, g, h, "ckSlam", 0.22); snd(E, g, h, "ckCrumble"); halt(g, h, 0.06);
+      const D = UL, a0 = Math.atan2(A.ay, A.ax), T1 = D.up + D.turn;
+      at(A, "down", D.up, () => { F(E, g, h, "longcrack", 1, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: D.r, w: 1.4, tier: A.src.tier }); snd(E, g, h, "ckSlam", 0.25); snd(E, g, h, "ckRush:0.3"); halt(g, h, 0.08); A.again = 0; });
+      if (A.T === undefined && A.t >= T1 && (again(A) || A.t >= T1 + D.wait)) {
+        const N = D.second, L = D.third, t0 = (A.T = A.t) + D.back, r = N.r[0] + (N.r[1] - N.r[0]) * Math.min(1, (A.t - T1) / D.wait);
+        A.spins.push({ t0, dur: N.turn, dir: -1, r, mul: N.mul, cc: { air: N.air } });
+        if (mad(A.src, L)) A.spins.push({ t0: t0 + N.turn + L.gap, dur: L.turn, dir: 1, r, mul: L.mul, cc: null });
+        snd(E, g, h, "ckRush:0.3");
+      }
+      A.spins.forEach((q, i) => {
+        if (A.t < q.t0 || q.done) return;
+        const w = ultSweep(A, q), seen = q.seen || (q.seen = new Set()), pass = foes(E, g, h, h.x, h.y, wide(E, h, q.r)).filter((o) => { const [dx, dy, d] = unit(E, h.x, h.y, o.x, o.y); return w.u >= 1 || d < 30 || (((Math.atan2(dy, dx) - a0) * q.dir) % TAU + TAU) % TAU <= w.e * TAU; });
+        if (each(E, g, h, A.src, pass, q.mul, q.cc, seen)) snd(E, g, h, "ckHit", 0.1);
+        if (w.u < 1) return;
+        q.done = 1; if (i) { F(E, g, h, "quake", 0.9, { x: h.x, y: h.y, r: q.r, fin: i === A.spins.length - 1, tier: A.src.tier }); snd(E, g, h, "ckSlam", 0.3); snd(E, g, h, "ckCrumble"); halt(g, h, 0.08); }
       });
-      const T2 = A.T + D.pull.at;
-      if (A.twin) { at(A, "spin", T2 + 0.25, () => faceAim(h, -A.ax, -A.ay)); at(A, "back", T2 + D.back.at, () => strike(-1, A.len2)); }
-      if (A.t >= T2 + (A.twin ? D.back.at : 0) + D.end) done(h);
+      const Z = A.spins[A.spins.length - 1]; if (A.T !== undefined && A.t >= Z.t0 + Z.dur + D.end) done(h);
     },
   },
   /* 대소여의 — 지금 형태의 전용 공격 */
@@ -602,6 +605,8 @@ export function wukongStop(h, keepQ) { const s = h.wk; if (s) Object.assign(s, {
 export function wukongDown(h) { if (h.wk) { wukongStop(h); Object.assign(h.wk, { rage: 0, maxT: 0, calm: 0, step: 0 }); } }
 
 /* ── 화면 값 ── */
+// 일봉멸천 — 바퀴 q 의 지금 모습. u 시간 몫 · e 돈 몫(0~1) · ang 봉이 가리키는 각(땅 기준)
+export function ultSweep(A, q) { const u = Math.max(0, Math.min(1, (A.t - q.t0) / q.dur)), e = u * u * (3 - 2 * u); return { u, e, ang: Math.atan2(A.ay, A.ax) + q.dir * TAU * e }; }
 export const wukongSeen = (h) => (h && h.wk && wukongOn(h) ? h.wk : null);
 export const wukongAir = (h) => wukongSeen(h)?.air || 0;
 export const wukongHidden = (h) => { const A = !(h.down > 0) && wukongSeen(h)?.act; return !!A && A.k === "combo" && A.t > 0.05 && A.t < CO.body; };   // 칠십이변 — 변신한 동안 본래 몸을 그리지 않는다
@@ -611,5 +616,5 @@ export function wukongView(h) {
   if (!s) return null;
   const A = s.act;
   return { lv: 1, cd: { ...s.cd }, rage: s.rage, tier: wkTier(s.rage), maxT: s.maxT, form: s.form, act: A ? A.k : "", charge: A?.k === "heavy" && A.T === undefined ? A.c : 0,
-    more: !!A && (A.k === "pole" ? A.T === undefined : A.k === "slab" ? A.on.drop && A.T === undefined : A.k === "whirl" ? !A.T && A.t >= WH.turn : A.k === "counter" ? A.T === undefined : A.k === "cloud" ? A.ride && A.T === undefined : A.k === "clone" ? A.T === undefined : A.k === "pillar" ? A.on.drop && A.T === undefined : A.k === "ult" ? A.on.down && A.T === undefined : A.k === "heavy" && A.T === undefined) };
+    more: !!A && (A.k === "pole" ? A.T === undefined : A.k === "slab" ? A.on.drop && A.T === undefined : A.k === "whirl" ? !A.T && A.t >= WH.turn : A.k === "counter" ? A.T === undefined : A.k === "cloud" ? A.ride && A.T === undefined : A.k === "clone" ? A.T === undefined : A.k === "pillar" ? A.on.drop && A.T === undefined : A.k === "ult" ? A.t >= UL.up + UL.turn && A.T === undefined : A.k === "heavy" && A.T === undefined) };
 }

@@ -39,6 +39,7 @@ export const WK_PX = {
   titan: {w: 278, h: 351, n: 19, cx: 162, cy: 317, fps: 20.0, px: 1}, // 일봉멸천 — 법천상지
   surge: {w: 248, h: 176, n: 16, cx: 113, cy: 161, fps: 20.0, one: 1, px: 1}, // 정해신침 — 해일
   vortex: {w: 298, h: 192, n: 6, cx: 150, cy: 97, fps: 10.0, loop: 1, one: 1, px: 1}, // 정해신침 — 소용돌이(바닥)
+  orbit: {w: 408, h: 220, n: 4, cx: 188, cy: 220, fps: 20.0, loop: 1, px: 1}, // 일봉멸천 — 한 바퀴 자취
   sash: {w: 262, h: 141, n: 18, cx: 131, cy: 137, fps: 15.0, loop: 1, px: 1}, // 등 뒤 천 자락 — 줄 0 평상시 · 1 분노 · 2 분노 75 이상
 };
 export const WK_ICONS = ["fire", "pole", "combo", "slab", "whirl", "chase", "counter", "cloud", "clone", "pillar", "heavy", "sky", "ult", "form"];

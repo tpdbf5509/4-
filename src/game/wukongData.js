@@ -62,8 +62,8 @@ export const WK_HEAVY = { name: "천근추", cd: 28, full: 3, quick: 1, over: 1.
   shred: [4, 0.15], air: { r: 380, mul: 0.6 }, second: { at: 0.32, r: 130, mul: P(400) }, end: 0.5, quickRage: 100 };   // air — 압축된 공기(뒤쪽 적만) · second — 끝까지 모았을 때 도착점 충격
 export const WK_SKY = { name: "천궁대란", cd: 45, reach: 360, r: 230, n: 8, drop: { at: 0.6, mul: P(100) }, runs: 3, gap: 0.42, dash: 0.3, w: 120, run: P(300),
   fall: { at: 0.5, mul: P(750), stun: 0.6 }, end: 0.6, crack: { rage: 75, w: 90, mul: P(250) } };
-export const WK_ULT = { name: "일봉멸천", cd: 75, up: 0.75, len: 540, core: 105, wide: 300, mul: P(1500), side: P(750), wait: 1, pull: { at: 0.28, w: [170, 270], mul: P(1500), air: 0.8 }, end: 0.6,
-  back: { rage: 100, at: 0.7, mul: P(1500), side: P(750) } };
+export const WK_ULT = { name: "일봉멸천", cd: 75, up: 0.75, r: 340, turn: 0.6, mul: P(1500), stun: 0.5, wait: 0.5,
+  back: 0.08, second: { turn: 0.5, r: [340, 440], mul: P(1500), air: 0.8 }, end: 0.6, third: { rage: 100, gap: 0.12, turn: 0.42, mul: P(750) } };   // turn — 한 바퀴 도는 시간 · second.r — 기다린 만큼 넓어지는 반지름
 
 /* ── 5장 대소여의 — 짧게 누르면 전환, hold 초 이상 누르면 지금 형태의 공격 ── */
 export const WK_FORM = { name: "대소여의", cd: 2, hold: 0.35, atkCd: 18,

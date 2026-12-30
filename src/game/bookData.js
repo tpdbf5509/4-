@@ -56,6 +56,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-30-library-pages", title: "패치노트 · 12월 30일 (2)", sub: "도서관 책", color: "#98523b",
+    pages: [{ h: "도서관 책", p: ["「도깨비 용사」를 비롯한 긴 이야기책이 끝나기 전에 끊기던 문제를 고쳤습니다. 마지막 쪽까지 넘겨 읽을 수 있습니다."] }] },
   { id: "patch-2026-12-30-guide-mate", title: "패치노트 · 12월 30일", sub: "첫 모험 동행", color: "#a08a6a",
     pages: [{ h: "숲지기 유안", p: ["새 캐릭터로 들어오면 유안이 곁을 따라다니며 대화로 알려 줍니다.", "걷기, 퀘스트 마스터에게 퀘스트 받기, 토끼 사냥, 퀘스트 완료, 첫 레벨업, 스탯 찍기 순서입니다.", "막히면 「물어보기」로 레벨업과 퀘스트, 쓰러졌을 때를 물어볼 수 있습니다. 「그만 듣기」를 누르면 안내가 끝납니다."] }] },
   { id: "patch-2026-12-29-job-potion", title: "패치노트 · 12월 29일 (4)", sub: "직업의 물약", color: "#a9b88f",

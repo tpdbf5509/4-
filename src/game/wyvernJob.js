@@ -10,7 +10,6 @@ import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { beginSlash, advanceSlash } from "./wyvernSlash.js";
 import { SLASH } from "./wyvernData.js";
-import { DUEL } from "./duelBalance.js";
 import { faceAim } from './faceDir.js';
 import { WYVERN as WV, WYVERN_ID, WYVERN_NAME, WYVERN_TINT, WY_TRAIN_NAMES, WY_BLOOD as BL, WY_CLAW as CL, WY_CONTRACT as CT, WY_ROAR as RO,
   WY_DIVE as DV, WY_SCALE as SC, WY_SKY as SK, WY_AWAKE as AW, WY_ULT as UL, WY_ASSAULT as AS, WY_ARCADION as AR, WY_SKILLS, WY_WEAPON_ITEM, wyCost } from "./wyvernData.js";
@@ -453,9 +452,9 @@ function tickSky(E, g, h, q, dt) {
   }
   while (q.i < q.w && q.t >= SK.first + q.i * q.gap) {
     const p = q.drops[q.i]; q.i += 1;
-    // 결투 — 폭격마다 새 시전으로 한도를 따로 쓴다(한 시전을 같이 쓰면 첫 폭격이 한도를 다 써서 나머지 피해가 0). 합계 한도는 DUEL.jobCap.wyvern.sky 를 폭격 수로 나눈다
+    // 결투 — 폭격마다 새 시전으로 한도를 따로 쓴다(한 시전을 같이 쓰면 첫 폭격이 한도를 다 써서 나머지 피해가 0). 합계 한도는 duelCap 을 폭격 수로 나눈다
     const keep = h.cast, hit = { base: q.base, k: q.k, cast: E.cast(h), xp: 0 };
-    h.cast = keep; hit.cast.pct = DUEL.jobCap.wyvern.sky / q.n;
+    h.cast = keep; hit.cast.pct = SK.duelCap / q.n;
     for (const o of hitCircle(E, g, h, p.x, p.y, SK.blast, q.map)) strike(E, g, h, hit, o, SK.mul);
     if (hit.xp) q.xp = 1;
     g.shake = Math.max(g.shake || 0, 0.12);

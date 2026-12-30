@@ -1,7 +1,6 @@
 // 판정은 각 영웅의 상태에서 진행한다. 연습장만 별도 시계와 궤적 목록을 쓴다.
 import { WYVERN, WY_AWAKE, SLASH as D } from "./wyvernData.js";
 import { faceAim } from "./faceDir.js";
-import { DUEL } from "./duelBalance.js";
 
 const dist = (a, b, sq) => Math.hypot(a.x - b.x, (a.y - b.y) / sq);
 const valid = (E, g, h, m) => m && m.hp > 0 && E.alive(g, h, m, h.map);
@@ -70,8 +69,6 @@ export function beginSlash(E, g, h, owner, op, pt, source = "key") {
     cast = E.cast(h, "slash");
   h.cast = prev;
   if (q.p === 1) cast.pen = D.pen;
-  const [lo, hi] = DUEL.jobCap.wyvern.slash;
-  cast.pct = lo + (hi - lo) * q.p;   // 결투 한도 — 오래 모을수록 높다(결투장에서만 본다)
   Object.assign(q, {
     charging: false,
     speed: 0,

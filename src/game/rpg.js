@@ -2206,11 +2206,10 @@ function hitFoe(g, h, o, raw, basic, dot, sure, side) {
   if (!field) {
     const c = h.cast || newCast(h), key = `${o.pi}:${o.who}`;
     const rb = basic && c.basic && DUEL.rangedBasic.jobs.includes(hiddenOf(h));   // 원거리 히든 직업 평타(12월 5일) — 피해 · 상한 함께 올린다
-    const jm = DUEL.jobMul[hiddenOf(h)] ?? 1, jc = DUEL.jobCap[hiddenOf(h)];   // 직업별 결투 배율 · 전용 한도
+    const jm = DUEL.jobMul[hiddenOf(h)] ?? 1;   // 직업별 결투 배율 — 피해 · 상한 함께
     dmg *= jm * DUEL.dmgMul * (bloodOn(h) ? DUEL.bloodMul : 1) * (rb ? DUEL.rangedBasic.mul : 1);   // 기존 공격 계산 → 결투 배율(BLOOD-001 ×2, 11월 16일) → 상한 → hurtHero의 방어·보호막
-    const pct = c.pct ?? (jc ? (c.basic ? jc.basic : c.sid === "ult" ? jc.ult : jc.skill)
-      : (c.basic ? (rb ? DUEL.rangedBasic.pct : DUEL.basicPct) : c.sid === "ult" ? DUEL.ultPct : DUEL.skillPct) * jm);   // c.pct — 시전이 정한 한도(천공 지배 폭격 · 염룡일섬)
-    const spent = c.duelSpent || (c.duelSpent = {}), cap = pct * (o.max || 1);
+    const pct = c.pct ?? (c.basic ? (rb ? DUEL.rangedBasic.pct : DUEL.basicPct) : c.sid === "ult" ? DUEL.ultPct : DUEL.skillPct);   // c.pct — 시전이 정한 한도(천공 지배 폭격)
+    const spent = c.duelSpent || (c.duelSpent = {}), cap = pct * jm * (o.max || 1);
     dmg = Math.min(dmg, Math.max(0, cap - (spent[key] || 0)));
     if (dmg <= 0) return;                        // 상한보다 약한 피해는 소수까지 그대로 준다
     spent[key] = (spent[key] || 0) + dmg;

@@ -2,6 +2,7 @@
    node --test tools/wyvern.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../src/game/rpgArt.js';   // 먼저 불러야 그림 파일끼리 도는 참조가 풀린다
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgSandboxHit, rpgPack, rpgApply, advArtPath } from '../src/game/rpg.js';
 import { rpgAdminCmd } from '../src/game/adminCmd.js';
 import { rpgInput } from '../src/game/rpgInput.js';
@@ -143,6 +144,20 @@ test('조련 연마 — 25 자동 공격 ×4 · 50 유지 40초', () => {
   full(h); use(g, 'contract'); run(g, CT.appear + 0.5);
   near(HP - m.hp, U * CT.mul25);
   assert.equal(h.wy.u.dur, CT.dur50);
+});
+
+test('조련 연마 — 와이번이 때리면 레벨이 아니라 경험치가 1 오른다(75%) · 허수아비는 없다', () => {
+  const rnd = Math.random;
+  const hit = (r, extra) => {
+    const { g, h } = setup(); mob(g, h.x + 200, h.y, extra);
+    Math.random = () => r;
+    try { full(h); use(g, 'contract'); for (let n = 0; n < (CT.appear + .5) * 100; n++) rpgStep(g, .01); } finally { Math.random = rnd; }
+    assert.ok(h.wy.blood > 0);
+    return h.bag.hj.jobs.wyvern.tr[0];
+  };
+  assert.deepEqual(hit(.74), [0, WV.train.hitXp]);
+  assert.deepEqual(hit(.76), [0, 0]);
+  assert.deepEqual(hit(.74, { type: 'dummy' }), [0, 0]);
 });
 
 test('용염 포효 — 5번 ×3.0 · 용혈 +10 한 번 · 와이번이 있으면 두 번째 갈래 ×8 한 번', () => {

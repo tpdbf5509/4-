@@ -1000,6 +1000,7 @@ export const advArtPath = (h, view = "front") => {
   if (dancerLook(h)) return `/assets/characters/rpg/dancer-${dancerLookId(h) === "flameDancer" ? "flame" : "frost"}-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 010 · 011 외형(사용자 그림 한 벌, tools/cut-dancer-char.py · 12월 18일, 연습장만)
   if (kitsuneLook(h)) return `/assets/characters/rpg/kitsune-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Kitsune 009 외형(사용자 그림 남 · 여, tools/cut-wm-kitsune-char.py · 12월 9일, 연습장만)
   if (checkmaterLook(h) && h.gender === "f") return `/assets/characters/rpg/checkmater-f/${view}.webp`;   // 히든 직업 CHECKMATER 012 여성 외형(사용자 그림, tools/cut-checkmater-char.py · 12월 29일). 남성 그림은 아직 없어 바탕 직업 몸 그대로
+  if (blackdragonOn(h) && h.gender === "f") return `/assets/characters/rpg/blackdragon-f/${view}.webp`;   // 히든 직업 BLACK DRAGON 014 여성 외형(사용자 그림, tools/cut-blackdragon-char.py · 12월 31일, 연습장만). 남성 그림은 아직 없어 바탕 직업 몸 그대로
   if (illusionLook(h)) return `/assets/characters/rpg/illusion-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Illusionist 005 외형(사용자 그림 남 · 여, tools/cut-illusion-char.py · 11월 23일)
   if (engineerLook(h)) return `/assets/characters/rpg/engineer-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 Engineer 003 외형(사용자 그림 한 벌 — 남녀 같은 그림, tools/cut-engineer-char.py) — 손님은 스냅샷 h.env
   if (h && (h.bdv || bloodOn(h))) return `/assets/characters/rpg/blood-${h.gender === "f" ? "f" : "m"}/${view}.webp`;   // 히든 직업 BLOOD-001 외형(사용자 그림, tools/cut-blood-char.py) — 전직 그림 자리를 쓴다

@@ -217,7 +217,7 @@ export function drawBlackdragonBody(ctx, q, sq, art) {
     const { h, A, part } = q, a = -A.t * 9, r = mix(175, 46, A.c), fn = (v) => [h.x + Math.cos(a + v * 5.4) * r * (0.3 + 0.7 * v), h.y - 30 + Math.sin(a + v * 5.4) * r * (0.3 + 0.7 * v) * SQ];
     drake(ctx, curve(fn, 1, 0.12, 50), { k: mix(0.78, 0.42, A.c) * clamp(A.t / 0.12), open: 1, show: (x, y) => (y > h.y - 30 ? 1 : -1) === part });
   } else {
-    const im = art?.(q.h, "side"), W = im && inkBody(im, q.crim); if (W) { const hh = 68, ww = hh * W.width / W.height, up = q.rise ?? 1; ctx.translate(q.x, q.y - q.z); if (q.dir > 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false;   /* 옆 그림은 왼쪽을 본다 */ ctx.drawImage(W, 0, 0, W.width, W.height * up, -ww / 2, -hh * up + 3, ww, hh * up); if (q.sword && up > 0.9) spr(ctx, "sword", 0, -10, -30, 0.7, { rot: 0.3, sx: -1 }); }
+    const im = art?.(q.h, "side"), W = im && inkBody(im, q.crim); if (W) { const hh = /\/blackdragon-f\//.test(im.src) ? 68 * OWN : 68, ww = hh * W.width / W.height, up = q.rise ?? 1; ctx.translate(q.x, q.y - q.z); if (q.dir > 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false;   /* 옆 그림은 왼쪽을 본다 */ ctx.drawImage(W, 0, 0, W.width, W.height * up, -ww / 2, -hh * up + 3, ww, hh * up); if (q.sword && up > 0.9) spr(ctx, "sword", 0, -10, -30, 0.7, { rot: 0.3, sx: -1 }); }
   }
   ctx.restore();
 }
@@ -232,27 +232,28 @@ function inkBody(im, crim) {
 
 /* ── 몸 — 왼손의 검집 · 뽑은 검 · 역린 단계 · 반인반룡. 몸 그림은 보기마다 보는 쪽이 달라(front 오른쪽 · turn 과 side 왼쪽, heroView)
    먼저 +x 가 h.dir 쪽이 되게 맞춘다. 뽑은 검은 공격한 쪽(s.look)을 가리킨다 ── */
-export function drawBlackdragonHero(ctx, h, back, time, view) {
-  ctx.save(); ctx.scale(view === "front" ? 1 : view === "back" ? h.dir || 1 : -1, 1); hero(ctx, h, back, time, view); ctx.restore();
+const OWN = 1.28;                                  // 여성 전용 그림(blackdragon-f)은 바탕 직업보다 이만큼 크다 — 검 · 뿔 · 잔상도 함께 키운다
+export function drawBlackdragonHero(ctx, h, back, time, view, own) {
+  const k = own ? OWN : 1; ctx.save(); ctx.scale((view === "front" ? 1 : view === "back" ? h.dir || 1 : -1) * k, k); hero(ctx, h, back, time, view, own); ctx.restore();
 }
-function hero(ctx, h, back, time, view) {
+function hero(ctx, h, back, time, view, own) {
   warm(); const s = blackdragonSeen(h), tier = blackdragonTier(h), awake = s?.awake > 0, behind = view === "back", side = view === "side", sw = Math.sin(time * 2.2) * 0.7;
   if (back) {
     if (tier || awake) anim(ctx, "aura", time, -2, 5, awake ? 1.15 : 0.95, { row: awake ? 2 : tier - 1 });
     if (awake) drake(ctx, curve((v) => [-8 - v * 82, -14 + 14 * Math.sin(v * 2.4) + v * (6 + 16 * Math.sin(time * 3 - v * 3))], 1, 0, 24), { k: 0.4, head: 0, legs: 0 });
   }
-  if (back === behind) {                            // 검은 몸 앞(뒷모습이면 몸 뒤)
-    const x = side ? 3 : -5, y = -25 + sw, drawn = s && (s.draw > 0 || s.act);
-    spr(ctx, "sword", drawn ? 2 : 1, x, y, 0.6, { rot: 2.72, sy: -1 });
+  const drawn = s && (s.draw > 0 || s.act), small = own ? 1 / OWN : 1;   // 검은 전용 그림에서도 같은 크기
+  if (own ? back : back === behind) spr(ctx, "sword", drawn ? 2 : 1, side ? 3 : -5, -25 + sw, 0.6 * small, { rot: 2.72, sy: -1 });   // 검집은 몸 앞(뒷모습이면 몸 뒤). 전용 그림은 옷이 가리지 않게 늘 몸 뒤
+  if (back === behind) {                            // 뽑은 검은 몸 앞(뒷모습이면 몸 뒤)
     if (drawn) {
       const [lx, ly] = s.look || [h.dir || 1, 0], th = Math.atan2(ly * SQ, lx * (h.dir || 1)), A = s.act, u = A ? out(A.t / 0.18) : 1 - clamp(s.draw / 0.24);   // 등 뒤에서 뽑아 겨눈 쪽으로 내려온다
-      spr(ctx, "sword", 0, Math.cos(th) * 13, -30 + Math.sin(th) * 8, 0.68, { rot: th + mix(-1.5, 0.12, u) + (A && A.t > 0.18 ? 0.16 * Math.sin(A.t * 16) : 0) });
+      spr(ctx, "sword", 0, Math.cos(th) * 13, -30 + Math.sin(th) * 8, 0.68 * (own ? 1.12 / OWN : 1), { rot: th + mix(-1.5, 0.12, u) + (A && A.t > 0.18 ? 0.16 * Math.sin(A.t * 16) : 0) });
     }
   }
   if (back) return;
   if ((awake || tier >= 2) && !behind) { if (awake) spr(ctx, "horns", 2, side ? -7 : 11, -37, 0.62); else for (let i = 0; i < 4; i++) spr(ctx, "scale", 0, (side ? -5 : 11) + i, -35 + i * 4.5, 0.2, { rot: 1.4 }); }
-  if (awake) spr(ctx, "horns", side ? 0 : 1, side ? 0 : 0, -59, 0.62);
-  if ((awake || tier >= 3) && !behind) { ctx.fillStyle = "#ff3a34"; for (const x of side ? [7] : [-6, 7]) { ctx.fillRect(x, -41, 3, 2); if (side) ctx.fillRect(x - 5 - Math.floor(time * 10) % 3, -41, 4, 1); } }
+  if (awake) spr(ctx, "horns", side ? 0 : 1, 0, own ? -61 : -59, 0.62);
+  if ((awake || tier >= 3) && !behind) { const ey = own ? -52 : -41; ctx.fillStyle = "#ff3a34"; for (const x of side ? [own ? 3 : 7] : own ? [-5, 2] : [-6, 7]) { ctx.fillRect(x, ey, own ? 2 : 3, own ? 1.5 : 2); if (side) ctx.fillRect(x - 5 - Math.floor(time * 10) % 3, ey, 4, 1); } }
 }
 
 /* 화면의 빛 — 시전한 사람의 화면에만 짧게. 절룡은 0.3초 색이 빠지고, 종언은 어두워진다 */

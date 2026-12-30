@@ -1,0 +1,62 @@
+"""WUKONG 013 전용 이펙트 시트(12월 30일 사용자 「작지만 화려하게, pixelfx로 기존꺼 말고 새로 만들어서 기존 이펙트에서 보완」 — 격자 연습장).
+이펙트는 모두 이 직업을 위해 새로 쓴 것이다(fx/*.js). pixelfx(MIT, https://github.com/patch-gg/pixelfx, 커밋 5294518)는 도트를 찍고 시트로 뽑는 도구로만 쓴다.
+  python3 pack.py render <pixelfx 폴더> <임시 폴더>   → fx/*.js 를 pixelfx 에 옮겨 시트를 뽑는다
+  python3 pack.py <임시 폴더>                         → public/.../wukong/px/*.webp + manifest.json(wukongPxData.js WK_PX 로 옮긴다)
+줄 0 금빛 · 줄 1 진홍(분노 100, 옵션 crim). 빛 번짐은 끄고(light 0) 꽉 찬 도트만 남긴다."""
+import glob, json, os, shutil, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "../../../../public/assets/game/rpg/effects/hidden-jobs/wukong/px")
+# 이름: (고른 칸, 반복, 색 줄 수)
+PICK = {
+    "ruyi": (range(0, 15), 0, 2),          # 공용 타격 — 금테와 여덟 칼날
+    "flurry": (range(0, 15), 0, 2),        # 휘두름 — 금실과 금박
+    "lance": (range(0, 16), 0, 2),         # 여의신장 — 앞으로 밀려 나가는 금테 셋
+    "lotus": (range(0, 24, 2), 0, 2),      # 내려찍기 — 칼날 연꽃
+    "vein": (range(1, 33, 3), 0, 2),       # 바닥 — 금맥
+    "cyclone": (range(0, 18, 2), 1, 2),    # 질풍회천 — 금실 나선
+    "step": (range(0, 14), 0, 2),          # 축지 — 접힌 땅
+    "hoop": (range(0, 18), 0, 2),          # 금고반격 — 깨지는 금고
+    "nimbus": (range(0, 18, 2), 1, 1),     # 근두운 — 상운 말이
+    "hairs": (range(0, 20), 0, 1),         # 신외신법 — 감기는 털
+    "tide": (range(0, 28, 2), 0, 1),       # 정해신침 — 물마루 왕관
+    "gather": (range(0, 18, 2), 1, 2),     # 천근추 — 기 모으기
+    "heaven": (range(0, 34, 2), 0, 2),     # 큰 마무리 — 하늘을 뚫는 한 획
+    "gates": (range(0, 30, 2), 1, 1),      # 천궁대란 — 여덟 괘 진
+    "sunder": (range(0, 24, 2), 0, 2),     # 일봉멸천 — 갈라지는 줄
+    "sash": (range(0, 18, 1), 1, 1),       # 분노 75 이상 — 천의 자락
+}
+
+def render(root, tmp, only):
+    into = os.path.join(root, "src/fx/wukong"); os.makedirs(into, exist_ok=True)
+    for f in glob.glob(os.path.join(HERE, "fx/*.js")): shutil.copy(f, into)
+    def one(j):
+        n, c = j
+        subprocess.run(["node", "tools/render.mjs", f"wukong/{n}", "--sheet", "--no-actor", "--out", os.path.join(tmp, f"{n}{c}"), "--opts", json.dumps({"light": 0, "crim": c})], cwd=root, check=True, capture_output=True)
+    with ThreadPoolExecutor(4) as ex: list(ex.map(one, [(n, c) for n, v in PICK.items() if not only or n in only for c in range(v[2])]))
+
+def pack(tmp):
+    os.makedirs(OUT, exist_ok=True); man = {}
+    for n, (frames, loop, rows) in PICK.items():
+        fr = []
+        for r in range(rows):
+            base = os.path.join(tmp, f"{n}{r}", "wukong", n, n)
+            m = json.load(open(base + ".json"))["meta"]["pixelfx"]; w, h = m["frameSize"]; c = m["columns"]; im = np.array(Image.open(base + ".png").convert("RGBA")); L = []
+            for i in [i for i in frames if i < m["frames"]]:
+                a = im[i // c * h:i // c * h + h, i % c * w:i % c * w + w].copy(); keep = a[..., 3] > 112; a[~keep] = 0; a[keep, 3] = 255; L.append(a)
+            fr.append(L)
+        N = len(fr[0]); on = np.any([f[..., 3] > 0 for L in fr for f in L], axis=0)
+        ys, xs = np.where(on.any(1))[0], np.where(on.any(0))[0]; y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
+        fw, fh = int(x1 - x0), int(y1 - y0); sheet = Image.new("RGBA", (fw * N, fh * rows))   # 한 줄에 모든 칸, 줄은 색
+        for r, L in enumerate(fr):
+            for j, f in enumerate(L): sheet.paste(Image.fromarray(f[y0:y1, x0:x1]), (j * fw, r * fh))
+        sheet.save(os.path.join(OUT, n + ".webp"), lossless=True, method=6)
+        man[n] = {"w": fw, "h": fh, "n": N, "cx": int(m["pivot"][0] - x0), "cy": int(m["pivot"][1] - y0), "fps": round(m["fps"] / (frames.step or 1), 1), **({"loop": 1} if loop else {}), **({"one": 1} if rows == 1 else {})}
+    json.dump(man, open(os.path.join(HERE, "manifest.json"), "w"), indent=0)
+    for n, v in man.items(): print(f'  {n}: {json.dumps(v)},'.replace('"', ""))
+
+if __name__ == "__main__":
+    render(sys.argv[2], sys.argv[3], sys.argv[4:]) if sys.argv[1] == "render" else pack(sys.argv[1])

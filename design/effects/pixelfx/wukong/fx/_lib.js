@@ -1,0 +1,74 @@
+// WUKONG 013 전용 이펙트의 공용 도구 — 금고 테(끊어지는 금테) · 상운 말이 · 금빛 칼날 · 복숭아 꽃잎과 금박.
+// 모두 불투명 도트로 찍는다(번짐 · 반투명 없음). 금빛 줄과 진홍 줄(분노 100)은 옵션 crim 하나로 바뀐다.
+import { hex, clamp, TAU, WHITE } from "../../core/index.js";
+const H = (a) => a.map(hex);
+export const G = H(["#2c190c", "#6e4418", "#b07a2c", "#dca94a", "#f2cf7e", "#fbe9b6", "#fffaea"]);   // 금
+export const C = H(["#25080f", "#641a26", "#a33138", "#d1574e", "#ec9068", "#f8cb98", "#fff3dc"]);   // 진홍
+export const P = H(["#4a1f2a", "#8d4553", "#bf6f78", "#dc9a9a", "#efc2b8", "#fae2d6", "#fffaf4"]);   // 복숭아 꽃
+export const S = H(["#0e2229", "#1f4750", "#3b7278", "#6da39f", "#a5cfc2", "#d8eee0", "#ffffff"]);   // 바다
+export const W = H(["#4a3a34", "#8f7a66", "#c3ac8c", "#e2d2b0", "#f2e8cf", "#fbf6e6", "#ffffff"]);   // 상운
+export const K = H(["#0b090b", "#1b1719", "#332c2c", "#544847", "#7d6d66", "#aa9a8b", "#d8cbb8"]);   // 무쇠 · 돌
+export const PALETTE = ["#2c190c", "#6e4418", "#b07a2c", "#dca94a", "#f2cf7e", "#fbe9b6", "#fffaea"];
+export const ramp = (o) => (o.crim ? C : G);
+export const SY = 0.62;
+export const cb = (u) => 1 - (1 - clamp(u)) ** 3, inn = (u) => clamp(u) ** 3;
+export const opts = { palette: PALETTE, seed: 1, crim: 0 };
+
+/** 끝이 뾰족한 칼날 — 어두운 겉선, 밝은 심. bulge 가장 두꺼운 자리(0 뿌리 ~ 1 끝) */
+export function needle(p, x, y, a, r0, r1, w, R, bulge = 0.25, top = WHITE) {
+  if (r1 - r0 < 1 || w < 1) return;
+  const c = Math.cos(a), s = Math.sin(a), b = Math.abs(c) * r1 + w + 2, d = Math.abs(s) * r1 + w + 2;
+  p.shade(x - b, y - d, x + b, y + d, (px, py, o) => {
+    const dx = px - x, dy = py - y, u = (dx * c + dy * s - r0) / (r1 - r0); if (u < 0 || u > 1) return;
+    const hw = (w / 2) * (u < bulge ? 0.3 + 0.7 * (u / bulge) : (1 - u) / (1 - bulge)) + 0.35, v = (-dx * s + dy * c) / hw, q = Math.abs(v);
+    if (q > 1) return; o.c = top === WHITE && q < 0.5 ? WHITE : v < -0.72 ? R[1] : v < -0.05 ? (u > 0.6 ? R[5] : R[6]) : v < 0.12 ? R[4] : v < 0.7 ? (u < 0.3 ? R[2] : R[3]) : R[1]; o.a = 1;
+  });
+}
+/** 금고 테 — 둥근 금테. n 토막, gap 끊긴 몫(0~1), half -1 뒤쪽 · 1 앞쪽만 */
+export function hoop(p, x, y, r, w, sy, R, { n = 8, gap = 0, rot = 0, half = 0, white } = {}) {
+  if (r < 2 || w < 0.8) return;
+  p.shade(x - r - 1, y - r * sy - w, x + r + 1, y + r * sy + w, (px, py, o) => {
+    const dx = px - x, dy = (py - y) / sy; if (half && dy * half < 0) return;
+    const d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), th = w * (1 + (1 / Math.max(0.35, sy) - 1) * Math.abs(Math.sin(a))), v = (r - d) / th; if (v < 0 || v > 1) return;
+    const q = ((a + rot) / TAU + 9) * n, f = Math.abs(q - Math.floor(q) - 0.5) * 2; if (f > 1 - gap) return;
+    o.c = white ? WHITE : f > 1 - gap - 0.09 && w > 3 ? R[1] : v < 0.22 ? R[5] : v < 0.5 ? R[4] : v < 0.8 ? R[3] : R[1]; o.a = 1;
+  });
+}
+/** 상운 말이 — 안으로 감기는 구름 한 송이. s 크기, dir 좌우, open 풀린 몫 */
+export function curl(p, x, y, s, dir, R, { rot = 0, open = 1, th = 2 } = {}) {
+  if (s < 2) return; const pts = [], N = Math.ceil(s * 5);
+  for (let i = 0; i <= N; i++) { const u = i / N * open, a = rot - 0.6 + u * 8.4, r = s * (1 - u * 0.86); pts.push([x + Math.cos(a) * r * dir, y + Math.sin(a) * r * 0.85]); }
+  for (const [a, b] of pts) p.circle(a, b, th + 1, R[0]);
+  pts.forEach(([a, b], i) => p.circle(a, b, th * (1 - 0.35 * i / N), i < N * 0.5 ? R[3] : R[4]));
+  pts.forEach(([a, b], i) => i % 2 || p.px(a - 0.5, b - 1, R[6]));
+}
+/** 반짝 — 가는 십자 별 */
+export function glint(p, x, y, r, R) { if (r < 1) return; for (let i = 0; i <= r; i++) for (const [a, b] of [[i, 0], [-i, 0], [0, i], [0, -i]]) p.px(x + a, y + b, i < r * 0.4 ? WHITE : R[i < r * 0.75 ? 5 : 3]); if (r > 3) p.rect(Math.round(x) - 1, Math.round(y) - 1, 3, 3, WHITE); }
+/** 갈라진 금 — 꺾이는 점 목록 */
+export function jag(R, a, len, n = 6, wob = 0.5) { const L = [[0, 0]]; let x = 0, y = 0, b = a; for (let i = 0; i < n; i++) { b = a + R.range(-wob, wob); const l = len / n * R.range(0.7, 1.3); x += Math.cos(b) * l; y += Math.sin(b) * l; L.push([x, y]); } return L; }
+
+/* 튀는 조각 — dot 불티 · petal 꽃잎 · leaf 금박 · stone 돌 · hair 털 */
+export class Motes {
+  constructor(R) { this.R = R; this.list = []; }
+  add(kind, x, y, vx, vy, s, c, life, o = {}) { const R = this.R; this.list.push({ kind, x, y, vx, vy, s, c, life, max: life, a: R.range(0, TAU), va: R.range(-10, 10), g: 300, drag: 2.2, delay: 0, floor: 9999, ...o }); }
+  burst(kind, x, y, n, pow, up, s, cs, life, o = {}) { const R = this.R; for (let i = 0; i < n; i++) { const a = (i + R.range(0, 1)) / n * TAU, v = pow * R.range(0.35, 1); this.add(kind, x + Math.cos(a) * 9, y + Math.sin(a) * 6, Math.cos(a) * v, Math.sin(a) * v * (o.sy ?? 1) - up * R.range(0.3, 1), R.range(s * 0.6, s * 1.25), R.pick(cs), life * R.range(0.55, 1), { delay: 0.04, ...o }); } }
+  cone(kind, x, y, a0, half, n, pow, s, cs, life, o = {}) { const R = this.R; for (let i = 0; i < n; i++) { const a = a0 + R.range(-half, half), v = pow * R.range(0.3, 1); this.add(kind, x, y, Math.cos(a) * v, Math.sin(a) * v, R.range(s * 0.6, s * 1.25), R.pick(cs), life * R.range(0.55, 1), { delay: 0.04, ...o }); } }
+  update(dt) {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const b = this.list[i]; if ((b.delay -= dt) > 0) continue; if ((b.life -= dt) <= 0) { this.list.splice(i, 1); continue; }
+      const soft = b.kind === "petal" || b.kind === "leaf"; b.vy += b.g * (soft ? 0.35 : 1) * dt; const f = Math.exp(-b.drag * (soft ? 1.6 : 1) * dt); b.vx *= f; b.vy *= f; if (soft) b.vx += Math.sin(b.a) * 50 * dt;
+      b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; if (b.y > b.floor && b.vy > 0) { b.y = b.floor; b.vy *= -0.35; b.vx *= 0.6; }
+    }
+  }
+  draw(p) {
+    for (const b of this.list) {
+      if (b.delay > 0) continue; const k = b.life / b.max, s = b.s * Math.min(1, k * 3), R = b.c, c = Math.cos(b.a), n = Math.sin(b.a);
+      if (b.kind === "dot") { const l = Math.hypot(b.vx, b.vy) || 1, m = Math.min(11, l * 0.05); p.line(b.x - b.vx / l * m, b.y - b.vy / l * m, b.x, b.y, R[k > 0.4 ? 4 : 2]); if (s > 1.6) p.rect(Math.round(b.x), Math.round(b.y), 2, 2, k > 0.45 ? WHITE : R[5]); else p.px(b.x, b.y, R[6]); continue; }
+      if (s < 1) { p.px(b.x, b.y, R[4]); continue; }
+      if (b.kind === "leaf") { const h = Math.abs(Math.sin(b.a * 1.4)) * s; p.poly([[b.x - s * c, b.y - s * n], [b.x + h * n, b.y - h * c], [b.x + s * c, b.y + s * n], [b.x - h * n, b.y + h * c]], h > s * 0.6 ? R[6] : h > s * 0.3 ? R[4] : R[2]); continue; }
+      if (b.kind === "petal") { const f = 0.35 + 0.5 * Math.abs(Math.sin(b.a * 0.8)); p.shade(b.x - s - 1, b.y - s - 1, b.x + s + 1, b.y + s + 1, (x, y, o) => { const u = ((x - b.x) * c + (y - b.y) * n) / s, v = (-(x - b.x) * n + (y - b.y) * c) / (s * f), d = u * u + v * v * (1 + u * 0.6); if (d > 1) return; o.c = d > 0.66 ? R[1] : v < -0.1 ? R[5] : u > 0.3 ? R[3] : R[4]; o.a = 1; }); continue; }
+      const pts = [0, 1, 2, 3, 4].map((i) => { const a = i / 5 * TAU + b.a, r = s * (i & 1 ? 1 : 0.72); return [b.x + Math.cos(a) * r, b.y + Math.sin(a) * r]; }), cx = b.x, cy = b.y;
+      p.poly(pts, (x, y) => (y - cy < (x - cx) * 0.4 - s * 0.15 ? R[4] : y - cy < s * 0.35 ? R[3] : R[1]));
+    }
+  }
+}

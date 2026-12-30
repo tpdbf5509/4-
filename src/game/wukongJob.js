@@ -340,7 +340,7 @@ const S = {
     cast(E, g, h) {
       const p = spot(E, g, h, CN.reach), A = begin(E, g, h, "clone", CN.reach);
       A.o = nearest(E, g, h, p[0], p[1], 120) || nearest(E, g, h, h.x, h.y, CN.reach); [A.x, A.y] = A.o ? [A.o.x, A.o.y] : p; A.root = 0; A.n = 0; A.a0 = Math.atan2(h.y - A.y, h.x - A.x); A.hitT = [-9, -9, -9, -9];
-      for (let i = 0; i < 4; i++) { const q = cloneAt(E, A, i); F(E, g, h, "puff", 0.45, { x: q[0], y: q[1] }); }
+      for (let i = 0; i < 4; i++) { const q = cloneAt(E, A, i); F(E, g, h, "puff", 0.6, { x: q[0], y: q[1], hair: 1 }); }
       snd(E, g, h, "ckGather:0.3");
     },
     tick(E, g, h, s, A) {
@@ -374,7 +374,7 @@ const S = {
     cast(E, g, h) { const p = spot(E, g, h, PI.reach), A = begin(E, g, h, "pillar", PI.reach); [A.x, A.y] = p; snd(E, g, h, `ckRush:${PI.drop.at - 0.03}`); },
     tick(E, g, h, s, A) {
       const D = PI, R = D.drop;
-      at(A, "drop", R.at, () => { boom(E, g, h, A.src, A.x, A.y, R.r, R.mul, { slow: R.slow }); smash(E, g, h, A, A.x, A.y, R.r * 0.8); snd(E, g, h, "ckSlam", 0.12); A.root = 0; A.again = 0; });
+      at(A, "drop", R.at, () => { boom(E, g, h, A.src, A.x, A.y, R.r, R.mul, { slow: R.slow }); smash(E, g, h, A, A.x, A.y, R.r * 0.8, 0.95, { sea: 1 }); snd(E, g, h, "ckSlam", 0.12); A.root = 0; A.again = 0; });
       if (!A.on.drop) return;
       if (A.T === undefined) {
         const v = steer(E, h, { ...A, ...(A.pt ? {} : { ax: A.ax, ay: A.ay }) }, A.x, A.y); [A.ax, A.ay] = v;
@@ -413,7 +413,7 @@ const S = {
         }
         for (const o of cone(E, g, h, h.x, h.y, A.ax, A.ay, D.air.r, D.half * 0.8)) if (!seen.has(o)) { hit(E, g, h, src, o, mul * D.air.mul); shove(E, g, h, o, A.ax, A.ay, kb * 0.6); }
         F(E, g, h, "wave", 0.4, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: D.air.r, w: 170, fly: 0.25, pale: 1, tier: src.tier }); snd(E, g, h, "ckSlam", 0.12 + 0.12 * A.c); halt(g, h, 0.05 + 0.04 * A.c);
-        if (A.c >= 1) { const q = new Set(), Z = D.second; if (!ends.length) ends.push(front(E, h, A, D.r * 0.7)); later(h, Z.at, () => { ends.forEach(([x, y], i) => { boom(E, g, h, src, x, y, Z.r, Z.mul, null, q); if (i < 5) smash(E, g, h, A, x, y, Z.r * 0.7); }); snd(E, g, h, "ckSlam", 0.1); }); }
+        if (A.c >= 1) { const q = new Set(), Z = D.second; if (!ends.length) ends.push(front(E, h, A, D.r * 0.7)); later(h, Z.at, () => { ends.forEach(([x, y], i) => { boom(E, g, h, src, x, y, Z.r, Z.mul, null, q); if (i < 5) smash(E, g, h, A, x, y, Z.r * 0.7, i ? 0.7 : 1.1, { big: i ? 0 : 1 }); }); snd(E, g, h, "ckSlam", 0.1); }); }
       });
       if (A.t >= A.T + D.at + D.end) done(h);
     },
@@ -437,7 +437,7 @@ const S = {
       const T = D.drop.at + 0.2 + D.gap * D.runs;
       at(A, "hop", T, () => { A.T = A.t; glide(E, h, h.x, h.y, 0.2, { arc: 20 }); snd(E, g, h, `ckGrind:${D.fall.at - 0.05}`); });
       at(A, "fall", T + D.fall.at, () => {
-        boom(E, g, h, A.src, A.x, A.y, D.r + 40, D.fall.mul, { stun: D.fall.stun }); smash(E, g, h, A, A.x, A.y, 120, 0.8, { fist: 1 }); snd(E, g, h, "ckSlam", 0.2); halt(g, h, 0.07);
+        boom(E, g, h, A.src, A.x, A.y, D.r + 40, D.fall.mul, { stun: D.fall.stun }); smash(E, g, h, A, A.x, A.y, 120, 1.1, { fist: 1, big: 1 }); snd(E, g, h, "ckSlam", 0.2); halt(g, h, 0.07);
         if (mad(A.src, D.crack)) { const seen = new Set(); for (const [x0, y0, x1, y1] of A.cracks) { const [ax, ay, len] = unit(E, x0, y0, x1, y1); each(E, g, h, A.src, lane(E, g, h, x0, y0, ax, ay, len, D.crack.w), D.crack.mul, null, seen); for (let i = 1; i < 5; i++) F(E, g, h, "spurt", 0.5, { x: x0 + (x1 - x0) * i / 5, y: y0 + (y1 - y0) * i / 5, i, tier: A.src.tier }); } }
       });
       if (A.t >= T + D.fall.at + D.end) done(h);
@@ -481,7 +481,7 @@ const S = {
         at(A, "roll", D.first.at - 0.3, () => F(E, g, h, "chop", 0.62, { x, y, ax: A.ax, ay: A.ay, len: D.d + 50, w: 26, at: 0.3, tier: A.src.tier, own: 1 }));
         at(A, "a", D.first.at, () => { const p = front(E, h, A, D.d); boom(E, g, h, A.src, ...p, D.r, D.first.mul); smash(E, g, h, A, ...p, D.r * 0.8); snd(E, g, h, "ckSlam", 0.12); });
         at(A, "j", D.second.at - 0.24, () => { glide(E, h, ...front(E, h, A, 50), 0.22, { arc: 40 }); });
-        at(A, "b", D.second.at, () => { const p = off(E, h.x, h.y, A.ax, A.ay, D.d - 50); boom(E, g, h, A.src, ...p, D.r, D.second.mul, { stun: D.second.stun }); smash(E, g, h, A, ...p, D.r, 0.8, { fist: 1 }); snd(E, g, h, "ckSlam", 0.16); halt(g, h, 0.07); });
+        at(A, "b", D.second.at, () => { const p = off(E, h.x, h.y, A.ax, A.ay, D.d - 50); boom(E, g, h, A.src, ...p, D.r, D.second.mul, { stun: D.second.stun }); smash(E, g, h, A, ...p, D.r, 1.1, { fist: 1, big: 1 }); snd(E, g, h, "ckSlam", 0.16); halt(g, h, 0.07); });
       } else {
         const V = D.first, W = D.second;
         at(A, "step", 0, () => { const o = nearest(E, g, h, x, y, D.step + V.r); glide(E, h, ...front(E, h, A, o ? Math.max(0, Math.min(D.step, gd(E, x, y, o) - 42)) : D.step), 0.12); });

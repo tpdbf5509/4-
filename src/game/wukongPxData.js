@@ -12,5 +12,22 @@ export const WK_PX = {
   wave: { w: 60, h: 132, n: 4, cols: 4, cx: 40, cy: 66, fps: 16, loop: 1 }, fan: { w: 100, h: 100, n: 7, cols: 7, cx: 6, cy: 50, fps: 17 },
   spurt: { w: 40, h: 68, n: 7, cols: 7, cx: 20, cy: 62, fps: 15 }, gale: { w: 60, h: 88, n: 6, cols: 6, cx: 30, cy: 82, fps: 14, loop: 1 },
   aura: { w: 68, h: 88, n: 6, cols: 6, cx: 34, cy: 82, fps: 9, loop: 1 }, bolt: { w: 76, h: 88, n: 6, cols: 6, cx: 38, cy: 82, fps: 11, loop: 1 },
+  // 전용 pixelfx 이펙트(px/ 폴더, 원본 design/effects/pixelfx/wukong/fx) — 위 그림에 얹는다. one 은 색 줄이 하나
+  ruyi: {w: 137, h: 100, n: 15, cx: 75, cy: 45, fps: 30.0, px: 1}, // 공용 타격
+  flurry: {w: 108, h: 191, n: 15, cx: -3, cy: 85, fps: 30.0, px: 1}, // 휘두름
+  lance: {w: 163, h: 107, n: 16, cx: 27, cy: 39, fps: 30.0, px: 1}, // 여의신장
+  lotus: {w: 210, h: 128, n: 12, cx: 105, cy: 81, fps: 15.0, px: 1}, // 내려찍기
+  vein: {w: 150, h: 110, n: 11, cx: 77, cy: 56, fps: 10.0, px: 1}, // 금맥(바닥)
+  cyclone: {w: 185, h: 158, n: 9, cx: 92, cy: 114, fps: 15.0, loop: 1, px: 1}, // 질풍회천
+  step: {w: 146, h: 43, n: 14, cx: 75, cy: 33, fps: 30.0, px: 1}, // 축지
+  hoop: {w: 159, h: 159, n: 18, cx: 74, cy: 74, fps: 30.0, px: 1}, // 금고반격
+  nimbus: {w: 112, h: 40, n: 9, cx: 71, cy: 10, fps: 15.0, loop: 1, one: 1, px: 1}, // 근두운
+  hairs: {w: 112, h: 101, n: 20, cx: 58, cy: 82, fps: 30.0, one: 1, px: 1}, // 신외신법
+  tide: {w: 228, h: 136, n: 14, cx: 114, cy: 82, fps: 15.0, one: 1, px: 1}, // 정해신침
+  gather: {w: 105, h: 108, n: 9, cx: 50, cy: 54, fps: 15.0, loop: 1, px: 1}, // 천근추 모으기
+  heaven: {w: 268, h: 308, n: 17, cx: 134, cy: 250, fps: 15.0, px: 1}, // 큰 마무리
+  gates: {w: 304, h: 238, n: 15, cx: 152, cy: 119, fps: 5.0, loop: 1, one: 1, px: 1}, // 천궁대란(바닥)
+  sunder: {w: 143, h: 164, n: 12, cx: 74, cy: 133, fps: 15.0, px: 1}, // 일봉멸천
+  sash: {w: 202, h: 141, n: 18, cx: 101, cy: 137, fps: 15.0, loop: 1, one: 1, px: 1}, // 분노 75 이상(몸 뒤)
 };
 export const WK_ICONS = ["fire", "pole", "combo", "slab", "whirl", "chase", "counter", "cloud", "clone", "pillar", "heavy", "sky", "ult", "form"];

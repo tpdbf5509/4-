@@ -170,8 +170,8 @@ const FX = {
   awake(ctx, f, T) { flames(ctx, T - 0.1, around({ ...f, r: 170 }, 16), 1.1); anim(ctx, "burst", T, f.x, f.y, 2, { dur: 0.95 }); anim(ctx, "burst", T - 0.16, f.x, f.y, 1.1); anim(ctx, "aura", T, f.x, f.y, 1.7, { row: 2, a: clamp((f.life - T) / 0.2) }); },
   sheath: (ctx, f, T) => { const [x, y] = at(f.x, f.y - HAND, f.ax, f.ay, 14 + 26 * Math.sin(clamp(T / f.life) * Math.PI)); spr(ctx, "sword", 2, x, y, 0.72, { rot: Math.atan2(f.ay * SQ, f.ax) }); anim(ctx, "hit", T - 0.06, ...at(f.x, f.y - HAND, f.ax, f.ay, 78), 0.6); },
 };
-/* 그리는 차례(12월 30일 사용자 「불꽃이 용을 가려서 이상해」) — 불길은 늘 사람 뒤 · 용 뒤에 두고, 칼자취도 용이 나와 있는 동안에는 용 뒤로 간다 */
-const FIRE = { burst: 1, rift: 1, squeeze: 1, mirror: 1, awake: 1, thunder: 1, rise: 1, blaze: 1 }, BLADE = { slash: 1, line: 1, ring: 1, petal: 1, fallcut: 1, wound: 1, fang: 1, bolt: 1, sever: 1, scales: 1 };
+/* 그리는 차례(12월 30일 사용자 「불꽃이 용을 가려서 이상해」) — 불길(불붙은 칼길 · 용오름 포함)은 늘 모든 사람 뒤 · 용 뒤에 두고, 칼자취도 용이 나와 있는 동안에는 용 뒤로 간다 */
+const FIRE = { burst: 1, rift: 1, squeeze: 1, mirror: 1, awake: 1, thunder: 1, rise: 1, blaze: 1, line: 1, fang: 1, heaven: 1 }, BLADE = { slash: 1, ring: 1, petal: 1, fallcut: 1, wound: 1, bolt: 1, sever: 1, scales: 1 };
 const drakeY = (f) => (ROUND[f.shape] ? f.y - 3 : Math.max(f.y, f.y1 ?? f.y) + 6);
 const dragonY = (g, f) => (g?.fx || []).reduce((y, q) => (q.kind === "sk_hr_drake" && q.pi === f.pi && q.map === f.map ? Math.min(y, drakeY(q)) : y), Infinity);
 export function drawBlackdragonFx(ctx, f, p, sq, g) {
@@ -197,7 +197,7 @@ export function blackdragonBodies(g, M) {
   for (const f of g.fx || []) {
     if (f.map !== M.id || !f.kind?.startsWith("sk_hr_")) continue; const T = f.life - f.t, k = f.kind.slice(6), h = g.heroes[f.pi];
     if (k === "drake") { if (ROUND[f.shape]) o.push({ y: f.y - 3, k, f, T, part: -1 }, { y: f.y + 3, k, f, T, part: 1 }); else o.push({ y: drakeY(f), k, f, T, part: 0 }); }
-    const top = Math.min(f.y - 5, dragonY(g, f) - 1);
+    const top = Math.min(f.y - 5, dragonY(g, f) - 1, ...g.heroes.filter((q) => q && q.map === M.id).map((q) => q.y - 5));   // 불 위쪽에 선 사람도 가리지 않는다(12월 30일 사용자 「불이 캐릭터를 가리지 않게 해줘」)
     if (FIRE[k] || (BLADE[k] && dragonY(g, f) < Infinity)) o.push({ y: top, k: "fx", fn: k, f, T });
     if (k === "line" && !f.keep && f.w >= 1) o.push({ y: top - 0.5, k: "fx", fn: "blaze", f, T });
     if ((k === "burst" && f.big) || k === "awake" || k === "mirror") o.push({ y: top - 1, k: "nova", f, T });      // 큰 마무리 — 사람 뒤에서 솟는 흑염

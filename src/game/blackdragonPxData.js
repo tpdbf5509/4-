@@ -7,7 +7,7 @@ export const BD_PX = {
   body: { w: 59, h: 49, n: 13, cols: 13, cx: 31, cy: 31, fps: 10, loop: 1 }, // 몸 한 마디 — 줄 0 비늘 · 1 등지느러미 · 2 · 3 붉은 용
   leg: { w: 121, h: 97, n: 13, cols: 13, cx: 58, cy: 34, fps: 10, loop: 1 }, // 앞발
   tail: { w: 91, h: 138, n: 13, cols: 13, cx: 69, cy: 69, fps: 10, loop: 1 }, // 꼬리 끝
-  bite: { w: 359, h: 261, n: 18, cols: 11, cx: 230, cy: 133, fps: 24, up: 2 }, // 용의 턱 — 닫히는 칸 9
+  bite: { w: 312, h: 243, n: 18, cols: 13, cx: 230, cy: 133, fps: 24, up: 2 }, // 용의 턱 — 닫히는 칸 9
   slash: { w: 157, h: 291, n: 10.5, cols: 21, cx: -3, cy: 138, fps: 24, up: 2 }, // 발도 초승달(반지름 140) — 줄 1 물속 분신의 검은 칼
   line: { w: 315, h: 61, n: 12.5, cols: 13, cx: 0, cy: 26, fps: 24, up: 2 }, // 휜 칼길(길이 300, 왼쪽 끝이 기준)
   hit: { w: 151, h: 148, n: 11.5, cols: 23, cx: 86, cy: 65, fps: 30, up: 2 }, // 베인 자국

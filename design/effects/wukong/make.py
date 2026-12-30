@@ -303,9 +303,18 @@ def icons():
     def rock(im, cx, cy, r): blobs(im, [(cx, cy, r)], ROCK)
     def D(f): im = base(); f(im); fr.append(im)
     D(lambda im: (arc(im, 9, 14, 12, -1.6, .7), staff(im, 5, 19, 17, 7)))                                                      # 평타
-    D(lambda im: (staff(im, 1, 14, 18, 10), [line(im, 18, 10, 18 + np.cos(a) * 5, 10 + np.sin(a) * 7, GOLD[4], 1) for a in (-1.1, -.4, .3, 1)]))   # 신장
-    D(lambda im: (arc(im, 9, 9, 8, -1.8, .8, 2), arc(im, 11, 12, 10, -1.7, .9, 2), staff(im, 7, 4, 17, 19), rock(im, 19, 20, 2)))               # 연봉
-    D(lambda im: (poly(im, [(5, 17), (7, 6), (14, 3), (20, 9), (19, 18)], .6, ROCK), line(im, 12, 4, 10, 11, BLACK[0], 1), line(im, 10, 11, 14, 17, BLACK[0], 1), staff(im, 1, 21, 22, 20, 2)))   # 쇄지
+    def drake(im):                                 # 여의만봉 — 봉을 감은 용
+        for k in range(34): u = k / 33; X = 2 + u * 15; line(im, X, 18 - u * 11 + np.sin(u * 11) * 5, X, 18 - u * 11 + np.sin(u * 11) * 5, CRIM[2 + (k % 3 == 0)], 3)
+        staff(im, 1, 21, 19, 6, 2, True); blobs(im, [(18, 7, 3.6), (21, 8, 2.2)], CRIM, .3); line(im, 17, 4, 13, 1, GOLD[4], 1); line(im, 19, 4, 17, 1, GOLD[4], 1); line(im, 19, 6, 20, 6, GOLD[5 if len(GOLD) > 5 else 4], 1)
+    D(drake)
+    def ape(im):                                   # 칠십이변 — 금고를 쓴 거원 얼굴
+        blobs(im, [(12, 12, 9.5), (4, 13, 3), (20, 13, 3)], CRIM, -.25); blobs(im, [(9, 12, 4), (15, 12, 4), (12, 17, 4.6)], CLOUD, .1)
+        line(im, 4, 7, 12, 9, GOLD[4], 2); line(im, 12, 9, 20, 7, GOLD[4], 2); line(im, 6, 10, 10, 12, BLACK[0], 1); line(im, 18, 10, 14, 12, BLACK[0], 1); line(im, 8, 13, 9, 13, CRIM[3], 1); line(im, 15, 13, 16, 13, CRIM[3], 1); line(im, 9, 18, 15, 18, BLACK[0], 3); line(im, 9, 17, 9, 18, CLOUD[-1], 1); line(im, 15, 17, 15, 18, CLOUD[-1], 1)
+    D(ape)
+    def peaks(im):                                 # 오행산 — 다섯 봉우리와 부적
+        for x, t, w in ((3, 11, 2.5), (20, 10, 2.5), (7, 6, 3), (16, 7, 3), (12, 2, 3.6)): poly(im, [(x - w, 21), (x - w * .8, t + 3), (x, t), (x + w * .8, t + 3), (x + w, 21)], .55, ROCK); line(im, x - 1, t + 2, x + 1, t + 2, GOLD[4], 2)
+        poly(im, [(9.5, 9), (14.5, 9), (14.5, 18), (9.5, 18)], .9, CRIM); [line(im, 11, y, 13, y, GOLD[4], 1) for y in (11, 13, 15)]
+    D(peaks)
     D(lambda im: ([arc(im, 12, 12, r, -3.1, 2.2, 2.5, P) for r, P in ((11, GOLD), (7, PALE))], staff(im, 6, 15, 18, 9)))         # 회천
     D(lambda im: ([line(im, 2, y, 11, y, PALE[2], 1) for y in (8, 12, 16)], arc(im, 11, 12, 10, -1.2, 1.2, 4), rock(im, 5, 20, 1.6)))           # 축지
     D(lambda im: (staff(im, 4, 19, 20, 5), staff(im, 4, 5, 20, 19), blobs(im, [(12, 12, 3.2)], GOLD, .4)))                      # 반격

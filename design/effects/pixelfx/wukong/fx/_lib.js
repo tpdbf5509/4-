@@ -72,3 +72,25 @@ export class Motes {
     }
   }
 }
+
+/* ── 짐승 몸 — 굵기가 다른 점 [x, y, r] 을 이은 덩어리. 표면을 둥글게 보고 왼쪽 위 빛으로 색 단계를 고른다 ──
+   out 겉선 · fur 털 거칠기(px) · stripe(u, v) 참이면 무늬 색 mark · cut(x, y) 참이면 지운다(흩어짐) */
+const LX = -0.45, LY = -0.72;
+export const BEAST = H(["#140a08", "#4a2612", "#85511d", "#bd822e", "#e6b454", "#fae3a0", "#fffaea"]);   // 짐승 털 — 깊은 금빛
+export const DUSK = H(["#0a0608", "#1d1013", "#35191b", "#55292a", "#b0762e", "#f5d488", "#fffaea"]);    // 거원 털 — 검붉은 털에 금빛 테두리 빛
+/** 갈기 불꽃 — 점마다 뒤로 눕는 불 혀 */
+export function mane(p, pts, t, R, { a = 3.0, l = 22, w = 8, seed = 0 } = {}) { pts.forEach(([x, y, k = 1], i) => { const s = Math.sin(t * 26 + i * 2.1 + seed); needle(p, x, y, a + s * 0.22 + (i % 3 - 1) * 0.16, 0, l * k * (0.8 + 0.3 * s), w * k, R, 0.3, R[5]); }); }
+export function blob(p, pts, R, { out = R[0], fur = 0, stripe, mark = R[0], cut, lift = 0, flat = 0 } = {}) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y, r] of pts) { x0 = Math.min(x0, x - r - fur - 3); x1 = Math.max(x1, x + r + fur + 3); y0 = Math.min(y0, y - r - fur - 3); y1 = Math.max(y1, y + r + fur + 3); }
+  const near = (x, y) => { let b = 1e9, q = null; for (let i = 0; i < Math.max(1, pts.length - 1); i++) { const a = pts[i], c = pts[i + 1] || a, dx = c[0] - a[0], dy = c[1] - a[1], l = dx * dx + dy * dy, u = l ? clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l) : 0, px = a[0] + dx * u, py = a[1] + dy * u, r = a[2] + (c[2] - a[2]) * u, d = Math.hypot(x - px, y - py) - r; if (d < b) { b = d; q = [(x - px) / Math.max(1, r), (y - py) / Math.max(1, r), i + u, r]; } } return [b, q]; };
+  p.shade(x0, y0, x1, y1, (x, y, o) => {
+    if (cut && cut(x, y)) return;
+    const [d, [nx, ny, u]] = near(x, y), f = fur ? fur * (0.5 + 0.5 * Math.sin(Math.atan2(ny, nx) * 9 + u * 7) * Math.sin(u * 23 + nx * 4)) : 0, e = d - f;
+    if (e > 1.3) return; o.a = 1; if (e > 0) { o.c = out; return; }
+    const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), l = nx * LX + ny * LY + nz * 0.55 + lift, v = Math.abs(-ny + nx);
+    if (stripe && stripe(u, nx, ny)) { o.c = mark; return; }
+    o.c = flat ? R[3] : l > 1.02 ? R[5] : l > 0.8 ? R[4] : l > 0.46 ? R[3] : l > 0.02 ? R[2] : R[1];
+  });
+}
+/** 흩어짐 — e(0~1) 만큼 도트가 덩어리로 빠진다 */
+export const melt = (e) => (e <= 0 ? undefined : (x, y) => { const v = Math.sin(Math.floor(x / 3) * 12.99 + Math.floor(y / 3) * 78.23) * 43758.5; return v - Math.floor(v) < e; });

@@ -68,7 +68,7 @@ import { drawKitsuneHero, drawKitsuneMarks, KITSUNE_CAP } from './kitsuneArt.js'
 import { kitsuneAir } from './kitsuneJob.js';
 import { checkmaterLook } from './checkmaterJob.js';   // 히든 직업 CHECKMATER 012
 import { drawCheckmaterHero, checkmaterSeated, drawCheckmaterGround, drawCheckmaterBody, checkmaterBodies, drawCheckmaterMarks, drawCheckmaterShade, drawCheckmaterScreen, CHECKMATER_CAP } from './checkmaterArt.js';
-import { wukongOn, wukongAir } from './wukongJob.js';   // 히든 직업 WUKONG 013(연습장)
+import { wukongOn, wukongAir, wukongHidden } from './wukongJob.js';   // 히든 직업 WUKONG 013(연습장)
 import { drawWukongHero, drawWukongGround, wukongBodies, drawWukongBody, drawWukongOver } from './wukongArt.js';
 import { dancerLook, dancerLookId } from './dancerJob.js';   // 히든 직업 010 · 011(연습장)
 import { cameraBeat, dancerBody } from "./enkaArt.js";
@@ -2685,7 +2685,7 @@ function drawHero(ctx, g, h, time) {
     }
     ctx.restore();
     if (!down) drawSpecialistAura(ctx, h.spec, "front", time);  // 몸 앞 반
-  } else if (im) {
+  } else if (im && !wukongHidden(h)) {
     if (flip) ctx.scale(-1, 1);
     const ww = im.naturalWidth * HERO_K, hh = im.naturalHeight * HERO_K;
     const top = -hh + HERO_PAD * HERO_K;
@@ -2750,7 +2750,7 @@ function drawHero(ctx, g, h, time) {
       ctx.globalAlpha = Math.min(0.5, h.flash * 3);
       ctx.drawImage(im, -ww / 2, top, ww, hh);
     }
-  } else {
+  } else if (!im) {
     ctx.fillStyle = col.key; roundRect(ctx, -9, -34, 18, 34, 7); ctx.fill();
   }
   ctx.restore();

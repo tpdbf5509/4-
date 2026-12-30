@@ -14,7 +14,7 @@ OUT = os.path.join(HERE, "../../../../public/assets/game/rpg/effects/hidden-jobs
 PICK = {
     "ruyi": (range(0, 15), 0, 2),          # 공용 타격 — 금테와 여덟 칼날
     "flurry": (range(0, 15), 0, 2),        # 휘두름 — 금실과 금박
-    "lance": (range(0, 16), 0, 2),         # 여의신장 — 앞으로 밀려 나가는 금테 셋
+    "lance": (range(0, 16), 0, 2),         # 봉 끝 — 앞으로 밀려 나가는 금테 셋
     "lotus": (range(0, 24, 2), 0, 2),      # 내려찍기 — 칼날 연꽃
     "vein": (range(1, 33, 3), 0, 2),       # 바닥 — 금맥
     "cyclone": (range(0, 18, 2), 1, 2),    # 질풍회천 — 금실 나선
@@ -27,15 +27,24 @@ PICK = {
     "heaven": (range(0, 34, 2), 0, 2),     # 큰 마무리 — 하늘을 뚫는 한 획
     "gates": (range(0, 30, 2), 1, 1),      # 천궁대란 — 여덟 괘 진
     "sunder": (range(0, 24, 2), 0, 2),     # 일봉멸천 — 갈라지는 줄
+    "hawk": (range(0, 12), 0, 2),          # 칠십이변 — 송골매
+    "tiger": (range(0, 15), 0, 2),         # 칠십이변 — 호랑이
+    "ape": (range(0, 19), 0, 2),           # 칠십이변 — 거원
+    "dragon": (range(0, 17), 0, 2),        # 여의만봉 — 봉을 감고 달리는 용(앞몫)
+    "coil": (range(0, 17), 0, 2),          # 같은 용의 봉 뒤로 도는 몫
+    "mount": (range(0, 16, 2), 1, 2),      # 오행산 — 부적이 빛나는 다섯 봉우리
+    "ruin": (range(0, 16), 0, 2),          # 오행산 — 깨져 흩어지는 산
     "sash": (range(0, 18, 1), 1, 3),       # 등 뒤 천의 자락 — 줄 0 평상시 · 1 분노 · 2 분노 75 이상
 }
+
+SRC = {"coil": ("dragon", {"back": 1}), "ruin": ("mount", {"ruin": 1})}   # 같은 fx 를 다른 옵션으로 뽑는 시트
 
 def render(root, tmp, only):
     into = os.path.join(root, "src/fx/wukong"); os.makedirs(into, exist_ok=True)
     for f in glob.glob(os.path.join(HERE, "fx/*.js")): shutil.copy(f, into)
     def one(j):
-        n, c = j
-        subprocess.run(["node", "tools/render.mjs", f"wukong/{n}", "--sheet", "--no-actor", "--out", os.path.join(tmp, f"{n}{c}"), "--opts", json.dumps({"light": 0, "crim": c})], cwd=root, check=True, capture_output=True)
+        n, c = j; f, more = SRC.get(n, (n, {}))
+        subprocess.run(["node", "tools/render.mjs", f"wukong/{f}", "--sheet", "--no-actor", "--out", os.path.join(tmp, f"{n}{c}"), "--opts", json.dumps({"light": 0, "crim": c, **more})], cwd=root, check=True, capture_output=True)
     with ThreadPoolExecutor(4) as ex: list(ex.map(one, [(n, c) for n, v in PICK.items() if not only or n in only for c in range(v[2])]))
 
 def pack(tmp):
@@ -43,7 +52,7 @@ def pack(tmp):
     for n, (frames, loop, rows) in PICK.items():
         fr = []
         for r in range(rows):
-            base = os.path.join(tmp, f"{n}{r}", "wukong", n, n)
+            f = SRC.get(n, (n,))[0]; base = os.path.join(tmp, f"{n}{r}", "wukong", f, f)
             m = json.load(open(base + ".json"))["meta"]["pixelfx"]; w, h = m["frameSize"]; c = m["columns"]; im = np.array(Image.open(base + ".png").convert("RGBA")); L = []
             for i in [i for i in frames if i < m["frames"]]:
                 a = im[i // c * h:i // c * h + h, i % c * w:i % c * w + w].copy(); keep = a[..., 3] > 112; a[~keep] = 0; a[keep, 3] = 255; L.append(a)

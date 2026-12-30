@@ -4,7 +4,7 @@
    - 이펙트는 판정 크기를 넘지 않게 작게 쓴다(사용자 「너무 크지않게」). 그림을 못 불러오면 그 조각만 빠진다. */
 import { wukongSeen, cloneAt } from "./wukongJob.js";
 import { WK_SRC, WK_PX, WK_ICONS } from "./wukongPxData.js";
-import { WK_FORMS, WK_SLAB as SL, WK_WHIRL as WH, WK_PILLAR as PI, WK_HEAVY as HV, WK_SKY as SK, WK_ULT as UL, WK_COUNTER as CT, wkTier } from "./wukongData.js";
+import { WK_FORMS, WK_POLE as PO, WK_COMBO as CO, WK_SLAB as SL, WK_WHIRL as WH, WK_PILLAR as PI, WK_HEAVY as HV, WK_SKY as SK, WK_ULT as UL, WK_COUNTER as CT, wkTier } from "./wukongData.js";
 
 const TAU = Math.PI * 2, HAND = 26;               // HAND — 손 높이(발밑에서)
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), out = (u) => 1 - (1 - clamp(u)) ** 3, inn = (u) => clamp(u) ** 3, mix = (a, b, u) => a + (b - a) * u;
@@ -111,8 +111,8 @@ function chop(ctx, x, y, ax, ay, len, w, t, hit, left, tier) {
 /* 갈라진 바닥 — 균열과 녹은 금맥은 몸보다 먼저 그려 사람 · 기둥을 덮지 않는다 */
 const FLOOR = {
   smash(ctx, f, T) { if (!f.small) pfx(ctx, "vein", T, f.x, f.y, f.r / 86, f.tier); spr(ctx, "crack", T < 0.04 ? 0 : T < 0.08 ? 1 : 2, f.x, f.y, f.r / 78, { a: clamp((f.life - T) / 0.25) }); },
+  ruin(ctx, f, T) { pfx(ctx, "vein", T, f.x, f.y, f.r / 80, f.tier); spr(ctx, "crack", 2, f.x, f.y, f.r / 66, { a: clamp((f.life - T) / 0.25) }); },
   crack(ctx, f, T) { pfx(ctx, "vein", T, f.x, f.y, f.r / 88, f.tier); spr(ctx, "crack", T < 0.05 ? 1 : 2, f.x, f.y, f.r / 60, { a: clamp((f.life - T) / 0.3) }); },
-  slabdown: (ctx, f, T) => pfx(ctx, "vein", T, f.x, f.y, f.r / 70),
   longcrack(ctx, f, T) { if (f.wave) pfx(ctx, "vein", T - 0.12, ...at(f.x, f.y, f.ax, f.ay, f.len * 0.94), 1.5, f.tier); },
 };
 const smash = (ctx, f, T) => {                     // 충격 — 낮은 먼지 고리 · 돌 몇 개 · 짧은 금빛 솟음
@@ -123,6 +123,7 @@ const smash = (ctx, f, T) => {                     // 충격 — 낮은 먼지 �
   if (f.sea) pfx(ctx, "tide", T, x, y, r / 96); else if (f.big) pfx(ctx, "heaven", T, x, y, Math.min(1, r / 116), f.tier); else pfx(ctx, "lotus", T, x, y, f.small ? r / 130 : r / 122, f.tier);
 };
 
+const MOUNT = 0.95;                                // 오행산 크기 배율
 const FX = {
   hit: (ctx, f, T) => { anim(ctx, "hit", T, f.x, f.y - 24, 1.15, { row: crim(f.tier), dur: f.life }); pfx(ctx, "ruyi", T, f.x, f.y - 26, 0.9, f.tier, { rot: rnd(f.x, f.y) * TAU }); },
   swing: (ctx, f, T, x, y) => { const u = T / f.life; if (f.tier >= 4 && u > 0.12) swing(ctx, x, y, f.ax, f.ay, f.r * 0.9, f.w, f.step, u - 0.12, 0, 0, 0.45); else if (!f.pale && u > 0.1) swing(ctx, x, y, f.ax, f.ay, f.r * 0.8, f.w, f.step, u - 0.1, 0, 1, 0.8);   // 평상시 — 금빛 자취 안쪽을 진홍 자취가 뒤따른다
@@ -145,7 +146,21 @@ const FX = {
   smash,
   crack: (ctx, f, T) => { rocks(ctx, T, f.x, f.y, 7, { R: f.r * 0.7, seed: 5 }); },
   shards: (ctx, f, T) => { rocks(ctx, T, f.x, f.y, 20, { R: f.r, up: 120, k: 1.7, life: f.life, seed: 3 }); anim(ctx, "dust", T, f.x, f.y, f.r / 90); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.4; pfx(ctx, "lotus", T - i * 0.02, f.x + Math.cos(a) * f.r * 0.6, f.y + Math.sin(a) * f.r * 0.6 * SQ, 0.6, f.tier); } },
-  slabdown: (ctx, f, T) => { spr(ctx, "crack", 2, f.x, f.y, f.r / 62, { a: clamp((f.life - T) / 0.25) }); if (T < 0.32) spr(ctx, "slab", 1, f.x, f.y + f.r * 0.4, f.r / 62, { sy: 0.62 }); rocks(ctx, T - 0.12, f.x, f.y, 14, { R: f.r, k: 1.8, seed: 7 }); anim(ctx, "dust", T + 0.14, f.x, f.y + 6, f.r / 60); pfx(ctx, "lotus", T - 0.05, f.x, f.y + 6, f.r / 105); },
+  dragon(ctx, f, T) {                              // 여의만봉 — 모인 봉이 뻗고 용이 감아 돈다(봉 뒤로 도는 몫 → 봉 → 앞몫)
+    const n = Math.hypot(f.ax, f.ay * SQ), rot = Math.atan2(f.ay * SQ, f.ax), sy = f.ax < 0 ? -1 : 1, k = f.len / 330 * n, hy = f.y - HAND, L = f.len * (T < 0.1 ? 0.2 + 0.8 * inn(T / 0.1) : 1 - inn((T - 0.34) / 0.16)), w = mix(12, 30, out(T / 0.1)) * (1 - 0.5 * clamp((T - 0.34) / 0.16));
+    const o = { rot, sy: sy * Math.max(1.25, 0.95 / k), row: crim(f.tier) }; anim(ctx, "coil", T, f.x, hy, k, o);
+    if (L > 24) { const [x0, y0] = at(f.x, hy, f.ax, f.ay, 14), [x1, y1] = at(f.x, hy, f.ax, f.ay, L); rod(ctx, x0, y0, x1, y1, w, f.tier); }
+    pfx(ctx, "lance", T - 0.1, ...at(f.x, hy, f.ax, f.ay, f.len * 0.94), 0.95, f.tier, { rot });
+    anim(ctx, "dragon", T, f.x, hy, k, o);
+    for (let i = 1; i < 5; i++) pfx(ctx, "ruyi", T - 0.03 - i * 0.03, ...at(f.x, hy, f.ax, f.ay, f.len * i / 4.4, i % 2 ? 14 : -14), 0.55, f.tier, { rot: i * 2 });
+  },
+  morph: (ctx, f, T) => { const k = f.big ? 1.5 : 1; pfx(ctx, "step", T, f.x, f.y, 0.7, f.tier); anim(ctx, "puff", T, f.x - 14 * k, f.y - 6, k); anim(ctx, "puff", T - 0.03, f.x + 14 * k, f.y - 2, k); pfx(ctx, "hairs", T, f.x, f.y, k * 0.75); },
+  claw(ctx, f, T) {                                // 호랑이 — 비스듬한 발톱 자국 넷
+    const u = out(T / 0.12), b = clamp((T - 0.12) / 0.2), s = f.ax < 0 ? -1 : 1;
+    for (let i = 0; i < 4; i++) { const pts = []; for (let j = 0; j <= 12; j++) { const v = j / 12; if (v < b || v > u) continue; pts.push([f.x + s * (-30 + v * 62 + i * 9 - Math.sin(v * Math.PI) * -10), f.y - 74 + v * 66 + i * 11 - 14]); } if (pts.length > 1) trail(ctx, pts, 10 - Math.abs(i - 1.5) * 2, i % 2 ? 1 - crim(f.tier) : crim(f.tier)); }
+    pfx(ctx, "ruyi", T, f.x, f.y - 30, 1.2, f.tier);
+  },
+  ruin(ctx, f, T) { anim(ctx, "dust", T, f.x, f.y, f.r / 75); pfx(ctx, "heaven", T - 0.06, f.x, f.y, 1.05, f.tier); anim(ctx, "ruin", T, f.x, f.y, MOUNT, { row: crim(f.tier) }); rocks(ctx, T - 0.06, f.x, f.y, 16, { R: f.r, up: 130, k: 1.6, life: 0.7, seed: 4 }); },
   dust: (ctx, f, T) => anim(ctx, "dust", T, f.x, f.y, f.r / 62),
   puff: (ctx, f, T) => anim(ctx, "puff", T, f.x, f.y + 4, f.small ? 0.9 : 1.6, { dur: f.life }) || (f.small || pfx(ctx, f.hair ? "hairs" : "step", T, f.x, f.y, f.hair ? 0.95 : 0.85)),
   spurt: (ctx, f, T) => { anim(ctx, "spurt", T, f.x, f.y + 6, 1.35, { row: crim(f.tier) }); spr(ctx, "crack", 1, f.x, f.y, 0.55, { a: clamp((f.life - T) / 0.2), rot: (f.i || 0) * 1.3 }); if (!((f.i || 0) % 3)) pfx(ctx, "lotus", T, f.x, f.y, 0.5, f.tier); },
@@ -176,7 +191,7 @@ export function drawWukongFx(ctx, f, p, sq, g, time, q) {
   const fn = FX[f.kind.slice(6)]; if (!fn) return true;
   SQ = sq; DETAIL = q ?? 1; warm();
   const h = f.follow ? g?.heroes?.[f.pi] : null;
-  ctx.save(); fn(ctx, f, p * f.life, h ? h.x : f.x, h ? h.y : f.y); ctx.restore();
+  ctx.save(); fn(ctx, f, p * f.life, h ? h.x : f.x, h ? h.y - (h.wk?.air || 0) : f.y); ctx.restore();
   return true;
 }
 
@@ -205,7 +220,7 @@ export function drawWukongGround(ctx, g, M, sq) {
       if (!A.on.drop) { dash(ctx, ring(A.x, A.y, SK.r, 0, TAU, 40), LINE); for (let i = 0; i < SK.n; i++) { const a = i / SK.n * TAU; shade(ctx, A.x + Math.cos(a) * SK.r, A.y + Math.sin(a) * SK.r * SQ, 8 + 14 * clamp(A.t / SK.drop.at)); } }
       for (const [x0, y0, x1, y1] of A.cracks) { const dx = x1 - x0, dy = (y1 - y0) / SQ, l = Math.hypot(dx, dy) || 1; crackLine(ctx, x0, y0, dx / l, dy / l, l, 0.5, 1, 0.9); }
     }
-    if (A.k === "slab" && A.t > SL.lift.at && !A.on.fall) dash(ctx, box(...at(h.x, h.y, A.ax, A.ay, SL.fall.from), A.ax, A.ay, SL.fall.len, SL.fall.w), "rgba(236,204,132,.5)");
+    if (A.k === "slab" && !A.on.drop) { shade(ctx, A.x, A.y, 30 + 60 * clamp(A.t / SL.drop.at)); dash(ctx, ring(A.x, A.y, SL.drop.r), LINE); }
     if (A.k === "cloud" && A.ride) for (let i = 1; i < A.pts.length; i++) if (i % 2) { const [x, y] = A.pts[i]; spr(ctx, "crack", 0, x, y, 0.8, { rot: i }); }
     ctx.restore();
   }
@@ -217,7 +232,10 @@ export function wukongBodies(h) {
   const o = [], tier = A.src.tier, add = (x, y, k, more) => o.push({ x, y, k, h, A, tier, ...more });
   if (A.k === "clone" && !A.gone) for (let i = 0; i < 4; i++) { const [x, y] = cloneAt({ squash: SQ }, A, i); add(x, y, "clone", { i }); }
   if (A.k === "pillar" && A.t > PI.drop.at - 0.2) add(A.x, A.y + (A.on.fall ? 0 : 1), "pillar");
-  if (A.k === "slab" && A.x !== undefined && !A.on.fall) add(A.x, A.y, "slab");
+  if (A.k === "slab" && A.t > SL.drop.at - 0.2 && !A.on.smash) add(A.x, A.y + 12, "mount");
+  if (A.k === "combo") {
+    if (A.t < 0.46) add(h.x, h.y, "hawk"); if (A.t >= CO.tiger.from - 0.02 && !A.on.grow) add(h.x, h.y, "tiger"); if (A.on.grow) add(A.x, A.y + 2, "ape");
+  }
   if (A.k === "sky" && A.t > SK.drop.at - 0.22) for (let i = 0; i < SK.n; i++) { const a = i / SK.n * TAU; add(A.x + Math.cos(a) * SK.r, A.y + Math.sin(a) * SK.r * SQ, "post", { i, a }); }
   return o;
 }
@@ -236,10 +254,12 @@ export function drawWukongBody(ctx, q, time, sq, art) {
   } else if (q.k === "post") {
     const T = A.T === undefined ? 0 : A.t - A.T, fall = inn(T / SK.fall.at), gone = clamp((T - SK.fall.at) / 0.25), drop = (1 - clamp((A.t - SK.drop.at + 0.22) / 0.22)) * 380, ph = Math.PI / 2 * (1 - fall), L = 118 + 40 * fall, c = -Math.cos(q.a) * Math.cos(ph), s = -Math.sin(q.a) * SQ * Math.cos(ph) - Math.sin(ph);
     if (gone < 0.7) { shade(ctx, x, y, 18); rod(ctx, x, y + 4 - drop, x + c * L, y + 4 - drop + s * L, 22 * (1 - gone), Math.max(1, tier)); }
-  } else if (q.k === "slab") {                      // 들어 올린 암반 — 서 있다가 뒷면을 맞고 앞으로 넘어간다
-    const up = out((A.t - SL.lift.at) / 0.16), u = inn((A.t - SL.hitBack) / (SL.fall.at - SL.hitBack)), [cx, cy] = at(x, y, A.ax, A.ay, u * 60), z = 16 * up * (1 - u);
-    shade(ctx, cx, cy, 58); spr(ctx, "slab", u > 0.55 ? 1 : 0, cx, cy - z + 4 + u * 26, 1.45, { up, sy: up < 1 ? 1 : Math.max(0.12, Math.abs(1 - u * 1.7)) }); if (A.t < SL.lift.at + 0.35) rocks(ctx, A.t - SL.lift.at, x, y, 9, { R: 74, seed: 2 });
-  }
+  } else if (q.k === "mount") {                     // 오행산 — 하늘에서 떨어져 눌러앉는다. 부적이 빛난다
+    const u = clamp((A.t - SL.drop.at + 0.2) / 0.2), t = A.t - SL.drop.at, Y = y - 12 - 430 * (1 - u * u) + (t > 0 && t < 0.1 ? Math.round(Math.sin(t * 90) * 4) : 0);
+    shade(ctx, x, y - 10, 90 * u); pfx(ctx, "mount", A.t, x, Y, MOUNT, tier); if (t > 0) { rocks(ctx, t, x, y, 14, { R: 120, up: 70, k: 1.4, seed: 6 }); anim(ctx, "dust", t, x - 60, y, 0.9); anim(ctx, "dust", t - 0.03, x + 60, y, 0.9); }
+  } else if (q.k === "hawk") { const a = Math.atan2(A.ay * SQ, Math.abs(A.ax)); shade(ctx, x, y, 26); pfx(ctx, "hawk", A.t, x, y - 34 - h.wk.air, 0.8, tier, { sx: A.ax < 0 ? -1 : 1, rot: clamp(a, -0.7, 0.7) * (A.ax < 0 ? -1 : 1) }); }
+  else if (q.k === "tiger") { const a = Math.atan2(A.ay * SQ, Math.abs(A.ax)); shade(ctx, x, y, 40); pfx(ctx, "tiger", A.t - CO.tiger.from, x, y + 2 - h.wk.air, 0.95, tier, { sx: A.ax < 0 ? -1 : 1, rot: clamp(a, -0.35, 0.35) * (A.ax < 0 ? -1 : 1) }); }
+  else if (q.k === "ape") { shade(ctx, x - A.sx * 88, y, 56); pfx(ctx, "ape", A.t - CO.ape.at + 0.42, x, y, 0.95, tier, { sx: A.sx }); }
 }
 // 분신 몸 — 원래 그림의 밝기만 남겨 금빛 네 단계로(그림마다 한 번)
 const golds = new WeakMap(), G4 = [[74, 46, 18], [150, 102, 40], [222, 176, 88], [252, 236, 176]];
@@ -252,7 +272,7 @@ function goldBody(im) {
 
 /* ── 사람 — 등 뒤 붉은 기류 · 손에 든 봉 · 몸 앞 번개. drawHero 안(발밑 기준, 떠오른 높이 · 좌우 뒤집힘이 걸린 자리)에서 부른다 ── */
 const FX_HOLD = ["swing", "chop", "stab", "thrust", "lash", "dashcut"].map((k) => `sk_wk_${k}`);
-const busy = (h, s, g) => { const A = s.act; if (A && !(A.k === "clone" && A.T === undefined) && !(A.k === "pillar" && A.T === undefined) && !(A.k === "slab" && A.t > SL.lift.at + 0.1) && A.k !== "chase" && A.k !== "form" && A.k !== "combo") return true; return !!g?.fx?.some((f) => f.own && f.pi === h.pi && FX_HOLD.includes(f.kind)); };
+const busy = (h, s, g) => { const A = s.act; if (A && !(A.k === "clone" && A.T === undefined) && !(A.k === "pillar" && A.T === undefined) && !(A.k === "slab" && A.T === undefined) && A.k !== "chase" && A.k !== "form" && A.k !== "combo") return true; return !!g?.fx?.some((f) => f.own && f.pi === h.pi && FX_HOLD.includes(f.kind)); };
 const SASH = [0.62, 0.66, 0.7, 0.78, 0.85];         // 천 자락 크기 — 분노 단계(0 · 25 · 50 · 75 · 100)마다 조금씩 커진다. 색은 25 부터 진한 붉은색과 황금색
 export function drawWukongHero(ctx, h, back, time, g, view) {
   const s = wukongSeen(h) || null, tier = s ? wkTier(s.rage) : 0; warm();
@@ -271,7 +291,15 @@ export function drawWukongOver(ctx, g, M, time, sq) {
     const s = h && h.map === M.id && !(h.down > 0) && wukongSeen(h), A = s && s.act; if (!A) continue;
     const x = h.x, y = h.y - s.air, hy = y - HAND, tier = A.src.tier;
     ctx.save();
-    if (A.k === "pole") { const T = A.T || A.T === 0 ? A.t - A.T : 0, L = A.on.back ? 0 : T > 0.28 ? A.len * clamp(1 - (T - 0.28) / 0.12) : A.len; if (L > 14) { const [x1, y1] = at(x, hy, A.ax, A.ay, L), [x0, y0] = at(x, hy, A.ax, A.ay, 6); if (!A.T) for (const q of [-1, 1]) trail(ctx, Array.from({ length: 9 }, (_, i) => at(x, hy, A.ax, A.ay, Math.max(20, L - (8 - i) * 13), q * 11)), 6, crim(tier)); rod(ctx, x0, y0, x1, y1, 14, tier); } }
+    if (A.k === "pole") {                           // 봉 그림자 — 부챗살로 번갈아 찌르다가 한 자루로 모인다
+      const P = A.T === undefined ? 0 : clamp((A.t - A.T) / 0.1), b = Math.atan2(A.ay, A.ax);
+      if (P < 1) for (let i = 0; i < 8; i++) {
+        const q = [0, 5, 2, 7, 1, 6, 3, 4][i], a = b + (q - 3.5) * 0.155 * (1 - P), u = (A.t - 0.02 - (i % 4) * 0.09 - (i > 3 ? 0.035 : 0)) / 0.17, L2 = P ? mix(150, 60, P) : u < 0 ? 0 : PO.jab.r * (u < 0.4 ? out(u / 0.4) : u < 1 ? 1 - 0.55 * (u - 0.4) / 0.6 : 0.45); if (L2 < 20) continue;
+        const [x1, y1] = at(x, hy, Math.cos(a), Math.sin(a), L2), [x0, y0] = at(x, hy, Math.cos(a), Math.sin(a), Math.max(12, L2 - 128));
+        if (u > 0 && u < 0.7) trail(ctx, Array.from({ length: 7 }, (_, j) => at(x, hy, Math.cos(a), Math.sin(a), Math.max(12, L2 - (6 - j) * 16), 7)), 6, i % 2 ? 1 : crim(tier));
+        rod(ctx, x0, y0, x1, y1, u > 0 && u < 0.6 ? 11 : 8, u > 0 && u < 0.6 ? 2 : tier); if (!P) pfx(ctx, "ruyi", (u - 0.3) * 0.17, x1, y1, 0.5, tier, { rot: i });
+      }
+    }
     if (A.k === "whirl" && !A.T) {                  // 두 바퀴 회전 — 봉과 초승달이 함께 돈다
       const a = Math.atan2(A.ay, A.ax) + A.t / WH.turn * TAU, S = WK_PX.arc, im = load("arc");
       if (im) for (const o of [0, Math.PI]) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, hy); ctx.scale(1, SQ); ctx.rotate(a + o - 0.35); ctx.scale(WH.r / 76, WH.r / 76); ctx.drawImage(im, 2 * S.w, (o ? 1 : crim(tier)) * S.h, S.w, S.h, -76, -76, S.w, S.h); ctx.restore(); }
@@ -280,7 +308,6 @@ export function drawWukongOver(ctx, g, M, time, sq) {
     if (A.k === "whirl" && A.T && !A.on.wave) { const [x1, y1] = at(x, hy, -A.ax, -A.ay, 86); rod(ctx, x, hy, x1, y1, 11, tier); }
     if (A.k === "counter" && A.T === undefined) { const a = time * 26, c = Math.cos(a) * 34, q = Math.sin(a) * 34, [cx, cy] = at(x, hy, A.ax, A.ay, 20); rod(ctx, cx - c, cy - q, cx + c, cy + q, 9, tier); if (A.t <= CT.perfect) spr(ctx, "hit", 1, cx, cy, 0.9); spr(ctx, "hoop", 2, cx, cy, 1.05, { rot: time * 5, row: crim(tier) }); }
     if (A.k === "cloud" && A.ride && !A.on.land) { spr(ctx, "cloud", Math.floor(time * 7) % 4, x, h.y - Math.min(s.air, 46) + 15, 1.2); { const v = s.mv[0] < 0 ? -1 : 1; pfx(ctx, "nimbus", time, x - v * 6, h.y - Math.min(s.air, 46) + 24, 1, 0, { sx: v }); } if (A.T === undefined) { const [vx] = s.mv; rod(ctx, x, hy + 4, x - (vx >= 0 ? 1 : -1) * 62, h.y + 2, 11, tier); if (h.anim?.walk > 0.05 || (h.hold || []).length) rocks(ctx, (time * 1.6) % 0.4, x - (vx >= 0 ? 62 : -62), h.y, 4, { R: 22, up: 30, k: 0.8, life: 0.4, seed: Math.floor(time * 4) }); } }
-    if (A.k === "slab" && A.t <= SL.lift.at + 0.1) { const u = clamp(A.t / 0.16), v = clamp((A.t - SL.lift.at + 0.1) / 0.16), [x1, y1] = at(x, y, A.ax, A.ay, SL.lift.d * 0.8); rod(ctx, x - A.ax * 14, hy - 26 + 34 * v, x1, y1 - 34 * (1 - inn(u)) - 40 * v, 11, tier); anim(ctx, "dust", A.t - 0.14, x1, y1, 0.5); }
     if (A.k === "cloud" && !A.ride) rod(ctx, x, h.y + 4, x + 4, h.y - 84, 11, tier);
     if (A.k === "heavy" && A.T === undefined) {     // 모을수록 굵고 길어진다. 다 모으면 금빛 불꽃 한 번
       const L = 70 + 56 * A.c, w = 9 + 21 * A.c, j = A.c >= 1 ? Math.round(Math.sin(time * 40)) : 0, [x1, y1] = at(x, hy - 6, -A.ax, -A.ay, L); rod(ctx, ...at(x, hy - 10, -A.ax, -A.ay, 6 + 8 * A.c), x1 + j, y1 - 14, w, Math.max(tier, A.c >= 1 ? 2 : A.c > 0.5 ? 1 : 0)); if (A.t > A.full && A.t < A.full + 0.3) anim(ctx, "parry", A.t - A.full, x1, y1 - 14, 1.1);

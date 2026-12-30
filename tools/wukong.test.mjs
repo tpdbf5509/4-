@@ -6,7 +6,7 @@ import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgTrain, trainView, sandbox
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { WUKONG, WK_SLOTS, WK_SKILLS, WK_RAGE, WK_FORM, WK_FORMS, WK_COUNTER, WK_CLOUD, WK_ULT, WK_FORCE, WK_SKY, wkTier } from '../src/game/wukongData.js';
-import { unlockWukong, wukongOn, wukongView, wukongRage, wukongHurt, wukongForce, wukongTake, wukongDown } from '../src/game/wukongJob.js';
+import { wukongHidden, unlockWukong, wukongOn, wukongView, wukongRage, wukongHurt, wukongForce, wukongTake, wukongDown } from '../src/game/wukongJob.js';
 
 Math.random = () => 0.999;                       // 치명타 · 피해 흔들림 없이 잰다
 const world = (job = 'warrior') => {
@@ -36,7 +36,7 @@ const dmg = (s, { rage = 0, form = 0, at = 90, go } = {}) => {
   assert.equal(h.wk.act, null, `${s} 끝난다`); assert.equal(h.wk.air, 0);
   return tot(g);
 };
-const UNIT = dmg('pole') / 420;                  // 기획서 「여의신장 = 420」 한 단위
+const UNIT = dmg('pole') / 420;                  // 기획서 「여의만봉 = 420」 한 단위
 
 test('연습장에서만 켜진다 · 스킬 13칸 · 키가 겹치지 않는다', () => {
   assert.equal(WUKONG.live, false);
@@ -81,7 +81,7 @@ test('분노 공격력 0 · 10 · 20 · 30 · 40% 는 가장 높은 단계 하�
 test('강화 — 정한 분노부터 더 세고, 먼 적 · 뒤쪽만 노리는 강화는 한 명 피해가 그대로다', () => {
   const up2 = (r) => 1 + WK_RAGE.tiers[wkTier(r)][1], k = (s, r) => dmg(s, { rage: r }) / UNIT / up2(r);
   const near = (a, b, m) => assert.ok(Math.abs(a - b) < b * 0.01, `${m} ${a} ≠ ${b}`);
-  near(k('pole', 50), 540, '여의신장'); near(k('combo', 50), 600, '파천연봉'); near(k('whirl', 50), 800, '질풍회천'); near(k('chase', 75), 1000, '축지난무');
+  near(k('pole', 50), 540, '여의만봉'); near(k('combo', 50), 600, '칠십이변'); near(k('whirl', 50), 800, '질풍회천'); near(k('chase', 75), 1000, '축지난무');
   near(k('cloud', 50), 960, '근두운'); near(k('clone', 75), 1050, '신외신법'); near(k('sky', 75), 2000, '천궁대란'); near(k('ult', 100), 2400, '일봉멸천(앞)');
 });
 
@@ -157,4 +157,10 @@ test('움직이는 몹에게 모든 스킬 · 세 형태를 분노 0 과 100 으
     for (let i = 0; i < 330; i++) { rpgStep(g, 1 / 60); if (i % 40 === 20) cast(g, s, [h.x - 90, h.y + 60]); if (i % 40 === 30) up(g, s); }
     for (const o of [h, ...g.mobs.filter((m) => m.map === h.map)]) assert.ok(Number.isFinite(o.x) && Number.isFinite(o.y), s);
   }
+});
+
+test('새 1 · 2 · 3번 — 일찍 다시 눌러도 피해가 줄지 않고, 칠십이변은 첫 적을 쫓으며 본래 몸을 숨겼다 돌려준다', () => {
+  assert.equal(Math.round(dmg('pole', { go: (g, h, m) => { run(g, 0.05); cast(g, 'pole', [m.x, m.y]); } }) / UNIT), 420);
+  assert.equal(Math.round(dmg('slab', { go: (g, h, m) => { run(g, 0.1); cast(g, 'slab', [m.x, m.y]); run(g, 1.05); assert.equal(h.wk.act, null); } }) / UNIT), 720);
+  for (const at of [-90, 60, 140]) assert.equal(Math.round(dmg('combo', { at, go: (g, h) => { run(g, 0.3); assert.ok(wukongHidden(h)); run(g, 1.3); assert.ok(!wukongHidden(h)); } }) / UNIT), 600, `거리 ${at}`);
 });

@@ -151,67 +151,74 @@ const smash = (E, g, h, A, x, y, r, life = 0.7, o = {}) => F(E, g, h, "smash", l
 
 /* 스킬 — cast 는 처음 누름, tick 은 매 순간(A.t 는 시전 뒤 시간). A.again 은 다시 누름, A.up 은 뗌 */
 const S = {
-  /* 01 여의신장 — 봉이 뻗고, 끝나면(또는 다시 누르면) 손바닥으로 밑동을 쳐 봉 끝에서 터진다 */
+  /* 01 여의만봉 — 봉 그림자가 부챗살로 찌르고, 하나로 모인 봉을 용이 감고 달려 나간다. 다시 누르면 바로 모은다 */
   pole: {
-    cast(E, g, h) { const A = begin(E, g, h, "pole", PO.len); A.max = pathOf(E, h, h.x, h.y, A.ax, A.ay, PO.len); A.len = Math.min(PO.from, A.max); snd(E, g, h, "ckRush:0.35"); },
+    cast(E, g, h) { const A = begin(E, g, h, "pole", PO.len); A.max = pathOf(E, h, h.x, h.y, A.ax, A.ay, PO.len); snd(E, g, h, "ckRush:0.08"); },
     tick(E, g, h, s, A) {
-      if (!A.T) {
-        A.len = Math.min(A.max, PO.from + (PO.len - PO.from) * A.t / PO.dur);
-        const list = lane(E, g, h, h.x, h.y, A.ax, A.ay, A.len, PO.w);
-        each(E, g, h, A.src, list, PO.mul, null, A.seen);
-        const [x, y] = off(E, h.x, h.y, A.ax, A.ay, A.len);
-        for (const o of list) if (!E.boss(o)) carry(E, g, h, o, x, y);        // 봉 끝에 걸려 밀려난다
-        if (again(A) || A.t >= PO.dur || A.len >= A.max) { A.T = A.t; snd(E, g, h, "ckPut"); }
-        return;
-      }
-      const [x, y] = off(E, h.x, h.y, A.ax, A.ay, A.len), T = A.T + PO.palm, B = PO.burst;
-      at(A, "burst", T, () => {
-        F(E, g, h, "fan", 0.45, { x, y, ax: A.ax, ay: A.ay, r: B.r, tier: A.src.tier });
-        for (const o of cone(E, g, h, x, y, A.ax, A.ay, B.r, B.half, B.core)) { hit(E, g, h, A.src, o, B.mul); shove(E, g, h, o, A.ax, A.ay, B.kb); }
-        snd(E, g, h, "ckHit"); halt(g, h, 0.04);
+      const J = PO.jab, X = PO.thrust;
+      if (A.T === undefined && (again(A) || A.t >= PO.auto)) { A.T = A.t; F(E, g, h, "dragon", 0.7, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: A.max, tier: A.src.tier }); snd(E, g, h, `ckRush:${X.at}`); }
+      J.at.forEach((t0, i) => at(A, `j${i}`, A.T === undefined ? t0 : 0, () => { if (each(E, g, h, A.src, cone(E, g, h, h.x, h.y, A.ax, A.ay, J.r, J.half), J.mul)) snd(E, g, h, "ckCut"); }));
+      if (A.T === undefined) return;
+      at(A, "thrust", A.T + X.at, () => {
+        const list = lane(E, g, h, h.x, h.y, A.ax, A.ay, A.max, PO.w);
+        for (const o of list) { hit(E, g, h, A.src, o, X.mul); shove(E, g, h, o, A.ax, A.ay, X.kb); }
+        snd(E, g, h, "ckSlam", 0.1); halt(g, h, 0.05);
       });
-      if (mad(A.src, PO.back)) at(A, "back", T + PO.back.at, () => { each(E, g, h, A.src, lane(E, g, h, h.x, h.y, A.ax, A.ay, A.len + B.kb + 40, PO.w), PO.back.mul); F(E, g, h, "lash", 0.3, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: A.len, tier: A.src.tier }); snd(E, g, h, "ckCut"); });
-      if (A.t >= T + PO.end) done(h);
+      if (mad(A.src, PO.back)) at(A, "back", A.T + X.at + PO.back.at, () => { each(E, g, h, A.src, lane(E, g, h, h.x, h.y, A.ax, A.ay, A.max + X.kb, PO.w), PO.back.mul); F(E, g, h, "lash", 0.3, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: A.max, tier: A.src.tier }); snd(E, g, h, "ckCut"); });
+      if (A.t >= A.T + PO.end) done(h);
     },
   },
-  /* 02 파천연봉 — 횡타 → 되받아쳐 띄우기 → 내려찍기. 타격마다 방향을 다시 잡는다 */
+  /* 02 칠십이변 — 매로 스쳐 지나고 · 호랑이로 덮쳐 띄우고 · 거원이 되어 두 주먹으로 내리찍는다. 처음 문 적을 쫓되 방향을 고르면 그쪽으로 간다 */
   combo: {
-    cast(E, g, h) { begin(E, g, h, "combo", CO.r); },
+    cast(E, g, h) {
+      const A = begin(E, g, h, "combo", CO.tiger.reach), D = CO.hawk, o = lane(E, g, h, h.x, h.y, A.ax, A.ay, D.len, D.w).sort((a, b) => gd(E, h.x, h.y, a) - gd(E, h.x, h.y, b))[0];
+      A.to = o || null; F(E, g, h, "morph", 0.45, { x: h.x, y: h.y, tier: A.src.tier });
+      glide(E, h, ...front(E, h, A, o ? Math.max(0, Math.min(D.len, gd(E, h.x, h.y, o) - 45)) : D.len), D.at, { arc: 16 }); snd(E, g, h, "ckRush:0.15");
+    },
     tick(E, g, h, s, A) {
-      CO.hits.forEach((q, i) => {
-        at(A, `s${i}`, q.at - 0.12, () => { if (i) turn(E, h, A); glide(E, h, ...front(E, h, A, CO.step), 0.12); F(E, g, h, "swing", 0.32, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, r: CO.r, w: 11, step: i, tier: A.src.tier, own: 1, snd: "ckRush:0.1" }); });
-        at(A, `h${i}`, q.at, () => {
-          const list = cone(E, g, h, h.x, h.y, A.ax, A.ay, CO.r, CO.half);
-          if (each(E, g, h, A.src, list, q.mul, q.air ? { air: q.air } : null)) snd(E, g, h, "ckHit");
-          if (q.kb) list.forEach((o) => shove(E, g, h, o, A.ax, A.ay, q.kb));
-        });
+      const { hawk: D, tiger: R, ape: M, spike: K } = CO;
+      // 갈 자리 — 직접 고른 방향이 먼저, 아니면 쫓던 적, 없으면 가까운 적
+      const pick = (reach) => {
+        const free = A.pt || (h.hold || []).length; if (free) { turn(E, h, A); return null; }
+        const live = A.to && foes(E, g, h, h.x, h.y, wide(E, h, reach)).includes(A.to), o = A.to = live ? A.to : nearest(E, g, h, h.x, h.y, reach) || null;
+        if (o) { const [ax, ay, d] = unit(E, h.x, h.y, o.x, o.y); if (d > 1) [A.ax, A.ay] = [ax, ay]; faceAim(h, A.ax, A.ay); }
+        return o;
+      };
+      at(A, "hawk", D.at, () => { const list = lane(E, g, h, ...off(E, h.x, h.y, A.ax, A.ay, -D.len * 0.6), A.ax, A.ay, D.len * 1.2, D.w); if (each(E, g, h, A.src, list, D.mul)) snd(E, g, h, "ckCut"); A.to ||= list[0] || null; });
+      at(A, "leap", R.from, () => { const o = pick(R.reach); F(E, g, h, "morph", 0.4, { x: h.x, y: h.y, tier: A.src.tier }); glide(E, h, ...front(E, h, A, o ? Math.max(0, gd(E, h.x, h.y, o) - 45) : 90), R.at - R.from, { arc: 34 }); snd(E, g, h, "ckGrind:0.1"); });
+      at(A, "tiger", R.at, () => { const [x, y] = front(E, h, A, 45), n = boom(E, g, h, A.src, x, y, R.r, R.mul, { air: R.air }); F(E, g, h, "claw", 0.4, { x, y, ax: A.ax, ay: A.ay, tier: A.src.tier }); if (n) { snd(E, g, h, "ckHit"); halt(g, h, 0.03); } });
+      at(A, "grow", M.from, () => {
+        const o = pick(R.reach); [A.x, A.y] = o && gd(E, h.x, h.y, o) < R.reach ? [o.x, o.y] : front(E, h, A, M.d); A.sx = A.x < h.x - 1 || (Math.abs(A.x - h.x) <= 1 && A.ax < 0) ? -1 : 1;
+        F(E, g, h, "morph", 0.5, { x: A.x - A.sx * 85, y: A.y, big: 1, tier: A.src.tier }); glide(E, h, A.x - A.sx * 85, A.y, 0.16); snd(E, g, h, `ckRush:${M.at - M.from - 0.03}`);
       });
-      const L = CO.last;
-      at(A, "s2", L.at - 0.26, () => { turn(E, h, A); glide(E, h, ...front(E, h, A, CO.step), 0.2, { arc: 26 }); });
-      at(A, "drop", L.at - 0.16, () => F(E, g, h, "chop", 0.5, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: L.d + 30, w: 14, at: 0.16, tier: A.src.tier, own: 1 }));
-      at(A, "h2", L.at, () => {
-        const [x, y] = front(E, h, A, L.d), K = CO.spike, seen = new Set();
-        boom(E, g, h, A.src, x, y, L.r, L.mul, { stun: L.stun }, seen); smash(E, g, h, A, x, y, L.r); snd(E, g, h, "ckSlam", 0.12); halt(g, h, 0.06);
-        if (mad(A.src, K)) { const len = pathOf(E, h, x, y, A.ax, A.ay, K.len - L.d); each(E, g, h, A.src, lane(E, g, h, x, y, A.ax, A.ay, len, K.w), K.mul, { air: 0.4 }, seen); F(E, g, h, "spike", 0.55, { x, y, ax: A.ax, ay: A.ay, len, tier: A.src.tier }); }
+      at(A, "ape", M.at, () => {
+        const seen = new Set(), [ax, ay] = [A.ax, A.ay];
+        boom(E, g, h, A.src, A.x, A.y, M.r, M.mul, { stun: M.stun }, seen); smash(E, g, h, A, A.x, A.y, M.r, 0.7, { fist: 1 }); snd(E, g, h, "ckSlam", 0.16); halt(g, h, 0.07);
+        if (mad(A.src, K)) { const len = pathOf(E, h, A.x, A.y, ax, ay, K.len - M.d); each(E, g, h, A.src, lane(E, g, h, A.x, A.y, ax, ay, len, K.w), K.mul, { air: 0.4 }, seen); F(E, g, h, "spike", 0.55, { x: A.x, y: A.y, ax, ay, len, tier: A.src.tier }); }
       });
       if (A.t >= CO.end) done(h);
     },
   },
-  /* 03 금강쇄지 — 암반을 들어 올리고 뒷면을 때려 뒤집어 덮는다 */
+  /* 03 오행산 — 다섯 봉우리 산을 떨어뜨려 누르고, 뛰어올라 봉으로 깨부순다. 다시 누르면 바로 깬다 */
   slab: {
-    cast(E, g, h) { begin(E, g, h, "slab", 260); snd(E, g, h, "ckGrind:0.3"); },
+    cast(E, g, h) { const p = spot(E, g, h, SL.reach), A = begin(E, g, h, "slab", SL.reach); [A.x, A.y] = p; snd(E, g, h, `ckRush:${SL.drop.at - 0.03}`); },
     tick(E, g, h, s, A) {
-      const L = SL.lift, D = SL.fall;
-      at(A, "lift", L.at, () => { [A.x, A.y] = front(E, h, A, L.d); if (boom(E, g, h, A.src, A.x, A.y, L.r, L.mul, { air: L.air })) snd(E, g, h, "ckHit"); snd(E, g, h, "ckCrumble"); F(E, g, h, "crack", 0.8, { x: A.x, y: A.y, r: L.r * 0.8 }); });
-      if (A.t > L.at && A.t < SL.hitBack) turn(E, h, A);                         // 암반이 서 있는 동안 떨어질 쪽을 고른다
-      at(A, "smack", SL.hitBack, () => { F(E, g, h, "swing", 0.24, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, r: 110, w: 11, step: 1, tier: A.src.tier, own: 1 }); snd(E, g, h, "ckHit"); glide(E, h, ...front(E, h, A, 24), 0.08); });
-      at(A, "fall", D.at, () => {
-        const [bx, by] = off(E, h.x, h.y, A.ax, A.ay, D.from), [x, y] = off(E, h.x, h.y, A.ax, A.ay, D.from + D.len / 2);
-        each(E, g, h, A.src, lane(E, g, h, bx, by, A.ax, A.ay, D.len, D.w), D.mul, { stun: D.stun });
-        F(E, g, h, "slabdown", 0.7, { x, y, r: D.w * 0.55 }); snd(E, g, h, "ckSlam", 0.15); halt(g, h, 0.06);
-        if (mad(A.src, SL.shard)) later(h, SL.shard.at, () => { boom(E, g, h, A.src, x, y, SL.shard.r, SL.shard.mul); F(E, g, h, "shards", 0.55, { x, y, r: SL.shard.r }); snd(E, g, h, "ckCrumble"); });
+      const L = SL.drop, D = SL.smash;
+      at(A, "drop", L.at, () => { boom(E, g, h, A.src, A.x, A.y, L.r, L.mul, { stun: L.stun }); F(E, g, h, "crack", 0.9, { x: A.x, y: A.y, r: L.r * 0.9, tier: A.src.tier }); snd(E, g, h, "ckSlam", 0.14); halt(g, h, 0.05); });
+      if (A.T === undefined) {
+        if ((A.again && A.t >= SL.early) || A.t >= SL.auto) {
+          A.again = 0; A.T = A.t; const [ax, ay, d] = unit(E, h.x, h.y, A.x, A.y); if (d > 1) { [A.ax, A.ay] = [ax, ay]; faceAim(h, ax, ay); }
+          glide(E, h, ...front(E, h, A, Math.max(0, d - D.near)), D.at, { arc: 95 }); snd(E, g, h, "ckRush:0.3");
+          F(E, g, h, "chop", D.at + 0.16, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: D.near + 12, w: 16, at: D.at, tier: A.src.tier, own: 1, follow: 1 });
+        }
+        return;
+      }
+      at(A, "smash", A.T + D.at, () => {
+        const { x, y } = A; boom(E, g, h, A.src, x, y, D.r, D.mul, { air: D.air });
+        F(E, g, h, "ruin", 0.8, { x, y, r: D.r, tier: A.src.tier }); snd(E, g, h, "ckSlam", 0.2); snd(E, g, h, "ckCrumble"); halt(g, h, 0.08);
+        if (mad(A.src, SL.shard)) later(h, SL.shard.at, () => { boom(E, g, h, A.src, x, y, SL.shard.r, SL.shard.mul); F(E, g, h, "shards", 0.55, { x, y, r: SL.shard.r, tier: A.src.tier }); snd(E, g, h, "ckCrumble"); });
       });
-      if (A.t >= SL.end) done(h);
+      if (A.t >= A.T + D.at + SL.end) done(h);
     },
   },
   /* 04 질풍회천 — 두 바퀴 돌며 끌어모으고 급정지해 초승달 충격파를 쏜다 */
@@ -591,11 +598,12 @@ export function wukongDown(h) { if (h.wk) { wukongStop(h); Object.assign(h.wk, {
 /* ── 화면 값 ── */
 export const wukongSeen = (h) => (h && h.wk && wukongOn(h) ? h.wk : null);
 export const wukongAir = (h) => wukongSeen(h)?.air || 0;
+export const wukongHidden = (h) => { const A = !(h.down > 0) && wukongSeen(h)?.act; return !!A && A.k === "combo" && A.t > 0.05 && A.t < CO.body; };   // 칠십이변 — 변신한 동안 본래 몸을 그리지 않는다
 export function wukongSpd(h) { const A = wukongSeen(h)?.act; return !A ? 1 : A.root ? 0 : A.k === "whirl" ? WH.walk : A.k === "cloud" ? CL.spd : 1; }
 export function wukongView(h) {
   const s = wukongSeen(h) || (wukongOn(h) ? st(h) : null);
   if (!s) return null;
   const A = s.act;
   return { lv: 1, cd: { ...s.cd }, rage: s.rage, tier: wkTier(s.rage), maxT: s.maxT, form: s.form, act: A ? A.k : "", charge: A?.k === "heavy" && A.T === undefined ? A.c : 0,
-    more: !!A && (A.k === "pole" ? !A.T : A.k === "whirl" ? !A.T && A.t >= WH.turn : A.k === "counter" ? A.T === undefined : A.k === "cloud" ? A.ride && A.T === undefined : A.k === "clone" ? A.T === undefined : A.k === "pillar" ? A.on.drop && A.T === undefined : A.k === "ult" ? A.on.down && A.T === undefined : A.k === "heavy" && A.T === undefined) };
+    more: !!A && (A.k === "pole" ? A.T === undefined : A.k === "slab" ? A.on.drop && A.T === undefined : A.k === "whirl" ? !A.T && A.t >= WH.turn : A.k === "counter" ? A.T === undefined : A.k === "cloud" ? A.ride && A.T === undefined : A.k === "clone" ? A.T === undefined : A.k === "pillar" ? A.on.drop && A.T === undefined : A.k === "ult" ? A.on.down && A.T === undefined : A.k === "heavy" && A.T === undefined) };
 }

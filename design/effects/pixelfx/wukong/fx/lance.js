@@ -1,4 +1,4 @@
-// 여의신장 — 봉 끝에서 금테 셋이 차례로 앞으로 밀려 나가고 칼날이 부챗살로 뻗는다. 오른쪽을 본다.
+// 봉 끝 — 봉 끝에서 금테 셋이 차례로 앞으로 밀려 나가고 칼날이 부챗살로 뻗는다. 오른쪽을 본다.
 import { Rng, seg, WHITE, TAU, clamp } from "../../core/index.js";
 import { G, C, P, S, W, K, SY, ramp, opts, cb, inn, needle, hoop, curl, glint, jag, Motes } from "./_lib.js";
 export const meta = { name: "Lance", desc: "Three gold hoops shoot forward off the staff tip with a fan of blades.", tags: ["wukong"], size: [190, 150], origin: [36, 75], duration: 0.55, loop: false, fps: 30, bg: "ground", options: { ...opts, seed: 3 } };

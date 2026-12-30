@@ -15,7 +15,7 @@ export const WK_PX = {
   // 전용 pixelfx 이펙트(px/ 폴더, 원본 design/effects/pixelfx/wukong/fx) — 위 그림에 얹는다. one 은 색 줄이 하나
   ruyi: {w: 118, h: 118, n: 15, cx: 59, cy: 53, fps: 30.0, px: 1}, // 공용 타격
   flurry: {w: 108, h: 191, n: 15, cx: -3, cy: 85, fps: 30.0, px: 1}, // 휘두름
-  lance: {w: 163, h: 107, n: 16, cx: 27, cy: 39, fps: 30.0, px: 1}, // 여의신장
+  lance: {w: 163, h: 107, n: 16, cx: 27, cy: 39, fps: 30.0, px: 1}, // 봉 끝 — 앞으로 밀려 나가는 금테
   lotus: {w: 210, h: 128, n: 12, cx: 105, cy: 81, fps: 15.0, px: 1}, // 내려찍기
   vein: {w: 150, h: 110, n: 11, cx: 77, cy: 56, fps: 10.0, px: 1}, // 금맥(바닥)
   cyclone: {w: 185, h: 158, n: 9, cx: 92, cy: 114, fps: 15.0, loop: 1, px: 1}, // 질풍회천
@@ -28,6 +28,13 @@ export const WK_PX = {
   heaven: {w: 268, h: 308, n: 17, cx: 134, cy: 250, fps: 15.0, px: 1}, // 큰 마무리
   gates: {w: 304, h: 238, n: 15, cx: 152, cy: 119, fps: 5.0, loop: 1, one: 1, px: 1}, // 천궁대란(바닥)
   sunder: {w: 143, h: 164, n: 12, cx: 74, cy: 133, fps: 15.0, px: 1}, // 일봉멸천
+  dragon: {w: 407, h: 81, n: 17, cx: 3, cy: 42, fps: 24.0, px: 1}, // 여의만봉 용(봉 앞몫)
+  coil: {w: 326, h: 80, n: 17, cx: -15, cy: 41, fps: 24.0, px: 1}, // 같은 용의 봉 뒤로 도는 몫
+  hawk: {w: 176, h: 171, n: 12, cx: 112, cy: 132, fps: 24.0, px: 1}, // 칠십이변 — 매
+  tiger: {w: 203, h: 109, n: 15, cx: 98, cy: 99, fps: 24.0, px: 1}, // 호랑이
+  ape: {w: 179, h: 190, n: 19, cx: 161, cy: 180, fps: 20.0, px: 1}, // 거원(기준점은 주먹이 닿는 자리)
+  mount: {w: 203, h: 185, n: 8, cx: 102, cy: 176, fps: 10.0, loop: 1, px: 1}, // 오행산
+  ruin: {w: 380, h: 258, n: 16, cx: 190, cy: 198, fps: 20.0, px: 1}, // 깨지는 오행산
   sash: {w: 262, h: 141, n: 18, cx: 131, cy: 137, fps: 15.0, loop: 1, px: 1}, // 등 뒤 천 자락 — 줄 0 평상시 · 1 분노 · 2 분노 75 이상
 };
 export const WK_ICONS = ["fire", "pole", "combo", "slab", "whirl", "chase", "counter", "cloud", "clone", "pillar", "heavy", "sky", "ult", "form"];

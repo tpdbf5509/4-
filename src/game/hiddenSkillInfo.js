@@ -446,9 +446,9 @@ function checkmater() {
 function wukong() {
   const P = (m) => `${Math.round((m / WK_BASE_MUL) * 100)}%`, K = WK_SKILLS, F = WK_FORM, R = (q, text) => `분노 ${q.rage}부터 ${text}`;
   const D = {
-    pole: { desc: ["다시 누르면 그 길이에서 바로 터집니다.", R(K.pole.back, `봉이 돌아오며 ${P(K.pole.back.mul)} 피해를 한 번 더 줍니다.`)], stats: [["거리", K.pole.len], ["찌르기", P(K.pole.mul)], ["폭발", P(K.pole.burst.mul)]] },
-    combo: { desc: ["타격 사이에 방향을 바꿀 수 있습니다.", R(K.combo.spike, `세 번째 타격이 앞으로 뻗어 빗겨 난 적에게 ${P(K.combo.spike.mul)} 피해를 줍니다.`)], stats: [["타격", `${K.combo.hits.map((q) => P(q.mul)).join(" · ")} · ${P(K.combo.last.mul)}`]] },
-    slab: { desc: ["암반이 서 있는 동안 떨어질 방향을 고릅니다.", R(K.slab.shard, `파편이 둘레에 ${P(K.slab.shard.mul)} 피해를 더합니다.`)], stats: [["띄우기", P(K.slab.lift.mul)], ["덮기", P(K.slab.fall.mul)]] },
+    pole: { desc: ["다시 누르면 남은 찌르기까지 모아 바로 내지릅니다.", R(K.pole.back, `봉이 돌아오며 ${P(K.pole.back.mul)} 피해를 한 번 더 줍니다.`)], stats: [["거리", K.pole.len], ["봉 그림자", `${P(K.pole.jab.mul)} × ${K.pole.jab.at.length}`], ["용", P(K.pole.thrust.mul)]] },
+    combo: { desc: ["처음 맞은 적을 쫓습니다. 변신 사이에 방향을 고르면 그쪽으로 갑니다.", R(K.combo.spike, `거원의 충격파가 앞으로 뻗어 빗겨 난 적에게 ${P(K.combo.spike.mul)} 피해를 줍니다.`)], stats: [["매", P(K.combo.hawk.mul)], ["호랑이", P(K.combo.tiger.mul)], ["거원", P(K.combo.ape.mul)]] },
+    slab: { desc: ["산에 눌린 적은 움직이지 못합니다. 다시 누르면 산을 바로 깹니다.", R(K.slab.shard, `파편이 둘레에 ${P(K.slab.shard.mul)} 피해를 더합니다.`)], stats: [["거리", K.slab.reach], ["누르기", P(K.slab.drop.mul)], ["깨기", P(K.slab.smash.mul)]] },
     whirl: { desc: ["첫 바퀴 뒤 다시 누르면 바로 충격파를 쏩니다. 두 바퀴를 다 돌면 충격파 폭이 두 배입니다.", "도는 동안 멀리서 날아온 공격을 되돌립니다. 보스 공격은 되돌리지 못합니다.", R(K.whirl.gale, `회오리가 따라가며 ${P(K.whirl.gale.mul)} 피해를 ${K.whirl.gale.n}번 줍니다.`)], stats: [["회전", `${P(K.whirl.mul)} × ${K.whirl.ticks}`], ["충격파", P(K.whirl.wave.mul)]] },
     chase: { desc: ["첫 타 뒤 겨눈 쪽으로 적을 되받아칩니다. 적이 없으면 돌진한 끝을 내려찍습니다.", R(K.chase.sink, `땅이 꺼지며 ${P(K.chase.sink.mul)} 피해와 ${K.chase.sink.bind}초 속박을 줍니다.`)], stats: [["거리", K.chase.reach], ["타격", `${P(K.chase.first.mul)} · ${P(K.chase.second.mul)} · ${P(K.chase.slam.mul)}`]] },
     counter: { desc: [`${K.counter.guard}초 동안 첫 공격을 막습니다. 막지 못해도 반격은 나갑니다. 다시 누르면 바로 공격합니다.`, `막으면 분노 ${K.counter.rage}, ${K.counter.perfect}초 안에 막으면 ${K.counter.rageMax}을 얻고 등 뒤에서 ${P(K.counter.behind.mul)} 피해를 더합니다.`], stats: [["올려치기", P(K.counter.up.mul)], ["밀어내기", P(K.counter.push.mul)]] },

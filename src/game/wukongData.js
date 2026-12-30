@@ -36,13 +36,13 @@ export const WK_BASIC = { name: "여의금고봉", range: 140, half: 1.15, keep:
   quake: { len: 120, w: 50, mul: P(60) } };   // quake — 거대봉 마지막 타의 좁은 지면 충격파(찍힌 적은 다시 맞지 않는다)
 
 /* ── 4장 스킬 12종 ── */
-export const WK_POLE = { name: "여의신장", cd: 6, len: 330, dur: 0.5, from: 90, w: 60, mul: P(160), palm: 0.1,
-  burst: { r: 130, half: 1.05, core: 70, mul: P(260), kb: 60 }, end: 0.35, back: { rage: 50, at: 0.18, mul: P(120) } };
-export const WK_COMBO = { name: "파천연봉", cd: 9, r: 150, half: 1.35, step: 45,
-  hits: [{ at: 0.16, mul: P(130), kb: 26 }, { at: 0.5, mul: P(170), air: 0.6 }], last: { at: 1.0, d: 85, r: 100, mul: P(300), stun: 0.4 }, end: 1.3,
-  spike: { rage: 50, len: 340, w: 70, mul: P(200) } };                      // spike — 세 번째 타에 안 맞은 먼 적만
-export const WK_SLAB = { name: "금강쇄지", cd: 13, lift: { at: 0.32, d: 105, r: 105, mul: P(240), air: 0.95 },
-  hitBack: 0.88, fall: { at: 1.08, from: 40, len: 270, w: 210, mul: P(480), stun: 0.5 }, end: 1.35, shard: { rage: 75, at: 0.2, r: 260, mul: P(180) } };
+export const WK_POLE = { name: "여의만봉", cd: 6, len: 330, w: 80, jab: { at: [0.08, 0.17, 0.26, 0.35], r: 240, half: 0.6, mul: P(40) }, auto: 0.44,
+  thrust: { at: 0.12, mul: P(260), kb: 140 }, end: 0.52, back: { rage: 50, at: 0.24, mul: P(120) } };   // jab — 봉 그림자(일찍 모으면 남은 몫이 한꺼번에 들어간다)
+export const WK_COMBO = { name: "칠십이변", cd: 9, hawk: { at: 0.2, len: 130, w: 90, mul: P(130) }, tiger: { from: 0.4, at: 0.58, reach: 230, r: 105, mul: P(170), air: 0.6 },
+  ape: { from: 0.7, at: 1.08, d: 95, r: 110, mul: P(300), stun: 0.4 }, body: 1.32, end: 1.5,          // body — 본래 몸으로 돌아오는 때
+  spike: { rage: 50, len: 340, w: 70, mul: P(200) } };                      // spike — 거원의 주먹에 안 맞은 먼 적만
+export const WK_SLAB = { name: "오행산", cd: 13, reach: 260, drop: { at: 0.34, r: 130, mul: P(240), stun: 0.9 }, auto: 0.7, early: 0.44,   // early — 다시 눌러도 산이 자리 잡은 뒤
+  smash: { at: 0.34, near: 95, r: 170, mul: P(480), air: 0.7 }, end: 0.3, shard: { rage: 75, at: 0.2, r: 260, mul: P(180) } };
 export const WK_WHIRL = { name: "질풍회천", cd: 12, turn: 0.45, r: 160, pull: 26, ticks: 4, mul: P(50), walk: 0.6,
   wave: { at: 0.14, len: 380, w: 120, fly: 0.3, mul: P(450) }, end: 0.4, gale: { rage: 50, w: 340, n: 3, mul: P(50) }, reflect: { far: 150, mul: P(100) } };
 export const WK_CHASE = { name: "축지난무", cd: 15, reach: 280, dash: 0.14, lock: 90,

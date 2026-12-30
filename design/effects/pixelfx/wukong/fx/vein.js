@@ -8,5 +8,5 @@ export function create(o) {
   const line = (p, q, u, e, w, c) => { const n = q.j.length - 1; for (let i = 0; i < n; i++) { const f = i / n; if (f > u) return; if (f < e) continue; const [x0, y0] = q.j[i], [x1, y1] = q.j[i + 1], k = clamp((u - f) * n), th = Math.max(0.6, w * q.w * (1 - f * 0.75)); for (let s = 0; s <= 1.001; s += 0.06) { const v = s * k; p.circle(x0 + (x1 - x0) * v, (y0 + (y1 - y0) * v) * SY, th, c); } } };
   return { update(dt) { t += dt; }, draw(p) { const e = seg(t, 0.75, 1.08); if (e >= 1) return;
     for (const q of L) line(p, q, seg(t, (q.d || 0) * 0.1, 0.1 + (q.d || 0) * 0.1), 0, 4 * (1 - e), K[0]);
-    const h = seg(t, 0.25, 0.8); for (const q of L) line(p, q, seg(t, (q.d || 0) * 0.1, 0.1 + (q.d || 0) * 0.1), h, 2.6 * (1 - h * 0.6), A[h > 0.5 ? 2 : 3]); if (t < 0.5) for (const q of L) line(p, q, seg(t, 0, 0.1), h * 1.3, 1.1, t < 0.24 ? WHITE : A[5]); } };
+    const h = seg(t, 0.25, 0.8); for (const q of L) line(p, q, seg(t, (q.d || 0) * 0.1, 0.1 + (q.d || 0) * 0.1), h, 2.6 * (1 - h * 0.6), (h > 0.35 ? C : A)[h > 0.5 ? 2 : 3]); if (t < 0.5) for (const q of L) line(p, q, seg(t, 0, 0.1), h * 1.3, 1.1, t < 0.24 ? WHITE : A[5]); } };
 }

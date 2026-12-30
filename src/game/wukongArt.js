@@ -125,7 +125,8 @@ const smash = (ctx, f, T) => {                     // 충격 — 낮은 먼지 �
 
 const FX = {
   hit: (ctx, f, T) => { anim(ctx, "hit", T, f.x, f.y - 24, 1.15, { row: crim(f.tier), dur: f.life }); pfx(ctx, "ruyi", T, f.x, f.y - 26, 0.9, f.tier, { rot: rnd(f.x, f.y) * TAU }); },
-  swing: (ctx, f, T, x, y) => { const u = T / f.life; if (f.tier >= 4 && u > 0.12) swing(ctx, x, y, f.ax, f.ay, f.r * 0.9, f.w, f.step, u - 0.12, 0, 0, 0.45); swing(ctx, x, y, f.ax, f.ay, f.r, f.w, f.step, f.slow ? Math.max(0, (u - 0.25) / 0.75) : u, f.tier, f.pale ? 2 : crim(f.tier)); },
+  swing: (ctx, f, T, x, y) => { const u = T / f.life; if (f.tier >= 4 && u > 0.12) swing(ctx, x, y, f.ax, f.ay, f.r * 0.9, f.w, f.step, u - 0.12, 0, 0, 0.45); else if (!f.pale && u > 0.1) swing(ctx, x, y, f.ax, f.ay, f.r * 0.8, f.w, f.step, u - 0.1, 0, 1, 0.8);   // 평상시 — 금빛 자취 안쪽을 진홍 자취가 뒤따른다
+    swing(ctx, x, y, f.ax, f.ay, f.r, f.w, f.step, f.slow ? Math.max(0, (u - 0.25) / 0.75) : u, f.tier, f.pale ? 2 : crim(f.tier)); },
   chop: (ctx, f, T, x, y) => chop(ctx, x, y, f.ax, f.ay, f.len, f.w, T, f.at, f.life - T, f.tier),
   stab(ctx, f, T) {
     const u = inn(T / f.at), z = f.from * (1 - u), k = clamp((f.life - T) / 0.1), L = 78 * k; if (L < 6) return;
@@ -255,7 +256,7 @@ const busy = (h, s, g) => { const A = s.act; if (A && !(A.k === "clone" && A.T =
 const SASH = [0.62, 0.66, 0.7, 0.78, 0.85];         // 천 자락 크기 — 분노 단계(0 · 25 · 50 · 75 · 100)마다 조금씩 커진다. 색은 25 부터 진한 붉은색과 황금색
 export function drawWukongHero(ctx, h, back, time, g, view) {
   const s = wukongSeen(h) || null, tier = s ? wkTier(s.rage) : 0; warm();
-  if (back) { if (s) pfx(ctx, "sash", time, 0, 2, SASH[tier], 0, { row: tier >= 3 ? 2 : tier ? 1 : 0 }); if (tier >= 3) { anim(ctx, "aura", time, 0, 4, 1.05); } }
+  if (back) { if (s) pfx(ctx, "sash", time, 0, 2, SASH[tier], 0, { row: tier >= 3 ? 2 : tier ? 1 : 0 }); if (s) anim(ctx, "aura", time, 0, 4, tier >= 3 ? 1.05 : 0.8); }
   const behind = view === "back";
   if (back === (behind || WK_FORMS[s?.form]?.id === "giant") && s && !busy(h, s, g)) {     // 손에 든 봉 — 장봉은 비스듬히, 거대봉은 어깨에, 단봉은 짧게
     const f = WK_FORMS[s.form].id, sw = Math.sin(time * 2.2) * 0.8;
@@ -273,7 +274,7 @@ export function drawWukongOver(ctx, g, M, time, sq) {
     if (A.k === "pole") { const T = A.T || A.T === 0 ? A.t - A.T : 0, L = A.on.back ? 0 : T > 0.28 ? A.len * clamp(1 - (T - 0.28) / 0.12) : A.len; if (L > 14) { const [x1, y1] = at(x, hy, A.ax, A.ay, L), [x0, y0] = at(x, hy, A.ax, A.ay, 6); if (!A.T) for (const q of [-1, 1]) trail(ctx, Array.from({ length: 9 }, (_, i) => at(x, hy, A.ax, A.ay, Math.max(20, L - (8 - i) * 13), q * 11)), 6, crim(tier)); rod(ctx, x0, y0, x1, y1, 14, tier); } }
     if (A.k === "whirl" && !A.T) {                  // 두 바퀴 회전 — 봉과 초승달이 함께 돈다
       const a = Math.atan2(A.ay, A.ax) + A.t / WH.turn * TAU, S = WK_PX.arc, im = load("arc");
-      if (im) for (const o of [0, Math.PI]) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, hy); ctx.scale(1, SQ); ctx.rotate(a + o - 0.35); ctx.scale(WH.r / 76, WH.r / 76); ctx.drawImage(im, 2 * S.w, crim(tier) * S.h, S.w, S.h, -76, -76, S.w, S.h); ctx.restore(); }
+      if (im) for (const o of [0, Math.PI]) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, hy); ctx.scale(1, SQ); ctx.rotate(a + o - 0.35); ctx.scale(WH.r / 76, WH.r / 76); ctx.drawImage(im, 2 * S.w, (o ? 1 : crim(tier)) * S.h, S.w, S.h, -76, -76, S.w, S.h); ctx.restore(); }
       const c = Math.cos(a), q = Math.sin(a) * SQ, L = WH.r * 0.92; rod(ctx, x - c * L, hy - q * L, x + c * L, hy + q * L, 11, tier);
     }
     if (A.k === "whirl" && A.T && !A.on.wave) { const [x1, y1] = at(x, hy, -A.ax, -A.ay, 86); rod(ctx, x, hy, x1, y1, 11, tier); }

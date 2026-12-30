@@ -13,7 +13,7 @@ export const WK_PX = {
   spurt: { w: 40, h: 68, n: 7, cols: 7, cx: 20, cy: 62, fps: 15 }, gale: { w: 60, h: 88, n: 6, cols: 6, cx: 30, cy: 82, fps: 14, loop: 1 },
   aura: { w: 68, h: 88, n: 6, cols: 6, cx: 34, cy: 82, fps: 9, loop: 1 }, bolt: { w: 76, h: 88, n: 6, cols: 6, cx: 38, cy: 82, fps: 11, loop: 1 },
   // 전용 pixelfx 이펙트(px/ 폴더, 원본 design/effects/pixelfx/wukong/fx) — 위 그림에 얹는다. one 은 색 줄이 하나
-  ruyi: {w: 137, h: 100, n: 15, cx: 75, cy: 45, fps: 30.0, px: 1}, // 공용 타격
+  ruyi: {w: 118, h: 118, n: 15, cx: 59, cy: 53, fps: 30.0, px: 1}, // 공용 타격
   flurry: {w: 108, h: 191, n: 15, cx: -3, cy: 85, fps: 30.0, px: 1}, // 휘두름
   lance: {w: 163, h: 107, n: 16, cx: 27, cy: 39, fps: 30.0, px: 1}, // 여의신장
   lotus: {w: 210, h: 128, n: 12, cx: 105, cy: 81, fps: 15.0, px: 1}, // 내려찍기

@@ -112,3 +112,14 @@ test("안 쓰는 직업의 행동은 겹친 키를 가로채지 못한다", () =
   const trial = { adv: "", hidden: { slots: [{ act: "bSmash", s: "p" }], skills: { p: { name: "감옥" } }, fire: "" } };
   assert.equal(keyMap({ ...defaultKeys(), use1: ["Digit3", ""] }, keyOrder(trial)).Digit3, "bSmash");
 });
+
+// 12월 31일 사고 — 대소여의의 short(수치 묶음)가 그대로 화면에 나가 키 설정 창이 죽었다
+test("히든 직업의 보조 설명은 모두 글자다", async () => {
+  const pairs = [["gambler", "GM"], ["engineer", "EN_KEY"], ["necro", "NC"], ["illusion", "IL"], ["wyvern", "WY"], ["kitsune", "KS"], ["leviathan", "LV"], ["checkmater", "CK"], ["wukong", "WK"], ["blackdragon", "BD"]];
+  for (const [file, p] of pairs) {
+    const m = await import(`../src/game/${file}Data.js`);
+    const hidden = { slots: m[p === "EN_KEY" ? "EN_KEY_SLOTS" : `${p}_SLOTS`], skills: m[p === "EN_KEY" ? "EN_KEY_SKILLS" : `${p}_SKILLS`], fire: "" };
+    assert.ok(hidden.slots && hidden.skills, file);
+    for (const r of keyLayout(defaultKeys(), { hidden }).flatMap((s) => s.rows)) assert.equal(typeof r.note, "string", `${file} ${r.a.id}`);
+  }
+});

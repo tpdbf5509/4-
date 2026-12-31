@@ -5,6 +5,7 @@
    맞는 쪽 표식은 o.ckMk[시전자] — h.ckm 과 칸이 다르다(사람도 표식을 받는다).
    스킬은 시전할 때 자리를 정하고 앞으로 칠 때를 q 에 예약한다(later). 맵을 옮기거나 쓰러지면 예약이 모두 사라진다.
    E(엔진, rpg.js leviathanEngine) — Kitsune 009 와 같은 엔진 */
+import { hjLockOf } from "./hiddenLock.js";
 import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";
 import { faceAim } from "./faceDir.js";
@@ -643,6 +644,8 @@ function reveal(E, g, h, s) {
 export function checkmaterInput(E, g, pi, req) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || !req || typeof req !== "object" || !checkmaterOn(h) || req.op !== "use" || !Object.hasOwn(SK, req.s)) return false;
+  const lock = hjLockOf(h, CHECKMATER_ID, req.s);       // 직업 레벨 · 연마로 연다(12월 31일)
+  if (lock) { no(E, g, h, lock); return false; }
   if (!FREE.has(req.s) && blocked(E, g, h, req.s)) return false;
   SK[req.s](E, g, h);
   return false;
@@ -695,7 +698,7 @@ export const checkmaterTake = (h) => (h && h.ckm && checkmaterOn(h) && h.ckm.thr
 export function checkmaterView(h) {
   if (!checkmaterLook(h)) return null;
   const s = ckSeen(h), J = h.ckm || !h.ckv ? jobOf(h) : h.ckv;
-  return { lv: J.lv, xp: J.xp, tr: J.tr, cd: s ? { ...s.cd } : { ...NO_CD }, c: s ? s.c : 0, pcs: s ? s.pcs.length : 0, castle: s?.castle ? s.castle.t : 0, throne: s ? s.throne : 0,
+  return { lv: J.lv, xp: J.xp, tr: J.tr, free: !!h.bag?.hj?.trial, cd: s ? { ...s.cd } : { ...NO_CD }, c: s ? s.c : 0, pcs: s ? s.pcs.length : 0, castle: s?.castle ? s.castle.t : 0, throne: s ? s.throne : 0,
     blind: s?.blind ? { t: s.blind.t, n: s.blind.spots.length, go: s.blind.go } : null, zug: s ? s.zug.reduce((v, z) => Math.max(v, z.t), 0) : 0 };
 }
 // 내 체크에 걸린 대상 [{ o, king }] — 표식 그림용

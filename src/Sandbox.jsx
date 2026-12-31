@@ -61,7 +61,7 @@ import { BLACKDRAGON_NAME, BLACKDRAGON_ID, BD_SLOTS, BD_SKILLS, BD_BASIC, BD_AWA
 import { unlockBlackdragon, blackdragonView, blackdragonTest } from "./game/blackdragonJob.js";
 import { blackdragonIconStyle } from "./game/blackdragonArt.js";
 import { BlackdragonBar } from "./BlackdragonHud.jsx";
-import { WUKONG_NAME, WUKONG_ID, WK_SLOTS, WK_SKILLS, WK_BASIC, WK_FORMS } from "./game/wukongData.js";   // 히든 직업 WUKONG 013 제천대성(12월 30일)
+import { WUKONG_NAME, WUKONG_ID, WK_SLOTS, WK_SKILLS, WK_BASIC, WK_FORMS, WK_JOB, WK_TRAIN_NAMES } from "./game/wukongData.js";   // 히든 직업 WUKONG 013 제천대성(12월 30일)
 import { unlockWukong, wukongView, wukongRage } from "./game/wukongJob.js";
 import { wukongIconStyle } from "./game/wukongArt.js";
 import { WukongBar } from "./WukongHud.jsx";
@@ -172,7 +172,8 @@ const DEFAULT = {
   ilLv: ILLUSION.maxLv, ilTr: [ILLUSION.train.max, ILLUSION.train.max, ILLUSION.train.max],   // Illusionist 005 — 직업 레벨 · 연마 셋(카드 · 공간 · 트릭)
   ncLv: NECRO.maxLv, ncTr: [NECRO.train.max, NECRO.train.max, NECRO.train.max], ncGrade: 3,   // Necromancer 004 — 직업 레벨 · 연마 셋(추출 · 지휘 · 군주) · 처음 명부 등급(0 이면 빈 명부)
   ksLv: KS_JOB.maxLv, ksTr: [KS_JOB.train.max, KS_JOB.train.max, KS_JOB.train.max],   // Kitsune 009 — 직업 레벨(스킬 해금 · 요력 소모 감소) · 연마 셋(요화 · 살기 · 천호)
-  hrLv: 1, hrTr: [0, 0, 0],                       // BLACK DRAGON 014 — 직업 레벨 · 연마 셋(발도 · 흑룡 · 오의)
+  hrLv: BD_JOB.maxLv, hrTr: [BD_JOB.train.max, BD_JOB.train.max, BD_JOB.train.max],   // BLACK DRAGON 014 — 직업 레벨 · 연마 셋(발도 · 흑룡 · 오의)
+  wkLv: WK_JOB.maxLv, wkTr: [WK_JOB.train.max, WK_JOB.train.max, WK_JOB.train.max],   // WUKONG 013 — 직업 레벨 · 연마 셋(여의 · 변화 · 천지)
   ckLv: CK_JOB.maxLv, ckTr: [CK_JOB.train.max, CK_JOB.train.max, CK_JOB.train.max],   // CHECKMATER 012 — 직업 레벨 · 연마 셋(기물 · 특수 · 전략, 12월 29일)
   lvLv: LV_JOB.maxLv, lvTr: [LV_JOB.train.max, LV_JOB.train.max, LV_JOB.train.max],   // Leviathan 007 — 직업 레벨(수압 최대치 · 스킬 해금) · 연마 셋(12월 7일)
   wyLv: WYVERN.maxLv, wyTr: [WYVERN.train.max, WYVERN.train.max, WYVERN.train.max],   // Wyvern Knight 006 — 직업 레벨 · 연마 셋(조련 · 용혈 · 천공)
@@ -245,7 +246,10 @@ function sandboxWorld(c) {
     const n = (v, a, b) => Math.max(a, Math.min(b, Math.floor(v) || 0));
     unlockBlackdragon(h, { lv: n(c.hrLv, 1, BD_JOB.maxLv), tr: [0, 1, 2].map((i) => [n((c.hrTr || [])[i], 0, BD_JOB.train.max), 0]) }); refreshHp(h, true);
   }
-  if (c.adv === WUKONG_ID) { unlockWukong(h); refreshHp(h, true); }   // WUKONG 013 — 직업 레벨 1 · 연마 0 으로 켠다
+  if (c.adv === WUKONG_ID) {                      // WUKONG 013
+    const n = (v, a, b) => Math.max(a, Math.min(b, Math.floor(v) || 0));
+    unlockWukong(h, { lv: n(c.wkLv, 1, WK_JOB.maxLv), tr: [0, 1, 2].map((i) => [n((c.wkTr || [])[i], 0, WK_JOB.train.max), 0]) }); refreshHp(h, true);
+  }
   if (c.adv === CHECKMATER_ID) {                  // CHECKMATER 012 — 연습장에서만 켠다(CHECKMATER.live)
     const n = (v, a, b) => Math.max(a, Math.min(b, Math.floor(v) || 0));
     unlockCheckmater(h, { lv: n(c.ckLv, 1, CK_JOB.maxLv), tr: [0, 1, 2].map((i) => [n((c.ckTr || [])[i], 0, CK_JOB.train.max), 0]) });
@@ -794,7 +798,7 @@ export default function Sandbox() {
             {blood && hud && hud.bl && <BloodSkillBar v={hud.bl} keyOf={key} down={(a) => bloodKey(a, true)} up={(a) => bloodKey(a, false)} />}
             {engineer && hud && hud.en && <EngineerBar v={hud.en} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
             {gambler && !engineer && hud && hud.gm && <GamblerBar v={hud.gm} keyOf={key} onUse={gmUse} onFire={() => { act("fire", true); setTimeout(() => actRef.current("fire", false), 120); }} />}
-            {skJob && skOpen && skInfo && <SkillInfoPanel info={leviathan && hud && hud.lv ? withLvLocks(skInfo, hud.lv) : skInfo} onClose={closeSk} keyOf={key}
+            {skJob && skOpen && skInfo && <SkillInfoPanel info={(() => { const J = hud && (leviathan ? hud.lv : bdragon ? hud.hr : wukong ? hud.wk : checkm ? hud.ck : null); return J ? withLvLocks(skInfo, J) : skInfo; })()} onClose={closeSk} keyOf={key}
               lv={(hud && (bdragon ? hud.hr : wukong ? hud.wk : checkm ? hud.ck : kitsune ? hud.ks : leviathan ? hud.lv : wyvern ? hud.wy : engineer ? hud.en : necro ? hud.nc : illusion ? hud.il : hud.gm) || {}).lv || 1}
               icon={(s) => bdragon ? blackdragonIconStyle(s, 40) : wukong ? wukongIconStyle(s, 40) : checkm ? checkmaterIconStyle(s, 40) : dancer ? dancerIconStyle(cfg.adv, s, 40) : kitsune ? kitsuneIconStyle(s, 40) : leviathan ? leviathanIconStyle(s, 40) : wyvern ? wySkillIcon(s, 40) : engineer ? engineerSkillIcon(s, 40) : illusion ? illusionIconStyle(ILLUSION_ICON[s], 40) : necro ? necroIconStyle(NECRO_ICON[s], 40) : gamblerIconStyle(GAMBLER_ICON[s], 40)} />}
             {keysOpen && <SandboxKeys binds={binds} setBinds={setBinds} who={keyWho} onClose={closeKeys} onReset={() => setBinds(loadKeys())} />}
@@ -911,6 +915,16 @@ export default function Sandbox() {
                 {CK_TRAIN_NAMES.map((n, i) => (
                   <label key={n} className="sb-row">{n}
                     <input type="number" min="0" max={CK_JOB.train.max} value={(cfg.ckTr || [])[i] ?? 0} onChange={(e) => { const t = (cfg.ckTr || [0, 0, 0]).slice(); t[i] = Number(e.target.value); set({ ckTr: t }); }} />
+                  </label>
+                ))}
+              </>}
+              {wukong && <>
+                <label className="sb-row">직업 레벨
+                  <input type="number" min="1" max={WK_JOB.maxLv} value={cfg.wkLv} onChange={(e) => set({ wkLv: Number(e.target.value) })} />
+                </label>
+                {WK_TRAIN_NAMES.map((n, i) => (
+                  <label key={n} className="sb-row">{n}
+                    <input type="number" min="0" max={WK_JOB.train.max} value={(cfg.wkTr || [])[i] ?? 0} onChange={(e) => { const t = (cfg.wkTr || [0, 0, 0]).slice(); t[i] = Number(e.target.value); set({ wkTr: t }); }} />
                   </label>
                 ))}
               </>}

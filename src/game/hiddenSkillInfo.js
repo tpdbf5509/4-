@@ -8,6 +8,7 @@ import { SLASH, WYVERN, WYVERN_NAME, WYVERN_TITLE, WY_SLOTS, WY_TRAIN_NAMES, WY_
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SLASH, LV_CHASE, LV_TAIL, LV_CALL, LV_BREACH, LV_AVATAR, LV_DIVE, LV_HUNT, LV_GEYSER, LV_TIDE, LV_JUDGE, LV_DESCENT, LV_BASE_MUL, LV_PRESSURE, LV_SLOW, LV_JOB, LV_TRAIN_NAMES, LV_UNLOCK, lvLock, lvUnlockText } from "./leviathanData.js";
 import { CHECKMATER_NAME, CHECKMATER_TITLE, CK_BASE_MUL, CK_PIECE, CK_CHECK, CK_MATE, CK_TAP, CK_SKILLS, CK_SLOTS, CK_JOB, CK_TRAIN_NAMES, CK_TRAIN_OF } from "./checkmaterData.js";
 import { BLACKDRAGON_NAME, BLACKDRAGON_TITLE, BD_BASE_MUL, BD_SCALE, BD_AWAKE, BD_BASIC, BD_SKILLS, BD_SLOTS, BD_JOB, BD_TRAIN_NAMES, BD_TRAIN_OF } from "./blackdragonData.js";
+import { HJ_UNLOCK, hjLock, hjNeed } from "./hiddenLock.js";
 import { WUKONG_NAME, WUKONG_TITLE, WK_BASE_MUL, WK_RAGE, WK_BASIC, WK_FORMS, WK_FORM, WK_SKILLS, WK_SLOTS, WK_JOB, WK_TRAIN_NAMES, WK_TRAIN_OF } from "./wukongData.js";
 import { KITSUNE_NAME, KITSUNE_TITLE, KS_BASE_MUL, KS_FOX, KS_MARK, KS_BACK, KS_CLAW, KS_CRESCENT, KS_THREAD, KS_DROP, KS_SPIN, KS_COUNTER, KS_MOON, KS_AWAKEN, KS_JAW, KS_GATE, KS_ULT,
   KS_SLOTS, KS_JOB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX } from "./kitsuneData.js";
@@ -333,11 +334,12 @@ function kitsune() {
   };
 }
 
-/* 레비아탄 잠금(12월 7일) — 직업 레벨에 연마 조건이 붙어 카드마다 lock · lvText 를 직접 싣는다. J = { lv, tr } */
+/* 레비아탄(12월 7일) · 012 · 013 · 014(12월 31일) 잠금 — 직업 레벨에 연마 조건이 붙어 카드마다 lock · lvText 를 직접 싣는다. J = { lv, tr } */
 export const withLvLocks = (info, J) => ({ ...info, skills: info.skills.map((q) => {
-  const lock = lvLock(J, q.s);
-  return { ...q, lock: !!lock, lvText: lock ? `${lvUnlockText(q.s)}에 열림` : lvUnlockText(q.s) };
+  const mine = HJ_UNLOCK[info.id], lock = mine ? hjLock(info.id, J, q.s) : lvLock(J, q.s), need = mine ? hjNeed(info.id, q.s) : lvUnlockText(q.s);
+  return { ...q, lock: !!lock, lvText: lock ? `${need}에 열림` : need };
 }) });
+
 
 /* 010 · 011 무희(12월 19일 실제 게임과 함께) — 키츠네 창과 같은 꼴. 피해는 기획서 % 그대로(100% = 기준 피해 × 2.0). 연마는 아직 없다.
    숫자는 모두 dancerData.js 상수에서. 설명 문장은 그 파일 주석을 짧게 옮긴 것 */
@@ -436,7 +438,7 @@ function checkmater() {
       `체크 — 종류가 다른 기물 둘 이상이 같은 적을 노리면 걸립니다. 피해 ${P(CK_CHECK.mul)}.`,
       `체크메이트 — 체크에 걸린 ${CK_CHECK.life}초 동안 서로 다른 스킬 ${CK_CHECK.need}가지에 맞으면 처형 공격이 떨어집니다. 피해 ${P(CK_MATE.mul)}, 잃은 체력만큼 최대 +${pct(CK_MATE.low)}.`,
       `직업 레벨은 몬스터를 잡으면 오릅니다(최대 ${CK_JOB.maxLv}). 1레벨마다 모든 피해가 ${pct(CK_JOB.fx.lvDmg)} 늘어납니다.`,
-      `연마는 그 갈래 스킬이 맞으면 시전마다 오릅니다(각 최대 ${CK_JOB.train.max}). 1레벨마다 그 갈래 피해가 ${pct(CK_JOB.fx.trDmg)} 늘어납니다. 기물 연마는 평타, 전략 연마는 체크와 체크메이트 피해도 올립니다. 허수아비는 연마를 주지 않습니다.`,
+      `연마는 그 갈래 스킬이 맞으면 시전마다 오릅니다(각 최대 ${CK_JOB.train.max}). 스킬은 직업 레벨과 그 갈래 연마로 열립니다. 1레벨마다 그 갈래 피해가 ${pct(CK_JOB.fx.trDmg)} 늘어납니다. 기물 연마는 평타, 전략 연마는 체크와 체크메이트 피해도 올립니다. 허수아비는 연마를 주지 않습니다.`,
       "무기를 들 수 없습니다."],
     basic: { s: "fire", act: "fire", tag: CK_TRAIN_NAMES[CK_TRAIN_OF.tap], name: CK_TAP.name, lv: 1, desc: ["흑백 폰이 번갈아 떨어집니다."], stats: [["사거리", CK_TAP.range], ["피해", P(CK_TAP.mul)]] },
     skills: CK_SLOTS.map((q) => ({ ...q, tag: CK_TRAIN_NAMES[CK_TRAIN_OF[q.s]], name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${K[q.s].cd}초`], ...D[q.s].stats] })),
@@ -469,7 +471,7 @@ function wukong() {
       `분노가 ${WK_RAGE.max}이 되면 ${WK_RAGE.hold}초 동안 유지되고 0으로 돌아갑니다. 그 전에는 싸움을 멈춘 지 ${WK_RAGE.calm}초 뒤부터 줄어듭니다.`,
       "스킬의 강화는 처음 누른 때의 분노로 정해집니다.",
       `직업 레벨은 몬스터를 잡으면 오릅니다(최대 ${WK_JOB.maxLv}). 1레벨마다 모든 피해가 ${pct(WK_JOB.fx.lvDmg)} 늘어납니다.`,
-      `연마는 그 갈래 스킬이 맞으면 시전마다 오릅니다(각 최대 ${WK_JOB.train.max}). 1레벨마다 그 갈래 피해가 ${pct(WK_JOB.fx.trDmg)} 늘어납니다. 여의 연마는 평타도 올립니다. 허수아비는 연마를 주지 않습니다.`,
+      `연마는 그 갈래 스킬이 맞으면 시전마다 오릅니다(각 최대 ${WK_JOB.train.max}). 스킬은 직업 레벨과 그 갈래 연마로 열립니다. 1레벨마다 그 갈래 피해가 ${pct(WK_JOB.fx.trDmg)} 늘어납니다. 여의 연마는 평타도 올립니다. 허수아비는 연마를 주지 않습니다.`,
       "무기를 들 수 없습니다."],
     basic: { s: "fire", act: "fire", tag: WK_TRAIN_NAMES[WK_TRAIN_OF.basic], name: WK_BASIC.name, lv: 1, desc: ["거대봉의 세 번째 타격은 앞쪽으로 좁은 충격파를 보냅니다."], stats: [["사거리", WK_BASIC.range], ["타격", WK_BASIC.hits.map((q) => P(q.mul)).join(" · ")]] },
     skills: WK_SLOTS.map((q) => ({ ...q, tag: WK_TRAIN_NAMES[WK_TRAIN_OF[q.s]], name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${q.s === "form" ? F.atkCd : K[q.s].cd}초`], ...D[q.s].stats] })),
@@ -500,7 +502,7 @@ function blackdragon() {
   return {
     id: "blackdragon", name: BLACKDRAGON_NAME, title: BLACKDRAGON_TITLE, trainNames: BD_TRAIN_NAMES,
     rules: [`직업 레벨은 몬스터를 잡으면 오릅니다(최대 ${BD_JOB.maxLv}). 1레벨마다 모든 피해가 ${pct(BD_JOB.fx.lvDmg)} 늘어납니다.`,
-      `연마는 그 갈래 스킬이 맞으면 시전마다 오릅니다(각 최대 ${BD_JOB.train.max}). 1레벨마다 그 갈래 피해가 ${pct(BD_JOB.fx.trDmg)} 늘어납니다. 발도 연마는 평타 피해도 올립니다. 허수아비는 연마를 주지 않습니다.`,
+      `연마는 그 갈래 스킬이 맞으면 시전마다 오릅니다(각 최대 ${BD_JOB.train.max}). 스킬은 직업 레벨과 그 갈래 연마로 열립니다. 1레벨마다 그 갈래 피해가 ${pct(BD_JOB.fx.trDmg)} 늘어납니다. 발도 연마는 평타 피해도 올립니다. 허수아비는 연마를 주지 않습니다.`,
       `체력 ${T.map((q) => pct(q[0])).join(", ")} 이하에서 공격력이 ${T.map((q) => pct(q[1])).join(", ")} 오르고 평타도 빨라집니다.`, "스킬의 강화는 처음 누른 때의 체력으로 정해집니다.", "빠르게 움직이는 동안에도 맞습니다.", "무기를 들 수 없습니다."],
     basic: { s: "fire", act: "fire", tag: BD_TRAIN_NAMES[BD_TRAIN_OF.tap], name: BD_BASIC.name, lv: 1, desc: ["세 번째 타격은 적을 조금 밀어냅니다."], stats: [["사거리", BD_BASIC.range], ["타격", BD_BASIC.hits.map((q) => P(q.mul)).join(" · ")]] },
     skills: BD_SLOTS.map((q) => ({ ...q, tag: BD_TRAIN_NAMES[BD_TRAIN_OF[q.s]], name: K[q.s].name, lv: 1, ult: D[q.s].ult, desc: D[q.s].desc, stats: [["대기", `${K[q.s].cd}초`], ...D[q.s].stats] })),

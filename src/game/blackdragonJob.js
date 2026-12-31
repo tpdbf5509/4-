@@ -5,6 +5,7 @@
    기술은 next 에 끝나고 다음 행동이 된다. 그 뒤의 타격은 q 에 예약해 정한 자리에서 끝까지 들어간다. 빠른 이동에 무적은 없다.
    역린 구간과 각성은 처음 발도한 때의 값(A.src)이 후속타까지 간다. 자리 셈은 checkmaterJob.js, 엔진 E 는 rpg.js leviathanEngine 을 함께 쓴다.
    손님 화면은 스냅샷 값 h.hrv(영웅 줄 82, packBlackdragon). 둘을 함께 읽는 것은 blackdragonSeen. */
+import { hjLockOf } from "./hiddenLock.js";
 import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";
 import { faceAim } from "./faceDir.js";
@@ -456,6 +457,8 @@ export function blackdragonInput(E, g, pi, req) {
   if (req.op === "aim") { if (A && pt) A.pt = pt; return false; }
   if (req.op === "up") { if (req.s === "heaven") { if (A?.k === "heaven") A.up = 1; else if (s.buf?.s === "heaven") s.buf.up = 1; } return false; }
   if (req.op !== "use" || !Object.hasOwn(S, req.s)) return false;
+  const lock = hjLockOf(h, BLACKDRAGON_ID, req.s);      // 직업 레벨 · 연마로 연다(12월 31일)
+  if (lock) { say(E, g, h, lock); return false; }
   if (A?.k === req.s) { if (pt) A.pt = pt; A.again = 1; return false; }      // 다시 누름
   if (A) { s.buf = { s: req.s, t: BD_BUFFER, pt }; return false; }           // 미리 누름 — 기술이 끝나자마자 나간다
   tryCast(E, g, h, req.s);
@@ -485,7 +488,7 @@ export function tickBlackdragon(E, g, h, dt) {
   if (s.cut) { s.cut.age += dt; if (!(s.act?.k === "heaven" && s.act.T === undefined)) s.cut.t += dt; }   // 참천멸룡은 모으는 동안 칼을 뒤로 당긴 채 버틴다
   if ((s.calm += dt) > CALM) s.open = 0;                                      // 싸움이 끝나면 저장한 기회가 사라진다
   if (s.awake > 0) { if ((s.awake -= dt) <= 1e-6) { s.awake = 0; s.cd.awake = AW.cd; } }
-  else if (h.down <= 0 && !s.open && s.cd.awake <= 0 && s.calm <= CALM && ratio(h) <= AW.at + 1e-9) { s.open = 1; E.say(g, h.map, h.x, h.y - 104, `${AW.name} 준비`, RED); snd(E, g, h, "hrRoar"); }
+  else if (h.down <= 0 && !s.open && s.cd.awake <= 0 && s.calm <= CALM && ratio(h) <= AW.at + 1e-9 && !hjLockOf(h, BLACKDRAGON_ID, "awake")) { s.open = 1; E.say(g, h.map, h.x, h.y - 104, `${AW.name} 준비`, RED); snd(E, g, h, "hrRoar"); }
   if (s.move) {
     const m = s.move, u = Math.min(1, (m.t += dt) / m.dur);
     if (m.orb) { const [cx, cy, r, a0, a1] = m.orb, a = a0 + (a1 - a0) * u, p = { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * E.squash }; E.keep(p, h.map); if (E.open(p.x, p.y, h.map, h)) { h.x = p.x; h.y = p.y; } else s.move = null; if (s.act) look(h, cx - h.x, (cy - h.y) / E.squash); }
@@ -528,7 +531,7 @@ const moreOf = (A) => !!A && !!(A.k === "fang" ? !A.on.turn && !A.again : A.k ==
 export function blackdragonView(h) {
   if (!blackdragonLook(h)) return null;
   const s = blackdragonSeen(h) || st(h), A = s.act, J = s === h.hrv ? s : jobOf(h);
-  return { lv: J.lv, xp: J.xp, tr: J.tr, cd: { ...s.cd }, tier: blackdragonTier(h), hp: ratio(h), awake: s.awake, open: !!s.open, act: A ? A.k : "", charge: A?.k === "heaven" && A.T === undefined ? A.c : 0, more: s === h.hrv ? !!s.more : moreOf(A) };
+  return { lv: J.lv, xp: J.xp, tr: J.tr, free: !!h.bag?.hj?.trial, cd: { ...s.cd }, tier: blackdragonTier(h), hp: ratio(h), awake: s.awake, open: !!s.open, act: A ? A.k : "", charge: A?.k === "heaven" && A.T === undefined ? A.c : 0, more: s === h.hrv ? !!s.more : moreOf(A) };
 }
 
 /* ── 스냅샷 — 영웅 줄 82. 칸은 뒤에만 더한다:

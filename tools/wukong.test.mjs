@@ -7,6 +7,8 @@ import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { WUKONG, WK_SLOTS, WK_SKILLS, WK_RAGE, WK_FORM, WK_FORMS, WK_COUNTER, WK_CLOUD, WK_ULT, WK_FORCE, WK_SKY, wkTier } from '../src/game/wukongData.js';
 import { wukongHidden, unlockWukong, wukongOn, wukongView, wukongRage, wukongHurt, wukongForce, wukongTake, wukongDown } from '../src/game/wukongJob.js';
+import { HJ_UNLOCK } from '../src/game/hiddenLock.js';
+for (const k in HJ_UNLOCK.wukong) HJ_UNLOCK.wukong[k] = { lv: 1 };   // 해금은 hidden-lock.test.mjs 가 본다 — 여기서는 모두 열고 기술만
 
 Math.random = () => 0.999;                       // 치명타 · 피해 흔들림 없이 잰다
 const world = (job = 'warrior') => {

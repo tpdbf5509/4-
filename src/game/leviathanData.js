@@ -5,6 +5,7 @@
    고래의 도약 외 기술은 거대 바다 괴수 콘셉트의 연습장 조정값이다. */
 
 
+import { lockWhy, lockNeed } from "./hiddenLock.js";
 export const LEVIATHAN_NAME = "Leviathan 007";
 export const LEVIATHAN_TITLE = "레비아탄";
 export const LEVIATHAN_ID = "leviathan";
@@ -156,19 +157,6 @@ export const LV_UNLOCK = {
   hunt: { lv: 160, tr: [2, 25] }, drake: { lv: 200, all: 30 },
 };
 // 열렸나 — 잠겼으면 까닭 문구, 열렸으면 "". J = { lv, tr: [[연마 레벨, 경험치] × 3] }
-export function lvLock(J, sk) {
-  const U = LV_UNLOCK[sk];
-  if (!U) return "";
-  if (!J) return "잠김";
-  const tr = Array.isArray(J.tr) ? J.tr : [];
-  if ((J.lv || 1) < U.lv) return `직업 레벨 ${U.lv}에 열립니다`;
-  if (U.tr && ((tr[U.tr[0]] || [0])[0] || 0) < U.tr[1]) return `${LV_TRAIN_NAMES[U.tr[0]]} ${U.tr[1]}에 열립니다`;
-  if (U.all && [0, 1, 2].some((i) => ((tr[i] || [0])[0] || 0) < U.all)) return `연마 셋 모두 ${U.all}에 열립니다`;
-  return "";
-}
+export const lvLock = (J, sk) => lockWhy(LV_UNLOCK[sk], LV_TRAIN_NAMES, J);
 // 조건 한 줄 — 스킬 칸 · 설명 창(예: "직업 레벨 90 · 조류 연마 5")
-export const lvUnlockText = (sk) => {
-  const U = LV_UNLOCK[sk];
-  if (!U) return "직업 레벨 1";
-  return [`직업 레벨 ${U.lv}`, U.tr && `${LV_TRAIN_NAMES[U.tr[0]]} ${U.tr[1]}`, U.all && `연마 셋 모두 ${U.all}`].filter(Boolean).join(" · ");
-};
+export const lvUnlockText = (sk) => lockNeed(LV_UNLOCK[sk], LV_TRAIN_NAMES);

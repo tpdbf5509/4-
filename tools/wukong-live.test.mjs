@@ -12,6 +12,8 @@ import { cleanHj } from '../src/game/gamblerJob.js';
 import { HIDDEN_IDS, holds } from '../src/game/hiddenUnique.js';
 import { rpgAdminCmd } from '../src/game/adminCmd.js';
 import { gameSkillInfo } from '../src/game/gameSkillInfo.js';
+import { HJ_UNLOCK } from '../src/game/hiddenLock.js';
+for (const k in HJ_UNLOCK.wukong) HJ_UNLOCK.wukong[k] = { lv: 1 };   // 해금은 hidden-lock.test.mjs 가 본다 — 여기서는 모두 열고 기술만
 
 Math.random = () => 0.999;
 const world = (opt = {}, n = 1) => {

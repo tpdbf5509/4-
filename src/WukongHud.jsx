@@ -1,4 +1,5 @@
 import { WUKONG_NAME, WUKONG_TITLE, WK_SLOTS, WK_SKILLS, WK_BASIC, WK_FORMS, WK_FORM, WK_RAGE } from "./game/wukongData.js";
+import { hjLock, hjShort } from "./game/hiddenLock.js";
 import { wukongIconStyle } from "./game/wukongArt.js";
 
 /* WUKONG 013 칸 — 분노 줄(100 이면 남은 시간) · 봉 형태 · 스킬(누르면 쓴다). 틀은 다른 히든 직업 칸(.gm-bar)과 같다.
@@ -15,10 +16,11 @@ export function WukongBar({ v, keyOf: key, onUse, onUp, onFire, part }) {   // p
         </button>
         {WK_SLOTS.map((q) => {
           const D = WK_SKILLS[q.s], now = v.act === q.s, more = now && v.more, cd = now ? 0 : q.s === "form" ? v.cd.atk : v.cd[q.s] || 0, up = HOLD[q.s] ? () => onUp(q.s) : undefined;
+          const lock = hjLock("wukong", v, q.s);   // 직업 레벨 · 연마로 연다(12월 31일)
           return (
-            <button key={q.s} type="button" className={`gm-skill ${cd > 0 ? "wait" : ""} ${more ? "wk-more" : ""}`} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }} onPointerUp={up} onPointerLeave={up} onPointerCancel={up} title={D.name}>
+            <button key={q.s} type="button" disabled={!!lock} className={`gm-skill ${lock ? "lock" : cd > 0 ? "wait" : ""} ${more ? "wk-more" : ""}`} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }} onPointerUp={up} onPointerLeave={up} onPointerCancel={up} title={lock || (D.name)}>
               <span className="gm-ico" style={wukongIconStyle(q.s, 48)}>{cd > 0 ? <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b> : more && q.s === "heavy" ? <b>{Math.round(v.charge * 100)}</b> : null}</span>
-              <span className="gm-label">{q.s === "form" ? WK_FORM[F.id].name : D.name}</span>
+              <span className="gm-label">{lock ? hjShort("wukong", v, q.s) : q.s === "form" ? WK_FORM[F.id].name : D.name}</span>
               {key(q.act) && <kbd>{key(q.act)}</kbd>}
             </button>
           );

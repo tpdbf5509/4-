@@ -7,6 +7,8 @@ import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { BLACKDRAGON, BD_SLOTS, BD_SKILLS, BD_AWAKE, BD_BASIC, bdTier } from '../src/game/blackdragonData.js';
 import { unlockBlackdragon, blackdragonOn, blackdragonView, blackdragonTest, blackdragonDown } from '../src/game/blackdragonJob.js';
+import { HJ_UNLOCK } from '../src/game/hiddenLock.js';
+for (const k in HJ_UNLOCK.blackdragon) HJ_UNLOCK.blackdragon[k] = { lv: 1 };   // 해금은 hidden-lock.test.mjs 가 본다 — 여기서는 모두 열고 기술만
 
 Math.random = () => 0.999;                       // 치명타 · 피해 흔들림 없이 잰다
 const world = () => {

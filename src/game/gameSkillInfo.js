@@ -219,11 +219,11 @@ export function gameSkillInfo(h) {
   const dj = dancerJob(h);   // 010 · 011 무희(12월 19일 실제 게임)
   if (dj) return { info: hiddenSkillInfo(dj), lv: (h.bag.hj.jobs[dj] || {}).lv || 1 };
   const cv = checkmaterView(h);   // CHECKMATER 012(12월 29일 실제 게임)
-  if (cv) return { info: hiddenSkillInfo("checkmater"), lv: cv.lv };
+  if (cv) return { info: withLvLocks(hiddenSkillInfo("checkmater"), cv), lv: cv.lv };
   const wk = wukongView(h);   // WUKONG 013(12월 30일 실제 게임)
-  if (wk) return { info: hiddenSkillInfo("wukong"), lv: wk.lv };
+  if (wk) return { info: withLvLocks(hiddenSkillInfo("wukong"), wk), lv: wk.lv };
   const hr = blackdragonView(h);   // BLACK DRAGON 014(12월 31일 실제 게임)
-  if (hr) return { info: hiddenSkillInfo("blackdragon"), lv: hr.lv };
+  if (hr) return { info: withLvLocks(hiddenSkillInfo("blackdragon"), hr), lv: hr.lv };
   const bv = bloodView(h);
   if (bv) return { info: bloodInfo(h), lv: bv.lv || 1 };
   if (!JOB_BY_ID[h.job]) return null;

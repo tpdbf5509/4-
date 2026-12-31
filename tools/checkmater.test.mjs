@@ -8,6 +8,8 @@ import { RESET, GIFT } from '../src/game/itemData.js';
 import { CHECKMATER, CK_SLOTS, CK_SKILLS, CK_PIECE, CK_CASTLE, CK_ZUG, CK_BLIND, CK_ULT, CK_PASSANT, CK_CHECK } from '../src/game/checkmaterData.js';
 import { unlockCheckmater, checkmaterOn, checkmaterView, bounce, meet } from '../src/game/checkmaterJob.js';
 import { hiddenRange } from '../src/game/hiddenFamilyData.js';
+import { HJ_UNLOCK } from '../src/game/hiddenLock.js';
+for (const k in HJ_UNLOCK.checkmater) HJ_UNLOCK.checkmater[k] = { lv: 1 };   // 해금은 hidden-lock.test.mjs 가 본다 — 여기서는 모두 열고 기술만
 
 const world = () => {
   const g = makeWorld(); g.mySeat = 0; g.out = null; g.test = 1; g.high = true;

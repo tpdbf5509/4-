@@ -1,4 +1,5 @@
 import { CHECKMATER_NAME, CHECKMATER_TITLE, CK_SLOTS, CK_SKILLS, CK_TAP, CK_BLIND, CK_PIECE } from "./game/checkmaterData.js";
+import { hjLock, hjShort } from "./game/hiddenLock.js";
 import { checkmaterIconStyle } from "./game/checkmaterArt.js";
 
 /* CHECKMATER 012 칸 — 흑백 차례 · 남은 기물 · 스킬(누르면 쓴다). 틀은 다른 히든 직업 칸(.gm-bar)과 같다.
@@ -16,10 +17,11 @@ export function CheckmaterBar({ v, keyOf: key, onUse, onFire, part }) {   // par
         </button>
         {CK_SLOTS.map((q) => {
           const D = CK_SKILLS[q.s], again = q.s === "castle" && v.castle > 0 ? "교환" : q.s === "blind" && v.blind ? "공개" : "", cd = again ? 0 : v.cd[q.s] || 0;
+          const lock = hjLock("checkmater", v, q.s);   // 직업 레벨 · 연마로 연다(12월 31일)
           return (
-            <button key={q.s} type="button" className={`gm-skill ${cd > 0 ? "wait" : ""}`} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }} title={`${D.name} — ${D.en}`}>
+            <button key={q.s} type="button" disabled={!!lock} className={`gm-skill ${lock ? "lock" : cd > 0 ? "wait" : ""}`} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }} title={lock || (`${D.name} — ${D.en}`)}>
               <span className="gm-ico" style={checkmaterIconStyle(q.s, 48)}>{cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}</span>
-              <span className="gm-label">{again || D.name}</span>
+              <span className="gm-label">{lock ? hjShort("checkmater", v, q.s) : again || D.name}</span>
               {key(q.act) && <kbd>{key(q.act)}</kbd>}
             </button>
           );

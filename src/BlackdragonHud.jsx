@@ -1,4 +1,5 @@
 import { BLACKDRAGON_NAME, BLACKDRAGON_TITLE, BD_SLOTS, BD_SKILLS, BD_BASIC, BD_SCALE, BD_AWAKE } from "./game/blackdragonData.js";
+import { hjLock, hjShort } from "./game/hiddenLock.js";
 import { blackdragonIconStyle } from "./game/blackdragonArt.js";
 
 /* BLACK DRAGON 014 칸 — 체력 줄(역린개방 중이면 남은 시간) · 스킬(누르면 쓴다). 틀은 다른 히든 직업 칸(.gm-bar)과 같다. 참천멸룡은 뗌(onUp)도 보낸다 */
@@ -13,10 +14,11 @@ export function BlackdragonBar({ v, keyOf: key, onUse, onUp, onFire, part }) {  
         </button>
         {BD_SLOTS.map((q) => {
           const D = BD_SKILLS[q.s], more = v.act === q.s && v.more, cd = v.act === q.s ? 0 : v.cd[q.s] || 0, up = q.s === "heaven" ? () => onUp(q.s) : undefined, shut = q.s === "awake" && !v.open && !on;
+          const lock = hjLock("blackdragon", v, q.s);   // 직업 레벨 · 연마로 연다(12월 31일)
           return (
-            <button key={q.s} type="button" className={`gm-skill ${cd > 0 || shut ? "wait" : ""} ${more || (q.s === "awake" && v.open) ? "wk-more" : ""}`} onPointerDown={(e) => { e.preventDefault(); if (up) e.currentTarget.setPointerCapture(e.pointerId); onUse(q.s); }} onPointerUp={up} onPointerCancel={up} title={D.name}>
+            <button key={q.s} type="button" disabled={!!lock} className={`gm-skill ${lock ? "lock" : cd > 0 || shut ? "wait" : ""} ${more || (q.s === "awake" && v.open) ? "wk-more" : ""}`} onPointerDown={(e) => { e.preventDefault(); if (up) e.currentTarget.setPointerCapture(e.pointerId); onUse(q.s); }} onPointerUp={up} onPointerCancel={up} title={lock || (D.name)}>
               <span className="gm-ico" style={blackdragonIconStyle(q.s, 48)}>{cd > 0 ? <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b> : more && q.s === "heaven" ? <b>{Math.round(v.charge * 100)}</b> : null}</span>
-              <span className="gm-label">{D.name}</span>
+              <span className="gm-label">{lock ? hjShort("blackdragon", v, q.s) : D.name}</span>
               {key(q.act) && <kbd>{key(q.act)}</kbd>}
             </button>
           );

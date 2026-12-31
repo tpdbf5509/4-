@@ -1,4 +1,5 @@
 import { LEVIATHAN_NAME, LEVIATHAN_TITLE, LV_SLOTS, LV_SKILLS, LV_SLASH, LV_UNLOCK, LV_TRAIN_NAMES, lvLock } from "./game/leviathanData.js";
+import { lockShort } from "./game/hiddenLock.js";
 import { leviathanIconStyle } from "./game/leviathanArt.js";
 
 /* Leviathan 007 칸(11월 30일 — 격자 연습장에만) — 심해의 파쇄격 연계 차례 · 전용 스킬(누르면 쓴다). 틀은 다른 히든 직업 칸(.gm-bar)과 같다 */
@@ -18,13 +19,6 @@ export function LeviathanPressure({ v }) {
   );
 }
 
-const lockShort = (v, sk) => {
-  const U = LV_UNLOCK[sk];
-  if ((v.lv || 1) < U.lv) return `레벨 ${U.lv}`;
-  if (U.tr) return `${LV_TRAIN_NAMES[U.tr[0]].replace(" 연마", "")} ${U.tr[1]}`;
-  return `연마 ${U.all}`;
-};
-
 export function LeviathanBar({ v, keyOf: key, onUse, onFire, part }) {   // part: "stat"(수압 · 메모) · "skills"(스킬 칸만) · 없으면 둘 다(연습장)
   const notes = [v.fl > 0 ? `심해 역류 ${v.fl.toFixed(1)}초` : v.tier + (v.pk && v.pk !== 1 ? ` 스킬 피해 ${v.pk > 1 ? "+" : "−"}${Math.round(Math.abs(v.pk - 1) * 100)}%` : ""),
     `${LV_SLASH.name} ${v.combo + 1}타`, v.dodge && "회피"].filter(Boolean);
@@ -41,7 +35,7 @@ export function LeviathanBar({ v, keyOf: key, onUse, onFire, part }) {   // part
           return (
             <button key={q.s} type="button" className={`gm-skill ${lock ? "lock" : ""} ${!lock && (cd > 0 || need) ? "wait" : ""}`} disabled={!!lock} onPointerDown={(e) => { e.preventDefault(); onUse(q.s); }} title={lock || `${D.name} — 수압 ${cost}`}>
               <span className="gm-ico" style={leviathanIconStyle(q.s, 48)}>{!lock && cd > 0 && <b>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</b>}</span>
-              <span className="gm-label">{lock ? lockShort(v, q.s) : D.name}</span>
+              <span className="gm-label">{lock ? lockShort(LV_UNLOCK[q.s], LV_TRAIN_NAMES, v) : D.name}</span>
               {key(q.act) && <kbd>{key(q.act)}</kbd>}
             </button>
           );

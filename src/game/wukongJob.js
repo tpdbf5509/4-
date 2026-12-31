@@ -4,6 +4,7 @@
    상태 h.wk — 대기 · 분노 · 봉 형태 · 지금 하는 기술 act(한 번에 하나) · 예약 q · 이동 move. 저장하지 않는다.
    분노 단계는 기술을 처음 누른 때의 값(src.rage)이 후속타까지 간다. 자리 셈은 checkmaterJob.js, 엔진 E 는 rpg.js leviathanEngine 을 함께 쓴다.
    손님 화면은 스냅샷 값 h.wkv(영웅 줄 81, packWukong)를 같은 꼴로 읽고, 스냅샷 사이의 시간은 wukongVisual 이 흘린다. */
+import { hjLockOf } from "./hiddenLock.js";
 import { growMul } from "./jobGrow.js";
 import { wide } from "./rune.js";
 import { faceAim } from "./faceDir.js";
@@ -608,6 +609,8 @@ export function wukongInput(E, g, pi, req) {
     return false;
   }
   if (req.op !== "use" || !Object.hasOwn(S, req.s)) return false;
+  const lock = hjLockOf(h, WUKONG_ID, req.s);           // 직업 레벨 · 연마로 연다(12월 31일)
+  if (lock) { say(E, g, h, lock); return false; }
   if (req.s === "form") { if (h.down <= 0 && !E.locked(h) && !s.fk) s.fk = { t: 0, used: 0 }; return false; }
   if (A?.k === req.s) { if (pt) A.pt = [pt[0], pt[1]]; A.again = 1; return false; }   // 다시 누름
   if (!blocked(E, g, h, req.s)) S[req.s].cast(E, g, h);
@@ -676,7 +679,7 @@ export function wukongView(h) {
   const s = wukongSeen(h) || (wukongOn(h) ? st(h) : null);
   if (!s) return null;
   const A = s.act, J = h.wkv || jobOf(h);
-  return { lv: J.lv, xp: J.xp, tr: J.tr, cd: { ...s.cd }, rage: s.rage, tier: wkTier(s.rage), maxT: s.maxT, form: s.form, act: A ? A.k : "", charge: A?.k === "heavy" && A.T === undefined ? A.c : 0,
+  return { lv: J.lv, xp: J.xp, tr: J.tr, free: !!h.bag?.hj?.trial, cd: { ...s.cd }, rage: s.rage, tier: wkTier(s.rage), maxT: s.maxT, form: s.form, act: A ? A.k : "", charge: A?.k === "heavy" && A.T === undefined ? A.c : 0,
     more: !!A && (A.k === "pole" ? A.T === undefined : A.k === "slab" ? A.on.drop && A.T === undefined : A.k === "whirl" ? !A.T && A.t >= WH.turn : A.k === "counter" ? A.T === undefined : A.k === "cloud" ? A.ride && A.T === undefined : A.k === "clone" ? A.T === undefined : A.k === "pillar" ? A.on.drop && A.T === undefined : A.k === "ult" ? A.t >= UL.up + UL.turn && A.T === undefined : A.k === "heavy" && A.T === undefined) };
 }
 

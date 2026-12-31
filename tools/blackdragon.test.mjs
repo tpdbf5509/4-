@@ -123,12 +123,28 @@ test('움직이는 몹 · 허공에 모든 기술을 써도 멈추지 않고 판
 test('방향 — 기술 도중 몸과 검은 표적을 보고, 걷기 키가 몸을 돌리지 못한다', () => {
   for (const sx of [1, -1]) for (const s of ['draw', 'thunder', 'coil', 'nine', 'flurry']) {
     const g = world(), h = g.heroes[0], [m] = put(g, [sx * 90, 0]); cast(g, s, [m.x, m.y]); let n = 0;
-    assert.equal(h.dir, sx, s); h.hold = [sx > 0 ? 'left' : 'right'];
+    assert.equal(h.dir, s === 'thunder' ? -sx : sx, s); h.hold = [sx > 0 ? 'left' : 'right'];
     while (h.hr.act && n++ < HZ * 2) {
       rpgStep(g, 1 / HZ); const [lx] = h.hr.look; if (Math.abs(lx) > 0.1) assert.equal(h.dir, Math.sign(lx), `${s} 몸과 검`);
       if (s === 'draw') assert.equal(h.dir, sx, s);
       if (s === 'coil' && h.hr.move?.orb && Math.abs(m.x - h.x) > 20) assert.equal(h.dir, Math.sign(m.x - h.x), s);
     }
+  }
+});
+
+test('묵뢰일섬 — 누른 순간 적의 등 뒤에 서고 그 적은 꼭 맞는다 · 앞에 적이 없으면 가까운 적 · 등 뒤가 막히면 앞', () => {
+  for (const [dx, dy] of [[90, 0], [-240, 0], [0, 200], [0, -200], [150, -150], [20, 0]]) for (const aimed of [1, 0]) {
+    const g = world(), h = g.heroes[0], [m] = put(g, [dx, dy]), [x, y] = [h.x, h.y]; cast(g, 'thunder', aimed ? [m.x, m.y] : [x - dx, y - dy]);
+    assert.ok((h.x - m.x) * (m.x - x) + (h.y - m.y) * (m.y - y) > 0, `등 뒤 ${dx} ${dy}`); assert.ok(Math.hypot(h.x - m.x, (h.y - m.y) / RPG.squash) < 90);
+    m.x += 60; m.y += 60; run(g, 1.2); assert.ok(Math.abs(tot(g) / UNIT - 1620) < 4, `${dx} ${dy} ${tot(g) / UNIT}`);
+  }
+  const g = world(), h = g.heroes[0]; h.x = 2 * 60; const [m] = put(g, [-80, 0]); cast(g, 'thunder', [m.x, m.y]); run(g, 1.2); assert.ok(h.x > 0 && Math.abs(tot(g) / UNIT - 1620) < 4);
+});
+
+test('모든 기술 도중에 걷는다 — 걸어도 첫 적은 맞고, 끝나면 멈춘 것 없이 돌아온다', () => {
+  for (const s of ATK) for (const dir of ['left', 'up']) {
+    const at = (keys) => { const g = world(), h = g.heroes[0], [m] = put(g, [90, 0]); cast(g, s, [m.x, m.y]); run(g, 0.12); h.hold = keys; const x = h.x, y = h.y; if (s === 'heaven') { run(g, 0.4); send(g, { op: 'up', s }); } run(g, 0.3); const d = [h.x - x, h.y - y]; h.hold = []; run(g, 2.5); assert.equal(h.hr.act, null, s); assert.equal(h.hr.air, 0, s); return [d, tot(g)]; };
+    const [d, dmg] = at([dir]); assert.ok(d[dir === 'up' ? 1 : 0] < -25, `${s} ${dir} ${d}`); assert.ok(dmg / UNIT > BD_SKILLS[s].total * 0.5, `${s} ${dir} ${dmg / UNIT}`);
   }
 });
 

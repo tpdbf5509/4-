@@ -6,7 +6,7 @@ import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgStepVisual, rpgTrain, tra
 import { SANDBOX } from '../src/game/sandboxData.js';
 import { RESET, GIFT } from '../src/game/itemData.js';
 import { BLACKDRAGON_ID as ID, BD_JOB, BD_SLOTS, BD_TRAIN_OF } from '../src/game/blackdragonData.js';
-import { unlockBlackdragon, blackdragonOn, blackdragonLook, blackdragonView, blackdragonSeen, blackdragonSpd, blackdragonKill } from '../src/game/blackdragonJob.js';
+import { unlockBlackdragon, blackdragonOn, blackdragonLook, blackdragonView, blackdragonSeen, blackdragonKill } from '../src/game/blackdragonJob.js';
 import { cleanHj } from '../src/game/gamblerJob.js';
 import { cleanCkJob } from '../src/game/checkmaterJob.js';
 import { HIDDEN_IDS, holds } from '../src/game/hiddenUnique.js';
@@ -63,7 +63,6 @@ test('스냅샷 — 손님 화면이 직업 · 대기 · 모으기 · 휘두름�
   cast(g, 'heaven', [m.x, m.y]); run(g, 0.5); sync(); const q = c.heroes[0];
   assert.ok(blackdragonLook(q)); assert.equal(hiddenOf(q), ID); assert.equal(q.hr, undefined);
   let v = blackdragonView(q); assert.equal(v.lv, 30); assert.deepEqual(v.tr, tr(3, 7, 11)); assert.equal(v.act, 'heaven'); assert.ok(v.more && v.charge > 0.5 && v.cd.heaven > 10);
-  assert.equal(blackdragonSpd(q), 0, '손님 화면도 기술 도중에는 먼저 걷지 않는다');
   const t = blackdragonSeen(q).cut.t; rpgStepVisual(c, 0.1); assert.equal(blackdragonSeen(q).cut.t, t, '모으는 동안 칼은 멈춰 있다');
   send(g, { op: 'up', s: 'heaven' }); run(g, 0.2); sync(); assert.ok(blackdragonSeen(q).cut.t >= 0); assert.equal(blackdragonView(q).charge, 0);
   for (const s of BD_SLOTS.map((k) => k.s)) { h.hr.cd[s] = 0; cast(g, s, [m.x, m.y]); if (s === 'heaven') send(g, { op: 'up', s }); run(g, 2); }

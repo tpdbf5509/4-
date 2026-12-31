@@ -488,7 +488,7 @@ function blackdragon() {
     flurry: { desc: ["다시 누르면 바로 마지막 칼로 넘어갑니다. 남은 베기 피해는 사라집니다."], stats: [["거리", K.flurry.reach], ["첫 칼", P(K.flurry.a.mul)], ["연속 베기", `${P(K.flurry.mul)} × ${K.flurry.n}`], ["마지막", P(K.flurry.last.mul)]] },
     spin: { desc: ["둘째 바퀴가 적을 띄웁니다. 방향을 고르면 그쪽에 내려섭니다."], stats: [["거리", K.spin.r], ["피해", `${P(K.spin.a.mul)} · ${P(K.spin.b.mul)} · ${P(K.spin.land.mul)}`]] },
     scales: { desc: [`마지막 피해는 가운데 ${K.scales.c.core} 거리와 앞쪽 부채꼴에 들어갑니다.`], stats: [["거리", K.scales.r], ["피해", `${P(K.scales.a.mul)} · ${P(K.scales.b.mul)} · ${P(K.scales.c.mul)}`]] },
-    thunder: { desc: [`${K.thunder.back.win}초 안에 다시 누르면 온 길로 돌아가며 벱니다. 두면 도착한 자리에서 터집니다.`], stats: [["거리", K.thunder.len], ["베기", P(K.thunder.a.mul)], ["되베기 · 폭발", P(K.thunder.boom.mul)]] },
+    thunder: { desc: ["가까운 적의 등 뒤로 순간이동합니다. 포인터 가까이에 있는 적을 먼저 고르고 그 적은 반드시 맞습니다.", `${K.thunder.back.win}초 안에 다시 누르면 온 길로 돌아가며 벱니다. 두면 도착한 자리에서 터집니다.`], stats: [["거리", K.thunder.len], ["베기", P(K.thunder.a.mul)], ["되베기 · 폭발", P(K.thunder.boom.mul)]] },
     coil: { desc: ["마지막 칼의 방향을 고를 수 있습니다."], stats: [["거리", K.coil.reach], ["피해", ["a", "b", "c", "d"].map((q) => P(K.coil[q].mul)).join(" · ")]] },
     fall: { desc: ["첫 칼이 적을 띄웁니다. 떨어질 자리를 고를 수 있습니다."], stats: [["거리", K.fall.reach], ["피해", ["a", "b", "c", "d"].map((q) => P(K.fall[q].mul)).join(" · ")]] },
     twin: { desc: [`첫 칼은 ${K.twin.near} 거리 안에서 온전히 들어갑니다. 멀면 ${pct(K.twin.far)}입니다.`], stats: [["거리", K.twin.r], ["피해", ["a", "b", "c"].map((q) => P(K.twin[q].mul)).join(" · ")]] },

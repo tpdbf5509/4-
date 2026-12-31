@@ -72,7 +72,7 @@ import { leviathanInput, leviathanBasic, tickLeviathan, leviathanDown, leviathan
 import { LV_SLASH } from './leviathanData.js';
 import { dancerInput, dancerBasic, tickDancer, dancerDown, dancerOn, dancerLook, dancerLookId, dancerGuard, dancerSpd, packDancer, applyDancer, dancerKill } from './dancerJob.js';   // 히든 직업 010 화염의 무희 · 011 설화의 무희(12월 18일 — 격자 연습장에만)
 import { checkmaterOn, checkmaterLook, checkmaterInput, checkmaterBasic, tickCheckmater, checkmaterDown, checkmaterSpd, checkmaterTake, checkmaterKill, packCheckmater, applyCheckmater } from './checkmaterJob.js';   // 히든 직업 CHECKMATER 012(12월 29일 실제 게임 — 관리자 명령어로만)
-import { blackdragonOn, blackdragonLook, blackdragonKill, packBlackdragon, applyBlackdragon, stepBlackdragonVisual, blackdragonInput, blackdragonBasic, tickBlackdragon, blackdragonDown, blackdragonSpd, blackdragonHurt, blackdragonGuard, blackdragonFill, blackdragonHold, blackdragonAimLock } from './blackdragonJob.js';   // 히든 직업 BLACK DRAGON 014 흑룡(12월 31일 실제 게임 — 관리자 명령어로만)
+import { blackdragonBolt, blackdragonOn, blackdragonLook, blackdragonKill, packBlackdragon, applyBlackdragon, stepBlackdragonVisual, blackdragonInput, blackdragonBasic, tickBlackdragon, blackdragonDown, blackdragonHurt, blackdragonGuard, blackdragonFill, blackdragonHold, blackdragonAimLock } from './blackdragonJob.js';   // 히든 직업 BLACK DRAGON 014 흑룡(12월 31일 실제 게임 — 관리자 명령어로만)
 import { wukongOn, wukongLook, wukongInput, wukongBasic, tickWukong, wukongDown, wukongSpd, wukongTake, wukongHurt, wukongGuard, wukongFill, wukongKill, wukongVisual, packWukong, applyWukong } from './wukongJob.js';   // 히든 직업 WUKONG 013 제천대성(12월 30일 실제 게임 — 관리자 명령어로만)
 import { kitsuneInput, kitsuneBasic, tickKitsune, kitsuneDown, kitsuneOn, kitsuneLook, kitsuneGuard, kitsuneTake, kitsuneKill, kitsuneFill, kitsuneSpd, packKs, applyKs } from './kitsuneJob.js';   // 히든 직업 Kitsune 009(12월 7일 — 격자 연습장에만)
 import { weaponmasterInput, weaponmasterBasic, tickWeaponmaster, weaponmasterDown, weaponmasterOn, weaponmasterLook, weaponmasterGuard, weaponmasterKill, weaponmasterRaidKill, packWm, applyWm } from './weaponmasterJob.js';   // 히든 직업 Weapon Master 008(12월 6일 — 격자 연습장에만)
@@ -1837,7 +1837,7 @@ export function rpgWalk(h, dt) {
     h.look = [dx / len, dy / len]; h.lookF = h.face;
   }   // 마지막으로 걸은 쪽 — 키를 떼도 이쪽을 바라본다(aimDir)
   // 이속 물약 · 신발 — 방장과 손님이 같은 값(스냅샷의 물약 효과 · h.arm)으로 걷는다
-  const v = RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx / len, dy / len) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * blackdragonSpd(h) * dancerSpd(h) * groundSpd(h);   // 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
+  const v = RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx / len, dy / len) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * dancerSpd(h) * groundSpd(h);   // 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
   stepWalk(h, MAPS[h.map], (dx / len) * v * dt, (dy / len) * v * RPG.squash * dt);
 }
 
@@ -1859,7 +1859,7 @@ function walkTo(h, dt) {
   else if ((h.destP = (h.destP || 0) + dt) >= MOVE.progT) return void stopMove(h);   // 한참 나아가지 못했다 — 좁은 틈에서 왔다 갔다 한다
   const ux = dx / (d || 1), uy = dy / (d || 1);
   const [sx, sy] = MOVE.steer ? steerAround(h, M, D, ux, uy, d, dt) : [ux, uy];
-  const v = RPG.spd * mapSpeed(M) * (speedMul(h) + armorSpeed(h, sx, sy) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * blackdragonSpd(h) * dancerSpd(h) * groundSpd(h);
+  const v = RPG.spd * mapSpeed(M) * (speedMul(h) + armorSpeed(h, sx, sy) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * dancerSpd(h) * groundSpd(h);
   const step = v * dt;
   if (d <= Math.max(MOVE.arrive, step)) {          // 닿았다
     h.x = D.x; h.y = D.y;
@@ -4939,7 +4939,7 @@ function stepHeroes(g, dt) {
 
 /* 걷는 속도(px/초) — 명사수 약점 포착(나보다 느린 적)이 견준다. 사람은 걷는 식 그대로(신발은 앞쪽 몫),
    몹은 종류마다 쫓는 속도 · 둔화 · 기절이면 0 */
-const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * blackdragonSpd(h) * dancerSpd(h) * groundSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
+const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * dancerSpd(h) * groundSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
 const MOB_WALK = { rabbit: 160, wolf: 175, boar: BOAR.walk };   // 그 밖은 BRUTE 값 · 보스 AI 값, 모르면 180
 function moveSpeedOf(o) {
   if (o.clone) return o.spd;
@@ -6640,7 +6640,7 @@ export function rpgApply(g, s) {
       const ex = row[0] - then.x, ey = row[1] - then.y, e = Math.hypot(ex, ey);
       // BLOOD-001 혈쇄 갈고리로 끌려가는 중(줄 56 의 12번 칸)이면 크게 벌어져도 한 번에 옮기지 않고 나눠 옮긴다 — 서버 자리로 미끄러지듯 끌려간다(먼저 그리지 않는다)
       const pulled = Array.isArray(row[56]) && Array.isArray(row[56][12]);
-      if (e > SYNC.jump && !pulled) { shiftMe(h, ex, ey); h.fixX = 0; h.fixY = 0; g.netFix = (g.netFix || 0) + 1; }
+      if (e > (blackdragonBolt(h) ? SYNC.fix : SYNC.jump) && !pulled) { shiftMe(h, ex, ey); h.fixX = 0; h.fixY = 0; g.netFix = (g.netFix || 0) + 1; }
       else if (e > SYNC.fix) { h.fixX = ex; h.fixY = ey; g.netFix = (g.netFix || 0) + 1; }     // 나눠 옮긴다(rpgStepVisual) · 고친 횟수는 연결 진단 칸에
       else { h.fixX = 0; h.fixY = 0; }
     } else if (mine && row.length > 43 && !row[42] && !h.hold.length && !h.dest) {
@@ -6652,7 +6652,7 @@ export function rpgApply(g, s) {
     } else if (mine && Math.hypot(row[0] - h.x, row[1] - h.y) > slack) {   // 옛 버전 방장 — 예전 방식
       h.x = row[0]; h.y = row[1]; h.hist = [];
     }
-    if (!mine) { h.dir = row[2]; h.face = row[20] || 0; }
+    if (!mine || blackdragonAimLock(h)) { h.dir = row[2]; h.face = row[20] || 0; }   // 흑룡은 기술 도중 서버가 정한 쪽을 본다(묵뢰일섬은 등 뒤에서 돌아본다)
     if (Array.isArray(row[21])) STAT_IDS.forEach((k, i) => { h.st[k] = row[21][i] || 0; });
     h.hp = row[3]; h.max = row[4]; h.down = row[5]; h.lv = row[6]; h.xp = row[7]; h.sk = row[8];
     if (row[9]) h.swing = Math.max(h.swing, 0.2);
@@ -6805,8 +6805,9 @@ export function rpgStepVisual(g, dt) {
       h.hist.push({ t: g.t, x: h.x, y: h.y });
       while (h.hist.length && g.t - h.hist[0].t > SYNC.hist) h.hist.shift();
     } else {
+      if (blackdragonBolt(h) && Math.hypot(h.tx - h.x, h.ty - h.y) > 60) { h.x = h.tx; h.y = h.ty; }   // 묵뢰일섬 순간이동은 남의 화면에서도 미끄러지지 않는다
       const dx = h.tx - h.x;
-      if (Math.abs(dx) > 1) h.dir = dx < 0 ? -1 : 1;
+      if (Math.abs(dx) > 1 && !blackdragonAimLock(h)) h.dir = dx < 0 ? -1 : 1;                         // 흑룡은 걸으며 베어도 적을 본다
       h.x += dx * k; h.y += (h.ty - h.y) * k;
     }
   });

@@ -8,6 +8,7 @@
    입력 kind "rt": { op: 'act', id, v } · { op: 'hint' } · { op: 'ack' }. E(rpg.js dqEngine): fx · say · goMap · place · dummyAt · hurt */
 import { RT_ROUTE, RT, RT_SHARD, RT_ROUTES, RT_KEYS, RT_FOES, RT_FOE_N, RT_BOARDS, RT_HEIRS, RT_STAGES, RT_TEXT as TX, RT_VILLAGE, CK, WK, BD, rtMap, rtMapOf } from './rtData.js';
 import { rtBoardStart, rtBoardWon, rtPlay } from './rtBoard.js';
+import { CK_MATE } from './checkmaterData.js';
 import { unlockCheckmater, cleanCkJob, checkmaterDown } from './checkmaterJob.js';
 import { unlockWukong, cleanWkJob, wukongDown } from './wukongJob.js';
 import { unlockBlackdragon, blackdragonDown } from './blackdragonJob.js';
@@ -409,13 +410,13 @@ const KINDS = {
     wave: (S) => { const { a, T } = S; for (const m of raid(S, T.rounds[a.n])) { const K = kindOf(m); m.siege = K.n === 3 || K.n === 28; m.goal = a.cores.slice().sort((p, q) => far(p, m) - far(q, m))[0]; } },
     tick: (S, dt) => {
       const { a, T } = S, ms = alive(S);
-      for (const m of ms) { if (T.armor && kindOf(m) === RT_FOES[T.armor]) m.rtf = checked(m, S.h) ? 1 : 0; foeTick(S, m, dt); if (!S.h.rtRun?.a) return; }
+      for (const m of ms) { if (T.armor && kindOf(m) === RT_FOES[T.armor]) m.rtf = armorOpen(m, S.h, dt) > 0 ? 1 : 0; foeTick(S, m, dt); if (!S.h.rtRun?.a) return; }
       if (ms.length) return;
       if (a.n + 1 >= T.rounds.length) return finish(S);
       if ((a.k += dt) < 2) return;
       a.k = 0; pass(S, `${a.n + 2}번째 공격이 온다`); KINDS.defend.wave(S);
     },
-    hit: (S, m, tag, raw) => { if (S.T.armor && kindOf(m) === RT_FOES[S.T.armor] && !checked(m, S.h)) return no(S, m, '갑옷이 닫혀 있다 — 체크'); return fightHit(S, m, tag, raw); } },
+    hit: (S, m, tag, raw) => { if (S.T.armor && kindOf(m) === RT_FOES[S.T.armor] && !(armorOpen(m, S.h) > 0)) return no(S, m, '갑옷이 닫혀 있다 — 체크'); return fightHit(S, m, tag, raw); } },
   follow: { init: (S) => { const { a, T } = S; a.v = T.groups.map(() => 0); T.groups.forEach(([x, y], i) => mob(S, T.foe, x, y, { rti: i })); },
     tick: (S, dt) => {                                      // v — 0 제자리 · 1 따라오는 중 · 2 도착
       const { a, T, g, h, E } = S;
@@ -587,6 +588,12 @@ const KINDS = {
 export const RT_DOORS = [[1500, 440], [1620, 760], [1500, 1080]];
 function shuffle({ a }) { const v = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; } a.v = v; }
 function spread(S) { const { T, a } = S; a.k = Math.floor(Math.random() * T.at.length); T.at.forEach(([x, y], i) => mob(S, T.foe, x, y, { rti: i, rtf: i === a.k ? 1 : 0, ax: x > 1000 ? -1 : 1 })); }
+/* 룩 대장의 갑옷 — 체크가 걸리면 벌어진다. 체크메이트는 표식을 먼저 지우고 at 초 뒤에 치므로, 표식이 아니라 연 시간(m.rto)으로 센다.
+   그래서 체크메이트가 나도 남은 체크만큼은 벌어져 있고, 마무리 타격은 늘 들어간다(12월 31일 사용자 버그) */
+const armorOpen = (m, h, dt = 0) => {
+  const c = m.ckMk?.[h.pi], mate = c?.mg > CK_MATE.gap - CK_MATE.at - 0.2 ? 0.05 : 0;   // 0.2 — 프레임이 늦어도 놓치지 않을 여유
+  return (m.rto = Math.max((m.rto || 0) - dt, checked(m, h), mate, 0));
+};
 const checked = (m, h) => (m.ckMk && m.ckMk[h.pi] && m.ckMk[h.pi].t) || 0;
 // 집행자의 방패 — 체크가 걸린 동안 서로 다른 기술 둘(같은 기술의 다단 타격은 한 종류). k 깬 수 · x 체크 남은 시간 · v 맞힌 기술 수
 function shieldTick(S, m) {

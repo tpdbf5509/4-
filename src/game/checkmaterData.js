@@ -36,7 +36,7 @@ export const CK_PIECE = { life: 12, max: 8, cell: 90, span: 5 };   // span — �
 export const CK_PIECE_NAMES = { pawn: "폰", knight: "나이트", bishop: "비숍", rook: "룩", queen: "퀸", king: "킹" };
 // 체크 — 종류가 다른 기물 둘의 범위가 겹친 적. need: 걸린 동안 서로 다른 스킬 몇 가지에 맞으면 체크메이트인가
 export const CK_CHECK = { scan: 0.2, range: 900, life: 6, gap: 4, mul: P(300), need: 2 };
-export const CK_MATE = { gap: 8, mul: P(1200), low: 0.5, r: 150 };   // 처형 — 잃은 체력만큼 최대 +50%, 같은 적 간격 gap
+export const CK_MATE = { gap: 8, at: 0.32, mul: P(1200), low: 0.5, r: 150 };   // 처형 — 발동 at 초 뒤에 친다. 잃은 체력만큼 최대 +50%, 같은 적 간격 gap
 
 /* ── 평타 SPACE 기물 낙하 — 흑백 폰이 번갈아 떨어진다(기획서에 없어 정한 값) ── */
 export const CK_TAP = { name: "기물 낙하", range: 420, r: 80, at: 0.2, gap: 0.42, mul: P(110) };

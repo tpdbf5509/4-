@@ -164,7 +164,7 @@ function execute(E, g, h, o, m) {
   if (m.mg > 0) return;
   m.mg = MT.gap;
   F(E, g, h, "exec", 1.0, { x: o.x, y: o.y, r: MT.r, snd: "ckRush:0.28" });
-  later(h, 0.32, () => {
+  later(h, MT.at, () => {
     if (!E.alive(g, h, o, h.map)) return;
     const lost = 1 - Math.max(0, Math.min(1, (o.hp || 0) / (o.max || 1)));
     hit(E, g, h, makeSrc(E, h, ""), o, MT.mul * (1 + MT.low * lost));

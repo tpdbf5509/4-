@@ -157,6 +157,21 @@ test('나가거나 쓰러지면 — 빌린 기술은 남지 않고, 끝낸 시�
   assert.equal(h.map, RT_VILLAGE); assert.ok(!h.bag.hj); assert.equal(h.hr, null); assert.ok(!g.mobs.some((m) => m.rt));
   put(g, ...RT_ROUTES.bd.town[3].at); act(g, 'bd-gate', 'go'); run(g, 0.2); assert.equal(h.map, 'bd_seven'); assert.equal(rtNow(h).id, 'bd6b');
 });
+// 12월 31일 사용자가 찾은 버그 — 체크메이트가 표식을 먼저 지워 마무리 타격이 룩 대장의 갑옷에 막혔다
+test('둘째 판 — 체크메이트 마무리가 룩 대장의 갑옷을 뚫고, 남은 체크 시간 동안 갑옷이 벌어져 있다', () => {
+  for (const left of [5, 0.2]) {                             // 0.2 — 체크가 끝나기 직전에 두 번째 기술이 맞은 때
+    const g = world(), h = me(g); stageAt(g, 'ck', RT_ROUTES.ck.maps[8].first); BOT.board(g, rtNow(h)); ack(g); run(g, 0.1); assert.equal(rtNow(h).id, 'ck9b');
+    const m = foes(g, (k) => k === 'captain')[0], K = { t: 0, gap: 0, mg: 0, king: 0, by: new Set(['rook']) };
+    near(g, m); cast(g, 'pawn', m); m.ckMk = { 0: K };
+    const tick = () => { h.inv = 0.2; h.hp = h.max; if (!K.mg) K.t = left; }, step = () => { const was = m.hp; tick(); rpgStep(g, DT); return was - m.hp; };
+    h.ckm.seen.add(m); let n = 0; while (!K.mg && n++ < 90) step();
+    assert.ok(K.mg > 0, '체크메이트가 났다'); assert.equal(K.t, 0);
+    let blow = 0; for (let i = 0; i < 15; i++) blow = Math.max(blow, step());
+    assert.ok(blow > 0, `마무리 피해 ${blow}`);
+    run(g, 1, tick); assert.equal(m.rtf, left > 2 ? 1 : 0);   // 남은 체크만큼만 더 벌어져 있다
+    run(g, 5, tick); assert.equal(m.rtf, 0);
+  }
+});
 test('빌리지 않은 기술은 쓸 수 없다 · 두 번 실패하면 단서가 뜬다', () => {
   const g = world(), h = me(g); stageAt(g, 'ck', RT_ROUTES.ck.maps[2].first);
   assert.ok(!(h.ckm?.cd?.queen > 0)); cast(g, 'queen'); run(g, 0.1); assert.ok(!(h.ckm.cd.queen > 0));

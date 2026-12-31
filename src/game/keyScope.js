@@ -70,19 +70,26 @@ export function actNote(id, who) {
   return "";
 }
 
-/* 창에 그릴 구역 목록 — [{ id, name, rows: [{ a, on(내 직업에서 쓰는가), note, conflict(겹친 행동 이름 목록), empty }] }]
+/* 창에 그릴 구역 목록 — [{ id, name, rows: [{ a, on(내 직업에서 쓰는가), label, note, conflict(겹친 행동 이름 목록), empty }] }]
    showOff 가 참이면 안 쓰는 행동도 잠긴 줄로 함께 준다 */
 export function keyLayout(binds, who, showOff = false) {
   const on = activeActs(who);
+  // 줄 이름 — 전용 기술이 얹힌 칸은 빌려 온 행동 이름(혈검 등) 없이 기술 이름만 쓴다(12월 31일 사용자). 평타는 「평타 + 이름」 그대로
+  const hj = who && hiddenOf(who);
+  const nameOf = (a) => {
+    const own = hj && a.id !== "fire" && hj.slots.some((q) => q.act === a.id) ? actNote(a.id, who) : "";
+    return own || a.name.replace(/\((BLOOD-001)[^)]*\)/, "").trim() || a.name;
+  };
   // 겹침 — 쓰는 행동끼리 같은 키를 나눠 가진 것만(안 쓰는 행동과의 겹침은 게임이 알아서 먼저 고른다)
   const owners = {};
   KEY_ACTIONS.forEach((a) => { if (on.has(a.id)) (binds[a.id] || []).forEach((k) => { if (k) (owners[k] = owners[k] || []).push(a); }); });
   const rows = KEY_ACTIONS.map((a) => {
     const mine = on.has(a.id);
-    const conflict = mine ? [...new Set((binds[a.id] || []).filter(Boolean).flatMap((k) => owners[k].filter((o) => o.id !== a.id).map((o) => o.name)))] : [];
+    const conflict = mine ? [...new Set((binds[a.id] || []).filter(Boolean).flatMap((k) => owners[k].filter((o) => o.id !== a.id).map(nameOf)))] : [];
     // 비어 있어도 문제가 아닌 행동 — 두 칸 다 비면 안 된다고 보는 것은 쓰는 핵심 행동뿐
     const optional = ["bField", "advUlt", "healMode", "wskill", "adv", "chat", "skills", "pot1", "pot2", "pot3", "title", "party", "dash"].includes(a.id);
-    return { a, on: mine, note: actNote(a.id, who), conflict, empty: mine && !optional && !(binds[a.id] || []).some(Boolean) };
+    const label = nameOf(a), note = actNote(a.id, who);
+    return { a, on: mine, label, note: note === label ? "" : note, conflict, empty: mine && !optional && !(binds[a.id] || []).some(Boolean) };
   }).filter((r) => r.on || (showOff && !hiddenRow(who, r.a.id)));
   return KEY_SECTIONS.map((s) => ({ ...s, rows: rows.filter((r) => SEC_OF(r.a.id) === s.id) })).filter((s) => s.rows.length);
 }

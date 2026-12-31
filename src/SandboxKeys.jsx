@@ -64,10 +64,10 @@ export default function SandboxKeys({ binds, setBinds, who, onReset, onClose }) 
           {layout.map((sec) => (
             <section key={sec.id} className="rpg-key-sec">
               <h4>{sec.name}</h4>
-              {sec.rows.map(({ a, on, note, conflict, empty }) => (
+              {sec.rows.map(({ a, on, label, note, conflict, empty }) => (
                 <div key={a.id} className={`rpg-key-row ${on ? "" : "off"} ${conflict.length ? "bad" : ""}`}>
                   <span className="rpg-key-name">
-                    <b>{a.name.replace(/\((BLOOD-001)[^)]*\)/, "").trim() || a.name}</b>
+                    <b>{label}</b>
                     {note && <em>{note}</em>}
                     {conflict.length > 0 && <small className="warn">{conflict.join(" · ")}와 겹침</small>}
                     {empty && <small className="warn">키 없음</small>}
@@ -78,7 +78,7 @@ export default function SandboxKeys({ binds, setBinds, who, onReset, onClose }) 
                     const code = binds[a.id][slot];
                     return (
                       <button key={slot} type="button" disabled={!on} className={`rpg-key-slot ${wait ? "wait" : ""} ${code ? "" : "empty"}`}
-                        aria-label={`${a.name} ${slot + 1}번 칸`}
+                        aria-label={`${label} ${slot + 1}번 칸`}
                         onClick={() => setWaitKey(wait ? null : { id: a.id, slot })}>
                         {wait ? "키 입력…" : keyLabel(code) || "비어 있음"}
                       </button>

@@ -70,7 +70,7 @@ test("섬멸자는 전용 기술 칸이 모두 보인다", () => {
   const rows = keyLayout(defaultKeys(), who).flatMap((s) => s.rows);
   SP_KIT.slice(1).forEach((q) => {
     const r = rows.find((x) => x.a.id === q.act);
-    assert.ok(r && r.on && r.note === (q.short || q.name), q.name);
+    assert.ok(r && r.on && r.label === (q.short || q.name), q.name);
     assert.ok(!r.conflict.length && !r.empty, q.name);
   });
 });
@@ -84,7 +84,7 @@ const withStore = (v, fn) => { globalThis.localStorage = { getItem: () => JSON.s
 test("011 체온 여덟 칸이 보이고 기본 키는 겹치지 않는다", () => {
   const rows = keyLayout(frostKeys(defaultKeys()), FROST_WHO).flatMap((s) => s.rows);
   assert.equal(TEMP_ACTS.length, FR_TIERS.length);
-  TEMP_ACTS.forEach((id, i) => assert.ok(rows.find((r) => r.a.id === id && r.on).note.includes(FR_TIERS[i].c)));
+  TEMP_ACTS.forEach((id, i) => assert.ok(rows.find((r) => r.a.id === id && r.on).label.includes(FR_TIERS[i].c)));
   assert.deepEqual(rows.filter((r) => r.conflict.length || r.empty).map((r) => r.a.id), []);
   const m = keyMap(defaultKeys(), keyOrder(FROST_WHO));
   assert.equal(m.Numpad1, "frTemp0"); assert.equal(m.KeyB, "frTemp7"); assert.equal(m.Digit1, "use1");
@@ -122,4 +122,16 @@ test("히든 직업의 보조 설명은 모두 글자다", async () => {
     assert.ok(hidden.slots && hidden.skills, file);
     for (const r of keyLayout(defaultKeys(), { hidden }).flatMap((s) => s.rows)) assert.equal(typeof r.note, "string", `${file} ${r.a.id}`);
   }
+});
+
+test("전용 기술이 있는 칸은 기술 이름만 보인다", async () => {
+  const m = await import("../src/game/blackdragonData.js");
+  const hidden = { slots: m.BD_SLOTS, skills: m.BD_SKILLS, fire: m.BD_BASIC.name };
+  const rows = keyLayout(defaultKeys(), { hidden }).flatMap((s) => s.rows);
+  for (const q of m.BD_SLOTS) {
+    const r = rows.find((x) => x.a.id === q.act);
+    assert.equal(r.label, m.BD_SKILLS[q.s].short || m.BD_SKILLS[q.s].name);
+    assert.equal(r.note, "");
+  }
+  assert.equal(rows.find((x) => x.a.id === "fire").label, "평타");
 });

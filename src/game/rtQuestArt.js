@@ -18,9 +18,10 @@ const FB = {
   guardian: ['game/rpg/boss/sea-turtle.webp', 0, 0, 768, 768, 600, 520], sage: WU, clone: WU, shade: DQ, sword: DQ, self: ['characters/rpg/blackdragon-m/side.webp', 0, 0, 0, 0, 386, 386],
   dragon: HI('ast_serpent', 2), mark: ['game/rpg/dancer-quest/dq_straw.webp', 0, 0, 512, 512, 472, 432],
 };
+const SAME = { seal: 'sealstone', imagoe: 'pillar', clone: 'sage' };   // 같은 그림을 쓰는 것
 // 그림 한 장 — 발 (x, y) · 몸 높이 h. 그렸으면 true
 export function rtPic(ctx, id, x, y, h, o = {}) {
-  let im = img(`${A}game/rpg/route-quest/${id}.webp`), c = [0, 0, 512, 512, 472, 432];
+  let im = img(`${A}game/rpg/route-quest/${SAME[id] || id}.webp`), c = [0, 0, 512, 512, 472, 432];
   if (!im && FB[id]) { im = img(A + FB[id][0]); if (im) { const [, a, b, w, hh, foot, body] = FB[id]; c = [a, b, w || im.naturalWidth, hh || im.naturalHeight, foot, body]; } }
   if (!im) return false;
   const k = h / c[5];
@@ -121,7 +122,7 @@ export function drawRtSpot(ctx, me, s, time) {
   const col = TONE[s.route];
   if (s.k === 'door') { ring(ctx, x, y, (s.to === 'out' ? 40 : 52) + Math.sin(time * 2) * 3, s.to === 'out' ? 'rgba(220,210,200,.5)' : col, 4, 24); return void label(ctx, s.name, x, y - 56); }
   if (T && T.k === 'rot') {
-    ctx.save(); ctx.translate(x, y - 24); ctx.rotate(((v[s.i] || 0) * Math.PI) / 2); prop(ctx, s.art, 0, (H0[s.art] || 70) / 2); ctx.restore();
+    ctx.save(); ctx.translate(x, y - 24); ctx.rotate((((v[s.i] || 0) + (s.art === 'corner' ? s.i : 0)) * Math.PI) / 2); prop(ctx, s.art, 0, (H0[s.art] || 70) / 2); ctx.restore();
     if (v.length && v[s.i] === T.want[s.i]) ring(ctx, x, y, 48, col, 4, 20);
     return void label(ctx, s.name, x, y - 82);
   }
@@ -151,7 +152,10 @@ export function drawRtGround(ctx, me, M, time) {
   });
   if (T.k === 'path') RT_DOORS.forEach(([x, y], i) => { const w = (T.art || [])[a.v[i]] || ''; ring(ctx, x, y, 62, 'rgba(220,214,200,.6)', 4, 30); drawClue(ctx, w, x, y); });
   if (T.k === 'cross') {
-    for (const [x0, x1] of T.gaps) { ctx.fillStyle = 'rgba(8,8,14,.88)'; ctx.fillRect(x0, M.top, x1 - x0, M.h - M.top); ctx.fillStyle = col; for (let y = M.top; y < M.h; y += 20) { ctx.fillRect(R4(x0 - 4 + ((y * 7) % 9)), y, 4, 12); ctx.fillRect(R4(x1 - 4 + ((y * 5) % 9)), y, 4, 12); } }
+    const sky = M.id === 'wk_gate';                        // 남천문은 끊긴 자리 아래로 하늘이 보인다
+    for (const [x0, x1] of T.gaps) { ctx.fillStyle = sky ? '#7f9db2' : 'rgba(8,8,14,.88)'; ctx.fillRect(x0, M.top, x1 - x0, M.h - M.top);
+      if (sky) for (let i = 0; i < 9; i++) { const w = 60 + ((i * 47) % 70), cy = M.top + ((i * 137 + time * 14) % (M.h - M.top - 40)), cx = x0 + 12 + ((i * 89) % Math.max(1, x1 - x0 - w - 24)); ctx.fillStyle = 'rgba(232,238,240,.42)'; ctx.fillRect(R4(cx), R4(cy), w, 12); ctx.fillRect(R4(cx + 16), R4(cy - 8), w - 36, 8); ctx.fillRect(R4(cx + 10), R4(cy + 12), w - 28, 8); }
+      ctx.fillStyle = col; for (let y = M.top; y < M.h; y += 20) { ctx.fillRect(R4(x0 - 4 + ((y * 7) % 9)), y, 4, 12); ctx.fillRect(R4(x1 - 4 + ((y * 5) % 9)), y, 4, 12); } }
     for (let y = M.top + 10; y < M.h; y += 28) { ctx.fillStyle = col; ctx.globalAlpha = 0.7; ctx.fillRect(T.goalX, y, 4, 14); } ctx.globalAlpha = 1;
   }
   if (T.k === 'follow') { const [x, y] = T.dest; disc(ctx, x, y, T.r, 'rgba(255,240,200,.12)', 8); ring(ctx, x, y, T.r, col, 4, 44); }
@@ -188,7 +192,7 @@ export function drawRtMob(ctx, m, time) {
   shadow(ctx, m.x, m.y, K.rad * 1.05, 0.32);
   if (m.rtz) ring(ctx, m.x, m.y, K.rad + 14, HUE[m.rtz] || '#d8c088', 4, 24);
   if (id === 'scale') { if (f) { disc(ctx, m.x, m.y - 26, 34 + Math.sin(time * 5) * 3, 'rgba(216,72,56,.28)'); ring(ctx, m.x, m.y - 26, 42, '#e8b0a0', 4, 18); } }
-  const y = m.y + bob, o = { flip, flash: fl, a: id === 'shade' || id === 'self' ? 0.88 : 1, dark: id === 'shade' ? 0.45 : id === 'self' ? 0.6 : 0 };
+  const y = m.y + bob, o = { flip, flash: fl, a: id === 'shade' || id === 'self' ? 0.88 : 1, dark: id === 'self' ? 0.6 : 0 };
   if (!rtPic(ctx, id, m.x, y, K.size, o)) { const q = S[id] || S.man, P = K.size / q.rows.length; sprite(ctx, m.x, y, q.rows, fl ? Object.fromEntries(Object.keys(q.pal).map((k) => [k, '#fff'])) : q.pal, P, flip); }
   const top = m.y - K.size - 16;
   if (id === 'clone' && f === 1) for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(8,8,14,.34)'; ctx.fillRect(R4(m.x + (flip ? -1 : 1) * (30 + i * 16)), m.y + i * 3, 16, 6); }   // 본체만 그림자가 길다

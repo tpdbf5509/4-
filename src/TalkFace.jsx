@@ -26,6 +26,11 @@ Object.entries(GEN).forEach(([n, i]) => put(n, cut(`${A}necro-quest/generals.web
 put('청하', cut(`${A}kq-quest/chungha_face.webp`, 1024, 512, 0, 0, 512));
 ['여우의 잔영', '아홉 꼬리의 잔영', '잊힌 여우 그림자'].forEach((n, i) => put(n, cut(`${A}kq-quest/foes.webp`, 1536, 512, i * 512 + 200, 40, 300)));
 
+// 012 · 013 · 014 획득 루트 — 말하는 사람은 큰 그림, 나머지는 몸 그림에서 윗몸만
+const RT = `${A}route-quest/`;
+Object.entries({'판을 떠난 왕': 'king', 대성: 'sage', '이름 없는 검사': 'sword', '이름을 되찾은 검사': 'sword', 용왕: 'sea', 흑룡: 'dragon', 폰: 'pawn'}).forEach(([n, id]) => { FACES[n] = {img: `${RT}face_${id}.webp`}; });
+Object.entries({'선대 집행자': ['exec', 120, 34, 260], 차사: ['imp', 110, 34, 260], 원숭이: ['monkey', 90, 50, 330], 돌원숭이: ['monkey', 90, 50, 330]}).forEach(([n, [id, x, y, s]]) => { FACES[n] = cut(`${RT}${id}.webp`, 512, 512, x, y, s); });
+
 const find = (name) => (name ? FACES[name] || FACES[name.split(' ').at(-1)] : null);
 
 // 지금 줄의 말하는 사람 → 없으면(서술) 조사 자리 이름. 「나」는 그림 없이

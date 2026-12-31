@@ -3,7 +3,7 @@
    규칙은 rtQuest.js, 체스판 규칙은 rtBoard.js, 그림은 rtQuestArt.js, 창은 RouteQuestPanel.jsx.
    히든 직업이라 업데이트 노트 · 공지 · 패치노트 책에 적지 않는다. 계승 전까지 직업 이름 · 번호를 맵과 대사에 쓰지 않는다.
    시험은 적힌 차례대로 하나씩 푼다. 끝낸 마지막 시험의 id 를 가방(bag.rt)에 저장하므로 id 를 바꾸지 않는다. 사이에 끼우는 것은 괜찮다. */
-export const RT_ROUTE = { live: false };
+export const RT_ROUTE = { live: true };
 export const RT = {
   cdRate: 2, lv: 1,                     // 빌린 기술의 대기 시간은 2배 빠르게 돈다(무희 루트와 같다) · 직업 레벨 1 로 빌린다
   base: 1000,                           // 시험 중 기준 피해 — 레벨과 장비에 상관없이 같다(rpg.js engineerEngine.base)

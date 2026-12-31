@@ -157,6 +157,23 @@ test('나가거나 쓰러지면 — 빌린 기술은 남지 않고, 끝낸 시�
   assert.equal(h.map, RT_VILLAGE); assert.ok(!h.bag.hj); assert.equal(h.hr, null); assert.ok(!g.mobs.some((m) => m.rt));
   put(g, ...RT_ROUTES.bd.town[3].at); act(g, 'bd-gate', 'go'); run(g, 0.2); assert.equal(h.map, 'bd_seven'); assert.equal(rtNow(h).id, 'bd6b');
 });
+test('흑룡 — 사람을 바라보며 따라오고, 큰 공격 사이에 평타를 친다. 평타는 피해도 사슬이 드러나지 않는다', () => {
+  const g = world(), h = me(g); rtStage(g, h, RT_STAGES.findIndex((s) => s.name === 'bd 흑룡 결전')); run(g, 0.2); assert.equal(rtNow(h).id, 'bd8c');
+  const m = foes(g, (k) => k === 'dragon')[0], d = () => Math.hypot(h.x - m.x, (h.y - m.y) / 0.78); let taps = 0, big = 0, seen = new Set();
+  put(g, 1700, 1100); const far0 = d();
+  run(g, 3, () => { h.inv = 0; h.hp = h.max; }); assert.ok(d() < far0 && d() < 420, `따라온다 ${far0} → ${d()}`); assert.equal(m.ax, h.x < m.x ? -1 : 1);
+  run(g, 24, () => { h.hp = h.max; const a = h.rtRun.a; for (const q of a.at) if (!seen.has(q)) { seen.add(q); if (q.tap) taps++; else big++; } if (a.at.some((q) => q.tap && q.warn - q.t < 0.05)) { h.inv = 0.2; a.x = 0; } if (a.at.length === 0 && !m.run) assert.ok(d() < 700); });
+  assert.ok(taps >= 3 && big >= 3, `평타 ${taps} · 큰 공격 ${big}`);
+  // 평타만 피했을 때
+  const a = h.rtRun.a; a.at = []; a.x = 0; m.cd = 99; a.tap = 0; m.wind = 0; m.run = null; put(g, m.x + 150, m.y);
+  run(g, 1, () => { h.inv = 0.2; }); assert.equal(a.x, 0);
+});
+test('흑룡의 돌진 — 화면 끝에서 가로지르고, 머리가 지나는 순간에 맞는다', () => {
+  const g = world(), h = me(g); stageAt(g, 'bd', RT_ROUTES.bd.maps[7].first); assert.equal(rtNow(h).id, 'bd8a');
+  put(g, 1000, 900); const m = foes(g, (k) => k === 'dragon')[0]; h.inv = 0; h.hp = h.max; let hit = 0, was = h.hp;
+  run(g, 5, () => { h.inv = 0; if (!hit && h.hp < was) hit = Math.abs(m.x - h.x); was = h.hp; });
+  assert.ok(hit > 0 && hit < 200, `맞은 순간 머리와의 거리 ${hit}`);
+});
 // 12월 31일 사용자가 찾은 버그 — 체크메이트가 표식을 먼저 지워 마무리 타격이 룩 대장의 갑옷에 막혔다
 test('둘째 판 — 체크메이트 마무리가 룩 대장의 갑옷을 뚫고, 남은 체크 시간 동안 갑옷이 벌어져 있다', () => {
   for (const left of [5, 0.2]) {                             // 0.2 — 체크가 끝나기 직전에 두 번째 기술이 맞은 때

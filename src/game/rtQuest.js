@@ -220,14 +220,22 @@ function blow(S, q) {
 const guardOk = (h) => (h.wk && h.wk.act && h.wk.act.ok) || (h.hr && h.hr.act && h.hr.act.ok) || null;
 function tickBlows(S, dt) {
   const { E, g, h, a } = S, now = [];
-  a.at = a.at.filter((q) => { q.t += dt; if (q.t < q.warn) return true; now.push(q); return false; });
+  a.at = a.at.filter((q) => {
+    q.t += dt; if (q.t < q.warn) return true;
+    if (q.sweep && !q.m.dead) {                            // 용이 가로지른다 — 머리가 사람을 지나는 순간에 판정한다
+      if (!q.go) { q.go = 1; q.m.run = { x: q.x + q.dx * q.len, y: q.y, v: q.sweep }; pose(q.m, 2, 1); F(E, g, h, 'snd', 0.2, { x: q.x, y: q.y, snd: 'hrRoar' }); }
+      if (q.m.run && (h.x - q.m.x) * q.dx > 0) return true;
+    }
+    now.push(q); return false;
+  });
   for (const q of now) {
     if (q.m && q.m.dead) continue;
-    if (q.jump) { q.m.x = Math.max(120, Math.min(1880, q.x + q.dx * q.len * 0.9)); q.m.y = Math.max(320, Math.min(1200, q.y + q.dy * q.len * 0.9 * SQ)); }
+    if (q.m && kindOf(q.m).fly) flyBlow(S, q);
+    else if (q.jump) { q.m.x = Math.max(120, Math.min(1880, q.x + q.dx * q.len * 0.9)); q.m.y = Math.max(320, Math.min(1200, q.y + q.dy * q.len * 0.9 * SQ)); }
     if (q.core) { hitCore(S, q.core); continue; }
     const px = h.x - q.x, py = (h.y - q.y) / SQ, along = px * (q.dx || 0) + py * (q.dy || 0), side = Math.abs(px * (q.dy || 0) - py * (q.dx || 0));
     const hit = q.k === 'all' || (q.k === 'ring' ? Math.hypot(px, py) <= q.r : along > -24 && along < q.len && side < q.w / 2);
-    if (q.k !== 'all') F(E, g, h, 'hit', 0.45, { k: q.k, x: q.x, y: q.y, dx: q.dx || 0, dy: q.dy || 0, len: q.len || 0, w: q.w || 0, r: q.r || 0, snd: 'slash' });
+    if (q.k !== 'all' && !(q.m && kindOf(q.m).fly)) F(E, g, h, 'hit', 0.45, { k: q.k, x: q.x, y: q.y, dx: q.dx || 0, dy: q.dy || 0, len: q.len || 0, w: q.w || 0, r: q.r || 0, snd: 'slash' });
     let out = 'miss';
     if (hit) {
       if (h.inv > 0) out = 'dodge';
@@ -260,16 +268,67 @@ function foeTick(S, m, dt, slow = 1) {
 }
 // 큰 적의 한 동작 — 여러 갈래도 한 묶음(set)으로 센다
 function bossMove(S, m, k, warn, dmg) {
-  const { h, a } = S, [dx, dy] = unit(m, h), set = (a.set = (a.set || 0) + 1), B = { warn, dmg, m, set };
+  const { h, a } = S, K = kindOf(m), [dx, dy] = unit(m, h), set = (a.set = (a.set || 0) + 1), B = { warn, dmg, m, set };
   m.wind = warn + 0.25; m.ax = dx < 0 ? -1 : 1; m.pose = 1;
   if (k === 'ring') return blow(S, { ...B, k: 'ring', x: m.x, y: m.y, r: 210 }), 1;
   if (k === 'dash') return blow(S, { ...B, k: 'line', x: m.x, y: m.y, dx, dy, len: 560, w: 96, jump: 1 }), 1;
+  if (k === 'charge' && K.fly) {                            // 가까운 끝으로 날아가 몸을 돌리고, 사람이 있던 높이를 가로지른다
+    const side = m.x < 1000 ? 1 : -1, x = side > 0 ? 120 : 1880, y = h.y;
+    m.run = { x, y, v: Math.max(500, Math.hypot(m.x - x, (m.y - y) / SQ) / (warn * 0.8)) }; pose(m, 1, warn);
+    return blow(S, { ...B, k: 'line', x, y, dx: side, dy: 0, len: 1760, w: 210, sweep: K.fly.sweep }), 1;
+  }
+  if (K.fly) pose(m, k === 'ring' ? 3 : 1, warn);
   if (k === 'charge') { const side = a.set % 2 ? 1 : -1; return blow(S, { ...B, k: 'line', x: side > 0 ? 40 : 1960, y: h.y, dx: side, dy: 0, len: 1920, w: 210 }), 1; }
   if (k === 'cross') { const L = 320; for (const [ux, uy] of [[Math.SQRT1_2, Math.SQRT1_2], [Math.SQRT1_2, -Math.SQRT1_2]]) blow(S, { ...B, k: 'line', x: h.x - ux * L, y: h.y - uy * L * SQ, dx: ux, dy: uy, len: L * 2, w: 74 }); return 2; }
   if (k === 'spots') { for (let i = 0; i < 5; i++) { const t = (i / 4) * Math.PI * 2, r = i === 4 ? 0 : 150; blow(S, { ...B, k: 'ring', x: h.x + Math.cos(t) * r, y: h.y + Math.sin(t) * r * SQ, r: 78 }); } return 5; }
   return blow(S, { ...B, k: 'line', x: m.x, y: m.y, dx, dy, len: 500, w: 92 }), 1;
 }
+/* ── 흑룡 — 머리가 사람을 바라보며 날아온다. m 은 머리 밑의 땅이고, 몸은 그림이 머리 뒤로 끌고 다닌다(rtQuestArt.js drakeAt)
+   m.rti 자세: 0 맴돈다 · 1 입을 벌리고 모은다 · 2 달려든다 · 3 똬리를 튼다. m.run 은 정해진 자리로 곧장 날아가는 중 ── */
+const pose = (m, i, t) => { m.rti = i; m.pt = t; };
+const hr = (S, kind, life, o) => S.E.fx(S.g, S.h.map, { kind: `sk_hr_${kind}`, pi: S.h.pi, by: S.h.pi, t: life, life, ...o });   // 흑룡 스킬의 연출을 그대로 — 사람 뒤 · 용 뒤에 그려진다
+function fly(S, m, dt, slow = 1) {
+  const K = kindOf(m), { h } = S, [dx, dy, d] = unit(m, h); m.moving = 1;
+  if (Math.abs(dx) > 0.1) m.ax = dx < 0 ? -1 : 1;
+  if ((m.pt = (m.pt || 0) - dt) <= 0) m.rti = 0;
+  if (m.run) {
+    const q = m.run, l = far(q, m), s = Math.min(l, q.v * dt), k = l > 0 ? s / l : 0; m.x += (q.x - m.x) * k; m.y += (q.y - m.y) * k;
+    if (l - s < 1) { m.run = null; m.vx = m.vy = 0; }
+    return;
+  }
+  // 멀면 쫓아가고, 닿을 만하면 둘레를 천천히 돈다. 공격을 모으는 동안은 멎는다
+  let vx = 0, vy = 0;
+  if (!(m.wind > 0) && m.rti !== 2) { const v = K.spd * slow; if (d > K.fly.keep) { const u = Math.min(1.7, 0.5 + (d - K.fly.keep) / 160) * v; vx = dx * u; vy = dy * u; } else if (d < K.fly.keep * 0.45) { vx = -dx * v * 0.6; vy = -dy * v * 0.6; } else { vx = -dy * v * 0.4; vy = dx * v * 0.4; } }
+  const e = 1 - Math.exp(-dt * 4); m.vx = (m.vx || 0) + (vx - (m.vx || 0)) * e; m.vy = (m.vy || 0) + (vy - (m.vy || 0)) * e;
+  m.x = Math.max(120, Math.min(1880, m.x + m.vx * dt)); m.y = Math.max(400, Math.min(1200, m.y + m.vy * dt * SQ));
+}
+// 용의 공격이 들어가는 순간 — 연출과 달려드는 몸
+function flyBlow(S, q) {
+  const { E, g, h } = S, m = q.m, [ax, ay] = [q.dx || 0, q.dy || 0], roar = (snd) => F(E, g, h, 'snd', 0.2, { x: m.x, y: m.y, snd });
+  if (q.sweep) return void roar('ckSlam');
+  if (q.jump) { m.run = { x: Math.max(120, Math.min(1880, q.x + ax * q.len * 0.9)), y: Math.max(400, Math.min(1200, q.y + ay * q.len * 0.9 * SQ)), v: 2400 }; pose(m, 2, 0.35); hr(S, 'line', 0.5, { x: q.x, y: q.y, ax, ay, len: q.len, w: 1.5 }); return void roar('hrRoar'); }
+  if (q.tap === 'claw') { const [cx, cy] = unit(m, q); pose(m, 2, 0.3); hr(S, 'claw', 0.5, { x: q.x - cx * 120, y: q.y - cy * 120 * SQ, ax: cx, ay: cy, r: 185 }); return void roar('ckCross'); }
+  if (q.tap || q.k === 'all') { const [cx, cy] = unit(m, h); pose(m, 2, 0.3); if (q.tap) hr(S, 'hit', 0.34, { x: q.x, y: q.y, ax: cx, ay: cy }); else hr(S, 'claw', 0.5, { x: h.x - cx * 130, y: h.y - cy * 130 * SQ, ax: cx, ay: cy, r: 185 }); return void roar('ckHit'); }
+  if (q.k === 'ring') { const big = q.r > 150; hr(S, 'burst', big ? 0.75 : 0.6, { x: q.x, y: q.y, r: q.r * (big ? 0.7 : 1), big: big ? 1 : 0 }); if (big) hr(S, 'crack', 0.9, { x: q.x, y: q.y, r: q.r * 0.8 }); return void roar('ckSlam'); }
+  pose(m, 1, 0.35); hr(S, 'fang', 0.46, { x: q.x, y: q.y, ax, ay, len: q.len }); roar('ckRay');   // 숨결 — 소용돌이치는 흑염
+}
+function dragonTick(S, m, dt) {
+  const K = kindOf(m), { h, T, a } = S, P = K.fly.tap;
+  fly(S, m, dt, a.x > 0 ? 0.35 : 1);
+  if (m.wind > 0) { m.wind -= dt; return; }
+  if (m.run) return;
+  if ((m.cd -= dt) <= 0) {
+    m.cd = K.gap; a.tap = P.gap * 0.6; a.mv = (a.mv || 0) + 1;
+    const list = T.moves || K.moves; return void bossMove(S, m, list[(a.mv - 1) % list.length], T.warn || K.warn, K.dmg);
+  }
+  if (a.x > 0 || (a.tap = (a.tap ?? 1) - dt) > 0) return;    // 사슬이 드러난 동안은 평타를 쉬어 칠 틈을 준다
+  const d = far(m, h); if (d > P.reach || m.cd < P.warn) return;
+  a.tap = P.gap; a.tn = (a.tn || 0) + 1; m.wind = P.warn + 0.1; pose(m, 1, P.warn);
+  const claw = a.tn % 3 === 0, u = claw ? 0.8 : 1;           // 물기 둘에 발톱 하나
+  blow(S, { k: 'ring', x: m.x + (h.x - m.x) * u, y: m.y + (h.y - m.y) * u, r: claw ? P.claw : P.bite, warn: P.warn, dmg: P.dmg, m, tap: claw ? 'claw' : 'bite' });
+}
 function bossTick(S, m, dt, o = {}) {
+  if (kindOf(m).fly) return void dragonTick(S, m, dt);
   const K = kindOf(m), { h, T, a } = S, fast = o.fast || T.fast || 1;
   if (m.wind > 0) { m.wind -= dt; m.moving = 0; if (m.wind <= 0) m.pose = 0; return; }
   if (K.spd && !T.seat && far(m, h) > 190) step(m, h.x, h.y, (K.spd / fast) * dt); else m.moving = 0;
@@ -492,11 +551,13 @@ const KINDS = {
   guard: { init: (S) => { const { T } = S; mob(S, T.foe, T.from[0], T.from[1]); S.a.cd = 1.4; },
     tick: (S, dt) => {
       const { a, T, h, E, g } = S, m = mine(g, h)[0]; if (!m) return;
-      if (far(m, h) > 200 && !T.seat && kindOf(m).spd && !(a.k > 0)) step(m, h.x, h.y, 170 * dt); else m.moving = 0;
+      if (kindOf(m).fly) { fly(S, m, dt); if (a.k > 0) { m.vx = m.vy = 0; } }
+      else if (far(m, h) > 200 && !T.seat && kindOf(m).spd && !(a.k > 0)) step(m, h.x, h.y, 170 * dt); else m.moving = 0;
       if (a.k > 0) { a.k = Math.max(0, a.k - dt); return; }
       m.pose = 0;
       if ((a.cd -= dt) > 0) return;
       a.k = T.warn; a.cd = 1.5 + Math.random() * 0.8; m.pose = 1; m.ax = h.x < m.x ? -1 : 1;
+      if (kindOf(m).fly) pose(m, 1, T.warn);
       blow(S, { k: 'all', x: m.x, y: m.y, warn: T.warn, dmg: T.dmg, m });
       F(E, g, h, 'close', T.warn, { pi: h.pi, x: h.x, y: h.y, snd: 'lvCall' });
     },
@@ -533,6 +594,7 @@ const KINDS = {
   dodge: { init: (S) => { const { T } = S; mob(S, T.foe, T.from[0], T.from[1]); S.a.cd = 1.6; S.a.i = 0; },
     tick: (S, dt) => {
       const { a, T, g, h } = S, m = mine(g, h)[0]; if (!m) return;
+      if (kindOf(m).fly) fly(S, m, dt);
       if (m.wind > 0 && (m.wind -= dt) <= 0) m.pose = 0;
       if (a.left > 0 || (a.cd -= dt) > 0) return;
       a.cd = 0.8; a.bad = 0; a.left = bossMove(S, m, T.moves[a.i++ % T.moves.length], T.warn, kindOf(m).dmg);
@@ -582,7 +644,7 @@ const KINDS = {
       if (T.shield) shieldTick(S, m);
       bossTick(S, m, dt, { fast: T.shield ? 1 - a.k * 0.1 : 0 });
     },
-    blow: (S, q, out) => { const { a, T } = S; if (!T.open || q.set === a.seen) return; if (out === 'hit') { a.seen = q.set; return; } if (a.at.some((o) => o.set === q.set)) return; a.seen = q.set; a.x = 4; tell(S.E, S.g, S.h, '목 아래 사슬이 드러났다'); },
+    blow: (S, q, out) => { const { a, T } = S; if (!T.open || q.tap || q.set === a.seen) return; if (out === 'hit') { a.seen = q.set; return; } if (a.at.some((o) => o.set === q.set)) return; a.seen = q.set; a.x = 4; tell(S.E, S.g, S.h, '목 아래 사슬이 드러났다'); },
     hit: bossHit },
 };
 export const RT_DOORS = [[1500, 440], [1620, 760], [1500, 1080]];

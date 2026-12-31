@@ -2,6 +2,7 @@
    바닥 · 사람 · 적 · 소품은 Codex 낱장(바닥 rpg/story/ground/<맵 id>.webp, 나머지 rpg/route-quest/<이름>.webp — 512칸 · 발 472 · 오른쪽을 본다).
    못 불러오면 게임에 이미 있는 그림(FB), 그것도 없으면 코드 도트로 그린다. 판정과 상관없다 — 내 화면(me)의 진행(rtView)만 그린다. */
 import { textUp } from './bodyScale.js';
+import { drawBdDrake } from './blackdragonArt.js';
 import { RT_FOES, RT_FOE_N, RT_VILLAGE, rtMap, rtMapOf } from './rtData.js';
 import { rtSpots, rtNow, rtView, RT_DOORS } from './rtQuest.js';
 
@@ -104,7 +105,7 @@ const S = {
   man: { rows: ['..hhh..', '..hsh..', '..sss..', '.ccccc.', 'c.ccc.c', '..ccc..', '..c.c..', '..k.k..'], pal: { h: '#2a2626', s: '#c8a88c', c: '#5a5450', k: '#2a2626' }, P: 14 },
 };
 S.seal = S.sealstone; S.imagoe = S.pillar; S.fall = S.bodyfall;
-const H0 = { table: 74, note: 40, corner: 70, sealstone: 84, sluice: 92, monkey: 84, bell: 100, sheath: 60, katana: 100, talisman: 74, egg: 96, pillar: 180, brokenblade: 26, dragonhead: 70, fall: 150, statue0: 130, statue1: 130, statue2: 130, pawnW: 104, kingW: 170, sage: 160, sword: 160 };
+const H0 = { table: 74, note: 40, corner: 70, sealstone: 84, sluice: 92, monkey: 84, bell: 100, sheath: 60, katana: 100, talisman: 74, egg: 96, pillar: 180, brokenblade: 26, dragonhead: 70, fall: 150, statue0: 130, statue1: 130, statue2: 130, pawnW: 104, kingW: 170, sage: 160, sword: 160, drake: 270 };
 function prop(ctx, id, x, y, o = {}) {
   if (id === 'none' || id === 'rain') return;
   if (rtPic(ctx, id, x, y, H0[id] || 90, o)) return;
@@ -134,7 +135,8 @@ export function drawRtSpot(ctx, me, s, time) {
   }
   shadow(ctx, x, y, 30, 0.22);
   const b = ['sage', 'sword', 'kingW', 'pawnW'].includes(s.art) ? Math.sin(time * 1.6) * 2 : 0;
-  prop(ctx, s.art || 'note', x, y + b, { a: s.seen ? 0.55 : 1, flip: s.k !== 'use' && x > me.x });
+  if (s.art === 'drake') { if (!drakeAt(ctx, s.id, x, y - 60, [me.x, me.y], time)) rtPic(ctx, 'dragon', x, y, 240); }
+  else prop(ctx, s.art || 'note', x, y + b, { a: s.seen ? 0.55 : 1, flip: s.k !== 'use' && x > me.x });
   if (s.lit) ring(ctx, x, y, 46, col, 4, 20);
   if (s.art === 'sluice' && s.flow) for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(200,232,236,.8)'; ctx.fillRect(R4(x - 30 + ((time * 40 * s.flow + i * 14) % 60)), R4(y + 14), 8, 4); }
   label(ctx, s.seen ? `${s.name} · 봄` : s.name, x, y - (H0[s.art] || 60) - 14, near ? '#fff4d8' : undefined);
@@ -184,23 +186,65 @@ function drawClue(ctx, w, x, y) {                          // 갈림길 표시 �
   }
 }
 
+/* ── 흑룡 — 히든 직업 스킬에 나오는 그 용(blackdragonArt.js drake). 머리가 사람을 바라보고, 몸은 머리가 지나간 길을 물결치며 따라온다(12월 31일 사용자)
+   몸의 마디는 화면마다 셈하는 그림일 뿐이라 저장하거나 보내지 않는다. st 는 rtQuest.js pose 의 자세 ── */
+const DR = { n: 38, len: 25, k: 1.3, lift: 86 };             // 마디 수 · 간격 · 크기 · 떠 있는 높이
+const DRAKES = new Map();
+const isDrake = (m) => !!RT_FOES[RT_FOE_N[m.rt]]?.fly;
+export const rtMobFar = (m) => !!m.rt && isDrake(m);           // 머리가 화면 밖이어도 몸이 보인다
+export const rtMobY = (m, g) => { const h = isDrake(m) && g.heroes[m.own]; return h && h.map === m.map ? Math.min(m.y, h.y - 6) : m.y; };   // 용이 사람을 가리지 않게 늘 뒤에 선다
+function drakeAt(ctx, key, x, y, to, time, { st = 0, red = 0, seal = 0 } = {}) {
+  let D = DRAKES.get(key), dt = D ? time - D.t : 0;
+  const fresh = !D || dt < 0 || dt > 0.6 || Math.hypot(x - D.x, y - D.y) > 900;
+  if (fresh) {                                               // 하늘에서 내려온 듯 뒤 위로 길게 늘어선다
+    const s = to[0] < x ? 1 : -1; if (DRAKES.size > 40) DRAKES.clear();
+    D = { x, y, t: time, a: Math.atan2(to[1] - y, to[0] - x), ox: 0, oy: 0, p: Array.from({ length: DR.n }, (_, i) => [x + s * i * DR.len * 0.75, y - DR.lift - i * DR.len * 0.55 + Math.sin(i * 0.45) * 40]) };
+    DRAKES.set(key, D); dt = 0;
+  }
+  dt = Math.min(dt, 0.1);
+  const vx = dt ? (x - D.x) / dt : 0, vy = dt ? (y - D.y) / dt : 0, fast = Math.hypot(vx, vy) > 700, dx = to[0] - x, dy = to[1] - y, l = Math.hypot(dx, dy);
+  if (dt && (fast || l > 30)) { const w = fast ? Math.atan2(vy, vx) : Math.atan2(dy, dx), d = Math.atan2(Math.sin(w - D.a), Math.cos(w - D.a)); D.a += d * (1 - Math.exp(-dt * (fast ? 26 : 7))); }
+  D.x = x; D.y = y; D.t = time;
+  const c = Math.cos(D.a), s = Math.sin(D.a);
+  // 머리의 움직임 — 맴돌 때는 흔들흔들, 모을 때는 뒤로 젖히고, 달려들 때는 사람 쪽으로 쭉 뻗고, 똬리는 원을 그린다
+  const push = st === 1 ? -56 : st === 2 && !fast ? Math.min(170, Math.max(0, l - 30)) : 0, side = st ? 0 : Math.sin(time * 1.3) * 20;
+  const tx = st === 3 ? Math.cos(time * 7.5) * 135 : c * push - s * side, ty = st === 3 ? Math.sin(time * 7.5) * 135 * SQ : s * push + c * side + (st ? 0 : Math.sin(time * 1.9) * 12), e = 1 - Math.exp(-dt * (st === 2 ? 26 : 8));
+  D.ox += (tx - D.ox) * e; D.oy += (ty - D.oy) * e;
+  const p = D.p, lx = st === 3 ? -Math.sin(time * 7.5) : c, ly = st === 3 ? Math.cos(time * 7.5) : s, step = dt * 60;
+  p[0] = [x + D.ox, y - DR.lift + D.oy];
+  for (let i = 1; i < DR.n; i++) {                            // 앞 마디에 끌려온다. 목은 머리가 보는 쪽으로 곧게 선다
+    const q = p[i - 1], neck = i < 7 ? (1 - i / 7) * Math.min(1, 0.35 * step) : 0; let ux = p[i][0] - q[0], uy = p[i][1] - q[1]; const d = Math.hypot(ux, uy) || 1;
+    ux = ux / d * (1 - neck) - lx * neck; uy = uy / d * (1 - neck) - ly * neck; const n = Math.hypot(ux, uy) || 1;
+    p[i] = [q[0] + ux / n * DR.len, q[1] + uy / n * DR.len];
+  }
+  const wave = p.map(([a, b], i) => { const q = p[Math.max(0, i - 1)], r = p[Math.min(DR.n - 1, i + 1)], nx = -(r[1] - q[1]), ny = r[0] - q[0], n = Math.hypot(nx, ny) || 1, w = Math.sin(time * 3.4 - i * 0.42) * 24 * Math.min(1, Math.max(0, i - 2) / 9); return [a + nx / n * w, b + ny / n * w]; });
+  for (let i = 0; i < DR.n; i += 3) shadow(ctx, wave[i][0], wave[i][1] + DR.lift + 14, 34 - i * 0.6, 0.1);
+  const ok = drawBdDrake(ctx, wave.slice().reverse(), { k: DR.k, open: st > 0, red, look: [lx, ly] }, SQ);
+  if (ok && seal) { const q = wave[4], u = Math.sin(time * 8); disc(ctx, q[0], q[1] + 34, 26 + u * 3, 'rgba(255,110,70,.4)'); ring(ctx, q[0], q[1] + 34, 40 + u * 4, '#ffd8c0', 4, 22); }   // 목 아래 사슬이 드러났다
+  return ok;
+}
+
 /* ── 적 · 과녁 ── */
 const HUE = ['', '#d8c088', '#a8c0d8', '#c8a0a8', '#a8c8a8', '#c0a8d0', '#90b8c8', '#d89080'];   // 칠검 — 검마다 발밑 고리 색
-export function drawRtMob(ctx, m, time) {
+export function drawRtMob(ctx, m, time, g) { ctx.save(); rtMobBody(ctx, m, time, g); ctx.restore(); }
+function rtMobBody(ctx, m, time, g) {
   const id = RT_FOE_N[m.rt], K = RT_FOES[id]; if (!K) return;
   const flip = (m.ax || 1) < 0, bob = m.moving ? Math.sin(time * 9 + m.x * 0.01) * 3 : 0, f = m.rtf || 0, fl = m.flash > 0;
   shadow(ctx, m.x, m.y, K.rad * 1.05, 0.32);
   if (m.rtz) ring(ctx, m.x, m.y, K.rad + 14, HUE[m.rtz] || '#d8c088', 4, 24);
   if (id === 'scale') { if (f) { disc(ctx, m.x, m.y - 26, 34 + Math.sin(time * 5) * 3, 'rgba(216,72,56,.28)'); ring(ctx, m.x, m.y - 26, 42, '#e8b0a0', 4, 18); } }
   const y = m.y + bob, o = { flip, flash: fl, a: id === 'shade' || id === 'self' ? 0.88 : 1, dark: id === 'self' ? 0.6 : 0 };
-  if (!rtPic(ctx, id, m.x, y, K.size, o)) { const q = S[id] || S.man, P = K.size / q.rows.length; sprite(ctx, m.x, y, q.rows, fl ? Object.fromEntries(Object.keys(q.pal).map((k) => [k, '#fff'])) : q.pal, P, flip); }
+  const own = g?.heroes?.[m.own];
+  if (K.fly && g && m.own !== g.mySeat) ctx.globalAlpha *= 0.3;   // 같은 맵에 있는 다른 사람의 용은 흐리게
+  const drake = K.fly && drakeAt(ctx, m.id, m.x, m.y, own && own.map === m.map ? [own.x, own.y] : [m.x + (m.ax || 1) * 200, m.y], time, { st: m.rti || 0, red: fl, seal: f });
+  if (!drake && !rtPic(ctx, id, m.x, y, K.size, o)) { const q = S[id] || S.man, P = K.size / q.rows.length; sprite(ctx, m.x, y, q.rows, fl ? Object.fromEntries(Object.keys(q.pal).map((k) => [k, '#fff'])) : q.pal, P, flip); }
   const top = m.y - K.size - 16;
   if (id === 'clone' && f === 1) for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(8,8,14,.34)'; ctx.fillRect(R4(m.x + (flip ? -1 : 1) * (30 + i * 16)), m.y + i * 3, 16, 6); }   // 본체만 그림자가 길다
   if (['mark', 'bell', 'seal', 'imagoe', 'rock'].includes(id) && f === 1) ring(ctx, m.x, m.y, K.rad + 12, '#fff0c0', 4, 22);
   if (id === 'monkey' && f) label(ctx, f === 2 ? '도착' : '따라오는 중', m.x, top);
   if (id === 'captain' && f) ring(ctx, m.x, m.y, K.rad + 16, '#e8cf94', 4, 26);                  // 갑옷이 벌어졌다
   if (id === 'exec') { if (f < 2) ring(ctx, m.x, m.y - 80, 96 + Math.sin(time * 3) * 3, f ? 'rgba(232,207,148,.9)' : 'rgba(150,150,170,.8)', 4, f ? 20 : 48); else label(ctx, '마지막 한 수', m.x, top - 20); }
-  if (id === 'dragon' && f) { ring(ctx, m.x, m.y - 120, 46 + Math.sin(time * 8) * 4, '#ffd8c0', 4, 22); }   // 목 아래 사슬이 드러났다
+  if (id === 'dragon' && f && !drake) { ring(ctx, m.x, m.y - 120, 46 + Math.sin(time * 8) * 4, '#ffd8c0', 4, 22); }   // 목 아래 사슬이 드러났다
   if (id === 'self' && f) ring(ctx, m.x, m.y, K.rad + 20, '#e0584a', 4, 26);                     // 기술을 읽는 자세
   if (m.hp < m.max && m.max < 5e8 && !K.calm) { const w = K.boss ? 150 : 60, p = Math.max(0, m.hp / m.max); ctx.fillStyle = 'rgba(20,16,14,.8)'; ctx.fillRect(m.x - w / 2 - 1, top - 1, w + 2, 7); ctx.fillStyle = '#c8605a'; ctx.fillRect(m.x - w / 2, top, w * p, 5); }
 }
@@ -226,7 +270,6 @@ export function drawRtFx(ctx, f, time, g) {
     if (f.k === 'ring') { ctx.globalAlpha = a; disc(ctx, f.x, f.y, f.r, `rgba(${hot},.26)`, 8); ring(ctx, f.x, f.y, f.r * (0.7 + p * 0.35), `rgb(${hot})`, 8, Math.round(f.r / 4)); for (let i = 0; i < 12; i++) { const t = i * 2.4; ctx.fillStyle = 'rgba(214,200,180,.8)'; ctx.fillRect(R4(f.x + Math.cos(t) * f.r * (0.3 + p * 0.7)), R4(f.y + Math.sin(t) * f.r * SQ * (0.3 + p * 0.7) - Math.sin(p * Math.PI) * 40), 6, 6); } }
     else {
       const ang = Math.atan2(f.dy, f.dx), d = f.len * p;
-      if (f.len > 1500 && rtPic(ctx, 'dragon', f.x + Math.cos(ang) * d, f.y + Math.sin(ang) * d * SQ, 380, { flip: f.dx < 0 })) { ctx.restore(); return; }   // 용의 돌진 — 몸이 지나간다
       ctx.globalAlpha = Math.min(1, a * 1.6);
       for (let i = 0; i < 3; i++) { const q = Math.max(0, d - i * 34); crescent(ctx, f.x + Math.cos(ang) * (q - f.w * 0.4), f.y + Math.sin(ang) * (q - f.w * 0.4) * SQ - 30, ang, f.w * 0.62, 18 - i * 5, -1.1, 1.1, i ? `rgba(${hot},${0.6 - i * 0.2})` : '#fbf2de'); }
     }

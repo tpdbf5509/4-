@@ -47,7 +47,7 @@ import { drawWaFloor, waGround } from './wmAwakenArt.js';
 import { WA_MAP } from './wmAwakenData.js';
 import { kqSpotsOn, drawKqSpot, drawKqGround, drawKqOver, drawKqMob, drawKqFx } from './kqQuestArt.js';
 import { sxSpotsOn, drawSxSpot, drawSxGround, drawSxMob, drawSxFx, drawSpFx } from './sxQuestArt.js';   // 총사 2차 각성 루트
-import { paintRtGround, rtSpotsOn, drawRtSpot, drawRtGround, drawRtMob, drawRtFx } from './rtQuestArt.js';   // 012 · 013 · 014 획득 루트
+import { paintRtGround, rtSpotsOn, drawRtSpot, drawRtGround, drawRtMob, drawRtFx, rtMobY, rtMobFar } from './rtQuestArt.js';   // 012 · 013 · 014 획득 루트
 import { paintDqGround, dqSpotsOn, drawDqSpot, drawDqGround, drawDqMob, drawDqFx } from './dancerQuestArt.js';   // 010 · 011 획득 루트(도트)   // Kitsune 009 획득 루트
 import { lqSpotNear } from './leviQuest.js';   // Wyvern Knight 006 획득 루트
 import { wqSpotNear, wqView } from './wyvernQuest.js';
@@ -3331,7 +3331,7 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id) { const ls = lqSpotNear(me); lqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], lqSpot: n, near: n === ls }); }); lqBodies(me, M.id).forEach((b) => { const x = b.lqBody.x ?? b.lqBody.at[0]; if (inView(x, b.y, 400)) order.push(b); }); }   // Leviathan 007 획득 루트 조사 자리 · 나무 · 장치
   if (me && me.map === M.id && eqCompanion(me)) { const p = eqCompanionAt(me, 1 / 60); order.push({ y: p.y, eqDoll: p }); }   // 자동인형 003 — 곁을 따라온다(화면만)
   if (gr) guildProps(gr, ringZone(g, me.ring)).forEach((o) => { if (inView(o.x, o.y, 460)) order.push({ y: o.y, duelProp: o }); });
-  g.mobs.forEach((m) => { if (!m.dead && m.map === M.id && inView(m.x, m.y)) order.push({ y: m.y, m }); });
+  g.mobs.forEach((m) => { if (!m.dead && m.map === M.id && (inView(m.x, m.y) || rtMobFar(m))) order.push({ y: m.rt ? rtMobY(m, g) : m.y, m }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id) order.push({ y: h.y, h }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id && petOf(h) && !(h.down > 0)) { const p = petSpot(h); order.push({ y: p.y, pet: h }); } });   // 크리스마스 펫 — 주인 뒤를 따라온다
   if (me && me.map === M.id && g.guideMate) { const p = mateSpot(g.guideMate, me); order.push({ y: p.y, mate: p }); }   // 첫 모험 동행 안내 — 내 곁을 따라온다

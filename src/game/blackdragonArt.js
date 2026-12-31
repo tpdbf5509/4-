@@ -45,12 +45,12 @@ const at = (x, y, ax, ay, d, s = 0) => [x + ax * d - ay * s, y + (ay * d + ax * 
 /* ── 흑룡 — pts 는 꼬리부터 머리까지의 화면 길. k 1 이 머리 200px. head 0 이면 꼬리만, show(x, y, u) 가 거짓인 마디는 건너뛴다 ── */
 // lean — 거의 위아래로 갈 때 어느 쪽을 볼지(용 전체가 가는 쪽). 없으면 곧게 오르내리는 용의 머리와 몸이 마디마다 좌우로 뒤집힌다
 const facing = (dx, dy, lean = 0) => { const L = Math.abs(dx) < 0.22 * Math.abs(dy) ? lean < 0 : dx < 0; return [Math.round((Math.atan2(dy, Math.max(0, L ? -dx : dx)) / Math.PI * 180 + 90) / 15), L ? -1 : 1]; };
-function drake(ctx, pts, { k = 1, open = 0, red = 0, head = 1, show, legs = 1 }) {
+function drake(ctx, pts, { k = 1, open = 0, red = 0, head = 1, show, legs = 1, look }) {
   const step = 10 * k, P = []; let left = 0;
   for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], l = Math.hypot(x1 - x0, y1 - y0); let d = left; for (; d < l; d += step) P.push([x0 + (x1 - x0) * d / l, y0 + (y1 - y0) * d / l]); left = d - l; }
   const n = P.length; if (n < 3) return;
   const dir = (i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)]; return [b[0] - a[0], b[1] - a[1]]; };
-  const lean = P[n - 1][0] - P[0][0];
+  const lean = look ? look[0] : P[n - 1][0] - P[0][0];
   const ok = (i) => !show || show(P[i][0], P[i][1], i / (n - 1));
   if (ok(0)) { const [f, s] = facing(...dir(0), lean); spr(ctx, "tail", f, P[0][0], P[0][1], k * 0.95, { sx: s }); }
   const foot = legs && n > 22 ? [Math.round(n * 0.38), Math.round(n * 0.8)] : [];
@@ -60,8 +60,10 @@ function drake(ctx, pts, { k = 1, open = 0, red = 0, head = 1, show, legs = 1 })
     if (foot.includes(i)) spr(ctx, "leg", f, P[i][0], P[i][1] + 5 * th, k * 0.95, { sx: s });
     spr(ctx, "body", f, P[i][0], P[i][1], th, { sx: s, row: (red ? 2 : 0) + (i % 3 === 1 ? 1 : 0) });
   }
-  if (head && ok(n - 1)) { const H = P[Math.max(0, n - 6)], [f, s] = facing(P[n - 1][0] - H[0], P[n - 1][1] - H[1], lean), big = k > 0.62; spr(ctx, big ? "bighead" : "head", f, P[n - 1][0], P[n - 1][1], big ? k : k * 2, { sx: s, row: open ? 1 : 0 }); }
+  if (head && ok(n - 1)) { const H = P[Math.max(0, n - 6)], [f, s] = look ? facing(look[0], look[1], look[0]) : facing(P[n - 1][0] - H[0], P[n - 1][1] - H[1], lean), big = k > 0.62; spr(ctx, big ? "bighead" : "head", f, P[n - 1][0], P[n - 1][1], big ? k : k * 2, { sx: s, row: open ? 1 : 0 }); }
 }
+// 획득 루트의 흑룡(rtQuestArt.js)도 같은 용이다. 그림이 아직이면 false
+export function drawBdDrake(ctx, pts, o, sq) { SQ = sq; warm(); if (!["body", "tail", "leg", "bighead"].every(load)) return false; ctx.save(); drake(ctx, pts, o); ctx.restore(); return true; }
 const curve = (fn, a, b, n = 40) => { const o = []; for (let i = 0; i <= n; i++) o.push(fn(a + (b - a) * i / n)); return o; };
 
 /* 기술마다 용이 지나는 길 — T 흐른 시간. 돌려주는 back 은 「몸 뒤로 도는 마디」의 판정 */

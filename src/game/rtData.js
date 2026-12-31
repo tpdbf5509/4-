@@ -36,7 +36,9 @@ export const RT_FOES = {
   clone: { n: 15, name: '대성', size: 160, rad: 34, spd: 0, hp: 1e6, calm: 1 },
   shade: { n: 16, name: '잔영', size: 140, rad: 26, spd: 135, hp: 60, dmg: 0.06, reach: 130, gap: 1.6, warn: 0.65, atk: { k: 'slash', len: 180, w: 60 } },
   sword: { n: 17, name: '이름 없는 검사', size: 165, rad: 32, spd: 120, hp: 300, boss: 1, dmg: 0.08, gap: 1.5, warn: 0.8, moves: ['slash', 'dash', 'slash', 'ring'] },
-  dragon: { n: 18, name: '흑룡', size: 460, rad: 110, spd: 0, hp: 700, boss: 1, dmg: 0.1, gap: 1.6, warn: 1, moves: ['dash', 'spots', 'slash', 'ring'] },
+  dragon: { n: 18, name: '흑룡', size: 240, rad: 110, spd: 175, hp: 700, boss: 1, dmg: 0.1, gap: 2.8, warn: 1, moves: ['dash', 'spots', 'slash', 'ring'],
+    // 사람을 바라보며 날아온다(12월 31일 사용자) — keep 만큼 떨어져 맴돌고, 큰 공격 사이에 평타(물기 · 발톱)를 친다. sweep 은 화면을 가로지르는 돌진의 초당 거리
+    fly: { keep: 215, sweep: 2900, tap: { gap: 1.25, warn: 0.55, reach: 340, dmg: 0.05, bite: 88, claw: 128 } } },
   self: { n: 19, name: '나의 잔영', size: 160, rad: 32, spd: 160, hp: 900, boss: 1, dmg: 0.08, gap: 1.3, warn: 0.7, moves: ['slash', 'dash', 'cross', 'slash', 'spots'] },
   mark: { n: 20, name: '과녁', size: 96, rad: 28, calm: 1 },
   seal: { n: 21, name: '봉인', size: 110, rad: 30, calm: 1 },
@@ -260,8 +262,8 @@ const BD_MAPS = [
   M('bd_court', '흑룡궁', '용의 몸보다 목 아래 사슬을 먼저 보세요.', { sk: ['draw', 'cross', 'fang', 'flurry', 'spin', 'scales', 'thunder', 'coil', 'fall', 'awake'], trials: [
     { id: 'bd8a', k: 'dodge', goal: '완전체 흑룡의 돌진을 네 번 피한다', foe: 'dragon', from: [1000, 600], n: 4, moves: ['charge', 'charge', 'spots', 'charge'], warn: 1.1, sk: ['draw', 'thunder'], hint: '바닥에 드리운 그림자가 용이 지나갈 길입니다. 옆으로 비키세요.' },
     { id: 'bd8b', k: 'guard', goal: '발톱을 세 번 반격한다', sk: ['cross'], skill: 'cross', foe: 'dragon', from: [1000, 600], n: 3, warn: 1.2, dmg: 0.12, hint: '원이 닫히는 순간 역린참을 누르세요.' },
-    { id: 'bd8c', k: 'boss', goal: '목 아래 봉인을 벤다', foe: 'dragon', from: [1000, 600], seat: 1, open: 'dodge', hint: '큰 공격을 피한 직후 목 아래 사슬이 드러납니다. 그때 모두 쏟으세요.' },
-    { id: 'bd8d', k: 'collect', goal: '풀려난 용에게 다가간다', items: [{ at: [1000, 640], name: '사슬이 풀린 흑룡', art: 'none', lines: ['흑룡|…사슬이 풀렸군. 오래 걸렸다.', '흑룡|마을을 벤 것은 나도, 그 검사도 아니다. 검에 갇힌 분노가 손을 빌렸을 뿐.', '|선대 계승자의 기억이 돌아온다. 그는 마지막 순간 검집을 안쪽으로 돌려 스스로를 봉인했다.', '흑룡|이제 네 차례다. 경계 너머에 네 얼굴을 한 것이 있다.'] }] },
+    { id: 'bd8c', k: 'boss', goal: '목 아래 봉인을 벤다', foe: 'dragon', from: [1000, 600], open: 'dodge', hint: '큰 공격을 피한 직후 목 아래 사슬이 드러납니다. 그때 모두 쏟으세요. 물기와 발톱은 피해도 사슬이 드러나지 않습니다.' },
+    { id: 'bd8d', k: 'collect', goal: '풀려난 용에게 다가간다', items: [{ at: [1000, 640], name: '사슬이 풀린 흑룡', art: 'drake', lines: ['흑룡|…사슬이 풀렸군. 오래 걸렸다.', '흑룡|마을을 벤 것은 나도, 그 검사도 아니다. 검에 갇힌 분노가 손을 빌렸을 뿐.', '|선대 계승자의 기억이 돌아온다. 그는 마지막 순간 검집을 안쪽으로 돌려 스스로를 봉인했다.', '흑룡|이제 네 차례다. 경계 너머에 네 얼굴을 한 것이 있다.'] }] },
   ] }),
   M('bd_edge', '무아의 경계', '자주 쓰던 공격을 한 번 멈추고 상대가 먼저 뽑게 하세요.', { sk: ['draw', 'cross', 'fang', 'flurry', 'spin', 'scales', 'thunder', 'coil', 'fall', 'twin', 'nine', 'domain', 'heaven', 'awake'], trials: [
     { id: 'bd9a', k: 'boss', goal: '자신과 같은 모습의 잔영을 상대한다', foe: 'self', from: [1300, 760], stance: 1, until: 0.2, warnTaken: 1 },
@@ -322,4 +324,5 @@ export const RT_TEXT = {
 };
 
 /* 테스트 서버 「도구」 단계 바로 가기 — 앞 시험은 끝낸 것으로 하고 그 맵 처음 자리로 */
-export const RT_STAGES = RT_KEYS.flatMap((k) => [{ name: `${k} 시작`, route: k, n: -1 }, ...RT_ROUTES[k].maps.map((m, i) => ({ name: `${k} ${i + 1}. ${m.name}`, route: k, n: m.first })), { name: `${k} 계승`, route: k, n: RT_ROUTES[k].trials.length }]);
+export const RT_STAGES = RT_KEYS.flatMap((k) => [{ name: `${k} 시작`, route: k, n: -1 }, ...RT_ROUTES[k].maps.map((m, i) => ({ name: `${k} ${i + 1}. ${m.name}`, route: k, n: m.first })), { name: `${k} 계승`, route: k, n: RT_ROUTES[k].trials.length }])
+  .concat([['bd8b', '흑룡의 발톱'], ['bd8c', '흑룡 결전']].map(([id, name]) => ({ name: `bd ${name}`, route: 'bd', n: RT_ROUTES.bd.trials.findIndex((t) => t.id === id) })));   // 용 싸움만 바로

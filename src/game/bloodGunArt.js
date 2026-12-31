@@ -11,12 +11,17 @@
    시간은 bloodGunData.js 의 같은 수치에서 읽어 판정과 어긋나지 않는다. 알갱이 수에는 q(연출 줄이기 · 사람 많은 맵)를 곱한다.
    11월 13일부터 혈계 추격 여섯 연출은 pixelfx 시트(bloodGunPxArt.js)로 먼저 그리고, 이 파일의 도트 그림은 시트를 못 불러왔을 때만 쓴다.
    혈흔 표식(drawBloodMarks)은 계속 이 파일의 도트 그림이다. */
-import { BLOOD_PALETTE as P, BLOOD_SKILLS } from './bloodGunData.js';
+import { BLOOD_PALETTE, BLOOD_SKILLS } from './bloodGunData.js';
+import { BLOOD_COLORS } from './bloodJobData.js';
 import { angelTintOf } from './bloodJobArt.js';   // 새벽별의 천사 옷(12월 1일)
 import { drawBloodPx, warmBloodPx } from './bloodGunPxArt.js';   // 11월 13일 — pixelfx 시트가 있으면 그것으로 그리고, 없으면 아래 도트 그림
 import { heldSpecial } from './rpg.js';
 
 const S = BLOOD_SKILLS.blood_gun.skill, H = S.hold, MAXN = BLOOD_SKILLS.blood_gun.passive.max;
+// 지금 칠하는 색 한 벌 — 새벽별의 천사 옷이면 그리는 동안만 금빛(BLOOD_COLORS)으로 바꾼다.
+// 도트 하나하나에 ctx.filter 를 걸면 표식 12개에 한 장 10초가 넘었다(12월 31일). 필터 대신 색을 바꾼다
+let P = BLOOD_PALETTE;
+const palOf = (tint) => (tint && BLOOD_COLORS[tint]) || BLOOD_PALETTE;
 const TAU = Math.PI * 2, PX = 3;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const noise = (i, s = 0) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -270,8 +275,8 @@ export function drawBloodFx(ctx, f, p, time, sq, g, q = 1) {
     if (f.strong) {
       const own = g && Number.isInteger(f.pi) && g.heroes ? g.heroes[f.pi] : null;
       ctx.save(); ctx.imageSmoothingEnabled = false;
-      if (own && angelTintOf(own)) ctx.filter = "sepia(1) saturate(2.2) brightness(1.25)";   // 새벽별의 천사 — 강화 덧그림도 금빛으로
-      try { strongOver(ctx, f, t, sq, g, q, time); } finally { ctx.restore(); }
+      P = palOf(own && angelTintOf(own));   // 새벽별의 천사 — 강화 덧그림도 금빛으로
+      try { strongOver(ctx, f, t, sq, g, q, time); } finally { ctx.restore(); P = BLOOD_PALETTE; }
     }
     return true;
   }
@@ -312,11 +317,12 @@ let warmed = false;   // 크림슨 레퀴엠을 든 사람이나 혈흔이 보�
 export function drawBloodMarks(ctx, g, M, time, inView) {
   if (!warmed && (g.heroes.some((h) => h && h.map === M.id && heldSpecial(h) === 'blood_gun') || g.mobs.some((m) => m.bl))) { warmed = true; warmBloodPx(); }
   // 새벽별의 천사 옷(12월 1일) — 이 맵에서 레퀴엠을 든 사람이 천사 옷이면 혈흔 표식도 금빛(레퀴엠은 BLOOD-001 한 사람만 든다)
-  const au = g.heroes.some((h) => h && h.map === M.id && heldSpecial(h) === 'blood_gun' && angelTintOf(h));
-  if (au) { ctx.save(); ctx.filter = "sepia(1) saturate(2.2) brightness(1.25)"; }
-  for (const m of g.mobs) {
-    if (!m.bl || m.dead || m.map !== M.id || !inView(m.x, m.y)) continue;
-    drawBloodMark(ctx, m, time);
-  }
-  if (au) ctx.restore();
+  const au = g.heroes.find((h) => h && h.map === M.id && heldSpecial(h) === 'blood_gun' && angelTintOf(h));
+  P = palOf(au && angelTintOf(au));
+  try {
+    for (const m of g.mobs) {
+      if (!m.bl || m.dead || m.map !== M.id || !inView(m.x, m.y)) continue;
+      drawBloodMark(ctx, m, time);
+    }
+  } finally { P = BLOOD_PALETTE; }
 }

@@ -56,6 +56,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2026-12-31-back-place", title: "패치노트 · 12월 31일", sub: "있던 자리로", color: "#a08a6a",
+    pages: [{ h: "다시 들어올 때", p: ["새로 고치거나 서버가 다시 켜져도 있던 곳으로 돌아옵니다. 던전과 월드보스, 길드 광장, 낚시터에서도 광장으로 가지 않습니다.", "던전은 싸우던 무리부터 남은 시간으로 이어집니다. 체력은 나가기 전 그대로이고 입장료를 다시 내지 않습니다.", "사냥터와 마을은 30분 안에 들어오면 그 자리입니다. 바꾸기 전에는 약 4분이었습니다.", "홈 단추로 직접 나가거나 결투 중에 나가면 광장에서 시작합니다."] }] },
   { id: "patch-2026-12-30-library-pages", title: "패치노트 · 12월 30일 (2)", sub: "도서관 책", color: "#98523b",
     pages: [{ h: "도서관 책", p: ["「도깨비 용사」를 비롯한 긴 이야기책이 끝나기 전에 끊기던 문제를 고쳤습니다. 마지막 쪽까지 넘겨 읽을 수 있습니다."] }] },
   { id: "patch-2026-12-30-guide-mate", title: "패치노트 · 12월 30일", sub: "첫 모험 동행", color: "#a08a6a",

@@ -33,6 +33,8 @@ export function guildInput(E,g,pi,d){
     const level=Math.floor(Math.min(C.templeMax,Math.max(0,Number(s.level)||0)));
     const ticket=s.raid,raid=ticket&&typeof ticket.id==='string'&&typeof ticket.guild==='string'&&GUILD_BOSS_BY_ID[ticket.boss]&&Array.isArray(ticket.members)&&ticket.members.length<=C.cap&&Number.isFinite(ticket.expires)?{id:ticket.id.slice(0,36),guild:ticket.guild.slice(0,36),boss:ticket.boss,server:String(ticket.server).slice(0,4),expires:ticket.expires,members:ticket.members.filter(n=>typeof n==='string'&&n.length<=16)}:null;
     h.guild={id:typeof s.id==='string'?s.id.slice(0,36):null,name:String(s.name||'').slice(0,12),level:s.id?level:0,used:s.used,raid};
+    const b=h.hallBack;h.hallBack=null;              // 길드 광장에서 새로 고쳤다(rpg.js backTo) — 길드를 알았으니 이제 들어간다
+    if(b&&Date.now()<b.until&&h.map==='plaza'&&h.down<=0&&!trading(h)&&!(h.dvs>=0)&&toHall(E,g,h)&&b.at)[h.x,h.y]=b.at;
     E.refresh(h);return true;
   }
   if(d.op==='settled'){g.gresults=(g.gresults||[]).filter(r=>r.id!==d.id||!r.members.includes(guildKey(g,h)));return true;}

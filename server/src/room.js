@@ -17,7 +17,7 @@ import { protectWk } from '../../src/game/wmQuest.js';
      계정이 없는(이 기기에만 있는) 캐릭터는 예전처럼 화면이 보낸 기록을 싣고 저장하지 않는다
    화면과 주고받는 말은 예전 방장과 같다 — lobby · rsnap · chat 을 보내고 hello · pick · rjoin · input · chat 을 받는다(서버만의 말: auth) */
 import {
-  RPG_CREW_MAX, RPG_SERVER_CAP, RPG_TEST_SERVER, makeWorld, rpgStep, rpgSyncSeats, rpgJoin, rpgPack, cleanLook, heroRecord, towerKey, mapIdx, sys,   // sys — 관리자 /전체지급 결과를 그 관리자 채팅 칸에 알린다
+  RPG_CREW_MAX, RPG_SERVER_CAP, RPG_TEST_SERVER, makeWorld, rpgStep, rpgSyncSeats, rpgJoin, rpgPack, cleanLook, heroRecord, towerKey, backKey, mapIdx, sys,   // sys — 관리자 /전체지급 결과를 그 관리자 채팅 칸에 알린다
 } from "../../src/game/rpg.js";
 import { trading } from "../../src/game/tradeData.js";
 import { rpgInput } from "../../src/game/rpgInput.js";
@@ -265,7 +265,7 @@ export class RpgRoom {
     const pi0 = this.seatOf(id);
     if (home && pi0 >= 0 && this.g && this.g.heroes[pi0]) this.g.heroes[pi0].homeOut = 1;   // 마지막 자리(at)를 0 으로 남긴다 — 탑 이어 하기(tw)는 그대로
     const gone = this.accts.get(id);
-    if (gone && Object.keys(this.g?.heroes[pi0]?.bf || {}).length) gone.savedKey = "";   // 물약이 남았으면 나가는 순간의 초까지 남긴다
+    if (gone) gone.savedKey = "";                 // 나가는 순간의 자리 · 물약 남은 초까지 남긴다 — 견주는 값은 2분 칸이라 그대로 두면 옛 자리가 남는다
     this.saveOne(id);
     if (gone) this.trades.delete(rpgKey(gone.name));
     this.accts.delete(id);
@@ -287,7 +287,7 @@ export class RpgRoom {
     const rec = heroRecord(this.g.heroes[pi], a.base, a.look, this.g);
     if (!rec) return Promise.resolve();
     // 물약 남은 시간(bf 의 짝수 칸)은 분 단위로만 본다 — 초마다 바뀌어 10초마다 쓰지 않게. 나갈 때는 drop 이 그대로 쓴다
-    const key = JSON.stringify({ ...rec, bf: rec.bf && rec.bf.map((v, i) => (i % 2 ? v : Math.ceil(v / 60))), at: rec.at && [rec.at[0], rec.at[3]], tw: towerKey(rec.tw) });   // 마지막 자리는 맵 · 시간 칸만 본다 — 걷기만 해도 10초마다 쓰지 않게(D1 쓰기 한도)
+    const key = JSON.stringify({ ...rec, bf: rec.bf && rec.bf.map((v, i) => (i % 2 ? v : Math.ceil(v / 60))), at: backKey(rec.at), tw: towerKey(rec.tw) });
     if (key === a.savedKey) return a.saving || Promise.resolve();   // 바뀐 것이 없다(가는 중인 저장이 있으면 그것을 기다리게 한다)
     a.savedKey = key;
     a.base = rec;

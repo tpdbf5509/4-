@@ -44,9 +44,9 @@ import { NQ_MAPS, NQ_EXITS, NQ_BLOCKS } from './necroQuestData.js';
 import { WILD_MAPS, WILD_VILLAGE_GATE, wildsOn, LUEN_LIBRARY_MAPS } from './wildsData.js';   // 에르덴 바깥 장소(11월 22일)   // Necromancer 004 획득 루트(11월 20일)
 import { nqInput, tickNq, packNq, applyNq, nqTestGeneral } from './necroQuest.js';
 import { IQ_MAPS, IQ_EXITS, IQ_BLOCKS } from './illusionQuestData.js';
-import { iqInput, tickIq, packIq, applyIq, iqStage } from './illusionQuest.js';
+import { iqOn, iqInput, tickIq, packIq, applyIq, iqStage } from './illusionQuest.js';
 import { WQ_MAPS, WQ_EXITS, WQ_BLOCKS } from './wyvernQuestData.js';
-import { wqInput, tickWq, packWq, applyWq, wqStage } from './wyvernQuest.js';
+import { wqOn, wqInput, tickWq, packWq, applyWq, wqStage } from './wyvernQuest.js';
 import { LQ_MAPS, LQ_EXITS, LQ_BLOCKS, LQ_MAP_NEED } from './leviQuestData.js';
 import { WMQ_MAPS, WMQ_MAP_NEED, WMQ_HUT, WA_MAP } from './wmQuestData.js';
 import { waBusy, waBasic, waSkill } from './wmAwaken.js';
@@ -1256,37 +1256,68 @@ export function heroRecord(h, base, look, g) {
     rec: cleanRec(h.rec), titles: cleanTitles(h.titles), title: TITLE_BY_ID[h.title] ? h.title : "",
     honor: Math.max(0, Math.floor(Number(h.honor) || 0)), reqs: cleanReqs(h.reqs),
     gift: h.gift === GIFT.id ? GIFT.id : b.gift || "", rs: h.rs === RESET.id ? RESET.id : b.rs || "",
-    at: backAt(h), tw: g ? towerRecord(g, h) : 0,
+    at: backAt(g, h), tw: g ? towerRecord(g, h) : 0,
     bf: packBuffs(h),                              // 남은 물약 효과 — 새로 고침 · 재접속 · 서버 업데이트 뒤에도 이어진다
     ...advRecord(h, b, (h.rs === RESET.id && b.rs !== RESET.id) || rb || advResetUp(h.bag, b.bag), h.job) };
 }
 
-/* 다시 붙을 때 제자리로(12월 4일) — 전용 서버가 새로 뜨면(서버 배포 · 재시작) 세계가 메모리에서 사라져 모두 광장에서 다시 시작했다.
-   기록에 마지막 자리 at = [맵 id, x, y, 시간 칸] 을 남기고, 방금(BACK.recent 칸 안) 남긴 자리면 다시 들어올 때 그 자리에 세운다.
-   사냥터 · 마을 · 이야기 · 바깥 장소 · 도서관 · 훈련장만 — 던전 · 탑 · 결투장 · 시험 맵은 그 판 상태가 사라지니 광장 그대로.
+/* 다시 붙을 때 제자리로(12월 4일 · 12월 31일 넓힘) — 새로 고침 · 끊김 · 서버 배포 뒤 다시 들어오면 있던 곳에 세운다.
+   기록에 마지막 자리 at = [맵 id, x, y, 시간 칸, 체력 비율, 던전 칸] 을 남긴다(뒤 둘은 던전 · 월드보스만).
+   - 늘 있는 맵(사냥터 · 마을 · 이야기 · 루트 맵 · 훈련장 · 낚시터)은 그 자리. 시험을 풀던 중이면 시험 상태가 사라지니 그 맵 입구.
+   - 길드 광장은 화면이 길드 소식(sync)을 알린 뒤 들어간다(guild.js hallBack). 토벌 중이었어도 길드 광장까지만 — 거기서 다시 합류한다.
+   - 던전은 그 무리부터 남은 시간으로 잇고(dungeonResume), 월드보스는 싸움이 이어지는 동안만 돌아간다. 쓰러졌거나 끝난 판은 광장.
+   - 심연의 탑은 tw(towerRecord). 결투장 · 몹 레이스 · 시험 맵은 광장 그대로.
    시간 칸은 2분마다 바뀌어, 가만히 있는 사람도 2분에 한 번만 저장된다(room.js saveOne 은 칸만 본다) */
-export const BACK = { slot: 120000, recent: 2 };   // 시간 칸 길이(밀리초) · 몇 칸 전까지 되살리나
+export const BACK = { slot: 120000, recent: 2, stay: 15 };   // 시간 칸 길이(밀리초) · 몇 칸 전까지 되살리나(던전 · 탑 · 월드보스) · 늘 있는 맵은 30분까지(휴대폰이 탭을 재웠다 깨워도 제자리)
 const backSlot = () => Math.floor(Date.now() / BACK.slot);
-const backOk = (M) => !!M && !M.sandbox && !!(M.zone || M.village || M.train || M.lq || M.wmq || M.kq || (M.story && (M.chapter || M.wild || M.library)));   // lq — 레비아탄 루트 맵(탈출 중이면 leviQuest.js startEscape 가 체크포인트로 옮긴다)
+const backFresh = (slot, n) => { const age = backSlot() - Number(slot); return age >= 0 && age <= n; };
+const backOk = (M) => !!M && !M.sandbox && !!(M.zone || M.village || M.train || M.story || M.lq || M.wmq || M.kq || M.iceFishing || M.bloodLab || M.casino);   // lq — 레비아탄 루트 맵(탈출 중이면 leviQuest.js startEscape 가 체크포인트로 옮긴다)
+// 풀던 시험이 있는가 — 시험 상태는 저장하지 않는다. 시험 한가운데가 아니라 입구에서 다시 시작하게 한다
+const backTrial = (h) => !!((h.rtRun && h.rtRun.a) || (h.dqRun && h.dqRun.a) || (h.sxRun && h.sxRun.a) || (h.wqRun && h.wqRun.tr) || (h.iqRun && h.iqRun.tr) || (h.nqRun && h.nqRun.tr) || (h.kqRun && h.kqRun.tr) || eqInTrial(h) || h.gt);
+// 루트 맵은 열려 있고 그 문을 지난 사람만(rt · dq · sx 는 제 tick 이 닫힌 맵을 광장으로 돌려보낸다)
+const backQuestOk = (h, M) => !(M.wmq && !(wmqOn(h) && wmqHas(h, WMQ_MAP_NEED[M.id]))) && !(M.kq && !(kqOn(h) && kqHas(h, KQ_MAP_NEED[M.id])))
+  && !(M.lq && !(lqOn(h) && lqHas(h, LQ_MAP_NEED[M.id]))) && !(M.wq && !wqOn(h)) && !(M.iq && !iqOn(h)) && !(M.requiem && !h.bag.rq);
 // 홈 버튼으로 직접 나간 사람(h.homeOut, room.js drop)은 자리를 남기지 않는다 — 다시 들어오면 광장(12월 5일 사용자). 끊김 · 새로 고침은 그대로 제자리
-function backAt(h) {
-  if (h.homeOut) return 0;
+function backAt(g, h) {
   const M = MAPS[h.map];
-  return backOk(M) ? [M.id, Math.round(h.x), Math.round(h.y), backSlot()] : 0;
+  if (h.homeOut || !M) return 0;
+  const [x, y] = backTrial(h) ? M.spawn : [h.x, h.y];
+  const at = [M.id, Math.round(x), Math.round(y), backSlot()];
+  if (backOk(M) || M.guildHall) return at;
+  if (h.down > 0) return 0;                       // 판이 있는 곳 — 쓰러진 채 새로 고쳐 되살아나지 않게
+  if (M.guildRaid) return at;
+  const hp = h.max > 0 ? Math.round((h.hp / h.max) * 1000) / 1000 : 1;
+  if (M.worldBoss) return [...at, hp];
+  const run = g && !M.abyss ? dungeonRecord(g, h) : 0;
+  return run ? [...at, hp, run] : 0;
 }
+// 저장할지 견줄 값 — 걷기만 해도 10초마다 쓰지 않게 맵 · 시간 칸 · 던전 무리만 본다(D1 쓰기 한도)
+export const backKey = (at) => (at ? [at[0], at[3], at[5] ? [at[5].u, at[5].w] : 0] : 0);
 // 기록의 자리로 세운다 — 처음 들어올 때만(rpgJoin). 오래된 자리 · 맞지 않는 맵이면 광장 그대로
-function backTo(h, at) {
+function backTo(g, h, at) {
   if (!Array.isArray(at) || at.length < 4) return;
-  const M = MAPS[at[0]];
-  if (M && M.wmq && !(wmqOn(h) && wmqHas(h, WMQ_MAP_NEED[M.id]))) return;
-  if (M && M.kq && !(kqOn(h) && kqHas(h, KQ_MAP_NEED[M.id]))) return;   // 키츠네 루트 맵도   // 웨폰마스터 루트 맵은 그 문을 지난 사람만
-  if (M && M.lq && !(lqOn(h) && lqHas(h, LQ_MAP_NEED[M.id]))) return;   // 레비아탄 루트 맵은 그 문을 지난 사람만(닫혀 있으면 광장)
-  if (!backOk(M) || !(backSlot() - Number(at[3]) <= BACK.recent && backSlot() - Number(at[3]) >= 0)) return;
   const x = Number(at[1]), y = Number(at[2]);
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-  h.map = M.id; h.x = x; h.y = y;
+  let M = MAPS[at[0]];
+  if (!M || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  if (M.guildHall || M.guildRaid) {
+    if (backFresh(at[3], BACK.stay)) h.hallBack = { at: M.guildHall ? [x, y] : null, until: Date.now() + GUILD_HALL.backWait };
+    return;
+  }
+  const stay = backOk(M);
+  if (!backFresh(at[3], stay ? BACK.stay : BACK.recent)) return;
+  if (stay) {
+    if (!backQuestOk(h, M) || (M.iceFishing && !xmasOn(g))) return;
+    if (M.requiem) M = MAPS[RQ_MAPS[h.pi]];       // 제3격리실은 자리마다 제 칸
+  } else if (M.worldBoss) {
+    if (!(g.wb && g.wb.active && g.wb.active.phase === "fight")) return;
+  } else {
+    M = M.dungeon && !M.abyss ? MAPS[dungeonResume(g, h, M, at[5])] : null;
+    if (!M) return;
+  }
+  h.map = M.id; h.x = x; h.y = y; h.gateCd = 1;
   keepIn(h, M, 20);
   h.tx = undefined; h.ty = undefined;
+  if (!stay) h.hp = Math.max(1, Math.round(h.max * clamp(Number(at[4]) || 1, 0.01, 1)));   // 새로 고침으로 체력을 채우지 못하게
 }
 
 /* ── 세계 ──────────────────────────────────────────────── */
@@ -1501,7 +1532,7 @@ export function rpgJoin(g, pi, d, who) {
   if (Array.isArray(d.hold)) rpgHold(g, pi, d.hold);   // 누르고 있던 방향 — 이어받을 때 멈추지 않게
   refreshHp(h, true);
   if (keepHp) h.hp = Math.min(h.max, keepHp);
-  if (first) backTo(h, d.at);
+  if (first) backTo(g, h, d.at);
   if (first) abyssResume(g, h, d.tw);
   h.migr = 0;
   h.loaded = 1;
@@ -5825,7 +5856,7 @@ export function rpgDungeon(g, pi, req) {
   else if (!h.admin) h.coins -= d.fee;
   g.mobs = g.mobs.filter((m) => m.map !== map);
   const crew = dgCrew(g, h), hpScale=Math.max(1,Math.max(...crew.map(o=>o.lv))/COMBAT_RULES.dungeonScaleLevel);
-  g.runs.push({ hpScale, id: d.id, slot, map, t: DUNGEON.time, wave: 0, phase: "go", end: 0, gap: DUNGEON.waveGap,
+  g.runs.push({ u: abyssRunId(), hpScale, id: d.id, slot, map, t: DUNGEON.time, wave: 0, phase: "go", end: 0, gap: DUNGEON.waveGap,
     c0: Object.fromEntries(crew.map((o) => [o.pi, o.coins])) });   // 들어올 때 코인 — 끝나고 「아이템 획득」 창에 번 코인을 적는다(방장만 · 넘겨받으면 빠진다)
   crew.forEach((o, i) => {
     const [sx, sy] = MAPS[map].spawn;
@@ -5835,6 +5866,32 @@ export function rpgDungeon(g, pi, req) {
   });
   sys(g, pi, req.ticket?"던전 입장권 한 장을 사용했습니다.":`입장료 ${d.fee.toLocaleString("ko-KR")}코인을 냈습니다.`);
   return true;
+}
+/* 던전 잇기(12월 31일 사용자 「새로고침 되도 원래 있던 자리로」) — 혼자 새로 고치면 빈 던전이 닫히고, 서버가 다시 뜨면 칸이 사라져 광장으로 갔다.
+   기록 { u 판 번호, w 깬 무리 수, t 남은 초, s 체력 배율 }. 싸우던 무리는 처음부터 다시 나오고 입장료는 다시 받지 않는다. 끝난 판(clear · fail)은 남기지 않아 보상을 두 번 받지 않는다 */
+function dungeonRecord(g, h) {
+  const r = runOf(g, h), d = r && DG_BY_ID[r.id];
+  if (!d || !r.u || (r.phase !== "go" && r.phase !== "boss") || !(r.t > 0)) return 0;
+  const busy = r.phase === "boss" || g.mobs.some((m) => !m.dead && m.map === r.map);
+  return { u: r.u, w: clamp(busy ? r.wave - 1 : r.wave, 0, d.waves.length), t: Math.ceil(r.t), s: r.hpScale || 1 };
+}
+// 같이 하던 사람이 아직 안에 있으면 그 칸, 없으면 빈 칸에 다시 연다. 돌려주는 값은 맵 id(못 이으면 "")
+function dungeonResume(g, h, M, q) {
+  const d = DG_BY_ID[M.dungeon];
+  if (!d || !q || typeof q !== "object" || !(Number(q.u) > 0) || !(Number(q.t) > 0)) return "";
+  let r = g.runs.find((o) => o.u === q.u);
+  if (r && r.phase !== "go" && r.phase !== "boss") return "";
+  if (!r) {
+    const slot = freeSlot(g.runs, d.id);
+    if (slot < 0) return "";
+    const map = dgMapId(d.id, slot);
+    g.mobs = g.mobs.filter((m) => m.map !== map);
+    r = { u: q.u, hpScale: clamp(Number(q.s) || 1, 1, 100), id: d.id, slot, map, t: clamp(Number(q.t), 1, DUNGEON.time),
+      wave: clamp(Math.floor(Number(q.w) || 0), 0, d.waves.length), phase: "go", end: 0, gap: DUNGEON.waveGap, c0: { [h.pi]: h.coins } };
+    g.runs.push(r);
+  }
+  sys(g, h.pi, `연결이 다시 이어져 ${d.name} 도전을 이어 갑니다.`);
+  return r.map;
 }
 // 던전 안의 사람마다 머리 위에 큰 글자를 띄운다
 function dgCall(g, r, text, color, snd) {
@@ -6054,8 +6111,7 @@ export function towerRecord(g, h) {
 export const towerKey = (tw) => (tw ? [tw.id, tw.f, Math.ceil(tw.t / 10), Math.round(tw.hp * 20), tw.ac[0], tw.ac[1], tw.ac[3], tw.ac[4], tw.ac[5], tw.sl] : 0);
 function abyssResume(g, h, tw) {
   if (!tw || typeof tw !== "object" || !Array.isArray(tw.ac)) return;
-  const age = backSlot() - Number(tw.sl);
-  if (!(age >= 0 && age <= BACK.recent)) return;   // 오래된 기록 — 광장
+  if (!backFresh(tw.sl, BACK.recent)) return;   // 오래된 기록 — 광장
   if (!h.admin && h.lv < ABYSS.lv) return;
   const f = clamp(Math.floor(Number(tw.f) || 0), 0, 1e6);
   g.aruns ||= [];

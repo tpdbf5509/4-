@@ -83,7 +83,7 @@ export const KS_GATE = { name: "구문개방", lv: 75, cd: 38, cost: 35, mark: 1
   len: 800, w: 260, at: [80, 160, 240, 320, 400, 480, 560, 640, 720], rise: 0.12, riseGap: 0.06,
   open: [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], mul: P(200), scan: 0.35, last: { at: 2.75, mul: P(1000), scan: 0.45 }, end: 3.4,
   aw: { len: 1000, w: 340, rise: 0.15, riseTo: 0.55, open: 0.85, mul: P(300), scan: 0.35, last: { at: 1.15, mul: P(1600), scan: 0.45 }, end: 2.0 } };
-export const KS_ULT = { name: "청월종언", lv: 90, cd: 100, cost: 40, mark: 1, dark: 0.5, rise: 1.2,
+export const KS_ULT = { name: "청월종언", lv: 90, cd: 100, cost: 40, mark: 1,
   r: 450, bursts: [1.2, 1.44, 1.68, 1.92, 2.16, 2.4], mul: P(300), boom: { at: 3.2, mul: P(2700) }, slow: 0.25, end: 3.8,
   aw: { r: 550, mul: P(400), boom: { at: 3.2, mul: P(3600) }, fox: 0.8 } };
 

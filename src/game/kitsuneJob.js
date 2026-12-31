@@ -567,20 +567,18 @@ function tickGate(E, g, h, q) {
   return q.t < q.end;
 }
 
-/* ── F 청월종언 — 월식 · 떠오름 · 여우불 여섯 번 · 역류 응축 · 대폭발(현신은 뒤에 거대 정령). 시전자 자리 고정 ── */
+/* ── F 청월종언 — 월식 · 떠오름 · 여우불 여섯 번 · 역류 응축 · 대폭발(현신은 뒤에 거대 정령). 범위는 시전한 자리, 캐릭터는 뜨지 않고 걷는다(12월 31일) ── */
 function ultUse(E, g, h) {
   if (blocked(E, g, h, "ult")) return;
   const s = st(h), aw = s.aw > 0, D = aw ? { ...UL, ...UL.aw } : UL;
   commit(E, g, h, "ult");
-  E.stop(h);
   s.acts.push({ k: "ult", t: 0, x: h.x, y: h.y, D, i: 0, src: makeSrc(E, h, "ult", "ult") });
   s.busy = UL.end;
   E.fx(g, h.map, { kind: "sk_ks_ult", x: h.x, y: h.y, r: wide(E, h, D.r), bursts: UL.bursts, boom: D.boom.at, aw: +aw, foxAt: UL.aw.fox, pi: h.pi, t: UL.end + 0.2, life: UL.end + 0.2, snd: "lvDepth" });
   if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.1);
 }
 function tickUlt(E, g, h, q) {
-  const D = q.D, s = st(h);
-  s.air = q.t < UL.dark ? 0 : q.t < UL.rise ? (q.t - UL.dark) / (UL.rise - UL.dark) * 70 : q.t < D.boom.at ? 70 + Math.sin(q.t * 3) * 6 : Math.max(0, 70 * (1 - (q.t - D.boom.at) / (UL.end - D.boom.at)));
+  const D = q.D;
   while (q.i < UL.bursts.length && q.t >= UL.bursts[q.i]) {
     for (const o of hitCircle(E, g, h, q.x, q.y, D.r, q.src.map)) {
       strike(E, g, h, q.src, o, D.mul, { mark: UL.mark });
@@ -593,7 +591,6 @@ function tickUlt(E, g, h, q) {
     for (const o of hitCircle(E, g, h, q.x, q.y, D.r, q.src.map)) strike(E, g, h, q.src, o, D.boom.mul, { mark: UL.mark, fin: true });
     if (g.mySeat === h.pi || g.mySeat === undefined) g.shake = Math.max(g.shake || 0, 0.5);
   }
-  if (q.t >= UL.end) s.air = 0;
   return q.t < UL.end;
 }
 
@@ -639,8 +636,9 @@ export function tickKitsune(E, g, h, dt) {
     if (m.n > 0) { m.t -= dt; if (m.t <= 0) m.n = 0; }
     if (!m.n && m.cd <= 0) { delete o.ksm[h.pi]; s.marked.delete(o); }
   }
-  s.acts = s.acts.filter((q) => { if (q.src && q.src.map !== h.map) return false; q.t += dt; return TICK[q.k](E, g, h, q); });
-  if (!s.acts.some((q) => q.k === "drop" || q.k === "ult")) s.air = 0;
+  s.acts = s.acts.filter((q) => { if (q.src && q.src.map !== h.map) { if (q.k === "ult") s.busy = 0; return false; }   // 맵을 옮기면 시전 잠금도 푼다(옮긴 곳에서 다른 기술을 바로 쓴다)
+    q.t += dt; return TICK[q.k](E, g, h, q); });
+  if (!s.acts.some((q) => q.k === "drop")) s.air = 0;
 }
 // 정리 — 직업을 끄거나 맵을 옮기면 표식을 걷는다
 function dropState(h) {
@@ -662,15 +660,15 @@ export function kitsuneKill(E, g, m, got) {
 }
 // 훈련장 「스택 가득」 — 요력 가득
 export function kitsuneFill(h) { if (!kitsuneOn(h)) return; const s = st(h); if (s.aw <= 0) s.fox = FX.max; }
-// 이동 속도 — 현신 +100%(단계 보너스 대신) · 요력 단계. 강습 · 반격 자세 · 귀환 이동 · 현신 발동 · 청월종언은 멈춘다(회천귀무는 걷는다)
+// 이동 속도 — 현신 +100%(단계 보너스 대신) · 요력 단계. 강습 · 반격 자세 · 귀환 이동 · 현신 발동은 멈춘다(회천귀무 · 청월종언은 걷는다)
 export function kitsuneSpd(h) {
   if (!h || !h.ks || !kitsuneOn(h)) return 1;
-  const s = h.ks;
-  return (1 + (awake(s) ? AW.spd : ksTier(s.fox).spd)) * (s.busy > 0 || s.awCast > 0 || s.ctr ? 0 : 1);
+  const s = h.ks, held = s.busy > 0 && !s.acts.some((q) => q.k === "ult");   // 청월종언 중에는 다른 기술만 막고 걸음은 둔다
+  return (1 + (awake(s) ? AW.spd : ksTier(s.fox).spd)) * (held || s.awCast > 0 || s.ctr ? 0 : 1);
 }
 // 받는 피해 배율 — 현신 발동 중 −50%
 export const kitsuneTake = (h) => (h && h.ks && kitsuneOn(h) && h.ks.awCast > 0 ? 0.5 : 1);
-// 그림만 띄우는 높이(낙월참 도약 · 청월종언 떠오름) — rpgArt 가 몸을 위로 올린다
+// 그림만 띄우는 높이(낙월참 도약) — rpgArt 가 몸을 위로 올린다
 export const kitsuneAir = (h) => (h && h.ks && kitsuneOn(h) ? h.ks.air || 0 : (h && !h.ks && h.ksv ? h.ksv.air || 0 : 0));
 
 /* ── 화면 값 ── */

@@ -147,6 +147,18 @@ test('청월종언 6번 분출 + 대폭발 · 현신 천호아 3회 물기 + 폭
   assert.equal(count(g, () => cast(g, 'gate', [h.x + 600, h.y]), KS_GATE.aw.end + 0.1), 9);
 });
 
+test('청월종언 중에는 뜨지 않고 걷는다 · 다른 기술은 막히고 범위는 시전한 자리', () => {
+  const g = world(), h = g.heroes[0], a = dummyAt(g, 200);
+  fox(g, 100);
+  const n = count(g, () => {
+    cast(g, 'ult'); run(g, 1.5);
+    assert.ok(kitsuneSpd(h) >= 1); assert.equal(h.ks.air, 0); assert.ok(h.ks.busy > 0);
+    cast(g, 'crescent', [a.x, a.y]); assert.equal(h.ks.cd.crescent, 0);
+    h.x += 900;   // 범위 밖으로 걸어 나가도 남은 타격은 시전한 자리에 들어간다
+  }, KS_ULT.end + 0.1);
+  assert.equal(n, 7);
+});
+
 test('요인 5중첩 — 공격 스킬 마지막 적중에서 폭발 · 6초 간격', () => {
   const g = world(), h = g.heroes[0], a = dummyAt(g, 120);
   a.ksm = { 0: { n: 5, t: 8, cd: 0 } }; h.ks.marked.add(a);

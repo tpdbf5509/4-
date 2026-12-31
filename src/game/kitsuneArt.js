@@ -385,7 +385,7 @@ function gate(ctx, f, t, sq) {
     }
   }
 }
-// F 청월종언 — 주변이 어두워지고 하늘에 월식 · 떠오름 · 여섯 번 분출 · 바깥에서 안으로 역류 · 대폭발. 현신이면 뒤에 거대 구미호 정령
+// F 청월종언 — 주변이 어두워지고 하늘에 월식 · 여섯 번 분출 · 바깥에서 안으로 역류 · 대폭발. 현신이면 뒤에 거대 구미호 정령
 function ult(ctx, f, t, sq, g) {
   const h = heroOf(g, f), B = f.boom, end = f.life - 0.2, back = clamp((end - t) / 0.6);
   const dark = Math.min(clamp(t / 0.5), back);

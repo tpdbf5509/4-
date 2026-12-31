@@ -137,8 +137,8 @@ import { advNullShield, advHealShot, advInput, advOnHit, advDmgMul, advTakeCut, 
   advHpMul, advTakeMul, advHidden, advSpeedMul, advElfShot, advGunReady, advGunFired, advCanExecute, advSkillKill, EXEC_COLOR } from "./advance.js";
 
 export const RPG_CREW_MAX = 16;   // 자리 칸 수 — 스냅샷 줄 차례라 바꾸지 않는다. 들어올 수 있는 사람 수는 RPG_SERVER_CAP
-// 서버마다 들어올 수 있는 사람 수 — 13명이 모이자 Supabase 무료 한도(초당 100통)를 넘어 기록이 섞였다(10월 19일)
-export const RPG_SERVER_CAP = 10;
+// 서버마다 들어올 수 있는 사람 수 — 1월 1일 사용자가 10명에서 15명으로 늘렸다. 자리 칸 수(RPG_CREW_MAX)를 넘길 수 없다
+export const RPG_SERVER_CAP = 15;
 // RPG 서버 — 방 코드 없이 모두 서버 1에 모인다. 서버 1이 가득 차면 다음 서버로 넘어간다. 게임 안 ☰ 메뉴에서 옮길 수도 있다.
 // (방 만들기 코드에는 숫자 1이 나오지 않아 이 이름과 겹치지 않는다)
 export const RPG_SERVERS = ["RPG1", "RPG2", "RPG3", "RPG4"];

@@ -408,7 +408,7 @@
    "file": "src/game/rpg.js",
    "from": 141,
    "code": [
-    "export const RPG_SERVER_CAP = 10;"
+    "export const RPG_SERVER_CAP = 15;"
    ]
   }
  ],

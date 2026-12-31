@@ -3,7 +3,7 @@
    돌리기:      node tools/rpg-server-seat.mjs [ws://127.0.0.1:8787] [서버 이름 RPG1~RPG4]
    (a) 남의 접속 id 로 붙기 → 4003 으로 거절 · 원래 연결은 그대로
    (b) 본인(같은 id + 같은 비밀값) 다시 붙기 → 옛 연결 4000 · 새 연결이 자리를 잇는다
-   (c) 11번째 입장 → 자리를 받지 못한다(동시에 여럿이 들어와도 10명)
+   (c) 16번째 입장 → 자리를 받지 못한다(동시에 여럿이 들어와도 15명)
    그 밖에 — 첫 말이 비밀값이 아니면 4003 · 아무 말 없으면 5초 뒤 4001 · 남에게는 접속 id 대신 "~" id 만 보임 */
 import { randomBytes } from "node:crypto";
 import { RPG_SERVER_CAP } from "../src/game/rpg.js";
@@ -108,7 +108,7 @@ const late = crowd.find((c) => c.seat() < 0);
 if (late) {
   late.pick("늦은손님");
   await wait(800);
-  check(late.seat() < 0 && seated(late.lobby) === RPG_SERVER_CAP, "11번째는 다시 부탁해도 자리를 받지 못하고 가득 찬 대기실을 받는다");
+  check(late.seat() < 0 && seated(late.lobby) === RPG_SERVER_CAP, "정원 다음 사람은 다시 부탁해도 자리를 받지 못하고 가득 찬 대기실을 받는다");
 }
 // 한 명이 나가면 자리가 난다
 A2.close();

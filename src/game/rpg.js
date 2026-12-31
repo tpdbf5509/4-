@@ -1,4 +1,5 @@
 import { TEST_MODE } from "../net/testMode.js";
+import { pixelArtPath } from "./pixelLook.js";   // 32x32 도트 캐릭터
 import { xmasOn, XMAS_SHOW } from "./xmasLive.js";   // 크리스마스 이벤트 스위치(테스트 서버 전용 → 실제 게임)
 import { FISHING, FISHING_LOOT, FISH_TIERS, ICE_FISHING_MAP } from "./iceFishingData.js";
 import { fishCast, fishReel, fsOf, takeFish } from "./iceFishing.js";   // 얼음 낚시 서버 판정(12월 13일)
@@ -983,7 +984,8 @@ export const lookTitle = (h) => [elemOf(h).name, jobOf(h).name].filter(Boolean).
 export const heroArtPath = (h, view = "front") => {
   const sk = skinOf(h);                                 // 일반 스킨(skinData.js) — 바탕 직업 자리 · 같은 자세 그림이라 무기 손 자리가 그대로 맞는다
   if (sk && sk.base) return skinArtPath(sk, h, view, jobOf(h).id);
-  return `/assets/characters/rpg/${jobOf(h).id}-${h && h.gender === "f" ? "f" : "m"}/${view}.webp`;
+  const body = `${jobOf(h).id}-${h && h.gender === "f" ? "f" : "m"}`;
+  return pixelArtPath(body, view) || `/assets/characters/rpg/${body}/${view}.webp`;
 };
 // 지금 그릴 스킨 — 히든 직업 전용은 그 직업이 켜졌을 때만(관리자는 늘)
 export const skinOf = (h) => skinLookOf(h, hiddenOf(h));

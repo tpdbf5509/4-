@@ -1,4 +1,5 @@
 import { drawSpecialistAura, specialistBody } from "./specialistArt.js";
+import { isPixel, PIXEL_HAND, PIXEL_OFF_HAND } from "./pixelLook.js";   // 32x32 도트 캐릭터
 import { SPEC_BODY_SCALE } from "./specialist.js";
 import { TEST_MODE } from "../net/testMode.js";
 import { XMAS_SHOW } from "./xmasLive.js";   // 겨울 꾸밈 — 크리스마스 이벤트 스위치
@@ -319,13 +320,13 @@ function heldWeapon(h, view) {
     return { body, hand, wpn, grip, len: hand[3] * HERO_K, still: true, mirror };
   }
   if (h.job !== "warrior") return null;
-  const hand = WARRIOR_HAND[h.gender === "f" ? "f" : "m"][view];
-  const body = hand && heroImg(h, `${view}-bare`);
+  const body = heroImg(h, `${view}-bare`), px = isPixel(body);
+  const hand = px ? PIXEL_HAND[view] : WARRIOR_HAND[h.gender === "f" ? "f" : "m"][view];
   if (!body) return null;
   const sp = SPECIAL_BY_ID[heldSpecial(h)];
   if (sp?.id === 'dragon_dual' || sp?.dual) {
     for (const v of ['front','turn','side','back']) heroImg(h, `${v}-bare`);
-    const offHand = DUAL_OFF_HAND[h.gender === 'f' ? 'f' : 'm'][view];
+    const offHand = px ? PIXEL_OFF_HAND[view] : DUAL_OFF_HAND[h.gender === 'f' ? 'f' : 'm'][view];
     return { body, hand, wpn: weaponImg(sp), grip: dualSpec(sp).grips[0], len: dualSpec(sp).lengths[0],
       left: view === 'turn' || view === 'side',
       off: { hand: offHand, wpn: weaponImg(sp, 1), grip: dualSpec(sp).grips[1], len: dualSpec(sp).lengths[1], left: offHand[2] > 90 } };
@@ -2614,6 +2615,9 @@ function drawHero(ctx, g, h, time) {
   if (!down && advIm && h.anim && h.anim.walk >= 0.05 && /\/(admin-skin|skins\/[a-z-]+|blood-f|gambler-[mf]|engineer-[mf]|necro-[mf]|wyvern-[mf]|illusion-[mf]|leviathan-[mf]|weaponmaster-[mf]|kitsune-[mf]|checkmater-f|wukong-m|blackdragon-[mf]|dancer-(?:flame|frost)-[mf])\//.test(advIm.src)) {
     const k = Math.floor((((h.anim.ph / (Math.PI / 2)) % 4) + 4) % 4);
     im = artImg(advArtPath(h, `walk-${view === "turn" ? "front" : view}-${k}`)) || im;
+  } else if (!down && isPixel(im) && h.anim && h.anim.walk >= 0.05) {   // 32x32 도트 캐릭터 — 걷기 4장
+    const k = Math.floor((((h.anim.ph / (Math.PI / 2)) % 4) + 4) % 4);
+    im = heroImg(h, `walk-${view}-${k}`) || im;
   }
   const mo = down ? null : heroMotion(g, h, time);
   const xaw = down ? 0 : xmasAccWornOf(h);         // 단 산타 장신구(xmasAccArt.js) — 겉모습만
@@ -2733,7 +2737,7 @@ function drawHero(ctx, g, h, time) {
     if (dch && dancerLookId(h)==="flameDancer") dancerBody(ctx,h,im,ww,top,hh);
     else ctx.drawImage(im, -ww / 2, top, ww, hh);
     if (!down && engineerLook(h)) drawEngineerVisor(ctx, h, view, ww, hh, top, im, time);   // Engineer 003 패러독스 쌍포 — 얼굴 홀로그램
-    if (!down && !(hide & HIDE_GEAR.armor) && !adminLook(h) && !sk && !ckOwn && !wkOwn && !hrOwn) drawWear(ctx, wearOf(h) || h.wear, view, im, ww, hh, top);   // 입은 전설 방어구(wearData.js) — 내 가방 · 방장 판정이면 직접, 남의 화면이면 스냅샷 값. 관리자 스킨은 옷까지 그린 그림이라 겹쳐 그리지 않는다
+    if (!down && !(hide & HIDE_GEAR.armor) && !adminLook(h) && !sk && !ckOwn && !wkOwn && !hrOwn && !isPixel(im)) drawWear(ctx, wearOf(h) || h.wear, view, im, ww, hh, top);   // 입은 전설 방어구(wearData.js) — 내 가방 · 방장 판정이면 직접, 남의 화면이면 스냅샷 값. 관리자 스킨은 옷까지 그린 그림이라 겹쳐 그리지 않는다
     if (oxw) drawOxFront(ctx, h, oxw, view, ww, hh, top, time);
     if (xaw) drawXmasAcc(ctx, h, xaw, view, ww, hh, top, time, 1, im);
     if (held?.adv) drawAdvHeldItem(ctx, held, ww, top, HERO_K, false);

@@ -6,7 +6,7 @@ import { BLOOD_PX_SRC, BLOOD_PX_SHEETS as SH, BLOOD_PX_LOOK as L } from "./blood
 import { BLOOD_SKILLS, BLOOD_PALETTE as P } from "./bloodGunData.js";
 import { ANGEL_PX, ANGEL_PX_SRC } from "./bloodJobPxData.js";
 import { BLOOD_COLORS } from "./bloodJobData.js";
-import { angelTintOf } from "./bloodJobArt.js";
+import { angelTintOf, tinted } from "./bloodJobArt.js";
 
 const S = BLOOD_SKILLS.blood_gun.skill, H = S.hold, MAXN = BLOOD_SKILLS.blood_gun.passive.max;
 const TAU = Math.PI * 2;
@@ -32,9 +32,8 @@ function auSpark(ctx, name, i, x, y, off, alpha, k) {   // off — 칸 가운데
     const A = ANGEL_PX[nm], im = auSheet(nm, false), gl = auSheet(nm + "_g", false); if (!im) continue;
     const j = Math.min(A.n - 1, Math.floor(clamp(uu) * A.n)), sx = (j % A.cols) * A.w, sy = Math.floor(j / A.cols) * A.h;
     ctx.save(); ctx.globalAlpha *= alpha * a; ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(cx), Math.round(cy));
-    if (AU_FILTER[AU]) ctx.filter = AU_FILTER[AU];
-    ctx.drawImage(im, sx, sy, A.w, A.h, -A.cx * s, -A.cy * s, A.w * s, A.h * s);
-    if (gl) { ctx.globalAlpha *= 0.4; ctx.drawImage(gl, sx, sy, A.w, A.h, -A.cx * s, -A.cy * s, A.w * s, A.h * s); }
+    ctx.drawImage(tinted(im, AU_FILTER[AU]), sx, sy, A.w, A.h, -A.cx * s, -A.cy * s, A.w * s, A.h * s);
+    if (gl) { ctx.globalAlpha *= 0.4; ctx.drawImage(tinted(gl, AU_FILTER[AU]), sx, sy, A.w, A.h, -A.cx * s, -A.cy * s, A.w * s, A.h * s); }
     ctx.restore();
   }
 }
@@ -68,10 +67,9 @@ function cell(ctx, name, i, x, y, k, alpha = 1, rot = 0, sy = 1, tail = Infinity
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sy !== 1) ctx.scale(1, sy);
-  if (au && AU_FILTER[AU]) ctx.filter = AU_FILTER[AU];
-  ctx.drawImage(im, sx + cut, sY, T.w - cut, T.h, (-T.cx + cut) * k, -T.cy * k, (T.w - cut) * k, T.h * k);
+  ctx.drawImage(au ? tinted(im, AU_FILTER[AU]) : im, sx + cut, sY, T.w - cut, T.h, (-T.cx + cut) * k, -T.cy * k, (T.w - cut) * k, T.h * k);
   const gl = au ? auSheet(name + "_g") : null;
-  if (gl) { ctx.globalAlpha *= 0.4; ctx.drawImage(gl, sx + cut, sY, T.w - cut, T.h, (-T.cx + cut) * k, -T.cy * k, (T.w - cut) * k, T.h * k); }
+  if (gl) { ctx.globalAlpha *= 0.4; ctx.drawImage(tinted(gl, AU_FILTER[AU]), sx + cut, sY, T.w - cut, T.h, (-T.cx + cut) * k, -T.cy * k, (T.w - cut) * k, T.h * k); }
   ctx.restore();
   if (au) auSpark(ctx, name, i, x, y, rot ? 0 : k, alpha, k);
 }

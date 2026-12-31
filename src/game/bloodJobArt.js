@@ -37,10 +37,22 @@ function auSheet(name) {
 let auWarmed = 0;
 function warmAngel() { if (auWarmed) return; auWarmed = 1; for (const k of Object.keys(SH0)) { auSheet(k); auSheet(`${k}_g`); if (SH0[k].rim) auSheet(`${k}_rim`); } for (const k of Object.keys(ANGEL_PX)) { auSheet(k); auSheet(`${k}_g`); } auSheet("sword"); auSheet("sword_g"); }
 // 금빛 빛 번짐 — 같은 칸의 _g 시트를 빛 더하기로 얹는다(ctx 는 이미 칸 자리로 옮겨져 있다)
-function auGlow(ctx, name, sx, sy, T, k, a) {
-  const gl = auSheet(`${name}_g`); if (!gl) return;
+function auGlow(ctx, name, sx, sy, T, k, a, fl) {
+  const gl = tinted(auSheet(`${name}_g`), fl); if (!gl) return;
   ctx.globalAlpha = a * AU_GLOW * (1 + 0.2 * Math.sin(NOW * 4.2));   // 보통 겹치기 — 빛 더하기는 풀밭(초록) 위에서 연두빛이 됐다(12월 1일 사용자 "이펙트가 어색해")
   ctx.drawImage(gl, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+}
+/* 색을 바꾼 시트 — 그릴 때마다 ctx.filter 를 걸면 한 장이 수십 배 무거워 보는 사람 모두가 버벅인다(12월 31일 사용자 보고).
+   시트마다 처음 한 번만 물들여 두고 그 뒤로는 그대로 찍는다. 필터를 모르는 브라우저는 원래 색 그대로다(예전과 같다) */
+const tints = new WeakMap();
+export function tinted(im, filter) {
+  if (!im || !filter || typeof document === "undefined") return im;
+  let by = tints.get(im); if (!by) tints.set(im, by = {});
+  if (by[filter]) return by[filter];
+  const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const x = c.getContext("2d"); if (!x || x.filter === undefined) return (by[filter] = im);
+  x.filter = filter; x.drawImage(im, 0, 0);
+  return (by[filter] = c);
 }
 const imgs = {};
 function sheet(name) {
@@ -58,14 +70,14 @@ function cell(ctx, name, i, x, y, k0, alpha, rot, c, mirror = false) {
   const sx = (i % T.cols) * T.w, sy = Math.floor(i / T.cols) * T.h;
   ctx.save(); ctx.globalAlpha *= alpha * (au && AU_SOFT[name] ? AU_SOFT[name] : 1); ctx.imageSmoothingEnabled = false;
   const a0 = ctx.globalAlpha;
-  if (au) { const fl = AU_FILTER[auC(c)]; if (fl) ctx.filter = fl; } else if (TINT_FILTER[c]) ctx.filter = TINT_FILTER[c];
+  const fl = au ? AU_FILTER[auC(c)] : TINT_FILTER[c];
   // 왼쪽을 볼 때는 180도 돌리지 않고 좌우로 뒤집는다 — 돌리면 베기 · 방울이 위아래까지 뒤집혀 어색하다
   const flipX = rot && Math.cos(rot) < -1e-6;
   ctx.translate(x, y);
   if (flipX || mirror) ctx.scale(flipX ? -1 : 1, mirror ? -1 : 1);
   if (rot) ctx.rotate(flipX ? Math.atan2(Math.sin(rot), -Math.cos(rot)) * (mirror ? -1 : 1) : rot * (mirror ? -1 : 1));
-  ctx.drawImage(im, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
-  if (au) auGlow(ctx, name, sx, sy, T, k, a0);
+  ctx.drawImage(tinted(im, fl), sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+  if (au) auGlow(ctx, name, sx, sy, T, k, a0, fl);
   ctx.restore();
   return true;
 }
@@ -79,10 +91,9 @@ function formCell(ctx, name, row, i, x, y, k0, alpha, c, flipX = false) {
   ctx.save(); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = false;
   ctx.translate(Math.round(x), Math.round(y)); if (flipX) ctx.scale(-1, 1);
   const a0 = ctx.globalAlpha, fl = au ? AU_FILTER[auC(c)] : TINT_FILTER[c];
-  if (fl) ctx.filter = fl;
-  ctx.drawImage(im, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
-  if (rim) { ctx.filter = au ? fl || "none" : RIM_FILTER[c] || "none"; ctx.drawImage(rim, sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k); }
-  if (au) auGlow(ctx, name, sx, sy, T, k, a0);
+  ctx.drawImage(tinted(im, fl), sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+  if (rim) ctx.drawImage(tinted(rim, au ? fl : RIM_FILTER[c]), sx, sy, T.w, T.h, -T.cx * k, -T.cy * k, T.w * k, T.h * k);
+  if (au) auGlow(ctx, name, sx, sy, T, k, a0, fl);
   ctx.restore();
   if (au && AU_SPARK_F[name] && T.n > 1) auBurst(ctx, name, (i % T.cols) / (T.n - 1), x + (flipX ? -1 : 1) * (T.w / 2 - T.cx) * k, y + (T.h / 2 - T.cy) * k, k, alpha, c, AU_SPARK_F[name]);
   return true;
@@ -377,7 +388,7 @@ function angelSword(ctx, x, y, a, alpha, reveal = 1, glowK = 1, shine = false) {
   if (shine) {                                         // 칼날을 훑는 빛 — 칼 몸만 잠깐 밝게
     const p = ((NOW / 1.2) % 1) * (L + 40) - 20;
     ctx.save(); ctx.beginPath(); ctx.rect(x0 + (p - 14) * K, -H / 2 * K, 28 * K, H * K); ctx.clip();
-    ctx.filter = "brightness(1.5)"; ctx.drawImage(im, 0, 0, L, H, x0, -H / 2 * K, L * K, H * K);
+    ctx.drawImage(tinted(im, "brightness(1.5)"), 0, 0, L, H, x0, -H / 2 * K, L * K, H * K);
     ctx.restore();
   }
   ctx.restore();
@@ -564,9 +575,9 @@ function cloneBody(ctx, f, x, y, a, c, dir) {
   const im = cloneImg(f.g ? "f" : "m", "side");
   if (im) {
     const k = CLONE_H / im.naturalHeight, w = im.naturalWidth * k;
-    ctx.save(); ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; ctx.filter = CLONE_FILTER[c] || CLONE_FILTER.red;
+    ctx.save(); ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false;
     ctx.translate(Math.round(x), Math.round(y)); if (dir > 0) ctx.scale(-1, 1);   // 옆 그림은 왼쪽을 본다
-    ctx.drawImage(im, -w / 2, -CLONE_H, w, CLONE_H); ctx.restore();
+    ctx.drawImage(tinted(im, CLONE_FILTER[c] || CLONE_FILTER.red), -w / 2, -CLONE_H, w, CLONE_H); ctx.restore();
   }
   if (!(AU && angelSword(ctx, x + dir * 16, y - 40, dir > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4, a)))
     formCell(ctx, "bj_sw_hold", dir > 0 ? 14 : 10, loopIdx("bj_sw_hold", 0.8), x + dir * 16, y - 40, 1, a, c);   // 손에 든 혈검

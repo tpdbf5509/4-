@@ -59,7 +59,9 @@ export function actNote(id, who) {
   const hj = hiddenOf(who);
   if (hj) {
     const q = hj.slots.find((s) => s.act === id);
-    if (q && hj.skills[q.s]) return hj.skills[q.s].short || hj.skills[q.s].name;
+    const sk = q && hj.skills[q.s];
+    // short 가 글자가 아닌 스킬도 있다(제천대성 대소여의의 short 는 「짧은 형태」 수치 묶음) — 그대로 그리면 창이 죽는다
+    if (sk) return typeof sk.short === "string" ? sk.short : sk.name;
     if (id === "fire") return hj.fire || "";
     return "";
   }

@@ -4052,6 +4052,19 @@ button.forge-stage:disabled { cursor: default; }
   .rpg-page.touch .rpg-hid-stat .il-tricks i { flex: 1; width: auto; min-width: 0; }
   .rpg-page.touch .rpg-hid-stat .il-tricks b { flex: none; }
 }
+/* 칸이 많은 직업(흑룡 19칸)이 화면 위로 넘치던 것(1월 2일 사용자) — 열 높이를 공격 버튼 위 남는 만큼으로 묶고, 모자라면 칸 높이를 줄인다.
+   13칸부터는 판 옆 남는 폭까지 넓혀 네 칸씩 놓는다(폭이 좁으면 세 칸 그대로) */
+@media (orientation: landscape) and (max-height: 650px) {
+  .rpg-page.touch .rpg-touch-actions { max-height: calc(100dvh - var(--attack-height) - var(--control-bottom) - 10px - max(6px, env(safe-area-inset-top))); }
+  .rpg-page.touch .rpg-touch-actions .rpg-skillbar { flex: 0 1 auto; min-height: 0; grid-auto-rows: minmax(0, var(--hc)); }
+  .rpg-page.touch .rpg-touch-actions .rpg-potbar, .rpg-page.touch .rpg-touch-actions .rpg-hid-stat { flex: none; }
+  .rpg-page.touch .rpg-touch-actions:has(.gm-skill:nth-child(13), .rpg-skill:nth-child(13)) {
+    right: var(--attack-right);
+    width: min(138px, max(var(--combat-width), calc((100vw - var(--game-width)) / 2 - var(--attack-right) - 2px)));
+  }
+  .rpg-page.touch .rpg-touch-actions:has(.gm-skill:nth-child(13), .rpg-skill:nth-child(13)) .rpg-skillbar { grid-template-columns: repeat(auto-fill, minmax(28px, 1fr)); gap: 3px; }
+  .rpg-page.touch .rpg-touch-actions:has(.gm-skill:nth-child(13)) .gm-skill .gm-ico { zoom: 0.55; }
+}
 /* 이동 조이스틱을 잡은 채 스킬 칸을 눌러도 브라우저가 두 번째 손가락을 화면 밀기로 가져가지 않게 한다(11월 29일) */
 .rpg-page.touch .gm-skill, .rpg-page.touch .rpg-skill, .rpg-page.touch .pbtn { touch-action: none; }
 

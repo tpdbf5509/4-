@@ -57,6 +57,8 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2027-01-02-mobile-skills", title: "패치노트 · 1월 2일", sub: "휴대폰 스킬 칸", color: "#8fa8c8",
+    pages: [{ h: "휴대폰 스킬 칸", p: ["휴대폰 가로 화면에서 스킬 칸이 화면 위로 넘어가던 문제를 고쳤습니다.", "칸이 많으면 네 칸씩 놓이고 화면에 맞춰 높이가 줄어듭니다."] }] },
   { id: "patch-2027-01-01-tower-onyx", title: "패치노트 · 1월 1일 (3)", sub: "돌파 보상 추가", color: "#8fa8c8",
     pages: [{ h: "돌파 보상 추가", p: [`10층마다 처음 한 번 받는 돌파 보상에 오닉스 ${FIRST_PLUS.ox}개를 더했습니다. 400층까지 모두 ${(FIRST_PLUS.ox * ABYSS_FIRST.length).toLocaleString("ko-KR")}개입니다.`,
       `심연의 파편은 층의 ${FIRST_PLUS.shard}배, 코인은 층 × ${FIRST_PLUS.coins.toLocaleString("ko-KR")}만큼 더 받습니다. 100층이면 ${giveText(firstPlus(100))}입니다.`,

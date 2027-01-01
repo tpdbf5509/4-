@@ -199,7 +199,9 @@ test('그림 — 몹 시트 12장이 있고, 없는 뒤 풍경 그림은 부르�
 
 test('스냅샷 차례 · 채집물 번호는 맨 뒤에만 더한다', () => {
   assert.deepEqual(SNAP_ORDER.mobs.slice(-24), [...ASTRAL_IDS, ...ASTRAL_ELITE_IDS]);
-  assert.deepEqual(SNAP_ORDER.maps.slice(-12), ASTRAL_IDS);
+  const solo = SNAP_ORDER.maps.filter((id) => id.startsWith('solo-')).length;   // 솔로 아레나 맵(1월 1일)은 이 뒤에 붙었다
+  assert.deepEqual(SNAP_ORDER.maps.slice(-12 - solo, -solo), ASTRAL_IDS);
+  assert(SNAP_ORDER.maps.slice(-solo).every((id) => id.startsWith('solo-')));
   assert.deepEqual(REC_IDS.slice(-24), [...ASTRAL_IDS, ...ASTRAL_ELITE_IDS]);
   assert.equal(HERBS.findIndex((n) => ASTRAL_IDS.includes(n.map)), OLD_HERBS);
   assert(HERBS.slice(OLD_HERBS).every((n) => ASTRAL_IDS.includes(n.map)));

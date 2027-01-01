@@ -95,6 +95,7 @@ import { drawAbyssUnder, drawAbyssBack, drawAbyssFront, drawAbyssOver, drawAbyss
 import { drawRaceTrack, drawRaceNpc, drawRaceAura } from "./raceArt.js";
 import { MOUNT_BY_ID } from "./raceData.js";
 import { DUEL_COLORS, DUEL_TEAM, duelZoneK, duelSide, duelOpponents } from "./duel.js";
+import { drawSoloFloor, soloProps, drawSoloProp, drawSoloMob, drawSoloWarn, drawSoloFx } from "./soloArt.js";   // 솔로 아레나 도트 그림
 import { drawGuildFloor, drawGuildMotes, guildProps, drawGuildProp, drawSideOutline } from "./duelMapArt.js";   // 4대4 전용 결투장 · 편 색 외곽선
 /* RPG 모드 그리기 — 광장과 사냥터, 영웅, 토끼, 사냥꾼, 문.
    맵은 화면보다 넓다. 내 영웅을 따라 화면(카메라)이 움직인다. */
@@ -3219,7 +3220,8 @@ export function drawRpg(ctx, g, bgs) {
     const bg = bigBg(`vg:${M.id}`, () => {const c=document.createElement('canvas');c.width=M.w;c.height=M.h;paintVillage(c.getContext('2d'));return c;});
     if (bg) ctx.drawImage(ground(bg), cam.x, cam.y, VW, VH, 0, 0, VW, VH);
     else { ctx.fillStyle='#637d48';ctx.fillRect(0,0,VW,VH); }
-  } else if (M.dungeon) {                                    // 던전 — 코드로 그린 바닥(던전마다 하나만 남긴다)
+  } else if (M.solo) { ctx.fillStyle = '#1f1b22'; ctx.fillRect(0, 0, VW, VH); }   // 솔로 아레나 — 바닥은 아래 drawSoloFloor
+  else if (M.dungeon) {                                    // 던전 — 코드로 그린 바닥(던전마다 하나만 남긴다)
     const wallIm = (DG_LOOKS[M.dungeon] || {}).img ? mapImg(`${RPG_ART}/rune/${M.dungeon}-wall.webp`) : null;   // 룬 던전 — 벽 그림이 오면 다시 칠한다
     const bg = bigBg(`dg:${M.dungeon}:${wallIm ? 1 : 0}`, () => paintDungeon(M, wallIm));
     if (bg) ctx.drawImage(ground(bg), cam.x, cam.y, VW, VH, 0, 0, VW, VH);
@@ -3242,7 +3244,8 @@ export function drawRpg(ctx, g, bgs) {
   if (look) fieldTrails({ ...M, gates: gatesOf(g, M) }, FIELD_TRAIL).forEach((pts) => dirtPath(ctx, pts, 60, look.path));
   else (M.paths || []).forEach((pts) => dirtPath(ctx, pts, 64));
   if (M.village) drawVillageGround(ctx);
-  if (M.dungeon) drawTorches(ctx, M, cam, time);
+  if (M.solo) { drawSoloFloor(ctx, M, me, time); g.fx.forEach((f) => { if (f.kind === 'sk_solo_warn' && f.map === M.id) drawSoloWarn(ctx, f); }); }
+  else if (M.dungeon) drawTorches(ctx, M, cam, time);
   drawRqGround(ctx,g,M,me,time);
   if (M.id === WA_MAP.id) drawWaFloor(ctx, me, time);   // 웨폰마스터 각성 시험장 — 홈 · 심지 · 빙판 · 기술 그림(wmAwakenArt.js)
   if (gr) drawGuildFloor(ctx, gr, time, { x: cam.x - 8, y: cam.y - 8, w: VW + 16, h: VH + 16 });   // 4대4 전용 결투장(duelMapArt.js)
@@ -3330,6 +3333,7 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id) dqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], dqSpot: n }); });   // 010 · 011 획득 루트 조사 자리 · 소품   // Kitsune 009 획득 루트 조사 자리 · 석등 · 청하
   if (me && me.map === M.id) { const ls = lqSpotNear(me); lqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], lqSpot: n, near: n === ls }); }); lqBodies(me, M.id).forEach((b) => { const x = b.lqBody.x ?? b.lqBody.at[0]; if (inView(x, b.y, 400)) order.push(b); }); }   // Leviathan 007 획득 루트 조사 자리 · 나무 · 장치
   if (me && me.map === M.id && eqCompanion(me)) { const p = eqCompanionAt(me, 1 / 60); order.push({ y: p.y, eqDoll: p }); }   // 자동인형 003 — 곁을 따라온다(화면만)
+  if (M.solo) soloProps(M).forEach((o) => order.push({ y: o.y, soloProp: o }));
   if (gr) guildProps(gr, ringZone(g, me.ring)).forEach((o) => { if (inView(o.x, o.y, 460)) order.push({ y: o.y, duelProp: o }); });
   g.mobs.forEach((m) => { if (!m.dead && m.map === M.id && (inView(m.x, m.y) || rtMobFar(m))) order.push({ y: m.rt ? rtMobY(m, g) : m.y, m }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id) order.push({ y: h.y, h }); });
@@ -3351,7 +3355,7 @@ export function drawRpg(ctx, g, bgs) {
     // 띄움에 걸린 것은 위로 떠서 그린다 · 걸린 표시(경직 · 속박 · 낙인)는 그 위에
     const who = o.m || o.h, lift = who ? liftOf(who, 1 / 60) : 0;
     if (lift) { ctx.save(); ctx.translate(0, -lift); }
-    if (o.m) { (o.m.rt ? drawRtMob : o.m.sx ? drawSxMob : o.m.rq ? drawRqMob : o.m.dq ? drawDqMob : o.m.kq ? drawKqMob : o.m.eq ? drawEqMob : MOB_DRAW[o.m.type] || drawRabbit)(ctx, o.m, time,g); drawAdvMob(ctx, o.m, time, (o.m.rad || 16) * 1.5 + 24); }   // 명사수 약점 표식
+    if (o.m) { (o.m.sa ? drawSoloMob : o.m.rt ? drawRtMob : o.m.sx ? drawSxMob : o.m.rq ? drawRqMob : o.m.dq ? drawDqMob : o.m.kq ? drawKqMob : o.m.eq ? drawEqMob : MOB_DRAW[o.m.type] || drawRabbit)(ctx, o.m, time,g); drawAdvMob(ctx, o.m, time, (o.m.rad || 16) * 1.5 + 24); }   // 명사수 약점 표식
     else if (o.h && !leviathanDodge(o.h) && !dancerAirborne(o.h)) {
       const ride = M.race ? drawRaceMount(ctx, g, o.h, time) : 0;   // 몹 레이스 — 탈것을 먼저 그리고 그 위에 올라탄다
       if (ride) { ctx.save(); ctx.translate(0, -ride); }
@@ -3371,6 +3375,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.hrBody) drawBlackdragonBody(ctx, o.hrBody, RPG.squash, (q, v) => advBody(q, v) || heroImg(q, v));
     else if (o.wkBody) drawWukongBody(ctx, o.wkBody, time, RPG.squash, (q, v) => advBody(q, v) || heroImg(q, v));
     else if (o.ckBody) drawCheckmaterBody(ctx, o.ckBody, time, RPG.squash);
+    else if (o.soloProp) drawSoloProp(ctx, M, o.soloProp, g);
     else if (o.duelProp) drawGuildProp(ctx, gr, o.duelProp, g.heroes);
     else if (o.villageObject) drawVillageObject(ctx, o.villageObject);
     else if (o.storyObject) drawStoryObject(ctx, o.storyObject, M.id, me);
@@ -3426,7 +3431,7 @@ export function drawRpg(ctx, g, bgs) {
   drawWukongOver(ctx, g, M, time, RPG.squash);          // WUKONG 013 — 늘어난 봉 · 회전 · 근두운
   drawDancerOver(ctx, g, M, time);                      // 010 · 011 — 나비 · 서리거울 · 얼어붙은 적                    // Kitsune 009 — 대상 머리 위 요인(푸른 여우불 1~5)
   drawStoryMarks(ctx, me, M, time);                     // 메인 이야기 — 지금 말 걸 대상 머리 위 느낌표(storyArt.js)
-  if (M.dungeon) drawDungeonDark(ctx, me, cam);
+  if (M.dungeon && !M.solo) drawDungeonDark(ctx, me, cam);
   drawWeaponmasterLights(ctx, cam.x - W, cam.y - H, W * 3, H * 3, RPG.squash);   // Weapon Master 008 · Kitsune 009 기술 빛 — 연출 밑, 땅 · 사람 위
   const spFx = [];                                      // 섬멸자 기술 연출 — 모아서 한 번에(specialistArt.js)
   g.fx.forEach((f) => {
@@ -3436,6 +3441,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (f.kind === "rn_p2") drawRuneAwaken(ctx, f, time);   // 룬 던전 2페이즈 각성 — 빛기둥 · 충격파
     else if (f.kind === "rn_gift" || f.kind === "rn_star") drawXmasRuneFx(ctx, f);
     else if (f.kind === "gift_open") drawGiftOpen(ctx, f);   // 산타 선물 상자가 열렸다   // 크리스마스 룬 — 선물 상자 · 별
+    else if (f.kind.startsWith("sk_solo_")) { if (f.kind !== "sk_solo_warn") drawSoloFx(ctx, f); }   // 솔로 아레나
     else if (f.kind.startsWith("sk_kq_")) drawKqFx(ctx, f, time);
     else if (f.kind.startsWith("sk_rt_")) drawRtFx(ctx, f, time, g);   // 012 · 013 · 014 획득 루트
     else if (f.kind.startsWith("sk_dq_")) drawDqFx(ctx, f, time);   // 010 · 011 획득 루트   // Kitsune 009 획득 루트 — 예고 · 그림자 · 달 · 실

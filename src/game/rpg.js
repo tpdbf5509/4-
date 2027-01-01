@@ -57,6 +57,8 @@ import { kqInput, tickKq, packKq, applyKq, kqStage, kqHas, kqOn, kqMobHit, kqInT
 import { DQ_MAPS } from './dancerQuestData.js';   // 히든 직업 010 · 011 획득 루트(12월 19일 테스트 서버)
 import { dqInput, tickDq, packDq, applyDq, dqStage, dqMobHit, dqRescue, dqSkillOk } from './dancerQuest.js';
 import { RT_MAPS, RT } from './rtData.js';   // 히든 직업 012 · 013 · 014 획득 루트(12월 31일)
+import { SOLO, SOLO_MAPS, soloMapId, soloBlocks } from './soloData.js';
+import { soloInput, tickSolo, soloTake, soloKill, soloDown, soloRise, soloBusy, soloSpd, soloFrozen, packSolo, applySolo, packSoloMob, applySoloMob } from './soloArena.js';   // 솔로 아레나(1월 1일 테스트 서버)
 import { rtInput, tickRt, packRt, applyRt, rtStage, rtMobHit, rtRescue, rtSkillOk, rtInTrial } from './rtQuest.js';
 import { SX_MAPS } from './sxQuestData.js';   // 총사 2차 각성 「사라진 부대」(12월 21일)
 import { sxQuestInput, tickSxQuest, packSxq, applySxq, sxStage, sxMobHit, sxRescue, sxClueKill } from './sxQuest.js';
@@ -598,6 +600,14 @@ DQ_MAPS.forEach((m) => { MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, 
 SX_MAPS.forEach((m) => { MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: false, story: 1, sx: 1, spawn: m.spawn, gates: [], blocks: [], npcs: [] }; MAP_IDS.push(m.id); });
 RT_MAPS.forEach((m) => { MAPS[m.id] = { id: m.id, name: m.name, w: m.w, h: m.h, top: m.top, safe: false, story: 1, rt: 1, spawn: m.spawn, gates: [], blocks: [], npcs: [] }; MAP_IDS.push(m.id); });   // 012 · 013 · 014 획득 루트 — 맨 뒤
 ASTRAL_IDS.forEach((id) => MAP_IDS.push(id));   // 1600~2200 별의 순례길 사냥터(12월 26일) — 맵 차례는 맨 끝에만
+/* 솔로 아레나(soloData.js, 1월 1일 테스트 서버) — 맵 셋 × 방 자리마다 한 칸(solo-ring-0 …). 들어가고 나가는 것은 soloArena.js 가 한다.
+   dungeon 을 두어 워프 · PvP · 장소 이동이 막힌다(탑과 같은 방식). 맵 차례는 맨 끝에만 */
+SOLO_MAPS.forEach((m) => { for (let i = 0; i < SOLO.slots; i++) {
+  const id = soloMapId(SOLO_MAPS.indexOf(m), i);
+  MAPS[id] = { id, name: `솔로 아레나 ${m.name}`, w: SOLO.w, h: SOLO.h, top: SOLO.top, spawn: [SOLO.cx - SOLO.spawn, SOLO.cy], dungeon: "solo", solo: m.id,
+    oval: m.oval && { x: SOLO.cx, y: SOLO.cy, rx: m.oval[0], ry: m.oval[1] }, gates: [], blocks: soloBlocks(m), npcs: [] };
+  MAP_IDS.push(id);
+} });
 // 지금 보이는 문 — 열리지 않은 high 문은 빼고(그림 · 흙길 · 문 판정이 같이 쓴다)
 export const gatesOf = (g, M) => M.gates.filter((q) => (!q.high || highOn(g)) && (!q.wild || wildsOn(g)));   // 바깥 장소 문도 열린 곳에서만
 
@@ -1809,12 +1819,12 @@ export function blocksOf(M, o) {
   const zk = o.dk ?? duelZoneK(o);
   return zk >= 1 ? R.blocks : R.blocks.filter((b) => blockUp(R, b, zk));
 }
-const groundSpd = (h) => ringSpeed(ringOf(MAPS[h.map], h), h);   // 빙판 · 늪처럼 걷는 속도가 다른 땅
+const groundSpd = (h) => ringSpeed(ringOf(MAPS[h.map], h), h) * soloSpd(h);   // 빙판 · 늪처럼 걷는 속도가 다른 땅
 
 // 누르고 있는 만큼 걷는다 — 방장과 손님 화면 양쪽에서 같은 식으로 돈다
 export function rpgWalk(h, dt) {
   if (h && MAPS[h.map] && MAPS[h.map].race) return;   // 레이스 트랙 — 위치는 레이스가 정한다(race.js)
-  if (!h || h.down > 0 || ccRooted(h) || stormBusy(h) || xmasBusy(h) || engineerRooted(h)) return;   // 하이퍼 레일 캐논을 쏘는 동안도 · 결투에서 경직 · 띄움 · 속박이면 걷지 못한다 — 목적지는 남겨 둔다
+  if (!h || h.down > 0 || soloBusy(h) || ccRooted(h) || stormBusy(h) || xmasBusy(h) || engineerRooted(h)) return;   // 하이퍼 레일 캐논을 쏘는 동안도 · 결투에서 경직 · 띄움 · 속박이면 걷지 못한다 — 목적지는 남겨 둔다
   if (!h.hold || !h.hold.length) {
     if (!h.dest) return;
     const ms = mapSpeed(MAPS[h.map]);   // 빠른 맵(건물 안)은 틱을 나눠 걷는다 — 한 번에 가는 거리를 보통 걸음(1배)으로 맞춰 돌아가기 · 막힘 판단이 보통 걸음과 같이 돈다(1.5배처럼 정수가 아니면 마지막 한 번만 짧다)
@@ -1932,6 +1942,10 @@ function keepIn(o, M, rad) {
     const nx = (o.x - R.x) / (R.rx * zk - rad), ny = (o.y - R.y) / (R.ry * zk - rad);
     const k = Math.hypot(nx, ny);
     if (k > 1) { o.x = R.x + (o.x - R.x) / k; o.y = R.y + (o.y - R.y) / k; }
+  }
+  if (M.oval) {                                    // 솔로 아레나 원형 투기장 — 타원 벽 안
+    const k = Math.hypot((o.x - M.oval.x) / (M.oval.rx - rad), (o.y - M.oval.y) / (M.oval.ry - rad));
+    if (k > 1) { o.x = M.oval.x + (o.x - M.oval.x) / k; o.y = M.oval.y + (o.y - M.oval.y) / k; }
   }
   blocksOf(M, o).forEach((b) => {
     const dx = o.x - b.x, dy = (o.y - b.y) / RPG.squash;
@@ -2132,7 +2146,7 @@ export function rpgPromote(g) {
   g.out = [];
   g.hits = []; g.respawn = []; g.pending = {}; g.later = []; g.zones = [];
   g.mobs = g.mobs.filter((m) => !m.dead).map((m) => {
-    if(isGuildBoss(m))return null;
+    if(isGuildBoss(m)||m.sa)return null;          // 솔로 아레나 상대 — 판정이 바뀌면 그 경기는 무효다
     if (MAPS[m.map] && MAPS[m.map].abyss) {       // 탑 몹 — 그 층 값으로 다시 세운다
       const r = (g.aruns || []).find((q) => q.map === m.map);
       if (!r) return null;
@@ -2166,6 +2180,7 @@ export function rpgPromote(g) {
     h.loaded = 0; h.migr = 1;                     // 기록이 다시 올 때까지 — 자리 · 체력은 그대로
     if (h.sw !== undefined) h.who = h.sw;         // 옛 방장이 알던 주인 — 지금 자리 주인과 다르면 rpgSyncSeats 가 새로 세운다
     delete h.wsp;                                 // 이제 가방에서 바로 본다
+    if (h.sa) { h.sa = null; h.down = 0; h.hp = h.max; h.map = "plaza"; [h.x, h.y] = MAPS.plaza.spawn; }   // 솔로 아레나 — 판정이 바뀐 경기는 무효
     // 새 스냅샷은 결투 팀·귀환 위치를 보존한다. 기록 없는 옛 결투만 광장으로 돌려보낸다.
     if (h.dvs >= 0 && !g.duels.some(d=>!waiting(d)&&duelMembers(d).some(p=>p.pi===h.pi&&p.owner===h.who))) {
       h.map = "plaza"; [h.x, h.y] = MAPS.plaza.spawn;
@@ -2368,6 +2383,11 @@ const duelEngine={config:DUEL,keep:h=>keepIn(h,MAPS[h.map],20),rings:MAPS.arena.
 export const rpgDuel=(g,pi,req)=>duelInput(duelEngine,g,pi,req);
 export const rpgBlock=(g,pi,req)=>blockInput({name:nameOf,sys},g,pi,req);   // 차단 목록 추가 · 해제(block.js)
 const tickDuels=(g,dt)=>tickDuelMatches(duelEngine,g,dt);
+// 솔로 아레나(soloArena.js) — 입력 kind "solo"
+const soloEngine = { MAPS, squash: RPG.squash, dist, fx, say, sys, trading, body: bodyOf, keep: keepIn, steer: (...a) => steerAround(...a), tick: (...a) => tickMob(...a), notices: (...a) => notices(...a), kill: killMob,
+  hurt: (g, h, dmg, src) => hurtHero(g, h, dmg, src), cut: (g, map, fid) => cutFx(g, map, fid), cast: (h) => newCast(h), hidden: hiddenOf, blood: bloodOn, fresh: duelFresh, back: duelBack,
+  move: (g, h, map, [x, y]) => { h.map = map; h.x = x; h.y = y; stopMove(h); h.hold = []; h.dash = 0; h.gateCd = 1.2; h.calm = 0; } };
+export const rpgSolo = (g, pi, req) => soloInput(soloEngine, g, pi, req);
 // 광장 몹 레이스(race.js) — 하루 보상 횟수는 가방의 오늘 칸(bag.day.race)에 센다
 // 우승 오닉스(11월 27일) — net 은 전용 서버가 알려 주는 접속 열쇠(room.js netOf), 오닉스는 전용 서버만 준다
 const raceEngine={sys,name:(g,pi)=>nameOf(g,pi),fx,stop:stopMove,dayUsed:h=>usedToday(h.bag,'race'),dayAdd:h=>bumpToday(h.bag,'race'),
@@ -2424,6 +2444,7 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   if (m.rt) return rtMobHit(dqEngine, g, h, m, raw);   // 012 · 013 · 014 획득 루트 적 · 과녁 — 시험 주인이 빌린 기술로 준 피해만(rtQuest.js)
   if (m.sx) return sxMobHit(sxEngine, g, h, m, raw);   // 총사 2차 각성 시험 과녁 · 병사 · 그레이브 — 시험 주인만 · 기술 배율을 시험 피해로(sxQuest.js)
   if (m.kq) return kqMobHit(eqEngine, g, h, m, raw);   // Kitsune 009 제단 시험 보스 — 시험 주인만 · 막마다 규칙(kqQuest.js)   // Engineer 003 최종 시험 몹 — 시험 주인만 · 배율 없이(engineerQuest.js)
+  if (m.sa && (!h || m.own !== pi)) return 0;       // 솔로 아레나 — 그 경기 사람만
   const flat = flatOn;
   if(isWorldBoss(m)&&(!h?.loaded||h.map!==m.map||g.wb?.active?.mob!==m.id))return 0;
   if (dot && h && !flat) raw *= worldDotMul(h);
@@ -2443,8 +2464,9 @@ function hitMob(g, pi, m, raw, skill, sureCrit, dot, side) {
   if (m.expose > 0) dmg *= m.exposeMul || 1;      // 룬 던전 보스 무방비 · 약점
   if (g.xz) dmg *= xmasMobTake(g, m);             // 산타 장신구 2세트 눈밭 — 받는 피해 +8%
   const crit = h && !off && !flat ? sureCrit || Math.random() < critTotal(critChance(h), h.ac ? acCritAdd(h, m, skill) : 0, dot ? 0 : runeCritAdd(h, m, skill, !skill && !side)) : false;
-  if (crit) dmg *= critMul(h) + (h.ac ? acCdmgAdd(h, skill) : 0) + runeCdmgAdd(h, m, skill);
-  dmg = Math.max(1, Math.round(flat ? raw : dmg));
+  if (crit) dmg *= m.sa ? duelCrit(critMul(h) + runeCdmgAdd(h, m, skill)) : critMul(h) + (h.ac ? acCdmgAdd(h, skill) : 0) + runeCdmgAdd(h, m, skill);
+  if (m.sa && !(dmg = soloTake(soloEngine, g, h, m, flat ? raw : dmg, { basic: !skill && !dot, dot, side }))) return 0;   // 솔로 아레나 — 결투와 같은 셈
+  dmg = Math.max(1, Math.round(flat && !m.sa ? raw : dmg));
   if (m.hshT > 0 || m.hbar > 0) dmg = highTake(m, dmg, flat ? 0 : h?.cast?.pen || 0, m.hbar > 0 ? worldTurtlePierce(h) : null);   // pen — BLOOD-001 흑혈 관통 보스 방어 30% 무시   // 800~1200 보스 — 강철 방패 · 방어막(highCombat.js)
   if(isWorldBoss(m))worldBossHit(g,m,h,dmg,{direct:!!skill&&!dot&&!side&&procOff===0});
   if(isGuildBoss(m))guildHit(g,m,h,dmg);
@@ -2509,6 +2531,7 @@ const taunted = (g, m, pi) => { if (!(m.taunt > 0) || m.tgt === pi) return false
    잡은 수 · 퀘스트 · 사냥 의뢰도 저마다 센다. 치지 않은 파티원은 같은 맵이면 경험치의 PARTY.share 만큼 받는다 */
 function killMob(g, m, pi) {
   if (m.dead) return;
+  if (m.sa) return soloKill(soloEngine, g, m);     // 솔로 아레나 — 점수만, 보상 없음
   if (m.type === "rn_crystal") { m.dead = true; m.hp = 0; crystalDown(g, m); fx(g, m.map, { kind: "burst", x: m.x, y: m.y - 30, r: 40, color: "#ffd873", n: 12, t: 0.5, life: 0.5, snd: "crit" }); return; }   // 마력 결정 — 보상 없음
   if (m.crys) crystalEnd(g, m, false);            // 결정을 두른 채 쓰러졌다 — 결정도 사라진다
   if (rqKilled(requiemEngine, g, g.heroes[pi], m)) return;
@@ -2748,7 +2771,7 @@ function hurtHero(g, h, raw, source, kind) {
   if (h.wm?.stance > 0 && weaponmasterGuard(h)) return;   // Weapon Master 008 천상의 심판 반격 자세 — 연습장 무적이어도 맞으면 반격한다
   if (h.hr && blackdragonGuard(leviathanEngine, g, h, source)) return;   // BLACK DRAGON 014 역린참 정밀 반격 — 연습장 무적이어도 흘린다
   if (h.wk && wukongGuard(leviathanEngine, g, h, source)) return;   // WUKONG 013 금고반격 · 회천 반사 — 연습장 무적이어도 막는다
-  if (g.test && h.trn && h.trn.god && !source?.sbHit && !source?.drain) return;   // 011 체온 소모(drain)는 무적 · 회피 · 방어 · 보호막을 모두 지난다       // 테스트 서버 무적 — 즉사 기술까지 모두 막는다(연습장 시험 타격 sbHit 만 지나간다 — 보호막을 써 보려고)
+  if (g.test && h.trn && h.trn.god && !h.sa && !source?.sbHit && !source?.drain) return;   // 011 체온 소모(drain)는 무적 · 회피 · 방어 · 보호막을 모두 지난다       // 테스트 서버 무적 — 즉사 기술까지 모두 막는다(연습장 시험 타격 sbHit 만 지나간다 — 보호막을 써 보려고)
   if (h.inv > 0 && !source?.drain) {              // 대쉬로 피했다
     if (h.numT <= 0) { say(g, h.map, h.x, h.y - 80, "회피", "#cfe6ff"); h.numT = 0.3; }
     return;
@@ -2816,8 +2839,8 @@ function hurtHero(g, h, raw, source, kind) {
   if (h.hp > 0) advLowHp(advEngine, g, h);         // 치유사 긴급 보호막 — 체력 30% 이하
   if (h.hp <= 0) {
     h.hp = 0;
-    h.down = isPvp(h.map) ? DUEL.end + 1 : RPG.down;   // 결투에서 쓰러지면 결투가 끝날 때 일어난다
-    h.hold = []; stopMove(h);
+    h.down = h.sa ? SOLO.respawn : isPvp(h.map) ? DUEL.end + 1 : RPG.down;   // 결투에서 쓰러지면 결투가 끝날 때 일어난다
+    h.hold = []; stopMove(h); soloDown(h);
     advDown(advEngine, g, h);                     // 생존 시험은 처음부터 · 정령은 돌아간다
     bloodJobDown(bloodJobEngine, g, h);           // BLOOD-001 — 혈량 0 · 차징 · 혈흔 해제
     gamblerDown(gamblerEngine, g, h);             // Gambler 002 — 보호막 · 테이블 · 칩 해제
@@ -2834,7 +2857,7 @@ function hurtHero(g, h, raw, source, kind) {
     sxDown(h);                                    // 섬멸자 — 진행 중인 자세           // Kitsune 009 — 진행 중인 기술 · 여우불 · 결계 · 현신
     illusionDown(illusionEngine, g, h);           // Illusionist 005 — 진행 중인 스킬 · 잔상 · 거울 집 · 트릭 해제
     fx(g, h.map, { kind: "burst", x: h.x, y: h.y - 30, r: 40, color: "#ff9a8a", n: 10, t: 0.5, life: 0.5 });
-    say(g, h.map, h.x, h.y - 90, isPvp(h.map) ? "쓰러짐" : "쓰러짐 — 광장에서 일어납니다", "#ffbdb2");
+    say(g, h.map, h.x, h.y - 90, isPvp(h.map) || h.sa ? "쓰러짐" : "쓰러짐 — 광장에서 일어납니다", "#ffbdb2");
   }
 }
 
@@ -4161,7 +4184,7 @@ function packTrain(g, h) {
 
 /* 1차 전직(advance.js)도 기존 대상 고르기 · 피해 · 결투 한도 · 원소 판정을 그대로 쓴다 */
 // 160레벨 이상 몹이 나오는 맵 · 던전 · 월드보스 — 전직 시험을 세는 곳
-const advBigMap = (map) => { const M = MAPS[map]; return !!M && (!!M.dungeon || !!M.worldBoss || SPAWNS.some((sp) => sp.map === map && Array.isArray(sp.lv) && sp.lv[0] >= ADV.trialLv)); };
+const advBigMap = (map) => { const M = MAPS[map]; return !!M && ((!!M.dungeon && !M.solo) || !!M.worldBoss || SPAWNS.some((sp) => sp.map === map && Array.isArray(sp.lv) && sp.lv[0] >= ADV.trialLv)); };
 // 심연의 탑 강화 카드(abyssCards.js)가 쓰는 규칙 — 서로 불러오면 고리가 생겨 이렇게 넘긴다
 acBind({ cutCds, cutLongest, hitMob, nearMobs, fx, say, sys, dist, refreshHp, fee: ABYSS.fee,
   atk: (h) => jobOf(h).dmg * heroDmgMul(h),         // 카드 글의 "공격력" — 평타 한 대 세기
@@ -4808,6 +4831,7 @@ function stepHeroes(g, dt) {
     if (h.down > 0) {
       if (h.dvs >= 0) return;                     // 결투에서 쓰러졌다 — 결투가 끝나면 원래 자리로 돌아간다(tickDuels)
       h.down -= dt;
+      if (h.down <= 0 && h.sa) return void soloRise(soloEngine, g, h);   // 솔로 아레나 — 제 출발 자리에서
       if (h.down <= 0) {                          // 광장에서 다시 일어난다
         h.down = 0;
         h.map = "plaza";
@@ -5715,6 +5739,7 @@ function stepDgBoss(g, m, dt) {
 function stepMob(g, m, dt) {
   if (m.rq) { if (!m.dead && m.rq === "boss") tickRqBoss(requiemEngine, g, m, dt); return; }
   if (m.dq) return;                                // 010 · 011 획득 루트 과녁 · 보스 — dancerQuest.js 가 움직인다
+  if (m.sa) return;                                // 솔로 아레나 상대 · 사냥 대상 — soloArena.js 가 움직인다
   if (m.rt) return;                                // 012 · 013 · 014 획득 루트 적 · 과녁 — rtQuest.js 가 움직인다
   if (m.sx) return;                                // 총사 2차 각성 과녁 · 병사 · 보스 — sxQuest.js 가 움직인다
   if (m.kq) return;                                // Kitsune 009 제단 시험 보스 — kqQuest.js tickTrial 이 움직인다
@@ -6477,6 +6502,7 @@ export function rpgStep(g, dt) {
   g.fx = g.fx.filter((f) => { f.t -= dt; return f.t > 0; });
   HOLD = new Set((g.aruns || []).filter((r) => r.phase === "pick" || r.phase === "next").map((r) => r.map));
   HALT = new Set((g.runs || []).filter((r) => r.halt > 0).map((r) => r.map));
+  soloFrozen(g).forEach((m) => HALT.add(m));      // 솔로 아레나 — 전술 고르기 · 카운트다운 · 결과 동안 멈춘다
   HALT.forEach((m) => HOLD.add(m));
 
   stepHeroes(g, dt); setFxBy(-1);
@@ -6491,6 +6517,7 @@ export function rpgStep(g, dt) {
   tickRace(raceEngine, g, dt);
   tickRuns(g, dt);
   tickAbyss(g, dt);
+  tickSolo(soloEngine, g, dt);
   tickHerbs(g, dt);                               // 채집한 약초 자리가 다시 난다(alchemy.js)
   tickWorldBoss(worldBossEngine,g,dt);tickGuild(guildEngine,g,dt);
   giftTick(g, Date.now(), giftPlaces);            // 산타 선물 상자 — 테스트 서버만, 1시간마다 새로 놓는다
@@ -6578,7 +6605,7 @@ export function rpgPack(g) {
           oa:accWorn(h.bag),xa:cleanXwBits(h.bag),sk:skinWornIdx(h),pe:(h.bag&&h.bag.pt&&h.bag.pt.e)||0,xc:xmasPack(h)},   // pe 데리고 다니는 크리스마스 펫(차례+1, christmas.js)   // 단 장신구 비트(onyxData.js OX_ACC, 11월 27일) — 남의 화면도 그린다   // 약초 채집 중 — [채집물 번호, 남은 초](alchemy.js)   // 낀 심연 외형 비트(abyssData.js ABYSS_LOOKS) — 남의 화면도 그린다
         h.dest ? [Math.round(h.dest.x), Math.round(h.dest.y)] : 0,
         packBloodJob(h),   // 78 — 섬멸자(sxJob.js packSx → h.spec 그림 값, 아니면 0) // 77 — 010 · 011 획득 루트(dancerQuest.js, 아니면 0) // 76 — 010 · 011(dancerJob.js packDancer → h.dcv, 아니면 0) // 75 — Kitsune 009 획득 루트(kqQuest.js, 아니면 0) · 74 — Kitsune 009(kitsuneJob.js packKs → h.ksv, 아니면 0) · 73 — 얼음 낚시 찌 [x, y, 입질](테스트 서버, 아니면 0) · 72 — Weapon Master 008 획득 루트(wmQuest.js, 아니면 0) · 71 — Weapon Master 008(weaponmasterJob.js packWm → h.wmv, 아니면 0) · 70 — 룬 조건 이동 속도(rune.js runeTick, 몫) · 69 — Leviathan 007(leviathanJob.js packLeviathan, 아니면 0) · 68 — Leviathan 007 획득 루트(leviQuest.js, 아니면 0) · 67 — 결투 주간 명예(honorData.js) · 66 — Wyvern Knight 006 획득 루트(wyvernQuest.js) · 65 — Wyvern Knight 006(wyvernJob.js packWyvern, 아니면 0) · 64 — Illusionist 005 획득 루트(illusionQuest.js, 아니면 0) · 63 — Illusionist 005(illusionJob.js packIllusion, 아니면 0) · 62 — Necromancer 004(necroJob.js, 아니면 0) · 61 — Necromancer 004 획득 루트(necroQuest.js) · 60 — Engineer 003 획득 루트(engineerQuest.js, 아니면 0) · 59 — 마지막 진혼곡 연출 · 58 — Engineer 003(engineerJob.js, 아니면 0) · 57 — Gambler 002(gamblerJob.js, 아니면 0) · 56 — BLOOD-001(bloodJob.js) · 54 — 결투 팀·물약·도발·의뢰·마법진 상태 · 55 — 마우스 이동 목적지(없으면 0)
-        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0, packWm(h), packWmq(h), (h.map === ICE_FISHING_MAP.id && h.fsh) || 0, packKs(h), packKq(h), packDancer(h), packDq(h), packSx(h), packSxq(h), packCheckmater(h), packWukong(h), packBlackdragon(h), packRt(h)] // 82 — BLACK DRAGON 014(blackdragonJob.js packBlackdragon → h.hrv, 아니면 0) · 81 — WUKONG 013(wukongJob.js packWukong → h.wkv, 아니면 0) · 80 — CHECKMATER 012(checkmaterJob.js packCheckmater → h.ckv, 아니면 0) · 79 — 총사 2차 각성(sxQuest.js packSxq, 아니면 0)
+        packGambler(h), packEngineer(h), packRq(h), packEq(h), packNq(h), packNecro(h), packIllusion(h), packIq(h), packWyvern(h), packWq(h), heroWeekHonor(h), packLq(h), packLeviathan(h), h.rnCs || 0, packWm(h), packWmq(h), (h.map === ICE_FISHING_MAP.id && h.fsh) || 0, packKs(h), packKq(h), packDancer(h), packDq(h), packSx(h), packSxq(h), packCheckmater(h), packWukong(h), packBlackdragon(h), packRt(h), packSolo(h)] // 82 — BLACK DRAGON 014(blackdragonJob.js packBlackdragon → h.hrv, 아니면 0) · 81 — WUKONG 013(wukongJob.js packWukong → h.wkv, 아니면 0) · 80 — CHECKMATER 012(checkmaterJob.js packCheckmater → h.ckv, 아니면 0) · 79 — 총사 2차 각성(sxQuest.js packSxq, 아니면 0)
       : 0)),
     b: packBags(g),
     hb: packHerbs(g),                             // 채집한 약초 자리 — { 번호: 다시 나기까지 초 }(alchemy.js)
@@ -6595,7 +6622,7 @@ export function rpgPack(g) {
       m.ax < 0 ? 1 : 0, m.moving ? 1 : 0, MOB_TYPES.indexOf(m.type), m.lv, m.boss, m.bite > 0 ? 1 : 0, m.pose || 0, m.warnR || 0,
       // 보스는 체력을 그대로도 싣는다 — 손님 체력바가 1% 단위로 끊기지 않게
       m.boss ? Math.max(0, Math.ceil(m.hp)) : 0, m.boss ? m.max : 0, r1(m.taunt||0),m.tgt, m.elite ? 1 : 0,   // 18 정예(심연의 탑)
-      m.hshT > 0 || m.hbar > 0 || m.hbuffT > 0 || m.hform || m.hmode || m.hact || m.hph ? highFlags(m) : 0, m.rq ? [m.rq,m.own,m.rqOwner,m.rqPhase||0,m.rqShield||0,m.rqStun||0,m.rqCd||0,m.rqWarn] : 0, m.eq ? [m.eq, m.own] : 0, m.kq ? [m.kq, m.own, m.kqf || 0] : 0, m.dq ? [m.dq, m.own, m.dqf || 0] : 0, m.sx ? [m.sx, m.own, m.sxf || 0, m.smax ? Math.round(Math.max(0, m.shp) / m.smax * 100) : -1, m.sxOpen > 0 ? 1 : 0, m.sxFoe === 'shield' ? Math.round((m.sxFace || 0) * 100) / 100 : 0] : 0, m.rt ? [m.rt, m.own, m.rtf || 0, m.rti || 0, m.rtz || 0] : 0]),   // 25 012 · 013 · 014 획득 루트 적 [종류, 주인 자리, 상태, 차례, 색]   // 24 총사 2차 각성 [종류, 주인 자리, 상태, 체력 %, 노출, 방패 방향]   // 23 010 · 011 획득 루트 과녁 [종류, 주인 자리, 상태]   // 22 Kitsune 009 제단 보스 [막, 주인 자리, 상태 비트]   // 21 Engineer 003 시험 몹 [종류, 주인 자리]   // 19 800~1200 몹 상태(방패 · 방어막 · 강화 · 형태 · 단계)
+      m.hshT > 0 || m.hbar > 0 || m.hbuffT > 0 || m.hform || m.hmode || m.hact || m.hph ? highFlags(m) : 0, m.rq ? [m.rq,m.own,m.rqOwner,m.rqPhase||0,m.rqShield||0,m.rqStun||0,m.rqCd||0,m.rqWarn] : 0, m.eq ? [m.eq, m.own] : 0, m.kq ? [m.kq, m.own, m.kqf || 0] : 0, m.dq ? [m.dq, m.own, m.dqf || 0] : 0, m.sx ? [m.sx, m.own, m.sxf || 0, m.smax ? Math.round(Math.max(0, m.shp) / m.smax * 100) : -1, m.sxOpen > 0 ? 1 : 0, m.sxFoe === 'shield' ? Math.round((m.sxFace || 0) * 100) / 100 : 0] : 0, m.rt ? [m.rt, m.own, m.rtf || 0, m.rti || 0, m.rtz || 0] : 0, m.sa ? packSoloMob(m) : 0]),   // 25 012 · 013 · 014 획득 루트 적 [종류, 주인 자리, 상태, 차례, 색]   // 24 총사 2차 각성 [종류, 주인 자리, 상태, 체력 %, 노출, 방패 방향]   // 23 010 · 011 획득 루트 과녁 [종류, 주인 자리, 상태]   // 22 Kitsune 009 제단 보스 [막, 주인 자리, 상태 비트]   // 21 Engineer 003 시험 몹 [종류, 주인 자리]   // 19 800~1200 몹 상태(방패 · 방어막 · 강화 · 형태 · 단계)
     // 던전 — [던전 차례, 칸, 남은 초, 무리 차례, 단계, 돌아가기까지 남은 초]
     d: g.runs.map((r) => [DUNGEONS.findIndex((q) => q.id === r.id), r.slot, Math.ceil(r.t), r.wave, RUN_PHASES.indexOf(r.phase), r1(r.end),r.hpScale||1]),
     // 심연의 탑 — [칸, 층, 남은 초, 단계, 돌아가기 · 다음 층까지 남은 초, 파티 배율, 이번 도전 최고 층]. 필드는 뒤에만 더한다
@@ -6637,6 +6664,7 @@ export function rpgApply(g, s) {
     applySxq(h, row[79]);                          // 총사 2차 각성 — 결과 · 시험(화면 값 h.sxqv)                           // 010 · 011 획득 루트 — 화면 값 h.dqv
     applyWukong(h, row[81]);                       // WUKONG 013 — 화면 값 h.wkv
     applyCheckmater(h, row[80]);                   // CHECKMATER 012 — 화면 값 h.ckv
+    applySolo(h, row[84]);                         // 솔로 아레나 — 화면 값 h.sa
     applyRt(h, row[83]);                          // 012 · 013 · 014 획득 루트 — 화면 값 h.rtv
     applyBlackdragon(h, row[82]);                  // BLACK DRAGON 014 — 화면 값 h.hrv
     applyDancer(h, row[76]);                       // 010 · 011 — 화면 값 h.dcv
@@ -6750,7 +6778,7 @@ export function rpgApply(g, s) {
     g.aruns = s.ab.map(([slot, f, t, ph, end, hpScale = 1, best = 0]) => (MAPS[abyssMap(slot)]
       ? { slot, map: abyssMap(slot), f, t, phase: ABYSS_PHASES[ph] || "go", end, hpScale, best } : null)).filter(Boolean);
   }
-  s.m.forEach(([id, mi, x, y, pct, flags, flip, moving, ti, lv, boss, bite, pose, warnR, bhp, bmax, taunt=0, target=-1, elite=0, hs=0, rq=0, eq=0, kq=0, dq=0, sx=0, rt=0]) => {
+  s.m.forEach(([id, mi, x, y, pct, flags, flip, moving, ti, lv, boss, bite, pose, warnR, bhp, bmax, taunt=0, target=-1, elite=0, hs=0, rq=0, eq=0, kq=0, dq=0, sx=0, rt=0, sa=0]) => {
     seen.add(id);
     let m = g.mobs.find((q) => q.id === id);
     if (!m) {
@@ -6768,6 +6796,7 @@ export function rpgApply(g, s) {
     if (eq) [m.eq, m.own] = eq; else delete m.eq;
     if (kq) [m.kq, m.own, m.kqf] = kq; else delete m.kq;
     if (dq) [m.dq, m.own, m.dqf] = dq; else delete m.dq;
+    applySoloMob(m, sa);                           // 26 솔로 아레나 [종류, 주인 자리, 상태 비트, 보는 쪽, 유형]
     if (rt) [m.rt, m.own, m.rtf, m.rti, m.rtz] = rt; else delete m.rt;
     if (sx) [m.sx, m.own, m.sxf, m.shpP, m.sxOpen, m.sxFace] = sx; else delete m.sx;
     m.pose = pose || 0; m.warnR = warnR || 0;

@@ -31,6 +31,8 @@ import DeepPanel from "./DeepPanel.jsx";
 import AbyssPanel from "./AbyssPanel.jsx";
 import AbyssCards, { AbyssPick } from "./AbyssCards.jsx";
 import CodexPanel from "./CodexPanel.jsx";
+import { SoloSetup, SoloMatch } from "./SoloArenaPanel.jsx";   // 솔로 아레나(1월 1일 테스트 서버)
+import { soloWhy } from "./game/soloArena.js";
 import { ADV, ADV_BY_ID, ADV_TRAITS, masteryLv, trialText } from "./game/advData.js";
 import { useTrade } from "./useTrade.js";
 import { useMarket } from "./useMarket.js";
@@ -916,6 +918,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   const [pvCh, setPvCh] = useState(1);
   const [advOpen, setAdvOpen] = useState(false);     // 전직 교관 창(AdvPanel)
   const [deepOpen, setDeepOpen] = useState(false);   // 계몽의 문 창(DeepPanel)
+  const [soloOpen, setSoloOpen] = useState(false);   // 솔로 아레나 경기 고르기 창(SoloArenaPanel)
   const [abyssOpen, setAbyssOpen] = useState(false); // 심연의 탑 창(AbyssPanel)
   const [acMine, setAcMine] = useState(false);       // 심연의 탑 — 가진 강화 카드 창
   const abyssRef = useRef(false);                    // 루프가 보는 열린 탑 창 — 입구에서 멀어지면 닫는다
@@ -1043,7 +1046,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
     setMenu(false); setStatOpen(false); setShopOpen(null); setBagOpen(false);
     setEventOpen(false); setFishingShop(false);
     setTitleOpen(false); setCodexOpen(false); setPartyOpen(false); setKeysOpen(false); setInqOpen(false); setWaitKey(null); setHonorOpen(false); setReqOpen(null); setQuestOpen(false); setGiftOpen(null);
-    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setKqOpen(null); setDqOpen(null); setRtOpen(null); setSxOpen(null); setWmqOpen(null); setWmOpen(false); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);   // 12월 19일 — 웨폰마스터 무기 메뉴도 Esc 로 닫는다
+    setDgOpen(false); setTrainOpen(false);setWbOpen(false);setGuildOpen(false); setAdvOpen(false); setDeepOpen(false); setAbyssOpen(false); setSoloOpen(false); setMarketOpen(false); setBbsOpen(false); setRaceOpen(false); setVillageOpen(null); setEqOpen(null); setNqOpen(null); setIqOpen(null); setWqOpen(null); setLqOpen(null); setKqOpen(null); setDqOpen(null); setRtOpen(null); setSxOpen(null); setWmqOpen(null); setWmOpen(false); setNcOpen(false); setLibOpen(null); setTestOpen(false); setSkOpen(false);   // 12월 19일 — 웨폰마스터 무기 메뉴도 Esc 로 닫는다
   }, []);
   const toggleWin = useCallback((open, set) => { closeAll(); setNote(null); if (!open) set(true); }, [closeAll]);
   // 이야기 연출 미리보기 — 장면의 대화 상대(없으면 단서 대상)로 대화 창을 열고, 실제 장면처럼 카메라를 잠깐 옮긴다
@@ -1198,7 +1201,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => { raceRef.current = raceOpen; }, [raceOpen]);
   // 창이 하나라도 열려 있거나 채팅 중이면 마우스 이동을 무시한다(onMoveDown)
   const anyWin = menu || statOpen || !!shopOpen || bagOpen || titleOpen || codexOpen || partyOpen || keysOpen || inqOpen || honorOpen || !!reqOpen || questOpen
-    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || marketOpen || bbsOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || !!kqOpen || !!dqOpen || !!rtOpen || !!sxOpen || !!wmqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey || eventOpen || fishingShop;
+    || !!giftOpen || dgOpen || trainOpen || wbOpen || !!guildOpen || advOpen || deepOpen || abyssOpen || soloOpen || marketOpen || bbsOpen || raceOpen || !!villageOpen || !!storyPv || !!eqOpen || !!nqOpen || !!iqOpen || !!wqOpen || !!lqOpen || !!kqOpen || !!dqOpen || !!rtOpen || !!sxOpen || !!wmqOpen || ncOpen || !!libOpen || testOpen || skOpen || chatOpen || !!waitKey || eventOpen || fishingShop;
   useEffect(() => { winOpenRef.current = anyWin; }, [anyWin]);
   // 012 · 013 · 014 획득 루트 — 시험을 끝내면 뒷이야기를 저절로 띄운다. 넘긴 뒤 답이 오기까지는 다시 열지 않는다(2.5초가 지나도 그대로면 다시)
   useEffect(() => {
@@ -1561,13 +1564,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
 
   // 메뉴 · 스탯 · 상점 · 가방 창은 Esc 나 바깥을 누르면 닫힌다
   useEffect(() => {
-    if (!menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !honorOpen && !reqOpen && !questOpen && !giftOpen && !dgOpen && !trainOpen && !wbOpen && !guildOpen && !advOpen && !deepOpen && !abyssOpen && !marketOpen && !bbsOpen && !raceOpen && !villageOpen && !libOpen && !testOpen && !skOpen && !fishingShop && !wmOpen) return;
+    if (!menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !honorOpen && !reqOpen && !questOpen && !giftOpen && !dgOpen && !trainOpen && !wbOpen && !guildOpen && !advOpen && !deepOpen && !abyssOpen && !soloOpen && !marketOpen && !bbsOpen && !raceOpen && !villageOpen && !libOpen && !testOpen && !skOpen && !fishingShop && !wmOpen) return;
     const onKey = (e) => {
       if (e.key === "Escape" && !waitKey) closeAll();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menu, statOpen, shopOpen, bagOpen, titleOpen, codexOpen, partyOpen, keysOpen, honorOpen, reqOpen, questOpen, giftOpen, dgOpen, trainOpen, wbOpen, guildOpen, advOpen, deepOpen, abyssOpen, marketOpen, bbsOpen, raceOpen, villageOpen, libOpen, testOpen, skOpen, fishingShop, wmOpen, waitKey, closeAll]);
+  }, [menu, statOpen, shopOpen, bagOpen, titleOpen, codexOpen, partyOpen, keysOpen, honorOpen, reqOpen, questOpen, giftOpen, dgOpen, trainOpen, wbOpen, guildOpen, advOpen, deepOpen, abyssOpen, soloOpen, marketOpen, bbsOpen, raceOpen, villageOpen, libOpen, testOpen, skOpen, fishingShop, wmOpen, waitKey, closeAll]);
 
   const sendShop = useCallback((req) => act("shop", req), [act]);
   // 스탯 창을 닫으면 적용하지 않은 포인트는 거둔다
@@ -2301,6 +2304,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
           blood: gamblerView(me) || engineerView(me) || necroView(me) || illusionView(me) || wyvernView(me) || leviathanView(me) || weaponmasterView(me) || kitsuneView(me) || checkmaterView(me) || wukongView(me) || blackdragonView(me) || dancerView(me) || sxView(me) ? null : bloodHud(bloodView(me)),   // 히든 직업 BLOOD-001 — 혈량 게이지 · 적혈탄 · 혈량 전환(Gambler 002 시험 중에는 숨긴다)
           wb:worldBossView(g,me),guild:guildView(g,me),
           gift: giftNear(g, me), gifts: g.gifts ? { n: g.gifts.n ?? g.gifts.l.length } : null,   // 산타 선물 상자 — 곁의 상자 · 이 서버에 남은 수
+          solo: me.sa ? { ...me.sa, sp: me.sa.sp.map((v) => Math.floor(v + 1e-6)), ev: (me.sa.ev || []).slice(-3), down: me.down } : null,   // 솔로 아레나 — 점수 · 단계 · 결과
+          soloWhy: TEST_MODE ? soloWhy({ MAPS, trading }, { test: true }, me) : "",
           inRace: me?.map === "race",               // 몹 레이스 트랙 — 마우스 이동이어도 이동키를 쓴다(rainKeys)
           race: raceView(g, me),                    // 몹 레이스 — 모집 · 내 체력 · 순위(race.js)
           trn: trainView(g, me),                    // 훈련장 — 켜기/끄기 · 초당 피해
@@ -2433,7 +2438,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   });
   guideRef.current = guide.view && guide.view.target;
   const guideHot = (on) => (on ? " guide-hot" : "");   // 지금 누를 단추를 짚어 준다
-  const inDuelOrDg = !!me && ((me.dvs ?? -1) >= 0 || !!me.run || !!me.arun || (me.map==="worldboss"||me.map.startsWith("guildraid-")));   // 결투 · 던전 중에는 서버를 옮기지 않는다
+  const inDuelOrDg = !!me && (!!me.solo || (me.dvs ?? -1) >= 0 || !!me.run || !!me.arun || (me.map==="worldboss"||me.map.startsWith("guildraid-")));   // 결투 · 던전 중에는 서버를 옮기지 않는다
   const nearShopNpc = me && me.near && me.near.shop ? SHOP_BY_ID[me.near.shop] : null;
   const myEl = elemOf(myLook);
   const who = (pi) => {                              // 파티 칸 — 직업 · 원소
@@ -2618,7 +2623,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   );
 
   const questBox = (
-  me && me.dvs < 0 && !menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !reqOpen && !questOpen && (
+  me && me.dvs < 0 && !me.solo && !menu && !statOpen && !shopOpen && !bagOpen && !titleOpen && !codexOpen && !partyOpen && !keysOpen && !reqOpen && !questOpen && (
     <div className="rpg-quest" onClick={() => { closeAll(); setQuestOpen(true); }} title="의뢰 · 퀘스트 창 열기">
       {me.story && !me.story.done && <span className="rpg-quest-story"><b>{me.story.ch}장</b>{me.self.map !== me.story.map ? `${me.story.mapName} · ` : ""}{me.story.goal}{me.story.need ? ` ${me.story.got}/${me.story.need}` : ""}
         {/* 이야기 장소 바로 가기 — 지금 단계의 맵으로 바로 옮긴다(storyQuest.js rpgStory op 'go') */}
@@ -2912,6 +2917,12 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                 </button>
                 <button type="button" role="menuitem" className="rpg-menu-row" onClick={()=>toggleWin(guildOpen==="custom",()=>setGuildOpen("custom"))}><span className="rpg-menu-text"><b>커스텀 결투</b><em>혼자 연습 · 1대1부터 4대4까지 자유 인원</em></span><span className="rpg-menu-go">›</span></button>
                 <button type="button" role="menuitem" className="rpg-menu-row" onClick={()=>toggleWin(guildOpen,()=>setGuildOpen("menu"))}><span className="rpg-menu-text"><b>길드 성전</b><em>길드원 · 봉헌 · 토벌 · 주간 순위</em></span><span className="rpg-menu-go">›</span></button>
+                {TEST_MODE && !me?.solo && (   // 솔로 아레나 — 테스트 서버에서만 연다(1월 1일)
+                  <button type="button" role="menuitem" className="rpg-menu-row" onClick={() => toggleWin(soloOpen, () => setSoloOpen(true))}>
+                    <span className="rpg-menu-text"><b>솔로 아레나</b><em>인공지능 상대와 2분 경기 · 테스트 서버</em></span>
+                    <span className="rpg-menu-go">›</span>
+                  </button>
+                )}
                 {TEST_MODE && (   // 테스트 모드(?test)에서만 — 무적 · 초당 피해 · 장소 이동
                   <button type="button" role="menuitem" className="rpg-menu-row" onClick={() => toggleWin(testOpen, () => setTestOpen(true))}>
                     <span className="rpg-menu-text"><b>테스트 도구</b><em>무적 · 초당 피해 · 모든 장소로 이동</em></span>
@@ -3085,6 +3096,8 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </div>
             </>
           )}
+          {me?.solo && <SoloMatch S={me.solo} act={act} onSetup={() => { closeAll(); setSoloOpen(true); }} />}
+          {me && !me.solo && soloOpen && <SoloSetup act={act} why={me.soloWhy} onClose={() => setSoloOpen(false)} />}
           {me && codexOpen && <CodexPanel me={{ lv: me.lv, coins: me.coins, rec: me.rec, bag: me.self.bag }} onClose={() => setCodexOpen(false)} />}
           {me&&<GuildHud run={me.guild?.run} barRefs={bossBarRefs} onLeave={()=>act("guild",{op:"leave"})}/>}
           {me&&guildOpen&&!me.duelVote&&<GuildPanel api={guild} self={me.self} selfName={selfName.current} mode={guildOpen} here={seats.filter((st,i)=>st&&me.party.some((p)=>p.pi===i&&p.map===me.map)).map((st)=>st.name)} party={me.party} names={names} selfSeat={mySeat} rooms={me.duelRooms} roomWhy={me.duelWhy} act={act} onDuel={(to)=>act('duel',{op:'ask',to,size:4})} onClose={()=>setGuildOpen(false)}/>}
@@ -3972,6 +3985,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               <span>초당 피해 <em>{((me.trn && me.trn.dps) || 0).toLocaleString("ko-KR")}</em></span>
               {me.trn && me.trn.god ? <i>무적</i> : null}
               <button type="button" className="rpg-win-btn" onClick={() => toggleWin(testOpen, setTestOpen)}>도구</button>
+              {!me.solo && <button type="button" className="rpg-win-btn" onClick={() => toggleWin(soloOpen, setSoloOpen)}>솔로 아레나</button>}
             </div>
           )}
           {TEST_MODE && me && testOpen && (() => {

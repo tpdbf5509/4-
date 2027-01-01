@@ -27,7 +27,7 @@ export const DUEL = {
 export const duelCrit = m => Math.min(m, DUEL.crit.base) + Math.max(0, m - DUEL.crit.base) * DUEL.crit.over;
 // BLOOD-001 탈진(11월 28일 사용자) — 체력 회복 -95%. 모든 회복 길이 이 값을 곱한다(h.bd.rg.k 2 = 탈진)
 export const healCut = h => (h?.bd?.rg?.k === 2 ? 1 + BLOOD_STATE.tired.heal : 1);
-export const inDuel = h => h?.map === 'arena' && h.dvs >= 0;
+export const inDuel = h => (h?.map === 'arena' && h.dvs >= 0) || !!h?.sa;   // h.sa — 솔로 아레나도 결투 규칙을 쓴다
 export const duelHealing = (h, amount) => amount * (inDuel(h) ? DUEL.healMul : 1) * healCut(h) * runeHealIn(h);
 export const duelShield = (h, amount) => amount * (inDuel(h) ? DUEL.shieldMul : 1) * runeShieldIn(h);
 // 지연 타격도 예약할 때의 시전을 쓴다. 현재 시전은 판정 뒤 되돌린다.

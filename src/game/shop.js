@@ -639,6 +639,7 @@ export function whyPotionUse(h, id, el) {
   const p = POTION_BY_ID[id];
   if (!p) { out.push("없는 물약입니다"); return out; }
   if (!h || !h.bag) return out;
+  if(MAPS[h.map]?.solo){out.push('솔로 아레나에서는 마실 수 없습니다');return out;}
   if(MAPS[h.map]?.pvp){
     const own=id==='heal_s',can=alchLv(h)>=ALCH.duel.lv;
     if(!own&&!can)out.push(`결투용 회복 물약 (소)만 사용할 수 있습니다. 제작 레벨 ${ALCH.duel.lv}부터 원하는 물약을 ${ALCH.duel.pick}개 씁니다`);

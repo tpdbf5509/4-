@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ABYSS, ABYSS_SHOP, ABYSS_REWARD, ABYSS_RANK, ABYSS_BOXES, ABYSS_FIRST, ABYSS_LOOKS, LOOK_BY_ID, LOOK_SLOTS, SHOP_CATS, RANK_TIERS,
-  SHARD, SEAL, rankReward, abyssWeek, prevWeek, weekTop, cleanAw, floorMob, costsOf } from "./game/abyssData.js";
+  SHARD, SEAL, rankReward, abyssWeek, prevWeek, weekTop, cleanAw, floorMob, costsOf, ABYSS_JUMP, JUMP_FLOORS, jumpOf } from "./game/abyssData.js";
 import { DEEP_MAPS } from "./game/deepData.js";
-import { whyAbyss, whyAbyssBuy } from "./game/rpg.js";
+import { whyAbyss, whyAbyssBuy, whyJumpBuy } from "./game/rpg.js";
+import { ONYX, oxOf } from "./game/onyxData.js";
 import { MAT_BY_ID, matMax } from "./game/itemData.js";
 import { whyV2Buy, whyBoxOpen, buyLeft, limitText, firstState, whyFirst, giveText, lookOwned, cleanAb } from "./game/abyssReward.js";
 import { drawLookPreview } from "./game/abyssLookArt.js";
 import { TITLE_BY_ID } from "./game/socialData.js";
 import { abyssTop } from "./net/rpgSave.js";
-import { Tabs } from "./ShopPanel.jsx";
+import { OnyxIcon, Tabs } from "./ShopPanel.jsx";
 
 /* 광장 심연의 탑 창 — 상점 · 가방과 같은 .shop 틀 · 공통 버튼. 탭: 도전 · 순위 · 교환 · 돌파 보상.
    입장 · 교환 · 상자 · 돌파 보상 판정은 전용 서버가 다시 한다(rpg.js rpgAbyss · abyssReward.js). 화면은 같은 함수로 막힌 이유만 보여 준다.
@@ -28,6 +29,7 @@ export default function AbyssPanel({ self, crew, names, room, selfName, act, onC
   const dialog = useRef(null);
   const [tab, setTab] = useState("go");
   const [board, setBoard] = useState(null), [busy, setBusy] = useState(false), [note, setNote] = useState("");
+  const [jump, setJump] = useState(0);   // 고른 층 이동 주문서
   const [cat, setCat] = useState("mat"), [open, setOpen] = useState(""), [pick, setPick] = useState(-1);
   const [base] = useState(() => cleanAb(self && self.bag && self.bag.ab).n);   // 창을 연 때의 결과 차례 — 그 뒤에 온 결과만 띄운다
   const [shown, setShown] = useState(0);
@@ -107,6 +109,8 @@ export default function AbyssPanel({ self, crew, names, room, selfName, act, onC
                   onClick={() => { act("abyss", { op: "enter" }); onClose(); }}>들어가기 · {self.admin ? "무료" : `${won(ABYSS.fee)}코인`}</button>
               </div>
               {why.length > 0 && <p className="adv-why">{why[0]}</p>}
+              <JumpScrolls self={self} srv={srv} on={jump} set={setJump} why={why[0] || ""} onBuy={() => send({ op: "tjbuy", f: jump })}
+                onGo={() => { act("abyss", { op: "enter", jump }); onClose(); }} />
             </>
           )}
           {tab === "rank" && (
@@ -182,10 +186,10 @@ export default function AbyssPanel({ self, crew, names, room, selfName, act, onC
                   const look = F.give.look ? LOOK_BY_ID[F.give.look] : null, title = F.title ? TITLE_BY_ID[F.title] : null;
                   return (
                     <li key={F.f} className={`st-${st}`}>
-                      {look ? <LookPreview id={look.id} dim={st === "lock"} /> : title ? <span className="abyss-ico title">칭</span> : <BoxIcon id={Object.keys(F.give.bx)[0]} />}
+                      {look ? <LookPreview id={look.id} dim={st === "lock"} /> : title ? <span className="abyss-ico title">칭</span> : F.give.bx ? <BoxIcon id={Object.keys(F.give.bx)[0]} /> : <span className="abyss-ico"><i className={`abyss-dot ${F.give.m[SEAL] ? "seal" : "shard"}`} /></span>}
                       <div className="abyss-g-main">
                         <span>{F.f}층 · {look ? `외형 「${look.name}」` : title ? `칭호 「${title.name}」` : giveText(F.give)}</span>
-                        <small>{look ? `${LOOK_SLOTS[look.slot]} · ${look.note}` : title ? `${titleUpLine(title)} · 칭호 창에서 단다` : boxLine(Object.keys(F.give.bx)[0])}</small>
+                        <small>{look ? `${LOOK_SLOTS[look.slot]} · ${look.note}` : title ? `${titleUpLine(title)} · 칭호 창에서 단다` : F.give.bx ? boxLine(Object.keys(F.give.bx)[0]) : "교환 탭에서 씁니다"}</small>
                       </div>
                       <div className="abyss-g-side">
                         <em className={`abyss-state ${st}`}>{st === "got" ? "수령 완료" : st === "ready" ? "수령 가능" : st === "wait" ? "아래 층부터" : `잠금 · ${Math.min(top, F.f)}/${F.f}층`}</em>
@@ -201,6 +205,32 @@ export default function AbyssPanel({ self, crew, names, room, selfName, act, onC
           {note && <p className="adv-why">{note}</p>}
         </div>
       </section>
+    </>
+  );
+}
+
+// 층 이동 주문서 — 층을 고르면 아래에서 사거나 한 장을 쓰고 들어간다
+function JumpScrolls({ self, srv, on, set, why, onBuy, onGo }) {
+  const n = on ? jumpOf(self.bag, on) : 0;
+  const no = on ? (srv ? whyJumpBuy(self, on) : "새 서버에서만 살 수 있습니다") : "";
+  return (
+    <>
+      <h3 className="shop-h">층 이동 주문서<small><OnyxIcon />{self.admin ? "무제한" : won(oxOf(self.bag))}</small></h3>
+      <p className="abyss-note">한 장을 쓰면 그 층부터 오릅니다. 건너뛴 층의 강화 카드는 무작위로 받고 파편은 받지 않습니다. 함께 들어가는 파티도 그 층부터 오르며 주문서는 한 장만 듭니다.</p>
+      <div className="abyss-picks abyss-jumps" role="radiogroup" aria-label="이동할 층 고르기">
+        {JUMP_FLOORS.map((f) => (
+          <button key={f} type="button" role="radio" aria-checked={on === f} className={on === f ? "on" : ""} onClick={() => set(on === f ? 0 : f)}>
+            <b>{f}층</b><span><OnyxIcon />{won(ABYSS_JUMP[f])}</span><small>{jumpOf(self.bag, f) ? `${jumpOf(self.bag, f)}장 있음` : "없음"}</small>
+          </button>
+        ))}
+      </div>
+      {on > 0 && (
+        <div className="adv-acts">
+          <button type="button" className="shop-btn" disabled={!!no} title={no} onClick={onBuy}>{on}층 주문서 사기 · {ONYX.name} {won(ABYSS_JUMP[on])}</button>
+          <button type="button" className="shop-btn main" disabled={!srv || !n || !!why} title={why} onClick={onGo}>{on}층부터 들어가기 · {self.admin ? "무료" : `${won(ABYSS.fee)}코인`}</button>
+        </div>
+      )}
+      {on > 0 && no && <p className="adv-why">{no}</p>}
     </>
   );
 }

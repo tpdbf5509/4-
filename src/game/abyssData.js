@@ -208,7 +208,20 @@ export const ABYSS_LOOKS = [
 export const LOOK_BY_ID = Object.fromEntries(ABYSS_LOOKS.map((l, i) => [l.id, { ...l, i }]));
 export const LOOK_SLOTS = { back: "등", wpn: "무기", head: "머리 위", aura: "발밑" };
 
-/* 생애 최초 돌파 보상 — 캐릭터마다 단계별 한 번(bag.ab.fc 비트, 차례 = 비트). 기록 rec.atop(가장 높이 깬 층)으로 소급해 받는다.
+/* 110~400층 돌파 보상(1월 1일 사용자 「보상 400층까지」) — 100층씩 같은 차례로 돌고 k(1 · 2 · 3)만큼 는다. 몫은 정한 값 */
+const FIRST_HIGH = [
+  (k) => ({ bx: { abyss_stone_advanced: 2 + k } }),       // 110 · 210 · 310층
+  (k) => ({ bx: { abyss_treasure: 2 + k } }),             // 120 …
+  (k) => ({ bx: { abyss_world_supply: 1 + k } }),         // 130 …
+  (k) => ({ bx: { abyss_essence_supply: 1 + k } }),       // 140 …
+  (k) => ({ m: { [SHARD]: 500 * k } }),                   // 150 …
+  (k) => ({ bx: { abyss_stone_advanced: 3 + k } }),       // 160 …
+  (k) => ({ bx: { abyss_treasure: 3 + k } }),             // 170 …
+  (k) => ({ bx: { abyss_essence_supply: 2 + k } }),       // 180 …
+  (k) => ({ bx: { abyss_core_supply: 1 + k } }),          // 190 …
+  (k) => ({ m: { [SHARD]: 1000 * k, [SEAL]: 3 * k } }),   // 200 · 300 · 400층 — 큰 마디
+];
+/* 생애 최초 돌파 보상 — 캐릭터마다 단계별 한 번(bag.ab.fc · fc2 비트, 차례 = 비트, 30개씩 — abyssReward.js FC_BITS). 기록 rec.atop(가장 높이 깬 층)으로 소급해 받는다.
    아래 층부터 차례로 받는다. 상점 횟수를 쓰지 않는다. 상자는 보관함으로(bx), 칭호는 기록 열쇠(rec), 외형은 영구 소유(look) */
 export const ABYSS_FIRST = [
   { f: 10, give: { bx: { abyss_stone_select: 2 } } },
@@ -221,7 +234,22 @@ export const ABYSS_FIRST = [
   { f: 80, give: { look: "abyss_weapon" } },
   { f: 90, give: { look: "abyss_halo" } },
   { f: 100, give: { look: "abyss_shadow" } },
+  ...Array.from({ length: 30 }, (_, i) => ({ f: 110 + i * 10, give: FIRST_HIGH[i % 10](1 + Math.floor(i / 10)) })),
 ];
+
+/* 층 이동 주문서(1월 1일 사용자) — 오닉스로 사서 한 장을 쓰면 그 층부터 오른다. 값은 모두 5의 배수.
+   10~60층과 100층은 사용자 값, 70 · 80 · 90층은 60 → 100층 사이를 80씩 고르게 이은 정한 값.
+   가진 장수는 가방 bag.tj = { 층: 장 } — 오닉스로 산 것이라 화면 저장으로 늘릴 수 없다(onyxData.js protectOx) */
+export const ABYSS_JUMP = { 10: 20, 20: 40, 30: 60, 40: 120, 50: 240, 60: 480, 70: 560, 80: 640, 90: 720, 100: 800 };
+export const JUMP_FLOORS = Object.keys(ABYSS_JUMP).map(Number);
+export const JUMP_MAX = 99;                        // 한 층 주문서를 가질 수 있는 장수
+export const jumpOf = (bag, f) => (Object.hasOwn(ABYSS_JUMP, f) && Math.min(JUMP_MAX, Math.max(0, Math.floor(Number(bag && bag.tj && bag.tj[f]) || 0)))) || 0;
+// 저장 정리 — 있는 층 · 1장 이상만. 없으면 null(칸을 두지 않는다)
+export function cleanTj(bag) {
+  const o = {};
+  JUMP_FLOORS.forEach((f) => { const n = jumpOf(bag, f); if (n) o[f] = n; });
+  return Object.keys(o).length ? o : null;
+}
 
 // 재료 — itemData.js MATERIALS 맨 뒤에 붙는다. 팔 수 없다
 // 11월 9일 — 두 재료만 99,999개까지 가진다(max, itemData.js matMax). 다른 재료는 MAT_MAX 999 그대로

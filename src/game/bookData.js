@@ -38,7 +38,8 @@ import { ADV, ADV_CLASSES, ADV_MASTERY, ADV_TRAITS, traitAt, ADV_BY_ID, ADV_BODY
 import { JOB_TUNE } from "./jobTuneData.js";
 import { TRIAL } from "./trainData.js";
 import { GUIDE } from "./guideData.js";
-import { ABYSS, ABYSS_SCALE, ABYSS_REWARD, ABYSS_SHOP, GUARDIANS, rankReward } from "./abyssData.js";
+import { ABYSS, ABYSS_SCALE, ABYSS_REWARD, ABYSS_SHOP, ABYSS_FIRST, ABYSS_JUMP, JUMP_FLOORS, GUARDIANS, rankReward } from "./abyssData.js";
+import { giveText } from "./abyssReward.js";
 const OLD_W = "2026-11-02";   // 11월 1일 책은 그때 보상표(예전 상위 10)를 적는다
 // 지난 패치노트는 그때 있던 전직만 — 10월 31일 암살자 · 엘프를 더하기 전
 const ADV_BEFORE_1031 = ADV_CLASSES.filter((c) => c.id !== "assassin" && c.id !== "elf");
@@ -56,6 +57,16 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2027-01-01-tower-jump", title: "패치노트 · 1월 1일 (2)", sub: "심연의 탑 400층 · 층 이동 주문서", color: "#8fa8c8",
+    pages: [
+      { h: "돌파 보상 400층", p: ["돌파 보상이 10~100층에서 10~400층으로 늘었습니다. 110층부터 400층까지 10층마다 하나씩 모두 30개입니다.",
+        "이미 깬 층은 탑 창 돌파 보상 탭에서 바로 받습니다.",
+        ...[110, 210, 310].map((from) => ABYSS_FIRST.filter((F) => F.f >= from && F.f < from + 100).map((F) => `${F.f}층 ${giveText(F.give)}`).join(", ") + ".")] },
+      { h: "층 이동 주문서", p: ["탑 창 도전 탭에서 오닉스로 삽니다. 한 장을 쓰면 그 층부터 오릅니다.",
+        `${JUMP_FLOORS.map((f) => `${f}층 ${ABYSS_JUMP[f]}개`).join(", ")}.`,
+        "건너뛴 층의 강화 카드는 무작위로 받습니다. 건너뛴 층의 파편은 받지 않습니다.",
+        "함께 들어가는 파티도 그 층부터 오릅니다. 주문서와 입장료는 들어가기를 누른 사람만 냅니다."] },
+    ] },
   { id: "patch-2027-01-01-server-15", title: "패치노트 · 1월 1일", sub: "서버 정원", color: "#a9b88f",
     pages: [{ h: "서버 정원", p: ["RPG 서버 한 곳에 들어올 수 있는 인원이 10명에서 15명으로 늘었습니다."] }] },
   { id: "patch-2026-12-31-back-place", title: "패치노트 · 12월 31일", sub: "있던 자리로", color: "#a08a6a",
@@ -1691,6 +1702,8 @@ export const GUIDE_BOOKS = [
         "층을 깰 때마다 강화 카드 셋 가운데 하나를 고릅니다. 카드는 그 도전 안에서만 남습니다.",
         `층을 깨면 ${matName(SHARD)}을 받습니다. 탑 상점에서 강화석 상자 · 입장권 · 칭호로 바꿉니다.`,
         "주간 순위가 있고 지난주 순위에 따라 보상을 받습니다.",
+        `10층마다 처음 한 번 돌파 보상이 있습니다. ${ABYSS_FIRST[ABYSS_FIRST.length - 1].f}층까지입니다.`,
+        `오닉스로 층 이동 주문서를 사면 ${JUMP_FLOORS[0]}~${JUMP_FLOORS[JUMP_FLOORS.length - 1]}층에서 바로 시작합니다.`,
       ] },
       { h: "월드보스", p: [
         `월드보스는 매시 정각에 나와 ${sec(WORLD_BOSS.duration / 1000)} 동안 머뭅니다. 광장 포털로 들어갑니다.`,

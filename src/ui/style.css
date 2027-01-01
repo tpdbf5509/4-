@@ -2669,6 +2669,11 @@ button.forge-stage:disabled { cursor: default; }
 .abyss-picks button { padding: 8px 6px; cursor: pointer; font-family: inherit; font-size: 12px; letter-spacing: -0.02em; color: var(--sh-text);
   background: transparent; border: 1px solid var(--sh-line); border-radius: 8px; }
 .abyss-picks button.on { border-color: var(--sh-gold); color: var(--sh-gold); }
+.abyss-jumps { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 6px; }
+.abyss-jumps button { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.abyss-jumps b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 15px; }
+.abyss-jumps span { display: inline-flex; align-items: center; gap: 3px; }
+.abyss-jumps small { font-size: 10.5px; color: var(--sh-faint); }
 .abyss-odds { width: 100%; margin: 2px 0 6px; border-collapse: collapse; font-size: 12px; }
 .abyss-odds td { padding: 4px 6px; border-bottom: 1px solid var(--sh-line); color: var(--sh-text); }
 .abyss-odds td:first-child { width: 58px; font-family: 'Do Hyeon', sans-serif; color: var(--sh-mute); white-space: nowrap; }
@@ -2687,7 +2692,7 @@ button.forge-stage:disabled { cursor: default; }
   .abyss-goods > li { grid-template-columns: 40px minmax(0, 1fr); row-gap: 6px; }
   .abyss-g-side { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 10px; text-align: left; }
   .abyss-g-side .shop-btn { margin-left: auto; }
-  .abyss-picks { grid-template-columns: minmax(0, 1fr); }
+  .abyss-picks:not(.abyss-jumps) { grid-template-columns: minmax(0, 1fr); }
 }
 
 

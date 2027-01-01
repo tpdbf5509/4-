@@ -211,17 +211,22 @@ export function acChoose(g, h, op, i) {
    선택지 차례(q)는 건드리지 않는다. 돌려주는 값: 무작위로 얹은 번수 */
 export const ADMIN_CARD = { fixed: 66, random: 30 };
 export function acGrant(g, h) {
-  const A = h && h.ac;
-  if (!A) return -1;
-  const give = (c) => { const was = A.c[c.n] || 0; A.c[c.n] = was + 1; onPick(g, h, c.n, was, was + 1); };
+  if (!h || !h.ac) return -1;
   const fx = CARD_BY_N[ADMIN_CARD.fixed];
-  while ((A.c[fx.n] || 0) < 3) give(fx);
+  while ((h.ac.c[fx.n] || 0) < 3) giveCard(g, h, fx);
+  return acGrantRandom(g, h, ADMIN_CARD.random);
+}
+function giveCard(g, h, c) { const A = h.ac, was = A.c[c.n] || 0; A.c[c.n] = was + 1; onPick(g, h, c.n, was, was + 1); }
+// 무작위 강화 카드 num 번(저주 없음) — 관리자 /카드 와 층 이동 주문서(건너뛴 층만큼)가 쓴다. 얹은 번수를 돌려준다
+export function acGrantRandom(g, h, num) {
+  const A = h.ac;
   let done = 0;
-  for (; done < ADMIN_CARD.random; done++) {
+  for (; done < num; done++) {
     const pool = CARDS.filter((c) => !c.curse && canHave(h, c));
     if (!pool.length) break;
-    give(pool[Math.floor(Math.random() * pool.length)]);
+    giveCard(g, h, pool[Math.floor(Math.random() * pool.length)]);
   }
+  if (A.ok === 0 && A.o.some((n) => !canHave(h, CARD_BY_N[n]))) { A.o = []; acNext(g, h); }   // 떠 있던 선택지가 방금 다이아가 됐으면 고를 수 없다 — 다시 뽑는다
   A.v++;
   refreshKeep(h);
   return done;

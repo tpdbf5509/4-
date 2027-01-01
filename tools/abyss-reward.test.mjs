@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { makeWorld, rpgSyncSeats, rpgJoin, rpgStep, rpgPack, rpgApply, rpgLooks, heroRecord, abyssLookOf } from '../src/game/rpg.js';
 import { rpgInput } from '../src/game/rpgInput.js';
 import { RESET, GIFT, MAT_MAX, matMax } from '../src/game/itemData.js';
-import { ABYSS, ABYSS_SHOP, ABYSS_BOXES, ABYSS_FIRST, ABYSS_LOOKS, LOOK_BY_ID, ABYSS_RANK, SHARD, SEAL, ABYSS_CUR_MAX, rankReward, abyssWeek, prevWeek } from '../src/game/abyssData.js';
+import { ABYSS, ABYSS_SHOP, ABYSS_BOXES, ABYSS_FIRST, ABYSS_LOOKS, LOOK_BY_ID, ABYSS_RANK, SHARD, SEAL, ABYSS_CUR_MAX, ABYSS_JUMP, rankReward, abyssWeek, prevWeek } from '../src/game/abyssData.js';
 import { boxRoll, buyLeft, cleanAb, firstState, rankClaim, lookBits } from '../src/game/abyssReward.js';
 import { TITLES, TITLE_BITS, TITLE_CHUNKS, TITLE_BY_ID } from '../src/game/socialData.js';
 import { cleanBag, addMat } from '../src/game/shop.js';
 import { tradeExchange } from '../server/src/ledger-trade.js';
 import { LedgerCore } from '../server/src/ledger.js';
+import { protectOx } from '../src/game/onyxData.js';
 import { fakeD1 } from './fake-d1.mjs';
 
 // 심연의 탑 보상 개편(11월 9일). 실행: node --test tools/abyss-reward.test.mjs
@@ -196,16 +197,55 @@ test('13 · 14. 생애 최초 돌파 — 소급 · 차례 · 한 번만 · 자�
   const old = world([{ rec: { atop: 137 } }]);
   const o = old.g.heroes[0];
   for (let i = 0; i < ABYSS_FIRST.length; i++) first(old.g, 0, i);
-  assert.equal(o.bag.ab.fc, (1 << ABYSS_FIRST.length) - 1);
+  assert.equal(o.bag.ab.fc, (1 << 13) - 1, '137층이면 130층까지 열셋');
   rpgStep(old.g, 0.6);
   assert(o.titles.includes('abyss_title_conqueror'));
   for (const id of ['abyss_weapon', 'abyss_halo', 'abyss_shadow']) assert(o.bag.ab.own & (1 << LOOK_BY_ID[id].i), id);
-  assert.deepEqual(o.bag.ab.bx, { abyss_stone_select: 2, abyss_treasure: 3, abyss_stone_advanced: 2, abyss_essence_supply: 1, abyss_core_supply: 1 });
+  assert.deepEqual(o.bag.ab.bx, { abyss_stone_select: 2, abyss_treasure: 6, abyss_stone_advanced: 5, abyss_essence_supply: 1, abyss_core_supply: 1, abyss_world_supply: 2 });
   // 보관함이 가득(99)이면 받지 않고 이력도 남기지 않는다
   const full = world([{ rec: { atop: 12 }, ab: { bx: { abyss_stone_select: 98 } } }]);
   first(full.g, 0, 0);
   assert.equal(full.g.heroes[0].bag.ab.fc, 0);
   assert.equal(full.g.heroes[0].bag.ab.bx.abyss_stone_select, 98);
+});
+
+test('400층 — 마흔 단계를 한 번씩, 둘째 비트 묶음(fc2)도 저장 · 재접속 뒤 남는다', () => {
+  const { g } = world([{ rec: { atop: 400 } }]), h = g.heroes[0];
+  assert.deepEqual(ABYSS_FIRST.map((F) => F.f), Array.from({ length: 40 }, (_, i) => (i + 1) * 10));
+  ABYSS_FIRST.forEach((_, i) => first(g, 0, i));
+  assert(ABYSS_FIRST.every((_, i) => firstState(h, i) === 'got'));
+  assert.equal(m(h, SHARD), 500 * 6 + 1000 * 6); assert.equal(m(h, SEAL), 18);
+  const w2 = world([{}]);
+  rpgJoin(w2.g, 0, { ...heroRecord(h, {}), ts: 1 }, 'p0');
+  const before = JSON.stringify(w2.g.heroes[0].bag.ab.bx);
+  ABYSS_FIRST.forEach((_, i) => first(w2.g, 0, i));
+  assert.equal(JSON.stringify(w2.g.heroes[0].bag.ab.bx), before, '두 번 받지 않는다');
+  assert.equal(m(w2.g.heroes[0], SHARD), 9000);
+});
+
+test('층 이동 주문서 — 사기 · 쓰기 · 모자람 · 저장 보호', () => {
+  assert.deepEqual(ABYSS_JUMP, { 10: 20, 20: 40, 30: 60, 40: 120, 50: 240, 60: 480, 70: 560, 80: 640, 90: 720, 100: 800 });
+  const { g } = world([{}, {}]), h = g.heroes[0], o = g.heroes[1];
+  h.pty = o.pty = 1;
+  const tj = (f, r = rid()) => rpgInput(g, { cls: 0, kind: 'abyss', dir: { op: 'tjbuy', f, rid: r } });
+  const enter = (jump) => rpgInput(g, { cls: 0, kind: 'abyss', dir: { op: 'enter', jump } });
+  h.bag.ox = 799; tj(100);
+  assert.equal(h.bag.ox, 799); assert.equal(h.bag.tj, undefined); assert.match(last(g, 0), /부족/);
+  enter(100); assert.equal(h.map, 'plaza', '주문서 없이는 못 간다'); assert.equal(h.coins, 100000, '입장료도 그대로');
+  h.bag.ox = 1700; const r = rid(); tj(100, r); tj(100, r);
+  assert.equal(h.bag.ox, 900, '같은 요청은 한 번만'); tj(55); tj('__proto__');
+  assert.equal(h.bag.ox, 900, '없는 층'); tj(100);
+  assert.deepEqual(cleanBag(h.bag).tj, { 100: 2 }, '저장된다');
+  // 화면 저장으로 늘리지 못한다
+  assert.deepEqual(protectOx({ bag: { tj: { 100: 50, 90: 3 } } }, { bag: { tj: { 100: 2 } } }).bag.tj, { 100: 2 });
+  assert.equal(protectOx({ bag: { tj: { 100: 50 } } }).bag.tj, undefined);
+  enter(100);
+  const run = g.aruns[0];
+  assert.equal(run.f, 99); assert.deepEqual(h.bag.tj, { 100: 1 }); assert.equal(h.coins, 100000 - ABYSS.fee);
+  assert.equal(o.map, h.map, '파티도 함께'); assert.equal(o.coins, 100000);
+  for (const p of [h, o]) assert.equal(Object.values(p.ac.c).reduce((a, b) => a + b, 0), 99, '건너뛴 층만큼 카드');
+  for (let i = 0; i < 60 / 0.5 && run.phase !== 'go'; i++) rpgStep(g, 0.5);
+  assert.equal(run.f, 100, '100층 수호자부터'); assert.equal(h.rec.atop || 0, 0, '들어간 것만으로는 기록이 오르지 않는다');
 });
 
 test('19 · 21. 저장 · 재접속 · 남의 화면 — 외형 · 칭호 · 보관함이 남는다, 시즌 후광은 기간 안만', () => {

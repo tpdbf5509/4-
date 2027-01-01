@@ -97,7 +97,7 @@ import { P, towerIdx } from "./world.js";
 import { MARKET } from "./marketData.js";
 import { SHOPS, SKILLS as SHOP_SKILLS, SKILL_USE, POTION, WEAPON_FAMILY, JOB_FAMILY, OFF_HAND, SPECIALS, WARP, GUARD, weaponCap } from "./shopData.js";
 import { guildRings, blockUp, ringSpeed } from "./duelMapData.js";   // 4대4 전용 결투장
-import { usedToday, bumpToday, specialTier, specialPrice, skillEquipped, autoSlot, newBag, cleanBag, extraStat, tickBuffs, packBuffs, applyBuffs, equipped, addMat, matCount, jo, speedMul, buffLeft, giveHide, xpMul, boostOf } from "./shop.js";
+import { usedToday, bumpToday, specialTier, specialPrice, skillEquipped, autoSlot, newBag, cleanBag, extraStat, tickBuffs, packBuffs, applyBuffs, equipped, addMat, matCount, jo, speedMul, buffLeft, giveHide, xpMul, boostOf, lackOx } from "./shop.js";
 import { rollArmor, armorHpMul, armorTakeMul, armorAtkMul, armorAspd, armorSpeed, armorTick, armorOnHit, armorOnKill, armorOnHurt, packArmor, applyArmor, wearOf } from "./armor.js";
 import { BUILD } from "../net/version.js";
 import { WEAPON_SKILLS } from "./skillData.js";
@@ -105,7 +105,7 @@ import { TRAIN } from "./trainData.js";
 import { SANDBOX } from "./sandboxData.js";
 import { TEST_SERVER, TEST_GROUPS } from "./testData.js";
 import { TITLES, TITLE_BY_ID, REC_IDS, PARTY, TITLE_BITS, titleUp, titleUpText, titleStat } from "./socialData.js";
-import { accWorn, oxOf } from "./onyxData.js";
+import { ONYX, accWorn, oxOf } from "./onyxData.js";
 import { STAT_SET, statSets, gearNow, gearWear } from "./statSet.js";   // 세팅 저장 칸 — 룬 · 방어구(12월 22일)
 import { cleanXwBits } from "./christmasData.js";   // 단 산타 장신구 — 남의 화면도 그린다(스냅샷 extra.xa)
 import { skinLookOf, skinArtPath, skinWornIdx } from "./skinData.js";   // 캐릭터 스킨 · 옷장(11월 29일)
@@ -123,7 +123,7 @@ import { HIGH, highOn, HIGH_MAPS, HIGH_IDS_1200, HIGH_ELITE_IDS_1200, XMAS_IDS, 
 export { highOn } from "./highData.js";
 import { isHighMob, stepHigh, tickHigh, highDeath, highTake, highFlags } from "./highCombat.js";
 import { ABYSS, ABYSS_SCALE, ABYSS_REWARD, ABYSS_SHOP_BY_ID, GUARD_BASE, GUARD_IDS, SHARD, floorHp, floorDmg, floorMobs, floorMob, floorGuard, floorTime,
-  isGuardFloor, abyssWeek, cleanAw, rollAw, GUARD_BY_TYPE, ABYSS_FIRST, LOOK_BY_ID } from "./abyssData.js";
+  isGuardFloor, abyssWeek, cleanAw, rollAw, GUARD_BY_TYPE, ABYSS_FIRST, LOOK_BY_ID, ABYSS_JUMP, JUMP_MAX, jumpOf } from "./abyssData.js";
 import { gatherStart, tickGather, tickHerbs, packHerbs, herbNear, alchLv, convertOldPotions } from "./alchemy.js";
 import { ALCH, HERBS, POTION_CONVERT } from "./alchemyData.js";
 import { abOf, ridSeen, ridOk, ridMark, v2Buy, boxOpen, firstClaim, rankClaim, lookSet, giveText, lookBits } from "./abyssReward.js";
@@ -131,7 +131,7 @@ import { JOB_TUNE, classCut, damageKind, mageHpBonus } from "./jobTuneData.js";
 import { ELITE, eliteCount, GRACE } from "./abyssCardData.js";
 import { acBind, acAtkMul, acAspdMul, acRangeMul, acAreaMul, acHpMul, acSpeedMul, acDashDist, acDashCd, acSkillCd, acSkArea, acSkReach, acZoneSlow, acFly,
   acCritAdd, acCdmgAdd, acBurnMul, acPoisonMul, acDotDur, acSlowDur, acCc, acStart, acEnd, acChoose, acHealMul, acDeal, acAfterHit, acOnAttack, acOnSkill,
-  acOnDash, acUseCharge, acTake, acAfterHurt, acOnKill, acMobTick, acFloorStart, acFloorClear, acFloorShards, acTick, acPack, acUnpack, acPickTick } from "./abyssCards.js";
+  acOnDash, acUseCharge, acTake, acAfterHurt, acOnKill, acMobTick, acFloorStart, acFloorClear, acFloorShards, acTick, acPack, acUnpack, acPickTick, acGrantRandom } from "./abyssCards.js";
 import { advNullShield, advHealShot, advInput, advOnHit, advDmgMul, advTakeCut, advHurt, advDown, advOnKill, advDuelWin, advAimShot, advLoot, tickAdv, packAdv, applyAdv, stepAdvVisual, advOf, advSkillOf,
   advLowHp, advGiantTake, advPrecFire, advPrecLand, advLeap, advRangeMul, advGunShot, advRaidKill,
   advHpMul, advTakeMul, advHidden, advSpeedMul, advElfShot, advGunReady, advGunFired, advCanExecute, advSkillKill, EXEC_COLOR } from "./advance.js";
@@ -6045,16 +6045,23 @@ export function rpgAbyss(g, pi, req) {
   }
   if (req.op === "buy" || req.op === "open" || req.op === "first") return abyssReward(g, h, req);   // 교환 · 보관함 상자 · 최초 돌파 보상(abyssReward.js)
   if (req.op === "look") return abyssLook(g, h, req);
+  if (req.op === "tjbuy") return jumpBuy(g, h, req);   // 층 이동 주문서 사기
   if (req.op === "card" || req.op === "curse" || req.op === "reroll") return inAbyss(h) && acChoose(g, h, req.op, Number(req.i) | 0);   // 강화 카드 고르기
   if (req.op !== "enter") return false;
   const why = whyAbyss(h, g.aruns);
   if (why.length) return void sys(g, pi, why[0]);
+  const jump = Number(req.jump) | 0;               // 층 이동 주문서 — 이 층부터 오른다(0 이면 1층부터)
+  if (jump) {
+    const no = !g.server ? "층 이동 주문서는 새 서버에서만 쓸 수 있습니다" : trading(h) ? "거래 중에는 쓸 수 없습니다" : !jumpOf(h.bag, jump) ? "그 층의 이동 주문서가 없습니다" : "";
+    if (no) return void sys(g, pi, no);
+    setJump(h.bag, jump, jumpOf(h.bag, jump) - 1);
+  }
   const slot = abyssFree(g.aruns), map = abyssMap(slot);
   if (!h.admin) h.coins -= ABYSS.fee;
   g.mobs = g.mobs.filter((m) => m.map !== map);
   const crew = abyssCrew(g, h);
   const hpScale = Math.max(1, Math.max(...crew.map((o) => o.lv)) / COMBAT_RULES.dungeonScaleLevel);   // 던전과 같은 파티 배율
-  const run = { id: abyssRunId(), slot, map, f: 0, best: 0, t: 0, phase: "pick", end: 1.5, hpScale };   // 들어가자마자 카드부터 고른다
+  const run = { id: abyssRunId(), slot, map, f: jump ? jump - 1 : 0, best: 0, t: 0, phase: "pick", end: 1.5, hpScale };   // 들어가자마자 카드부터 고른다
   g.aruns.push(run);
   crew.forEach((o, i) => {
     const [sx, sy] = MAPS[map].spawn;
@@ -6062,6 +6069,10 @@ export function rpgAbyss(g, pi, req) {
     fx(g, map, { kind: "ring", x: o.x, y: o.y - 10, r: 50, color: "#9fd4ff", t: 0.5, life: 0.5 });
     sys(g, o.pi, `심연의 탑에 들어왔습니다. 층마다 ${ABYSS.time}초 · 수호자 층은 ${ABYSS.guardTime}초 안에 모두 잡으세요. 층을 깰 때마다 강화 카드를 고릅니다.`);
     acStart(g, o);                                 // 강화 카드 — 들어가자마자 한 장(abyssCards.js)
+    if (jump) {                                    // 건너뛴 층에서 골랐을 카드를 무작위로 — 카드 없이는 높은 층을 버틸 수 없다(정한 값)
+      const n = acGrantRandom(g, o, jump - 1);
+      sys(g, o.pi, `층 이동 주문서로 ${jump}층부터 오릅니다. 건너뛴 층의 강화 카드 ${n}장을 무작위로 받았습니다.`);
+    }
   });
   if (!h.admin) sys(g, pi, `입장료 ${ABYSS.fee.toLocaleString("ko-KR")}코인을 냈습니다.`);
   return true;
@@ -6241,6 +6252,37 @@ function abyssReward(g, h, req) {
   ridMark(abOf(h.bag), req.rid);
   fx(g, h.map, { kind: "call", x: h.x, y: h.y - 110, text: name, color: "#cfe6ff", t: 1.4, life: 1.4, snd: "coin", who: h.pi });
   sys(g, h.pi, `${name} — ${giveText(r.give)}을 받았습니다.`);
+  return true;
+}
+/* 층 이동 주문서(abyssData.js ABYSS_JUMP) — 오닉스로 사서 bag.tj 에 쌓고, 들어갈 때(enter 의 jump) 한 장 쓴다. 전용 서버만 판정한다.
+   같이 들어가는 파티도 그 층부터 오르고 주문서는 들어가기를 누른 사람 것만 쓴다(입장료와 같다) */
+function setJump(bag, f, n) {
+  const tj = { ...bag.tj };
+  if (n > 0) tj[f] = n; else delete tj[f];
+  if (Object.keys(tj).length) bag.tj = tj; else delete bag.tj;
+  bag.v += 1;
+}
+// 살 수 없는 까닭(없으면 "") — 화면과 서버가 같이 쓴다
+export function whyJumpBuy(h, f) {
+  if (!h || !h.loaded) return "기록을 불러오는 중입니다";
+  if (!Object.hasOwn(ABYSS_JUMP, f)) return "없는 주문서입니다";
+  if (jumpOf(h.bag, f) >= JUMP_MAX) return `한 층에 ${JUMP_MAX}장까지 가질 수 있습니다`;
+  const out = [];
+  lackOx(h, ABYSS_JUMP[f], out);
+  return out[0] || "";
+}
+function jumpBuy(g, h, req) {
+  if (!h.loaded || h.down > 0 || !ridOk(req.rid)) return false;
+  if (ridSeen(h.bag, req.rid)) return true;
+  const f = Number(req.f) | 0;
+  const why = !abyssNear(h) ? "광장의 탑 입구 곁에서 살 수 있습니다" : !g.server ? "층 이동 주문서는 새 서버에서만 살 수 있습니다"
+    : trading(h) ? "거래 중에는 살 수 없습니다" : whyJumpBuy(h, f);
+  if (why) return void sys(g, h.pi, why);
+  if (!h.admin) { h.bag.ox = oxOf(h.bag) - ABYSS_JUMP[f]; if (!h.bag.ox) delete h.bag.ox; }
+  setJump(h.bag, f, jumpOf(h.bag, f) + 1);
+  ridMark(abOf(h.bag), req.rid);
+  fx(g, h.map, { kind: "call", x: h.x, y: h.y - 110, text: `${f}층 이동 주문서`, color: "#cfe6ff", t: 1.4, life: 1.4, snd: "coin", who: h.pi });
+  sys(g, h.pi, `${f}층 이동 주문서를 ${ONYX.name} ${ABYSS_JUMP[f]}개에 샀습니다.`);
   return true;
 }
 // 예전 넷(guard5 · ticket · t_walk · t_king) — 값 · 효과 그대로. 브라우저 방장 방식에서도 된다

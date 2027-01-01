@@ -7,7 +7,7 @@
 
    가방 bag.ab — {
      b  교환 횟수 { 물품 id: [하루 날짜, 그날 횟수, 주(월요일), 그 주 횟수, 평생 횟수] }
-     fc 받은 최초 돌파 보상(ABYSS_FIRST 차례 비트) · bx 상자 보관함 { 상자 id: 회분 }
+     fc · fc2 받은 최초 돌파 보상(ABYSS_FIRST 차례 비트 — 앞 30개 · 그 뒤 30개) · bx 상자 보관함 { 상자 id: 회분 }
      own 가진 영구 외형(ABYSS_LOOKS 차례 비트) · eq 낀 외형(같은 비트) · sh 시즌 후광을 낄 수 있는 마지막 때(ms)
      cw 새 표로 받은 주간 보상의 주(최근 8개) · q 처리한 요청 id(최근 20개 — 다시 온 같은 요청은 한 번만)
      n 결과 차례 · lr 마지막 결과 { n, id, k, give, at } — 탑 창이 같은 창 안에 보여 준다 } */
@@ -18,6 +18,8 @@ import { MAT_BY_ID, matMax } from "./itemData.js";
 export const COIN_MAX = 999999999999;            // 코인 한도 — 1:1 거래 장부의 코인 칸(12자리)과 같다
 const RID = /^[A-Za-z0-9_-]{4,24}$/;             // 요청 id 모양(화면 newRid)
 const KEEP_Q = 20, KEEP_CW = 8;
+const FC_BITS = 30;                              // 돌파 비트 한 묶음 — 32비트 셈을 넘지 않게 나눈다(뒤 묶음은 fc2)
+const fcAll = (k) => 2 ** Math.min(FC_BITS, Math.max(0, ABYSS_FIRST.length - k * FC_BITS)) - 1;
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const int = (v, max) => Math.min(max, Math.max(0, Math.floor(Number(v) || 0)));
 const day10 = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
@@ -47,7 +49,7 @@ export function cleanAb(d) {
   const all = (1 << ABYSS_LOOKS.length) - 1;
   const lr = isObj(o.lr) ? { n: int(o.lr.n, 1e9), id: String(o.lr.id || "").slice(0, 32), k: String(o.lr.k || "").slice(0, 8), give: cleanGive(o.lr.give), at: int(o.lr.at, 1e15) } : null;
   return {
-    b, fc: int(o.fc, (1 << ABYSS_FIRST.length) - 1), bx, own: int(o.own, all) & all, eq: int(o.eq, all) & all, sh: int(o.sh, 1e15),
+    b, fc: int(o.fc, fcAll(0)), fc2: int(o.fc2, fcAll(1)), bx, own: int(o.own, all) & all, eq: int(o.eq, all) & all, sh: int(o.sh, 1e15),
     cw: Array.isArray(o.cw) ? [...new Set(o.cw.map(day10).filter(Boolean))].slice(-KEEP_CW) : [],
     q: Array.isArray(o.q) ? o.q.filter((x) => typeof x === "string" && RID.test(x)).slice(-KEEP_Q) : [],
     n: int(o.n, 1e9), ...(lr ? { lr } : {}),
@@ -202,7 +204,7 @@ export function boxOpen(o, id, now, pick, rng = Math.random) {
 }
 
 /* ── 생애 최초 돌파 보상 — rec.atop 으로 소급, 아래 층부터 차례로 ── */
-export const firstGot = (ab, i) => !!(ab && (ab.fc & (1 << i)));
+export const firstGot = (ab, i) => !!(ab && ((i < FC_BITS ? ab.fc : ab.fc2) & (1 << (i % FC_BITS))));
 // 단계 i 의 상태 — "got" 받음 · "ready" 받을 수 있음 · "wait" 아래 층부터 · "lock" 아직 못 닿음
 export function firstState(o, i) {
   const ab = (o && o.bag && o.bag.ab) || cleanAb(null), top = (o && o.rec && o.rec.atop) || 0;
@@ -226,7 +228,7 @@ export function firstClaim(o, i, now) {
   if (why) return { ok: false, err: why };
   const ab = abOf(o.bag), give = ABYSS_FIRST[i].give;
   giveTo(o, give);
-  ab.fc |= 1 << i;
+  ab[i < FC_BITS ? "fc" : "fc2"] |= 1 << (i % FC_BITS);
   setResult(ab, `first${ABYSS_FIRST[i].f}`, "first", give, now);
   return { ok: true, give };
 }

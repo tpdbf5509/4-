@@ -5,7 +5,7 @@
    목록은 저장 값의 차례라 뒤에만 더한다(장신구는 비트, 칭호 id 는 기록에 남는다). */
 
 import { protectSs } from "./statSet.js";   // 룬 · 방어구 세팅 칸(12월 22일) — 오닉스로 연 칸 수
-import { cleanTj } from "./abyssData.js";   // 심연의 탑 층 이동 주문서(1월 1일)
+import { cleanTj, firstSteps, plusGot } from "./abyssData.js";   // 심연의 탑 층 이동 주문서 · 돌파 추가 보상(1월 1일)
 import { protectSkin } from "./skinData.js";   // 캐릭터 스킨(11월 29일) — 저장 지킴을 함께 한다
 
 export const ONYX = {
@@ -73,6 +73,8 @@ export function cleanOx(d, b) {
   if (od) b.oxd = od;
   const tj = cleanTj(d);
   if (tj) b.tj = tj;
+  const oxf = plusGot(d);
+  if (oxf) b.oxf = oxf;
 }
 // 오늘 칸 정리 — 날짜가 없으면 칸을 두지 않는다
 const cleanOxd = (o) => (o && typeof o === "object" && typeof o.d === "string" && /^\d{4}-\d\d-\d\d$/.test(o.d)
@@ -94,6 +96,10 @@ export function protectOx(data, old) {
   if (od) bag.oxd = od; else delete bag.oxd;
   const tj = cleanTj(ob);                          // 층 이동 주문서 — 사고 쓰는 것은 전용 서버만 한다
   if (tj) bag.tj = tj; else delete bag.tj;
+  // 돌파 오닉스 — 받은 단계는 줄일 수 없고, 화면 저장으로 오른 최고 층만큼은 받은 것으로 친다(층 기록을 꾸며 오닉스를 받지 못하게)
+  const at = (x) => (x && x.rec && x.rec.atop) || 0;
+  const oxf = Math.max(plusGot(ob), at(data) > at(old) ? firstSteps(at(data)) : 0);
+  if (oxf) bag.oxf = oxf; else delete bag.oxf;
   const p = bag.p && typeof bag.p === "object" ? { ...bag.p } : null;
   if (p) {
     for (const g of OX_GOODS) {

@@ -126,7 +126,7 @@ import { ABYSS, ABYSS_SCALE, ABYSS_REWARD, ABYSS_SHOP_BY_ID, GUARD_BASE, GUARD_I
   isGuardFloor, abyssWeek, cleanAw, rollAw, GUARD_BY_TYPE, ABYSS_FIRST, LOOK_BY_ID, ABYSS_JUMP, JUMP_MAX, jumpOf } from "./abyssData.js";
 import { gatherStart, tickGather, tickHerbs, packHerbs, herbNear, alchLv, convertOldPotions } from "./alchemy.js";
 import { ALCH, HERBS, POTION_CONVERT } from "./alchemyData.js";
-import { abOf, ridSeen, ridOk, ridMark, v2Buy, boxOpen, firstClaim, rankClaim, lookSet, giveText, lookBits } from "./abyssReward.js";
+import { abOf, ridSeen, ridOk, ridMark, v2Buy, boxOpen, firstClaim, firstClaimAll, rankClaim, lookSet, giveText, lookBits } from "./abyssReward.js";
 import { JOB_TUNE, classCut, damageKind, mageHpBonus } from "./jobTuneData.js";
 import { ELITE, eliteCount, GRACE } from "./abyssCardData.js";
 import { acBind, acAtkMul, acAspdMul, acRangeMul, acAreaMul, acHpMul, acSpeedMul, acDashDist, acDashCd, acSkillCd, acSkArea, acSkReach, acZoneSlow, acFly,
@@ -6247,6 +6247,7 @@ function abyssReward(g, h, req) {
   let r, name;
   if (req.op === "buy") { r = v2Buy(h, String(req.id), now, pick); name = ABYSS_SHOP_BY_ID[req.id] ? ABYSS_SHOP_BY_ID[req.id].name : ""; }
   else if (req.op === "open") { r = boxOpen(h, String(req.id), now, pick); name = "상자"; }
+  else if (req.id === "all") { r = firstClaimAll(h, now); name = "최초 돌파 보상"; }
   else { const i = Number(req.id) | 0; r = firstClaim(h, i, now); name = ABYSS_FIRST[i] ? `${ABYSS_FIRST[i].f}층 최초 돌파 보상` : ""; }
   if (!r.ok) return void sys(g, h.pi, r.err);
   ridMark(abOf(h.bag), req.rid);

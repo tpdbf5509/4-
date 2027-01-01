@@ -214,13 +214,33 @@ test('400층 — 마흔 단계를 한 번씩, 둘째 비트 묶음(fc2)도 저�
   assert.deepEqual(ABYSS_FIRST.map((F) => F.f), Array.from({ length: 40 }, (_, i) => (i + 1) * 10));
   ABYSS_FIRST.forEach((_, i) => first(g, 0, i));
   assert(ABYSS_FIRST.every((_, i) => firstState(h, i) === 'got'));
-  assert.equal(m(h, SHARD), 500 * 6 + 1000 * 6); assert.equal(m(h, SEAL), 18);
+  assert.equal(m(h, SHARD), 9000 + 41000, "본 보상 9,000 + 추가 층 × 5"); assert.equal(m(h, SEAL), 18 + 16); assert.equal(h.bag.ox, 50 * 40);
   const w2 = world([{}]);
   rpgJoin(w2.g, 0, { ...heroRecord(h, {}), ts: 1 }, 'p0');
   const before = JSON.stringify(w2.g.heroes[0].bag.ab.bx);
   ABYSS_FIRST.forEach((_, i) => first(w2.g, 0, i));
   assert.equal(JSON.stringify(w2.g.heroes[0].bag.ab.bx), before, '두 번 받지 않는다');
-  assert.equal(m(w2.g.heroes[0], SHARD), 9000);
+  assert.equal(m(w2.g.heroes[0], SHARD), 50000); assert.equal(w2.g.heroes[0].bag.ox, 2000);
+});
+
+test('돌파 추가 보상 — 예전에 받은 층은 추가만 · 모두 받기 · 오닉스를 꾸며 받지 못한다', () => {
+  // 130층까지 본 보상을 이미 받은 136층 캐릭터
+  const { g } = world([{ rec: { atop: 136 }, ab: { fc: (1 << 12) - 1 } }]), h = g.heroes[0], coins = h.coins;
+  assert.deepEqual(ABYSS_FIRST.map((_, i) => firstState(h, i)).slice(0, 14), ['ready', ...Array(12).fill('wait'), 'lock']);
+  first(g, 0, 'all');
+  assert.equal(h.bag.ox, 50 * 13); assert.equal(h.coins - coins, 10000 * 910); assert.equal(m(h, SHARD), 5 * 910); assert.equal(m(h, SEAL), 4);
+  assert.deepEqual(h.bag.ab.bx, { abyss_world_supply: 2 }, '상자는 안 받았던 130층 것만');
+  assert.equal(h.bag.ab.lr.give.ox, 650);
+  first(g, 0, 'all'); assert.equal(h.bag.ox, 650, '두 번 받지 않는다'); assert.match(last(g, 0), /없습니다/);
+  // 자리가 없는 단계에서 멈추고 그 앞까지는 받는다
+  const full = world([{ rec: { atop: 30 }, ab: { bx: { abyss_treasure: 99 } } }]), f = full.g.heroes[0];
+  first(full.g, 0, 'all'); assert.equal(f.bag.ox, 50); assert.equal(f.bag.oxf, 1);
+  // 화면 저장 — 받은 단계를 지우거나 최고 층을 꾸며도 오닉스가 더 나오지 않는다. 층 기록이 그대로면 못 받은 몫은 남는다
+  const old = { rec: { atop: 50 }, bag: { oxf: 2 } };
+  assert.equal(protectOx({ rec: { atop: 50 }, bag: {} }, old).bag.oxf, 2);
+  assert.equal(protectOx({ rec: { atop: 400 }, bag: {} }, old).bag.oxf, 40);
+  assert.equal(protectOx({ rec: { atop: 400 }, bag: {} }).bag.oxf, 40, '새 계정');
+  assert.equal(protectOx({ rec: {}, bag: {} }).bag.oxf, undefined);
 });
 
 test('층 이동 주문서 — 사기 · 쓰기 · 모자람 · 저장 보호', () => {

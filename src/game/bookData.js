@@ -38,7 +38,7 @@ import { ADV, ADV_CLASSES, ADV_MASTERY, ADV_TRAITS, traitAt, ADV_BY_ID, ADV_BODY
 import { JOB_TUNE } from "./jobTuneData.js";
 import { TRIAL } from "./trainData.js";
 import { GUIDE } from "./guideData.js";
-import { ABYSS, ABYSS_SCALE, ABYSS_REWARD, ABYSS_SHOP, ABYSS_FIRST, ABYSS_JUMP, JUMP_FLOORS, GUARDIANS, rankReward } from "./abyssData.js";
+import { ABYSS, ABYSS_SCALE, ABYSS_REWARD, ABYSS_SHOP, ABYSS_FIRST, FIRST_PLUS, firstPlus, ABYSS_JUMP, JUMP_FLOORS, GUARDIANS, rankReward } from "./abyssData.js";
 import { giveText } from "./abyssReward.js";
 const OLD_W = "2026-11-02";   // 11월 1일 책은 그때 보상표(예전 상위 10)를 적는다
 // 지난 패치노트는 그때 있던 전직만 — 10월 31일 암살자 · 엘프를 더하기 전
@@ -57,6 +57,11 @@ const DEEP_WAS = { mob: [226100, 279650, 339150, 404600, 476000, 553350, 636650,
 const mixLines = () => POTIONS.filter((p) => p.craft).map((p) => RECIPE_BY_ID[p.id]).sort((a, b) => a.lv - b.lv)
   .map((r) => `${POTIONS.find((p) => p.id === r.id).name} · ${Object.keys(r.mats).map((m) => ALCH_MAT_BY_ID[m].name).join(", ")}`);
 const PATCH_RAW = [
+  { id: "patch-2027-01-01-tower-onyx", title: "패치노트 · 1월 1일 (3)", sub: "돌파 보상 추가", color: "#8fa8c8",
+    pages: [{ h: "돌파 보상 추가", p: [`10층마다 처음 한 번 받는 돌파 보상에 오닉스 ${FIRST_PLUS.ox}개를 더했습니다. 400층까지 모두 ${(FIRST_PLUS.ox * ABYSS_FIRST.length).toLocaleString("ko-KR")}개입니다.`,
+      `심연의 파편은 층의 ${FIRST_PLUS.shard}배, 코인은 층 × ${FIRST_PLUS.coins.toLocaleString("ko-KR")}만큼 더 받습니다. 100층이면 ${giveText(firstPlus(100))}입니다.`,
+      `${FIRST_PLUS.sealEvery}층마다 탑의 인장 ${FIRST_PLUS.seal}개도 받습니다.`,
+      "전에 받던 상자와 외형, 칭호에 더해 받습니다. 앞서 보상을 받은 층도 추가 보상을 받을 수 있습니다.", "돌파 보상 탭에 「모두 받기」 단추가 생겼습니다."] }] },
   { id: "patch-2027-01-01-tower-jump", title: "패치노트 · 1월 1일 (2)", sub: "심연의 탑 400층 · 층 이동 주문서", color: "#8fa8c8",
     pages: [
       { h: "돌파 보상 400층", p: ["돌파 보상이 10~100층에서 10~400층으로 늘었습니다. 110층부터 400층까지 10층마다 하나씩 모두 30개입니다.",

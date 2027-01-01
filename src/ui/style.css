@@ -2669,6 +2669,7 @@ button.forge-stage:disabled { cursor: default; }
 .abyss-picks button { padding: 8px 6px; cursor: pointer; font-family: inherit; font-size: 12px; letter-spacing: -0.02em; color: var(--sh-text);
   background: transparent; border: 1px solid var(--sh-line); border-radius: 8px; }
 .abyss-picks button.on { border-color: var(--sh-gold); color: var(--sh-gold); }
+.abyss-goods .abyss-plus { display: block; color: var(--sh-text); }
 .abyss-jumps { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 6px; }
 .abyss-jumps button { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .abyss-jumps b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 15px; }

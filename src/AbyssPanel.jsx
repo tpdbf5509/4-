@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ABYSS, ABYSS_SHOP, ABYSS_REWARD, ABYSS_RANK, ABYSS_BOXES, ABYSS_FIRST, ABYSS_LOOKS, LOOK_BY_ID, LOOK_SLOTS, SHOP_CATS, RANK_TIERS,
-  SHARD, SEAL, rankReward, abyssWeek, prevWeek, weekTop, cleanAw, floorMob, costsOf, ABYSS_JUMP, JUMP_FLOORS, jumpOf } from "./game/abyssData.js";
+  SHARD, SEAL, rankReward, abyssWeek, prevWeek, weekTop, cleanAw, floorMob, costsOf, ABYSS_JUMP, JUMP_FLOORS, jumpOf, FIRST_PLUS, firstSteps, firstPlus } from "./game/abyssData.js";
 import { DEEP_MAPS } from "./game/deepData.js";
 import { whyAbyss, whyAbyssBuy, whyJumpBuy } from "./game/rpg.js";
 import { ONYX, oxOf } from "./game/onyxData.js";
 import { MAT_BY_ID, matMax } from "./game/itemData.js";
-import { whyV2Buy, whyBoxOpen, buyLeft, limitText, firstState, whyFirst, giveText, lookOwned, cleanAb } from "./game/abyssReward.js";
+import { whyV2Buy, whyBoxOpen, buyLeft, limitText, firstState, whyFirst, firstGot, giveText, lookOwned, cleanAb } from "./game/abyssReward.js";
 import { drawLookPreview } from "./game/abyssLookArt.js";
 import { TITLE_BY_ID } from "./game/socialData.js";
 import { abyssTop } from "./net/rpgSave.js";
@@ -66,7 +66,7 @@ export default function AbyssPanel({ self, crew, names, room, selfName, act, onC
   const myPrev = board?.me?.prev || 0, claimed = aw.cl === lastWeek || ab.cw.includes(lastWeek) || !!board?.me?.claimed;
   const nextZone = (f) => DEEP_MAPS.find((d) => d.id === floorMob(f).type)?.mob.name;
   const boxN = Object.values(ab.bx).reduce((n, x) => n + x, 0);
-  const readyN = ABYSS_FIRST.filter((_, i) => firstState(self, i) === "ready").length;
+  const readyN = ABYSS_FIRST.slice(0, firstSteps(top)).filter((_, i) => firstState(self, i) !== "got").length;   // 아래부터 차례로 받으니 깬 층 가운데 남은 것 모두
   return (
     <>
       <div className="rpg-menu-back" onClick={onClose} />
@@ -179,7 +179,8 @@ export default function AbyssPanel({ self, crew, names, room, selfName, act, onC
                 <div><small>받은 보상</small><b>{ABYSS_FIRST.filter((_, i) => firstState(self, i) === "got").length} / {ABYSS_FIRST.length}</b></div>
                 <div><small>받을 수 있음</small><b>{readyN}</b></div>
               </div>
-              <p className="abyss-note">캐릭터마다 단계별로 한 번 받습니다. 예전에 깬 층도 그대로 셉니다. 아래 층부터 차례로 받고, 상자는 보관함으로 갑니다.</p>
+              <p className="abyss-note">캐릭터마다 단계별로 한 번 받습니다. 예전에 깬 층도 그대로 셉니다. 아래 층부터 차례로 받고, 상자는 보관함으로 갑니다. 단계마다 {ONYX.name} {FIRST_PLUS.ox}개와 파편, 코인을 더 받습니다. 앞서 받은 층도 추가 보상은 받을 수 있습니다.</p>
+              {readyN > 0 && <div className="adv-acts"><button type="button" className="shop-btn main" disabled={!srv} title={srv ? "" : "새 서버에서만 받을 수 있습니다"} onClick={() => send({ op: "first", id: "all" })}>모두 받기 · {readyN}단계</button></div>}
               <ul className="abyss-goods abyss-first">
                 {ABYSS_FIRST.map((F, i) => {
                   const st = firstState(self, i), w = srv ? whyFirst(self, i) : "새 서버에서만 받을 수 있습니다";
@@ -190,10 +191,11 @@ export default function AbyssPanel({ self, crew, names, room, selfName, act, onC
                       <div className="abyss-g-main">
                         <span>{F.f}층 · {look ? `외형 「${look.name}」` : title ? `칭호 「${title.name}」` : giveText(F.give)}</span>
                         <small>{look ? `${LOOK_SLOTS[look.slot]} · ${look.note}` : title ? `${titleUpLine(title)} · 칭호 창에서 단다` : F.give.bx ? boxLine(Object.keys(F.give.bx)[0]) : "교환 탭에서 씁니다"}</small>
+                        <small className="abyss-plus">추가 · {giveText(firstPlus(F.f))}{st !== "got" && firstGot(self.bag?.ab, i) ? " (이것만 남음)" : ""}</small>
                       </div>
                       <div className="abyss-g-side">
                         <em className={`abyss-state ${st}`}>{st === "got" ? "수령 완료" : st === "ready" ? "수령 가능" : st === "wait" ? "아래 층부터" : `잠금 · ${Math.min(top, F.f)}/${F.f}층`}</em>
-                        {st === "ready" && <button type="button" className="shop-btn main" disabled={!!w} title={w} onClick={() => send({ op: "first", id: i })}>받기</button>}
+                        {st === "ready" && <button type="button" className="shop-btn" disabled={!!w} title={w} onClick={() => send({ op: "first", id: i })}>받기</button>}
                       </div>
                       {st === "ready" && w && <p className="abyss-why">{w}</p>}
                     </li>

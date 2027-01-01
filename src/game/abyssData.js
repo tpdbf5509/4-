@@ -237,6 +237,20 @@ export const ABYSS_FIRST = [
   ...Array.from({ length: 30 }, (_, i) => ({ f: 110 + i * 10, give: FIRST_HIGH[i % 10](1 + Math.floor(i / 10)) })),
 ];
 
+/* 돌파 추가 보상(1월 1일 사용자 「10층씩 도달할 때마다 오닉스 50개 · 보상 더 좋게」) — 위 보상에 더해 단계마다 한 번 받는다.
+   예전에 위 보상을 받은 층도 추가 보상은 받는다. 받은 단계 수는 bag.oxf(아래부터 차례로 세는 수) — 오닉스가 들어 장부가 지킨다(onyxData.js protectOx) */
+export const FIRST_PLUS = {
+  ox: 50,                 // 단계마다 오닉스(사용자 값)
+  shard: 5,               // 층 × 이만큼 심연의 파편 — 10층 50개, 100층 500개(정한 값)
+  coins: 10000,           // 층 × 이만큼 코인 — 10층 10만, 100층 100만(정한 값)
+  sealEvery: 50, seal: 2, // 50층마다 탑의 인장(정한 값)
+};
+export const firstPlus = (f) => ({ ox: FIRST_PLUS.ox, coins: f * FIRST_PLUS.coins,
+  m: { [SHARD]: f * FIRST_PLUS.shard, ...(f % FIRST_PLUS.sealEvery ? {} : { [SEAL]: FIRST_PLUS.seal }) } });
+// 어느 층까지 깼으면 몇 단계인가 · 받은 추가 보상 단계 수
+export const firstSteps = (top) => ABYSS_FIRST.filter((F) => F.f <= (Number(top) || 0)).length;
+export const plusGot = (bag) => Math.min(ABYSS_FIRST.length, Math.max(0, Math.floor(Number(bag && bag.oxf) || 0)));
+
 /* 층 이동 주문서(1월 1일 사용자) — 오닉스로 사서 한 장을 쓰면 그 층부터 오른다. 값은 모두 5의 배수.
    10~60층과 100층은 사용자 값, 70 · 80 · 90층은 60 → 100층 사이를 80씩 고르게 이은 정한 값.
    가진 장수는 가방 bag.tj = { 층: 장 } — 오닉스로 산 것이라 화면 저장으로 늘릴 수 없다(onyxData.js protectOx) */

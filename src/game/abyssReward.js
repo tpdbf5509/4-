@@ -11,9 +11,10 @@
      own 가진 영구 외형(ABYSS_LOOKS 차례 비트) · eq 낀 외형(같은 비트) · sh 시즌 후광을 낄 수 있는 마지막 때(ms)
      cw 새 표로 받은 주간 보상의 주(최근 8개) · q 처리한 요청 id(최근 20개 — 다시 온 같은 요청은 한 번만)
      n 결과 차례 · lr 마지막 결과 { n, id, k, give, at } — 탑 창이 같은 창 안에 보여 준다 } */
-import { ABYSS_SHOP_BY_ID, ABYSS_BOXES, BOX_IDS, ABYSS_BOX_MAX, ABYSS_LOOKS, LOOK_BY_ID, ABYSS_FIRST, SHARD, SEAL,
+import { ABYSS_SHOP_BY_ID, ABYSS_BOXES, BOX_IDS, ABYSS_BOX_MAX, ABYSS_LOOKS, LOOK_BY_ID, ABYSS_FIRST, firstPlus, plusGot, SHARD, SEAL,
   costsOf, abyssDay, abyssWeek, weekReset, rankReward, cleanAw, rollAw } from "./abyssData.js";
 import { MAT_BY_ID, matMax } from "./itemData.js";
+import { ONYX, oxOf } from "./onyxData.js";
 
 export const COIN_MAX = 999999999999;            // 코인 한도 — 1:1 거래 장부의 코인 칸(12자리)과 같다
 const RID = /^[A-Za-z0-9_-]{4,24}$/;             // 요청 id 모양(화면 newRid)
@@ -30,6 +31,7 @@ function cleanGive(v) {
   const o = {};
   if (isObj(v.m)) { const m = {}; Object.keys(v.m).forEach((id) => { if (MAT_BY_ID[id]) m[id] = int(v.m[id], 1e6); }); o.m = m; }
   if (v.coins) o.coins = int(v.coins, COIN_MAX);
+  if (v.ox) o.ox = int(v.ox, ONYX.max);
   if (isObj(v.bx)) { const bx = {}; Object.keys(v.bx).forEach((id) => { if (ABYSS_BOXES[id]) bx[id] = int(v.bx[id], ABYSS_BOX_MAX); }); o.bx = bx; }
   if (typeof v.look === "string" && LOOK_BY_ID[v.look]) o.look = v.look;
   if (typeof v.rec === "string" && v.rec.length <= 12) o.rec = v.rec;
@@ -99,6 +101,7 @@ export function giveRoom(o, give) {
     if (have(o, id) + n > matMax(id)) return `${MAT_BY_ID[id].name}을 더 가질 수 없습니다(최대 ${matMax(id).toLocaleString("ko-KR")}개)`;
   }
   if (g.coins && (Number(o.coins) || 0) + g.coins > COIN_MAX) return "코인을 더 가질 수 없습니다";
+  if (g.ox && oxOf(o.bag) + g.ox > ONYX.max) return `${ONYX.name}를 더 가질 수 없습니다`;
   for (const [id, n] of Object.entries(g.bx || {})) if (((ab.bx && ab.bx[id]) || 0) + n > ABYSS_BOX_MAX) return `${ABYSS_BOXES[id].name}을 보관함에 더 둘 수 없습니다(최대 ${ABYSS_BOX_MAX}회분)`;
   if (g.look && !LOOK_BY_ID[g.look].season && (ab.own & (1 << LOOK_BY_ID[g.look].i))) return "이미 가진 외형입니다";
   if (g.rec && ((o.rec && o.rec[g.rec]) || 0) > 0) return "이미 받은 칭호입니다";
@@ -110,6 +113,7 @@ function giveTo(o, give) {
   if (!isObj(bag.m)) bag.m = {};
   for (const [id, n] of Object.entries(g.m || {})) if (n > 0) bag.m[id] = have(o, id) + n;
   if (g.coins) o.coins = (Number(o.coins) || 0) + g.coins;
+  if (g.ox) bag.ox = oxOf(bag) + g.ox;
   for (const [id, n] of Object.entries(g.bx || {})) if (n > 0) ab.bx[id] = (ab.bx[id] || 0) + n;
   if (g.look && !LOOK_BY_ID[g.look].season) ab.own |= 1 << LOOK_BY_ID[g.look].i;
   if (g.rec) { if (!isObj(o.rec)) o.rec = {}; o.rec[g.rec] = 1; }   // 칭호는 칭호 규칙(awardTitles)이 곧 준다
@@ -118,6 +122,7 @@ function giveTo(o, give) {
 const won = (n) => Number(n || 0).toLocaleString("ko-KR");
 export function giveText(give) {
   const g = give || {}, out = [];
+  if (g.ox) out.push(`${ONYX.name} ${won(g.ox)}개`);
   Object.entries(g.m || {}).forEach(([id, n]) => { if (n) out.push(`${MAT_BY_ID[id] ? MAT_BY_ID[id].name : id} ${won(n)}개`); });
   if (g.coins) out.push(`${won(g.coins)}코인`);
   Object.entries(g.bx || {}).forEach(([id, n]) => { if (n) out.push(`${ABYSS_BOXES[id] ? ABYSS_BOXES[id].name : id} ${n}회분`); });
@@ -205,14 +210,27 @@ export function boxOpen(o, id, now, pick, rng = Math.random) {
 
 /* ── 생애 최초 돌파 보상 — rec.atop 으로 소급, 아래 층부터 차례로 ── */
 export const firstGot = (ab, i) => !!(ab && ((i < FC_BITS ? ab.fc : ab.fc2) & (1 << (i % FC_BITS))));
+// 단계 i 를 다 받았나 — 상자 · 외형(fc) 과 추가 보상(bag.oxf) 둘 다
+const firstAll = (o, i) => firstGot(o.bag && o.bag.ab, i) && i < plusGot(o.bag);
 // 단계 i 의 상태 — "got" 받음 · "ready" 받을 수 있음 · "wait" 아래 층부터 · "lock" 아직 못 닿음
 export function firstState(o, i) {
-  const ab = (o && o.bag && o.bag.ab) || cleanAb(null), top = (o && o.rec && o.rec.atop) || 0;
-  if (firstGot(ab, i)) return "got";
+  const top = (o && o.rec && o.rec.atop) || 0;
+  if (!o) return "lock";
+  if (firstAll(o, i)) return "got";
   if (top < ABYSS_FIRST[i].f) return "lock";
-  for (let k = 0; k < i; k++) if (!firstGot(ab, k)) return "wait";
+  for (let k = 0; k < i; k++) if (!firstAll(o, k)) return "wait";
   return "ready";
 }
+// 두 몫을 더한다 — 외형 · 칭호는 한쪽에만 있다
+export function addGive(a, b) {
+  const sum = (x, y) => { const r = { ...x }; Object.entries(y || {}).forEach(([k, n]) => { r[k] = (r[k] || 0) + n; }); return r; };
+  const o = { ...a, ...b };
+  for (const k of ["m", "bx"]) if (a[k] || b[k]) o[k] = sum(a[k], b[k]);
+  for (const k of ["ox", "coins"]) if (a[k] || b[k]) o[k] = (a[k] || 0) + (b[k] || 0);
+  return o;
+}
+// 단계 i 에서 아직 안 받은 몫 — 상자 · 외형을 예전에 받았으면 추가 보상만
+export const firstDue = (o, i) => addGive(firstGot(o.bag && o.bag.ab, i) ? {} : ABYSS_FIRST[i].give, i < plusGot(o.bag) ? {} : firstPlus(ABYSS_FIRST[i].f));
 export function whyFirst(o, i) {
   if (!o || !o.bag) return "기록을 불러오는 중입니다";
   const F = ABYSS_FIRST[i];
@@ -221,15 +239,35 @@ export function whyFirst(o, i) {
   if (st === "got") return "이미 받은 보상입니다";
   if (st === "lock") return `${F.f}층을 깨면 받습니다`;
   if (st === "wait") return "아래 층 보상부터 받아 주세요";
-  return giveRoom(o, F.give);
+  return giveRoom(o, firstDue(o, i));
+}
+function firstTake(o, i) {
+  const ab = abOf(o.bag), give = firstDue(o, i);
+  giveTo(o, give);
+  ab[i < FC_BITS ? "fc" : "fc2"] |= 1 << (i % FC_BITS);
+  o.bag.oxf = Math.max(plusGot(o.bag), i + 1);
+  return give;
 }
 export function firstClaim(o, i, now) {
   const why = whyFirst(o, i);
   if (why) return { ok: false, err: why };
-  const ab = abOf(o.bag), give = ABYSS_FIRST[i].give;
-  giveTo(o, give);
-  ab[i < FC_BITS ? "fc" : "fc2"] |= 1 << (i % FC_BITS);
-  setResult(ab, `first${ABYSS_FIRST[i].f}`, "first", give, now);
+  const give = firstTake(o, i);
+  setResult(abOf(o.bag), `first${ABYSS_FIRST[i].f}`, "first", give, now);
+  return { ok: true, give };
+}
+// 받을 수 있는 단계를 아래부터 모두 받는다 — 자리가 없는 단계에서 멈춘다
+export function firstClaimAll(o, now) {
+  let give = null, why = "받을 수 있는 보상이 없습니다";
+  for (let i = 0; i < ABYSS_FIRST.length; i++) {
+    const st = firstState(o, i);
+    if (st === "got") continue;
+    if (st !== "ready") break;
+    const w = whyFirst(o, i);
+    if (w) { why = w; break; }
+    give = addGive(give || {}, firstTake(o, i));
+  }
+  if (!give) return { ok: false, err: why };
+  setResult(abOf(o.bag), "firstAll", "first", give, now);
   return { ok: true, give };
 }
 

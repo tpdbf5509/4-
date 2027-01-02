@@ -1,5 +1,6 @@
 /* 월드보스 전용 그림과 위험지역. 기존 캐릭터 스킬 효과는 재사용하지 않는다.
    공격 · 독 웅덩이 · 기절 · 합동 공격 · 토벌 연출은 pixelfx 픽셀 시트(worldBossPxArt.js)로 먼저 그리고, 못 불러오면 아래 코드 그림으로 그린다. */
+import {drawPixel} from './plazaPixelArt.js';
 import {WORLD_BOSS as C,WORLD_BOSSES,EVENT_BOSSES,WORLD_BOSS_BY_TYPE,WORLD_BOSS_PATTERNS} from './worldBossData.js';
 import {SANTA_TONE,drawSantaGround,drawSantaImpact,drawSantaRest,drawSantaSnowField} from './santaBossArt.js';
 import {bloom,sparks,ring,bolt} from './combatFx.js';
@@ -285,11 +286,13 @@ export function drawWorldBossPortal(ctx,g,n,time){
   const a=g.wb?.active,open=a?.phase==='fight',color=open?'#f3ce7c':'#8fb6c8',{x,y}=n;
   ctx.save();ctx.translate(x,y);ctx.fillStyle='rgba(18,13,9,.35)';ctx.beginPath();ctx.ellipse(0,8,85,25,0,0,TAU);ctx.fill();
   bloom(ctx,0,-90,110,color,open?.55:.3);
+  if(!drawPixel(ctx,'boss',0,14,time)){   // 도트 광장이 아니면 예전 코드 그림
   ctx.fillStyle='#3b2b24';ctx.strokeStyle='#b5965a';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(0,-93,66,99,0,0,TAU);ctx.fill();ctx.stroke();
   ctx.save();ctx.beginPath();ctx.ellipse(0,-93,56,89,0,0,TAU);ctx.clip();ctx.fillStyle='#172d3a';ctx.fillRect(-60,-190,120,200);
   for(let i=0;i<8;i++){const p=(i/8+time*.1)%1;ctx.strokeStyle=i%2?color:'#afdfe8';ctx.globalAlpha=.2+(1-p)*.6;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(Math.sin(time+i)*10,-93,8+p*53,12+p*80,Math.sin(time)*.2,0,TAU);ctx.stroke();}ctx.restore();
   ctx.fillStyle='#746244';ctx.strokeStyle='#c3a16a';ctx.lineWidth=2;
   for(const k of [-1,1]){ctx.fillRect(k*72-12,-105,24,120);ctx.strokeRect(k*72-12,-105,24,120);for(let i=0;i<3;i++){ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(k*72-5,-82+i*32);ctx.lineTo(k*72+5,-75+i*32);ctx.lineTo(k*72-5,-68+i*32);ctx.stroke();}}
+  }
   ctx.font="15px 'Do Hyeon',sans-serif";ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(open?'보스 출현 · 입장 가능':'400레벨 3인 이상 도전',0,40);ctx.restore();
 }
 

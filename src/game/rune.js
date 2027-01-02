@@ -6,6 +6,7 @@
 import { RUNES, RUNE_SUBS, RUNE, RUNE_LINKS, RUNE_COND, RUNE_UNIQUE, interOf, runeVal, runeCost } from "./runeData.js";
 import { isRuneDg } from "./dungeonData.js";
 import { petAdd, petOn } from "./christmas.js";   // 크리스마스 펫 — 능력치를 룬 합에 더한다
+import { acShieldDur } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 1
 import { duelShield, inDuel } from "./duelBalance.js";   // 결투장 보호막 60% — 서로 부르지만 함수 안에서만 쓴다
 import { titleRune } from "./socialData.js";      // 칭호 % 몫(성탄의 별지기) — 룬 합에 더한다
 
@@ -240,7 +241,7 @@ export function runeUnique(h, id) {
 function giveShield(h, amt, dur) {
   const st = stOf(h);
   const v = Math.round(duelShield(h, amt));       // 받는 보호막량 · 결투장 60%
-  st.sh = Math.max(st.sh || 0, v); st.shT = st.now + dur;
+  st.sh = Math.max(st.sh || 0, v); st.shT = st.now + dur * acShieldDur(h);
   return v;
 }
 // 때린 쪽이 가까이 있는가 — 근접 · 원거리 공격 구분

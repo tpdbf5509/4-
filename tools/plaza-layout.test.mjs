@@ -48,3 +48,21 @@ test('대화 상대끼리 붙지 않고 모두 맵 안이다 · 칩 상자는 �
   const box = GM_SPOTS.find((s) => s.id === 'box'), casino = SHOPS.find((s) => s.id === 'casino');
   assert.ok(dist(box.x, box.y, casino.x, casino.y) < 160);
 });
+
+// 도트 광장(2027년 1월 2일, 테스트 서버만) — 배치는 불러올 때 정해지므로 따로 띄워서 본다
+test('도트 광장 — 차례가 같고, 돌아오는 자리가 비어 있고, 서로 붙지 않는다', () => {
+  const load = (flag) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `globalThis.__PLAZA_PIXEL__=${flag};
+    const {MAPS}=await import('./src/game/rpg.js'),{PLAZA_PIXEL,PIXEL_POS}=await import('./src/game/plazaLayout.js');const M=MAPS.plaza;
+    console.log(JSON.stringify({on:PLAZA_PIXEL,pos:PIXEL_POS,spawn:M.spawn,npcs:M.npcs.map(({id,x,y})=>({id,x,y})),gates:M.gates.map(({to,x,y,r})=>({to,x,y,r})),blocks:M.blocks.map(({x,y,r})=>({x,y,r}))}))`], { encoding: 'utf8' }).trim().split('\n').pop());
+  const px = load(true), now = load(false);
+  assert.equal(px.on, true); assert.equal(now.on, false);   // 깃발이 없으면 실제 게임은 지금 배치
+  assert.deepEqual(now.spawn, M.spawn); assert.deepEqual(now.npcs.map((n) => [n.x, n.y]), M.npcs.map((n) => [n.x, n.y]));
+  assert.deepEqual(px.npcs.map((n) => n.id), now.npcs.map((n) => n.id)); assert.deepEqual(px.gates.map((g) => g.to), now.gates.map((g) => g.to));
+  for (const k of ['spawn', 'villageBack', 'fieldBack', 'trainBack', 'eventBack', 'gmBack', 'abyssBack', 'deepBack', 'raceBack']) {
+    const [x, y] = px.pos[k];
+    assert.ok(!px.blocks.some((b) => inside(x, y, b)), `${k} 가 막힘 안`);
+    assert.ok(!px.gates.some((g) => inside(x, y, g)), `${k} 가 문 안`);
+  }
+  for (const a of px.npcs) for (const b of px.npcs) if (a.id < b.id) assert.ok(dist(a.x, a.y, b.x, b.y) >= 130, `${a.id} · ${b.id}`);
+  for (const g of px.gates) assert.ok(!px.blocks.some((b) => Math.hypot(g.x - b.x, (g.y - b.y) / RPG.squash) < g.r + b.r), g.to);
+});

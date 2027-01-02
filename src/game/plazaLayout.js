@@ -33,9 +33,35 @@ const NEW = {
   race: [210, 650], raceBack: [300, 700],
 };
 
-// 지금 배치 값을 받아, 새 배치를 쓰면 NEW 값으로 바꿔 준다
-export const pz = (key, x, y) => { const p = PLAZA_NEW && NEW[key]; return p ? { x: p[0], y: p[1] } : { x, y }; };
-export const pzA = (key, xy) => { const p = PLAZA_NEW && NEW[key]; return p ? [p[0], p[1]] : xy; };
+/* 도트 광장(2027년 1월 2일 사용자 「광장 맵을 도트로 새로 짜보자. 테스트 서버에만」) — 길과 자리를 다시 짠 세 번째 배치.
+   화면은 ?test, 서버는 테스트 전용 워커(__PLAZA_PIXEL__)에서만 켜진다. 실제 게임에 열 때 PLAZA_PX.live 를 true 로 바꾼다.
+   바닥 그림이 이 자리를 읽어 그려지므로 고치면 python3 tools/pixel-plaza.py 를 다시 돌린다 */
+export const PLAZA_PX = { live: false };
+const PX_FLAG = typeof __PLAZA_PIXEL__ !== "undefined" ? __PLAZA_PIXEL__ : globalThis.__PLAZA_PIXEL__;
+export const PLAZA_PIXEL = !!(PLAZA_PX.live || PX_FLAG || TEST_MODE);
+export const PIXEL_POS = {
+  spawn: [900, 900], villageBack: [900, 280],
+  fieldGate: [1700, 640], fieldBack: [1560, 650], trainGate: [100, 640], trainBack: [240, 650],   // 동서 큰길의 양 끝
+  // 장비 골목 — 서북 거리를 따라 나란히
+  weapon: [250, 350], forge: [415, 300], skill: [580, 350], alchemist: [400, 480],
+  // 살림 장 — 동북 거리
+  potion: [1220, 350], scroll: [1385, 300], junk: [1550, 350], guard: [1590, 530], event: [1340, 490], eventBack: [1340, 550],
+  // 맞이 마당
+  honor: [1070, 270], adv: [735, 270],
+  // 분수 쉼터
+  questmaster: [1090, 790], market: [700, 810], collector: [1010, 1060],
+  // 황금 모퉁이
+  casino: [1350, 840], onyx: [1530, 880], gmBox: [1440, 750], gmBack: [1440, 690],
+  abyss: [1220, 1100], abyssBack: [1330, 1070], worldBoss: [1670, 1100],
+  // 관문 터
+  dgGate: [560, 1060], dgNpc: [720, 1040], guild: [330, 870], deep: [135, 910], deepBack: [235, 940],
+  race: [450, 750], raceBack: [520, 710],
+};
+
+// 지금 배치 값을 받아, 새 배치를 쓰면 그 값으로 바꿔 준다
+const spot = (key) => (PLAZA_PIXEL && PIXEL_POS[key]) || (PLAZA_NEW && NEW[key]);
+export const pz = (key, x, y) => { const p = spot(key); return p ? { x: p[0], y: p[1] } : { x, y }; };
+export const pzA = (key, xy) => { const p = spot(key); return p ? [p[0], p[1]] : xy; };
 
 // 새 광장 구역 — 들어가면 화면에 구역 이름이 잠깐 뜬다(RpgView, 계획서 8장 6번). 화면만의 일이라 판정 · 스냅샷과 상관없다.
 // 위에서부터 처음 맞는 칸 [x0, y0, x1, y1]. 분수 둘레 원은 먼저 본다. 아무 데도 아니면 분수 쉼터.

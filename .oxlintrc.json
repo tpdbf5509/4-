@@ -22,6 +22,7 @@
   "globals": {
     "__BUILD__": "readonly",
     "__PLAZA_NEW__": "readonly",
+    "__PLAZA_PIXEL__": "readonly",
     "__TEST_WORKER__": "readonly",
     "WebSocketPair": "readonly"
   }

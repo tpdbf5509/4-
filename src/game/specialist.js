@@ -1,3 +1,4 @@
+import { acSlowDur, acStun } from './abyssCards.js';   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 import { wide } from "./rune.js";   // 스킬 범위 능력치
 // 격자 연습장 전용. 사거리와 판정은 바닥 단위, 이펙트는 월드 좌표.
 // 몸 크기 배수 — 무희 010 · 011 서 있는 키(약 79)에 맞춘다(옛 키 62 × 1.27, 12월 21일 사용자 「저번 히든직업 크기에 맞춰」).
@@ -28,6 +29,7 @@ export function specialist(E, g, h, sy, o = {}) {
     exposed = new WeakMap();
   const state = { range: kit[0].range, cd, effects, cast, basic, tick, pose: 0, kick: 0, roll: 0, heat: 0, expose: (m, t) => exposed.set(m, g.t + t) };
   let active = null, casts = 0;
+  const reach = (s) => (o.reach ? o.reach(s, kit[s].range) : kit[s].range);
   const near = (r) => E.near(g, h, h.x, h.y, r);
   const effect = (kind, x, y, life, data = {}) => {
     const seed = Math.random() * 6;
@@ -37,14 +39,14 @@ export function specialist(E, g, h, sy, o = {}) {
     E.fx(g, h.map, { kind: "sk_sp", e: kind, x, y, life, t: life, sk: active?.s ?? 0, seed, ...rest, ...(target ? { tid: target.id } : {}) });
   };
   function basic(force) {
-    if (active || (!force && !near(state.range).length)) return;
+    if (active || (!force && !near(reach(0)).length)) return;
     cast(0);
     h.cd = kit[0].cd;
     h.fireQ = 0;
   }
   function cast(s, pt) {
     if (!kit[s] || (active && active.s !== 0) || h.down > 0 || (cd[s] && !h.trn?.nocd) || (o.allow && !o.allow(s))) return;
-    const { range } = kit[s],
+    const range = reach(s),
       foes = near(range);
     const distance = (o) => Math.hypot(pt[0] - o.x, (pt[1] - o.y) / sy);
     if (pt) foes.sort((a, b) => distance(a) - distance(b));
@@ -62,7 +64,7 @@ export function specialist(E, g, h, sy, o = {}) {
     cd[s] = s ? kit[s].cd * (o.cdMul ? o.cdMul(s) : 1) : 0;
     const cast = ++casts, evo = !!(o.evo && o.evo());
     active = { s, time: 0, events };
-    o.onCast?.(s);
+    o.onCast?.(s, cast);
     if (s) state.heat = 1;
     state.face = Math.cos(angle) < 0 ? -1 : 1;
     state.aimV = Math.sin(angle);   // 위아래로 겨눈 정도 — 무릎 저격 그림의 앞 · 뒤를 고른다(specialistArt.js specialistBody)
@@ -71,7 +73,7 @@ export function specialist(E, g, h, sy, o = {}) {
       o.onHit?.(m, s, origin === h ? "shot" : "blast", cast, mul);
       if (s === 0) E.basic(g, h, m, dmg);
       else E.strike(g, h, m, dmg);
-      if (slow) m.slow = Math.max(m.slow || 0, 1.5);
+      if (slow) m.slow = Math.max(m.slow || 0, 1.5 * acSlowDur(h));
       effect("hit", m.x, m.y - 30, mul >= 10 ? 0.62 : 0.34, { angle: Math.atan2(m.y - origin.y, m.x - origin.x), mul });
     }
     function shot(pose, mul, spread = null, heavy = false) {
@@ -122,7 +124,7 @@ export function specialist(E, g, h, sy, o = {}) {
         E.fx(g, h.map, { kind: "ring", x: cx, y: cy, r: 0, color: "transparent", life: 0.08, t: 0.08, snd: "cannon" });
       for (const o of E.near(g, h, cx, cy, r)) {
         hit(o, mul, false, { x: cx, y: cy });
-        if (flash) o.stun = Math.max(o.stun || 0, 2);
+        if (flash) o.stun = Math.max(o.stun || 0, acStun(g, h, o, 2));
         if (s === 3) exposed.set(o, g.t + 4);
       }
     }
@@ -249,6 +251,7 @@ export function specialist(E, g, h, sy, o = {}) {
     at(ends[s], () => {
       state.pose = 0;
       active = null;
+      state.live = null;
     });
   }
   function tick(dt) {
@@ -259,6 +262,7 @@ export function specialist(E, g, h, sy, o = {}) {
     if (!active) return;
     if (h.down > 0) {
       active = null;
+      state.live = null;
       state.roll = state.pose = 0;
       return;
     }

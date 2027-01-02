@@ -12,7 +12,8 @@ import {paintStory, drawStoryBackdrop, drawStoryObject, drawStoryNpc, storyObjec
 import {paintVillage, warmVillageArt, drawVillageGate, drawVillageNpc, drawVillageBoardTag, drawVillageObject, drawVillageGround, villageObjects, villageTrees} from './villageArt.js';
 import {drawPlazaNpc, warmPlazaNpcArt} from "./plazaNpcArt.js";
 import {PLAZA_NPC_ART, SHOP_STALL_ART, shopStallPath} from "./plazaNpcData.js";
-import {PLAZA_NEW} from "./plazaLayout.js";
+import {PLAZA_NEW, PLAZA_PIXEL} from "./plazaLayout.js";
+import { warmPlazaPixel, drawPixelGround, drawPixel, PIXEL_PROPS } from "./plazaPixelArt.js";   // 도트 광장(테스트 서버)
 import { PLAZA_LIGHT, plazaLight } from "./plazaLightData.js";
 import { SCREEN_FX } from "./screenFx.js";
 import {drawPowerCircles} from './combatRulesArt.js';
@@ -492,6 +493,7 @@ export function warmRpgArt() {
   ["plaza", "field", "lamp", "bench", "hunter", "rabbit", "rabbit-frozen", ...(PLAZA_NEW && SCREEN_FX.on ? ["plaza-props"] : [])].forEach((n) => mapImg(rpgFile(n)));
   sprite("rpg/fountain"); sprite("rpg/gate");
   if (XMAS_SHOW) artImg(rpgFile("plaza-christmas-tree"));
+  warmPlazaPixel();
 }
 
 /* ── 바탕 — 맵마다 한 번만 그려 둔다 ───────────────────────── */
@@ -647,7 +649,7 @@ const MAP_TREES = {
 // shortcut: 걸이 등불(칸 2 · 3)과 깃발 줄 · 밤에 켜기는 아직 — 5단계(낮밤)에서 켜진 칸으로 바꾼다
 export const PLAZA_SHEET = { file: "plaza-props", cols: 4, cell: 256, foot: 350 / 384 };
 const PL = 138, PS = 112;   // 등불 · 깃발 칸 크기 / 화분 · 상자 · 통 칸 크기
-const PLAZA_PROPS = PLAZA_NEW ? [   // 새 배치(plazaLayout.js) — 등불은 큰 길 입구마다 한 쌍, 벤치는 분수 쉼터 · 맞이 마당 · 관문 터
+const PLAZA_PROPS = PLAZA_PIXEL ? PIXEL_PROPS : PLAZA_NEW ? [   // 새 배치(plazaLayout.js) — 등불은 큰 길 입구마다 한 쌍, 벤치는 분수 쉼터 · 맞이 마당 · 관문 터
   ...[[840, 310], [960, 310], [1160, 640], [1540, 705], [640, 575], [250, 455], [820, 860], [980, 860]].map(([x, y]) => ({ k: "px", f: 0, s: PL, x, y })),
   { k: "bench", x: 780, y: 700 }, { k: "bench", x: 1020, y: 700 }, { k: "bench", x: 430, y: 950 }, { k: "bench", x: 1000, y: 360 },
   // 세운 깃발 — 구역 경계(장비 골목 · 살림 장 · 황금 모퉁이 · 관문 터)
@@ -817,6 +819,7 @@ export function paintMap(id) {
 const DG_GATE = { stone: "#8f8779", dark: "#3e3830", steps: 6, rune: "#b89ae0", fire: "#ffae5a" };
 function drawDgPit(ctx, time) {
   const { x, y, w } = DUNGEON.gate, S = DG_GATE, deep = S.steps * 16;
+  if (drawPixel(ctx, "dg-pit", x, y)) return;
   ctx.save();
   // 바깥 돌 테두리
   ctx.fillStyle = shade(S.stone, 0.92); ctx.strokeStyle = "rgba(40,32,24,0.55)"; ctx.lineWidth = 1;
@@ -864,6 +867,17 @@ function drawDgPit(ctx, time) {
 }
 function drawDgGate(ctx, time) {
   const { x, y, w, h } = DUNGEON.gate, S = DG_GATE, px = w / 2 + 16;
+  if (drawPixel(ctx, "dg-arch", x, y)) {   // 도트 광장 — 기둥 안쪽 횃불 불꽃은 네모 점으로, 현판은 글자만
+    ctx.save();
+    [-1, 1].forEach((k) => [[0, 12], [1, 8], [2, 4]].forEach(([i, fw]) => {
+      const t = Math.floor(time * 8 + k) % 2;
+      ctx.fillStyle = ["#d98a4e", "#eab56c", "#fbe6b0"][i];
+      ctx.fillRect(x + k * 70 - fw / 2, y - 76 - (i ? 0 : 2 * t) - (3 - i) * 4, fw, (3 - i) * 4 + 2);
+    }));
+    dgSign(ctx, x, y - 172);
+    ctx.restore();
+    return;
+  }
   ctx.save();
   [-1, 1].forEach((k) => {
     const cx = x + k * px;
@@ -915,17 +929,21 @@ function drawDgGate(ctx, time) {
   // 걸린 돌 현판
   ctx.strokeStyle = "#3a3026"; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(x - 16, ky + 14); ctx.lineTo(x - 18, ky + 26); ctx.moveTo(x + 16, ky + 14); ctx.lineTo(x + 18, ky + 26); ctx.stroke();
-  ctx.fillStyle = "rgba(34,26,20,0.88)"; roundRect(ctx, x - 30, ky + 26, 60, 20, 4); ctx.fill();
-  ctx.strokeStyle = "rgba(240,200,150,0.5)"; ctx.stroke();
-  ctx.font = "13px 'Do Hyeon', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillStyle = "#f0c896"; ctx.fillText("던전", x, ky + 36.5);
+  dgSign(ctx, x, ky + 36);
   ctx.restore();
+}
+function dgSign(ctx, x, y) {   // 던전 현판 — 가운데가 (x, y)
+  ctx.fillStyle = "rgba(34,26,20,0.88)"; roundRect(ctx, x - 30, y - 10, 60, 20, 4); ctx.fill();
+  ctx.strokeStyle = "rgba(240,200,150,0.5)"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.font = "13px 'Do Hyeon', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#f0c896"; ctx.fillText("던전", x, y + 0.5);
 }
 
 /* ── 움직이는 것들 ─────────────────────────────────────── */
 const PLAZA_TREE = { x: 900, y: 620, width: 241.12, base: 42 };
 
 function drawPlazaCenter(ctx, time, winter) {
+  if (drawPixel(ctx, winter ? "xtree" : "fountain", 900, winter ? 656 : 634, time)) return;
   const tree = winter && artImg(rpgFile("plaza-christmas-tree"));
   if (tree) {
     const { x, y, width, base } = PLAZA_TREE;
@@ -995,6 +1013,7 @@ function drawPlazaNight(ctx, M) {
       gr.addColorStop(0, `rgba(${L.glow},${al * a})`); gr.addColorStop(1, `rgba(${L.glow},0)`);
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     };
+    PLAZA_PROPS.forEach((o) => { if (o.name === "lamp") { glow(o.x, o.y - 92, L.lampR, L.lampA); glow(o.x, o.y, L.lampR * 0.8, L.lampA * 0.55); } });   // 도트 광장 등불
     const head = (o) => SCREEN_FX.on ? o.s * 0.72 : 77;   // 등불 머리 높이 — 화면 효과 끔이면 예전 가로등
     PLAZA_PROPS.forEach((o) => { if (o.k === "px" && o.f === 0) { glow(o.x, o.y - head(o), L.lampR, L.lampA); glow(o.x, o.y, L.lampR * 0.8, L.lampA * 0.55); } });
     if (SCREEN_FX.on) M.npcs.forEach((n) => { if (n.shop && n.shop !== "onyx") glow(n.x + 64, n.y - 83, L.hangR, L.hangA); });
@@ -1014,6 +1033,7 @@ function drawStallLantern(ctx) {
 }
 
 function drawProp(ctx, o) {
+  if (o.k === "pixel") { drawPixel(ctx, o.name === "lamp" && plazaLit ? "lamp-on" : o.name, o.x, o.y); return; }
   if (o.k === "px" && !SCREEN_FX.on) { if (o.f === 0) drawProp(ctx, { k: "lamp", x: o.x, y: o.y }); return; }   // 화면 효과 끔 — 등불 자리는 예전 가로등, 나머지 소품은 없다
   if (o.k === "px") {   // 새 광장 소품 시트 — 못 불러오면 그리지 않는다(장식뿐)
     const im = mapImg(rpgFile(PLAZA_SHEET.file)), C = PLAZA_SHEET.cell;
@@ -1089,7 +1109,8 @@ function drawGate(ctx, gt, time) {
   if (gt.villageGate) return drawVillageGate(ctx, gt, time);
   const { x, y } = gt;
   const gs = sprite("rpg/gate");
-  if (gs) drawSprite(ctx, gs, x - RFRAME.gate.ox, y - RFRAME.gate.oy, RFRAME.gate.w, RFRAME.gate.h, time);
+  if (MAPS.plaza.gates.includes(gt) && drawPixel(ctx, gt.to === "train" ? "train" : "field", x, y, time)) { /* 도트 광장 문 */ }
+  else if (gs) drawSprite(ctx, gs, x - RFRAME.gate.ox, y - RFRAME.gate.oy, RFRAME.gate.w, RFRAME.gate.h, time);
   else drawGateBody(ctx, gt, time);
   // 팻말
   ctx.save();
@@ -1135,12 +1156,12 @@ export function drawNpcBody(ctx, x, y, bob) {
 function drawShop(ctx, n, time, winter) {
   const { x, y } = n;
   const c = (SHOP_BY_ID[n.shop] || {}).color || "#b9a07a";
-  const stallSrc = shopStallPath(n.shop), stall = stallSrc && artImg(stallSrc);
-  if (!stall) shadow(ctx, x, y + 4, 62, 12, 0.28);   // 그림에는 바닥 그림자가 들어 있다
+  const stallSrc = shopStallPath(n.shop), stall = !PLAZA_PIXEL && stallSrc && artImg(stallSrc);
+  if (!stall && !PLAZA_PIXEL) shadow(ctx, x, y + 4, 62, 12, 0.28);   // 그림에는 바닥 그림자가 들어 있다
   ctx.save();
   ctx.translate(x, y);
   // 기둥
-  if (!stall) { ctx.fillStyle = "#6b4e33"; ctx.fillRect(-54, -92, 5, 92); ctx.fillRect(49, -92, 5, 92); }
+  if (!stall && !PLAZA_PIXEL) { ctx.fillStyle = "#6b4e33"; ctx.fillRect(-54, -92, 5, 92); ctx.fillRect(49, -92, 5, 92); }
   // 주인 — 판매대 뒤에서 살짝 흔들린다
   const bob = Math.sin(time * 2 + x) * 1.2;
   if (!drawPlazaNpc(ctx, n.id, 0, -4 + bob, PLAZA_NPC_ART.shopSize)) {
@@ -1150,10 +1171,12 @@ function drawShop(ctx, n, time, winter) {
     ctx.beginPath(); ctx.arc(-3, -58 + bob, 1.3, 0, Math.PI * 2); ctx.arc(3, -58 + bob, 1.3, 0, Math.PI * 2); ctx.fill();
   }
   // 판매대는 주인 앞에 그려 몸이 판매대 위로 겹치지 않게 한다.
-  if (stall) { const [bx, by, bw, bh] = SHOP_STALL_ART.box; ctx.drawImage(stall, bx, by, bw, bh); }
+  const pixel = drawPixel(ctx, `stall-${n.shop}`, 0, 0);
+  if (pixel) { /* 도트 가판 — 눈 · 차양까지 한 장 */ }
+  else if (stall) { const [bx, by, bw, bh] = SHOP_STALL_ART.box; ctx.drawImage(stall, bx, by, bw, bh); }
   else drawShopStallShape(ctx, c);
-  if (winter) drawWinterStall(ctx);
-  if (PLAZA_NEW && SCREEN_FX.on && n.shop !== "onyx") drawStallLantern(ctx);
+  if (winter && !pixel) drawWinterStall(ctx);
+  if (!PLAZA_PIXEL && PLAZA_NEW && SCREEN_FX.on && n.shop !== "onyx") drawStallLantern(ctx);
   // 간판 — 상점 이름
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.font = "15px 'Do Hyeon', sans-serif";
@@ -1190,9 +1213,11 @@ function drawDeepDoor(ctx, g, n, time) {
   const me = g.heroes[g.mySeat], eye = me && (me.admin || (me.bag && me.bag.m && me.bag.m[DEEP.eye] > 0));
   const sub = eye ? (highOn(g) ? `400~${LV_TOP}레벨 사냥터` : "400~800레벨 사냥터") : "계몽의 눈 필요", door = artImg(DEEP_DOOR_ART.src);
   if (door) {
-    const A = DEEP_DOOR_ART, H = A.h, W = (H * door.naturalWidth) / door.naturalHeight, top = n.y - H * A.foot;
-    shadow(ctx, n.x, n.y + 4, W * 0.46, 14, 0.3);
-    ctx.drawImage(door, n.x - W / 2, top, W, H);
+    const A = DEEP_DOOR_ART, H = PLAZA_PIXEL ? 188 : A.h, W = (H * door.naturalWidth) / door.naturalHeight, top = n.y - H * A.foot;   // 도트 광장은 그림 키(94점)에 맞춘다
+    if (!drawPixel(ctx, "deep", n.x, n.y)) {
+      shadow(ctx, n.x, n.y + 4, W * 0.46, 14, 0.3);
+      ctx.drawImage(door, n.x - W / 2, top, W, H);
+    }
     const px = n.x - W / 2 + W * A.portal[0], py = top + H * A.portal[1], pr = W * A.portal[2];
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
@@ -2891,8 +2916,9 @@ function drawZoneWall(ctx, R, g, time, dark = 0.42) {
 
 /* 명예 순위판 — 광장 북쪽 문 왼쪽. 나무 판에 금빛 글씨, 가까이 가면 E 로 연다 */
 function drawHonorBoard(ctx, n, time) {
-  const { x, y } = n;
+  const { x, y } = n, pixel = drawPixel(ctx, "honor", x, y);
   ctx.save();
+  if (!pixel) {
   shadow(ctx, x, y + 2, 46, 9, 0.3);
   ctx.fillStyle = "#6b4f36"; ctx.fillRect(x - 40, y - 46, 7, 48); ctx.fillRect(x + 33, y - 46, 7, 48);
   ctx.fillStyle = "#8a6646"; ctx.strokeStyle = "rgba(40,26,16,0.9)"; ctx.lineWidth = 2;
@@ -2900,10 +2926,11 @@ function drawHonorBoard(ctx, n, time) {
   ctx.fillStyle = "#f3e2bd"; roundRect(ctx, x - 50, y - 100, 100, 50, 4); ctx.fill();
   ctx.fillStyle = "#c79a3e";
   ctx.beginPath(); ctx.moveTo(x, y - 124); ctx.lineTo(x + 9, y - 108); ctx.lineTo(x - 9, y - 108); ctx.closePath(); ctx.fill();
+  }
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = "14px 'Do Hyeon', sans-serif"; ctx.fillStyle = "#5a3f22"; ctx.fillText("명예 순위", x, y - 86);
+  ctx.font = "14px 'Do Hyeon', sans-serif"; ctx.fillStyle = "#5a3f22"; ctx.fillText("명예 순위", x, y - (pixel ? 79 : 86));
   ctx.strokeStyle = "rgba(90,63,34,0.35)"; ctx.lineWidth = 1;
-  [0, 1].forEach((i) => { ctx.beginPath(); ctx.moveTo(x - 36, y - 72 + i * 9); ctx.lineTo(x + 36, y - 72 + i * 9); ctx.stroke(); });
+  if (!pixel) [0, 1].forEach((i) => { ctx.beginPath(); ctx.moveTo(x - 36, y - 72 + i * 9); ctx.lineTo(x + 36, y - 72 + i * 9); ctx.stroke(); });
   const glow = 0.5 + 0.5 * Math.sin(time * 3);
   ctx.globalAlpha = 0.5 + glow * 0.4;
   ctx.fillStyle = "#ffd873"; ctx.font = "16px 'Do Hyeon', sans-serif";
@@ -2916,8 +2943,10 @@ function drawMarketBoard(ctx, n, time) {
   const { x, y } = n;
   const im = artImg(rpgFile(MARKET.img));
   ctx.save();
-  shadow(ctx, x, y + 2, 50, 10, 0.3);
-  if (im) ctx.drawImage(im, x - 64, y - 124, 128, 128);
+  const pixel = drawPixel(ctx, "market", x, y);
+  if (!pixel) shadow(ctx, x, y + 2, 50, 10, 0.3);
+  if (pixel) { /* 도트 광장 게시판 */ }
+  else if (im) ctx.drawImage(im, x - 64, y - 124, 128, 128);
   else {
     ctx.fillStyle = "#6b4f36"; ctx.fillRect(x - 46, y - 52, 8, 54); ctx.fillRect(x + 38, y - 52, 8, 54);
     ctx.fillStyle = "#8a6646"; ctx.strokeStyle = "rgba(40,26,16,0.9)"; ctx.lineWidth = 2;
@@ -3200,6 +3229,7 @@ export function drawRpg(ctx, g, bgs) {
     return bg;
   };
   if (gr) { /* 아래 drawGuildFloor 가 화면을 다 칠한다 */ }
+  else if (M.id === "plaza" && PLAZA_PIXEL && drawPixelGround(ctx, M, cam, VW, VH)) { /* 도트 광장 바닥 — 눈 온 바닥은 따로 있다 */ }
   else if (M.iceFishing) {
     const bg = bigBg(`vg:${M.id}`, () => {
       const c = document.createElement("canvas");

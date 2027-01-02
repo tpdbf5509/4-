@@ -116,7 +116,9 @@ test('카드 단계 — 모두 고를 때까지 멈추고, 20초가 지나면 �
   assert.equal(r.t, t1, '멈춘 동안 층 시간도 흐르지 않는다');
   pickRest(g);
   // 저주는 시간이 지나면 거절한다
-  while (!(a.ac.ok === 1)) advance(g, r);
+  while (r.f < GRACE.curseEvery) advance(g, r);
+  clearFloor(g, r);
+  assert.equal(a.ac.ok, 1, '5층을 깨면 저주 선택지');
   const had = Object.keys(a.ac.c).length;
   send(g, 1, b.ac.ok ? { op: 'curse', i: -1 } : { op: 'card', i: 0 });
   run(g, GRACE.pickTime + 0.2);

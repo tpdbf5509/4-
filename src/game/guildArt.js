@@ -1,4 +1,5 @@
 /* 길드 성전과 세 보스의 전용 그림. 캐릭터 스킬 연출은 재사용하지 않는다. */
+import {drawPixel} from './plazaPixelArt.js';
 import {GUILD_BOSS_BY_TYPE,GUILD_BOSSES,GUILD_BOSS_ART as ART,GUILD_HALL as HALL,GUILD_STATUE_ART as STATUE} from './guildData.js';
 import {guildRunOf} from './guild.js';
 import {bloom,ring,sparks} from './combatFx.js';
@@ -43,9 +44,10 @@ export function drawGuildStatue(ctx,g,n,time){
  ctx.fillStyle='#372819';ctx.strokeStyle='#ad915b';ctx.fillRect(-72,-211,144,29);ctx.strokeRect(-72,-211,144,29);ctx.font="20px 'Do Hyeon',sans-serif";ctx.fillStyle='#f1dfb8';ctx.textAlign='center';ctx.fillText('여신 조각상',0,-190);ctx.restore();
 }
 // 문 하나 — 돌 아치 · 안쪽 빛 · 위 이름판. 광장의 길드 문과 길드 광장의 토벌전 문이 같이 쓴다
-export function drawArchDoor(ctx,x,y,time,label,sub,color,inner){
+export function drawArchDoor(ctx,x,y,time,label,sub,color,inner,pixel){
  ctx.save();ctx.translate(x,y);ctx.fillStyle='rgba(18,13,9,.35)';ctx.beginPath();ctx.ellipse(0,8,80,22,0,0,TAU);ctx.fill();
  bloom(ctx,0,-80,95,color,.28+.08*Math.sin(time*2));
+ if(!(pixel&&drawPixel(ctx,pixel,0,4,time))){
  ctx.fillStyle='#5b4c3a';ctx.strokeStyle='#2e241a';ctx.lineWidth=3;
  ctx.beginPath();ctx.moveTo(-66,6);ctx.lineTo(-66,-110);ctx.arc(0,-110,66,Math.PI,0);ctx.lineTo(66,6);ctx.lineTo(44,6);ctx.lineTo(44,-108);ctx.arc(0,-108,44,0,Math.PI,true);ctx.lineTo(-44,6);ctx.closePath();ctx.fill();ctx.stroke();
  ctx.save();ctx.beginPath();ctx.moveTo(-44,6);ctx.lineTo(-44,-108);ctx.arc(0,-108,44,Math.PI,0);ctx.lineTo(44,6);ctx.closePath();ctx.clip();
@@ -53,13 +55,14 @@ export function drawArchDoor(ctx,x,y,time,label,sub,color,inner){
  for(let i=0;i<6;i++){const p=(i/6+time*.18)%1;ctx.globalAlpha=(1-p)*.7;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,-60,6+p*40,10+p*70,0,0,TAU);ctx.stroke();}
  ctx.restore();
  ctx.fillStyle='#8c7a5c';for(let i=0;i<5;i++){const a=Math.PI+i*Math.PI/4;ctx.fillRect(Math.cos(a)*55-5,-110+Math.sin(a)*55-5,10,10);}
+ }
  ctx.fillStyle='#372819';ctx.strokeStyle='#ad915b';ctx.lineWidth=2;ctx.fillRect(-78,-214,156,29);ctx.strokeRect(-78,-214,156,29);
  ctx.font="20px 'Do Hyeon',sans-serif";ctx.textAlign='center';ctx.fillStyle='#f1dfb8';ctx.fillText(label,0,-193);
  if(sub){ctx.font="14px 'Do Hyeon',sans-serif";ctx.fillStyle=color;ctx.fillText(sub,0,36);}
  ctx.restore();
 }
 export function drawGuildDoor(ctx,g,n,time){
- const me=g.heroes[g.mySeat];drawArchDoor(ctx,n.x,n.y,time,'길드 문',me?.guild?.id?'내 길드 광장으로':'길드 찾기','#e6c98f','#2c2440');
+ const me=g.heroes[g.mySeat];drawArchDoor(ctx,n.x,n.y,time,'길드 문',me?.guild?.id?'내 길드 광장으로':'길드 찾기','#e6c98f','#2c2440','guild');
 }
 export function drawGuildRaidDoor(ctx,g,n,time){
  const me=g.heroes[g.mySeat],raid=me?.guild?.raid;drawArchDoor(ctx,n.x,n.y,time,'토벌전 문',raid?'토벌 진행 중':'보스 선택','#e79a7a','#3a1f22');

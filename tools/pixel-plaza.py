@@ -17,7 +17,7 @@ pa.W, pa.H = W, H; pa.yy, pa.xx = np.mgrid[0:H, 0:W]; pa.dith = np.full((H, W), 
 yy, xx, hx, ramp = pa.yy, pa.xx, pa.hx, pa.ramp
 # 눈이 편하게(1월 2일 사용자 「완벽해 보이는데 뭔가 눈이 아파」 · 흙 점묘 · 판매대 얼룩 · 갓돌 점선을 짚어 줌) — 한두 점짜리 무늬를 두지 않고 면과 이어진 선으로만 그린다
 CALM = dict(ground=.55, spin=8, tuft=420)   # 바닥 잔무늬 대비 몫 · 소용돌이 장 수 · 풀포기 어림 수
-shade = lambda R, v, d=.9: pa.shade(R, np.broadcast_to(v, (H, W)), d * .12)
+shade = lambda R, v, d=.9: pa.shade(R, np.full((H, W), v) if np.ndim(v) == 0 else v, d * .12)
 def calm(img, k, r=7):                       # 둘레 평균은 두고 잔무늬 대비만 k 배로
     from PIL import ImageFilter
     b = np.array(Image.fromarray(img).filter(ImageFilter.GaussianBlur(r))).astype(float); return np.clip(b + (img - b) * k, 0, 255).astype(np.uint8)
@@ -168,7 +168,7 @@ OL = "#33272a"
 WOOD, STONE, GOLD, IRON = ramp(*WOODC), ramp("#5a5152", "#746a66", "#8f8479", "#ab9f8e", "#c6baa5", "#dfd5c0"), ramp("#7c5c33", "#a67e45", "#cba35c", "#e6ca88"), ramp("#3b3a42", "#55545d", "#74737b", "#9a989c")
 class Cv:
     """작은 도트 판 — 사각 · 둥근 덩이 · 점을 단계 색으로 찍는다."""
-    def __init__(s, w, h, seed=1): s.w, s.h = w, h; s.a = np.zeros((h, w, 4), np.uint8); s.y, s.x = np.mgrid[0:h, 0:w]; 
+    def __init__(s, w, h, seed=1): s.w, s.h = w, h; s.a = np.zeros((h, w, 4), np.uint8); s.y, s.x = np.mgrid[0:h, 0:w]; s.n = np.full((h, w), .5)   # 점마다 흔들던 값 — 얼룩이 지지 않게 고른 값으로 둔다(pixel-fields.py 도 쓴다)
     def fill(s, m, c, v=None, d=.45):
         if isinstance(c, str): s.a[m, :3] = hx(c)
         else: n = len(c); k = np.clip(np.floor(np.clip(v, 0, .999) * n + d * .15), 0, n - 1).astype(int); s.a[m, :3] = c[k][m]

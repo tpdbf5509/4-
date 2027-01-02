@@ -346,7 +346,9 @@ def board(kind):
         for x, y, col in ((9, 18, "#efe2c4"), (24, 20, "#ddd0e4"), (39, 17, "#d6e3cf"), (54, 20, "#ecd3c6"), (14, 32, "#d3dfe6"), (31, 33, "#efe2c4"), (48, 32, "#ead9b4")): c.box(x, y, x + 11, y + 9, col); c.box(x + 2, y + 4, x + 8, y + 4, "#a2937a"); c.box(x + 2, y + 6, x + 6, y + 6, "#a2937a"); c.dot("#a5564f", (x + 5, y), (x + 6, y), (x + 5, y + 1))
     return shadow(c.out().im(), cx, 65, 33, 4)
 def fountain():                              # PixelLab 분수 — 물빛 점만 네 장으로 일렁이게
-    b = Image.open(SRC / "fountain-src.png").convert("RGBA"); a = np.array(b); r, g, bl = (a[..., i].astype(int) for i in range(3)); wet = (a[..., 3] > 0) & (g > r + 18); ys, xs = np.mgrid[0:128, 0:128]; fr = []
+    b = Image.open(SRC / "fountain-src.png").convert("RGBA"); a = np.array(b); r, g, bl = (a[..., i].astype(int) for i in range(3)); wet = (a[..., 3] > 0) & (g > r + 18)
+    f_ = a[..., :3].astype(float); m_ = f_.mean(-1, keepdims=True); stone = np.clip((m_ + (f_ - m_) * .5) * (1.02, 1, .98) + 8, 0, 255); water = np.clip((m_ + (f_ - m_) * .45) * (.84, .97, 1.06), 0, 255); a[..., :3] = np.where(wet[..., None], water, stone).astype(np.uint8); a[a[..., 3] == 0] = 0   # 쨍한 물빛 · 주황 돌을 바닥 빛깔에 맞춰 낮춘다
+    ys, xs = np.mgrid[0:128, 0:128]; fr = []
     for f in range(4):
         q = a.copy(); s = np.sin(xs * .55 + np.sin(ys * .7) * 2 + f * math.pi / 2); q[wet & (s > .82)] = (226, 242, 238, 255); m = wet & (s < -.86); q[m, :3] = (q[m, :3] * .88).astype(np.uint8); fr.append(shadow(Image.fromarray(q), 64, 102, 52, 20))
     return fr

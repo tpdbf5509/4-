@@ -6,17 +6,27 @@ import { PLAZA_PIXEL } from "./plazaLayout.js";
 import { PIXEL_SHEET } from "./plazaPixelSheet.js";
 import { XMAS_SHOW } from "./xmasLive.js";
 
-const K = 2, DIR = "/assets/game/rpg/plaza-px/", SNOW = XMAS_SHOW ? "-snow" : "";   // 크리스마스 이벤트 동안은 눈 얹은 그림
+const K = 2, DIR = "/assets/game/rpg/plaza-px/", KEY = "flg:plazaSnow";
+// 눈 — 크리스마스 이벤트 동안만 있고, ☰ 설정 「광장 눈」으로 이 기기에서 끌 수 있다(1월 2일 사용자 「눈이 없어진 버전도」)
+let snow = XMAS_SHOW;
+try { if (localStorage.getItem(KEY) === "0") snow = false; } catch { /* 저장이 막혀 있으면 기본값 */ }
+export const plazaSnow = () => snow;
+export function setPlazaSnow(on) {
+  snow = XMAS_SHOW && !!on;
+  try { localStorage.setItem(KEY, on ? "1" : "0"); } catch { /* 이번만 */ }
+}
+export const plazaBare = (M) => PLAZA_PIXEL && M.id === "plaza" && !snow;   // 눈 · 트리 없이 풀밭과 분수로 그릴 때
+const tail = () => (snow ? "-snow" : "");
 const TURN = 5;                                     // 문 · 분수 그림이 1초에 넘어가는 장 수
-const ground = () => (PLAZA_PIXEL ? mapImg(`${DIR}ground${SNOW}.webp`) : null);
-const atlas = () => (PLAZA_PIXEL ? mapImg(`${DIR}atlas${SNOW}.webp`) : null);
+const ground = () => (PLAZA_PIXEL ? mapImg(`${DIR}ground${tail()}.webp`) : null);
+const atlas = () => (PLAZA_PIXEL ? mapImg(`${DIR}atlas${tail()}.webp`) : null);
 export const warmPlazaPixel = () => { ground(); atlas(); };
 
 export function drawPixelGround(ctx, M, cam, w, h) {
   const im = ground();
   if (!im) return false;
   ctx.save(); ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = SNOW ? "#a9bdd0" : "#56764d"; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = snow ? "#a9bdd0" : "#56764d"; ctx.fillRect(0, 0, w, h);
   ctx.drawImage(im, -Math.round(cam.x), -Math.round(cam.y), M.w, M.h);   // 선 물건과 같은 반올림 — 바닥만 떨리지 않게
   ctx.restore();
   return true;

@@ -169,8 +169,9 @@ import { WEAPON_SKILLS } from "./game/skillData.js";
 import { TRAIN, TRAIN_TOGGLES, TRIAL } from "./game/trainData.js";
 import { TEST_TOGGLES } from "./game/testData.js";
 import { TEST_MODE } from "./net/testMode.js";
-import { PLAZA_NEW, PLAZA_ZONE, plazaZone } from "./game/plazaLayout.js";
+import { PLAZA_NEW, PLAZA_PIXEL, PLAZA_ZONE, plazaZone } from "./game/plazaLayout.js";
 import { SCREEN_FX, setScreenFx } from "./game/screenFx.js";
+import { plazaSnow, setPlazaSnow } from "./game/plazaPixelArt.js";
 const HUD2_ZOOM = 0.88;   // 새 화면 구성의 카메라 배율(1 = 예전, 작을수록 넓게 보인다)
 const TEST_SPOTS = TEST_MODE ? testSpots() : [];   // 테스트 도구 창의 장소 이동 묶음
 // 최고 레벨 · 스탯 상한 — 테스트 모드(?test)는 800~1200 사냥터와 함께 1200(highData.js HIGH), 일반 주소는 지금 값
@@ -745,6 +746,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => { setLowFx(lowFxOn); }, [lowFxOn]);
   const [screenFxOn, setScreenFxOn] = useState(SCREEN_FX.on);   // 화면 효과(셰이더) — 새 광장 그림 · 소품 · 구역 이름(screenFx.js)
   const toggleScreenFx = useCallback(() => setScreenFxOn((on) => { setScreenFx(!on); return !on; }), []);
+  const [snowOn, setSnowOn] = useState(plazaSnow);   // 도트 광장의 눈(plazaPixelArt.js)
   const [shakeOn, setShakeOn] = useState(() => { try { return !TEST_MODE || localStorage.getItem("flg:rpgShake") !== "0"; } catch { return true; } });   // 화면 흔들림 — 솔로 아레나와 함께 시험 중이라 테스트 서버에서만 보인다
   useEffect(() => { setNoShake(!shakeOn); try { if (TEST_MODE) localStorage.setItem("flg:rpgShake", shakeOn ? "1" : "0"); } catch { /* 저장이 막혀 있으면 이번만 */ } }, [shakeOn]);
   const toggleLowFx = useCallback(() => setLowFxOn((on) => {
@@ -2919,6 +2921,10 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   </span>
                   <span className={`rpg-switch ${lowFxOn ? "on" : ""}`}><span /></span>
                 </button>
+                {PLAZA_PIXEL && XMAS_SHOW && <button type="button" role="menuitemcheckbox" aria-checked={snowOn} className="rpg-menu-row" onClick={() => { setPlazaSnow(!snowOn); setSnowOn(!snowOn); }}>
+                  <span className="rpg-menu-text"><b>광장 눈</b><em>{snowOn ? "눈 덮인 광장과 트리를 그립니다" : "눈 없는 풀밭 광장과 분수를 그립니다"} · 테스트 서버</em></span>
+                  <span className={`rpg-switch ${snowOn ? "on" : ""}`}><span /></span>
+                </button>}
                 {TEST_MODE && <button type="button" role="menuitemcheckbox" aria-checked={shakeOn} className="rpg-menu-row" onClick={() => setShakeOn((on) => !on)}>
                   <span className="rpg-menu-text"><b>화면 흔들림</b><em>{shakeOn ? "큰 공격에 화면이 흔들립니다" : "화면이 흔들리지 않습니다"} · 테스트 서버</em></span>
                   <span className={`rpg-switch ${shakeOn ? "on" : ""}`}><span /></span>

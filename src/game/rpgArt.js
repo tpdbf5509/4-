@@ -13,7 +13,7 @@ import {paintVillage, warmVillageArt, drawVillageGate, drawVillageNpc, drawVilla
 import {drawPlazaNpc, warmPlazaNpcArt} from "./plazaNpcArt.js";
 import {PLAZA_NPC_ART, SHOP_STALL_ART, shopStallPath} from "./plazaNpcData.js";
 import {PLAZA_NEW, PLAZA_PIXEL} from "./plazaLayout.js";
-import { warmPlazaPixel, drawPixelGround, drawPixel, PIXEL_PROPS } from "./plazaPixelArt.js";   // 도트 광장(테스트 서버)
+import { warmPlazaPixel, drawPixelGround, drawPixel, plazaBare, PIXEL_PROPS } from "./plazaPixelArt.js";   // 도트 광장(테스트 서버)
 import { PLAZA_LIGHT, plazaLight } from "./plazaLightData.js";
 import { SCREEN_FX } from "./screenFx.js";
 import {drawPowerCircles} from './combatRulesArt.js';
@@ -3202,7 +3202,7 @@ export function drawRpg(ctx, g, bgs) {
   execSeer = me && me.advClass === "assassin" && me.down <= 0 ? me : null;   // 처형 눈금은 암살자 화면에만
   const M = MAPS[me ? me.map : "plaza"];
   const cam = follow(g, M);
-  const winter = XMAS_SHOW && isWinterMap(M);
+  const winter = XMAS_SHOW && isWinterMap(M) && !plazaBare(M);
   const ground = (image) => winter ? winterMapGround(image) : image;
   if (wyvernImpactCovers(g, lowFx)) return void drawWyvernImpact(ctx, g, W, H, cam, lowFx);   // 종언의 용성 정지 장면이 화면을 다 덮는 동안은 세계를 그리지 않는다
   ctx.save();

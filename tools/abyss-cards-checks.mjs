@@ -1,6 +1,6 @@
 /* 심연의 탑 카드 200종 — 카드마다 실제 전투 함수로 잰 값과 카드에 적힌 값을 견준다.
    CHECK[번호] = (v 카드 수치, c 그 등급의 카드 묶음, t 등급) => [[무엇, 잰 값, 기대 값, 허용 오차?], …]
-   abyss-cards-effects.test.mjs 가 브론즈 · 골드 · 다이아를 모두 돌리고, `node tools/abyss-cards-checks.mjs` 는 검증 목록(마크다운)을 찍는다 */
+   abyss-cards-values.test.mjs(1~100) · abyss-cards-values2.test.mjs(101~200)가 브론즈 · 골드 · 다이아를 모두 돌린다 */
 import { lab, fill, send, HP } from './abyss-lab.mjs';
 import { highEngine, rpgStep, rpgDash, rpgPack, abyssPlace, physMul } from '../src/game/rpg.js';
 import { ABYSS, SHARD, floorTime } from '../src/game/abyssData.js';
@@ -332,4 +332,3 @@ export function testCards(from, to) {
     for (const t of [1, 2, 3]) for (const q of runCheck(n, t)) assert.ok(q.ok, `${cardText(n, t)} — ${q.what}: 잰 값 ${q.got} · 기대 ${q.want}`);
   });
 }
-/* 검증 목록(마크다운 표) — node tools/abyss-cards-checks.mjs > 파일 */

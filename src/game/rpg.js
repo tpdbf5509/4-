@@ -2367,7 +2367,7 @@ function cutSlot(h, name, sec) { const q = skillSlots(h).find(([, , key]) => key
 /* 스킬 입력의 공통 입구 — 탑 안에서만 강화 카드가 이 입력의 시전 · 성공 여부를 따라간다(abyssCards.js acUse). 탑 밖은 그대로 부른다.
    STAGE — 여러 번 쓴 뒤에야 대기가 걸리는 스킬(연속 참격 · 터렛 · 와이번 계약) */
 const STAGE = new Set(["il.slash", "en.turret", "wy.contract"]);
-const useSkill = (g, pi, hint, fn) => { const h = g.heroes[pi]; return h && h.ac ? acUse(g, h, hint, fn, STAGE.has(hint)) : fn(); };
+const skillInput = (g, pi, hint, fn) => { const h = g.heroes[pi]; return h && h.ac ? acUse(g, h, hint, fn, STAGE.has(hint)) : fn(); };
 const hiddenSlot = (h, s) => { const id = CD_STATES.find((k) => h[k]?.cd && s in h[k].cd); return id ? `${id}.${s}` : ""; };
 function cdSlots(h) {                              // 대기 시간이 든 모든 칸
   const out = [...skillSlots(h), [h, "dashCd"]], add = (o, keys) => addCds(out, o, keys);
@@ -3127,7 +3127,7 @@ function landHit0(g, s, h) {
 
 /* ── 큰 기술 — 직업이 모양을, 원소가 효과를 정한다 ──────────────
    전사: 둘레를 휘도는 회오리 · 마법사: 가장 가까운 토끼 자리에 원소 폭발 · 궁수: 둘레에 화살비 */
-export function rpgSkill(g, pi) { return useSkill(g, pi, "sk", () => bigSkill(g, pi)); }
+export function rpgSkill(g, pi) { return skillInput(g, pi, "sk", () => bigSkill(g, pi)); }
 function bigSkill(g, pi) {
   const h = g.heroes[pi];
   if (!h || h.down > 0 || ccLocked(h)) return;
@@ -3324,7 +3324,7 @@ export function rpgRune(g, pi, req) {
    액티브 스킬만. 위력 · 대기 시간은 shopData.js 의 SKILLS[].use. 대기 시간은 h.scd[스킬id] 에 남는다. */
 export const ACTIVE_SKILLS = SHOP_SKILLS.filter((s) => s.use).sort((a, b) => a.use.key - b.use.key);
 const skillStatMul = (h, k) => (k === "str" ? physMul(h) : k === "int" ? magMul(h) : heroDmgMul(h));
-export function rpgUseSkill(g, pi, id) { return useSkill(g, pi, `scd.${id}`, () => shopSkill(g, pi, id)); }
+export function rpgUseSkill(g, pi, id) { return skillInput(g, pi, `scd.${id}`, () => shopSkill(g, pi, id)); }
 function shopSkill(g, pi, id) {
   const h = g.heroes[pi];
   const s = ACTIVE_SKILLS.find((q) => q.id === id);
@@ -4259,7 +4259,7 @@ const advEngine = { fx, say, sys, dist, refresh: (h) => refreshHp(h, true), near
     b.v += 1;
   } };
 // 1차 전직 — 시험 받기 · 그만두기 · 확정 · 전직 스킬(op "use", 키 adv)
-export function rpgAdv(g, pi, req) { return useSkill(g, pi, req?.op === "ult" ? "as.ucd" : "as.cd", () => advInput(advEngine, g, pi, req)); }
+export function rpgAdv(g, pi, req) { return skillInput(g, pi, req?.op === "ult" ? "as.ucd" : "as.cd", () => advInput(advEngine, g, pi, req)); }
 export { advOf, advSkillOf };
 
 // 월드보스 무기도 기존 피해·대상·이동 판정을 공유한다.
@@ -4298,7 +4298,7 @@ const bloodJobEngine = { ...stormEngine, questHit: (g,h,m,k,t) => rqSkillHit(req
   fight: (h) => (MAPS[h.map]?.safe ? (MAPS[h.map].story ? "이곳에서는 쓸 수 없다" : MAPS[h.map].village ? "마을에서는 쓸 수 없다" : "광장에서는 쓸 수 없다") : isPvp(h.map) && h.dph !== 2 ? "곧 시작합니다" : trading(h) ? "-" : "") };
 const requiemEngine = {...bloodJobEngine, bagRoom: advEngine.bagRoom, gear: advEngine.gear};
 export const rpgRequiem = (g,pi,req) => rqInput(requiemEngine,g,pi,req);
-export const rpgBloodJob = (g, pi, req) => useSkill(g, pi, `bd.${req?.s || req?.op}`, () => bloodJobInput(bloodJobEngine, g, pi, req));   // 입력 kind "blood"
+export const rpgBloodJob = (g, pi, req) => skillInput(g, pi, `bd.${req?.s || req?.op}`, () => bloodJobInput(bloodJobEngine, g, pi, req));   // 입력 kind "blood"
 /* 히든 직업 Gambler 002(gamblerJob.js, 11월 16일). 기준 피해는 물리 · 마법 가운데 높은 쪽(기획안 hiddenSkillBase) — 무기 공격력은 없다.
    cast(h, sid): "basic" 평타 상한 · "ult" 궁극기 상한 · 그 밖은 일반 스킬. basic: 평타로 친다(칩 획득 · 결투 평타 상한).
    allies: 둘레의 아군(결투는 같은 팀 · 사냥터는 PvP 를 켜지 않았거나 같은 파티) · shield: 기존 보호막 칸(이미 더 크면 false) · rand: 확률은 판정 쪽만 */
@@ -4356,7 +4356,7 @@ const illusionEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold =
 const leviathanEngine = { ...engineerEngine, stop: (h) => { stopMove(h); h.hold = []; }, pull: pullMob, kbTime: KB_TIME };
 // 히든 직업 010 · 011 — 체온 소모(drain: 막을 수 없는 피해) · 마을 · 광장인가(체온을 36.5℃ 로)
 const dancerEngine = { ...leviathanEngine, drain: (g, h, n) => hurtHero(g, h, n, { drain: 1 }), safe: (h) => !!MAPS[h.map]?.safe, skillOk: dqSkillOk };   // skillOk — 획득 루트 막마다 빌린 기술만
-export const rpgHidden = (g, pi, req) => useSkill(g, pi, g.heroes[pi]?.ac && req?.s !== undefined ? hiddenSlot(g.heroes[pi], String(req.s)) : "", () => hiddenInput(g, pi, req));
+export const rpgHidden = (g, pi, req) => skillInput(g, pi, g.heroes[pi]?.ac && req?.s !== undefined ? hiddenSlot(g.heroes[pi], String(req.s)) : "", () => hiddenInput(g, pi, req));
 const hiddenInput = (g, pi, req) => { if (!rtSkillOk(g.heroes[pi], req)) return void say(g, g.heroes[pi].map, g.heroes[pi].x, g.heroes[pi].y - 90, "이 시험에서 빌리지 않은 기술", "#f0dcb4"); if (sxOn(g.heroes[pi])) return void sxInput(specEngine, g, pi, req); if (waBusy(g.heroes[pi]) && req && (req.op === "use" || req.op === "hand")) return void (req.op === "use" && waSkill(eqEngine, g, g.heroes[pi])); if (dancerOn(g.heroes[pi])) return dancerInput(dancerEngine, g, pi, req); if (kitsuneOn(g.heroes[pi])) return kitsuneInput(leviathanEngine, g, pi, req); if (checkmaterOn(g.heroes[pi])) return checkmaterInput(leviathanEngine, g, pi, req); if (blackdragonOn(g.heroes[pi])) return blackdragonInput(leviathanEngine, g, pi, req); if (wukongOn(g.heroes[pi])) return wukongInput(leviathanEngine, g, pi, req); if (weaponmasterOn(g.heroes[pi])) return weaponmasterInput(leviathanEngine, g, pi, req); if (leviathanOn(g.heroes[pi])) return leviathanInput(leviathanEngine, g, pi, req); if (wyvernOn(g.heroes[pi])) return wyvernInput(wyvernEngine, g, pi, req); if (engineerOn(g.heroes[pi])) return engineerInput(engineerEngine, g, pi, req); if (illusionOn(g.heroes[pi])) return illusionInput(illusionEngine, g, pi, req); gamblerInput(gamblerEngine, g, pi, req); necroInput(necroEngine, g, pi, req); };
 // 격자 연습장 시험 타격 — 허수아비는 때리지 않아 보호막(칩 장막)을 써 볼 수 없다. 연습장 맵에서만 최대 체력의 pct 만큼 한 대
 export function rpgSandboxHit(g, pi, pct) {
@@ -4372,7 +4372,7 @@ export function rpgWeaponRelease(g, pi, cancel=false) { releaseBloodWeapon(g,g.h
 // grow 는 그어지는 데 드는 몫(life 의 10% = 0.04초 · 영상처럼 순식간에) · spin 은 사라지는 동안 더 휘돌아 가는 각
 const FIRE_SLASH = { grow: 0.1, spin: 1.4, life: 0.4, span: 3.4, size: [1.25, 1.05, 1.35, 1.15], tilt: [0.45, 0.85, 0.3, 0.65] };   // life — 마지막 타 뒤 0.4초 만에 사라진다(기획 영상)
 // 무기 스킬 — X 키. 낀 전설 무기의 스킬을 쓴다. 여러 번 누르는 연계(w.cmb)는 대기 시간과 상관없이 이어 누른다
-export function rpgWeaponSkill(g, pi) { return useSkill(g, pi, "ws.wcd", () => weaponSkill(g, pi)); }
+export function rpgWeaponSkill(g, pi) { return skillInput(g, pi, "ws.wcd", () => weaponSkill(g, pi)); }
 function weaponSkill(g, pi) {
   const h = g.heroes[pi];
   if (!h || !h.loaded || h.down > 0 || ccLocked(h)) return;

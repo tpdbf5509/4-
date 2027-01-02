@@ -365,7 +365,7 @@ function bonusOf(h, key) {
   return (t.flow ? V(h, 39) : 0) + V(h, 115) * Math.min(5, t.rep[key] || 0) + (t.lastSk && t.lastSk !== key ? V(h, 116) : 0)
     + ((t.rdy[key] ?? t.up) >= 5 ? V(h, 120) : 0);   // 한 번도 안 쓴 스킬은 탑에 들어온 때부터 아낀 것이다
 }
-/* 스킬 입력 하나를 감싼다(rpg.js useSkill). hint 는 그 스킬의 대기 칸 이름, fn 이 실제 스킬.
+/* 스킬 입력 하나를 감싼다(rpg.js skillInput). hint 는 그 스킬의 대기 칸 이름, fn 이 실제 스킬.
    쓰기에 성공했는지는 직업마다 묻지 않고 「대기 칸이 늘었는가」로 안다(trimCds → acSlotUp). 대기 · 자원 부족 · 조건 미달이면 칸이 그대로라 아무것도 쓰지 않는다.
    stage — 히든 직업처럼 여러 번 쓴 뒤에야 대기가 걸리는 스킬이 있는 입력. 새 시전이 생겼으면 그 한 번을 사용으로 친다 */
 export function acUse(g, h, hint, fn, stage) {

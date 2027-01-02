@@ -1,5 +1,5 @@
-"""토끼 · 늑대 · 멧돼지 도트 몬스터 시트를 만든다 — python3 tools/pixel-mobs.py
-원본 design/pixel-mobs/<몹>.png(48 x 48 칸, 발밑 y = 45)에서 네 줄을 만든다:
+"""도트 몬스터 시트를 만든다 — python3 tools/pixel-mobs.py
+원본 design/pixel-mobs/<몹>.png(칸 48 은 발밑 (24, 45), 칸 72 는 발밑 (36, 67))에서 네 줄을 만든다:
 0 일반 · 1 보스(원본에 둘째 줄이 있으면 그것, 없으면 짙은 털 · 붉은 눈 · 토끼는 왕관) · 2 얼음 · 3 흰 그림자(맞았을 때 반짝임). 칸 차례는 src/game/pixelMobArt.js"""
 import colorsys, os
 from PIL import Image
@@ -33,8 +33,9 @@ def ice(p):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b)) + (255,)
 
 
-for name in ("rabbit", "wolf", "boar", "gorilla", "goblin"):
+for name in sorted(f[:-4] for f in os.listdir(f"{ROOT}/design/pixel-mobs") if f.endswith(".png")):
     src = Image.open(f"{ROOT}/design/pixel-mobs/{name}.png").convert("RGBA")
+    CELL = src.height // 2 if src.height in (96, 144) else 48               # 두 줄(일반 · 보스)짜리 원본은 높이의 반이 한 칸
     out = Image.new("RGBA", (src.width, CELL * 4))
     for y in range(CELL):
         for x in range(src.width):

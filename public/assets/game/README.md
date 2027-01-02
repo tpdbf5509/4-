@@ -50,7 +50,7 @@
 | `rabbit.webp` | 64 × 56 | 발밑 (32, 46) | 토끼. **오른쪽**을 본 모습(왼쪽으로 갈 땐 뒤집어 그립니다) |
 | `rabbit-frozen.webp` | 64 × 56 | (32, 46) | 얼어붙은 토끼 |
 | `field-px/<맵>.webp` · `trees.webp` | 맵 크기의 반 · 칸 64 × 72 | 바닥 왼쪽 위 · 나무 발밑 (32, 66) | 도트 사냥터(테스트 서버). `tools/pixel-fields.py` 가 만든다 |
-| `px-mobs/<rabbit · wolf · boar · gorilla · goblin>.webp` | 칸 48 × 48, 네 줄 | 칸 안 (24, 45) | 도트 몬스터(테스트 서버). `tools/pixel-mobs.py` 가 만든다 |
+| `px-mobs/<몹>.webp` | 토끼부터 고블린까지 칸 48 · 오크부터 포식거미까지 칸 72, 네 줄 | 칸 안 (24, 45) · (36, 67) | 도트 몬스터 열셋(테스트 서버). `tools/pixel-mobs.py` 가 만든다 |
 | `tree-0~2.webp` | 100 × 76 | 나뭇등걸 (50, 58) | 소나무 3종. 사냥터와 결전장에서 함께 씁니다 |
 | `tree-3~5.webp` | 100 × 76 | (50, 58) | 둥근 나무 3종 |
 | `weapons/<id>.webp` | 64 × 64 | 가운데 | 특별 무기 그림(상점 · 가방 창). 칼끝이 오른쪽 위를 향한 모습. id 는 `shopData.js` 의 `SPECIALS[].art` — `clockwork` 태엽검 · `forest` 숲의 검 · `coral` 산호검 · `viper` 독사 단검 · `thunder` 번개검 · `frost` 서리검 · `flame` 화염검 · `star` 별의 검 · `shadow` 암흑검 · `holy` 신성검, 지팡이 `moon_staff` · `ice_staff` · `skull_staff` · `flame_staff` · `thunder_staff` · `galaxy_staff` · `holy_staff` · `fury_staff`(적룡 지팡이 128×128, 세로로 선 모습), 활 `thunder_bow` · `lava_bow` · `shadow_bow` · `star_bow` · `gold_bow`(원본은 `design/weapons/`, 바탕 지우기는 `tools/cut-weapons.py`). 못 불러오면 그림 없이 이름만 보입니다 |

@@ -132,7 +132,7 @@ import { JOB_TUNE, classCut, damageKind, mageHpBonus } from "./jobTuneData.js";
 import { ELITE, eliteCount, GRACE, CARD_BY_N, cardText } from "./abyssCardData.js";
 import { acBind, acCdMul, acDef, acTakeMul, acSheetCond, acAtkMul, acAspdMul, acRangeMul, acAreaMul, acHpMul, acSpeedMul, acDashDist, acDashCd, acSkillCd, acSkArea, acSkReach, acFar, acFarOf, acFly,
   acCritAdd, acCdmgAdd, acBurnMul, acPoisonMul, acDotDur, acSlowDur, acCc, acStart, acEnd, acChoose, acHealMul, acDeal, acAfterHit,
-  acOnDash, acUseCharge, acDodge, acUse, acCast, acSlotUp, acBasic, acNoBasic, acQuiet, acStun, acMobCc, acDot, acHealed, acShields, acShieldBreak, acShieldDur, acShieldMul, acDodged, acZoneDur, acTake, acAfterHurt, acOnKill, acMobTick, acFloorStart, acFloorClear, acFloorShards, acTick, acPack, acUnpack, acPickTick, acGrantRandom } from "./abyssCards.js";
+  acOnDash, acUseCharge, acDodge, acUse, acCast, acSlotUp, acBasic, acNoBasic, acQuiet, acStun, acMobCc, acDot, acHealed, acShields, acShieldBreak, acShieldDur, acShieldMul, acDodged, acZoneDur, acTake, acAfterHurt, acOnKill, acMobTick, acFloorStart, acFloorClear, acFloorShards, acKeepShards, acTick, acPack, acUnpack, acPickTick, acGrantRandom } from "./abyssCards.js";
 import { advNullShield, advHealShot, advInput, advOnHit, advDmgMul, advTakeCut, advHurt, advDown, advOnKill, advDuelWin, advAimShot, advLoot, tickAdv, packAdv, applyAdv, stepAdvVisual, advOf, advSkillOf,
   advLowHp, advGiantTake, advPrecFire, advPrecLand, advLeap, advRangeMul, advGunShot, advRaidKill,
   advHpMul, advTakeMul, advHidden, advSpeedMul, advElfShot, advGunReady, advGunFired, advCanExecute, advSkillKill, EXEC_COLOR } from "./advance.js";
@@ -6253,7 +6253,7 @@ function abyssClear(g, r, inside) {
     const aw = awOf(g, h);   // 관리자가 올려 둔 칸(abyssPlace)도 일반 도전과 같이 파편 · 주간 기록 · 최초 돌파가 쌓인다(11월 18일 사용자 요청)
     let n = guard ? ABYSS_REWARD.guard(f) : ABYSS_REWARD.floor(f), bonus = 0;
     n = acFloorShards(h, n, guard, f, matCount(h.bag, SHARD));   // 강화 카드 — 층계 수당 · 이자 · 금빛 족쇄
-    if (guard && f > aw.fc) { bonus = ABYSS_REWARD.weekBonus(f); aw.fc = f; }   // 이번 주 처음 넘은 10층 단위
+    if (guard && f > aw.fc) { bonus = acKeepShards(h, ABYSS_REWARD.weekBonus(f)); aw.fc = f; }   // 이번 주 처음 넘은 10층 단위
     if (f > aw.top) { aw.top = f; aw.at = now; }
     h.rec.atop = Math.max(h.rec.atop || 0, f);
     const put = addMat(h.bag, SHARD, n + bonus);

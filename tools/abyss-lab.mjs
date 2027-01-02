@@ -45,7 +45,7 @@ export function lab(...people) {
       bag: { oc: 1, n: 3, w: sp ? [{ u: 1, t: sp.t, r: sp.g, g: sp.g, p: 0, sp: sp.id }] : [], e: sp ? 1 : 0, m: {}, s: sk } }, `p${i}`);
     const h = g.heroes[i];
     if (p.adv) { h.advClass = p.adv; h.advM = 5; }
-    if (p.hidden) HIDDEN[p.hidden](h);
+    if (p.hidden) { HIDDEN[p.hidden](h); if (sp) h.bag.e = 1; }
     if (p.sx) { sxAwaken(h); Object.assign(sxBag(h), { lv: 200, tr: structuredClone(J50) }); }
     h.pty = people.length > 1 ? 1 : 0; h.map = 'plaza'; h.x = ABYSS.gate.x; h.y = ABYSS.gate.y + 50; h.auto = false;
   });
@@ -86,6 +86,7 @@ export function fill(L) {
   h.sk = 0; h.cd = 0; if (h.ws) h.ws.wcd = 0;
   h.hp = h.max;
   if (h.bag.bd?.on) h.bag.bd.b = 100;
+  if (h.gm) h.gm.chips = 6;
   if (h.wy) h.wy.blood = 100; if (h.nc) h.nc.soul = 100; if (h.ks) { h.ks.fox = 100; h.ks.ki = 100; } if (h.en) { h.en.heat = 0; h.en.lock = 0; } if (h.wk) h.wk.rage = 100; if (h.il) h.il.trick = 7;
   L.h.cdSeen = null; 
 }
@@ -104,8 +105,13 @@ export function skillsOf(id) {
     .flatMap(([adv, job]) => (adv === 'summoner' ? ['use', 'ult'] : ['use']).map((op) => [`${adv} · ${op === 'use' ? '전직 스킬' : '거대 정령'}`, { job, adv, weapon: WEAPON[adv] }, (L, pt) => { L.input('adv', { op }, pt); }]));
   if (id === 'sx') return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((s) => [`섬멸자 · ${s}번`, { job: 'archer', adv: 'gunner', weapon: 'adv_guns', sx: 1 }, (L, pt) => L.input('hidden', { op: 'use', s, x: pt[0], y: pt[1] }, pt)]);
   if (id === 'weapon') return SPECIALS.filter((w) => WEAPON_SKILLS[w.id] && w.id !== 'blood_gun').map((w) => [`무기 · ${w.name || w.id}`, { job: { bow: 'archer', staff: 'mage', tome: 'mage', gun: 'archer' }[w.t] || 'warrior', weapon: w.id },
-    (L, pt) => { L.input('wcharge', true, pt); L.run(w.id === 'star_bow' ? 0.8 : 1.6, 0.04); L.input('wcharge', false, pt); if (w.id === 'star_bow') L.input('wskill', undefined, pt); }, w.id === 'holy_staff' ? (L) => { L.h.jb = { iron: 0, ironCut: 0, sh: L.h.max * 0.15, shT: 9 }; } : undefined]);
-  if (id === 'blood') return [...['smash', 'wave', 'hook', 'pierce', 'sea', 'legion', 'field', 'conv', 'form', 'awake', 'origin', 'shot'].map((s) => [`blood · ${s}`, { hidden: id }, (L, pt) => { L.input('blood', { op: 'press', s }, pt); L.run(0.9, 0.04); if (s === 'shot' || s === 'smash') L.input('blood', { op: 'release', s }, pt); }]), ['blood · 크림슨 레퀴엠', { hidden: id, weapon: 'blood_gun' }, (L, pt) => { L.input('wcharge', true, pt); L.run(2, 0.04); L.input('wcharge', false, pt); }], ['blood · sword', { hidden: id }, (L, pt) => L.input('blood', { op: 'sword' }, pt)]];
+    (L, pt) => { L.input('wcharge', true, pt); L.run(w.id === 'star_bow' ? 0.8 : 1.6, 0.04); L.input('wcharge', false, pt); if (w.id === 'star_bow') L.input('wskill', undefined, pt); }, w.id === 'star' ? (L) => { L.input('wskill'); L.h.ws.star = 20; } : w.id === 'holy_staff' ? (L) => { L.h.jb = { iron: 0, ironCut: 0, sh: L.h.max * 0.15, shT: 9 }; } : undefined]);
+  if (id === 'blood') {
+    const hold = (s, t) => [`blood · ${s}`, { hidden: id }, (L, pt) => { L.input('blood', { op: 'press', s }, pt); L.run(t, 0.04); L.input('blood', { op: 'release', s }, pt); }];
+    return [...['wave', 'hook', 'pierce', 'sea', 'legion', 'awake', 'origin'].map((s) => [`blood · ${s}`, { hidden: id }, (L, pt) => L.input('blood', { op: 'press', s }, pt)]), hold('smash', 0.9), hold('shot', 0.9), hold('field', 0.9), ['blood · veil', { hidden: id }, (L, pt) => L.input('blood', { op: 'press', s: 'veil' }, pt)],
+      ['blood · sword', { hidden: id }, (L, pt) => L.input('blood', { op: 'sword' }, pt)], ['blood · convert', { hidden: id }, (L) => { L.h.bag.bd.b = 5; L.input('blood', { op: 'convert' }); }],
+      ['blood · 크림슨 레퀴엠', { hidden: id, weapon: 'blood_gun' }, (L, pt) => { L.input('wcharge', true, pt); L.run(2, 0.04); L.input('wcharge', false, pt); }]];
+  }
   if (id === 'engineer') return [...['turret', 'drone', 'magnet', 'rail', 'mech', 'oc', 'orbit'].map((s) => H(s)), ...[['mark', 'magnet'], ['blast', 'rail'], ['swarm', 'drone'], ['hyper', 'mech']].map(([n, s]) => [`engineer · ${n}`, { hidden: id }, hid(id, s), (L) => { L.h.bag.hj.jobs.engineer.fm = 1; if (n === 'blast') { hid(id, 'magnet')(L, L.pt); L.run(1, 0.04); } }])];
   if (id === 'necromancer') return [H('extract', (L) => { const s = L.h.nc; s.traces.push({ t: L.mobTypes[0], x: L.h.x + 30, y: L.h.y, map: L.h.map, left: 9, id: 1 }); }), H('summon', roster), H('swap', called), H('domain'), H('march', called), H('burn', called), H('legion')];
   if (id === 'weaponmaster') return WM_ALL.map((w) => [`weaponmaster · ${w}`, { hidden: id }, hid(id, 0), (L) => { const J = L.h.bag.hj.jobs.weaponmaster; J.slots = [w]; J.hand = 0; }]);

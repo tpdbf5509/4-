@@ -5,7 +5,9 @@ import { lab, fill, send, HP } from './abyss-lab.mjs';
 import { highEngine, rpgStep, rpgDash, rpgPack, abyssPlace, physMul } from '../src/game/rpg.js';
 import { ABYSS, SHARD, floorTime } from '../src/game/abyssData.js';
 import { CARDS, CARD_BY_N, GRACE, cardText } from '../src/game/abyssCardData.js';
-import { acChoose, acSkillCd, acDashCd, acDashDist, acSpeedMul, acFly, acCc, acEnd, acShieldSum, acFloorShards, acOnKill, acStun, acDot, acHealed, acNext } from '../src/game/abyssCards.js';
+import { acChoose, acSkillCd, acDashCd, acDashDist, acSpeedMul, acFly, acCc, acEnd, acShieldSum, acFloorShards, acKeepShards, acOnKill, acStun, acDot, acHealed, acNext } from '../src/game/abyssCards.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import { matCount } from '../src/game/shop.js';
 import { duelShield } from '../src/game/duelBalance.js';
 
@@ -137,7 +139,7 @@ export const CHECK = {
   51: (v, c) => { const L = arena(W, c); nextFloor(L); return [['층 시작 보호막', (L.h.ac.sh / L.h.max) * 100, v, 0.1]]; },
   52: (v, c) => { const L = arena(W, c); L.h.hp = L.h.max * 0.31; L.hurt(L.h.max * 0.05); const a = (L.h.ac.sh / L.h.max) * 100; L.h.ac.sh = 0; L.h.hp = L.h.max * 0.31; L.hurt(L.h.max * 0.05); return [['30% 아래로', a, v, 0.1], ['같은 층 두 번째', L.h.ac.sh, 0]]; },
   53: (v, c) => { const f = (k) => { const L = arena(W, { 51: 3, ...k }); nextFloor(L); return L.h.ac.sh; }, h = arena(W, c).h; return [['카드 보호막', ratio(f(c), f({})), v, 0.1], ['직업 · 방어구 보호막', ratio(duelShield(h, 1000), 1000), v, 0.1]]; },
-  54: (v, c) => { const f = (k) => { const L = arena(W, { 51: 3, ...k }); nextFloor(L); return L.h.ac.shT; }; const j = (k) => { const L = arena({ hidden: 'gambler' }, k); fill(L); L.h.gm.chips = 6; L.input('hidden', { op: 'use', s: 'veil' }); return L.h.gm.sh?.t; }; return [['카드 보호막', ratio(f(c), f({})), v, 0.4], ['직업 보호막(칩 장막)', ratio(j(c), j({})), v, 0.5]]; },
+  54: (v, c) => { const f = (k) => { const L = arena(W, { 51: 3, ...k }); nextFloor(L); return L.h.ac.shT; }; const j = (k) => { const L = arena({ hidden: 'gambler' }, k); fill(L); L.h.gm.chips = 6; L.input('hidden', { op: 'use', s: 'veil' }); return L.h.gm.sh?.dur; }; return [['카드 보호막', ratio(f(c), f({})), v, 0.4], ['직업 보호막(칩 장막)', ratio(j(c), j({})), v, 0.5]]; },
   55: (v, c) => [less('2초 멈춤', c, -v, '', (L) => { L.h.ac.t.stillT = 2; }), less('1초', c, 0, '', (L) => { L.h.ac.t.stillT = 1; })],
   56: (v, c) => [less('걷는 중', c, -v, '', (L) => { L.h.ac.t.moving = 1; }), less('제자리', c, 0)],
   57: (v, c) => [less('맞고 3초 안', c, (1 / (1 + v / 100) - 1) * 100, '', (L) => L.hurt(5)), less('4초 뒤', c, 0, '', hurtT(4))],
@@ -273,7 +275,7 @@ export const CHECK = {
   187: (v, c) => { const L = arena(W, c); L.h.hp = L.h.max * 0.5; L.h.calm = 0; const b = L.h.hp; L.run(5.02); const a = ((b - L.h.hp) / L.h.max) * 100; L.h.hp = 2; L.run(5.1); return [['5초마다', a, v, 0.03], ['쓰러지지 않음', L.h.hp >= 1 && !(L.h.down > 0) ? 1 : 0, 1]]; },
   188: (v, c) => { const L = arena(W, c); L.h.hp = L.h.max; nextFloor(L); return [['층 시작 체력', (L.h.hp / L.h.max - 1) * 100, -v, 0.1]]; },
   189: (v, c) => { const f = (ph) => { const L = half(arena(W, c)); L.h.ac.ph = ph; return acHealed(L.h, 100) - 100; }; return [['층 사이', f('next'), -v, 0.01], ['전투 중', f('go'), 0, 0.01]]; },
-  190: (v, c) => [['층 파편', ratio(acFloorShards(arena(W, c).h, 1e6, false, 20, 0), 1e6), -v, 0.01], ['처치 파편 확률(탐욕의 주머니 10%)', chance(10 * (1 - v / 100), () => { const L = arena(W, { ...c, 161: 3 }), b = shards(L); killOne(L); return shards(L) > b; }), 10 * (1 - v / 100)], ['정예 파편 확률(거물의 전리품 20%)', chance(20 * (1 - v / 100), () => { const L = arena(W, { ...c, 163: 3 }), b = shards(L); killOne(L, { elite: 1 }); return shards(L) > b; }), 20 * (1 - v / 100)]],
+  190: (v, c) => [['층 파편', ratio(acFloorShards(arena(W, c).h, 1e6, false, 20, 0), 1e6), -v, 0.01], ['이번 주 첫 돌파 보너스', ratio(acKeepShards(arena(W, c).h, 1e6), 1e6), -v, 0.01], ['처치 파편 확률(탐욕의 주머니 10%)', chance(10 * (1 - v / 100), () => { const L = arena(W, { ...c, 161: 3 }), b = shards(L); killOne(L); return shards(L) > b; }), 10 * (1 - v / 100)], ['정예 파편 확률(거물의 전리품 20%)', chance(20 * (1 - v / 100), () => { const L = arena(W, { ...c, 163: 3 }), b = shards(L); killOne(L, { elite: 1 }); return shards(L) > b; }), 20 * (1 - v / 100)]],
   191: (v, c) => { const f = (fee) => { const L = arena(W, c); L.h.ac.fee = fee; const b = L.h.coins; acEnd(L.g, L.h); return ((b - L.h.coins) / ABYSS.fee) * 100; }; return [['입장료를 낸 사람', f(ABYSS.fee), v, 0.01], ['무료 참가자', f(0), v, 0.01]]; },
   192: (v, c) => [more('내 피해', c, (1 / (1 + v / 100) - 1) * 100)],
   193: (v, c) => [less('받는 피해', c, v)],
@@ -325,3 +327,9 @@ export function runCheck(n, t) {
   const c = CARD_BY_N[n];
   return withRandom(0.999, () => CHECK[n](c.tv[t - 1], { [n]: t }, t)).map(([what, got, want, tol = 1e-6]) => ({ what, got, want, ok: Number.isFinite(got) && Math.abs(got - want) <= tol }));
 }
+export function testCards(from, to) {
+  for (let n = from; n <= to; n++) test(`${String(n).padStart(3, '0')} ${CARD_BY_N[n].name}`, () => {
+    for (const t of [1, 2, 3]) for (const q of runCheck(n, t)) assert.ok(q.ok, `${cardText(n, t)} — ${q.what}: 잰 값 ${q.got} · 기대 ${q.want}`);
+  });
+}
+/* 검증 목록(마크다운 표) — node tools/abyss-cards-checks.mjs > 파일 */

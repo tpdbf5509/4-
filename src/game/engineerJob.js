@@ -359,7 +359,7 @@ function unitHit(E, g, h, s, u, o, mul) {
   if (s.oc > 0 && !E.dummy(o)) s.ocXp = 1;
 }
 function tickTurret(E, g, h, s, u, dt) {
-  if (u.t < TU.ready || u.n >= TU.shots) return;
+  if (u.t < TU.ready || u.n >= Math.floor(TU.shots * u.dur / TU.dur + 1e-6)) return;   // 오래 서면 그 몫만큼 더 쏜다(심연의 탑 잔류 마력)
   u.cd -= dt * unitSpeed(s);
   const R = turretRange(jobOf(h)), o = target(E, g, h, u, u.x, u.y, R);
   if (o) u.a = Math.atan2((o.y - u.y) / E.squash, o.x - u.x);

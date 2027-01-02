@@ -853,8 +853,13 @@ export function acFloorShards(h, n, guard, f, held) {
   if (!h || !h.ac) return n;
   let x = n * (1 + P(h, 162) + (guard ? P(h, 163) : 0));
   if (V(h, 170)) x += Math.min(GRACE.interestCap(f), held * P(h, 170));
+  return acKeepShards(h, x);
+}
+// 파편 x 개를 받는다 — 금빛 족쇄를 곱하고 소수는 확률로 끊는다. 이번 주 처음 넘은 수호자 층 보너스도 여기를 거친다
+export function acKeepShards(h, x) {
+  if (!h || !h.ac) return x;
   x *= shardKeep(h);
-  const k = Math.floor(x);
+  const k = Math.floor(x + 1e-9);                 // 1e-9 — 0.8 × 5 같은 곱이 3.999… 로 끊기지 않게
   return k + (Math.random() < x - k ? 1 : 0);
 }
 

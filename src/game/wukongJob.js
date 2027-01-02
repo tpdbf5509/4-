@@ -12,6 +12,7 @@ import { JOB_TUNE } from "./jobTuneData.js";
 import { gd, off, unit, foes, lane, wallCut, nearest, aim, spot } from "./checkmaterJob.js";
 import { WUKONG, WUKONG_ID, WK_RAGE as RG, WK_DEF, WK_FORMS, WK_BASIC as BA, WK_SKILLS, WK_POLE as PO, WK_COMBO as CO, WK_SLAB as SL, WK_WHIRL as WH, WK_CHASE as CH,
   WK_COUNTER as CT, WK_CLOUD as CL, WK_CLONE as CN, WK_PILLAR as PI, WK_HEAVY as HV, WK_SKY as SK, WK_ULT as UL, WK_FORM as FM, WK_FORCE as FC, WK_JOB as JB, WK_TRAIN_NAMES, WK_TRAIN_OF, WK_SLOTS, WUKONG_NAME, wkTier, wkDmgMul } from "./wukongData.js";
+import { acFar, acFarOf, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const DIM = "#c9c0a8", WARN = "#f0dcb4", GOLD = "#e8c874", TAU = Math.PI * 2;
 
@@ -199,7 +200,7 @@ function blocked(E, g, h, k) {
   return false;
 }
 function begin(E, g, h, k, reach, more = {}) {
-  const s = st(h), D = WK_SKILLS[k], [ax, ay] = aim(E, g, h, reach);
+  const s = st(h), D = WK_SKILLS[k], [ax, ay] = aim(E, g, h, acFar(h, reach));
   const A = s.act = { k, id: (s.n = ((s.n || 0) + 1) % 1000), t: 0, ax, ay, on: {}, root: 1, pt: null, seen: new Set(), ...more };
   A.src = makeSrc(E, h); s.fk = null; s.step = 0;
   s.cd[k === "form" ? "atk" : k] = k === "form" ? FM.atkCd : D.cd;
@@ -213,7 +214,7 @@ const smash = (E, g, h, A, x, y, r, life = 0.7, o = {}) => F(E, g, h, "smash", l
 const S = {
   /* 01 여의만봉 — 봉 그림자가 부챗살로 찌르고, 하나로 모인 봉을 용이 감고 달려 나간다. 다시 누르면 바로 모은다 */
   pole: {
-    cast(E, g, h) { const A = begin(E, g, h, "pole", PO.len); A.max = pathOf(E, h, h.x, h.y, A.ax, A.ay, PO.len); snd(E, g, h, "ckRush:0.08"); },
+    cast(E, g, h) { const A = begin(E, g, h, "pole", PO.len); A.max = pathOf(E, h, h.x, h.y, A.ax, A.ay, acFar(h, PO.len)); snd(E, g, h, "ckRush:0.08"); },
     tick(E, g, h, s, A) {
       const J = PO.jab, X = PO.thrust;
       if (A.T === undefined && (again(A) || A.t >= PO.auto)) { A.T = A.t; F(E, g, h, "dragon", 0.7, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len: A.max, tier: A.src.tier }); snd(E, g, h, `ckRush:${X.at}`); }
@@ -231,12 +232,12 @@ const S = {
   /* 02 칠십이변 — 매로 스쳐 지나고 · 호랑이로 덮쳐 띄우고 · 거원이 되어 두 주먹으로 내리찍는다. 처음 문 적을 쫓되 방향을 고르면 그쪽으로 간다 */
   combo: {
     cast(E, g, h) {
-      const A = begin(E, g, h, "combo", CO.tiger.reach), D = CO.hawk, o = lane(E, g, h, h.x, h.y, A.ax, A.ay, D.len, D.w).sort((a, b) => gd(E, h.x, h.y, a) - gd(E, h.x, h.y, b))[0];
+      const A = begin(E, g, h, "combo", CO.tiger.reach), D = acFarOf(h, CO.hawk), o = lane(E, g, h, h.x, h.y, A.ax, A.ay, D.len, D.w).sort((a, b) => gd(E, h.x, h.y, a) - gd(E, h.x, h.y, b))[0];
       A.to = o || null; F(E, g, h, "morph", 0.45, { x: h.x, y: h.y, tier: A.src.tier });
       glide(E, h, ...front(E, h, A, o ? Math.max(0, Math.min(D.len, gd(E, h.x, h.y, o) - 45)) : D.len), D.at, { arc: 16 }); snd(E, g, h, "ckRush:0.15");
     },
     tick(E, g, h, s, A) {
-      const { hawk: D, tiger: R, ape: M, spike: K } = CO;
+      const { hawk: D, tiger: R, ape: M, spike: K } = acFarOf(h, CO);
       // 갈 자리 — 직접 고른 방향이 먼저, 아니면 쫓던 적, 없으면 가까운 적
       const pick = (reach) => {
         const free = A.pt || (h.hold || []).length; if (free) { turn(E, h, A); return null; }
@@ -261,7 +262,7 @@ const S = {
   },
   /* 03 오행산 — 다섯 봉우리 산을 떨어뜨려 누르고, 뛰어올라 봉으로 깨부순다. 다시 누르면 바로 깬다 */
   slab: {
-    cast(E, g, h) { const p = spot(E, g, h, SL.reach), A = begin(E, g, h, "slab", SL.reach); [A.x, A.y] = p; snd(E, g, h, `ckRush:${SL.drop.at - 0.03}`); },
+    cast(E, g, h) { const p = spot(E, g, h, acFar(h, SL.reach)), A = begin(E, g, h, "slab", SL.reach); [A.x, A.y] = p; snd(E, g, h, `ckRush:${SL.drop.at - 0.03}`); },
     tick(E, g, h, s, A) {
       const L = SL.drop, D = SL.smash;
       at(A, "drop", L.at, () => { boom(E, g, h, A.src, A.x, A.y, L.r, L.mul, { stun: L.stun }); F(E, g, h, "crack", 0.9, { x: A.x, y: A.y, r: L.r * 0.9, tier: A.src.tier }); snd(E, g, h, "ckSlam", 0.14); halt(g, h, 0.05); });
@@ -301,7 +302,7 @@ const S = {
         return;
       }
       at(A, "wave", A.T + D.wave.at, () => {
-        const W = D.wave, [x, y, ax, ay] = [h.x, h.y, A.ax, A.ay], len = pathOf(E, h, x, y, ax, ay, W.len), seen = new Set(), src = A.src, w = A.w;
+        const W = D.wave, [x, y, ax, ay] = [h.x, h.y, A.ax, A.ay], len = pathOf(E, h, x, y, ax, ay, acFar(h, W.len)), seen = new Set(), src = A.src, w = A.w;
         F(E, g, h, "swing", 0.28, { x, y, ax, ay, r: 150, w: 11, step: 0, tier: src.tier, own: 1 }); F(E, g, h, "wave", W.fly + 0.15, { x, y, ax, ay, len, w, fly: W.fly, tier: src.tier }); snd(E, g, h, "ckCross"); halt(g, h, 0.05);
         for (let i = 1; i <= 5; i++) later(h, W.fly * i / 5, () => each(E, g, h, src, lane(E, g, h, x, y, ax, ay, len * i / 5, w), W.mul, null, seen));
         const G = D.gale;
@@ -316,10 +317,10 @@ const S = {
   /* 05 축지난무 — 날리고, 앞질러 되받아치고, 공중에서 꿰어 찍는다. 빗나가면 돌진 끝에서 찍는다 */
   chase: {
     cast(E, g, h) {
-      const p = spot(E, g, h, CH.reach), o = nearest(E, g, h, p[0], p[1], CH.lock) || lane(E, g, h, h.x, h.y, ...steer(E, h, { pt: p }), CH.reach, 90).sort((a, b) => gd(E, h.x, h.y, a) - gd(E, h.x, h.y, b))[0] || null, A = begin(E, g, h, "chase", CH.reach);
+      const p = spot(E, g, h, acFar(h, CH.reach)), o = nearest(E, g, h, p[0], p[1], CH.lock) || lane(E, g, h, h.x, h.y, ...steer(E, h, { pt: p }), acFar(h, CH.reach), 90).sort((a, b) => gd(E, h.x, h.y, a) - gd(E, h.x, h.y, b))[0] || null, A = begin(E, g, h, "chase", CH.reach);
       A.o = o;
       if (o) { [A.ax, A.ay] = unit(E, h.x, h.y, o.x, o.y); faceAim(h, A.ax, A.ay); glide(E, h, ...off(E, o.x, o.y, A.ax, A.ay, -52), CH.dash); }
-      else glide(E, h, ...front(E, h, A, CH.reach * 0.75), CH.dash * 1.6, { arc: 30 });
+      else glide(E, h, ...front(E, h, A, acFar(h, CH.reach) * 0.75), CH.dash * 1.6, { arc: 30 });
       F(E, g, h, "puff", 0.4, { x: h.x, y: h.y, snd: "ckRush:0.13" });
     },
     tick(E, g, h, s, A) {
@@ -368,7 +369,7 @@ const S = {
         F(E, g, h, "sixjab", 0.24, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, i, r: U.r, tier: A.src.tier });
       });
       at(A, "push", t0 + V.at, () => {
-        const len = pathOf(E, h, h.x, h.y, A.ax, A.ay, V.len);
+        const len = pathOf(E, h, h.x, h.y, A.ax, A.ay, acFar(h, V.len));
         F(E, g, h, "six", 0.42, { x: h.x, y: h.y, ax: A.ax, ay: A.ay, len, w: V.w, tier: A.src.tier });
         for (const o of lane(E, g, h, h.x, h.y, A.ax, A.ay, len, V.w)) { hit(E, g, h, A.src, o, V.mul); shove(E, g, h, o, A.ax, A.ay, V.kb); }
         snd(E, g, h, "ckSlam", 0.12); halt(g, h, 0.06);
@@ -404,8 +405,8 @@ const S = {
   /* 08 신외신법 — 분신 넷이 차례로 치고 본체가 공중에서 내리꽂는다. 다시 누르면 남은 분신이 함께 치고 바로 끝낸다 */
   clone: {
     cast(E, g, h) {
-      const p = spot(E, g, h, CN.reach), A = begin(E, g, h, "clone", CN.reach);
-      A.o = nearest(E, g, h, p[0], p[1], 120) || nearest(E, g, h, h.x, h.y, CN.reach); [A.x, A.y] = A.o ? [A.o.x, A.o.y] : p; A.root = 0; A.n = 0; A.a0 = Math.atan2(h.y - A.y, h.x - A.x); A.hitT = [-9, -9, -9, -9];
+      const p = spot(E, g, h, acFar(h, CN.reach)), A = begin(E, g, h, "clone", CN.reach);
+      A.o = nearest(E, g, h, p[0], p[1], 120) || nearest(E, g, h, h.x, h.y, acFar(h, CN.reach)); [A.x, A.y] = A.o ? [A.o.x, A.o.y] : p; A.root = 0; A.n = 0; A.a0 = Math.atan2(h.y - A.y, h.x - A.x); A.hitT = [-9, -9, -9, -9];
       for (let i = 0; i < 4; i++) { const q = cloneAt(E, A, i); F(E, g, h, "puff", 0.6, { x: q[0], y: q[1], hair: 1 }); }
       snd(E, g, h, "ckGather:0.3");
     },
@@ -437,7 +438,7 @@ const S = {
   },
   /* 09 정해신침 — 기둥을 박아 소용돌이를 일으키고, 겨눈 쪽으로 걷어차면 동해의 해일이 함께 덮친다 */
   pillar: {
-    cast(E, g, h) { const p = spot(E, g, h, PI.reach), A = begin(E, g, h, "pillar", PI.reach); [A.x, A.y] = p; snd(E, g, h, `ckRush:${PI.drop.at - 0.03}`); },
+    cast(E, g, h) { const p = spot(E, g, h, acFar(h, PI.reach)), A = begin(E, g, h, "pillar", PI.reach); [A.x, A.y] = p; snd(E, g, h, `ckRush:${PI.drop.at - 0.03}`); },
     tick(E, g, h, s, A) {
       const D = PI, R = D.drop;
       at(A, "drop", R.at, () => { boom(E, g, h, A.src, A.x, A.y, R.r, R.mul, { slow: R.slow }); smash(E, g, h, A, A.x, A.y, R.r * 0.8, 0.95, { sea: 1 }); snd(E, g, h, "ckSlam", 0.12); A.root = 0; A.again = 0; });
@@ -450,7 +451,7 @@ const S = {
       if (A.T === undefined) {
         const v = steer(E, h, { ...A, ...(A.pt ? {} : { ax: A.ax, ay: A.ay }) }, A.x, A.y); [A.ax, A.ay] = v;
         if (!(again(A) || A.t >= R.at + D.aim)) return;
-        A.T = A.t; A.root = 1; A.len = pathOf(E, h, A.x, A.y, A.ax, A.ay, D.len);
+        A.T = A.t; A.root = 1; A.len = pathOf(E, h, A.x, A.y, A.ax, A.ay, acFar(h, D.len));
         const m = s.mv; A.side = m[0] * -A.ay + m[1] * A.ax >= 0 ? 1 : -1;    // 마지막으로 움직인 쪽으로 구른다
         glide(E, h, ...off(E, A.x, A.y, A.ax, A.ay, -46), D.kick, { arc: 34 }); faceAim(h, A.ax, A.ay);
       }
@@ -493,7 +494,7 @@ const S = {
   },
   /* 11 천궁대란 — 기둥 여덟을 둘러 박고 세 번 가로지른 뒤 모두 무너뜨린다 */
   sky: {
-    cast(E, g, h) { const p = spot(E, g, h, SK.reach), A = begin(E, g, h, "sky", SK.reach); [A.x, A.y] = p; A.at = -1; A.cracks = []; snd(E, g, h, `ckRush:${SK.drop.at - 0.03}`); },
+    cast(E, g, h) { const p = spot(E, g, h, acFar(h, SK.reach)), A = begin(E, g, h, "sky", SK.reach); [A.x, A.y] = p; A.at = -1; A.cracks = []; snd(E, g, h, `ckRush:${SK.drop.at - 0.03}`); },
     tick(E, g, h, s, A) {
       const D = SK, pos = (i) => off(E, A.x, A.y, Math.cos(i / D.n * TAU), Math.sin(i / D.n * TAU), D.r);
       at(A, "go", D.drop.at - 0.25, () => { let b = 0; for (let i = 1; i < D.n; i++) if (Math.hypot(pos(i)[0] - h.x, pos(i)[1] - h.y) < Math.hypot(pos(b)[0] - h.x, pos(b)[1] - h.y)) b = i; A.at = b; glide(E, h, ...pos(b), 0.24, { air: 34, arc: 40 }); A.pt = null; });
@@ -576,7 +577,7 @@ export const cloneAt = (E, A, i) => off(E, A.x, A.y, Math.cos(A.a0 + i * TAU / 4
 /* ── 평타 ── */
 export function wukongBasic(E, g, h, force) {
   if (!wukongOn(h) || h.down > 0 || E.locked(h)) return 0;
-  const s = st(h), f = WK_FORMS[s.form], reach = BA.range * f.reach;
+  const s = st(h), f = WK_FORMS[s.form], reach = acSwing(h, BA.range * f.reach);
   if (s.act || s.fk) return 0;
   const o = nearest(E, g, h, h.x, h.y, reach);
   if (!o && !force) return 0;

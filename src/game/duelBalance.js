@@ -1,4 +1,5 @@
 import { BLOOD_STATE } from "./bloodJobData.js";
+import { acHealed, acShieldMul } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 import { runeHealIn, runeShieldIn } from "./rune.js";   // 룬 부가 능력치 — 받는 회복량 · 보호막량
 /* 결투장 전용 수치. 사냥터 PvP와 PvE는 기존 수치를 쓴다. */
 export const DUEL = {
@@ -28,8 +29,8 @@ export const duelCrit = m => Math.min(m, DUEL.crit.base) + Math.max(0, m - DUEL.
 // BLOOD-001 탈진(11월 28일 사용자) — 체력 회복 -95%. 모든 회복 길이 이 값을 곱한다(h.bd.rg.k 2 = 탈진)
 export const healCut = h => (h?.bd?.rg?.k === 2 ? 1 + BLOOD_STATE.tired.heal : 1);
 export const inDuel = h => (h?.map === 'arena' && h.dvs >= 0) || !!h?.sa;   // h.sa — 솔로 아레나도 결투 규칙을 쓴다
-export const duelHealing = (h, amount) => amount * (inDuel(h) ? DUEL.healMul : 1) * healCut(h) * runeHealIn(h);
-export const duelShield = (h, amount) => amount * (inDuel(h) ? DUEL.shieldMul : 1) * runeShieldIn(h);
+export const duelHealing = (h, amount) => acHealed(h, amount * (inDuel(h) ? DUEL.healMul : 1) * healCut(h) * runeHealIn(h));   // 체력에 더할 때마다 한 번만 부른다 — 넘친 회복이 카드 보호막(73)이 된다
+export const duelShield = (h, amount) => amount * (inDuel(h) ? DUEL.shieldMul : 1) * runeShieldIn(h) * acShieldMul(h);
 // 지연 타격도 예약할 때의 시전을 쓴다. 현재 시전은 판정 뒤 되돌린다.
 export function withCast(h, cast, fn) {
   const previous = h.cast;

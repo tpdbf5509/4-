@@ -13,6 +13,7 @@ import { BLOOD, BLOOD_SHOT as S, BLOOD_SMASH as M, BLOOD_FORM as F, BLOOD_STATE 
   BLOOD_PIERCE as PC, BLOOD_SEA as SEA, BLOOD_LEGION as LG, BLOOD_ORIGIN as OG, BLOOD_AWAKE as AW, BLOOD_AIM as AIM, BLOOD_WEAPON, BLOOD_COST_CUT } from "./bloodJobData.js";
 import { DUEL, inDuel } from "./duelBalance.js";
 import { clonePi, foeAt } from "./combatRules.js";
+import { acFar, acPet, acSkArea, acSkReach, acZoneDur } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -127,7 +128,9 @@ export function bloodMode(b, cap, rg) {
 export const MODE_NAMES = { stable: "안정", amp: "증폭", over: "과충전", rage: "폭주", tired: "탈진" };
 const modeOf = (h) => (bloodOn(h) ? bloodMode(h.bag.bd.b, stableCap(h.bag.bd.lv), h.bd && h.bd.rg) : "stable");
 // 범위 · 피해 보너스(기본 배율에 더한다) — 발동 직전 값으로 정해 그 시전 끝까지 쓴다
-const rangeAdd = (h) => { const m = modeOf(h); return (m === "amp" ? Z.amp.range : m === "over" ? Z.over.range : 0) + runeArea(h) - 1; };   // 룬 스킬 범위도 여기서 함께
+const baseAdd = (h) => { const m = modeOf(h); return (m === "amp" ? Z.amp.range : m === "over" ? Z.over.range : 0) + runeArea(h) - 1; };
+const farAdd = (h) => baseAdd(h) + acSkReach(h) - 1;     // 사거리 — 강화 카드 긴 사정거리
+const rangeAdd = (h) => baseAdd(h) + acSkArea(h) - 1;    // 범위 — 강화 카드 증폭된 술식   // 룬 스킬 범위도 여기서 함께
 const dmgAdd = (h) => (modeOf(h) === "over" ? Z.over.dmg : 0);
 // 계산용 연마 레벨 — 과충전이면 해금한 연마마다 +5(50까지). 특수 능력 해금은 영구 레벨(h.bag.bd.tr)만 본다
 export const effTrain = (h, i) => { const bd = h.bag.bd, l = bd.tr[i][0]; return modeOf(h) === "over" && trainOpen(bd, i) ? Math.min(BLOOD.train.max, l + Z.over.train) : l; };
@@ -310,12 +313,12 @@ function fireShot(E, g, h) {
   const tier = shotTier(c.t, bd.b, !!s.aw, bd.lv);
   if (tier < 0) return void E.say(g, h.map, h.x, h.y - 90, "혈량 부족", "#ff8a8a");
   const T = S.tiers[tier], lv = pressLv(h);
-  const [ax, ay] = skillAim(E, g, h, T.range * (1 + rangeAdd(h)), c.ptr ? [c.ax, c.ay] : null);   // 포인터로 겨눈 시전은 놓는 순간의 방향(몸을 지나가는 적 쪽으로 바로잡음)
+  const [ax, ay] = skillAim(E, g, h, T.range * (1 + farAdd(h)), c.ptr ? [c.ax, c.ay] : null);   // 포인터로 겨눈 시전은 놓는 순간의 방향(몸을 지나가는 적 쪽으로 바로잡음)
   // 공격 보너스는 발동 직전 값으로 확정한 뒤 비용을 낸다(연출및세부사항)
   const strAdd = tier > 0 ? S.strPer * effTrain(h, 0) : 0;   // 과충전의 임시 +5 는 강도에만
   const sp1 = tier > 0 && lv >= S.sp1, sp2 = tier === 2 && lv >= S.sp2, sp3 = lv >= S.sp3;   // sp3 — 압축형 50: 팽창 ×5 · 반경 150 · 혈흔 대상 +20%
   const shot = {
-    fid: `bj${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, T.range * (1 + rangeAdd(h))), v: (sp1 ? S.vFast : S.v) * E.speed(h),
+    fid: `bj${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, T.range * (1 + farAdd(h))), v: (sp1 ? S.vFast : S.v) * E.speed(h),
     left: sp1 ? S.pierce : 1, hit: [], tier, mul: T.mul, add: strAdd * S.strDmg + dmgAdd(h), burst: sp2 ? 1 : 0, bR: (sp3 ? S.burstR3 : S.burstR) * (1 + ampBonus(h) + rangeAdd(h)), bM: sp3 ? S.burstMul3 : S.burstMul, mA: sp3 ? S.markAdd : 0, cast: E.cast(h), base: E.base(h), xp: 0, map: h.map,
   };
   spend(h, T.cost);
@@ -414,7 +417,7 @@ export const smashTimeTier = (t) => M.tiers.reduce((a, q, i) => (t + 1e-6 >= q.a
 export function smashSize(h, tier) {
   if (!bloodOn(h)) return [M.len, Math.round(M.wid * (1 + M.tiers[Math.max(0, tier)].wide))];
   const r = rangeAdd(h) + (h.bag.bd.tr[1][0] >= M.sp50 ? M.size50 : 0), f = inField(h) ? FD.size : 0;   // 상태 범위는 길이 · 폭 모두, 혈역 크기 +20% 도 둘 다 · 추가 소모 · 증폭형은 폭만 · 증폭형 50 은 둘 다 +50%(11월 16일)
-  return [Math.round(M.len * (1 + r + f)), Math.round(M.wid * (1 + M.tiers[Math.max(0, tier)].wide + ampBonus(h) + r + f))];
+  return [Math.round(M.len * (1 + r + f + acSkReach(h) - acSkArea(h))), Math.round(M.wid * (1 + M.tiers[Math.max(0, tier)].wide + ampBonus(h) + r + f))];
 }
 function smashPress(E, g, h) {
   const s = st(h), w = why(E, g, h);
@@ -541,7 +544,7 @@ function swordHit(E, g, h, sw) {
   const list = swordFoes(E, g, h, sw).filter((o) => E.alive(g, h, o, sw.map) && !walled(E, sw.map, h.x, h.y, o));
   let hit = 0;
   const lv = h.bag.bd.tr[2][0];
-  const one = { cast: E.cast(h), base: sw.base, xp: 0 };
+  const one = { cast: acPet(h, E.cast(h), sw.cast), base: sw.base, xp: 0 };   // 카드는 혈검을 만든 시전의 강화를 잇고 참격마다 따로 센다
   one.cast.sw = 1;                                   // 결투 피해 조정 표시(rpg.js hitFoe) — 참격파도 같은 시전   // 이 참격의 시전 — 혈흔 회수 상한도 참격 한 번마다
   for (const o of list) {
     E.questHit?.(g, h, o, "sword");
@@ -557,8 +560,8 @@ function swordHit(E, g, h, sw) {
   // 형상화 50 — 세 번째 참격마다 앞으로 붉은 참격파(이 참격과 같은 시전 · 같은 대상도 맞는다). 횟수는 혈검을 새로 만들 때 0
   if (lv >= BLOOD.train.max && (i + 1) % SW.wave.every === 0) {
     const W = SW.wave;
-    const wlen = wallCut(E, h, sw.ax, sw.ay, W.len);   // 벽에 막혀 짧아졌으면 앞끝 여유는 없다(벽 너머가 맞지 않게)
-    lineShot(E, g, h, { x: h.x, y: h.y, ax: sw.ax, ay: sw.ay, len: wlen, width: W.width, lead: wlen < W.len ? 0 : W.lead, v: W.v, mul: W.mul * (1 + sw.add), cast: one.cast, base: one.base, kind: "swave" });
+    const wlen = wallCut(E, h, sw.ax, sw.ay, acFar(h, W.len));   // 벽에 막혀 짧아졌으면 앞끝 여유는 없다(벽 너머가 맞지 않게)
+    lineShot(E, g, h, { x: h.x, y: h.y, ax: sw.ax, ay: sw.ay, len: wlen, width: W.width, lead: wlen < acFar(h, W.len) ? 0 : W.lead, v: W.v, mul: W.mul * (1 + sw.add), cast: one.cast, base: one.base, kind: "swave" });
   }
 }
 // 혈검 끝 — 칼날이 피로 풀린다. 형상화 경험치는 유효 적중이 있었으면 시전당 한 번
@@ -698,14 +701,14 @@ function wavePoint(E, g, h) {
   let dx, dy;
   if (h.inputPt) { dx = h.inputPt[0] - h.x; dy = (h.inputPt[1] - h.y) / E.squash; }
   else {
-    const o = E.near(g, h, h.x, h.y, WV.reach).filter((q) => E.alive(g, h, q, h.map)).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b))[0];
+    const o = E.near(g, h, h.x, h.y, acFar(h, WV.reach)).filter((q) => E.alive(g, h, q, h.map)).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b))[0];
     if (o) { dx = o.x - h.x; dy = (o.y - h.y) / E.squash; }
     else { const [ax, ay] = E.face(h); dx = ax * WV.near; dy = ay * WV.near; }
   }
   let d = Math.hypot(dx, dy);
   if (d < 1) return [h.x, h.y];
   const ux = dx / d, uy = dy / d;
-  d = Math.min(d, WV.reach, wallCut(E, h, ux, uy, Math.min(d, WV.reach)));
+  d = Math.min(d, acFar(h, WV.reach), wallCut(E, h, ux, uy, Math.min(d, acFar(h, WV.reach))));
   return [Math.round(h.x + ux * d), Math.round(h.y + uy * d * E.squash)];
 }
 function wavePress(E, g, h) {
@@ -752,11 +755,11 @@ function stepWave(E, g, h, wv, dt) {
    s.hk = { fid, ph 1 날아가는 중 · 2 끌려가는 중, t, fly 날아가는 초, k 대상 키, x0 · y0 시작 자리, ax · ay, map } — 피해 · 무적 없음 */
 // 겨눈 방향 420 안의 첫 유효한 적과 그 앞 자리 — 대상이 없거나 길이 벽에 막히면 null
 function hookTarget(E, g, h) {
-  const [ax, ay] = skillAim(E, g, h, HK.reach);
-  const list = E.near(g, h, h.x, h.y, HK.reach + 40).filter((o) => E.alive(g, h, o, h.map)).map((o) => {
+  const [ax, ay] = skillAim(E, g, h, acFar(h, HK.reach));
+  const list = E.near(g, h, h.x, h.y, acFar(h, HK.reach) + 40).filter((o) => E.alive(g, h, o, h.map)).map((o) => {
     const dx = o.x - h.x, dy = (o.y - h.y) / E.squash;
     return { o, along: dx * ax + dy * ay, side: Math.abs(dx * ay - dy * ax) };
-  }).filter((q) => q.along > 0 && q.along <= HK.reach + (q.o.rad || 16) * 0.5 && q.side <= HK.width + (q.o.rad || 16) * 0.5).sort((a, b) => a.along - b.along);
+  }).filter((q) => q.along > 0 && q.along <= acFar(h, HK.reach) + (q.o.rad || 16) * 0.5 && q.side <= HK.width + (q.o.rad || 16) * 0.5).sort((a, b) => a.along - b.along);
   const q = list[0];
   if (!q) return null;
   const o = q.o, dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1, rr = (o.rad || 16) * 0.5;
@@ -882,11 +885,11 @@ function piercePress(E, g, h) {
   breakFor(E, g, h, "pierce");
   const w = newWhy(E, g, h, PC, s.cd.pierce);
   if (w) return sayNo(E, g, h, w);
-  const [ax, ay] = skillAim(E, g, h, PC.range * (1 + rangeAdd(h)));
+  const [ax, ay] = skillAim(E, g, h, PC.range * (1 + farAdd(h)));
   spend(h, PC.cost);
   s.cd.pierce = PC.cd;
   const cast = E.cast(h); cast.pen = PC.pen;          // 보스 방어 30% 무시(rpg.js hitMob → highTake)
-  s.pc.push({ t: 0, x: Math.round(h.x), y: Math.round(h.y), ax: r2(ax), ay: r2(ay), len: wallCut(E, h, ax, ay, PC.range * (1 + rangeAdd(h))), cast, base: E.base(h), add: dmgAdd(h), n: 0, map: h.map });
+  s.pc.push({ t: 0, x: Math.round(h.x), y: Math.round(h.y), ax: r2(ax), ay: r2(ay), len: wallCut(E, h, ax, ay, PC.range * (1 + farAdd(h))), cast, base: E.base(h), add: dmgAdd(h), n: 0, map: h.map });
   if (ax) h.dir = ax < 0 ? -1 : 1;
   h.swing = 0.3;
   E.fx(g, h.map, { kind: "sk_bj_pcharge", x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), pi: h.pi, t: PC.charge + 0.05, life: PC.charge + 0.05, snd: "bloodCharge" });
@@ -919,7 +922,7 @@ function seaPress(E, g, h) {
   if (w) return sayNo(E, g, h, w);
   spend(h, SEA.cost);
   s.cd.sea = SEA.cd;
-  s.sea = { x: Math.round(h.x), y: Math.round(h.y), t: 0, n: 0, cast: E.cast(h), base: E.base(h), add: dmgAdd(h), map: h.map, hT: 0, noSea: 1, fid: `bh${h.pi}.${++s.q}` };
+  s.sea = { x: Math.round(h.x), y: Math.round(h.y), t: 0, n: 0, cast: E.cast(h), base: E.base(h), add: dmgAdd(h), map: h.map, hT: 0, dur: SEA.dur * acZoneDur(h), noSea: 1, fid: `bh${h.pi}.${++s.q}` };
   g.shake = Math.max(g.shake || 0, 0.2);
   E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text: SEA.name, color: "#c23a8e", who: h.pi, t: 0.8, life: 0.8 });
   E.fx(g, h.map, { kind: "sk_bj_sea", x: s.sea.x, y: s.sea.y, r: wide(E, h, SEA.r), u: 0, start: 1, pi: h.pi, t: SEA.hint + 0.1, life: SEA.hint + 0.1, snd: "bloodBoom" });
@@ -939,7 +942,7 @@ function tickSea(E, g, h, s, dt) {
   const a = s.sea;
   if (h.down > 0 || a.map !== h.map) return void endSea(E, g, h, false);   // 쓰러지거나 맵을 옮기면 폭발 없이 걷힌다
   a.t += dt;
-  while (s.sea === a && a.n < SEA.dur / SEA.tick && a.t + 1e-6 >= (a.n + 1) * SEA.tick) {
+  while (s.sea === a && a.n < Math.floor(a.dur / SEA.tick + 1e-6) && a.t + 1e-6 >= (a.n + 1) * SEA.tick) {
     a.n += 1;
     const list = seaFoes(E, g, h, a);
     for (const o of list) strike(E, g, h, a, o, SEA.mul * (1 + a.add));
@@ -948,10 +951,10 @@ function tickSea(E, g, h, s, dt) {
     at.forEach(([x, y], i) => E.fx(g, a.map, { kind: "sk_bj_spire", x: Math.round(x), y: Math.round(y), pi: h.pi, t: 0.5, life: 0.5, snd: i ? undefined : "bloodHit" }));
   }
   if (s.sea !== a) return;
-  if (a.t >= SEA.dur) return void endSea(E, g, h, true);
+  if (a.t >= a.dur) return void endSea(E, g, h, true);
   if ((a.hT -= dt) <= 0) {
     a.hT = SEA.hint;
-    E.fx(g, a.map, { kind: "sk_bj_sea", x: a.x, y: a.y, r: wide(E, h, SEA.r), u: r2(a.t / SEA.dur), pi: h.pi, t: SEA.hint + 0.1, life: SEA.hint + 0.1 });
+    E.fx(g, a.map, { kind: "sk_bj_sea", x: a.x, y: a.y, r: wide(E, h, SEA.r), u: r2(a.t / a.dur), pi: h.pi, t: SEA.hint + 0.1, life: SEA.hint + 0.1 });
   }
 }
 
@@ -1046,8 +1049,8 @@ function originFire(E, g, h, s) {
   if (short(h, OG.cost)) return void E.say(g, h.map, h.x, h.y - 90, "혈량 부족", "#ff8a8a");
   spend(h, OG.cost);
   s.cd.origin = OG.cd;
-  const [ax, ay] = E.aim(g, h, OG.reach);
-  const o = E.near(g, h, h.x, h.y, OG.reach).filter((q) => E.alive(g, h, q, h.map) && !walled(E, h.map, h.x, h.y, q)).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b))[0];
+  const [ax, ay] = E.aim(g, h, acFar(h, OG.reach));
+  const o = E.near(g, h, h.x, h.y, acFar(h, OG.reach)).filter((q) => E.alive(g, h, q, h.map) && !walled(E, h.map, h.x, h.y, q)).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b))[0];
   const d = wallCut(E, h, ax, ay, OG.near);
   const x = o ? o.x : h.x + ax * d, y = o ? o.y : h.y + ay * d * E.squash;
   const cast = E.cast(h); cast.sid = "ult";            // 결투 — 궁극기 상한 25%

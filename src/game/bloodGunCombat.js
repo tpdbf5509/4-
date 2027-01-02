@@ -8,6 +8,7 @@
 import { BLOOD_SKILLS, bloodBend } from './bloodGunData.js';
 import { duelHealing } from './duelBalance.js';
 import { foeAt } from './combatRules.js';
+import { acFar } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const ID = 'blood_gun';
 const W = BLOOD_SKILLS.blood_gun, S = W.skill, P = W.passive, H = S.hold;
@@ -65,7 +66,7 @@ export function castBloodWeapon(E, g, h, id) {
   const [ax, ay] = E.face(h);
   const c = { map: h.map, t: 0, ph: 0, base: E.base(h), cap: h.cast || { raw: 0, weapon: true, sid: 'wpn' },
     token: `${h.who || h.pi}:${g.t}:${ID}`, pierce: [], seek: [], boom: [], done: {}, pool: {}, first: [], seeded: 0, sndT: 0, ax, ay, held: true, big: 0, hT: 0, ptr: h.inputAim ? 1 : 0 };   // ptr: 마우스 포인터 방향으로 겨눈 시전 — 차징 중 포인터를 따라가고 포인터 방향으로 쏜다(포인터 근처 적을 고르지 않는다)
-  bs.cast = c;
+  bs.cast = c; c.cap.hold = 1;                     // 강화 카드 — 쏘았을 때 스킬 사용으로 센다
   h.ws.wcd = S.cd * E.cooldown(h);
   h.swing = 0.25;
   E.fx(g, h.map, { kind: 'sk_blood_charge', x: h.x, y: h.y, pi: h.pi, token: c.token, ax, ay, t: S.charge, life: S.charge, hold: 1, snd: 'bloodCharge' });
@@ -89,7 +90,7 @@ function hitSound(g, c) { if (g.t - c.sndT < S.sndGap) return undefined; c.sndT 
 
 /* 2단계 — 관통 혈탄: 앞으로 reach 길이 · width 폭을 꿰뚫는다. 닿는 모든 적이 한 번씩 맞고, 맞는 때는 거리 / 빠르기 */
 function fire(E, g, h, c) {
-  c.ph = 1;
+  c.ph = 1; c.cap.hold = 0;
   // 풀차징으로 쏘면 현재 체력의 hpCost 를 쓴다 — 죽지는 않게 1 은 남긴다
   c.big = c.t >= H.full ? 1 : 0;
   c.t = 0;                                       // 쏜 뒤의 시간 — 오래 눌렀어도 혈탄 · 폭발이 안전 상한(life)에 잘리지 않게 여기서 다시 센다
@@ -97,16 +98,16 @@ function fire(E, g, h, c) {
     const cost = Math.min(Math.max(0, h.hp - 1), Math.ceil(h.hp * H.hpCost));
     if (cost > 0) { h.hp -= cost; E.fx(g, h.map, { kind: 'call', x: h.x, y: h.y - 120, text: `생명 -${cost}`, color: '#B8192D', who: h.pi, t: 0.9, life: 0.9 }); }
   }
-  const [ax, ay] = c.ptr ? [c.ax, c.ay] : E.aim(g, h, S.reach);   // 포인터 시전은 마지막으로 겨눈 방향 그대로
+  const [ax, ay] = c.ptr ? [c.ax, c.ay] : E.aim(g, h, acFar(h, S.reach));   // 포인터 시전은 마지막으로 겨눈 방향 그대로
   c.ax = ax; c.ay = ay;
-  const hits = E.lineFrom(g, h, h.x, h.y, ax, ay, S.reach, S.width / 2).filter((o) => E.alive(g, h, o, c.map));
+  const hits = E.lineFrom(g, h, h.x, h.y, ax, ay, acFar(h, S.reach), S.width / 2).filter((o) => E.alive(g, h, o, c.map));
   const along = (o) => Math.max(0, (o.x - h.x) * ax + ((o.y - h.y) / E.squash) * ay);
   hits.sort((a, b) => along(a) - along(b));
   c.pierce = hits.map((o) => ({ t: r2(c.t + along(o) / S.v), k: keyOf(o) }));
   c.first = hits.map(keyOf);
   g.shake = Math.max(g.shake || 0, 0.18);
-  E.fx(g, h.map, { kind: 'sk_blood_shot', x: h.x, y: h.y, pi: h.pi, token: c.token, ax, ay, len: S.reach, v: S.v, w: S.width,
-    t: S.reach / S.v + 0.14, life: S.reach / S.v + 0.14, snd: 'bloodShot', ...(c.big ? { strong: 1 } : {}) });
+  E.fx(g, h.map, { kind: 'sk_blood_shot', x: h.x, y: h.y, pi: h.pi, token: c.token, ax, ay, len: acFar(h, S.reach), v: S.v, w: S.width,
+    t: acFar(h, S.reach) / S.v + 0.14, life: acFar(h, S.reach) / S.v + 0.14, snd: 'bloodShot', ...(c.big ? { strong: 1 } : {}) });
 }
 
 /* 목표 우선순위 — 혈흔 많은 적 → 최초 혈탄에 맞은 적 → 가까운 적 → 남은 체력이 낮은 적 */

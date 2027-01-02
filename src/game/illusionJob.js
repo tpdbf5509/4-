@@ -13,6 +13,7 @@ import { activeActs } from './keyScope.js';
 import { ILLUSION as IL, ILLUSION_ID, ILLUSION_NAME, ILLUSION_TINT, IL_TRAIN_NAMES, IL_TRICK as TK, IL_CARD as CD, IL_SHUFFLE as SH, IL_SLASH as SL,
   IL_PRISON as PR, IL_BLINK as BL, IL_FIST as FI, IL_MIRROR as MR, IL_FINAL as FN, IL_RAIN as RN, IL_SKILLS, IL_TRICKED, IL_ATTACKS, IL_SLOTS } from "./illusionData.js";
 import { foeAt } from "./combatRules.js";
+import { acFar, acBase, acZoneDur } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -121,6 +122,7 @@ function band(E, g, h, x0, y0, ax, ay, len, w, map) {
 }
 // 지점 스킬이 떨어질 자리 — 포인터 자리(reach 밖이면 reach 로 줄인다) · 없으면 가까운 적 · 없으면 보는 쪽 near
 function pointAt(E, g, h, reach, near) {
+  reach = acFar(h, reach);
   let dx, dy;
   if (h.inputPt) { dx = h.inputPt[0] - h.x; dy = (h.inputPt[1] - h.y) / E.squash; }
   else {
@@ -255,13 +257,13 @@ function announce(E, g, h, D, src) {
 export function illusionBasic(E, g, h, force) {
   if (!illusionOn(h)) return false;
   const s = st(h);
-  const o = nearest(E, g, h, h.x, h.y, CD.range, h.map);
+  const o = nearest(E, g, h, h.x, h.y, acBase(h, CD.range), h.map);
   if (!o && !force) return false;
   let ax, ay;
   if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
   else [ax, ay] = E.face(h);
   faceAim(h, ax, ay);                              // 치는 쪽을 본다(예전엔 늘 앞)
-  const c = { fid: `ic${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, CD.range), v: CD.v * E.speed(h), wait: CD.wind,
+  const c = { fid: `ic${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, acBase(h, CD.range)), v: CD.v * E.speed(h), wait: CD.wind,
     cast: E.cast(h, "basic"), base: E.base(h), basic: 1, map: h.map };
   s.cards.push(c);
   const life = CD.wind + c.max / c.v + 0.1;
@@ -315,7 +317,7 @@ function slashUse(E, g, h) {
   if (s.sl && s.acts.some((q) => q.k === "slash")) return;    // 이어 쓰는 중이어도 앞 돌진이 끝나야 다음을 쓴다
   if (!s.sl && blocked(E, g, h, "slash")) return;
   if (s.sl && (h.down > 0 || E.locked(h))) return;
-  const [ax, ay] = aimDir(E, g, h, SL.len), len = wallCut(E, h, ax, ay, SL.len);
+  const [ax, ay] = aimDir(E, g, h, acFar(h, SL.len)), len = wallCut(E, h, ax, ay, acFar(h, SL.len));
   const src = makeSrc(E, h, s, "slash", SL.mul);
   // 연속 사용 — 처음은 대기 없이 횟수만 세고 마지막(또는 시간 초과)에 대기가 시작된다
   s.sl = s.sl || { n: 0, t: 0 };
@@ -421,7 +423,7 @@ function tickBlink(E, g, h, q) {
 /* ── 팬텀 피스트 — 0.50초에 앞 460 · 폭 200 을 한 번 ── */
 function fistUse(E, g, h) {
   if (blocked(E, g, h, "fist")) return;
-  const s = st(h), J = jobOf(h), [ax, ay] = aimDir(E, g, h, FI.len), len = wallCut(E, h, ax, ay, FI.len), mul = fistMul(J);
+  const s = st(h), J = jobOf(h), [ax, ay] = aimDir(E, g, h, acFar(h, FI.len)), len = wallCut(E, h, ax, ay, acFar(h, FI.len)), mul = fistMul(J);
   const src = makeSrc(E, h, s, "fist", mul);
   s.cd.fist = FI.cd;
   s.acts.push({ k: "fist", t: 0, x: h.x, y: h.y, ax, ay, len, mul, src });
@@ -444,8 +446,9 @@ function mirrorUse(E, g, h) {
   if (blocked(E, g, h, "mirror")) return;
   const s = st(h);
   s.cd.mirror = MR.cd;
-  s.house = { x: Math.round(h.x), y: Math.round(h.y), t: 0, map: h.map };
-  E.fx(g, h.map, { kind: "sk_il_mirror", x: s.house.x, y: s.house.y, r: MR.r, rise: MR.rise, pi: h.pi, t: MR.dur, life: MR.dur, snd: "ilMirror" });
+  const dur = MR.dur * acZoneDur(h);
+  s.house = { x: Math.round(h.x), y: Math.round(h.y), t: MR.dur - dur, map: h.map };   // 늘어난 몫만큼 앞에서부터 센다 — 남은 시간 셈 · 스냅샷을 그대로 쓴다
+  E.fx(g, h.map, { kind: "sk_il_mirror", x: s.house.x, y: s.house.y, r: MR.r, rise: MR.rise, pi: h.pi, t: dur, life: dur, snd: "ilMirror" });
   call(E, g, h, MR.name, PURPLE);
 }
 
@@ -489,7 +492,7 @@ function tickFinal(E, g, h, q) {
 function rainUse(E, g, h) {
   if (blocked(E, g, h, "rain")) return;
   const s = st(h), P = rainPlan(jobOf(h), s.trick);
-  const to = foes(E, g, h, h.x, h.y, RN.r, h.map).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b)).slice(0, P.n);
+  const to = foes(E, g, h, h.x, h.y, acFar(h, RN.r), h.map).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b)).slice(0, P.n);
   if (!to.length) return void no(E, g, h, "둘레에 적이 없습니다", WARN);
   const src = makeSrc(E, h, s, "rain", RN.mul), mirror = src.mirror;
   src.mirror = 0;                                      // 거울 잔상은 첫 타격이 아니라 피해 합으로 끝에 한 번 준다(tickRain)
@@ -498,7 +501,7 @@ function rainUse(E, g, h) {
   s.acts.push({ k: "rain", t: 0, i: 0, n: P.n, add: P.add, to: to.map(keyOf), hit: {}, got: 0, k0: "", sum: 0, mirror, src });
   h.swing = 0.3;
   const life = RN.first + (P.n - 1) * RN.gap + RN.fly + RN.tail;
-  E.fx(g, h.map, { kind: "sk_il_rain", x: Math.round(h.x), y: Math.round(h.y), lift: IL.lift, r: RN.r, n: P.n, first: RN.first, gap: RN.gap, fly: RN.fly,
+  E.fx(g, h.map, { kind: "sk_il_rain", x: Math.round(h.x), y: Math.round(h.y), lift: IL.lift, r: acFar(h, RN.r), n: P.n, first: RN.first, gap: RN.gap, fly: RN.fly,
     tg: to.map((o) => [keyOf(o), Math.round(o.x), Math.round(o.y)]), from: [], tk: P.cost ? 1 : 0, pi: h.pi, t: life, life, snd: "ilRain" });
   announce(E, g, h, RN, { trick: P.cost, mirror });
 }

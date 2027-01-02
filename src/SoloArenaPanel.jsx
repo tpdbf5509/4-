@@ -2,6 +2,7 @@
    틀은 상점 창(.shop)과 결투 점수판(.rpg-duelbar)을 그대로 쓴다 */
 import { useState } from 'react';
 import { SOLO, SOLO_MODES, SOLO_MAPS, SOLO_FOES, SOLO_LEVELS, SOLO_TACTICS } from './game/soloData.js';
+import { soloFoeArt } from './game/soloArt.js';
 
 const ART = '/assets/game/rpg/solo', mmss = (t) => { const s = Math.max(0, Math.ceil(t)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const EVENT = { k: '상대를 쓰러뜨렸습니다', d: '쓰러졌습니다', z: '거점이 옮겨졌습니다', e: '정예를 잡아 3점을 얻었습니다', f: '상대가 정예를 잡아 3점을 얻었습니다', g: '정예 피해가 같아 점수가 없었습니다' };
@@ -9,8 +10,8 @@ const RESULT = ['패배', '승리', '무승부', '무효'];
 const WHY = (S) => (S.why === 1 ? (S.rs === 2 ? '같은 순간에 함께 목표 점수에 닿았습니다' : `${S.rs === 1 ? '내가' : '상대가'} 먼저 목표 점수에 닿았습니다`) : S.rs === 2 ? '시간이 끝났고 점수가 같습니다' : `시간이 끝났고 ${S.rs === 1 ? '내' : '상대'} 점수가 높습니다`);
 let last = { md: 0, mp: -1, fo: -1, lv: 1 };      // 마지막으로 고른 조건 — 창을 다시 열어도 남는다
 
-// 상대 얼굴 — 도트 시트에서 앞모습 한 칸
-const Face = ({ i }) => <i className="solo-face" style={{ backgroundImage: `url(${ART}/foes.webp)`, '--i': i }} aria-hidden="true" />;
+// 상대 얼굴 — 캐릭터 그림의 윗몸
+const Face = ({ i }) => <img className="solo-face" src={soloFoeArt(SOLO_FOES[i], 'turn')} alt="" />;
 const Head = ({ title, sub, onClose, right }) => <header className="shop-top"><div className="shop-title"><b id="solo-title">{title}</b><span>{sub}</span></div>{right}{onClose && <button type="button" className="shop-x" aria-label="솔로 아레나 창 닫기" onClick={onClose}>×</button>}</header>;
 
 export function SoloSetup({ act, why, onClose }) {

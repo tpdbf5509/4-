@@ -1759,8 +1759,9 @@ kbd {
 .solo-row .shop-btn { display: grid; justify-items: start; gap: 5px; min-width: 0; padding: 7px 12px; }
 .solo-row .shop-btn.on { border-color: var(--sh-gold); color: var(--sh-gold); }
 .solo-row img { width: 84px; height: 54px; object-fit: cover; border-radius: 4px; image-rendering: pixelated; }
-.solo-face { display: block; width: 80px; height: 72px; background-size: 480px auto; background-position: -8px calc(var(--i) * -288px - 14px); background-repeat: no-repeat; image-rendering: pixelated; }
-.solo-row .solo-face { width: 60px; height: 54px; background-size: 360px auto; background-position: -6px calc(var(--i) * -216px - 10px); }
+/* 상대 — 캐릭터 그림에서 얼굴과 윗몸만 */
+.solo-face { display: block; width: 80px; height: 76px; object-fit: cover; object-position: 50% 0; }
+.solo-row .solo-face { width: 60px; image-rendering: auto; }
 .solo-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; letter-spacing: -0.02em; color: var(--sh-mute); }
 .solo-foot { margin-top: 14px; align-items: center; border-top: 1px solid var(--sh-line); }
 .solo-foot .solo-note { flex: 1; min-width: 180px; margin: 0; }

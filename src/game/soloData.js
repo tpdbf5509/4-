@@ -29,19 +29,20 @@ export const SOLO_LEVELS = [   // 능력치는 같다. 반응 · 판단 · 기�
   { id: 'hard', name: '어려움', react: 0.16, think: 0.15, gap: 0.9, vary: 1, note: '빠르게 판단하고 기술을 섞어 씁니다' },
 ];
 /* 인공지능 네 유형 — spd 걷는 속도 배율 · keep 지키려는 거리.
+   body 는 characters/rpg/ 의 캐릭터 그림.
    기술: r 닿는 거리 · wind 예고 · rec 쓴 뒤 빈틈 · cd 다시 쓰기까지 · dmg 내 최대 체력 대비 피해 */
 export const SOLO_FOES = [
-  { id: 'rush', name: '돌격형', spd: 0.86, keep: 70, color: '#c97b6b', note: '빠르게 다가와 연속으로 공격합니다.', weak: '크게 공격한 뒤 빈틈이 깁니다',
+  { id: 'rush', name: '돌격형', body: 'gladiator-m', spd: 0.86, keep: 70, color: '#c97b6b', note: '빠르게 다가와 연속으로 공격합니다.', weak: '크게 공격한 뒤 빈틈이 깁니다',
     hit: { r: 96, wind: 0.36, rec: 0.3, cd: 0.95, dmg: 0.062 },
     charge: { min: 170, r: 470, half: 46, wind: 0.6, spd: 980, rec: 1.1, cd: 6.5, dmg: 0.12 } },
-  { id: 'poke', name: '견제형', spd: 0.78, keep: 330, color: '#8d86c4', note: '거리를 벌리고 탄과 장판을 씁니다.', weak: '가까이 붙거나 장애물 뒤에 서면 약합니다',
+  { id: 'poke', name: '견제형', body: 'archmage-m', spd: 0.78, keep: 330, color: '#8d86c4', note: '거리를 벌리고 탄과 장판을 씁니다.', weak: '가까이 붙거나 장애물 뒤에 서면 약합니다',
     shot: { r: 520, wind: 0.32, rec: 0.2, cd: 1.15, dmg: 0.055, spd: 560, rad: 20 },
     ring: { r: 560, rad: 98, wind: 1.05, rec: 0.35, cd: 6, dmg: 0.13 },
     back: { near: 165, len: 190, t: 0.28, rec: 0.35, cd: 5.5 } },
-  { id: 'guard', name: '수호형', spd: 0.74, keep: 80, color: '#7f9c8a', note: '방패로 앞을 막고 반격합니다.', weak: '옆과 뒤에서 치면 방패가 막지 못합니다',
+  { id: 'guard', name: '수호형', body: 'knight-m', spd: 0.74, keep: 80, color: '#7f9c8a', note: '방패로 앞을 막고 반격합니다.', weak: '옆과 뒤에서 치면 방패가 막지 못합니다',
     hit: { r: 104, wind: 0.46, rec: 0.35, cd: 1.25, dmg: 0.07 },
     stance: { near: 240, t: 2.2, cut: 0.7, cos: 0.3, cd: 8, rad: 150, wind: 0.5, rec: 0.9, dmg: 0.12 } },
-  { id: 'swift', name: '기동형', spd: 1.0, keep: 74, color: '#c9a25c', note: '옆으로 돌아 짧게 치고 빠집니다.', weak: '이동 기술 뒤에는 잠깐 움직이지 못합니다',
+  { id: 'swift', name: '기동형', body: 'assassin-m', spd: 1.0, keep: 74, color: '#c9a25c', note: '옆으로 돌아 짧게 치고 빠집니다.', weak: '이동 기술 뒤에는 잠깐 움직이지 못합니다',
     hit: { r: 90, wind: 0.24, rec: 0.22, cd: 0.85, dmg: 0.05 },
     dash: { min: 130, r: 400, t: 0.26, wind: 0.32, side: 74, rad: 98, rec: 1.2, cd: 5.5, dmg: 0.1 } },
 ];

@@ -1,5 +1,5 @@
 /* 솔로 아레나 그림 — 모두 도트(1월 1일 사용자 「맵과 장애물은 도트로」). 자리는 soloData.js, 그림은 tools/pixel-solo.py 가 그 자리를 읽어 뽑는다.
-   <맵>.webp 바닥 · props.webp 선 물건 · foes.webp 상대 네 유형 · mobs.webp 사냥 대상. 못 불러오면 단색 도형으로 그린다 */
+   <맵>.webp 바닥 · props.webp 선 물건 · mobs.webp 사냥 대상. 상대 네 유형만 게임 캐릭터 그림을 그대로 쓴다(1월 2일 사용자 「도트 캐릭터는 빼자」). 못 불러오면 단색 도형으로 그린다 */
 import { mapImg } from './art.js';
 import { SOLO, SOLO_MAPS, SOLO_ZONE, SOLO_FOES, soloBlocks } from './soloData.js';
 import { soloBits } from './soloArena.js';
@@ -9,6 +9,8 @@ const BASE = { ring: '#c0ab85', ruin: '#8e8c80', cross: '#79839a' };
 const CELL = { w: 64, h: 80, x: 32, y: 68 };                // 물건 한 칸과 발밑
 const PROP = { pillar: [0, 118, 32], low: [1, 42, 30], urn: [2, 74, 26], wall: [3, 62, 32], wall2: [8, 54, 32], broken: [4, 48, 34], statue: [5, 134, 36], crystal: [6, 110, 36], lamp: [7, 100, 24] };   // 칸 · 땅 높이 · 반 너비
 const SIDE = ['#d9cdb4', '#9fc0d6', '#d69a86', '#dfc27c'];  // 거점 — 빔 · 나 · 상대 · 겨루는 중
+const BODY = 66 / 280;                                     // 영웅 그림과 같은 축척(rpgArt.js HERO_K)
+export const soloFoeArt = (F, view) => `/assets/characters/rpg/${F.body}/${view}.webp`;
 const img = (n) => mapImg(`${ROOT}/${n}.webp`);
 
 // 도트로 찍은 고리 · 호 — 3px 네모를 늘어놓는다
@@ -45,21 +47,6 @@ export function drawSoloProp(ctx, M, p, g) {
   ctx.restore();
 }
 
-/* ── 상대가 든 것 — 글자 한 칸이 도트 하나(2px) ── */
-const PAL = { o: '#2b2230', s: '#cfd3d6', h: '#f1efe6', d: '#8c949b', w: '#7e5f46', W: '#a58360', g: '#d8b766', p: '#9d96c6', P: '#dcd6f2', e: '#6f8a79', E: '#a7bfae' };
-const ARMS = [
-  [[14, 4], ['....ooo.', '.ooossho', 'osssshho', 'osssssho', '.oosssso', '...owoo.', '...owo..', '...oWo..', '...owo..', '...oWo..', '...owo..', '....o...']],
-  [[13, 2], ['..ooo..', '.oPPpo.', '.oPppo.', '.oppoo.', '..owo..', '..oWo..', '..owo..', '..oWo..', '..owo..', '..oWo..', '..owo..', '..owo..', '...o...']],
-  [[10, 8], ['.ooooooo.', 'oEEEgEEeo', 'oEeeggeeo', 'oEeggggeo', 'oEeeggeeo', 'oEeegeeeo', '.oeeeeeo.', '..oeeeo..', '...ooo...']],
-  [[14, 9], ['...oo', '..oho', '.osho', 'osho.', 'osdo.', 'oggo.', '.ow..', '.oo..']],
-];
-const armCache = [];
-function arm(i) {
-  if (armCache[i]) return armCache[i];
-  const rows = ARMS[i][1], c = document.createElement('canvas'); c.width = Math.max(...rows.map((r) => r.length)); c.height = rows.length; const q = c.getContext('2d');
-  rows.forEach((r, y) => [...r].forEach((k, x) => { const col = PAL[k]; if (col) { q.fillStyle = col; q.fillRect(x, y, 1, 1); } }));
-  return (armCache[i] = c);
-}
 function bar(ctx, x, y, w, k, c) { ctx.fillStyle = 'rgba(28,22,24,.85)'; ctx.fillRect(x - w / 2 - 2, y - 2, w + 4, 10); ctx.fillStyle = '#4b3f42'; ctx.fillRect(x - w / 2, y, w, 6); ctx.fillStyle = c; ctx.fillRect(x - w / 2, y, Math.round(w * Math.max(0, Math.min(1, k))), 6); }
 
 export function drawSoloMob(ctx, m, time) {
@@ -73,20 +60,13 @@ export function drawSoloMob(ctx, m, time) {
     if (m.flash > 0) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff'; ctx.fillRect(-15, -30, 30, 6); }
     ctx.restore(); return bar(ctx, x, y - (el ? 92 : 68), el ? 64 : 44, m.hp / m.max, el ? '#c9a5c6' : '#a9c49d');
   }
-  const F = SOLO_FOES[m.ty0 || 0], fc = m.fc || 0, im = img('foes'), K = 2, step = m.moving ? 1 + Math.floor(time * 8) % 4 : 0, wind = bits & 8;
+  const F = SOLO_FOES[m.ty0 || 0], fc = m.fc || 0, im = mapImg(soloFoeArt(F, ['turn', 'side', 'back'][fc])), wind = bits & 8;
   ctx.fillStyle = F.color; ctx.globalAlpha = 0.75; dots(ctx, x, y + 1, 27, { gap: 10 }); ctx.globalAlpha = 1;
-  const flip = fc === 1 && m.ax > 0;                // 옆모습 그림은 왼쪽을 본다
-  const weapon = () => {
-    const t = m.ty0 || 0, a = arm(t), up = wind ? -8 : 0, side = fc === 1 ? -1 : t === 2 ? -1 : 1;
-    ctx.save(); ctx.translate(side * (t === 2 ? (bits & 2 ? 12 : 18) : 20), -ARMS[t][0][0] * K + 5 + up + (t === 2 ? -6 : 0)); if (side < 0 && t !== 2) ctx.scale(-1, 1);
-    ctx.drawImage(a, -a.width * K / 2, -a.height * K / 2, a.width * K, a.height * K); ctx.restore();
-  };
-  ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+  ctx.save(); ctx.translate(x, y - (m.moving ? Math.abs(Math.sin(time * 11)) * 3 : 0)); if (fc === 1 && m.ax > 0) ctx.scale(-1, 1);   // 옆모습 그림은 왼쪽을 본다
+  if (wind) ctx.rotate(0.1); else if (m.moving) ctx.rotate(Math.sin(time * 11) * 0.04);   // 예고 동안 몸을 젖힌다
   if (bits & 1) ctx.globalAlpha = 0.6 + 0.3 * Math.sin(time * 14);
-  if (fc === 2) weapon();
-  if (im) { const b = m.flash > 0; if (b) ctx.filter = 'brightness(1.5)'; ctx.drawImage(im, step * 48, (m.ty0 || 0) * 144 + fc * 48, 48, 48, -24 * K, -37 * K, 48 * K, 48 * K); if (b) ctx.filter = 'none'; }
+  if (im) { const b = m.flash > 0, w = im.naturalWidth * BODY, h = im.naturalHeight * BODY; ctx.imageSmoothingEnabled = true; if (b) ctx.filter = 'brightness(1.5)'; ctx.drawImage(im, -w / 2, -h + 2, w, h); if (b) ctx.filter = 'none'; }
   else { ctx.fillStyle = F.color; ctx.fillRect(-14, -52, 28, 52); }
-  if (fc !== 2) weapon();
   ctx.restore();
   if (bits & 2) { ctx.fillStyle = '#cfe0d2'; ctx.globalAlpha = 0.7; const a = fc === 1 ? (m.ax > 0 ? 0 : Math.PI) : fc === 2 ? -Math.PI / 2 : Math.PI / 2; dots(ctx, x, y - 18, 40, { a0: a - 1.1, a1: a + 1.1, s: 6, gap: 8 }); ctx.globalAlpha = 1; }
   if (bits & 4) { ctx.fillStyle = '#e9dca8'; for (let i = 0; i < 3; i++) { const a = time * 4 + i * 2.1; ctx.fillRect(Math.round(x + Math.cos(a) * 18) - 3, Math.round(y - 74 + Math.sin(a) * 5), 6, 6); } }

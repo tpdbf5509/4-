@@ -2,7 +2,7 @@
 """솔로 아레나 도트 그림을 코드로 그려 public/assets/game/rpg/solo/ 에 쓴다(1월 1일 사용자 「맵과 장애물은 도트로」).
 막는 자리(src/game/soloData.js)를 읽어 바닥을 그리므로 자리를 고치면 다시 돌린다. 그림 도구는 pixel-arena.py 것을 그대로 쓴다.
   python3 tools/pixel-solo.py
-나오는 것: <맵>.webp 바닥 560×360점 · props.webp 선 물건 시트(64×80 한 줄) · foes.webp 상대 네 유형(48×48, 가로 5칸 × 세로 3줄 × 4유형)"""
+나오는 것: <맵>.webp 바닥 560×360점 · props.webp 선 물건 시트(64×80 한 줄) · mobs.webp 사냥 대상(32×32 4칸)"""
 import importlib.util, json, math, random, subprocess
 from pathlib import Path
 import numpy as np
@@ -128,34 +128,6 @@ def props():
     s = S(9); [s.cyl(cx - w, cx + w, by + b, by + a, SL) for w, a, b in ((7, 4, -1), (3, -1, -15), (6, -15, -18), (5, -18, -27), (8, -27, -30), (4, -30, -33))]; s.poly([(cx - 3, by - 25), (cx + 2, by - 25), (cx + 2, by - 20), (cx - 3, by - 20)], "#e9dca8"); s.line([(cx - 1, by - 25), (cx - 1, by - 20)], "#fbf5d8"); o["lamp"] = s.outline("#2b3247")
     sh = Image.new("RGBA", (64 * len(KINDS), 80)); [sh.paste(o[k].im.crop((cx - 32, by - 68, cx + 32, by + 12)) if by + 12 <= pa.CELL[1] else o[k].im.crop((cx - 32, by - 68, cx + 32, pa.CELL[1])), (i * 64, 0)) for i, k in enumerate(KINDS)]; return sh
 
-# ── 상대 네 유형 — 게임의 도트 검사 그림(design/pixel32)에 옷 · 머리 · 투구 · 무기를 입힌다
-GEAR = [dict(cloth=["#4d2a2c", "#7a4440", "#a3625a", "#c98d7c"], hair=["#3a2226", "#5b3430", "#7c4a3e"], horn="#d9cdb4"),
-        dict(cloth=["#332f55", "#504a7c", "#726ba3", "#9d96c6"], hair=["#3d3a52", "#68647f", "#9a96ad"], horn=None),
-        dict(cloth=["#2f4239", "#4a6355", "#6f8a79", "#9db3a1"], hair=["#3b4643", "#5d6b66", "#8a9891"], horn=None),
-        dict(cloth=["#4c3a20", "#74592f", "#a07f45", "#c9ab6d"], hair=["#2b2a33", "#413f4b", "#5d5a68"], horn=None)]
-def foes():
-    base = Image.open(ROOT / "design/pixel32/warrior-m.png").convert("RGBA"); A = np.array(base); out = Image.new("RGBA", (240, 144 * 4)); r, g, b, al = [A[..., i].astype(int) for i in range(4)]; lum = (r * 3 + g * 5 + b * 2) / 10; yc = np.mgrid[0:144, 0:240][0] % 48
-    skin = (r > 185) & (r - b > 45) & (lum > 120) & (yc < 31) | (r > 185) & (r - b > 70); cloth = (al > 0) & (yc >= 24) & (lum > 105) & ~skin & (r - b < 75); hair = (al > 0) & (yc < 27) & (lum < 130) & (lum > 32) & ~skin & (r >= b)
-    for i, G in enumerate(GEAR):
-        a = A.copy(); cr, hr = ramp(*G["cloth"]), ramp(*G["hair"]); a[cloth, :3] = cr[np.clip(((lum[cloth] - 105) / 150 * 4).astype(int), 0, 3)]; a[hair, :3] = hr[np.clip(((lum[hair] - 32) / 98 * 3).astype(int), 0, 2)]
-        im = Image.fromarray(a); d = ImageDraw.Draw(im)
-        for row in range(3):
-            for col in range(5):
-                c = im.crop((col * 48, row * 48, col * 48 + 48, row * 48 + 48)); x0, y0, x1, y1 = c.getbbox(); ox, oy = col * 48, row * 48; mx = ox + (x0 + x1) // 2; ty = oy + y0; L = lambda p, q: d.line([(mx + a, ty + b) for a, b in p], fill=q); R = lambda a, b, e, f, q: d.rectangle((mx + a, ty + b, mx + e, ty + f), fill=q)
-                if i == 0:                 # 돌격형 — 뿔 투구띠
-                    R(-9, 7, 8, 8, "#6d3f3a"); [(L([(s * 9, 6), (s * 12, 3), (s * 12, 0)], G["horn"]), L([(s * 10, 6), (s * 13, 3)], "#3a2226")) for s in ((-1, 1) if row != 1 else (1,))]
-                if i == 1:                 # 견제형 — 챙 넓은 모자
-                    d.polygon([(mx - 6, ty + 4), (mx, ty - 7), (mx + 4, ty - 5), (mx + 7, ty + 4)], fill="#504a7c"); R(-12, 4, 11, 6, "#332f55"); R(-7, 3, 7, 3, "#c3b27e"); L([(-3, 2), (0, -5)], "#726ba3")
-                if i == 2:                 # 수호형 — 투구
-                    d.pieslice((mx - 11, ty - 2, mx + 10, ty + 20), 180, 360, fill="#7f9087"); L([(-9, 5), (-5, 1), (1, 0)], "#b9c6bb"); R(-11, 9, 10, 10, "#4a5a52"); R(-1, -4, 0, 2, "#a8746a")
-                    if row == 0: R(-1, 10, 0, 15, "#7f9087")
-                if i == 3:                 # 기동형 — 복면과 머리띠
-                    R(-10, 6, 9, 7, "#a07f45"); L([(9, 7), (13, 9), (14, 12)], "#c9ab6d")
-                    if row == 0: R(-6, 14, 5, 17, "#4c3a20")
-                    if row == 1: R(-8, 14, 0, 17, "#4c3a20")
-        out.paste(im, (0, i * 144))
-    return out
-
 # ── 사냥 경쟁전 대상 — 32×32, 일반 2칸 · 정예 2칸. 발밑 (16, 29)
 def mobs():
     out = Image.new("RGBA", (128, 32))
@@ -171,4 +143,4 @@ def mobs():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True); save = lambda im, n: im.save(OUT / n, lossless=True, method=6)
     for M in D["M"]: save(globals()[f"floor_{M['id']}"](M), f"{M['id']}.webp")
-    save(props(), "props.webp"); save(foes(), "foes.webp"); save(mobs(), "mobs.webp"); print(sorted((p.name, p.stat().st_size) for p in OUT.iterdir()))
+    save(props(), "props.webp"); save(mobs(), "mobs.webp"); print(sorted((p.name, p.stat().st_size) for p in OUT.iterdir()))

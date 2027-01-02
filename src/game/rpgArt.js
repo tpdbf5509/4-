@@ -1,5 +1,5 @@
 import { drawSpecialistAura, specialistBody } from "./specialistArt.js";
-import { drawPixelMob, pixelRideUp } from "./pixelMobArt.js";   // 도트 토끼 · 늑대 · 멧돼지
+import { drawPixelMob, pixelRideUp } from "./pixelMobArt.js";   // 도트 몬스터(테스트 서버)
 import { SPEC_BODY_SCALE } from "./specialist.js";
 import { TEST_MODE } from "../net/testMode.js";
 import { XMAS_SHOW } from "./xmasLive.js";   // 겨울 꾸밈 — 크리스마스 이벤트 스위치
@@ -1546,6 +1546,8 @@ export function drawGorillaBody(ctx, ph, moving, boss, frozen, up) {
 }
 
 function drawGorilla(ctx, m, time) {
+  const pxTop = drawPixelMob(ctx, m);                     // 도트 그림(테스트 서버)
+  if (pxTop) { drawMobMarks(ctx, m, time, pxTop); return; }
   const k = m.size || 1;
   const grow = Math.min(1, (m.age || 0) / 0.35);
   const ph = (m.age || 0) * (m.boss ? 7 : 8);
@@ -2060,6 +2062,8 @@ export function drawOgreBody(ctx, ph, moving, boss, frozen, up) {
 // 셋을 같은 틀로 그린다 — 크기 · 그림자 · 맞았을 때 반짝임 · 머리 위 표시. top 은 머리 높이(크기 1 기준)
 function bruteDrawer(body, shadowR, top, upTop) {
   return (ctx, m, time) => {
+    const pxTop = drawPixelMob(ctx, m);                     // 도트 그림(테스트 서버)
+    if (pxTop) { drawMobMarks(ctx, m, time, pxTop); return; }
     const k = m.size || 1;
     const grow = Math.min(1, (m.age || 0) / 0.35);
     const ph = (m.age || 0) * (m.boss ? 8 : 9);

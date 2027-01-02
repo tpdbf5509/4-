@@ -11,5 +11,8 @@ test("도트 몬스터는 상태에 맞는 칸을 고른다", () => {
   assert.equal(f("boar", { bite: 0.2 }), 9);                 // 몸을 낮춘다
   assert.equal(f("boar", { bite: 0.2, moving: 1 }), 10);     // 돌진
   assert.equal(f("rabbit", { bite: 0.2, moving: 1 }), 1);    // 공격 칸이 없으면 뛰기
+  assert.equal(f("gorilla", { bite: 0.2 }), 9);              // 가슴을 두드린다
+  assert.equal(f("gorilla", { bite: 0.2, age: 0.13 }), 10);
+  assert.equal(f("goblin", { bite: 0.25 }), 9);              // 찌르기
   for (let a = 0; a < 3; a += 0.05) assert.ok(f("boar", { moving: 1, age: a }) <= 8);
 });

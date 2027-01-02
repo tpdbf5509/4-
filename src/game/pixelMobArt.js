@@ -1,4 +1,4 @@
-/* ── 도트 몬스터(1월 2일 사용자) — 토끼 · 늑대 · 멧돼지 ─────────────
+/* ── 도트 몬스터(1월 2일 사용자) — 토끼 · 늑대 · 멧돼지 · 고릴라 · 고블린 ─────────────
    그림: public/assets/game/rpg/px-mobs/<몹>.webp (tools/pixel-mobs.py, 원본 design/pixel-mobs/).
    지금은 테스트 서버(?test)와 격자 연습장(?sandbox)에서만 보인다. 실제 게임에 열 때 PIXEL_MOBS 를 true 로 바꾼다.
    칸 48 x 48, 오른쪽을 본다. 줄: 0 일반 · 1 보스 · 2 얼음 · 3 흰 그림자(맞았을 때) */
@@ -9,19 +9,22 @@ const PIXEL_MOBS = (() => {
 })();
 const CELL = 48, FOOT_X = 24, FOOT_Y = 45;
 /* px 도트 하나의 크기(몹 크기 1 기준 — 옛 그림의 키와 맞춘 값) · fps 걷기 빠르기 · top 이름표 높이 · up 몹 레이스에서 더 높이 앉는 만큼(등이 옛 그림보다 높다) · sh 그림자 [가로, 세로]
-   walk · hit · dash 는 시트의 칸 번호. hit 는 멈춰 서서 공격할 때, dash 는 공격하며 달릴 때(멧돼지 돌진) */
+   walk · hit · dash 는 시트의 칸 번호. hit 는 멈춰 서서 공격할 때, dash 는 공격하며 달릴 때(멧돼지 돌진) · beat 는 기운을 모으는 동안 되풀이(고릴라 가슴 두드리기) */
 const LOOK = {
   rabbit: { px: 1.6, fps: 12, top: 50, up: 20, sh: [15, 4.5], walk: [1, 2, 3, 4, 5] },
   wolf: { px: 1.6, fps: 13, top: 72, up: 12, sh: [30, 7], walk: [1, 2, 3, 4, 5, 6, 7, 8], hit: [9, 10] },
   boar: { px: 1.6, fps: 13, top: 68, up: 26, sh: [30, 8], walk: [1, 2, 3, 4, 5, 6, 7, 8], hit: [9], dash: [10, 11, 12, 13, 14] },
+  gorilla: { px: 1.6, fps: 9, top: 72, sh: [30, 8], walk: [1, 2, 3, 4, 5, 6, 7, 8], beat: [9, 10] },
+  goblin: { px: 1.6, fps: 14, top: 56, sh: [16, 5], walk: [1, 2, 3, 4, 5, 6, 7, 8], hit: [9, 10] },
 };
-const DASH_FPS = 18, HIT_TURN = 0.12;                  // 물기 0.25초의 앞쪽은 입을 벌리고 뒤쪽은 내민다
+const DASH_FPS = 18, BEAT_FPS = 8, HIT_TURN = 0.12;                  // 공격 0.25초의 앞쪽은 첫 칸, 뒤쪽은 둘째 칸
 
 export const pixelRideUp = (type) => (PIXEL_MOBS && LOOK[type]?.up) || 0;
 
 export function pixelMobFrame(m) {
   const L = LOOK[m.type], at = (list, fps) => list[Math.floor((m.age || 0) * fps) % list.length];
   if (m.bite > 0 && m.moving && L.dash) return at(L.dash, DASH_FPS);
+  if (m.bite > 0 && L.beat) return at(L.beat, BEAT_FPS);
   if (m.bite > 0 && L.hit) return L.hit[m.bite > HIT_TURN ? 0 : L.hit.length - 1];
   return m.moving ? at(L.walk, L.fps) : 0;
 }

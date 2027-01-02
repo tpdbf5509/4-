@@ -31,7 +31,7 @@ function big(im) {
   return c;
 }
 const ground = () => (PLAZA_PIXEL ? big(mapImg(`${DIR}ground${tail()}.webp`)) : null);
-const atlas = () => (PLAZA_PIXEL ? big(mapImg(`${DIR}atlas${tail()}.webp`)) : null);
+const atlas = (bare) => (PLAZA_PIXEL ? big(mapImg(`${DIR}atlas${bare ? "" : tail()}.webp`)) : null);
 export const warmPlazaPixel = () => { ground(); atlas(); };
 
 export function drawPixelGround(ctx, M, cam, w, h) {
@@ -43,9 +43,9 @@ export function drawPixelGround(ctx, M, cam, w, h) {
   ctx.restore();
   return true;
 }
-// 이름의 그림을 발밑 (x, y) 에 놓는다
-export function drawPixel(ctx, name, x, y, time = 0) {
-  const im = atlas(), s = PIXEL_SHEET[name];
+// 이름의 그림을 발밑 (x, y) 에 놓는다. bare 는 눈 없는 그림(도트 사냥터의 문)
+export function drawPixel(ctx, name, x, y, time = 0, bare = false) {
+  const im = atlas(bare), s = PIXEL_SHEET[name];
   if (!im || !s) return false;
   const [sx, sy, w, h, fx, fy, n] = s, f = n > 1 ? Math.floor(time * TURN) % n : 0;
   ctx.save(); ctx.imageSmoothingEnabled = true;

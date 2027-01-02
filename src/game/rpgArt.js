@@ -1,4 +1,5 @@
 import { drawSpecialistAura, specialistBody } from "./specialistArt.js";
+import { drawPixelField, drawPixelTree, isPixelField } from "./pixelFieldArt.js";   // 도트 사냥터(테스트 서버)
 import { drawPixelMob, pixelRideUp } from "./pixelMobArt.js";   // 도트 몬스터(테스트 서버)
 import { SPEC_BODY_SCALE } from "./specialist.js";
 import { TEST_MODE } from "../net/testMode.js";
@@ -1104,12 +1105,13 @@ export function drawGateBody(ctx, gt, time) {
   ctx.restore();
 }
 
+const PX_GATES = new Set(Object.values(MAPS).filter((M) => isPixelField(M.id)).flatMap((M) => M.gates));   // 도트 사냥터의 문
 function drawGate(ctx, gt, time) {
   if (gt.eqGate) return drawEqExitLabel(ctx, gt);   // Engineer 003 맵 — 문은 바닥 그림에, 바닥 빛 · 승강판은 땅 층(drawEqExits)
   if (gt.villageGate) return drawVillageGate(ctx, gt, time);
   const { x, y } = gt;
   const gs = sprite("rpg/gate");
-  if (MAPS.plaza.gates.includes(gt) && drawPixel(ctx, gt.to === "train" ? "train" : "field", x, y, time)) { /* 도트 광장 문 */ }
+  if ((PX_GATES.has(gt) || MAPS.plaza.gates.includes(gt)) && drawPixel(ctx, gt.to === "train" ? "train" : "field", x, y, time, PX_GATES.has(gt))) { /* 도트 광장 문 */ }
   else if (gs) drawSprite(ctx, gs, x - RFRAME.gate.ox, y - RFRAME.gate.oy, RFRAME.gate.w, RFRAME.gate.h, time);
   else drawGateBody(ctx, gt, time);
   // 팻말
@@ -3228,8 +3230,10 @@ export function drawRpg(ctx, g, bgs) {
     }
     return bg;
   };
+  let pxField = false;
   if (gr) { /* 아래 drawGuildFloor 가 화면을 다 칠한다 */ }
   else if (M.id === "plaza" && PLAZA_PIXEL && drawPixelGround(ctx, M, cam, VW, VH)) { /* 도트 광장 바닥 — 눈 온 바닥은 따로 있다 */ }
+  else if ((pxField = drawPixelField(ctx, M, cam, VW, VH))) { /* 도트 사냥터 바닥 — 길과 위쪽 숲까지 한 장 */ }
   else if (M.iceFishing) {
     const bg = bigBg(`vg:${M.id}`, () => {
       const c = document.createElement("canvas");
@@ -3281,7 +3285,8 @@ export function drawRpg(ctx, g, bgs) {
   } else { ctx.fillStyle = M.id === "plaza" ? "#4f6e34" : "#557a37"; ctx.fillRect(0, 0, VW, VH); }
   ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
   if (M.iceFishing) drawIceFishingScenery(ctx, time, mapImg, RPG.squash);
-  if (look) fieldTrails({ ...M, gates: gatesOf(g, M) }, FIELD_TRAIL).forEach((pts) => dirtPath(ctx, pts, 60, look.path));
+  if (pxField) { /* 길이 바닥 그림에 있다 */ }
+  else if (look) fieldTrails({ ...M, gates: gatesOf(g, M) }, FIELD_TRAIL).forEach((pts) => dirtPath(ctx, pts, 60, look.path));
   else (M.paths || []).forEach((pts) => dirtPath(ctx, pts, 64));
   if (M.village) drawVillageGround(ctx);
   if (M.solo) { drawSoloFloor(ctx, M, me, time); g.fx.forEach((f) => { if (f.kind === 'sk_solo_warn' && f.map === M.id) drawSoloWarn(ctx, f); }); }
@@ -3428,7 +3433,7 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.fountain) drawPlazaCenter(ctx, time, winter);
     else if (o.dgGate) drawDgGate(ctx, time);
     else if (o.prop) drawProp(ctx, o.prop);
-    else if (o.tree) drawFieldTree(ctx, o.tree);
+    else if (o.tree) { if (!drawPixelTree(ctx, M.id, o.tree, me)) drawFieldTree(ctx, o.tree); }
     else if (o.gmSpot) drawGamblerSpots(ctx, M, [o.gmSpot], me.bag.gu);
     else if (o.eqSpot) drawEqSpot(ctx, me, o.eqSpot, time, o.near);
     else if (o.nqSpot) drawNqSpot(ctx, me, o.nqSpot, time, o.near);

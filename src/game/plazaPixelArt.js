@@ -1,5 +1,5 @@
 /* 도트 광장 그리기(plazaLayout.js PLAZA_PIXEL — 지금은 테스트 서버만). 그림은 tools/pixel-plaza.py 가 쓴 plaza-px/ 네 장.
-   한 점 = 게임 땅 2px, 흐림 없이 키운다. 그림이 아직 안 왔거나 못 불러오면 모두 false 를 돌려 예전 그림을 쓰게 한다.
+   한 점 = 게임 땅 2px, 먼저 흐림 없이 두 배로 키운다. 그림이 아직 안 왔거나 못 불러오면 모두 false 를 돌려 예전 그림을 쓰게 한다.
    화면만의 일이라 판정 · 스냅샷과 상관없다. 나무 · 소품은 막힘이 없다 */
 import { mapImg } from "./art.js";
 import { PLAZA_PIXEL } from "./plazaLayout.js";
@@ -17,15 +17,27 @@ export function setPlazaSnow(on) {
 }
 export const plazaBare = (M) => PLAZA_PIXEL && M.id === "plaza" && !snow;   // 눈 · 트리 없이 풀밭과 분수로 그릴 때
 const tail = () => (snow ? "-snow" : "");
-const TURN = 5;                                     // 문 · 분수 그림이 1초에 넘어가는 장 수
-const ground = () => (PLAZA_PIXEL ? mapImg(`${DIR}ground${tail()}.webp`) : null);
-const atlas = () => (PLAZA_PIXEL ? mapImg(`${DIR}atlas${tail()}.webp`) : null);
+const TURN = 4;                                     // 문 · 분수 그림이 1초에 넘어가는 장 수(문은 여덟 장이라 두 바퀴에 4초)
+// 먼저 정확히 두 배로 키워 두고 게임에는 부드럽게 얹는다 — 화면 배율이 딱 떨어지지 않을 때 점 크기가 들쭉날쭉해 걸을 때 자글거리지 않게
+const bigs = new WeakMap();
+function big(im) {
+  if (!im) return null;
+  let c = bigs.get(im);
+  if (!c) {
+    c = document.createElement("canvas"); c.width = im.naturalWidth * K; c.height = im.naturalHeight * K;
+    const q = c.getContext("2d"); q.imageSmoothingEnabled = false; q.drawImage(im, 0, 0, c.width, c.height);
+    bigs.set(im, c);
+  }
+  return c;
+}
+const ground = () => (PLAZA_PIXEL ? big(mapImg(`${DIR}ground${tail()}.webp`)) : null);
+const atlas = () => (PLAZA_PIXEL ? big(mapImg(`${DIR}atlas${tail()}.webp`)) : null);
 export const warmPlazaPixel = () => { ground(); atlas(); };
 
 export function drawPixelGround(ctx, M, cam, w, h) {
   const im = ground();
   if (!im) return false;
-  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.save(); ctx.imageSmoothingEnabled = true;
   ctx.fillStyle = snow ? "#a9bdd0" : "#56764d"; ctx.fillRect(0, 0, w, h);
   ctx.drawImage(im, -Math.round(cam.x), -Math.round(cam.y), M.w, M.h);   // 선 물건과 같은 반올림 — 바닥만 떨리지 않게
   ctx.restore();
@@ -36,8 +48,8 @@ export function drawPixel(ctx, name, x, y, time = 0) {
   const im = atlas(), s = PIXEL_SHEET[name];
   if (!im || !s) return false;
   const [sx, sy, w, h, fx, fy, n] = s, f = n > 1 ? Math.floor(time * TURN) % n : 0;
-  ctx.save(); ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(im, sx + w * f, sy, w, h, Math.round(x) - fx * K, Math.round(y) - fy * K, w * K, h * K);
+  ctx.save(); ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(im, (sx + w * f) * K, sy * K, w * K, h * K, Math.round(x) - fx * K, Math.round(y) - fy * K, w * K, h * K);
   ctx.restore();
   return true;
 }

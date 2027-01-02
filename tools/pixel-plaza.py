@@ -14,7 +14,13 @@ RPG = ROOT / "public/assets/game/rpg"; OUT = RPG / "plaza-px"; SRC = ROOT / "des
 spec = importlib.util.spec_from_file_location("pa", ROOT / "tools/pixel-arena.py"); pa = importlib.util.module_from_spec(spec); spec.loader.exec_module(pa)
 W, H, SQ = 900, 600, .78
 pa.W, pa.H = W, H; pa.yy, pa.xx = np.mgrid[0:H, 0:W]; pa.dith = np.tile(pa.BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W]
-yy, xx, hx, ramp, shade, dith = pa.yy, pa.xx, pa.hx, pa.ramp, pa.shade, pa.dith
+yy, xx, hx, ramp, dith = pa.yy, pa.xx, pa.hx, pa.ramp, pa.dith
+# 눈이 편하게(1월 2일 사용자 「완벽해 보이는데 뭔가 눈이 아파」) — 바둑판 점묘와 이웃한 점 사이 명암을 낮춘다. 올리면 선명하고 낮추면 부드럽다
+CALM = dict(dither=.12, ground=.5, item=.3, spin=8)   # 점묘 세기 · 바닥 잔무늬 대비 몫 · 물건 점묘 몫 · 소용돌이 장 수
+shade = lambda R, v, d=.9: pa.shade(R, v, d * CALM["dither"])
+def calm(img, k, r=7):                       # 둘레 평균은 두고 잔무늬 대비만 k 배로
+    from PIL import ImageFilter
+    b = np.array(Image.fromarray(img).filter(ImageFilter.GaussianBlur(r))).astype(float); return np.clip(b + (img - b) * k, 0, 255).astype(np.uint8)
 noise = lambda c, s, oct=1: pa.noise(c, s, W, H, oct)
 P = json.loads(subprocess.run(["node", "--input-type=module", "-e", f"import {{PIXEL_POS}} from '{ROOT}/src/game/plazaLayout.js';console.log(JSON.stringify(PIXEL_POS))"], capture_output=True, text=True, check=True).stdout)
 P = {k: (x / 2, y / 2) for k, (x, y) in P.items()}
@@ -26,7 +32,7 @@ ROAD = ramp("#857a70", "#978b7e", "#a99c8c", "#b9ac99", "#c8bba6")          # �
 SLAB = ramp("#a3968a", "#b5a898", "#c6b9a6", "#d6cab5", "#e4dac6")          # 가운데 마당 판돌
 LINE, CURB, CURBD = hx("#766a62"), hx("#ddd2bd"), hx("#8d8177")
 GRASS = ramp("#56764d", "#658656", "#759660", "#86a66c", "#98b67b")
-SNOW = ramp("#a9bdd0", "#bfd0df", "#d3e0ea", "#e4edf3", "#f3f7fa")
+SNOW = ramp("#a6b8c9", "#b6c7d5", "#c5d3de", "#d2dde5", "#dee6eb")
 
 def roads():
     """길 한가운데까지의 거리 − 길 반폭. 음수면 길 안."""
@@ -108,13 +114,13 @@ def ground(snow):
         u = np.hypot((xx - x) / rx, (yy - y) / ry); m = (u < 1)
         put((u < 1.16) & (u >= 1), hx("#7c6f64")); put((u < 1.12) & (u >= .94), shade(SLAB, .45 + .5 * (fine - .5))); put(u < .94, shade(SNOW if snow else ramp("#4d6b44", "#5c7c4e", "#6d8d5a", "#7f9e67"), .45 + .8 * (n2 - .5) + .4 * (fine - .5), 1))
         for _ in range(int(rx * ry * .17)):
-            t, r = rng.random() * 6.283, math.sqrt(rng.random()) * .84; fx, fy = int(x + math.cos(t) * rx * r), int(y + math.sin(t) * ry * r); c = hx(rng.choice(cols)) if not snow or rng.random() < .22 else hx("#ffffff")
+            t, r = rng.random() * 6.283, math.sqrt(rng.random()) * .84; fx, fy = int(x + math.cos(t) * rx * r), int(y + math.sin(t) * ry * r); c = hx(rng.choice(cols)) if not snow or rng.random() < .22 else hx("#e6ecf0")
             img[fy + 1, fx] = hx("#3f5a3c") if not snow else hx("#9fb4c8"); img[fy, fx] = c; img[fy, fx + 1] = c; img[fy - 1, fx] = [min(255, v + 18) for v in c]; img[fy - 1, fx + 1] = c
         beds |= u < 1.16
     # 풀포기 · 들꽃 · 잔돌
     free = (dd > 9) & ~beds & (yy > 84)
-    lo, hi = (hx("#9fb4c8"), hx("#ffffff")) if snow else (hx("#4f6d47"), hx("#abc58b"))
-    for _ in range(2600):
+    lo, hi = (hx("#9fb4c8"), hx("#e6ecf0")) if snow else (hx("#4f6d47"), hx("#abc58b"))
+    for _ in range(1300):
         x, y = rng.randrange(4, W - 6), rng.randrange(88, H - 4)
         if not free[y, x]: continue
         r = rng.random()
@@ -126,7 +132,7 @@ def ground(snow):
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)): img[y + dy, x + dx] = c
             img[y, x] = hx("#cfa457")
         elif r >= .94:
-            img[y:y + 3, x:x + 5] = hx("#8f8a86"); img[y, x:x + 4] = hx("#c0bab1") if not snow else hx("#ffffff"); img[y + 3, x:x + 5] = lo
+            img[y:y + 3, x:x + 5] = hx("#8f8a86"); img[y, x:x + 4] = hx("#c0bab1") if not snow else hx("#e6ecf0"); img[y + 3, x:x + 5] = lo
     # 눈 — 길 가장자리에 쓸어 둔 눈과 돌 위의 눈발
     if snow: put(paved & ~beds & (dd > -11) & (n2 + dith * .25 + (dd + 11) * .03 > .78), shade(SNOW[2:], n2)); put(paved & (n2 > .74) & (fine > .5), shade(SNOW[1:], n2))
     # 북쪽 강 — 뒤로 숲, 앞으로 돌 둑과 난간
@@ -137,7 +143,7 @@ def ground(snow):
     ST = ramp("#6f655f", "#83786f", "#988c80", "#aea192"); put((yy >= 66) & (yy < 77), shade(ST, .75 - (yy - 66) * .05 + .2 * (noise(6, 8) - .5), .5)); put((yy >= 66) & (yy < 77) & (((yy - 66) % 5 == 0) | ((xx + ((yy - 66) // 5) * 6) % 13 == 0)), hx("#5d534f"))
     put((yy >= 77) & (yy < 82), shade(SLAB, .5 + .3 * (fine - .5))); put((yy >= 77) & (yy < 82) & (xx % 15 == 0), hx("#8a7d72")); put(yy == 82, LINE); put((yy > 82) & (yy < 86), (img * .84).astype(np.uint8))
     if snow: put((yy >= 75) & (yy < 79) & (fine + n2 * .4 > .45), hx("#f3f7fa"))
-    im = Image.fromarray(img)
+    img = calm(img, CALM["ground"]); im = Image.fromarray(img)
     # 다리 — 마을 문 뒤로 강을 건너는 돌다리
     dr = ImageDraw.Draw(im)
     for y in range(20, 84):
@@ -166,15 +172,15 @@ class Cv:
     def __init__(s, w, h, seed=1): s.w, s.h = w, h; s.a = np.zeros((h, w, 4), np.uint8); s.y, s.x = np.mgrid[0:h, 0:w]; s.n = np.random.default_rng(seed).random((h, w)); s.D = np.tile(pa.BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
     def fill(s, m, c, v=None, d=.45):
         if isinstance(c, str): s.a[m, :3] = hx(c)
-        else: n = len(c); k = np.clip(np.floor(np.clip(v, 0, .999) * n + s.D * d), 0, n - 1).astype(int); s.a[m, :3] = c[k][m]
+        else: n = len(c); k = np.clip(np.floor(np.clip(v, 0, .999) * n + s.D * d * CALM["item"]), 0, n - 1).astype(int); s.a[m, :3] = c[k][m]
         s.a[m, 3] = 255; return s
     def box(s, x0, y0, x1, y1, c, v=.6, grad=.25, d=.45):       # 왼쪽 위가 밝은 상자(끝 칸 포함)
         m = (s.x >= x0) & (s.x <= x1) & (s.y >= y0) & (s.y <= y1)
-        return s.fill(m, c) if isinstance(c, str) else s.fill(m, c, v + grad * (.5 - (s.x - x0) / max(1, x1 - x0)) + .14 * (s.n - .5), d)
+        return s.fill(m, c) if isinstance(c, str) else s.fill(m, c, v + grad * (.5 - (s.x - x0) / max(1, x1 - x0)) + .06 * (s.n - .5), d)
     def ell(s, cx, cy, rx, ry, c, lift=0, d=.6, m2=None):
         u, v = (s.x + .5 - cx) / rx, (s.y + .5 - cy) / ry; q = u * u + v * v; m = q <= 1
         if m2 is not None: m &= m2
-        return s.fill(m, c) if isinstance(c, str) else s.fill(m, c, .42 + lift + .5 * (-.45 * u - .7 * v + .55 * np.sqrt(np.clip(1 - q, 0, 1))) + .1 * (s.n - .5), d)
+        return s.fill(m, c) if isinstance(c, str) else s.fill(m, c, .42 + lift + .5 * (-.45 * u - .7 * v + .55 * np.sqrt(np.clip(1 - q, 0, 1))) + .04 * (s.n - .5), d)
     def dot(s, c, *pts):
         for x, y in pts:
             if 0 <= x < s.w and 0 <= y < s.h: s.a[y, x] = hx(c) + (255,)
@@ -187,11 +193,11 @@ def shadow(im, cx, cy, rx, ry):              # 발밑 그림자를 점묘로 깐
     a = np.array(im); y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; q = ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2; m = (q <= 1) & (a[..., 3] == 0); a[m] = (34, 28, 34, 84); return Image.fromarray(a)
 def capped(im, t=3):                         # 윗면에 눈을 얹는다
     a = np.array(im); leaf = a[..., 1].astype(int) > a[..., 0] + 12; lit = (a[..., 3] > 200) & leaf & (a[..., 1] > np.percentile(a[..., 1][leaf], 62) if leaf.any() else False)
-    if t > 3: a[lit] = np.where((np.indices(lit.shape).sum(0) % 2 == 0)[..., None], (244, 248, 251, 255), (226, 236, 243, 255))[lit]   # 나무 — 볕 받는 잎에 눈이 앉는다
+    if t > 3: a[lit] = np.where((np.indices(lit.shape).sum(0) % 2 == 0)[..., None], (226, 233, 239, 255), (214, 224, 232, 255))[lit]   # 나무 — 볕 받는 잎에 눈이 앉는다
     o = a[..., 3] > 200; h, w = o.shape; r = np.random.default_rng(w * h).random(w); out = a.copy()
     for k in range(t):
         up = np.zeros_like(o); up[k + 1:] = o[:h - k - 1]; m = o & ~up; m &= (k < 2) | (np.convolve(r, [.34, .33, .33], "same") > .42)[None, :]
-        out[m] = (245, 249, 252, 255) if k < t - 1 else (198, 214, 228, 255)
+        out[m] = (228, 235, 241, 255) if k < t - 1 else (190, 205, 218, 255)
     return Image.fromarray(out)
 
 def bake(path, h, colors, sat=.9):           # 이미 있는 그림을 같은 점 크기의 도트로 — 줄이고 · 색을 묶고 · 테두리를 두른다
@@ -294,31 +300,31 @@ def sapling():                               # 뒤 숲을 채우는 작은 나�
     return shadow(c.out("#2c3f2b").im(), 20, 42, 13, 3)
 def arch(k, inner, glow, w=72, h=96):        # 돌 아치 문 — 안쪽은 네 장으로 도는 소용돌이
     fr = []
-    for f in range(4):
+    for f in range(CALM["spin"]):
         c = Cv(w + 8, h + 8, 11); cx = (w + 8) / 2; r = w / 2; top = r + 3
         ang = np.arctan2(c.y - top, c.x + .5 - cx); q = np.hypot(c.x + .5 - cx, c.y - top); up = c.y < top; body = np.where(up, q < r, np.abs(c.x + .5 - cx) < r) & (c.y < h + 2); ins = np.where(up, q < r - 12, np.abs(c.x + .5 - cx) < r - 12) & (c.y < h + 2)
         blk = np.where(up, np.floor((ang + math.pi) * 9 / math.pi), (c.y - top) // 11); joint = np.where(up, ((ang + math.pi) * 9 / math.pi) % 1 < .09, (c.y - top) % 11 == 0)
         c.fill(body, STONE, .55 + .12 * (blk % 2) - .012 * (c.x - cx) + .16 * (c.n - .5)); c.fill(body & joint, "#5a5152"); c.fill(body & ~ins & np.where(up, q < r - 9.5, np.abs(c.x + .5 - cx) < r - 9.5), "#5a5152")
-        my = h * .56; u, v = (c.x + .5 - cx) / (r - 12), (c.y - my) / (h * .46); qq = np.hypot(u, v); sw = np.sin(np.arctan2(v, u) * 2 + qq * 8 - f / 4 * 2 * math.pi)
-        c.fill(ins, ramp(*inner), .2 + .28 * sw + .55 * (1 - qq)); c.fill(ins & (sw > .93) & (qq < .95), glow)
+        my = h * .56; u, v = (c.x + .5 - cx) / (r - 12), (c.y - my) / (h * .46); qq = np.hypot(u, v); sw = np.sin(np.arctan2(v, u) * 2 + qq * 8 - f / CALM["spin"] * 2 * math.pi)
+        c.fill(ins, ramp(*inner), .25 + .16 * sw + .4 * (1 - qq)); c.fill(ins & (sw > .93) & (qq < .95), glow)
         c.box(cx - 5, 1, cx + 4, 15, STONE, .75); c.ell(cx, 8, 3, 3, glow)
         for s in (-1, 1): X = cx + s * (r - 5.5); c.box(X - 9, h - 4, X + 8, h + 4, STONE, .6); c.box(X - 9, h - 4, X + 8, h - 3, STONE, .95); c.box(X - 8, top - 2, X + 7, top + 3, STONE, .8)
         fr.append(c.out().im())
     return fr
 def post_gate(inner, glow, beam):            # 나무 문(사냥문 · 훈련장) — 굵은 기둥과 들보
     fr = []
-    for f in range(4):
-        c = Cv(76, 84, 12); cx = 38; ins = (c.x >= 16) & (c.x <= 59) & (c.y >= 20) & (c.y <= 78); u, v = (c.x - cx) / 22, (c.y - 50) / 32; q = np.hypot(u, v); sw = np.sin(np.arctan2(v, u) * 2 + q * 7 - f / 4 * 2 * math.pi)
-        c.fill(ins, ramp(*inner), .28 + .25 * sw + .45 * (1 - q)); c.fill(ins & (sw > .94) & (q < 1), glow)
+    for f in range(CALM["spin"]):
+        c = Cv(76, 84, 12); cx = 38; ins = (c.x >= 16) & (c.x <= 59) & (c.y >= 20) & (c.y <= 78); u, v = (c.x - cx) / 22, (c.y - 50) / 32; q = np.hypot(u, v); sw = np.sin(np.arctan2(v, u) * 2 + q * 7 - f / CALM["spin"] * 2 * math.pi)
+        c.fill(ins, ramp(*inner), .3 + .15 * sw + .35 * (1 - q)); c.fill(ins & (sw > .94) & (q < 1), glow)
         for x in (8, 60): c.box(x, 16, x + 7, 78, WOOD, .55, .5); c.box(x - 2, 72, x + 9, 80, STONE, .6); c.box(x - 1, 34, x + 8, 36, IRON, .6); c.box(x - 1, 58, x + 8, 60, IRON, .6)
         c.box(2, 10, 73, 17, WOOD, .7, .2); c.box(2, 10, 73, 11, WOOD, .95, .05); c.box(2, 17, 73, 17, "#3a2a24"); c.box(6, 4, 69, 8, beam[0]); c.box(6, 7, 69, 8, beam[1]); [c.dot("#e6ca88", (x, 6), (x + 1, 6)) for x in range(12, 68, 9)]
         fr.append(c.out().im())
     return fr
 def portal():                                # 월드보스 성역 — 둥근 돌고리와 양옆 선돌
     fr = []
-    for f in range(4):
+    for f in range(CALM["spin"]):
         c = Cv(92, 108, 13); cx, cy = 46, 52; u, v = (c.x + .5 - cx), (c.y + .5 - cy) * .74; q = np.hypot(u, v); an = np.arctan2(v, u); c.fill(q < 37, STONE, .55 + .1 * (np.floor((an + math.pi) * 7 / math.pi) % 2) - .008 * u - .008 * v + .14 * (c.n - .5)); c.fill((q < 37) & (((an + math.pi) * 7 / math.pi) % 1 < .08), "#5a5152"); c.fill((q < 29) & (q >= 27), "#a67e45")
-        sw = np.sin(an * 3 + q * .32 - f / 4 * 2 * math.pi); c.fill(q < 27, ramp("#1d3340", "#28485a", "#3b6678", "#5e8f9c", "#96bfc2"), .25 + .3 * sw + .5 * (1 - q / 27)); c.fill((q < 26) & (sw > .95), "#d6ecea")
+        sw = np.sin(an * 3 + q * .32 - f / CALM["spin"] * 2 * math.pi); c.fill(q < 27, ramp("#1d3340", "#28485a", "#3b6678", "#5e8f9c", "#96bfc2"), .28 + .17 * sw + .38 * (1 - q / 27)); c.fill((q < 26) & (sw > .95), "#9fc4c6")
         for x in (3, 76): c.box(x, 42, x + 12, 101, STONE, .55, .35); c.box(x, 42, x + 12, 44, STONE, .95); [c.dot("#96bfc2", (x + 4, y), (x + 5, y + 1), (x + 6, y + 2), (x + 7, y + 2), (x + 8, y + 1)) for y in (52, 64, 76)]; c.box(x - 1, 98, x + 13, 103, STONE, .45)
         c.box(20, 97, 71, 103, STONE, .6); c.box(20, 97, 71, 98, STONE, .95); fr.append(shadow(c.out().im(), 46, 103, 44, 5))
     return fr
@@ -356,12 +362,14 @@ def fountain():                              # PixelLab 분수 — 물빛 점만
 ITEMS = {}                                   # 이름 → (그림 또는 그림 넷, 발밑 점)
 def add(k, im, foot): ITEMS[k] = (im, foot)
 for k, col in SHOP.items(): add(f"stall-{k}", stall(k, col), (55, 75))
-add("fountain", fountain(), (64, 96)); oak = Image.open(SRC / "tree-src.png").convert("RGBA"); add("oak", shadow(oak, 40, oak.getbbox()[3] - 4, 24, 5), (40, oak.getbbox()[3] - 5))
+add("fountain", fountain(), (64, 96)); oak = Image.open(SRC / "tree-src.png").convert("RGBA")
+o_ = np.array(oak).astype(float); g_ = o_[..., :3].mean(-1, keepdims=True); o_[..., :3] = np.clip((g_ + (o_[..., :3] - g_) * .62) * .8 + 24, 0, 255); o_[o_[..., 3] == 0] = 0; oak = Image.fromarray(o_.astype(np.uint8))   # 형광빛 잎을 둘레 풀빛에 맞춘다
+add("oak", shadow(oak, 40, oak.getbbox()[3] - 4, 24, 5), (40, oak.getbbox()[3] - 5))
 warm = np.array(oak).astype(float); g = warm[..., 1] > warm[..., 0]; warm[g] *= (.9, .93, 1.02, 1); add("oak2", Image.fromarray(np.clip(warm, 0, 255).astype(np.uint8)), (40, oak.getbbox()[3] - 5))
 add("pine", pine(), (26, 71)); add("sapling", sapling(), (20, 41)); add("bush", bush(1), (20, 23)); add("bush2", bush(4, "#e3bcc4"), (20, 23))
 add("lamp", lamp(0), (14, 59)); add("lamp-on", lamp(1), (14, 59)); add("bench", bench(), (24, 22)); add("planter", planter(["#e3bcc4", "#f1e6cf", "#cf98a6"]), (18, 25)); add("planter2", planter(["#c3bde0", "#f1e6cf", "#e5d394"], 22), (14, 25)); add("crate", crate(), (19, 31)); add("barrel", barrel(), (13, 28))
 for i, (hi, lo) in enumerate((("#8795bd", "#68759a"), ("#86ab90", "#678a73"), ("#c8ab72", "#a5884f"), ("#9a86ab", "#77658a"))): add(f"flag{i}", banner(hi, lo), (8, 61))
-add("guild", arch("guild", ("#2a2340", "#3b3156", "#56487a", "#7d6ca3"), "#e6ca88"), (40, 97)); add("field", post_gate(("#3c5c70", "#54809a", "#7aa6bb", "#aacdd6"), "#eaf6f5", ("#86ab90", "#678a73")), (38, 78)); add("train", post_gate(("#4a4a6a", "#656a92", "#8a92b6", "#b6bfd6"), "#f0f2fb", ("#b0766a", "#8e5a52")), (38, 78))
+add("guild", arch("guild", ("#2a2340", "#3b3156", "#56487a", "#7d6ca3"), "#a892c4"), (40, 97)); add("field", post_gate(("#3c5c70", "#54809a", "#7aa6bb", "#aacdd6"), "#b9d6dc", ("#86ab90", "#678a73")), (38, 78)); add("train", post_gate(("#4a4a6a", "#656a92", "#8a92b6", "#b6bfd6"), "#bcc4da", ("#b0766a", "#8e5a52")), (38, 78))
 add("boss", portal(), (46, 101)); pit, dg = dungeon(); add("dg-pit", pit, (47, 6)); add("dg-arch", dg, (56, 110)); add("honor", board("honor"), (38, 64)); add("market", board("market"), (38, 64))
 add("deep", bake(RPG / "deep-door.webp", 92, 40), None); add("abyss", bake(RPG / "abyss/abyss-gate.webp", 100, 32), None); add("village", bake(RPG / "village/gate.webp", 84, 40), None); add("xtree", bake(RPG / "plaza-christmas-tree.webp", 176, 44, .82), None)
 for k, (im, f) in list(ITEMS.items()):

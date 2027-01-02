@@ -1756,24 +1756,32 @@ kbd {
 /* 솔로 아레나(1월 1일 테스트 서버) — 상점 창 · 결투 점수판 틀 위에 배치만 더한다. 도트 그림은 흐림 없이 */
 .shop.solo-panel { width: min(520px, calc(100% - 24px)); z-index: 6; }
 .solo-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.solo-row .shop-btn { display: grid; justify-items: start; gap: 5px; min-width: 0; padding: 7px 12px; }
+.solo-row .shop-btn { min-width: 0; padding: 7px 16px; }
 .solo-row .shop-btn.on { border-color: var(--sh-gold); color: var(--sh-gold); }
-.solo-row img { width: 84px; height: 54px; object-fit: cover; border-radius: 4px; image-rendering: pixelated; }
 /* 상대 — 캐릭터 그림에서 얼굴과 윗몸만 */
 .solo-face { display: block; width: 80px; height: 76px; object-fit: cover; object-position: 50% 0; }
-.solo-row .solo-face { width: 60px; image-rendering: auto; }
 .solo-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; letter-spacing: -0.02em; color: var(--sh-mute); }
 .solo-foot { margin-top: 14px; align-items: center; border-top: 1px solid var(--sh-line); }
 .solo-foot .solo-note { flex: 1; min-width: 180px; margin: 0; }
 .solo-vs { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--sh-line); }
 .solo-vs b { display: block; font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 18px; letter-spacing: -0.03em; }
 .solo-vs small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--sh-mute); letter-spacing: -0.02em; }
-.solo-tac { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
-.solo-tac button { padding: 9px 12px; text-align: left; cursor: pointer; border-radius: 8px; border: 1px solid var(--sh-line); background: var(--sh-row); color: var(--sh-text); letter-spacing: -0.02em; }
-.solo-tac button:hover { border-color: var(--sh-gold); }
-.solo-tac b { display: block; font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 16px; }
-.solo-tac small { font-size: 12px; color: var(--sh-mute); }
-.solo-end { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.solo-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.solo-modes button { padding: 9px 12px; text-align: left; cursor: pointer; border-radius: 8px; border: 1px solid var(--sh-line); background: var(--sh-row); color: var(--sh-text); letter-spacing: -0.02em; }
+.solo-modes button:hover, .solo-modes button.on { border-color: var(--sh-gold); }
+.solo-modes b { display: flex; align-items: baseline; gap: 8px; font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 16px; }
+.solo-modes .on b { color: var(--sh-gold); }
+.solo-modes i { font-style: normal; font-size: 12px; color: var(--sh-faint); }
+.solo-modes small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.35; color: var(--sh-mute); }
+.solo-tips { margin: 4px 0 0; padding: 0; list-style: none; }
+.solo-tips li { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--sh-line); font-size: 13px; letter-spacing: -0.02em; }
+.solo-tips b { flex: none; width: 66px; font-weight: 400; color: var(--sh-gold); }
+.solo-rec { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 14px; margin: 12px 0 4px; }
+.solo-rec div { padding: 7px 0; border-top: 1px solid var(--sh-line); }
+.solo-rec dt { font-size: 12px; letter-spacing: -0.03em; color: var(--sh-mute); }
+.solo-rec dd { margin: 2px 0 0; font-family: 'Do Hyeon', sans-serif; font-size: 20px; }
+.solo-rec dd small { margin-left: 2px; font-size: 12px; color: var(--sh-mute); }
+.solo-end { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }   /* 재경기 · 나가기를 같은 크기로 둔다 */
 .rpg-duelbar.solo-bar { flex-wrap: nowrap; }
 .solo-score { display: flex; align-items: baseline; gap: 7px; }
 .solo-score small { font-size: 12px; color: #cdbb98; }
@@ -1784,6 +1792,19 @@ kbd {
 .solo-sub { min-width: 108px; font-size: 12px; color: #cdbb98; }
 .solo-down { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); z-index: 4; pointer-events: none; padding: 7px 14px; border-radius: 8px;
   font-family: 'Do Hyeon', sans-serif; font-size: 18px; letter-spacing: -0.02em; color: #ecdfc4; background: rgba(42, 33, 25, 0.9); border: 1px solid rgba(226, 205, 165, 0.28); }
+.solo-down.alert { top: 22%; color: #f3d0bd; border-color: rgba(214, 138, 118, 0.6); font-size: 16px; white-space: nowrap; }
+/* 수호전 — 수호병 체력 넷과 보조 기술 두 칸. 직업 스킬 칸과 겹치지 않게 왼쪽 가운데에 둔다 */
+.solo-allies { display: flex; gap: 5px; }
+.solo-allies i { width: 40px; height: 7px; border: 1px solid rgba(226, 205, 165, 0.35); border-radius: 2px; background: #2a2119; overflow: hidden; }
+.solo-allies i.w { border-color: #b7dccb; }
+.solo-allies u { display: block; height: 100%; background: #a9c49d; }
+.solo-aids { position: absolute; left: 12px; top: 50%; z-index: 4; display: grid; gap: 8px; transform: translateY(-50%); }
+.solo-aids button { position: relative; width: 62px; height: 52px; padding: 0; cursor: pointer; touch-action: none; user-select: none; border-radius: 8px; border: 1px solid rgba(226, 205, 165, 0.45); background: rgba(42, 33, 25, 0.9); color: #ecdfc4; letter-spacing: -0.03em; }
+.solo-aids b { display: block; font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 15px; }
+.solo-aids kbd { font: inherit; font-size: 11px; color: #cdbb98; }
+.solo-aids .wait b, .solo-aids .wait kbd { opacity: 0.35; }
+.solo-aids em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-family: 'Do Hyeon', sans-serif; font-size: 24px; }
+.rpg-page.touch .solo-aids kbd { display: none; }
 .solo-final { display: flex; align-items: flex-end; gap: 18px; margin-top: 10px; font-size: 30px; }
 .solo-final small { display: block; font-size: 12px; color: var(--sh-mute); }
 .solo-final b { font-family: 'Do Hyeon', sans-serif; font-weight: 400; font-size: 44px; line-height: 1; color: var(--sh-gold); }
@@ -1795,12 +1816,14 @@ kbd {
   .shop.solo-panel { width: min(560px, calc(100% - 12px)); }
   .solo-panel .shop-top { padding: 8px 12px; }
   .solo-panel .shop-h { margin-top: 10px; }
-  .solo-row img, .solo-row .solo-face { display: none; }
+  .solo-modes button { padding: 6px 10px; } .solo-modes small { font-size: 11.5px; } .solo-rec { margin-top: 8px; } .solo-rec div { padding: 4px 0; }
+  .solo-allies i { width: 26px; }
   .solo-score b { font-size: 18px; } .solo-bar .rpg-duelbar-t { font-size: 15px; } .solo-sub { min-width: 0; }
   .solo-panel .shop-body { padding-bottom: 12px; }
 }
 /* 가로로 든 휴대폰 — 왼쪽 위 상태 줄과 겹치지 않게 그 아래에 둔다 */
-@media (max-height: 500px) { .rpg-duelbar.solo-bar { top: 64px; width: auto; } }
+@media (max-height: 500px) { .rpg-duelbar.solo-bar { top: 64px; width: auto; } .solo-aids { margin-top: 14px; }
+  .solo-ev { display: none; } .solo-final { margin-top: 4px; } .solo-final b { font-size: 32px; } }   /* 결과 — 낮은 화면은 지나온 일 목록을 빼 재경기 · 나가기가 바로 보인다 */
 /* 2대2 팀 색 정하기 — 가운데 위 작은 판. 돌 때는 네 색을 차례로 비추고 멈추면 색 이름을 띄운다 */
 .rpg-duel-roll {
   position: absolute; left: 50%; top: 18%; transform: translateX(-50%); pointer-events: none; z-index: 4;

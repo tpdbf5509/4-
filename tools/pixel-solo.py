@@ -111,8 +111,38 @@ def floor_cross(M):
         if not fl[y, x] or (hole[y, x] and not face[y, x]): im.putpixel((x, y), hx(rng.choice(["#cfe0e6", "#8fb0bd", "#d9cfa6"])))
     return im
 
+def floor_fort(M):                         # 무너진 성소 — 수호전. 한가운데 단과 수호병 네 자리, 네 방향의 열린 문
+    T = ramp("#3d3a48", "#4b4756", "#5a5565", "#6a6575", "#7b7686"); D2 = ramp("#1c1a24", "#25222e", "#2f2b39", "#3a3545"); G = ramp("#8f8164", "#a3946f", "#b9a87e"); MO = ramp("#3f4a42", "#4f5b4d", "#5f6c58")
+    img = shade(D2, .15 + .6 * n1); q = np.hypot(X, Y / SQ); ang = np.arctan2(Y / SQ, X)
+    fl = (xx >= 8) & (xx < W - 8) & (yy >= 62) & (yy < H - 10); th, tw = 15, 22; row = yy // th; off = (row % 2) * 11; val = np.random.default_rng(11).random((60, 80))[row % 60, (xx + off) // tw % 80]; fx, fy = (xx + off) % tw, yy % th
+    put(img, fl, shade(T, .16 + .32 * val + .5 * (n1 - .35) + .1 * (fine - .5), .7)); put(img, fl & ((fx == 1) | (fy == 1)) & (fine > .4), "#8a8596"); put(img, fl & ((fx == 0) | (fy == 0)), "#2f2b39")
+    gap = fl & (n1 * .8 + n2 * .7 > 1.02) & (q > 105); put(img, gap, shade(MO, .3 + .6 * fine, .9)); put(img, gap & ~pa.up(gap, 1), "#2b322d")
+    put(img, fl & ~gap & (np.abs(noise(26, 19, 2) - .5) < .011) & (val > .45), "#2a2633")
+    dais = q < 92; rad = np.floor(q / 15); seg = np.floor((ang / (2 * math.pi) + .5) * np.maximum(6, rad * 6)); v2 = np.random.default_rng(3).random((20, 80))[rad.astype(int) % 20, seg.astype(int) % 80]
+    put(img, dais, shade(ramp("#565163", "#676273", "#797485", "#8b8697", "#9d98a7"), .22 + .4 * v2 + .3 * (n1 - .4) + .1 * (fine - .5), .6)); put(img, dais & ((q % 15 < 1) | (np.abs(((ang / (2 * math.pi) + .5) * np.maximum(6, rad * 6)) % 1) < .035)), "#47424f")
+    put(img, (q >= 90) & (q < 92), "#a8a3b0"); put(img, (q >= 92) & (q < 96), shade(D2, fine, .5))
+    keep = fine + n2 * .5 > .38                # 닳은 금빛 문양
+    for r0, r1 in ((84, 86), (78, 79), (26, 28)): put(img, keep & (q >= r0) & (q < r1), G[1])
+    put(img, keep & (q > 79) & (q < 84) & (np.abs(np.sin(ang * 12)) < .2), G[2]); put(img, keep & (q < 26) & (np.abs(np.abs(X) + np.abs(Y / SQ) - 16) < 1.1), G[2])
+    for sx, sy in ((-135, -92), (135, -92), (-135, 104), (135, 104)):   # 수호병 자리(soloData.js SOLO_GUARD.spots)
+        d = np.hypot(X - sx / PX, (Y - sy / PX) / SQ); put(img, d < 13, shade(ramp("#4c4758", "#5b5667", "#6b6677"), .4 + .4 * fine, .6)); put(img, (d >= 12) & (d < 14), G[1]); put(img, (d >= 14) & (d < 15.5), "#332f3c")
+        t = np.clip(-(X * sx + Y * sy) * 0 + 1, 0, 1); put(img, keep & (np.abs(X * sy - Y * sx) / math.hypot(sx, sy) < .8) & (X * sx > 0) & (q > 28) & (d > 15) & (q < 60) & (t > 0), G[0])
+    lane = fl & (q > 97) & ((np.abs(X) < 20) | (np.abs(Y) < 18)); put(img, lane & (pa.dith * .6 + fine * .4 > .45), shade(T, .55 + .35 * val, .6))   # 네 방향 길
+    a = img; gw = (yy >= 22) & (yy < 62) & (xx >= 4) & (xx < W - 4) & (np.abs(X) > 34); br = yy // 9; bo = (br % 2) * 10; bv = np.random.default_rng(12).random((12, 60))[br % 12, ((xx + bo) // 20) % 60]; topl = 22 + (noise(34, 27, 2)[0] * 30 - 8).astype(int); gw &= yy >= topl[None, :]
+    a[gw] = shade(ramp("#35313f", "#454050", "#565061", "#686273"), .2 + .4 * bv + .25 * (1 - (yy - 22) / 40), .5)[gw]; a[gw & ((yy % 9 == 0) | ((xx + bo) % 20 == 0))] = hx("#23202b"); a[gw & (yy < topl[None, :] + 2)] = hx("#8f8a9b"); sh = (yy >= 60) & (yy < 66) & fl; a[sh] = (a[sh] * .6).astype(np.uint8)
+    gate = ((np.abs(X) <= 34) & ((yy < 62) | (yy >= H - 10))) | ((np.abs(Y) < 26) & ((xx < 8) | (xx >= W - 8))); put(a, gate, shade(ramp("#14121a", "#1d1a25", "#2a2531"), .3 + .5 * n2, .9))
+    for gx in (-38, 36): put(a, (np.abs(X - gx) < 5) & (yy >= 16) & (yy < 66), shade(ramp("#454050", "#5d5769", "#777184"), .9 - (X - gx + 5) / 12, .4))
+    contact(a, M); im = Image.fromarray(a); dr = ImageDraw.Draw(im)
+    for bx in (96, 178, 382, 464):          # 찢긴 깃발
+        dr.rectangle((bx - 6, 30, bx + 6, 50), fill="#6d5560"); dr.polygon([(bx - 6, 51), (bx - 1, 56), (bx + 2, 51), (bx + 6, 55), (bx + 6, 50)], fill="#6d5560"); dr.line((bx - 7, 29, bx + 7, 29), fill="#a3946f"); dr.rectangle((bx - 1, 36, bx + 1, 43), fill="#b9a87e"); dr.rectangle((bx - 3, 38, bx + 3, 39), fill="#b9a87e")
+    rng = random.Random(9)
+    for _ in range(70):                    # 부서진 조각
+        x, y = rng.randrange(14, W - 16), rng.randrange(72, H - 16)
+        if q[y, x] > 110: c = rng.choice(["#8a8596", "#6a6575", "#4b4756"]); dr.rectangle((x, y, x + rng.randrange(1, 4), y + 1), fill=c); dr.line((x, y + 2, x + 2, y + 2), fill="#25222e")
+    return im
+
 # ── 선 물건 — 64×80 한 칸, 발밑 (32, 68)
-KINDS = ["pillar", "low", "urn", "wall", "broken", "statue", "crystal", "lamp", "wall2"]
+KINDS = ["pillar", "low", "urn", "wall", "broken", "statue", "crystal", "lamp", "wall2", "stone"]
 S, cx, by = pa.S, *pa.FOOT
 def props():
     o = {}; STONE, GREY, ICE = pa.STONE, pa.GREY, ramp("#3f5f78", "#587c92", "#7c9fae", "#a5c3c8", "#cbe0dd", "#edf6ee"); SL = ramp("#4d566f", "#5f6982", "#737d95", "#8a94a8", "#a3adbc", "#bcc5cf")
@@ -126,6 +156,7 @@ def props():
     s.poly([(cx - 7, by - 9), (cx - 9, by - 28), (cx - 5, by - 34), (cx + 5, by - 34), (cx + 9, by - 27), (cx + 7, by - 9)], GREY[3]); s.poly([(cx + 3, by - 9), (cx + 4, by - 33), (cx + 9, by - 27), (cx + 7, by - 9)], GREY[1]); s.blob(cx, by - 38, 5, 6, GREY, .05); s.line([(cx - 3, by - 38), (cx + 3, by - 38)], "#3c4140"); s.cyl(cx - 1, cx + 2, by - 30, by - 6, GREY); s.line([(cx - 5, by - 26), (cx + 6, by - 26)], "#c0c3b3", 2); s.cap("#6c8050", 4, .45); s.speck("#5d7046", 20, (cx - 11, by - 14, cx + 11, by + 3)); o["statue"] = s.outline("#222b24")
     s = S(8); [pa.crystal(s, cx + x, by + y, w, h, l, ICE) for x, y, w, h, l in ((-7, 0, 4, 20, -4), (7, 0, 4, 24, 4), (0, 2, 6, 36, 0), (-3, 4, 4, 13, -3), (5, 4, 3, 12, 2))]; o["crystal"] = s.outline("#2c4356")
     s = S(9); [s.cyl(cx - w, cx + w, by + b, by + a, SL) for w, a, b in ((7, 4, -1), (3, -1, -15), (6, -15, -18), (5, -18, -27), (8, -27, -30), (4, -30, -33))]; s.poly([(cx - 3, by - 25), (cx + 2, by - 25), (cx + 2, by - 20), (cx - 3, by - 20)], "#e9dca8"); s.line([(cx - 1, by - 25), (cx - 1, by - 20)], "#fbf5d8"); o["lamp"] = s.outline("#2b3247")
+    s = S(10); AM = ramp("#6b5330", "#8f7142", "#b59258", "#d3b57c", "#ecd9a8", "#fbf1d2"); s.cyl(cx - 8, cx + 8, by - 2, by + 4, SL); [pa.crystal(s, cx + x, by + y, w, h, l, AM) for x, y, w, h, l in ((-5, -2, 3, 13, -3), (5, -2, 3, 15, 3), (0, 0, 5, 27, 0))]; o["stone"] = s.outline("#3a2c1c")   # 공명석
     sh = Image.new("RGBA", (64 * len(KINDS), 80)); [sh.paste(o[k].im.crop((cx - 32, by - 68, cx + 32, by + 12)) if by + 12 <= pa.CELL[1] else o[k].im.crop((cx - 32, by - 68, cx + 32, pa.CELL[1])), (i * 64, 0)) for i, k in enumerate(KINDS)]; return sh
 
 # ── 사냥 경쟁전 대상 — 32×32, 일반 2칸 · 정예 2칸. 발밑 (16, 29)

@@ -266,4 +266,4 @@ python3 tools/png-to-webp.py             # public/assets/game 에 WebP 와 manif
 
 4대4 결투장 픽셀 그림(12월 28일, `tools/pixel-arena.py` 가 코드로 그림 · 한 점 = 땅 3px, 흐림 없이 키움): `rpg/arena/<temple|river|lava|forest>.webp` 바닥 1042×658 · `<river|lava>-flow.webp` 강물과 용암 4장 세로(1042×2632, 투명) · `<곳>-props.webp` 선 물건 160칸 한 줄(발밑 80,152, 투명, 앞 세 칸은 벽). 칸 이름은 `duelMapArt.js PROPS`.
 
-솔로 아레나 도트 그림(1월 1일, 테스트 서버): `python3 tools/pixel-solo.py` 가 직접 찍습니다. `rpg/solo/ring.webp` · `ruin.webp` · `cross.webp` 560×360(3배로 그려 1680×1080 바닥), `props.webp` 64×80 9칸(장애물), `mobs.webp` 32×32 4칸(사냥 대상). 상대 네 유형은 `characters/rpg/`의 검투사 · 대마법사 · 기사 · 암살자 그림을 씁니다. 그리기는 `soloArt.js`, 확대할 때 보간을 끕니다. 못 불러오면 코드 도형으로 그립니다.
+솔로 아레나 도트 그림(1월 1일, 테스트 서버): `python3 tools/pixel-solo.py` 가 직접 찍습니다. `rpg/solo/ring.webp` · `ruin.webp` · `cross.webp` · `fort.webp`(수호전) 560×360(3배로 그려 1680×1080 바닥), `props.webp` 64×80 10칸(장애물, 마지막은 공명석), `mobs.webp` 32×32 4칸(사냥 대상). 상대 네 유형은 `characters/rpg/`의 검투사 · 대마법사 · 기사 · 암살자 그림을 씁니다. 그리기는 `soloArt.js`, 확대할 때 보간을 끕니다. 못 불러오면 코드 도형으로 그립니다.

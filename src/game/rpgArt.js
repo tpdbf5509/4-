@@ -94,7 +94,7 @@ import { drawAbyssUnder, drawAbyssBack, drawAbyssFront, drawAbyssOver, drawAbyss
 import { drawRaceTrack, drawRaceNpc, drawRaceAura } from "./raceArt.js";
 import { MOUNT_BY_ID } from "./raceData.js";
 import { DUEL_COLORS, DUEL_TEAM, duelZoneK, duelSide, duelOpponents } from "./duel.js";
-import { drawSoloFloor, soloProps, drawSoloProp, drawSoloMob, drawSoloWarn, drawSoloFx } from "./soloArt.js";   // 솔로 아레나 도트 그림
+import { drawSoloFloor, soloProps, drawSoloProp, drawSoloMob, drawSoloWarn, drawSoloFx, drawSoloAlly, drawSoloStone } from "./soloArt.js";   // 솔로 아레나 도트 그림
 import { drawGuildFloor, drawGuildMotes, guildProps, drawGuildProp, drawSideOutline } from "./duelMapArt.js";   // 4대4 전용 결투장 · 편 색 외곽선
 /* RPG 모드 그리기 — 광장과 사냥터, 영웅, 토끼, 사냥꾼, 문.
    맵은 화면보다 넓다. 내 영웅을 따라 화면(카메라)이 움직인다. */
@@ -3033,6 +3033,8 @@ const CROWD = { heroes: 5, budget: 6, kind: 2, q: 0.5,
   low: { budget: 3, kind: 1, q: 0.35, mine: 0.6 } };   // 연출 줄이기 — 남의 것은 더 덜고 내 것도 알갱이를 줄인다
 let lowFx = false;
 export const setLowFx = (on) => { lowFx = !!on; };
+let noShake = false;                                // 화면 흔들림 끄기(1월 2일 솔로 아레나 v4 — 테스트 서버 설정)
+export const setNoShake = (on) => { noShake = !!on; };
 export const fxLoaded = () => lod.q < 1;   // 연출을 덜어내는 중인가(RpgView 가 숫자 칸 갱신 간격을 늘린다)
 export const frameMs = () => lod.ms;       // 평균 프레임 간격(ms) — 결투 선명도(duelRes.js)가 본다
 function stepLod() {
@@ -3164,7 +3166,7 @@ export function drawRpg(ctx, g, bgs) {
   if (wyvernImpactCovers(g, lowFx)) return void drawWyvernImpact(ctx, g, W, H, cam, lowFx);   // 종언의 용성 정지 장면이 화면을 다 덮는 동안은 세계를 그리지 않는다
   ctx.save();
   if (cameraBeat(ctx,g,me,lowFx)) { ctx.restore(); return; }
-  if (g.shake > 0) {
+  if (g.shake > 0 && !noShake) {
     const s = g.shake * 6;
     ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
   }
@@ -3330,6 +3332,7 @@ export function drawRpg(ctx, g, bgs) {
   if (me && me.map === M.id) { const ls = lqSpotNear(me); lqSpotsOn(me, M.id).forEach((n) => { if (inView(n.at[0], n.at[1], 400)) order.push({ y: n.at[1], lqSpot: n, near: n === ls }); }); lqBodies(me, M.id).forEach((b) => { const x = b.lqBody.x ?? b.lqBody.at[0]; if (inView(x, b.y, 400)) order.push(b); }); }   // Leviathan 007 획득 루트 조사 자리 · 나무 · 장치
   if (me && me.map === M.id && eqCompanion(me)) { const p = eqCompanionAt(me, 1 / 60); order.push({ y: p.y, eqDoll: p }); }   // 자동인형 003 — 곁을 따라온다(화면만)
   if (M.solo) soloProps(M).forEach((o) => order.push({ y: o.y, soloProp: o }));
+  if (M.solo && me?.sa?.g) { me.sa.g.al.forEach((a) => order.push({ y: a.y, soloAlly: a })); if (me.sa.g.st) order.push({ y: me.sa.g.st.y, soloStone: me.sa.g.st }); }   // 수호전 — 수호병 · 공명석
   if (gr) guildProps(gr, ringZone(g, me.ring)).forEach((o) => { if (inView(o.x, o.y, 460)) order.push({ y: o.y, duelProp: o }); });
   g.mobs.forEach((m) => { if (!m.dead && m.map === M.id && (inView(m.x, m.y) || rtMobFar(m))) order.push({ y: m.rt ? rtMobY(m, g) : m.y, m }); });
   g.heroes.forEach((h) => { if (h && h.map === M.id) order.push({ y: h.y, h }); });
@@ -3372,6 +3375,8 @@ export function drawRpg(ctx, g, bgs) {
     else if (o.wkBody) drawWukongBody(ctx, o.wkBody, time, RPG.squash, (q, v) => advBody(q, v) || heroImg(q, v));
     else if (o.ckBody) drawCheckmaterBody(ctx, o.ckBody, time, RPG.squash);
     else if (o.soloProp) drawSoloProp(ctx, M, o.soloProp, g);
+    else if (o.soloAlly) drawSoloAlly(ctx, o.soloAlly, time, drawSkeletonBody);
+    else if (o.soloStone) drawSoloStone(ctx, M, o.soloStone, time, g);
     else if (o.duelProp) drawGuildProp(ctx, gr, o.duelProp, g.heroes);
     else if (o.villageObject) drawVillageObject(ctx, o.villageObject);
     else if (o.storyObject) drawStoryObject(ctx, o.storyObject, M.id, me);

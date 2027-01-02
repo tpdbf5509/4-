@@ -8,6 +8,7 @@
 import { BLOOD_SKILLS, bloodBend } from './bloodGunData.js';
 import { duelHealing } from './duelBalance.js';
 import { foeAt } from './combatRules.js';
+import { acFar } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const ID = 'blood_gun';
 const W = BLOOD_SKILLS.blood_gun, S = W.skill, P = W.passive, H = S.hold;
@@ -97,16 +98,16 @@ function fire(E, g, h, c) {
     const cost = Math.min(Math.max(0, h.hp - 1), Math.ceil(h.hp * H.hpCost));
     if (cost > 0) { h.hp -= cost; E.fx(g, h.map, { kind: 'call', x: h.x, y: h.y - 120, text: `생명 -${cost}`, color: '#B8192D', who: h.pi, t: 0.9, life: 0.9 }); }
   }
-  const [ax, ay] = c.ptr ? [c.ax, c.ay] : E.aim(g, h, S.reach);   // 포인터 시전은 마지막으로 겨눈 방향 그대로
+  const [ax, ay] = c.ptr ? [c.ax, c.ay] : E.aim(g, h, acFar(h, S.reach));   // 포인터 시전은 마지막으로 겨눈 방향 그대로
   c.ax = ax; c.ay = ay;
-  const hits = E.lineFrom(g, h, h.x, h.y, ax, ay, S.reach, S.width / 2).filter((o) => E.alive(g, h, o, c.map));
+  const hits = E.lineFrom(g, h, h.x, h.y, ax, ay, acFar(h, S.reach), S.width / 2).filter((o) => E.alive(g, h, o, c.map));
   const along = (o) => Math.max(0, (o.x - h.x) * ax + ((o.y - h.y) / E.squash) * ay);
   hits.sort((a, b) => along(a) - along(b));
   c.pierce = hits.map((o) => ({ t: r2(c.t + along(o) / S.v), k: keyOf(o) }));
   c.first = hits.map(keyOf);
   g.shake = Math.max(g.shake || 0, 0.18);
-  E.fx(g, h.map, { kind: 'sk_blood_shot', x: h.x, y: h.y, pi: h.pi, token: c.token, ax, ay, len: S.reach, v: S.v, w: S.width,
-    t: S.reach / S.v + 0.14, life: S.reach / S.v + 0.14, snd: 'bloodShot', ...(c.big ? { strong: 1 } : {}) });
+  E.fx(g, h.map, { kind: 'sk_blood_shot', x: h.x, y: h.y, pi: h.pi, token: c.token, ax, ay, len: acFar(h, S.reach), v: S.v, w: S.width,
+    t: acFar(h, S.reach) / S.v + 0.14, life: acFar(h, S.reach) / S.v + 0.14, snd: 'bloodShot', ...(c.big ? { strong: 1 } : {}) });
 }
 
 /* 목표 우선순위 — 혈흔 많은 적 → 최초 혈탄에 맞은 적 → 가까운 적 → 남은 체력이 낮은 적 */

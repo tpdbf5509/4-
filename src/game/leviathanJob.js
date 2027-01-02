@@ -13,6 +13,7 @@ import { faceAim } from './faceDir.js';
 import { LEVIATHAN as LV, LEVIATHAN_ID, LV_SLASH as SL, LV_CHASE as CH, LV_BREACH as BR,
   LV_DIVE as DV, LV_JUDGE as JG, LV_DESCENT as DR, LV_SKILLS, leviathanWaveWidth, LV_CALL as CL, LV_AVATAR as AV, LV_HUNT as HU, LV_SLOW,
   LV_PRESSURE as PR, lvPressureMax, lvPressureTier, LV_JOB as JB, LV_TRAIN_OF, LV_TRAIN_NAMES, LEVIATHAN_NAME, lvLock } from "./leviathanData.js";
+import { acFar, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const TEXT = "#DDF2F0", DIM = "#c9d6d0", WARN = "#f0dcb4", AQUA = "#8FE3E0";
 
@@ -159,6 +160,7 @@ function band(E, g, h, x0, y0, ax, ay, len, w, map) {
 }
 // 지점 스킬이 떨어질 자리 — 포인터 자리(reach 밖이면 reach 로) · 없으면 가까운 적 · 없으면 보는 쪽 reach 의 절반
 function pointAt(E, g, h, reach) {
+  reach = acFar(h, reach);
   let dx, dy;
   if (h.inputPt) { dx = h.inputPt[0] - h.x; dy = (h.inputPt[1] - h.y) / E.squash; }
   else {
@@ -232,14 +234,14 @@ function beginAttack(E, g, h, k, area, hits, combo = 0, visual = area) {
 
 export function leviathanBasic(E, g, h, force) {
   if (!leviathanOn(h) || h.down > 0 || E.locked(h)) return false;
-  if (!force && !foes(E, g, h, h.x, h.y, SL.r, h.map).length) return false;
-  const [ax, ay] = aimDir(E, g, h, SL.r);
+  if (!force && !foes(E, g, h, h.x, h.y, acSwing(h, SL.r), h.map).length) return false;
+  const [ax, ay] = aimDir(E, g, h, acSwing(h, SL.r));
   const s = st(h), i = s.calm >= SL.reset ? 0 : s.combo;
   s.combo = (i + 1) % SL.hits.length;
   s.calm = 0;
   const { x, y } = h, { len, arc } = SL.visual;
   const visual = { x, y, ax, ay, len: wallCut(E, h, ax, ay, len), arc };   // 3타도 같은 물살(12월 5일 사용자 — 박자대로 누르면 3번째에 이펙트가 안 떴다)
-  beginAttack(E, g, h, "slash", { x, y, r: SL.r }, [SL.hits[i]], i, visual);
+  beginAttack(E, g, h, "slash", { x, y, r: acSwing(h, SL.r) }, [SL.hits[i]], i, visual);
   return true;
 }
 
@@ -252,9 +254,9 @@ function castAttack(E, g, h, k) {
     E.keep(area, h.map);
   }
   if (D.len) {
-    const [ax, ay] = aimDir(E, g, h, D.reach || D.len);
+    const far = acFar(h, D.len), [ax, ay] = aimDir(E, g, h, D.reach ? acFar(h, D.reach) : far);
     Object.assign(area, { ax, ay, len: D.len, w: D.w });
-    area.len = wallCut(E, h, ax, ay, D.len);
+    area.len = wallCut(E, h, ax, ay, far);
     if (area.len <= 0) return;
     if (D.profile) {
       area.profile = D.profile.filter(({ d }) => d < area.len);
@@ -376,8 +378,8 @@ function tickBreach(E, g, h, q) {
 /* ── K 해일의 심판 — 시전 방향 앞에 물기둥 다섯(LV_JUDGE.at). 자리는 시전 때 고정, 물기둥이 솟는 순간 그 원 안의 적이 맞는다(대상마다 한 번) ── */
 function judgeUse(E, g, h) {
   if (blocked(E, g, h, "judge")) return;
-  const [ax, ay] = aimDir(E, g, h, JG.reach);
-  const cut = wallCut(E, h, ax, ay, JG.reach);
+  const [ax, ay] = aimDir(E, g, h, acFar(h, JG.reach));
+  const cut = wallCut(E, h, ax, ay, acFar(h, JG.reach));
   const cols = [];
   for (let i = 0; i < JG.n; i++) {
     const [d, side] = JG.at[i];

@@ -10,6 +10,7 @@ import { ADV, ADV_BY_ID, ADV_IDS, ADV_UP, cleanAdvQ, trialText, healDone, ADV_MA
 import { JOB_TUNE } from "./jobTuneData.js";
 import { isRuneDg } from "./dungeonData.js";
 import { growMul } from "./jobGrow.js";
+import { acFarOf } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const keyOf = (o) => (o.type !== undefined ? `m${o.id}` : `h${o.pi}`);
@@ -621,7 +622,7 @@ export function advUse(E, g, h) {
   if (h.down > 0 || E.locked(h)) return false;
   if (!c) return void E.say(g, map, h.x, h.y - 90, `${ADV.lv}레벨에 전직하면 쓸 수 있다`, "#d9c9a6");
   if (E.safe(map)) return void E.say(g, map, h.x, h.y - 90, "광장에서는 쓸 수 없다", "#d9c9a6");
-  const a = asOf(h), A = c.active;
+  const a = asOf(h), A = acFarOf(h, c.active);
   if (a.cd > 0) return void E.say(g, map, h.x, h.y - 90, `${A.name} ${Math.ceil(a.cd)}초`, "#f0dcb4");
   if (E.pvpMap(map) && h.dph !== 2) return void E.say(g, map, h.x, h.y - 90, "곧 시작합니다", "#d9c9a6");
   const cast = E.newCast(h);
@@ -800,7 +801,7 @@ export function advUlt(E, g, h) {
   if (!c || c.id !== "summoner") return void E.say(g, map, h.x, h.y - 90, "소환술사만 쓸 수 있다", "#d9c9a6");
   const duel = E.pvpMap(map) ? 1 : 0;              // 결투장 — 작고 체력이 적은 거대 정령(duelSize · duelHpMul)
   if (duel && h.dph !== 2) return void E.say(g, map, h.x, h.y - 90, "곧 시작합니다", "#d9c9a6");
-  const a = asOf(h), U = c.ultimate, pet = E.safe(map);   // 광장 — 공격하지 않는 작은 펫
+  const a = asOf(h), U = acFarOf(h, c.ultimate), pet = E.safe(map);   // 광장 — 공격하지 않는 작은 펫
   if (a.ucd > 0) return void E.say(g, map, h.x, h.y - 90, `${U.name} ${Math.ceil(a.ucd)}초`, "#f0dcb4");
   const x = h.x + (pet ? U.petOff[0] : (h.dir || 1) * U.follow), y = h.y + (pet ? U.petOff[1] : 0), mhp = Math.round(h.max * (duel ? U.duelHpMul : U.hpMul));
   a.gi = { hp: mhp, mhp, t: U.life, x, y, map, cd: 0.9, pet: pet ? 1 : 0, duel, cap: { ...makeCast(), adv: 1, sid: "ult" } };   // 부르고 곧바로 한 번 내려친다(cd 0.9 — 소환진이 도는 동안)

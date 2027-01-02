@@ -1,5 +1,6 @@
 /* 방장만 판정한다. 모든 진행 상태는 ws.storm에 직렬화 가능하게 보관한다. */
 import { STORM_SKILLS, stormSpot } from './stormWeaponData.js';
+import { acFarOf } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 const key = o => o.type ? `m${o.id}` : `h${o.who || o.pi}`;
 export const stormCharging = h => h.ws?.storm?.id === 'azure_dual' && h.ws.storm.phase === 'charge';
 export const stormBusy = h => stormCharging(h) || (h.ws?.storm?.id === 'azure_dual' && h.ws.storm.phase === 'dash');
@@ -52,7 +53,7 @@ function sweep(E,g,h,c,x0,y0,x1,y1,width,mul) {
 export function tickStormWeapon(E,g,h,dt) {
   const c=h.ws?.storm;if(!c)return;
   if(!valid(E,g,h,c)){stop(h);return;}
-  const S=STORM_SKILLS[c.id]?.skill;if(!S){stop(h);return;}
+  const S=acFarOf(h, STORM_SKILLS[c.id]?.skill);if(!S){stop(h);return;}
   c.t+=dt;
   if(c.id==='storm_staff'){
     while(c.index<S.spots.length && c.t>=S.delay+c.index*S.gap){

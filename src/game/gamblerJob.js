@@ -35,6 +35,7 @@ import { WUKONG_ID } from './wukongData.js';
 import { BLACKDRAGON_ID } from './blackdragonData.js';   // BLACK DRAGON 014(12월 31일 — 저장 꼴과 상한이 체크메이터와 같다)
 import { GAMBLER as GM, GAMBLER_ID, GAMBLER_NAME, GAMBLER_TINT, GM_TRAIN_NAMES, GM_BET as BET, GM_LUCK as LUCK, GM_CHIP as CH, GM_VEIL as VL,
   GM_DICE as DC, GM_RAIN as RN, GM_DD as DD, GM_TABLE as TB, GM_EDGE as EG, GM_JACK as JK, GM_DOPA as DP, GM_SKILLS } from "./gamblerData.js";
+import { acFar, acBase } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -131,6 +132,7 @@ const inCircle = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 60).filter((o
 const hitCircle = (E, g, h, x, y, R, map) => inCircle(E, g, h, x, y, wide(E, h, R), map);
 // 지점 스킬이 떨어질 자리 — 포인터 자리(reach 밖이면 reach 로 줄인다) · 없으면 가까운 적 · 없으면 보는 쪽 near
 function pointAt(E, g, h, reach, near) {
+  reach = acFar(h, reach);
   let dx, dy;
   if (h.inputPt) { dx = h.inputPt[0] - h.x; dy = (h.inputPt[1] - h.y) / E.squash; }
   else {
@@ -247,13 +249,13 @@ function blocked(E, g, h, sk) {
 export function gamblerBasic(E, g, h, force) {
   if (!gamblerOn(h)) return false;
   const s = st(h);
-  const o = E.near(g, h, h.x, h.y, CH.range).filter((q) => E.alive(g, h, q, h.map)).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b))[0];
+  const o = E.near(g, h, h.x, h.y, acBase(h, CH.range)).filter((q) => E.alive(g, h, q, h.map)).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b))[0];
   if (!o && !force) return false;
   let ax, ay;
   if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
   else [ax, ay] = E.face(h);
   faceAim(h, ax, ay);                              // 치는 쪽을 본다(예전엔 늘 앞)
-  const coin = { fid: `gc${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, CH.range), v: CH.v * E.speed(h), wait: CH.wind,
+  const coin = { fid: `gc${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, acBase(h, CH.range)), v: CH.v * E.speed(h), wait: CH.wind,
     cast: E.cast(h, "basic"), base: E.base(h), basic: 1, map: h.map, xp: 0 };
   s.coins.push(coin);
   const life = CH.wind + coin.max / coin.v + 0.1;
@@ -517,7 +519,7 @@ export function dopaRoll(x) {                          // x 0~1 → 결과 차�
 function dopaUse(E, g, h) {
   if (blocked(E, g, h, "dopa")) return;
   const s = st(h), px = h.inputPt ? h.inputPt[0] : h.x, py = h.inputPt ? h.inputPt[1] : h.y;
-  const o = E.near(g, h, h.x, h.y, DP.reach).filter((q) => E.alive(g, h, q, h.map) && sq(E, h.x, h.y, q) <= DP.reach)
+  const o = E.near(g, h, h.x, h.y, acFar(h, DP.reach)).filter((q) => E.alive(g, h, q, h.map) && sq(E, h.x, h.y, q) <= acFar(h, DP.reach))
     .sort((a, b) => sq(E, px, py, a) - sq(E, px, py, b))[0];
   if (!o) return void no(E, g, h, "대상이 없습니다");   // 대기 없음
   const res = dopaRoll(E.rand(g)), R = DP.res[res];

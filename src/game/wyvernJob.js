@@ -15,6 +15,7 @@ import { WYVERN as WV, WYVERN_ID, WYVERN_NAME, WYVERN_TINT, WY_TRAIN_NAMES, WY_B
   WY_DIVE as DV, WY_SCALE as SC, WY_SKY as SK, WY_AWAKE as AW, WY_ULT as UL, WY_ASSAULT as AS, WY_ARCADION as AR, WY_SKILLS, WY_WEAPON_ITEM, wyCost } from "./wyvernData.js";
 import { AQ } from "./wyvernQuestData.js";   // 아르카디온 획득 「돌아올 길을 지킨 검」 — 칼등 정상 소환 예외(11월 27일)
 import { foeAt } from "./combatRules.js";
+import { acFar, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -113,6 +114,7 @@ function inFan(E, g, h, x, y, ax, ay, R, arc, map) {
 }
 // 지점 스킬이 떨어질 자리 — 포인터 자리(reach 밖이면 reach 로 줄인다) · 없으면 가까운 적 · 없으면 보는 쪽 near. 벽 앞에서 멈춘다
 function pointAt(E, g, h, reach, near) {
+  reach = acFar(h, reach);
   let dx, dy;
   if (h.inputPt) { dx = h.inputPt[0] - h.x; dy = (h.inputPt[1] - h.y) / E.squash; }
   else {
@@ -212,7 +214,7 @@ const hold = (E, h, t) => { E.stop(h); h.dvx = 0; h.dvy = 0; h.dash = Math.max(h
 export function wyvernBasic(E, g, h, force) {
   if (h?.wy?.sbSlash) return false;   // 염룡일섬 차징과 돌진 중에는 자동 평타도 쉰다
   if (!wyvernOn(h)) return false;
-  const s = st(h), o = nearest(E, g, h, h.x, h.y, CL.reach + 20, h.map);
+  const s = st(h), o = nearest(E, g, h, h.x, h.y, acSwing(h, CL.reach) + 20, h.map);
   if (!o && !force) return false;
   let ax, ay;
   if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
@@ -221,13 +223,13 @@ export function wyvernBasic(E, g, h, force) {
   s.q += 1;
   s.claws.push({ w: CL.wind, ax: r2(ax), ay: r2(ay), cast: E.cast(h, "basic"), base: E.base(h), basic: 1, map: h.map });
   swingOf(s, s.q % 2 ? "c1" : "c2", 0.3, ax, ay);
-  E.fx(g, h.map, { kind: "sk_wy_claw", x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), r: CL.reach, arc: r2(CL.arc), d: CL.wind, fl: s.q % 2, pi: h.pi, aw: awF(h), t: 0.5, life: 0.5, snd: "wyClaw" });   // 연출 길이 — 기본 참격은 0.34초에 끝나고(wyvernArt CLAW_END), 진홍 사무라이 참격은 0.5초 동안 칼이 베는 흐름을 보인다(12월 1일 사용자)
+  E.fx(g, h.map, { kind: "sk_wy_claw", x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), r: acSwing(h, CL.reach), arc: r2(CL.arc), d: CL.wind, fl: s.q % 2, pi: h.pi, aw: awF(h), t: 0.5, life: 0.5, snd: "wyClaw" });   // 연출 길이 — 기본 참격은 0.34초에 끝나고(wyvernArt CLAW_END), 진홍 사무라이 참격은 0.5초 동안 칼이 베는 흐름을 보인다(12월 1일 사용자)
   return true;
 }
 function stepClaw(E, g, h, c, dt) {
   c.w -= dt;
   if (c.w > 0) return true;
-  const hits = inFan(E, g, h, h.x, h.y, c.ax, c.ay, CL.reach, CL.arc, c.map).slice(0, CL.max);
+  const hits = inFan(E, g, h, h.x, h.y, c.ax, c.ay, acSwing(h, CL.reach), CL.arc, c.map).slice(0, CL.max);
   hits.forEach((q, i) => {
     strike(E, g, h, c, q.o, CL.mul);
     E.fx(g, c.map, { kind: "sk_wy_hit", x: Math.round(q.o.x), y: Math.round(q.o.y), pi: h.pi, aw: awF(h), t: 0.32, life: 0.32, ...(i ? {} : { snd: "wyHit" }) });
@@ -528,7 +530,7 @@ function tickUlt(E, g, h, q, dt) {
 /* ── 천공강습 — 돌진하며 둘레를 벤다(1부 요약, 수치는 정한 값) ── */
 function assaultUse(E, g, h) {
   if (blocked(E, g, h, "assault")) return;
-  const s = st(h), [ax, ay] = aimDir(E, g, h, AS.len), len = Math.max(0, wallCut(E, h, ax, ay, AS.len) - 10);
+  const s = st(h), [ax, ay] = aimDir(E, g, h, acFar(h, AS.len)), len = Math.max(0, wallCut(E, h, ax, ay, acFar(h, AS.len)) - 10);
   spend(h, s, "assault");
   // 역린 해방 중 두 번(WY_ASSAULT.awake) — 첫 사용은 gap 만 걸고 두 번째 기회를 연다. 두 번째(또는 기회 안의 사용)는 15초
   if (s.as2 > 0) { s.as2 = 0; s.cd.assault = AS.awake.cd; }

@@ -13,6 +13,7 @@ import { ENGINEER as EN, ENGINEER_ID, ENGINEER_NAME, ENGINEER_TINT, EN_TRAIN_NAM
   EN_MAGNET as MG, EN_RAIL as RL, EN_MECH as MC, EN_OC as OC, EN_ORBIT as OB, EN_SKILLS, EN_UNIT, EN_TWIN as TW, EN_MARK as MK, EN_BLAST as BL,
   EN_SWARM as SW, EN_HYPER as HY } from "./engineerData.js";
 import { foeAt } from "./combatRules.js";
+import { acFar, acBase } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -108,6 +109,7 @@ const hitCircle = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, wide(E, h, R), 
 const nearest = (E, g, h, x, y, R, map) => foes(E, g, h, x, y, R, map).sort((a, b) => sq(E, x, y, a) - sq(E, x, y, b))[0] || null;
 // 지점 스킬이 떨어질 자리 — 포인터 자리(reach 밖이면 reach 로 줄인다) · 없으면 가까운 적 · 없으면 보는 쪽 near
 function pointAt(E, g, h, reach, near) {
+  reach = acFar(h, reach);
   let dx, dy;
   if (h.inputPt) { dx = h.inputPt[0] - h.x; dy = (h.inputPt[1] - h.y) / E.squash; }
   else {
@@ -200,10 +202,10 @@ function pointFoe(E, g, h, pt) {
   if (!(n > 1)) return null;
   const ux = sx / n, uy = sy / n;
   let best = null, bestAlong = Infinity;
-  for (const o of E.near(g, h, h.x, h.y, PU.range + 60)) {
+  for (const o of E.near(g, h, h.x, h.y, acBase(h, PU.range) + 60)) {
     if (!E.alive(g, h, o, h.map)) continue;
     const dx = o.x - h.x, rr = (o.rad || 16) * 0.5;
-    if (Math.hypot(dx, (o.y - h.y) / E.squash) - rr > PU.range) continue;
+    if (Math.hypot(dx, (o.y - h.y) / E.squash) - rr > acBase(h, PU.range)) continue;
     const ty = o.y - footOf(o) - my, fy = o.y - my;          // 머리 · 발밑(손 높이 기준 화면 좌표)
     const c1 = dx * uy - ty * ux, c2 = dx * uy - fy * ux;     // 선에서 떨어진 거리(부호 있음)
     const off = c1 * c2 <= 0 ? 0 : Math.min(Math.abs(c1), Math.abs(c2));
@@ -222,7 +224,7 @@ export function engineerBasic(E, g, h, force) {
   // 마우스 포인터 조준 — 평타를 누른 동안 포인터 쪽으로 쏜다(h.fpt, rpgInput). 터치 · 포인터 없음이면 예전처럼 가까운 적
   const pdx = h.fpt ? h.fpt[0] - h.x : 0, pdy = h.fpt ? (h.fpt[1] - h.y) / E.squash : 0, pd = Math.hypot(pdx, pdy);
   const pointed = force && pd >= 1;
-  let o = pointed ? null : nearest(E, g, h, h.x, h.y, PU.range, h.map);
+  let o = pointed ? null : nearest(E, g, h, h.x, h.y, acBase(h, PU.range), h.map);
   if (!o && !force) return false;
   let ax, ay;
   if (pointed) {
@@ -239,7 +241,7 @@ export function engineerBasic(E, g, h, force) {
   else if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
   else [ax, ay] = E.face(h);
   faceAim(h, ax, ay);                              // 치는 쪽을 본다(예전엔 늘 앞)
-  const p = { fid: `ep${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, PU.range), v: PU.v * E.speed(h), wait: PU.wind,
+  const p = { fid: `ep${h.pi}.${++s.q}`, x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), d: 0, max: wallCut(E, h, ax, ay, acBase(h, PU.range)), v: PU.v * E.speed(h), wait: PU.wind,
     cast: E.cast(h, "basic"), base: E.base(h), basic: 1, map: h.map };
   const life = PU.wind + p.max / p.v + 0.1;
   // 쌍포 구성이면 두 포가 번갈아 입을 벌려 쏜다(11월 30일 사용자) — 화면은 tw 로 그 포의 총구에서 탄을 낸다
@@ -447,7 +449,7 @@ function tickMag(E, g, h, q, dt) {
 /* ── 직선 레일포 — 0.25초 예고 뒤 같은 줄을 한 번 ───── */
 function railUse(E, g, h) {
   if (blocked(E, g, h, "rail")) return;
-  const s = st(h), J = jobOf(h), [ax, ay] = aimDir(E, g, h, RL.len), len = wallCut(E, h, ax, ay, RL.len), w = railWidth(J);
+  const s = st(h), J = jobOf(h), [ax, ay] = aimDir(E, g, h, acFar(h, RL.len)), len = wallCut(E, h, ax, ay, acFar(h, RL.len)), w = railWidth(J);
   spend(s, "rail"); s.cd.rail = RL.cd;
   s.rail.push({ t: 0, x: h.x, y: h.y, ax, ay, len, w, cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 });
   h.swing = 0.3;
@@ -551,7 +553,7 @@ function formUse(E, g, h) {
 // 3번 · 좌표 각인 — 0.18초 뒤 조준 쪽으로 가는 관통탄 한 줄(맞은 차례로 3마리)
 function markUse(E, g, h) {
   if (blocked(E, g, h, "mark")) return;
-  const s = st(h), [ax, ay] = aimDir(E, g, h, MK.range), len = wallCut(E, h, ax, ay, MK.range);
+  const s = st(h), [ax, ay] = aimDir(E, g, h, acFar(h, MK.range)), len = wallCut(E, h, ax, ay, acFar(h, MK.range));
   spend(s, "mark"); s.cd.mark = MK.cd;                  // 대기는 접수되는 순간부터
   s.mk.push({ t: 0, x: h.x, y: h.y, ax, ay, len, cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 });
   const c = twinNext(s);
@@ -592,7 +594,7 @@ function blastUse(E, g, h) {
   const s = st(h), w = blastWidth(jobOf(h)), plans = [];
   for (const m of s.marks) {
     const o = find(g, m.tk);
-    if (!o || m.map !== h.map || !E.alive(g, h, o, h.map) || sq(E, h.x, h.y, m) > BL.range) continue;
+    if (!o || m.map !== h.map || !E.alive(g, h, o, h.map) || sq(E, h.x, h.y, m) > acFar(h, BL.range)) continue;
     const d = sq(E, m.x, m.y, o);
     if (d <= BL.stay) { plans.push({ k: 0, x: m.x, y: m.y, tk: m.tk, n: m.n }); continue; }
     const ax = (o.x - m.x) / d, ay = (o.y - m.y) / E.squash / d;
@@ -603,8 +605,8 @@ function blastUse(E, g, h) {
     const dx = plans[0].x - h.x, dy = (plans[0].y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1;
     ax = dx / d; ay = dy / d; if (Math.abs(ax) > 0.05) h.dir = ax < 0 ? -1 : 1;
   } else {
-    [ax, ay] = aimDir(E, g, h, BL.range);
-    plans.push({ k: 2, x: h.x, y: h.y, ax, ay, len: Math.round(wallCut(E, h, ax, ay, BL.range)), w });
+    [ax, ay] = aimDir(E, g, h, acFar(h, BL.range));
+    plans.push({ k: 2, x: h.x, y: h.y, ax, ay, len: Math.round(wallCut(E, h, ax, ay, acFar(h, BL.range))), w });
   }
   s.marks = [];                                         // 기폭에 쓴 기록은 사라진다
   spend(s, "blast"); s.cd.blast = BL.cd;
@@ -697,9 +699,9 @@ function hyperUse(E, g, h) {
   const s = st(h);
   if (s.hr && !s.hr.end) return void endHyper(E, g, h, s.hr);   // 다시 누르면 멈춘다
   if (blocked(E, g, h, "hyper")) return;
-  const [ax, ay] = aimDir(E, g, h, HY.len);
+  const [ax, ay] = aimDir(E, g, h, acFar(h, HY.len));
   spend(s, "hyper"); s.cd.hyper = HY.cd;               // 대기는 누르는 순간부터
-  s.hr = { t: 0, a: Math.atan2(ay, ax), pt: h.inputPt ? [...h.inputPt] : null, n: 0, len: Math.round(wallCut(E, h, ax, ay, HY.len)), hd: 0, end: 0, et: 0, fn: 0,
+  s.hr = { t: 0, a: Math.atan2(ay, ax), pt: h.inputPt ? [...h.inputPt] : null, n: 0, len: Math.round(wallCut(E, h, ax, ay, acFar(h, HY.len))), hd: 0, end: 0, et: 0, fn: 0,
     cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 };
   if (E.stop) E.stop(h);
   E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text: HY.name, color: TWIN_SKY, who: h.pi, t: 0.7, life: 0.7, snd: "enHyper" });
@@ -737,7 +739,7 @@ function tickHyper(E, g, h, s, q, dt) {
   }
   const ax = Math.cos(q.a), ay = Math.sin(q.a);
   if (Math.abs(ax) > 0.05) h.dir = ax < 0 ? -1 : 1;
-  q.len = Math.round(wallCut(E, h, ax, ay, HY.len));
+  q.len = Math.round(wallCut(E, h, ax, ay, acFar(h, HY.len)));
   if (q.t < HY.charge) return true;
   while (q.n < HY.hits && q.t >= HY.charge + q.n * HY.gap) {
     q.n += 1;

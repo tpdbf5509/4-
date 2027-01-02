@@ -3,6 +3,7 @@
 import { WORLD_WEAPON_SKILLS, WORLD_SET_BY_ID } from './worldEquipmentData.js';
 import { worldArmorOnHit, worldCooldownMul, worldVoidRift } from './armor.js';
 import { foeAt } from './combatRules.js';
+import { acFarOf } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 const key = o => o.type ? `m${o.id}` : `h${o.pi}`;
 const state = h => h.ws.world || (h.ws.world = { cast: null, venom: [], marks: [], flights: [] });
 const target = (g, k) => k[0] === 'm' ? g.mobs.find(m => m.id === Number(k.slice(1))) : foeAt(g, Number(k.slice(1)));
@@ -23,7 +24,7 @@ function poison(h, o, S, cap) {
 export function castWorldWeapon(E, g, h, id) {
   const W = WORLD_WEAPON_SKILLS[id];
   if (!W) return false;
-  const S = W.skill, [ax, ay] = E.aim(g, h, S.reach || S.len || S.r);
+  const S = acFarOf(h, W.skill), [ax, ay] = E.aim(g, h, S.reach || S.len || S.r);
   const [o] = E.near(g, h, h.x, h.y, S.reach || S.len || S.r, 1);
   const [x, y] = o ? [o.x, o.y] : E.end(h, ax, ay, (S.reach || S.len || S.r) * 0.65);
   state(h).cast = { id, map: h.map, t: 0, index: 0, ax, ay, x, y, ox: h.x, oy: h.y,
@@ -46,7 +47,7 @@ export function castWorldWeapon(E, g, h, id) {
   return true;
 }
 function stepCast(E, g, h, c) {
-  const S = WORLD_WEAPON_SKILLS[c.id].skill, i = c.index, last = i === (S.hits || 1) - 1;
+  const S = acFarOf(h, WORLD_WEAPON_SKILLS[c.id].skill), i = c.index, last = i === (S.hits || 1) - 1;
   const base = E.base(h), hit = (o, mul, dot = false) => damage(E, g, h, o, base * mul, c, dot);
   if(c.id==='turtle_great'){
     if(i===0){

@@ -1,6 +1,7 @@
 // 판정은 각 영웅의 상태에서 진행한다. 연습장만 별도 시계와 궤적 목록을 쓴다.
 import { WYVERN, WY_AWAKE, SLASH as D } from "./wyvernData.js";
 import { faceAim } from "./faceDir.js";
+import { acFar } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const dist = (a, b, sq) => Math.hypot(a.x - b.x, (a.y - b.y) / sq);
 const valid = (E, g, h, m) => m && m.hp > 0 && E.alive(g, h, m, h.map);
@@ -28,7 +29,7 @@ function aim(E, g, h, q, pt) {
   faceAim(h, Math.cos(q.angle), Math.sin(q.angle));
   q.p = Math.min(1, q.time / q.max);
   q.width = lerp(D.width, q.p) * (h.wy.u ? D.wider : 1);
-  q.range = lerp(D.reach, q.p);
+  q.range = acFar(h, lerp(D.reach, q.p));
   q.len = target ? Math.min(q.range + D.pass, dist(h, target, sq) + D.pass) : q.range;
 }
 const say = (E, g, h, t) => E.say(g, h.map, h.x, h.y - 95, t, "#ffe294");

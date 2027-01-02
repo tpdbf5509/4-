@@ -11,6 +11,7 @@ import { faceAim } from './faceDir.js';
 import { KITSUNE as KS, KITSUNE_ID, KITSUNE_NAME, KS_FOX as FX, ksTier, ksCost, KS_MARK as MK, KS_BACK as BK, KS_CLAW as CL,
   KS_CRESCENT as CR, KS_THREAD as TH, KS_DROP as DR, KS_SPIN as SP, KS_COUNTER as CT, KS_MOON as MN, KS_AWAKEN as AW, KS_JAW as JW,
   KS_GATE as GT, KS_ULT as UL, KS_SKILLS, KS_JOB as JB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX as TF, ksLock } from "./kitsuneData.js";
+import { acFar, acFarOf, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const TEXT = "#DDF2FF", DIM = "#c9d6d0", WARN = "#f0dcb4", BLUE = "#9fdcff";
 
@@ -128,6 +129,7 @@ function aimDir(E, g, h, range) {
 }
 // 지점 — 포인터 자리(reach 안 · 벽 앞까지) · 없으면 가까운 적 · 없으면 보는 쪽 절반
 function pointAt(E, g, h, reach) {
+  reach = acFar(h, reach);
   let dx, dy;
   if (h.inputPt) { dx = h.inputPt[0] - h.x; dy = (h.inputPt[1] - h.y) / E.squash; }
   else { const o = nearest(E, g, h, h.x, h.y, reach, h.map); if (o) { dx = o.x - h.x; dy = (o.y - h.y) / E.squash; } else { const [ax, ay] = E.face(h); dx = ax * reach * 0.5; dy = ay * reach * 0.5; } }
@@ -224,15 +226,15 @@ export function kitsuneBasic(E, g, h, force) {
   if (!kitsuneOn(h) || h.down > 0 || E.locked(h)) return 0;
   const s = st(h);
   if (s.busy > 0 || s.lock > 0 || s.awCast > 0 || s.ctr) return 0;
-  if (!force && !foes(E, g, h, h.x, h.y, CL.range, h.map).length) return 0;
-  const [ax, ay] = aimDir(E, g, h, CL.range);
+  if (!force && !foes(E, g, h, h.x, h.y, acSwing(h, CL.range), h.map).length) return 0;
+  const [ax, ay] = aimDir(E, g, h, acSwing(h, CL.range));
   const H = clawHits(s), i = s.calm >= CL.reset ? 0 : s.combo % H.length, C = H[i], last = i === H.length - 1;
   s.combo = (i + 1) % H.length; s.calm = 0;
   const src = { ...makeSrc(E, h, "claw", "basic"), basic: true };
   s.acts.push({ k: "claw", t: 0, i, C, last, x: h.x, y: h.y, ax, ay, src, aw: s.aw > 0 });
   h.swing = C.at;
   s.sw = { t: 0, side: last ? 2 : i % 2, dur: C.dur };            // 팔 휘두르기(그림) — 0 왼손 · 1 오른손 · 2 양손
-  E.fx(g, h.map, { kind: "sk_ks_claw", x: h.x, y: h.y, ax, ay, r: C.r, i: last ? 2 : i % 2, aw: +(s.aw > 0), pi: h.pi, t: C.dur + 0.3, life: C.dur + 0.3, snd: "slash" });
+  E.fx(g, h.map, { kind: "sk_ks_claw", x: h.x, y: h.y, ax, ay, r: acSwing(h, C.r), i: last ? 2 : i % 2, aw: +(s.aw > 0), pi: h.pi, t: C.dur + 0.3, life: C.dur + 0.3, snd: "slash" });
   return C.dur;
 }
 function inArc(E, q, o, r, arc) {
@@ -244,7 +246,7 @@ function tickClaw(E, g, h, q) {
   const C = q.C;
   if (q.t >= C.at && !q.done) {
     q.done = 1;
-    const list = E.near(g, h, q.x, q.y, C.r + 60).filter((o) => E.alive(g, h, o, q.src.map) && inArc(E, q, o, C.r, C.arc));
+    const list = E.near(g, h, q.x, q.y, acSwing(h, C.r) + 60).filter((o) => E.alive(g, h, o, q.src.map) && inArc(E, q, o, acSwing(h, C.r), C.arc));
     for (const o of list) {
       strike(E, g, h, q.src, o, C.mul, { back: null });
       addMark(h, o, C.mark);                                       // 평타는 타격마다 요인(1/1/2)
@@ -258,7 +260,7 @@ function tickClaw(E, g, h, q) {
 /* ── 1 귀화참 — 한 번 휘둘러 세 갈래(현신 다섯 갈래) 초승달. 갈래마다 같은 적 한 번 ── */
 function crescentUse(E, g, h) {
   if (blocked(E, g, h, "crescent")) return;
-  const s = st(h), [ax, ay] = aimDir(E, g, h, CR.len), D = s.aw > 0 ? { ...CR, ...CR.aw } : CR;
+  const s = st(h), [ax, ay] = aimDir(E, g, h, acFar(h, CR.len)), D = acFarOf(h, s.aw > 0 ? { ...CR, ...CR.aw } : CR);
   commit(E, g, h, "crescent");
   const src = makeSrc(E, h, "crescent"), base = Math.atan2(ay, ax), blades = [];
   for (const deg of D.n) {
@@ -456,7 +458,7 @@ function moonUse(E, g, h) {
   const s = st(h);
   if (s.moon && s.moon.map === h.map && s.moon.t > 0) return moonBack(E, g, h);
   if (blocked(E, g, h, "moon")) return;
-  const D = s.aw > 0 ? { ...MN, ...MN.aw } : MN, [ax, ay] = aimDir(E, g, h, D.go.len);
+  const D = acFarOf(h, s.aw > 0 ? { ...MN, ...MN.aw } : MN), [ax, ay] = aimDir(E, g, h, D.go.len);
   const len = wallCut(E, h, ax, ay, D.go.len), p = { x: Math.round(h.x + ax * len), y: Math.round(h.y + ay * len * E.squash) };
   E.keep(p, h.map);
   commit(E, g, h, "moon");
@@ -538,7 +540,7 @@ function tickJaw(E, g, h, q) {
 /* ── J 구문개방 — 앞으로 아홉 영계 문이 솟아 차례로 열리고(현신은 한꺼번에) 문마다 파동이 앞쪽 띠를 훑는다 ── */
 function gateUse(E, g, h) {
   if (blocked(E, g, h, "gate")) return;
-  const s = st(h), aw = s.aw > 0, D = aw ? { ...GT, ...GT.aw } : GT, [ax, ay] = aimDir(E, g, h, D.len);
+  const s = st(h), aw = s.aw > 0, D = acFarOf(h, aw ? { ...GT, ...GT.aw } : GT), [ax, ay] = aimDir(E, g, h, D.len);
   const len = wallCut(E, h, ax, ay, D.len);
   if (len < GT.min) return no(E, g, h, "문을 세울 자리가 좁습니다");
   commit(E, g, h, "gate");

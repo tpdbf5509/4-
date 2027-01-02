@@ -16,6 +16,7 @@ import { NECRO as NC, NECRO_ID, NECRO_NAME, NECRO_TINT, NC_TRAIN_NAMES, NC_SOUL 
   NC_SCYTHE as SC, NC_EXTRACT as EX, NC_SUMMON as SM, NC_AI as AI, NC_SWAP as SW, NC_DOMAIN as DM, NC_MARCH as MC, NC_BURN as BN, NC_LEGION as LG,
   NC_ETERNAL as ET, NC_SKILLS, NC_BOSS_SKILL, NC_BOSS_SK as BSK, NC_NAME, NC_WEAPON_ITEM } from "./necroData.js";
 import { foeAt } from "./combatRules.js";
+import { acFar, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -143,6 +144,7 @@ const hitCircle = (E, g, h, x, y, R, map) => inCircle(E, g, h, x, y, wide(E, h, 
 const nearest = (E, g, h, x, y, R, map) => E.near(g, h, x, y, R + 40).filter((o) => E.alive(g, h, o, map) && sq(E, x, y, o) <= R).sort((a, b) => sq(E, x, y, a) - sq(E, x, y, b))[0];
 // 지점 스킬이 떨어질 자리 — 포인터 자리(reach 밖이면 줄인다) · 없으면 가까운 적 · 없으면 보는 쪽 near
 function pointAt(E, g, h, reach, near) {
+  reach = acFar(h, reach);
   let dx, dy;
   if (h.inputPt) { dx = h.inputPt[0] - h.x; dy = (h.inputPt[1] - h.y) / E.squash; }
   else {
@@ -251,24 +253,24 @@ export function necroBasic(E, g, h, force) {
   if (!necroOn(h)) return false;
   const s = st(h);
   if (!ncArmed(h)) return false;                       // 그림자 낫을 들어야 휘두른다 — 안내 문구는 띄우지 않는다(11월 20일 사용자 "문구 지워줘")
-  const o = nearest(E, g, h, h.x, h.y, SC.reach + 20, h.map);
+  const o = nearest(E, g, h, h.x, h.y, acSwing(h, SC.reach) + 20, h.map);
   if (!o && !force) return false;
   let ax, ay;
   if (o) { const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy) || 1; ax = dx / d; ay = dy / d; }
   else [ax, ay] = E.face(h);
   faceAim(h, ax, ay);                              // 치는 쪽을 본다(예전엔 늘 앞)
   s.reaps.push({ w: SC.wind, ax: r2(ax), ay: r2(ay), cast: E.cast(h, "basic"), base: E.base(h), basic: 1, map: h.map });
-  E.fx(g, h.map, { kind: "sk_nc_reap", x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), r: SC.reach, pi: h.pi, t: SC.swing, life: SC.swing, snd: "ncReap" });
+  E.fx(g, h.map, { kind: "sk_nc_reap", x: h.x, y: h.y, ax: r2(ax), ay: r2(ay), r: acSwing(h, SC.reach), pi: h.pi, t: SC.swing, life: SC.swing, snd: "ncReap" });
   return true;
 }
 function stepReap(E, g, h, c, dt) {
   c.w -= dt;
   if (c.w > 0) return true;
   const cosA = Math.cos(SC.arc);
-  const hits = E.near(g, h, h.x, h.y, SC.reach + 60).filter((o) => E.alive(g, h, o, c.map)).map((o) => {
+  const hits = E.near(g, h, h.x, h.y, acSwing(h, SC.reach) + 60).filter((o) => E.alive(g, h, o, c.map)).map((o) => {
     const dx = o.x - h.x, dy = (o.y - h.y) / E.squash, d = Math.hypot(dx, dy);
     return { o, d, dot: d > 0 ? (dx * c.ax + dy * c.ay) / d : 1 };
-  }).filter((q) => q.d <= SC.reach + (q.o.rad || 16) * 0.5 && (q.d < 24 || q.dot >= cosA)).sort((a, b) => a.d - b.d).slice(0, SC.max);
+  }).filter((q) => q.d <= acSwing(h, SC.reach) + (q.o.rad || 16) * 0.5 && (q.d < 24 || q.dot >= cosA)).sort((a, b) => a.d - b.d).slice(0, SC.max);
   hits.forEach((q, i) => {
     strike(E, g, h, c, q.o, SC.mul);
     E.fx(g, c.map, { kind: "sk_nc_hit", x: q.o.x, y: q.o.y, pi: h.pi, t: 0.32, life: 0.32, ...(i ? {} : { snd: "ncHit" }) });
@@ -524,7 +526,7 @@ function swapUse(E, g, h) {
   if (blocked(E, g, h, "swap")) return;
   const s = st(h);
   const [px, py] = h.inputPt ? h.inputPt : [h.x + h.dir * 200, h.y];
-  const sd = s.sh.filter((q) => q.born >= SM.rise && sqd(E, h.x, h.y, q.x, q.y) <= SW.reach).sort((a, b) => sqd(E, px, py, a.x, a.y) - sqd(E, px, py, b.x, b.y))[0];
+  const sd = s.sh.filter((q) => q.born >= SM.rise && sqd(E, h.x, h.y, q.x, q.y) <= acFar(h, SW.reach)).sort((a, b) => sqd(E, px, py, a.x, a.y) - sqd(E, px, py, b.x, b.y))[0];
   if (!sd) return void no(E, g, h, s.sh.length ? "600 안에 바꿀 그림자가 없습니다" : "나와 있는 그림자가 없습니다");
   if (inBlock(E, h, sd.x, sd.y)) return void no(E, g, h, "그 자리로 갈 수 없습니다");
   pay(E, g, h, "swap");
@@ -580,8 +582,8 @@ function marchUse(E, g, h) {
   const s = st(h), live = s.sh.filter((q) => q.born >= SM.rise);
   if (!live.length) return void no(E, g, h, "나와 있는 그림자가 없습니다");
   const [x, y] = pointAt(E, g, h, MC.reach, MC.near);
-  const o = nearest(E, g, h, x, y, MC.reach, h.map);
-  if (!o || sq(E, h.x, h.y, o) > MC.reach + 80) return void no(E, g, h, "명령할 대상이 없습니다");
+  const o = nearest(E, g, h, x, y, acFar(h, MC.reach), h.map);
+  if (!o || sq(E, h.x, h.y, o) > acFar(h, MC.reach) + 80) return void no(E, g, h, "명령할 대상이 없습니다");
   pay(E, g, h, "march");
   const J = jobOf(h), mc = { cast: E.cast(h), base: E.base(h), xp: 0, k: keyOf(o), t: 0, n: live.length, ids: live.map((q) => q.id), done: 0, map: h.map };
   for (const sd of live) { sd.prio = mc.k; sd.tgt = mc.k; }

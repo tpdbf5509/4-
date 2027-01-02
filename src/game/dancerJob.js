@@ -10,6 +10,7 @@ import { faceAim } from './faceDir.js';
 import { DANCER, FLAME_ID, FROST_ID, FLAME_NAME, FROST_NAME, FL_FLOWER as FF, FL_BASIC as FB, FL_EMP, FL_SKILLS as FS,
   FR_TIERS as TI, FR_SWITCH, FR_REGEN, FR_AT as AT, FR_BONUS as BN, FR_MARK as MK, FR_AZ, FR_REM as REM, FR_BASIC as RB, FR_SKILLS as RS, DC_JOB as JB,
   DC_TRAIN_NAMES, DC_TRAIN_OF, dcTrDmg, dcAvatarDur, dcDrainMul } from "./dancerData.js";
+import { acFar, acFarOf, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const FLC = "#ffd2a8", FRC = "#d8f2ff", DIM = "#c9d6d0", WARN = "#f0dcb4";
 const isDancerId = (id) => id === FLAME_ID || id === FROST_ID;
@@ -141,6 +142,7 @@ function aimDir(E, g, h, range) {
 }
 // 지점 — 포인터 자리(reach 안 · 벽 앞까지) · 없으면 가까운 적 · 없으면 발밑(기획서 6.3)
 function pointAt(E, g, h, reach) {
+  reach = acFar(h, reach);
   let dx, dy;
   if (h.inputPt) { dx = h.inputPt[0] - h.x; dy = (h.inputPt[1] - h.y) / E.squash; }
   else { const o = nearest(E, g, h, h.x, h.y, reach, h.map); if (!o) return [Math.round(h.x), Math.round(h.y)]; dx = o.x - h.x; dy = (o.y - h.y) / E.squash; }
@@ -238,7 +240,7 @@ const ripe = (f) => f.age >= FF.mature;
 // 평타 — 불씨 둘(가까운 한 적) · 부채꼴(80°)
 function flameBasic(E, g, h, force) {
   const s = st(h);
-  const R = em({ emp: s.ult > 0 }, FB.range);
+  const R = acSwing(h, em({ emp: s.ult > 0 }, FB.range));
   if (!force && !foes(E, g, h, h.x, h.y, R, h.map).length) return 0;
   const [ax, ay] = aimDir(E, g, h, R);
   const i = s.calm >= FB.reset ? 0 : s.combo % 3, C = FB.hits[i];
@@ -298,7 +300,7 @@ function tickButterflies(E, g, h, dt) {
 
 /* 2 홍련선 — 0 · 0.22 · 0.55초 세 파동(관통 · 파동마다 같은 적 한 번) */
 function flCrescent(E, g, h) {
-  const D = FS.flCrescent;
+  const D = acFarOf(h, FS.flCrescent);
   if (blocked(E, g, h, "flCrescent")) return;
   const s = st(h), [ax, ay] = aimDir(E, g, h, D.len);
   commit(E, g, h, "flCrescent");
@@ -403,7 +405,7 @@ function tickBurn(E, g, h, q) {
 
 /* Z 염화봉황 — 0.65초에 발사(관통 350%) · 끝에서 폭발 450%. 지나간 길 25 · 50 · 75%에 꽃(변신은 1/6 간격 다섯) */
 function flPhoenix(E, g, h) {
-  const D = FS.flPhoenix;
+  const D = acFarOf(h, FS.flPhoenix);
   if (blocked(E, g, h, "flPhoenix")) return;
   const s = st(h), [ax, ay] = aimDir(E, g, h, D.len);
   commit(E, g, h, "flPhoenix");
@@ -413,7 +415,7 @@ function flPhoenix(E, g, h) {
   E.fx(g, h.map, { kind: "sk_dc_phoenix", x: h.x, y: h.y, ax, ay, len, w: em(src, D.w), speed: D.speed, delay: D.at, pi: h.pi, t: D.at + len / D.speed + 0.6, life: D.at + len / D.speed + 0.6, snd: "lvDepth" });
 }
 function tickPhoenix(E, g, h, q) {
-  const D = FS.flPhoenix;
+  const D = acFarOf(h, FS.flPhoenix);
   if (q.t < 0) return true;
   const d0 = q.d, d1 = Math.min(q.len, q.t * D.speed);
   q.d = d1;
@@ -437,7 +439,7 @@ function moveDir(E, g, h) {
   return E.face(h);
 }
 function flStep(E, g, h) {
-  const D = FS.flStep;
+  const D = acFarOf(h, FS.flStep);
   if (blocked(E, g, h, "flStep")) return;
   const [ax, ay] = moveDir(E, g, h), len = wallCut(E, h, ax, ay, D.len);
   const p = { x: Math.round(h.x + ax * len), y: Math.round(h.y + ay * len * E.squash) };
@@ -577,7 +579,7 @@ function extra(E, g, h, src, x, y) {
 // 평타 — 전방 100° 두 번 · 둘레 360° 한 번. 설화각인은 세 번째만. 거울이 있으면 따라 벤다
 function frostBasic(E, g, h, force) {
   const s = st(h);
-  const src = { ...makeSrc(E, h, "basic", "basic"), basic: true }, R = reach(src, RB.range);
+  const src = { ...makeSrc(E, h, "basic", "basic"), basic: true }, R = acSwing(h, reach(src, RB.range));
   if (!force && !foes(E, g, h, h.x, h.y, R, h.map).length) return 0;
   const [ax, ay] = aimDir(E, g, h, R);
   const i = s.calm >= RB.reset ? 0 : s.combo % 3, C = RB.hits[i];
@@ -598,7 +600,7 @@ function tickFrBasic(E, g, h, q) {
 
 /* 1 빙화백참 — 꽃잎 12장이 부채꼴로 퍼졌다가 조준점으로 모인다(옆으로 피하면 일부만 맞는다). 맞은 꽃잎은 박히고, 다시 누르면 터진다 */
 function frPetal(E, g, h) {
-  const D = RS.frPetal, s = st(h);
+  const D = acFarOf(h, RS.frPetal), s = st(h);
   if (s.re.frPetal > 0 && s.emb.length) { if (!reBlocked(E, g, h)) petalBreak(E, g, h); return; }
   if (blocked(E, g, h, "frPetal")) return;
   let [x, y] = pointAt(E, g, h, D.reach);
@@ -614,7 +616,7 @@ function frPetal(E, g, h) {
   E.fx(g, h.map, { kind: "sk_dc_petal", x: h.x, y: h.y, x2: Math.round(x), y2: Math.round(y), ax, ay, n, fly: D.fly, tier: src.tier, pi: h.pi, t: D.fly + 0.3, life: D.fly + 0.3, snd: "slash" });
 }
 function tickPetals(E, g, h, dt) {
-  const s = st(h), D = RS.frPetal;
+  const s = st(h), D = acFarOf(h, RS.frPetal);
   s.pts = s.pts.filter((b) => {
     if (b.src.map !== h.map) return false;
     b.t += dt;
@@ -646,7 +648,7 @@ function tickPetals(E, g, h, dt) {
   if (s.re.frPetal > 0 && (s.re.frPetal -= dt) <= 0) { s.re.frPetal = 0; s.emb = []; }   // 창이 끝나면 박힌 꽃잎은 녹는다
 }
 function petalBreak(E, g, h) {
-  const s = st(h), D = RS.frPetal, src = makeSrc(E, h, "frPetal");   // 깨지는 피해는 다시 누른 때의 온도
+  const s = st(h), D = acFarOf(h, RS.frPetal), src = makeSrc(E, h, "frPetal");   // 깨지는 피해는 다시 누른 때의 온도
   s.re.frPetal = 0; s.pts = [];
   const k = at(src, "part") ? BN.shatter : 1;
   for (const e of s.emb) {
@@ -1102,7 +1104,7 @@ function tickUlt(E, g, h, dt) {
 
 /* X 일섬설야(월백 전용 무기) — 0.45초 자세 → 꿰뚫고 지나간다(이 발도에 맞은 적만 남긴다) → 납도 때 참격. 처음 발도를 피했으면 참격도 없다 */
 function frWeapon(E, g, h) {
-  const D = RS.frWeapon;
+  const D = acFarOf(h, RS.frWeapon);
   if (blocked(E, g, h, "frWeapon")) return;
   const s = st(h), [ax, ay] = aimDir(E, g, h, D.len), len = wallCut(E, h, ax, ay, D.len);
   commit(E, g, h, "frWeapon");
@@ -1114,7 +1116,7 @@ function frWeapon(E, g, h) {
   E.fx(g, h.map, { kind: "sk_dc_iai", x: h.x, y: h.y, x1: p.x, y1: p.y, ax, ay, w, n: TI[src.tier].cuts, from: D.dashFrom, to: D.dashTo, at: D.at, tier: src.tier, pi: h.pi, t: D.at + 0.6, life: D.at + 0.6, snd: "dash" });
 }
 function tickIai(E, g, h, q) {
-  const D = RS.frWeapon;
+  const D = acFarOf(h, RS.frWeapon);
   if (q.t >= D.dashFrom && q.t < D.dashTo) {                         // 이동 구간 — 무적 없음(개편안 권고)
     const u = (q.t - D.dashFrom) / (D.dashTo - D.dashFrom);
     h.x = Math.round(q.x + (q.p.x - q.x) * u); h.y = Math.round(q.y + (q.p.y - q.y) * u);

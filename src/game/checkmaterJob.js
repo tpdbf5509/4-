@@ -12,6 +12,7 @@ import { faceAim } from "./faceDir.js";
 import { CHECKMATER as CKM, CHECKMATER_ID, CK_PIECE as PC, CK_CHECK as CH, CK_MATE as MT, CK_TAP as TP, CK_SKILLS, CK_PAWN as PW, CK_KNIGHT as KN,
   CK_BISHOP as BS, CK_ROOK as RK, CK_QUEEN as QN, CK_KING as KG, CK_CASTLE as CS, CK_PASSANT as PS, CK_PROMO as PR, CK_GAMBIT as GB,
   CK_ZUG as ZG, CK_DISC as DS, CK_BLIND as BL, CK_ULT as UL, CK_JOB as JB, CK_TRAIN_NAMES, CK_TRAIN_OF, CK_SLOTS, CK_PIECE_NAMES, CHECKMATER_NAME, ckDmgMul } from "./checkmaterData.js";
+import { acFar, acBase } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const DIM = "#c9d6d0", WARN = "#f0dcb4", GOLD = "#e8cf94";
 const TAU = Math.PI * 2;
@@ -228,9 +229,9 @@ export function checkmaterBasic(E, g, h, force) {
   const s = st(h);
   if (s.busy > 0) return 0;
   if (s.blind && !s.blind.go) return 0;                                  // 자리 찍기는 누를 때마다 한 번(rpgInput.js → SK.spot)
-  const o = h.inputPt ? null : nearest(E, g, h, h.x, h.y, TP.range);
+  const o = h.inputPt ? null : nearest(E, g, h, h.x, h.y, acBase(h, TP.range));
   if (!o && !force) return 0;
-  const [x, y] = o ? [Math.round(o.x), Math.round(o.y)] : spot(E, g, h, TP.range), c = s.tap = 1 - (s.tap || 0);
+  const [x, y] = o ? [Math.round(o.x), Math.round(o.y)] : spot(E, g, h, acBase(h, TP.range)), c = s.tap = 1 - (s.tap || 0);
   if (o) faceAim(h, ...unit(E, h.x, h.y, o.x, o.y).slice(0, 2));
   const src = makeSrc(E, h, "tap");
   h.swing = 0.2;
@@ -242,7 +243,7 @@ export function checkmaterBasic(E, g, h, force) {
 const SK = {
   /* 01 폰 — 거대한 폰 하나가 하늘에서 떨어져 박힌다. 바로 밑은 더 아프다. 부서진 자리에 폰 기물이 남는다 */
   pawn(E, g, h) {
-    const [x, y] = spot(E, g, h, PW.reach), { src, c } = start(E, g, h, "pawn"), D = PW;
+    const [x, y] = spot(E, g, h, acFar(h, PW.reach)), { src, c } = start(E, g, h, "pawn"), D = PW;
     F(E, g, h, "pawn", D.end, { x, y, c, snd: `ckGrind:${D.loom}` });
     later(h, D.drop, () => snd(E, g, h, `ckRush:${D.at - D.drop - 0.02}`));
     later(h, D.at, () => {
@@ -255,7 +256,7 @@ const SK = {
   },
   /* 02 나이트 — 낙하, 적 둘레 L 자 8회, 잔상 8 동시 돌진, 창 내려꽂기. 적이 움직이면 따라간다 */
   knight(E, g, h) {
-    const p = spot(E, g, h, KN.reach), { src, c } = start(E, g, h, "knight"), D = KN;
+    const p = spot(E, g, h, acFar(h, KN.reach)), { src, c } = start(E, g, h, "knight"), D = KN;
     let o = nearest(E, g, h, p[0], p[1], D.lock), [cx, cy] = o ? [Math.round(o.x), Math.round(o.y)] : p;
     const track = () => { if (o && !E.alive(g, h, o, h.map)) o = nearest(E, g, h, cx, cy, D.lock); if (o) { cx = Math.round(o.x); cy = Math.round(o.y); } };
     const at = ([a, b]) => [Math.round(cx + a * D.cell), Math.round(cy + b * D.cell * E.squash)];
@@ -282,7 +283,7 @@ const SK = {
   },
   /* 03 비숍 — 두 비숍의 빛이 판 경계에서 꺾인다. 빛이 만나는 곳마다 십자 폭발, 끝에 한곳으로 모인다 */
   bishop(E, g, h) {
-    const [x, y] = spot(E, g, h, BS.reach), { src, c } = start(E, g, h, "bishop"), D = BS;
+    const [x, y] = spot(E, g, h, acFar(h, BS.reach)), { src, c } = start(E, g, h, "bishop"), D = BS;
     const lines = D.from.map((f) => bounce(D.half, f, D.bounce)), X = crossing(lines, D);
     const at = ([a, b]) => [Math.round(x + a), Math.round(y + b * E.squash)];
     F(E, g, h, "bishop", D.end, { x, y, c, lines, X, snd: `ckGather:${D.start - 0.03}` });
@@ -299,7 +300,7 @@ const SK = {
   },
   /* 04 룩 — 성탑 넷이 솟아 가운데로 밀고 들어온다. 길 위의 적은 가운데로 몰린다 */
   rook(E, g, h) {
-    const [x, y] = spot(E, g, h, RK.reach), { src, c } = start(E, g, h, "rook"), D = RK, dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    const [x, y] = spot(E, g, h, acFar(h, RK.reach)), { src, c } = start(E, g, h, "rook"), D = RK, dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
     F(E, g, h, "rook", D.end, { x, y, c, snd: `ckGrind:${D.rise.at - 0.02}` });
     later(h, D.rise.at, () => { for (const [ax, ay] of dirs) boom(E, g, h, src, ...off(E, x, y, ax, ay, D.far), D.rise.r, D.rise.mul); snd(E, g, h, "ckHit"); });
     later(h, D.sink, () => snd(E, g, h, `ckGrind:${D.hold - D.sink}`));      // 내려앉는 마찰음 — hold 에서 끊기고 돌진까지 조용하다
@@ -324,7 +325,7 @@ const SK = {
   },
   /* 05 퀸 — 흑백 여왕이 번갈아 여덟 방향으로 가르고, 양옆에서 동시에 벤 뒤 공간이 깨진다 */
   queen(E, g, h) {
-    const [x, y] = spot(E, g, h, QN.reach), { src, c } = start(E, g, h, "queen"), D = QN;
+    const [x, y] = spot(E, g, h, acFar(h, QN.reach)), { src, c } = start(E, g, h, "queen"), D = QN;
     F(E, g, h, "queen", D.end, { x, y, c, snd: `ckRush:${D.start - 0.04}` });
     D.dirs.forEach((deg, i) => {
       const a = deg * Math.PI / 180, ax = Math.cos(a), ay = Math.sin(a), p = off(E, x, y, ax, ay, -D.r);
@@ -335,7 +336,7 @@ const SK = {
   },
   /* 06 킹 — 지팡이 세 번(띄움 · 내리꽂음 · 8칸 붕괴)과 왕관 낙하 */
   king(E, g, h) {
-    const [x, y] = spot(E, g, h, KG.reach), { src, c } = start(E, g, h, "king"), D = KG;
+    const [x, y] = spot(E, g, h, acFar(h, KG.reach)), { src, c } = start(E, g, h, "king"), D = KG;
     F(E, g, h, "king", D.end, { x, y, hx: h.x, hy: h.y, c, snd: "ckGrind:0.45" });
     later(h, D.lift.at, () => { boom(E, g, h, src, x, y, D.r, D.lift.mul, { air: D.lift.air }); snd(E, g, h, "ckHit"); });
     later(h, D.slam.at, () => { boom(E, g, h, src, x, y, D.r, D.slam.mul, { stun: D.slam.stun }); snd(E, g, h, "ckHit"); });
@@ -351,7 +352,7 @@ const SK = {
     const s = st(h);
     if (s.castle) return void swap(E, g, h, s);
     if (blocked(E, g, h, "castle")) return;
-    const [x, y] = spot(E, g, h, CS.reach);
+    const [x, y] = spot(E, g, h, acFar(h, CS.reach));
     if (!E.open(x, y, h.map, h)) return void no(E, g, h, "그 자리에는 놓을 수 없습니다");
     const { src, c } = start(E, g, h, "castle"), D = CS;
     const me = s.castle = { x, y, c, t: D.keep + D.drop.at, at: D.drop.at, map: h.map };
@@ -360,7 +361,7 @@ const SK = {
   },
   /* 08 앙파상 — 3초 동안 지나온 길에 잔상을 세우고 차례로 벤 뒤 한꺼번에 돌려준다 */
   passant(E, g, h) {
-    const s = st(h), D = PS, p = spot(E, g, h, D.reach);
+    const s = st(h), D = PS, p = spot(E, g, h, acFar(h, D.reach));
     if (blocked(E, g, h, "passant")) return;
     const list = foes(E, g, h, p[0], p[1], D.r).slice(0, D.max);
     if (!list.length) return void no(E, g, h, "지울 적이 없습니다");
@@ -380,7 +381,7 @@ const SK = {
   },
   /* 09 프로모션 — 폰 → 나이트 → 비숍 → 룩 → 여왕 */
   promo(E, g, h) {
-    const [ax, ay] = aim(E, g, h, 500), { src, c } = start(E, g, h, "promo"), D = PR, len = wallCut(E, h, ax, ay, D.len);
+    const [ax, ay] = aim(E, g, h, 500), { src, c } = start(E, g, h, "promo"), D = PR, len = wallCut(E, h, ax, ay, acFar(h, D.len));
     const x0 = h.x, y0 = h.y, p1 = off(E, x0, y0, ax, ay, len * 0.5), [x, y] = off(E, x0, y0, ax, ay, len);
     F(E, g, h, "promo", D.end, { x, y, x0, y0, p1, ax, ay, c, snd: `ckGrind:${D.push.to - 0.03}` });
     later(h, D.push.to, () => {
@@ -395,7 +396,7 @@ const SK = {
   },
   /* 10 갬빗 — 남은 기물까지 모두 부숴 검은 구체로. 기물이 많을수록 강하다 */
   gambit(E, g, h) {
-    const s = st(h), [x, y] = spot(E, g, h, GB.reach), { src, c } = start(E, g, h, "gambit"), D = GB;
+    const s = st(h), [x, y] = spot(E, g, h, acFar(h, GB.reach)), { src, c } = start(E, g, h, "gambit"), D = GB;
     const kinds = ["pawn", "knight", "bishop", "rook", "queen", "king"];
     const list = kinds.slice(0, D.n).map((k, i) => { const a = (i / D.n) * TAU - Math.PI / 2; return [...off(E, x, y, Math.cos(a), Math.sin(a), D.ring), k, (c + i) & 1, 0]; });
     for (const p of s.pcs) list.push([p.x, p.y, p.k, p.c, 1]);
@@ -415,7 +416,7 @@ const SK = {
   },
   /* 11 추크츠방 — 6초 동안 무엇을 해도 반격당한다(tickZug) */
   zug(E, g, h) {
-    const s = st(h), D = ZG, p = spot(E, g, h, D.reach);
+    const s = st(h), D = ZG, p = spot(E, g, h, acFar(h, D.reach));
     if (blocked(E, g, h, "zug")) return;
     const list = foes(E, g, h, p[0], p[1], D.r).slice(0, D.max);
     if (!list.length) return void no(E, g, h, "강요할 적이 없습니다");
@@ -428,8 +429,8 @@ const SK = {
   },
   /* 12 디스커버드 어택 — 나이트가 비키면 뒤의 룩이 쏜다. 비숍 교차 사격, 나이트 내려찍기 */
   disc(E, g, h) {
-    const [ax, ay] = aim(E, g, h, DS.len), { src, c } = start(E, g, h, "disc"), D = DS, px = -ay, py = ax;
-    const len = wallCut(E, h, ax, ay, D.len), first = lane(E, g, h, h.x, h.y, ax, ay, len, D.w).sort((a, b) => gd(E, h.x, h.y, a) - gd(E, h.x, h.y, b))[0];
+    const [ax, ay] = aim(E, g, h, acFar(h, DS.len)), { src, c } = start(E, g, h, "disc"), D = DS, px = -ay, py = ax;
+    const len = wallCut(E, h, ax, ay, acFar(h, D.len)), first = lane(E, g, h, h.x, h.y, ax, ay, len, D.w).sort((a, b) => gd(E, h.x, h.y, a) - gd(E, h.x, h.y, b))[0];
     const [x, y] = [h.x, h.y], far = Math.max(120, Math.min(len, first ? gd(E, x, y, first) : D.near)), [tx, ty] = off(E, x, y, ax, ay, far);
     F(E, g, h, "disc", D.end, { x, y, ax, ay, len, far, x1: tx, y1: ty, c, snd: "ckGrind:0.3" });
     later(h, D.fire - 0.32, () => snd(E, g, h, "ckGather:0.25"));                    // 포구에 빛이 모이다 끊기고 쏜다
@@ -459,7 +460,7 @@ const SK = {
   spot(E, g, h) { const s = st(h); if (s.blind && !s.blind.go && h.down <= 0 && !E.locked(h)) placeBlind(E, g, h, s); },
   /* 14 체크메이트 — 네 단계 연출 궁극기 */
   mate(E, g, h) {
-    const s = st(h), [x, y] = spot(E, g, h, UL.reach), { src, c } = start(E, g, h, "mate"), D = UL, S = D.cell * D.n / 2;
+    const s = st(h), [x, y] = spot(E, g, h, acFar(h, UL.reach)), { src, c } = start(E, g, h, "mate"), D = UL, S = D.cell * D.n / 2;
     s.throne = D.busy; E.stop(h);
     call(E, g, h, "이것으로 끝이다.", 1.8);
     F(E, g, h, "mate", D.end, { x, y, hx: h.x, hy: h.y, c, snd: `ckGrind:${D.rise.at - 0.03}` });
@@ -610,7 +611,7 @@ function tickZug(E, g, h, s, dt) {
 function placeBlind(E, g, h, s) {
   const B = s.blind;
   if (B.spots.length >= BL.max) return void no(E, g, h, "더 둘 수 없습니다. 다시 눌러 드러냅니다", WARN);
-  const [x, y] = spot(E, g, h, BL.reach), k = BL.order[B.spots.length % BL.order.length];
+  const [x, y] = spot(E, g, h, acFar(h, BL.reach)), k = BL.order[B.spots.length % BL.order.length];
   B.spots.push([x, y, k]);
   F(E, g, h, "place", 0.5, { x, y, pc: k, c: (B.c + B.spots.length) & 1, only: h.pi, snd: "ckPut" });
 }

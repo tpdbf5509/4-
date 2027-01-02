@@ -6,7 +6,7 @@ description: Helps users discover and install agent skills. Use when the user as
 > - 원본 `vercel-labs/skills`(MIT, 커밋 d39719a)의 `skills/find-skills` 만 옮겼다. CLI 는 저장소에 넣지 않고 `npx skills@1.13.1` 로 부른다(Node 22.20 이상).
 > - 명령 앞에 `DISABLE_TELEMETRY=1` 을 붙인다. 답은 한국어 존댓말. CLAUDE.md 가 먼저다.
 > - 새 스킬은 사용자가 정한 것만 설치한다. 설치 전에 SKILL.md 와 스크립트를 읽고, 사용자 전역(`-g`)이 아니라 `.claude/skills/` 에 넣는다.
-> - 클라우드 세션은 `skills.sh` 가 네트워크에서 막혀 있어 `find` 검색이 안 된다(1월 3일 확인). 저장소 주소를 알면 `add <owner/repo> --list` 는 된다.
+> - 클라우드 세션의 `find` 검색은 네트워크 허용 목록에 `skills.sh` 가 있어야 된다(1월 3일 허용 후 확인).
 
 # Find Skills
 

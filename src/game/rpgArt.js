@@ -1,4 +1,5 @@
 import { drawSpecialistAura, specialistBody } from "./specialistArt.js";
+import { drawPixelMob, pixelRideUp } from "./pixelMobArt.js";   // 도트 토끼 · 늑대 · 멧돼지
 import { SPEC_BODY_SCALE } from "./specialist.js";
 import { TEST_MODE } from "../net/testMode.js";
 import { XMAS_SHOW } from "./xmasLive.js";   // 겨울 꾸밈 — 크리스마스 이벤트 스위치
@@ -1298,6 +1299,8 @@ export function drawRabbitBody(ctx, frozen) {
 }
 
 function drawRabbit(ctx, m, time) {
+  const pxTop = drawPixelMob(ctx, m);                     // 도트 그림(테스트 서버)
+  if (pxTop) { drawMobMarks(ctx, m, time, pxTop); return; }
   const k = m.size || 1;
   const hop = m.moving ? Math.abs(Math.sin(m.age * (m.boss ? 9 : 13))) * 7 * Math.sqrt(k) : 0;
   const grow = Math.min(1, (m.age || 0) / 0.35);
@@ -1393,6 +1396,8 @@ export function drawWolfBody(ctx, ph, moving, boss, frozen, bite) {
 }
 
 function drawWolf(ctx, m, time) {
+  const pxTop = drawPixelMob(ctx, m);                     // 도트 그림(테스트 서버)
+  if (pxTop) { drawMobMarks(ctx, m, time, pxTop); return; }
   const k = m.size || 1;
   const grow = Math.min(1, (m.age || 0) / 0.35);
   const ph = (m.age || 0) * (m.boss ? 9 : 11);
@@ -1463,6 +1468,8 @@ export function drawBoarBody(ctx, ph, moving, boss, frozen, low) {
 }
 
 function drawBoar(ctx, m, time) {
+  const pxTop = drawPixelMob(ctx, m);                     // 도트 그림(테스트 서버)
+  if (pxTop) { drawMobMarks(ctx, m, time, pxTop); return; }
   const k = m.size || 1;
   const grow = Math.min(1, (m.age || 0) / 0.35);
   const ph = (m.age || 0) * (m.boss ? 10 : 12);
@@ -2252,19 +2259,20 @@ GUARD_IDS.forEach((id) => { MOB_DRAW[id] = (ctx, m, time) => drawGuardian(ctx, m
 function drawRaceMount(ctx, g, h, time) {
   const r = g.race && g.race.rs.find((q) => q.pi === h.pi), mt = r && MOUNT_BY_ID[r.m];
   if (!mt) return 0;
+  const ride = mt.ride + pixelRideUp(mt.mob);
   const moving = g.race.ph === "run" && !(r.fin && r.v < 30);
   const m = { type: mt.mob, id: -1, x: h.x, y: h.y, size: mt.size, age: time, moving, hp: 1, max: 1, lv: 1, boss: 0, ax: 1, pose: 0, freeze: 0, flash: 0, portrait: 1 };
   const run = g.race.ph === "run";
-  ctx.save(); if (run) drawRaceAura(ctx, r, h.x, h.y, mt.ride, time, false); ctx.restore();
+  ctx.save(); if (run) drawRaceAura(ctx, r, h.x, h.y, ride, time, false); ctx.restore();
   (MOB_DRAW[mt.mob] || drawRabbit)(ctx, m, time, g);
-  ctx.save(); if (run) drawRaceAura(ctx, r, h.x, h.y, mt.ride, time, true); ctx.restore();
+  ctx.save(); if (run) drawRaceAura(ctx, r, h.x, h.y, ride, time, true); ctx.restore();
   if (r.tired && g.race.ph === "run") {                // 지쳤다 — 머리 위 땀방울
     ctx.save(); ctx.fillStyle = "rgba(170,210,240,0.85)";
     const p = (time * 2) % 1;
-    ctx.globalAlpha = 1 - p; ctx.beginPath(); ctx.arc(h.x + 26, h.y - mt.ride - 70 + p * 14, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1 - p; ctx.beginPath(); ctx.arc(h.x + 26, h.y - ride - 70 + p * 14, 3.5, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
-  return mt.ride;
+  return ride;
 }
 /* 도감 그림 — 몹 하나를 넓은 판에 그린 뒤 그려진 곳만 잘라 둔다(몹마다 크기가 달라서). 한 번 그리면 기억한다.
    그림 파일이 아직 덜 불러와졌으면 다음에 다시 그린다 */

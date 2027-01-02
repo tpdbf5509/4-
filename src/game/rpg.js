@@ -57,7 +57,7 @@ import { DQ_MAPS } from './dancerQuestData.js';   // 히든 직업 010 · 011 �
 import { dqInput, tickDq, packDq, applyDq, dqStage, dqMobHit, dqRescue, dqSkillOk } from './dancerQuest.js';
 import { RT_MAPS, RT } from './rtData.js';   // 히든 직업 012 · 013 · 014 획득 루트(12월 31일)
 import { SOLO, SOLO_MAPS, soloMapId, soloBlocks } from './soloData.js';
-import { soloInput, tickSolo, soloTake, soloKill, soloDown, soloRise, soloBusy, soloSpd, soloFrozen, packSolo, applySolo, packSoloMob, applySoloMob } from './soloArena.js';   // 솔로 아레나(1월 1일 테스트 서버)
+import { soloInput, tickSolo, soloTake, soloKill, soloDown, soloRise, soloBusy, soloFrozen, soloShut, soloWall, packSolo, applySolo, packSoloMob, applySoloMob } from './soloArena.js';   // 솔로 아레나(1월 1일 테스트 서버)
 import { rtInput, tickRt, packRt, applyRt, rtStage, rtMobHit, rtRescue, rtSkillOk, rtInTrial } from './rtQuest.js';
 import { SX_MAPS } from './sxQuestData.js';   // 총사 2차 각성 「사라진 부대」(12월 21일)
 import { sxQuestInput, tickSxQuest, packSxq, applySxq, sxStage, sxMobHit, sxRescue, sxClueKill } from './sxQuest.js';
@@ -1740,6 +1740,7 @@ export function fx(g, map, item) {
   if (fxBy >= 0 && it.by === undefined && typeof it.kind === "string" && it.kind.startsWith("sk_")) it.by = fxBy;
   if (it.kind === "art" && !it.art) return;       // 원소 없는 검사 · 궁수 — 띄울 원소 그림이 없다
   if (it.kind === "cut") g.fx = g.fx.filter((f) => f.fid !== it.ref);   // 맞은 투사체 그림을 지운다
+  else if (it.kind === "wipe") g.fx = g.fx.filter((f) => f.map !== map);   // 솔로 아레나 — 끝난 경기의 연출을 모두 지운다
   else g.fx.push(it);
   if (it.kick && (it.kickBy ?? g.mySeat) === g.mySeat && g.heroes[g.mySeat]?.map === map) g.shake = Math.max(g.shake, Math.min(.6, it.kick));
   // 소식 봉투의 종류 칸 k 와 연출 자체의 k(칩 장막 남은 비율 · 터렛 종류 …)가 겹치면 연출이 봉투를 덮어 손님 · 전용 서버 화면에서 통째로 사라졌다 → fk 로 옮겨 싣는다
@@ -1824,7 +1825,7 @@ export function blocksOf(M, o) {
   const zk = o.dk ?? duelZoneK(o);
   return zk >= 1 ? R.blocks : R.blocks.filter((b) => blockUp(R, b, zk));
 }
-const groundSpd = (h) => ringSpeed(ringOf(MAPS[h.map], h), h) * soloSpd(h);   // 빙판 · 늪처럼 걷는 속도가 다른 땅
+const groundSpd = (h) => ringSpeed(ringOf(MAPS[h.map], h), h);   // 빙판 · 늪처럼 걷는 속도가 다른 땅
 
 // 걷는 속도(px/초) — 키보드 · 마우스 걷기와 몹의 추격 판단이 함께 쓴다. 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 심연의 탑 카드 · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
 const walkSpeed = (h, dx, dy) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx, dy) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * dancerSpd(h) * groundSpd(h);
@@ -2404,7 +2405,16 @@ export const rpgBlock=(g,pi,req)=>blockInput({name:nameOf,sys},g,pi,req);   // �
 const tickDuels=(g,dt)=>tickDuelMatches(duelEngine,g,dt);
 // 솔로 아레나(soloArena.js) — 입력 kind "solo"
 const soloEngine = { MAPS, squash: RPG.squash, dist, fx, say, sys, trading, body: bodyOf, keep: keepIn, steer: (...a) => steerAround(...a), tick: (...a) => tickMob(...a), notices: (...a) => notices(...a), kill: killMob,
-  hurt: (g, h, dmg, src) => hurtHero(g, h, dmg, src), cut: (g, map, fid) => cutFx(g, map, fid), cast: (h) => newCast(h), hidden: hiddenOf, blood: bloodOn, fresh: duelFresh, back: duelBack,
+  hurt: (g, h, dmg, src) => hurtHero(g, h, dmg, src), cut: (g, map, fid) => cutFx(g, map, fid), cast: (h) => newCast(h), hidden: hiddenOf, blood: bloodOn, fresh: duelFresh,
+  keepState: (h) => ({ advQ: h.advQ ? structuredClone(h.advQ) : null }),   // 경기 안에서 쌓인 전직 시험 진행은 나갈 때 버린다
+  back: (g, h, B) => { duelBack(g, h); if (B.advQ) h.advQ = B.advQ; },
+  // 경기 하나의 잔류 정리 — 이 맵의 투사체 · 장판 · 균열과 이 사람이 걸어 둔 예약 타격 · 소환수 · 상태 이상. 다른 사람 것은 그대로 둔다
+  clear: (g, h, map) => {
+    jobsDown(g, h); h.cc = null; h.cast = null;
+    ["hits", "missiles", "zones", "rifts", "xz", "powerCircles", "hiZones"].forEach((k) => { if (Array.isArray(g[k])) g[k] = g[k].filter((o) => o.map !== map); });
+    if (g.later) g.later = g.later.filter((q) => q.by !== h.pi);
+    fx(g, map, { kind: "wipe", x: 0, y: 0, t: 0, life: 0 });
+  },
   move: (g, h, map, [x, y]) => { h.map = map; h.x = x; h.y = y; stopMove(h); h.hold = []; h.dash = 0; h.gateCd = 1.2; h.calm = 0; } };
 export const rpgSolo = (g, pi, req) => soloInput(soloEngine, g, pi, req);
 // 광장 몹 레이스(race.js) — 하루 보상 횟수는 가방의 오늘 칸(bag.day.race)에 센다
@@ -2786,6 +2796,24 @@ function giveXp(g, h, amt) {
   fx(g, h.map, { kind: "nova", x: h.x, y: h.y - 10, r: 70, color: "#ffe08a", n: 14, t: 0.7, life: 0.7 });
 }
 
+// 쓰러짐 · 솔로 아레나 정리 — 직업마다 진행 중인 기술 · 소환수 · 예약을 거둔다
+function jobsDown(g, h) {
+  advDown(advEngine, g, h);                     // 생존 시험은 처음부터 · 정령은 돌아간다
+  bloodJobDown(bloodJobEngine, g, h);           // BLOOD-001 — 혈량 0 · 차징 · 혈흔 해제
+  gamblerDown(gamblerEngine, g, h);             // Gambler 002 — 보호막 · 테이블 · 칩 해제
+  engineerDown(engineerEngine, g, h);           // Engineer 003 — 설치물 · 오버클럭 해제
+  necroDown(necroEngine, g, h);                 // Necromancer 004 — 그림자 · 영역 · 영혼 해제
+  wyvernDown(wyvernEngine, g, h);               // Wyvern Knight 006 — 용혈 0 · 와이번 · 변신 해제
+  leviathanDown(leviathanEngine, g, h);         // Leviathan 007 — 진행 중인 스킬 해제
+  weaponmasterDown(leviathanEngine, g, h);      // Weapon Master 008 — 진행 중인 기술 · 날아간 무기
+  dancerDown(dancerEngine, g, h);               // 010 · 011 — 꽃 · 진행 중인 기술 · 변신 · 예약(대기 시간은 남긴다)
+  kitsuneDown(leviathanEngine, g, h);
+  checkmaterDown(h);                            // CHECKMATER 012 — 예약한 타격 · 지정한 자리
+  blackdragonDown(h);                          // BLACK DRAGON 014 — 진행 중인 기술 · 각성 · 저장한 기회
+  wukongDown(h);                               // WUKONG 013 — 진행 중인 기술 · 분노
+  sxDown(h);                                    // 섬멸자 — 진행 중인 자세           // Kitsune 009 — 진행 중인 기술 · 여우불 · 결계 · 현신
+  illusionDown(illusionEngine, g, h);           // Illusionist 005 — 진행 중인 스킬 · 잔상 · 거울 집 · 트릭 해제
+}
 function hurtHero(g, h, raw, source, kind) {
   if (!h || h.down > 0 || MAPS[h.map].safe || HOLD.has(h.map)) return;   // 탑 카드 단계 — 피해 없음
   if (h.wm?.stance > 0 && weaponmasterGuard(h)) return;   // Weapon Master 008 천상의 심판 반격 자세 — 연습장 무적이어도 맞으면 반격한다
@@ -2865,21 +2893,7 @@ function hurtHero(g, h, raw, source, kind) {
     h.hp = 0;
     h.down = h.sa ? SOLO.respawn : isPvp(h.map) ? DUEL.end + 1 : RPG.down;   // 결투에서 쓰러지면 결투가 끝날 때 일어난다
     h.hold = []; stopMove(h); soloDown(h);
-    advDown(advEngine, g, h);                     // 생존 시험은 처음부터 · 정령은 돌아간다
-    bloodJobDown(bloodJobEngine, g, h);           // BLOOD-001 — 혈량 0 · 차징 · 혈흔 해제
-    gamblerDown(gamblerEngine, g, h);             // Gambler 002 — 보호막 · 테이블 · 칩 해제
-    engineerDown(engineerEngine, g, h);           // Engineer 003 — 설치물 · 오버클럭 해제
-    necroDown(necroEngine, g, h);                 // Necromancer 004 — 그림자 · 영역 · 영혼 해제
-    wyvernDown(wyvernEngine, g, h);               // Wyvern Knight 006 — 용혈 0 · 와이번 · 변신 해제
-    leviathanDown(leviathanEngine, g, h);         // Leviathan 007 — 진행 중인 스킬 해제
-    weaponmasterDown(leviathanEngine, g, h);      // Weapon Master 008 — 진행 중인 기술 · 날아간 무기
-    dancerDown(dancerEngine, g, h);               // 010 · 011 — 꽃 · 진행 중인 기술 · 변신 · 예약(대기 시간은 남긴다)
-    kitsuneDown(leviathanEngine, g, h);
-    checkmaterDown(h);                            // CHECKMATER 012 — 예약한 타격 · 지정한 자리
-    blackdragonDown(h);                          // BLACK DRAGON 014 — 진행 중인 기술 · 각성 · 저장한 기회
-    wukongDown(h);                               // WUKONG 013 — 진행 중인 기술 · 분노
-    sxDown(h);                                    // 섬멸자 — 진행 중인 자세           // Kitsune 009 — 진행 중인 기술 · 여우불 · 결계 · 현신
-    illusionDown(illusionEngine, g, h);           // Illusionist 005 — 진행 중인 스킬 · 잔상 · 거울 집 · 트릭 해제
+    jobsDown(g, h);
     fx(g, h.map, { kind: "burst", x: h.x, y: h.y - 30, r: 40, color: "#ff9a8a", n: 10, t: 0.5, life: 0.5 });
     say(g, h.map, h.x, h.y - 90, isPvp(h.map) || h.sa ? "쓰러짐" : "쓰러짐 — 광장에서 일어납니다", "#ffbdb2");
   }
@@ -3106,6 +3120,7 @@ function landHit0(g, s, h) {
   if (h && s.hid !== undefined) return landFoe(g, s, h);
   const m = g.mobs.find((q) => q.id === s.mid && !q.dead);
   if (!h) return;
+  if (m?.sa && !s.skill && soloShut(soloEngine, h, m.x, m.y)) return say(g, s.map, m.x, m.y - 84, "막힘", "#e6cdb8");   // 솔로 아레나 — 자동 조준 투사체도 장애물을 지나지 못한다
   if (s.prec) { if (m) advPrecLand(advEngine, g, h, m, s); return; }   // 명사수 정밀 사격 — 첫 적 · 뒤로 꿰뚫기
   const el = elemOf(h);
   const x = m ? m.x : s.x, y = m ? m.y : s.y;
@@ -3681,6 +3696,7 @@ function tickMissiles(g, dt) {
     while (go > 0) {
       const step = Math.min(go, 30);
       s.x += s.ax * step; s.y += s.ay * step * RPG.squash; s.left -= step; go -= step;
+      if (soloWall(MAPS[s.map], s.x, s.y, dist)) { cutFx(g, s.map, s.fid); if (s.miss) withCast(h, s.cast, () => s.miss(s.x, s.y)); return false; }   // 솔로 아레나 — 장애물에 막힌다
       const [o] = foesNear(g, h, s.x, s.y, s.r, 1);
       if (o) { cutFx(g, s.map, s.fid); withCast(h, s.cast, () => s.hit(o, s.x, s.y)); return false; }
     }
@@ -6870,6 +6886,7 @@ export function rpgApplyOut(g, list) {
       delete item.k;
       if (item.fk !== undefined) { item.k = item.fk; delete item.fk; }   // fx() 가 옮겨 실은 연출 자체의 k
       if (item.kind === "cut") g.fx = g.fx.filter((f) => f.fid !== item.ref);
+      else if (item.kind === "wipe") g.fx = g.fx.filter((f) => f.map !== item.map);
       else g.fx.push(item);
       if (item.kick && (item.kickBy ?? g.mySeat) === g.mySeat && g.heroes[g.mySeat]?.map === item.map) g.shake = Math.max(g.shake, Math.min(.6, item.kick));
     } else if (o.k === "note") {

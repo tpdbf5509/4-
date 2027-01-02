@@ -54,7 +54,7 @@ import {
   whyDungeon, dgNear, dgCrew, runOf, abyssCrew, abyssRunOf, abyssNear, raceNear,
   RPG_SERVERS, SPAWNS, STATS, STAT_IDS, STAT_PER_LV, statValue, statLeft, statEarned, noStats, lvCap, statCap,
   HIDE_GEAR, testSpots, hiddenOf, extraOf,
-  critTotal, CRIT_MAX, statSheet,
+  critTotal, CRIT_MAX, statSheet, dist,
 } from "./game/rpg.js";
 import { hiddenName } from "./game/hiddenUnique.js";
 import { rpgInput } from "./game/rpgInput.js";
@@ -254,7 +254,7 @@ import { compareBuild, BUILD } from "./net/version.js";
 import { adminRedeem, joinAdminLink } from "./net/admin.js";
 import { cloudQueue, cloudFlush, cloudStart, deleteRemote, errText, honorTop, honorWeekTop } from "./net/rpgSave.js";
 import { HONOR_WEEK, honorWeekReward, myWeekHonor, heroWeekHonor } from "./game/honorData.js";   // 총 명예 · 주간 명예(11월 30일)
-import { drawRpg, setLowFx, fxLoaded, frameMs } from "./game/rpgArt.js";
+import { drawRpg, setLowFx, setNoShake, fxLoaded, frameMs } from "./game/rpgArt.js";
 import { newDuelRes, stepDuelRes } from "./game/duelRes.js";
 import { perfDraw, perfFrame } from "./game/perfProbe.js";
 import { MAP_LOAD, watchImages, loadStart, loadStep } from "./game/mapLoad.js";
@@ -745,10 +745,13 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
   useEffect(() => { setLowFx(lowFxOn); }, [lowFxOn]);
   const [screenFxOn, setScreenFxOn] = useState(SCREEN_FX.on);   // 화면 효과(셰이더) — 새 광장 그림 · 소품 · 구역 이름(screenFx.js)
   const toggleScreenFx = useCallback(() => setScreenFxOn((on) => { setScreenFx(!on); return !on; }), []);
+  const [shakeOn, setShakeOn] = useState(() => { try { return !TEST_MODE || localStorage.getItem("flg:rpgShake") !== "0"; } catch { return true; } });   // 화면 흔들림 — 솔로 아레나와 함께 시험 중이라 테스트 서버에서만 보인다
+  useEffect(() => { setNoShake(!shakeOn); try { if (TEST_MODE) localStorage.setItem("flg:rpgShake", shakeOn ? "1" : "0"); } catch { /* 저장이 막혀 있으면 이번만 */ } }, [shakeOn]);
   const toggleLowFx = useCallback(() => setLowFxOn((on) => {
     try { localStorage.setItem(LOWFX_KEY, on ? "0" : "1"); } catch { /* 저장이 막혀 있으면 이번만 */ }
     return !on;
   }), []);
+  const soloView = useCallback(() => { const g = G.current, h = g.heroes[mySeat]; return { h, pt: pointerSkillPt(h, g.cam, skillPointer.current), E: { MAPS, dist } }; }, [mySeat]);   // 수호전 공명석 놓을 자리(SoloArenaPanel)
   const pvpRef = useRef(pvp);
   const [hideGear, setHideGear] = useState(loadHideGear);   // 장비 외형 숨기기 — 무기 · 방어구 겉모습
   const hideGearRef = useRef(hideGear);
@@ -2211,10 +2214,11 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
         // 곡이 달라지는 맵이면 가림막과 함께 지금 곡을 끈다(처음 들어올 때는 바로)
         if (sfx.trackOfMap(lm.map) !== sfx.trackOfMap(loadMap)) sfx.musicFadeOut(first ? 0.05 : undefined);
         loadMap = lm.map;
-        loadRef.current = { ...loadStart(lm.map, now), toast: !first };
+        const solo = !!MAPS[lm.map]?.solo;          // 솔로 아레나 — 상대 소개 창이 그 사이를 대신한다(가림막이 소개를 덮지 않게)
+        loadRef.current = solo ? null : { ...loadStart(lm.map, now), toast: !first };
         loadHoldRef.current?.();
         loadUi = now;
-        setMapLoad((v) => ({ name: MAPS[lm.map]?.name || "", ...loadInfo(lm.map, MAPS[lm.map]), tip: randomTip(v?.tip), p: 0, out: false }));
+        setMapLoad((v) => solo ? null : ({ name: MAPS[lm.map]?.name || "", ...loadInfo(lm.map, MAPS[lm.map]), tip: randomTip(v?.tip), p: 0, out: false }));
       }
       const L = loadRef.current;
       sfx.musicSync(lm?.map, !!(L && !L.end));   // 테스트 서버 광장 겨울곡 — 낮밤이 바뀌면 곡을 갈아 낀다
@@ -2915,11 +2919,15 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
                   </span>
                   <span className={`rpg-switch ${lowFxOn ? "on" : ""}`}><span /></span>
                 </button>
+                {TEST_MODE && <button type="button" role="menuitemcheckbox" aria-checked={shakeOn} className="rpg-menu-row" onClick={() => setShakeOn((on) => !on)}>
+                  <span className="rpg-menu-text"><b>화면 흔들림</b><em>{shakeOn ? "큰 공격에 화면이 흔들립니다" : "화면이 흔들리지 않습니다"} · 테스트 서버</em></span>
+                  <span className={`rpg-switch ${shakeOn ? "on" : ""}`}><span /></span>
+                </button>}
                 <button type="button" role="menuitem" className="rpg-menu-row" onClick={()=>toggleWin(guildOpen==="custom",()=>setGuildOpen("custom"))}><span className="rpg-menu-text"><b>커스텀 결투</b><em>혼자 연습 · 1대1부터 4대4까지 자유 인원</em></span><span className="rpg-menu-go">›</span></button>
                 <button type="button" role="menuitem" className="rpg-menu-row" onClick={()=>toggleWin(guildOpen,()=>setGuildOpen("menu"))}><span className="rpg-menu-text"><b>길드 성전</b><em>길드원 · 봉헌 · 토벌 · 주간 순위</em></span><span className="rpg-menu-go">›</span></button>
                 {TEST_MODE && !me?.solo && (   // 솔로 아레나 — 테스트 서버에서만 연다(1월 1일)
                   <button type="button" role="menuitem" className="rpg-menu-row" onClick={() => toggleWin(soloOpen, () => setSoloOpen(true))}>
-                    <span className="rpg-menu-text"><b>솔로 아레나</b><em>인공지능 상대와 2분 경기 · 테스트 서버</em></span>
+                    <span className="rpg-menu-text"><b>솔로 아레나</b><em>혼자 하는 2분 경기 네 가지 · 테스트 서버</em></span>
                     <span className="rpg-menu-go">›</span>
                   </button>
                 )}
@@ -3096,7 +3104,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               </div>
             </>
           )}
-          {me?.solo && <SoloMatch S={me.solo} act={act} onSetup={() => { closeAll(); setSoloOpen(true); }} />}
+          {me?.solo && <SoloMatch S={me.solo} act={act} view={soloView} />}
           {me && !me.solo && soloOpen && <SoloSetup act={act} why={me.soloWhy} onClose={() => setSoloOpen(false)} />}
           {me && codexOpen && <CodexPanel me={{ lv: me.lv, coins: me.coins, rec: me.rec, bag: me.self.bag }} onClose={() => setCodexOpen(false)} />}
           {me&&<GuildHud run={me.guild?.run} barRefs={bossBarRefs} onLeave={()=>act("guild",{op:"leave"})}/>}
@@ -4321,7 +4329,7 @@ export default function RpgView({ room, isHost, hostId, seats, mySeat, code, onL
               ))}
             </div>
           )}
-          {me && me.down > 0 && (
+          {me && me.down > 0 && !me.solo && (
             <div className="rpg-down">쓰러졌습니다 — {Math.ceil(me.down)}초 뒤 광장에서 일어납니다</div>
           )}
 

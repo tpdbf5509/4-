@@ -50,7 +50,7 @@
 - `src/App.jsx`: 화면 흐름 · 방 연결 · 테스트 패널. `src/net/`: 방 연결 · 장부 호출 · 버전 확인. `server/src/`: `room.js`(RPG 방) · `relay.js` · `ledger*.js` · `save.js`.
 - `updates.js`: 대기실 업데이트 노트 · `RPG_NOTICE`. `bookData.js`: RPG 패치노트 책. `design/`: 원본 그림(게임이 쓰지 않음).
 - `rpg.js` · `RpgView.jsx` 는 아주 크다. 통째로 읽지 말고 `grep -n` 으로 찾아 그 부분만 읽는다.
-- 스킬: 그림 생성은 `codex-image`(먼저 `bash tools/codex-ready.sh`), 픽셀 연출은 `pixelfx`, 올린 플레이 영상은 `watch`(기본 local 엔진. 영상을 구글로 올리는 Gemini 엔진은 사용자가 원할 때만).
+- 스킬: 그림 생성은 `codex-image`(먼저 `bash tools/codex-ready.sh`), 픽셀 연출은 `pixelfx`, 올린 플레이 영상은 `watch`(기본 local 엔진. 영상을 구글로 올리는 Gemini 엔진은 사용자가 원할 때만). 새 스킬 찾기 · 설치는 `find-skills`.
 
 ## 5. 바꿀 때 사용자 확인이 필요한 규칙
 

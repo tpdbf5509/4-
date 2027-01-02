@@ -1,3 +1,4 @@
+import { pz, pzA } from "./plazaLayout.js";
 export const ICE_FISHING_MAP = {
   id: "ice-fishing",
   name: "얼음 낚시터",
@@ -5,8 +6,8 @@ export const ICE_FISHING_MAP = {
   h: 930,   // 위쪽 170은 얼음 절벽 배경 띠(12월 11일) — 걷는 땅은 그 아래부터
   top: 275,
   spawn: [580, 772],
-  entrance: { x: 1340, y: 605 },
-  returnAt: [1340, 655],
+  entrance: pz("event", 1340, 605),
+  returnAt: pzA("eventBack", [1340, 655]),
   exit: { x: 1030, y: 825, r: 38 },
   pool: { x: 580, y: 524, r: 225 },
   shop: { x: 1075, y: 668 },   // 낚시 상점 NPC — 오른쪽 나무통 앞(정한 자리)

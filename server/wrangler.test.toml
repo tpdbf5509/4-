@@ -27,4 +27,5 @@ new_sqlite_classes = ["RpgRoom"]
 [define]
 __BUILD__ = "\"srv-test\""
 __PLAZA_NEW__ = "true"
+__PLAZA_PIXEL__ = "true"
 __TEST_WORKER__ = "true"

@@ -1,6 +1,7 @@
 /* ── 심연의 탑 그리기 — 광장의 탑 입구 · 수호자 6종 ─────────────────────────
    그림은 abyssData.js ABYSS_ART(생성 그림, 원본 design/abyss/). 못 불러오면 코드 그림으로 대신해 게임이 깨지지 않는다.
    판정은 하지 않는다 — 방장이 보낸 스냅샷 상태만 그린다. 그리기 도구는 rpgArt.js 가 넘겨준다(T) */
+import { drawPixel } from "./plazaPixelArt.js";
 import { ABYSS, ABYSS_ART, GUARD_BY_TYPE, GUARDIANS } from "./abyssData.js";
 import { RPG } from "./rpg.js";
 
@@ -112,7 +113,7 @@ export function drawAbyssGate(ctx, g, n, time, T) {
   if (pic) {
     const H = A.h, W = (H * pic.naturalWidth) / pic.naturalHeight, top = n.y - H * A.foot;
     // 그림자 없음 — 그림 자체의 계단 · 돌 그림자로 충분하고, 따로 깔면 탑이 떠 보인다(11월 1일 사용자 요청)
-    ctx.drawImage(pic, n.x - W / 2, top, W, H);
+    if (!drawPixel(ctx, "abyss", n.x, n.y)) ctx.drawImage(pic, n.x - W / 2, top, W, H);
     portalGlow(ctx, n.x - W / 2 + W * A.portal[0], top + H * A.portal[1], W * A.portal[2], time, on);
     label(ctx, T, n.x, top, n.y, sub, on);
     return;

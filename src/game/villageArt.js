@@ -1,3 +1,4 @@
+import {drawPixel} from './plazaPixelArt.js';
 import { textUp } from "./bodyScale.js";
 import {STORY_VILLAGE} from './storyData.js';
 import {VILLAGE as V, VILLAGE_BUILDINGS, VILLAGE_NPCS, VILLAGE_SIGHTS, VILLAGE_PROPS, VILLAGE_ROADS, VILLAGE_SQUARE as SQ, VILLAGE_FIELDS, VILLAGE_BROOK, VILLAGE_SHIFT as SHF, villageArtPath} from './villageData.js';
@@ -40,7 +41,7 @@ function drawLibraryGate(ctx, gate, time) {
 }
 export function drawVillageGate(ctx, gate, time) {
   if (gate.libGate) return drawLibraryGate(ctx, gate, time);
-  if (!drawVillageImage(ctx,'gate',gate.x,gate.y,180)) {
+  if (!(gate.to!=='plaza'&&drawPixel(ctx,'village',gate.x,gate.y+6)) && !drawVillageImage(ctx,'gate',gate.x,gate.y,180)) {
     ctx.save();ctx.strokeStyle='#b0a18b';ctx.lineWidth=17;
     ctx.beginPath();ctx.moveTo(gate.x-58,gate.y);ctx.lineTo(gate.x-58,gate.y-80);ctx.arc(gate.x,gate.y-80,58,Math.PI,0);ctx.lineTo(gate.x+58,gate.y);ctx.stroke();ctx.restore();
   }

@@ -13,11 +13,11 @@ ROOT = Path(__file__).resolve().parent.parent
 RPG = ROOT / "public/assets/game/rpg"; OUT = RPG / "plaza-px"; SRC = ROOT / "design/plaza-pixel"
 spec = importlib.util.spec_from_file_location("pa", ROOT / "tools/pixel-arena.py"); pa = importlib.util.module_from_spec(spec); spec.loader.exec_module(pa)
 W, H, SQ = 900, 600, .78
-pa.W, pa.H = W, H; pa.yy, pa.xx = np.mgrid[0:H, 0:W]; pa.dith = np.tile(pa.BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W]
-yy, xx, hx, ramp, dith = pa.yy, pa.xx, pa.hx, pa.ramp, pa.dith
-# 눈이 편하게(1월 2일 사용자 「완벽해 보이는데 뭔가 눈이 아파」) — 바둑판 점묘와 이웃한 점 사이 명암을 낮춘다. 올리면 선명하고 낮추면 부드럽다
-CALM = dict(dither=.12, ground=.5, item=.3, spin=8)   # 점묘 세기 · 바닥 잔무늬 대비 몫 · 물건 점묘 몫 · 소용돌이 장 수
-shade = lambda R, v, d=.9: pa.shade(R, v, d * CALM["dither"])
+pa.W, pa.H = W, H; pa.yy, pa.xx = np.mgrid[0:H, 0:W]; pa.dith = np.full((H, W), float(np.mean(pa.BAYER)))   # 점묘를 쓰지 않는다 — 빛깔 사이를 점으로 섞지 않고 면으로 나눈다
+yy, xx, hx, ramp = pa.yy, pa.xx, pa.hx, pa.ramp
+# 눈이 편하게(1월 2일 사용자 「완벽해 보이는데 뭔가 눈이 아파」 · 흙 점묘 · 판매대 얼룩 · 갓돌 점선을 짚어 줌) — 한두 점짜리 무늬를 두지 않고 면과 이어진 선으로만 그린다
+CALM = dict(ground=.55, spin=8, tuft=420)   # 바닥 잔무늬 대비 몫 · 소용돌이 장 수 · 풀포기 어림 수
+shade = lambda R, v, d=.9: pa.shade(R, np.broadcast_to(v, (H, W)), d * .12)
 def calm(img, k, r=7):                       # 둘레 평균은 두고 잔무늬 대비만 k 배로
     from PIL import ImageFilter
     b = np.array(Image.fromarray(img).filter(ImageFilter.GaussianBlur(r))).astype(float); return np.clip(b + (img - b) * k, 0, 255).astype(np.uint8)
@@ -64,23 +64,22 @@ def roads():
     line([(770, 458), (822, 500), (836, 552)], 36)
     line([(450, 560), (540, 560), (610, 566), (720, 566), (836, 562)], 40)
     for k, r in (("weapon", 34), ("forge", 34), ("skill", 34), ("potion", 34), ("scroll", 34), ("junk", 34), ("casino", 36), ("onyx", 36), ("guild", 44), ("deep", 46), ("abyss", 50), ("worldBoss", 54), ("dgGate", 50), ("race", 24), ("alchemist", 26), ("guard", 24), ("event", 26), ("honor", 34), ("adv", 28), ("market", 30), ("trainGate", 38), ("fieldGate", 38)): pad(P[k], r, 2)
-    return d + (noise(9, 5, 2) - .5) * 4
+    return d + (noise(20, 5) - .5) * 4
 
 def ground(snow):
     G = SNOW if snow else GRASS
-    n1, n2, fine, big = noise(70, 1, 3), noise(18, 2, 2), noise(3, 3), noise(150, 4, 2)
+    n1, n2, big = noise(70, 1, 3), noise(18, 2, 2), noise(150, 4, 2)
     img = shade(G, .28 + .5 * (n1 - .3) + .3 * (n2 - .5) + .35 * (big - .5), .45)
     put = lambda m, c: img.__setitem__(m, c[m] if isinstance(c, np.ndarray) and c.ndim == 3 else (hx(c) if isinstance(c, str) else c))
     d = roads(); road = d < 0; rng = random.Random(21)
     # 길가 — 밟혀 드러난 흙과 그늘
     edge = (d >= 0) & (d < 7 + 5 * (n2 - .5) * 2)
-    put(edge & (fine + dith * .5 > .34), shade(SNOW if snow else ramp("#8b8258", "#9c9265", "#aaa173"), .3 + .5 * n2 - (.25 if snow else 0), .9))
+    put(edge, shade(SNOW if snow else ramp("#8b8258", "#9c9265", "#aaa173"), .3 + .5 * n2 - (.25 if snow else 0), .9))
     # 거리 조약돌
     f1, e, w, vx, vy = pa.voronoi(11, 8, 6, .62)
     put(road, shade(ROAD, .36 + .42 * w + .3 * (n1 - .4) - vy * .045 - vx * .02, .5)); put(road & (e < .1), LINE); put(road & (e >= .1) & (e < .2) & (vy < -1), hx("#d3c7b3"))
-    # 길 둘레 갓돌 — 길을 따라 끊긴 밝은 돌
-    k = ((xx + yy * 2) // 9) % 7
-    rim = road & (d > -4.2); put(rim, shade(SLAB, .45 + .07 * k, .3)); put(rim & (((xx + yy * 2) % 9) < 1), CURBD); put(road & (d > -5.2) & (d <= -4.2), LINE); put((d >= 0) & (d < 1.3), hx("#8fa3b6") if snow else hx("#4b6444"))
+    # 길 둘레 갓돌 — 길을 따라 이어진 밝은 띠(이음점을 찍으면 점선으로 어른거린다)
+    put(road & (d > -4.2), shade(SLAB, .5 + .5 * (n1 - .4), .3)); put(road & (d > -5.2) & (d <= -4.2), LINE); put((d >= 0) & (d < 1.3), hx("#8fa3b6") if snow else hx("#4b6444"))
     # 가운데 마당 — 둥근 판돌 · 청록 띠 · 여덟 갈래 별
     X, Y = xx + .5 - CX, (yy + .5 - CY) / SQ; q = np.hypot(X, Y); a = np.arctan2(Y, X) + math.pi; R = 166
     put((q < R + 9) & (q >= R) & ~road, shade(SNOW if snow else ramp("#8b8258", "#9c9265"), .3 + .5 * n2, .9))
@@ -88,10 +87,10 @@ def ground(snow):
         rows = max(1, round((r1 - r0) / 13)); hgt = (r1 - r0) / rows; row = np.clip(((q - r0) // hgt), 0, rows - 1); m = (q >= r0) & (q < r1)
         n = np.maximum(6, np.round(2 * math.pi * (r0 + row * hgt) / tile)); u = a / (2 * math.pi) * n + row * .5; val = np.random.default_rng(seed).random((40, 160))[row.astype(int), (np.floor(u) % n).astype(int) % 160]
         fu = (u % 1) * tile; fv = (q - r0) % hgt
-        put(m, shade(C, lo + .38 * val + .22 * (n1 - .4) + .12 * (fine - .5), .55)); put(m & ((fv > hgt - 2) | (fu > tile - 2)) & (fine > .35), hx("#e9e0cd")); put(m & ((fv < 1.1) | (fu < 1.2)), hx("#8a7d72"))
+        put(m, shade(C, lo + .38 * val + .22 * (n1 - .4), .55)); put(m & ((fv > hgt - 2) | (fu > tile - 2)), hx("#dad0bd")); put(m & ((fv < 1.1) | (fu < 1.2)), hx("#8a7d72"))
     ring(0, R, 21, SLAB, .34, 1)
     gold, teal, rose = ramp("#b79d6c", "#c6ad7c", "#d4bd8f"), ramp("#7d9c9a", "#8fadaa", "#a3bebb"), ramp("#b28d84", "#c29e94", "#d0afa5")
-    def band(r0, r1, C): put((q >= r0) & (q < r1), shade(C, .5 + .7 * (n2 - .5) + .3 * (fine - .5))); put(((q >= r0 - 1.2) & (q < r0)) | ((q >= r1) & (q < r1 + 1.2)), hx("#7c6f64"))
+    def band(r0, r1, C): put((q >= r0) & (q < r1), shade(C, .5 + .7 * (n2 - .5))); put(((q >= r0 - 1.2) & (q < r0)) | ((q >= r1) & (q < r1 + 1.2)), hx("#7c6f64"))
     band(R - 7, R - 1, SLAB[2:]); put((q >= R - 7) & (q < R - 1) & ((a * 36 / math.pi) % 1 < .1), hx("#7c6f64"))
     tip = np.abs(((a / (math.pi / 4)) + .5) % 1 - .5) * 2                    # 0 갈래 가운데 ~ 1 갈래 사이
     long = (np.round(a / (math.pi / 4)) % 2 == 0)
@@ -102,8 +101,8 @@ def ground(snow):
     band(58, 66, gold); ring(0, 57, 17, SLAB, .2, 5)
     # 갈림목 작은 무늬판
     for (x, y), C in (((208, 196), rose), ((694, 196), rose), ((450, 545), teal), ((165, 470), gold), ((770, 466), gold)):
-        u = np.hypot(xx - x, (yy - y) / SQ); an = np.arctan2((yy - y) / SQ, xx - x); put(u < 16, shade(SLAB, .5 + .4 * (fine - .5) + .2 * n2)); put((u > 12) & (u < 16), shade(C, .5 + .5 * (n2 - .5))); put(((u > 11) & (u < 12.1)) | ((u > 16) & (u < 17.1)), hx("#7c6f64")); put((u < 9) & (np.abs(np.sin(an * 2)) < .55 - u * .06 + .1), C[1])
-    paved = road | (q < R); dd = np.minimum(d, q - R)
+        u = np.hypot(xx - x, (yy - y) / SQ); an = np.arctan2((yy - y) / SQ, xx - x); put(u < 16, shade(SLAB, .5 + .2 * n2)); put((u > 12) & (u < 16), shade(C, .5 + .5 * (n2 - .5))); put(((u > 11) & (u < 12.1)) | ((u > 16) & (u < 17.1)), hx("#7c6f64")); put((u < 9) & (np.abs(np.sin(an * 2)) < .55 - u * .06 + .1), C[1])
+    paved = road | (q < R + .4); dd = np.minimum(d, q - R)
     # 문 앞 바닥 빛깔 — 저마다 다른 돌
     for k, c in (("deep", (176, 160, 196)), ("abyss", (140, 152, 190)), ("worldBoss", (146, 172, 176)), ("dgGate", (172, 158, 140)), ("guild", (194, 172, 134))):
         x, y = P[k]; u = np.hypot(xx - x, (yy - y - 2) / SQ); m = (u < 40) & (d < -5); img[m] = (img[m] * .55 + np.array(c) * .45).astype(np.uint8)
@@ -112,21 +111,21 @@ def ground(snow):
     # 꽃밭 — 낮은 울타리돌로 두른 흙에 꽃
     for x, y, rx, ry, cols in BEDS:
         u = np.hypot((xx - x) / rx, (yy - y) / ry); m = (u < 1)
-        put((u < 1.16) & (u >= 1), hx("#7c6f64")); put((u < 1.12) & (u >= .94), shade(SLAB, .45 + .5 * (fine - .5))); put(u < .94, shade(SNOW if snow else ramp("#4d6b44", "#5c7c4e", "#6d8d5a", "#7f9e67"), .45 + .8 * (n2 - .5) + .4 * (fine - .5), 1))
-        for _ in range(int(rx * ry * .17)):
+        put((u < 1.16) & (u >= 1), hx("#7c6f64")); put((u < 1.12) & (u >= .94), shade(SLAB, .45)); put(u < .94, shade(SNOW if snow else ramp("#4d6b44", "#5c7c4e", "#6d8d5a", "#7f9e67"), .45 + .8 * (n2 - .5), 1))
+        for _ in range(int(rx * ry * .07)):
             t, r = rng.random() * 6.283, math.sqrt(rng.random()) * .84; fx, fy = int(x + math.cos(t) * rx * r), int(y + math.sin(t) * ry * r); c = hx(rng.choice(cols)) if not snow or rng.random() < .22 else hx("#e6ecf0")
-            img[fy + 1, fx] = hx("#3f5a3c") if not snow else hx("#9fb4c8"); img[fy, fx] = c; img[fy, fx + 1] = c; img[fy - 1, fx] = [min(255, v + 18) for v in c]; img[fy - 1, fx + 1] = c
+            for dx, dy in ((1, 0), (2, 0), (0, 1), (1, 1), (2, 1), (3, 1), (1, 2), (2, 2)): img[fy + dy - 1, fx + dx - 1] = c   # 네 점 너비 꽃송이 — 잘게 흩으면 지글거린다
         beds |= u < 1.16
     # 풀포기 · 들꽃 · 잔돌
     free = (dd > 9) & ~beds & (yy > 84)
     lo, hi = (hx("#9fb4c8"), hx("#e6ecf0")) if snow else (hx("#4f6d47"), hx("#abc58b"))
-    for _ in range(1300):
+    for _ in range(CALM["tuft"]):
         x, y = rng.randrange(4, W - 6), rng.randrange(88, H - 4)
         if not free[y, x]: continue
         r = rng.random()
         if r < .8:
             c = hi if rng.random() < .5 else lo
-            for dx, dy in ((0, 0), (0, -1), (2, 0), (2, -1), (2, -2), (4, 0), (4, -1)): img[y + dy, x + dx] = c
+            for dx, dy in ((0, 0), (1, 0), (2, 0), (3, 0), (1, -1), (2, -1), (2, -2)): img[y + dy, x + dx] = c
         elif r < .94 and not snow:
             c = hx(rng.choice(["#f1e6cf", "#e3bcc4", "#e5d394", "#c3bde0"]))
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)): img[y + dy, x + dx] = c
@@ -134,15 +133,15 @@ def ground(snow):
         elif r >= .94:
             img[y:y + 3, x:x + 5] = hx("#8f8a86"); img[y, x:x + 4] = hx("#c0bab1") if not snow else hx("#e6ecf0"); img[y + 3, x:x + 5] = lo
     # 눈 — 길 가장자리에 쓸어 둔 눈과 돌 위의 눈발
-    if snow: put(paved & ~beds & (dd > -11) & (n2 + dith * .25 + (dd + 11) * .03 > .78), shade(SNOW[2:], n2)); put(paved & (n2 > .74) & (fine > .5), shade(SNOW[1:], n2))
+    if snow: put(paved & ~beds & (dd > -11) & (n2 + .12 + (dd + 11) * .03 > .78), shade(SNOW[2:], n2));
     # 북쪽 강 — 뒤로 숲, 앞으로 돌 둑과 난간
     top = 38 + np.round(np.sin(xx / 38) * 3 + np.sin(xx / 17) * 1.5)
     water = (yy >= top) & (yy < 66); WA = ramp("#5f8fa6", "#6d9db2", "#7eacbe", "#95bfcc", "#b4d5db") if not snow else ramp("#8fb0c6", "#a2c0d2", "#b5cfde", "#cadfe9", "#e0eef3")
     put(yy < top, shade(ramp("#33503f", "#3e5e47", "#4a6c4f") if not snow else ramp("#7f97ab", "#93aabc", "#a9bece"), .4 + .6 * (n2 - .5)))
     wv = .42 + .2 * np.sin(xx / 13 + n2 * 9) * np.sin(yy / 2.2 + n1 * 6) + .4 * (n1 - .45) - np.clip((top + 6 - yy) / 10, 0, .4); put(water, shade(WA, wv, .25)); put(water & (yy < top + 3), hx("#476f7c") if not snow else hx("#7594aa")); put(water & (np.sin(xx / 7 + yy * 1.9 + n2 * 14) > .985) & (yy % 3 == 0), hx("#d3e6ea"))
     ST = ramp("#6f655f", "#83786f", "#988c80", "#aea192"); put((yy >= 66) & (yy < 77), shade(ST, .75 - (yy - 66) * .05 + .2 * (noise(6, 8) - .5), .5)); put((yy >= 66) & (yy < 77) & (((yy - 66) % 5 == 0) | ((xx + ((yy - 66) // 5) * 6) % 13 == 0)), hx("#5d534f"))
-    put((yy >= 77) & (yy < 82), shade(SLAB, .5 + .3 * (fine - .5))); put((yy >= 77) & (yy < 82) & (xx % 15 == 0), hx("#8a7d72")); put(yy == 82, LINE); put((yy > 82) & (yy < 86), (img * .84).astype(np.uint8))
-    if snow: put((yy >= 75) & (yy < 79) & (fine + n2 * .4 > .45), hx("#f3f7fa"))
+    put((yy >= 77) & (yy < 82), shade(SLAB, .5)); put((yy >= 77) & (yy < 82) & (xx % 15 == 0), hx("#8a7d72")); put(yy == 82, LINE); put((yy > 82) & (yy < 86), (img * .84).astype(np.uint8))
+    if snow: put((yy >= 75) & (yy < 79), hx("#e6ecf0"))
     img = calm(img, CALM["ground"]); im = Image.fromarray(img)
     # 다리 — 마을 문 뒤로 강을 건너는 돌다리
     dr = ImageDraw.Draw(im)
@@ -169,18 +168,18 @@ OL = "#33272a"
 WOOD, STONE, GOLD, IRON = ramp(*WOODC), ramp("#5a5152", "#746a66", "#8f8479", "#ab9f8e", "#c6baa5", "#dfd5c0"), ramp("#7c5c33", "#a67e45", "#cba35c", "#e6ca88"), ramp("#3b3a42", "#55545d", "#74737b", "#9a989c")
 class Cv:
     """작은 도트 판 — 사각 · 둥근 덩이 · 점을 단계 색으로 찍는다."""
-    def __init__(s, w, h, seed=1): s.w, s.h = w, h; s.a = np.zeros((h, w, 4), np.uint8); s.y, s.x = np.mgrid[0:h, 0:w]; s.n = np.random.default_rng(seed).random((h, w)); s.D = np.tile(pa.BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
+    def __init__(s, w, h, seed=1): s.w, s.h = w, h; s.a = np.zeros((h, w, 4), np.uint8); s.y, s.x = np.mgrid[0:h, 0:w]; 
     def fill(s, m, c, v=None, d=.45):
         if isinstance(c, str): s.a[m, :3] = hx(c)
-        else: n = len(c); k = np.clip(np.floor(np.clip(v, 0, .999) * n + s.D * d * CALM["item"]), 0, n - 1).astype(int); s.a[m, :3] = c[k][m]
+        else: n = len(c); k = np.clip(np.floor(np.clip(v, 0, .999) * n + d * .15), 0, n - 1).astype(int); s.a[m, :3] = c[k][m]
         s.a[m, 3] = 255; return s
     def box(s, x0, y0, x1, y1, c, v=.6, grad=.25, d=.45):       # 왼쪽 위가 밝은 상자(끝 칸 포함)
         m = (s.x >= x0) & (s.x <= x1) & (s.y >= y0) & (s.y <= y1)
-        return s.fill(m, c) if isinstance(c, str) else s.fill(m, c, v + grad * (.5 - (s.x - x0) / max(1, x1 - x0)) + .06 * (s.n - .5), d)
+        return s.fill(m, c) if isinstance(c, str) else s.fill(m, c, v + grad * (.5 - (s.x - x0) / max(1, x1 - x0)), d)
     def ell(s, cx, cy, rx, ry, c, lift=0, d=.6, m2=None):
         u, v = (s.x + .5 - cx) / rx, (s.y + .5 - cy) / ry; q = u * u + v * v; m = q <= 1
         if m2 is not None: m &= m2
-        return s.fill(m, c) if isinstance(c, str) else s.fill(m, c, .42 + lift + .5 * (-.45 * u - .7 * v + .55 * np.sqrt(np.clip(1 - q, 0, 1))) + .04 * (s.n - .5), d)
+        return s.fill(m, c) if isinstance(c, str) else s.fill(m, c, .42 + lift + .5 * (-.45 * u - .7 * v + .55 * np.sqrt(np.clip(1 - q, 0, 1))), d)
     def dot(s, c, *pts):
         for x, y in pts:
             if 0 <= x < s.w and 0 <= y < s.h: s.a[y, x] = hx(c) + (255,)
@@ -193,7 +192,7 @@ def shadow(im, cx, cy, rx, ry):              # 발밑 그림자를 점묘로 깐
     a = np.array(im); y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; q = ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2; m = (q <= 1) & (a[..., 3] == 0); a[m] = (34, 28, 34, 84); return Image.fromarray(a)
 def capped(im, t=3):                         # 윗면에 눈을 얹는다
     a = np.array(im); leaf = a[..., 1].astype(int) > a[..., 0] + 12; lit = (a[..., 3] > 200) & leaf & (a[..., 1] > np.percentile(a[..., 1][leaf], 62) if leaf.any() else False)
-    if t > 3: a[lit] = np.where((np.indices(lit.shape).sum(0) % 2 == 0)[..., None], (226, 233, 239, 255), (214, 224, 232, 255))[lit]   # 나무 — 볕 받는 잎에 눈이 앉는다
+    if t > 3: a[lit] = (222, 230, 236, 255)   # 나무 — 볕 받는 잎에 눈이 앉는다
     o = a[..., 3] > 200; h, w = o.shape; r = np.random.default_rng(w * h).random(w); out = a.copy()
     for k in range(t):
         up = np.zeros_like(o); up[k + 1:] = o[:h - k - 1]; m = o & ~up; m &= (k < 2) | (np.convolve(r, [.34, .33, .33], "same") > .42)[None, :]
@@ -287,7 +286,7 @@ def banner(hi, lo):
 def pine():
     c = Cv(52, 78, 9); c.box(23, 60, 28, 72, WOOD, .45, .5); R = ramp("#2f4d43", "#3d5f4e", "#4f755b", "#658b69", "#82a57c")
     for i, (y0, y1, w) in enumerate(((42, 66, 23), (30, 52, 19), (17, 38, 15), (4, 24, 10))):
-        t = (c.y - y0) / (y1 - y0); hw = w * t + np.sin(c.x * 1.3 + i) * 1.2; m = (c.y >= y0) & (c.y <= y1 - 2 * np.abs(np.sin(c.x * .7 + i))) & (np.abs(c.x + .5 - 26) < hw); c.fill(m, R, .75 - .55 * t - .012 * (c.x - 26) + .25 * (c.n - .5) + .12 * np.sin(c.x * .9 + c.y * .6))
+        t = (c.y - y0) / (y1 - y0); hw = w * t + np.sin(c.x * 1.3 + i) * 1.2; m = (c.y >= y0) & (c.y <= y1 - 2 * np.abs(np.sin(c.x * .7 + i))) & (np.abs(c.x + .5 - 26) < hw); c.fill(m, R, .75 - .55 * t - .012 * (c.x - 26) + .12 * np.sin(c.x * .9 + c.y * .6))
     return shadow(c.out("#24352f").im(), 26, 72, 17, 4)
 def bush(seed=1, berry=None):
     c = Cv(40, 28, seed); R = ramp("#4a6846", "#5d7d52", "#749463", "#92b078")
@@ -304,7 +303,7 @@ def arch(k, inner, glow, w=72, h=96):        # 돌 아치 문 — 안쪽은 네 
         c = Cv(w + 8, h + 8, 11); cx = (w + 8) / 2; r = w / 2; top = r + 3
         ang = np.arctan2(c.y - top, c.x + .5 - cx); q = np.hypot(c.x + .5 - cx, c.y - top); up = c.y < top; body = np.where(up, q < r, np.abs(c.x + .5 - cx) < r) & (c.y < h + 2); ins = np.where(up, q < r - 12, np.abs(c.x + .5 - cx) < r - 12) & (c.y < h + 2)
         blk = np.where(up, np.floor((ang + math.pi) * 9 / math.pi), (c.y - top) // 11); joint = np.where(up, ((ang + math.pi) * 9 / math.pi) % 1 < .09, (c.y - top) % 11 == 0)
-        c.fill(body, STONE, .55 + .12 * (blk % 2) - .012 * (c.x - cx) + .16 * (c.n - .5)); c.fill(body & joint, "#5a5152"); c.fill(body & ~ins & np.where(up, q < r - 9.5, np.abs(c.x + .5 - cx) < r - 9.5), "#5a5152")
+        c.fill(body, STONE, .55 + .12 * (blk % 2) - .012 * (c.x - cx)); c.fill(body & joint, "#5a5152"); c.fill(body & ~ins & np.where(up, q < r - 9.5, np.abs(c.x + .5 - cx) < r - 9.5), "#5a5152")
         my = h * .56; u, v = (c.x + .5 - cx) / (r - 12), (c.y - my) / (h * .46); qq = np.hypot(u, v); sw = np.sin(np.arctan2(v, u) * 2 + qq * 8 - f / CALM["spin"] * 2 * math.pi)
         c.fill(ins, ramp(*inner), .25 + .16 * sw + .4 * (1 - qq)); c.fill(ins & (sw > .93) & (qq < .95), glow)
         c.box(cx - 5, 1, cx + 4, 15, STONE, .75); c.ell(cx, 8, 3, 3, glow)
@@ -323,7 +322,7 @@ def post_gate(inner, glow, beam):            # 나무 문(사냥문 · 훈련장
 def portal():                                # 월드보스 성역 — 둥근 돌고리와 양옆 선돌
     fr = []
     for f in range(CALM["spin"]):
-        c = Cv(92, 108, 13); cx, cy = 46, 52; u, v = (c.x + .5 - cx), (c.y + .5 - cy) * .74; q = np.hypot(u, v); an = np.arctan2(v, u); c.fill(q < 37, STONE, .55 + .1 * (np.floor((an + math.pi) * 7 / math.pi) % 2) - .008 * u - .008 * v + .14 * (c.n - .5)); c.fill((q < 37) & (((an + math.pi) * 7 / math.pi) % 1 < .08), "#5a5152"); c.fill((q < 29) & (q >= 27), "#a67e45")
+        c = Cv(92, 108, 13); cx, cy = 46, 52; u, v = (c.x + .5 - cx), (c.y + .5 - cy) * .74; q = np.hypot(u, v); an = np.arctan2(v, u); c.fill(q < 37, STONE, .55 + .1 * (np.floor((an + math.pi) * 7 / math.pi) % 2) - .008 * u - .008 * v); c.fill((q < 37) & (((an + math.pi) * 7 / math.pi) % 1 < .08), "#5a5152"); c.fill((q < 29) & (q >= 27), "#a67e45")
         sw = np.sin(an * 3 + q * .32 - f / CALM["spin"] * 2 * math.pi); c.fill(q < 27, ramp("#1d3340", "#28485a", "#3b6678", "#5e8f9c", "#96bfc2"), .28 + .17 * sw + .38 * (1 - q / 27)); c.fill((q < 26) & (sw > .95), "#9fc4c6")
         for x in (3, 76): c.box(x, 42, x + 12, 101, STONE, .55, .35); c.box(x, 42, x + 12, 44, STONE, .95); [c.dot("#96bfc2", (x + 4, y), (x + 5, y + 1), (x + 6, y + 2), (x + 7, y + 2), (x + 8, y + 1)) for y in (52, 64, 76)]; c.box(x - 1, 98, x + 13, 103, STONE, .45)
         c.box(20, 97, 71, 103, STONE, .6); c.box(20, 97, 71, 98, STONE, .95); fr.append(shadow(c.out().im(), 46, 103, 44, 5))
@@ -331,9 +330,9 @@ def portal():                                # 월드보스 성역 — 둥근 �
 def dungeon():                               # 던전 — 계단 구덩이(땅)와 부서진 돌 아치(서 있는 것)
     pit = Cv(94, 52, 14); pit.box(0, 0, 93, 51, STONE, .5, .1); [pit.box(x, 0, x, 51, "#5a5152") for x in range(0, 94, 13)]; pit.box(9, 4, 84, 47, "#1b1622")
     for i in range(6): y = 4 + i * 7; pit.box(10 + i * 2, y, 83 - i * 2, y + 2, STONE, .78 - i * .12, .1); pit.box(10 + i * 2, y + 3, 83 - i * 2, y + 6, STONE, .42 - i * .07, .1)
-    pit.fill((pit.y > 30) & (pit.y < 48) & (pit.x > 20) & (pit.x < 73) & (pit.D + .47 < (pit.y - 30) / 26), "#7c67a3"); pit.out()
+    pit.fill((pit.y > 43) & (pit.y < 48) & (pit.x > 20) & (pit.x < 73), "#7c67a3"); pit.out()
     c = Cv(112, 118, 15); cx, top, r = 56, 52, 46; ang = np.arctan2(c.y - top, c.x + .5 - cx); q = np.hypot(c.x + .5 - cx, c.y - top); t = (ang + math.pi) * 10 / math.pi; m = (c.y < top) & (q < r + 5) & (q > r - 7)
-    c.fill(m, STONE, .5 + .14 * (np.floor(t) % 2) - .006 * (c.x - cx) + .16 * (c.n - .5)); c.fill(m & (t % 1 < .1), "#5a5152")
+    c.fill(m, STONE, .5 + .14 * (np.floor(t) % 2) - .006 * (c.x - cx)); c.fill(m & (t % 1 < .1), "#5a5152")
     for s in (-1, 1):
         x = cx + s * 46; c.box(x - 8, top, x + 7, 106, STONE, .55, .35); [c.box(x - 8, y, x + 7, y, "#5a5152") for y in range(top, 106, 12)]; c.box(x - 10, top - 3, x + 9, top + 3, STONE, .8); c.box(x - 10, 104, x + 9, 112, STONE, .6); c.box(x - 10, 104, x + 9, 105, STONE, .95)
         fx = int(x - s * 11); c.box(fx - 2, 74, fx + 1, 79, IRON, .5)

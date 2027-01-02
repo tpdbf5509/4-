@@ -13,7 +13,7 @@ import { BLOOD, BLOOD_SHOT as S, BLOOD_SMASH as M, BLOOD_FORM as F, BLOOD_STATE 
   BLOOD_PIERCE as PC, BLOOD_SEA as SEA, BLOOD_LEGION as LG, BLOOD_ORIGIN as OG, BLOOD_AWAKE as AW, BLOOD_AIM as AIM, BLOOD_WEAPON, BLOOD_COST_CUT } from "./bloodJobData.js";
 import { DUEL, inDuel } from "./duelBalance.js";
 import { clonePi, foeAt } from "./combatRules.js";
-import { acFar, acSkArea, acSkReach } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acFar, acPet, acSkArea, acSkReach, acZoneDur } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -544,7 +544,7 @@ function swordHit(E, g, h, sw) {
   const list = swordFoes(E, g, h, sw).filter((o) => E.alive(g, h, o, sw.map) && !walled(E, sw.map, h.x, h.y, o));
   let hit = 0;
   const lv = h.bag.bd.tr[2][0];
-  const one = { cast: E.cast(h), base: sw.base, xp: 0 };
+  const one = { cast: acPet(h, E.cast(h), sw.cast), base: sw.base, xp: 0 };   // 카드는 혈검을 만든 시전의 강화를 잇고 참격마다 따로 센다
   one.cast.sw = 1;                                   // 결투 피해 조정 표시(rpg.js hitFoe) — 참격파도 같은 시전   // 이 참격의 시전 — 혈흔 회수 상한도 참격 한 번마다
   for (const o of list) {
     E.questHit?.(g, h, o, "sword");
@@ -922,7 +922,7 @@ function seaPress(E, g, h) {
   if (w) return sayNo(E, g, h, w);
   spend(h, SEA.cost);
   s.cd.sea = SEA.cd;
-  s.sea = { x: Math.round(h.x), y: Math.round(h.y), t: 0, n: 0, cast: E.cast(h), base: E.base(h), add: dmgAdd(h), map: h.map, hT: 0, noSea: 1, fid: `bh${h.pi}.${++s.q}` };
+  s.sea = { x: Math.round(h.x), y: Math.round(h.y), t: 0, n: 0, cast: E.cast(h), base: E.base(h), add: dmgAdd(h), map: h.map, hT: 0, dur: SEA.dur * acZoneDur(h), noSea: 1, fid: `bh${h.pi}.${++s.q}` };
   g.shake = Math.max(g.shake || 0, 0.2);
   E.fx(g, h.map, { kind: "call", x: h.x, y: h.y - 104, text: SEA.name, color: "#c23a8e", who: h.pi, t: 0.8, life: 0.8 });
   E.fx(g, h.map, { kind: "sk_bj_sea", x: s.sea.x, y: s.sea.y, r: wide(E, h, SEA.r), u: 0, start: 1, pi: h.pi, t: SEA.hint + 0.1, life: SEA.hint + 0.1, snd: "bloodBoom" });
@@ -942,7 +942,7 @@ function tickSea(E, g, h, s, dt) {
   const a = s.sea;
   if (h.down > 0 || a.map !== h.map) return void endSea(E, g, h, false);   // 쓰러지거나 맵을 옮기면 폭발 없이 걷힌다
   a.t += dt;
-  while (s.sea === a && a.n < SEA.dur / SEA.tick && a.t + 1e-6 >= (a.n + 1) * SEA.tick) {
+  while (s.sea === a && a.n < Math.floor(a.dur / SEA.tick + 1e-6) && a.t + 1e-6 >= (a.n + 1) * SEA.tick) {
     a.n += 1;
     const list = seaFoes(E, g, h, a);
     for (const o of list) strike(E, g, h, a, o, SEA.mul * (1 + a.add));
@@ -951,10 +951,10 @@ function tickSea(E, g, h, s, dt) {
     at.forEach(([x, y], i) => E.fx(g, a.map, { kind: "sk_bj_spire", x: Math.round(x), y: Math.round(y), pi: h.pi, t: 0.5, life: 0.5, snd: i ? undefined : "bloodHit" }));
   }
   if (s.sea !== a) return;
-  if (a.t >= SEA.dur) return void endSea(E, g, h, true);
+  if (a.t >= a.dur) return void endSea(E, g, h, true);
   if ((a.hT -= dt) <= 0) {
     a.hT = SEA.hint;
-    E.fx(g, a.map, { kind: "sk_bj_sea", x: a.x, y: a.y, r: wide(E, h, SEA.r), u: r2(a.t / SEA.dur), pi: h.pi, t: SEA.hint + 0.1, life: SEA.hint + 0.1 });
+    E.fx(g, a.map, { kind: "sk_bj_sea", x: a.x, y: a.y, r: wide(E, h, SEA.r), u: r2(a.t / a.dur), pi: h.pi, t: SEA.hint + 0.1, life: SEA.hint + 0.1 });
   }
 }
 

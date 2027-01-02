@@ -16,7 +16,7 @@ import { NECRO as NC, NECRO_ID, NECRO_NAME, NECRO_TINT, NC_TRAIN_NAMES, NC_SOUL 
   NC_SCYTHE as SC, NC_EXTRACT as EX, NC_SUMMON as SM, NC_AI as AI, NC_SWAP as SW, NC_DOMAIN as DM, NC_MARCH as MC, NC_BURN as BN, NC_LEGION as LG,
   NC_ETERNAL as ET, NC_SKILLS, NC_BOSS_SKILL, NC_BOSS_SK as BSK, NC_NAME, NC_WEAPON_ITEM } from "./necroData.js";
 import { foeAt } from "./combatRules.js";
-import { acFar, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acFar, acPet, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -353,7 +353,7 @@ function summonUse(E, g, h, req) {
   pay(E, g, h, "summon");
   for (const sd of s.sh) E.fx(g, h.map, { kind: "sk_nc_fade", x: Math.round(sd.x), y: Math.round(sd.y), k: sd.k, mt: sd.t, dir: sd.dir, pi: h.pi, t: 0.4, life: 0.4 });
   s.sh = [];
-  s.cast = E.cast(h);                                   // 소집 시전 — 이번 그림자들의 평소 공격이 모두 함께 쓴다
+  s.cast = acPet(h, E.cast(h));                                   // 소집 시전 — 이번 그림자들의 평소 공격이 모두 함께 쓴다
   s.base = E.base(h);
   const eternal = ncEternal(J);
   pick.forEach((q, i) => {
@@ -474,7 +474,7 @@ function bossCast(E, g, h, sd, o, i) {
   const S = NC_BOSS_SKILL[sd.t][i];
   sd.bcd[i] = S.cd;
   sd.mv = 0;
-  const b = sd.bs = { i, j: 0, t: S.wind, aim: 0, k: keyOf(o), tx: o.x, ty: o.y, sw: 0, a: [], cast: E.cast(h), base: E.base(h) };
+  const b = sd.bs = { i, j: 0, t: S.wind, aim: 0, k: keyOf(o), tx: o.x, ty: o.y, sw: 0, a: [], cast: acPet(h, E.cast(h), st(h).cast), base: E.base(h) };
   bossAim(E, g, h, sd, b);
   b.a = bossAreas(E, g, h, sd, S, b);
   bossWarn(E, g, h, sd, b);

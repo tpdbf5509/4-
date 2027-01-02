@@ -3,7 +3,7 @@
 import { WORLD_WEAPON_SKILLS, WORLD_SET_BY_ID } from './worldEquipmentData.js';
 import { worldArmorOnHit, worldCooldownMul, worldVoidRift } from './armor.js';
 import { foeAt } from './combatRules.js';
-import { acFarOf } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acFarOf, acSlowDur } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 const key = o => o.type ? `m${o.id}` : `h${o.pi}`;
 const state = h => h.ws.world || (h.ws.world = { cast: null, venom: [], marks: [], flights: [] });
 const target = (g, k) => k[0] === 'm' ? g.mobs.find(m => m.id === Number(k.slice(1))) : foeAt(g, Number(k.slice(1)));
@@ -208,7 +208,7 @@ export function worldSetHit(E,g,h,o,flags){
   // 차원의 지배자 4세트 — 몬스터를 스킬로 맞혔을 때만(결투 · 사냥터 PvP 의 사람에게는 켜지지 않는다). 폭발은 몬스터만 치고 새 효과를 다시 켜지 못한다
   if(o?.type!==undefined&&worldVoidRift(h,flags)){
     const V=WORLD_SET_BY_ID.void,dmg=E.base(h)*V.mul;
-    E.noProc(()=>E.near(g,h,o.x,o.y,V.radius).forEach(q=>{if(q.type===undefined||q.dead)return;E.strike(g,h,q,dmg);q.vslow=Math.max(q.vslow||0,V.slow);}));
+    E.noProc(()=>E.near(g,h,o.x,o.y,V.radius).forEach(q=>{if(q.type===undefined||q.dead)return;E.strike(g,h,q,dmg);q.vslow=Math.max(q.vslow||0,V.slow*acSlowDur(h));}));
     if(E.held(h)==='blood_gun')effect(E,g,h,'sk_blood_set',{x:o.x,y:o.y,r:V.radius,snd:'bloodBoom'},0.6);   // 크림슨 레퀴엠으로 맞히면 같은 폭발을 붉은 혈계 연출로(피해 · 범위는 그대로)
     else effect(E,g,h,'sk_void_set',{x:o.x,y:o.y,r:V.radius,snd:'boom'},0.6);
   }

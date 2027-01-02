@@ -11,7 +11,7 @@ import { faceAim } from './faceDir.js';
 import { KITSUNE as KS, KITSUNE_ID, KITSUNE_NAME, KS_FOX as FX, ksTier, ksCost, KS_MARK as MK, KS_BACK as BK, KS_CLAW as CL,
   KS_CRESCENT as CR, KS_THREAD as TH, KS_DROP as DR, KS_SPIN as SP, KS_COUNTER as CT, KS_MOON as MN, KS_AWAKEN as AW, KS_JAW as JW,
   KS_GATE as GT, KS_ULT as UL, KS_SKILLS, KS_JOB as JB, KS_TRAIN_NAMES, KS_TRAIN_OF, KS_TRAIN_FX as TF, ksLock } from "./kitsuneData.js";
-import { acFar, acFarOf, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acWide, acFar, acFarOf, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const TEXT = "#DDF2FF", DIM = "#c9d6d0", WARN = "#f0dcb4", BLUE = "#9fdcff";
 
@@ -421,7 +421,7 @@ function tickCounter(E, g, h, dt) {
     if (!C.slashed) {                                              // 안 맞음 — 정면 180° 반월 참격
       C.slashed = 1;
       const S = C.aw ? CT.aw.slash : CT.slash, q = { x: h.x, y: h.y, ax: C.ax, ay: C.ay };
-      for (const o of hitCircle(E, g, h, h.x, h.y, S.r, C.src.map)) if (inArc(E, q, o, S.r, S.arc)) strike(E, g, h, C.src, o, S.mul, { back: null, mark: CT.mark, fin: true });
+      for (const o of hitCircle(E, g, h, h.x, h.y, S.r, C.src.map)) if (inArc(E, q, o, acWide(h, S.r), S.arc)) strike(E, g, h, C.src, o, S.mul, { back: null, mark: CT.mark, fin: true });
       E.fx(g, h.map, { kind: "sk_ks_cslash", x: h.x, y: h.y, ax: C.ax, ay: C.ay, r: wide(E, h, S.r), pi: h.pi, t: 0.45, life: 0.45, snd: "slash" });
     }
     if (C.t >= C.win + (CT.end - CT.win)) s.ctr = null;

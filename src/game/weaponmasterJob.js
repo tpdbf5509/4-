@@ -16,9 +16,11 @@ import { wide } from "./rune.js";   // 스킬 범위 능력치
 import { faceAim } from './faceDir.js';
 import { WEAPONMASTER as WM, WEAPONMASTER_ID, WM_BASIC, WM_WEAPONS, WM_BY_ID, WM_SKILLS, WM_SEVER as SV, WM_BRAND as BR, WM_TRINITY as TR,
   WM_START, WM_COLORS as C, WM_AW as AW, wmSkillCd, wmSkillName, WM_JOB as JB, WM_TRAIN_KINDS, WM_TRAIN_NAMES, WEAPONMASTER_NAME, wmDmgMul, wmCdCut } from "./weaponmasterData.js";
-import { acFar, acFarOf, acBase, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acFar, acFarOf, acBase, acSwing, acZoneDur } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const ALL = WM_WEAPONS.map((w) => w.id);
+// 설치형 기술의 지속시간을 k 배로 — 강화 카드 잔류 마력(acZoneDur). 놓은 때의 배율(q.z)을 끝까지 쓴다. 타격 수는 늘어난 시간에 들어가는 만큼(내림)
+const zoned = (A, k = 1) => (k === 1 ? A : { ...A, ...(A.dur ? { dur: A.dur * k } : {}), ...(A.zone ? { zone: A.zone * k } : {}), ...(A.n ? { n: Math.floor(A.n * k + 1e-6) } : {}) });
 
 // 이 직업인가 — 가방 값으로만 본다. WEAPONMASTER.live 가 false 면 격자 연습장 맵에서만 켜진다
 // 12월 11일 — 테스트 서버(h.wmt, rpg.js 영웅 틱이 g.test 로 세운다)에서도 켜진다. 손님 화면은 스냅샷 값(h.wmv, 영웅 줄 71)으로 본다
@@ -392,17 +394,17 @@ function awPassive(E, g, h, wid, hits) {
 
 /* 빙결의 서약 — 영겁의 빙하: 철퇴를 앞 150 자리에 내려찍는다 → 빙판 6초(0.5초마다 12회 · 슬로우 60%) → 얼음 결정 폭발 */
 function awFrost(E, g, h, i, w, hand) {
-  const A = acFarOf(h, AW.aw_frost), [ax, ay] = aimDir(E, g, h, A.ahead + A.r);
+  const z = acZoneDur(h), A = zoned(acFarOf(h, AW.aw_frost), z), [ax, ay] = aimDir(E, g, h, A.ahead + A.r);
   const len = wallCut(E, h, ax, ay, A.ahead), x = h.x + ax * len, y = h.y + ay * len * E.squash;
-  st(h).acts.push({ k: "aw_frost", t: 0, i: 0, x, y, src: makeSrc(E, h, "aw_frost") });
+  st(h).acts.push({ k: "aw_frost", t: 0, i: 0, x, y, z, src: makeSrc(E, h, "aw_frost") });
   if (hand) st(h).sw = 0.22; else sendOut(E, g, h, i, w, [[x, y - 30]], A.slamAt + 0.2);
   const life = A.slamAt + A.dur + 1.2;
   E.fx(g, h.map, { kind: "sk_wm_frost", x, y, pi: h.pi, r: wide(E, h, A.r), slamAt: A.slamAt, dur: A.dur, rise: A.rise, t: life, life, snd: "ice" });
 }
 function tickFrost(E, g, h, q) {
-  const A = acFarOf(h, AW.aw_frost);
+  const A = zoned(acFarOf(h, AW.aw_frost), q.z);
   if (q.i === 0 && q.t >= A.slamAt) { shake(g, h, 0.2); q.i = 1; }
-  while (q.i >= 1 && q.i <= A.n && q.t >= A.slamAt + q.i * A.tick) {
+  while (q.i >= 1 && q.i <= A.n && q.t >= A.slamAt + (q.i === A.n ? A.dur : q.i * A.tick)) {
     const last = q.i === A.n;
     for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) {
       strike(E, g, h, q.src, o, A.mul + (last ? A.end : 0));   // 마지막 틱에 결정 폭발을 함께
@@ -433,14 +435,14 @@ function tickFlame(E, g, h, q) {
 
 /* 아스트라 — 성해검진: 지점에 별빛 검 12자루(반경 300) → 4초 회전 참격(0.25초마다 · 슬로우 30%) → 중앙으로 동시에 돌진 */
 function awStar(E, g, h, i, w, hand) {
-  const A = acFarOf(h, AW.aw_star), [x, y] = aimSpot(E, g, h, A.reach, 250);
-  st(h).acts.push({ k: "aw_star", t: 0, i: 0, x, y, src: makeSrc(E, h, "aw_star") });
+  const z = acZoneDur(h), A = zoned(acFarOf(h, AW.aw_star), z), [x, y] = aimSpot(E, g, h, A.reach, 250);
+  st(h).acts.push({ k: "aw_star", t: 0, i: 0, x, y, z, src: makeSrc(E, h, "aw_star") });
   if (hand) st(h).sw = 0.22; else sendOut(E, g, h, i, w, [[x, y - 90]], A.prep);
   const life = A.prep + A.dur + A.endAt + 0.9;
   E.fx(g, h.map, { kind: "sk_wm_star", x, y, pi: h.pi, r: wide(E, h, A.r), n: A.swords, prep: A.prep, dur: A.dur, endAt: A.endAt, t: life, life, snd: "orb" });
 }
 function tickStar(E, g, h, q) {
-  const A = acFarOf(h, AW.aw_star), n = Math.round(A.dur / A.tick);
+  const A = zoned(acFarOf(h, AW.aw_star), q.z), n = Math.floor(A.dur / A.tick + 1e-6);
   while (q.i < n && q.t >= A.prep + (q.i + 1) * A.tick) {
     for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); slowFoe(E, g, h, o, A.slow, A.slowT); }
     q.i++;
@@ -713,17 +715,17 @@ const rnd = (a, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758
 /* ── 각성 지팡이 4종(통합 기획서 5장, 12월 6일) — 모두 지점 지정 장판. 슬롯이면 지팡이가 지점 위로 날아가 시전하고 돌아오고 장판은 남는다 ── */
 function staffCast(E, g, h, i, w, hand, A, k, busy, fx) {
   const [x, y] = aimSpot(E, g, h, A.reach, 280);
-  st(h).acts.push({ k, t: 0, i: 0, x, y, src: makeSrc(E, h, k) });
+  st(h).acts.push({ k, t: 0, i: 0, x, y, z: acZoneDur(h), src: makeSrc(E, h, k) });
   if (!hand) sendOut(E, g, h, i, w, [[x, y - 120]], busy, { grow: 1.5 }); else st(h).sw = 0.2;
   E.fx(g, h.map, { x, y, pi: h.pi, hx: h.x, hy: h.y, ...fx });
 }
 /* 헬리오스 — 태양의 추락 */
 function awSun(E, g, h, i, w, hand) {
-  const A = acFarOf(h, AW.aw_flame_staff), life = A.prep + A.zone + 0.8;
+  const A = zoned(acFarOf(h, AW.aw_flame_staff), acZoneDur(h)), life = A.prep + A.zone + 0.8;
   staffCast(E, g, h, i, w, hand, A, "aw_sun", A.prep, { kind: "sk_wm_sun", r: A.r, prep: A.prep, zone: A.zone, t: life, life, snd: "enCharge" });
 }
 function tickSun(E, g, h, q) {
-  const A = acFarOf(h, AW.aw_flame_staff);
+  const A = zoned(acFarOf(h, AW.aw_flame_staff), q.z);
   if (q.i === 0 && q.t >= A.prep) {                   // 충돌 — 대폭발 · 넉백
     for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) {
       strike(E, g, h, q.src, o, A.mul);
@@ -741,11 +743,11 @@ function tickSun(E, g, h, q) {
 }
 /* 뇌신의 홀 — 천뢰의 감옥 */
 function awPrison(E, g, h, i, w, hand) {
-  const A = acFarOf(h, AW.aw_thunder_staff), life = A.at0 + A.dur + A.endAt + 0.8;
+  const A = zoned(acFarOf(h, AW.aw_thunder_staff), acZoneDur(h)), life = A.at0 + A.dur + A.endAt + 0.8;
   staffCast(E, g, h, i, w, hand, A, "aw_prison", A.at0, { kind: "sk_wm_prison", r: A.r, at0: A.at0, dur: A.dur, gap: A.gap, endAt: A.endAt, endR: A.endR, t: life, life, snd: "enCharge" });
 }
 function tickPrison(E, g, h, q) {
-  const A = acFarOf(h, AW.aw_thunder_staff);
+  const A = zoned(acFarOf(h, AW.aw_thunder_staff), q.z);
   while (q.i < A.n && q.t >= A.at0 + (q.i + 1) * A.gap) {
     for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); if (movable(E, o)) E.cc(g, h, o, { stun: A.stun }); }
     q.i++;
@@ -758,11 +760,11 @@ function tickPrison(E, g, h, q) {
 }
 /* 이벤트 호라이즌 — 사건의 지평선 */
 function awHole(E, g, h, i, w, hand) {
-  const A = acFarOf(h, AW.aw_galaxy_staff), life = A.dur + 1.2;
+  const A = zoned(acFarOf(h, AW.aw_galaxy_staff), acZoneDur(h)), life = A.dur + 1.2;
   staffCast(E, g, h, i, w, hand, A, "aw_hole", 0.35, { kind: "sk_wm_hole", r: A.r, dur: A.dur, coreR: A.coreR, t: life, life, snd: "orb" });
 }
 function tickHole(E, g, h, q, dt) {
-  const A = acFarOf(h, AW.aw_galaxy_staff), n = Math.round(A.dur / A.tick);
+  const A = zoned(acFarOf(h, AW.aw_galaxy_staff), q.z), n = Math.floor(A.dur / A.tick + 1e-6);
   if (q.t < A.dur) for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) {   // 가까울수록 세게 끌어당긴다(보스 · 허수아비 · 사람은 그대로)
     const k = 1 - Math.min(1, sq(E, q.x, q.y, o) / A.r);
     E.pull(g, o, q.x, q.y, (A.pull[0] + (A.pull[1] - A.pull[0]) * k) * dt);
@@ -771,7 +773,7 @@ function tickHole(E, g, h, q, dt) {
     for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) { strike(E, g, h, q.src, o, A.mul); slowFoe(E, g, h, o, A.slow, A.slowT); }
     q.i++;
   }
-  if (q.i === n) {                                     // 압축 뒤 폭발 — 중심 +40% · 바깥으로 넉백
+  if (q.i === n && q.t >= A.dur - 1e-6) {             // 압축 뒤 폭발 — 중심 +40% · 바깥으로 넉백
     for (const o of hitCircle(E, g, h, q.x, q.y, A.r, q.src.map)) {
       const dx = o.x - q.x, dy = (o.y - q.y) / E.squash, d = Math.hypot(dx, dy) || 1;
       strike(E, g, h, q.src, o, A.end * (d <= A.coreR ? A.core : 1));

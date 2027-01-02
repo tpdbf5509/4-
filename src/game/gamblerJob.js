@@ -35,7 +35,7 @@ import { WUKONG_ID } from './wukongData.js';
 import { BLACKDRAGON_ID } from './blackdragonData.js';   // BLACK DRAGON 014(12월 31일 — 저장 꼴과 상한이 체크메이터와 같다)
 import { GAMBLER as GM, GAMBLER_ID, GAMBLER_NAME, GAMBLER_TINT, GM_TRAIN_NAMES, GM_BET as BET, GM_LUCK as LUCK, GM_CHIP as CH, GM_VEIL as VL,
   GM_DICE as DC, GM_RAIN as RN, GM_DD as DD, GM_TABLE as TB, GM_EDGE as EG, GM_JACK as JK, GM_DOPA as DP, GM_SKILLS } from "./gamblerData.js";
-import { acFar, acBase } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acFar, acBase, acShieldDur, acZoneDur } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -293,7 +293,7 @@ function veilUse(E, g, h) {
   const s = st(h), V = veilStat(jobOf(h));
   const amt = Math.round(E.shieldAmt(h, h.max * V.self));   // 결투에서는 만들 때 60%
   const v = Math.max(amt, s.sh ? s.sh.v : 0);              // 더하지 않고 큰 쪽으로
-  s.sh = { v, max: v, t: 0, dur: V.dur, did: 0, hT: VL.hint };
+  s.sh = { v, max: v, t: 0, dur: V.dur * acShieldDur(h), did: 0, hT: VL.hint };
   s.cd.veil = VL.cd;
   for (const a of E.allies(g, h, VL.r)) {                   // 아군 — 이 게임의 기존 보호막 칸(이미 더 크면 그대로)
     if (E.shield(a, a.max * V.ally, V.dur)) E.fx(g, h.map, { kind: "sk_gm_veilally", x: a.x, y: a.y, pi: a.pi, t: 0.8, life: 0.8 });
@@ -428,8 +428,9 @@ function tableUse(E, g, h) {
   const s = st(h);
   if (s.tbl) endTable(E, g, h, false);
   s.cd.table = TB.cd;
-  s.tbl = { fid: `gt${h.pi}.${++s.q}`, t: 0, n: 0, x: Math.round(h.x), y: Math.round(h.y), cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 };
-  E.fx(g, h.map, { kind: "sk_gm_table", x: s.tbl.x, y: s.tbl.y, r: wide(E, h, TB.r), d: TB.open, dur: TB.dur, fid: s.tbl.fid, pi: h.pi, t: TB.dur + 0.1, life: TB.dur + 0.1, snd: "gmShield" });
+  s.tbl = { fid: `gt${h.pi}.${++s.q}`, t: 0, n: 0, x: Math.round(h.x), y: Math.round(h.y), cast: E.cast(h), base: E.base(h), map: h.map, xp: 0, dur: TB.dur * acZoneDur(h) };
+  const dur = s.tbl.dur;
+  E.fx(g, h.map, { kind: "sk_gm_table", x: s.tbl.x, y: s.tbl.y, r: wide(E, h, TB.r), d: TB.open, dur, fid: s.tbl.fid, pi: h.pi, t: dur + 0.1, life: dur + 0.1, snd: "gmShield" });
   call(E, g, h, TB.name);
 }
 // 테이블 끝 — boom 이면 가장자리가 접히며 터진다(×16). 쓰러짐 · 맵 이동이면 조용히 걷는다
@@ -449,13 +450,13 @@ function tickTable(E, g, h, s, dt) {
   const a = s.tbl;
   if (h.down > 0 || a.map !== h.map) return void endTable(E, g, h, false);
   a.t += dt;
-  while (a.n < Math.round(TB.dur / TB.tick) && a.t >= (a.n + 1) * TB.tick) {
+  while (a.n < Math.floor((a.dur || TB.dur) / TB.tick + 1e-6) && a.t >= (a.n + 1) * TB.tick) {
     a.n += 1;
     const list = hitCircle(E, g, h, a.x, a.y, TB.r, a.map);
     for (const o of list) strike(E, g, h, a, o, TB.mul, true);
     E.fx(g, a.map, { kind: "sk_gm_tabletick", x: a.x, y: a.y, r: wide(E, h, TB.r), i: a.n, pi: h.pi, t: 0.4, life: 0.4, snd: list.length ? "gmChip" : undefined });
   }
-  if (s.tbl === a && a.t >= TB.dur) endTable(E, g, h, true);
+  if (s.tbl === a && a.t >= (a.dur || TB.dur)) endTable(E, g, h, true);
 }
 
 /* ── 하우스 엣지 ───────────────────────────────────── */
@@ -604,7 +605,7 @@ export function packGambler(h) {
   const J = jobOf(h), s = h.gm;
   return [s ? s.chips : 0, J.lv, J.xp, J.tr.flat(), CD_KEYS.map((k) => (s ? r1(s.cd[k]) : 0)),
     s && s.sh ? [Math.round(s.sh.v), Math.round(s.sh.max), r1(Math.max(0, s.sh.dur - s.sh.t))] : 0,
-    s ? r1(s.edge) : 0, s && s.tbl ? r1(Math.max(0, TB.dur - s.tbl.t)) : 0, s ? s.luck : 0, s && s.last ? Math.max(0, LAST.indexOf(s.last.k)) : 0, h.gt ? h.gt.step : 0];
+    s ? r1(s.edge) : 0, s && s.tbl ? r1(Math.max(0, (s.tbl.dur || TB.dur) - s.tbl.t)) : 0, s ? s.luck : 0, s && s.last ? Math.max(0, LAST.indexOf(s.last.k)) : 0, h.gt ? h.gt.step : 0];
 }
 // 손님 — 화면에 쓰는 값만 h.gmv 로(판정 상태 h.gm 은 건드리지 않는다). 모양은 gamblerView 와 같다
 export function applyGambler(h, a) {
@@ -626,5 +627,5 @@ export function gamblerView(h) {
   const J = jobOf(h), s = h.gm;
   return viewOf(J, s ? s.chips : 0, s ? { ...s.cd } : { ...NO_CD },
     s && s.sh ? { v: Math.round(s.sh.v), max: s.sh.max, left: r1(Math.max(0, s.sh.dur - s.sh.t)) } : null,
-    s ? r1(s.edge) : 0, s && s.tbl ? r1(Math.max(0, TB.dur - s.tbl.t)) : 0, s ? s.luck : 0, s && s.last ? s.last.k : "", h.gt ? h.gt.step : 0);
+    s ? r1(s.edge) : 0, s && s.tbl ? r1(Math.max(0, (s.tbl.dur || TB.dur) - s.tbl.t)) : 0, s ? s.luck : 0, s && s.last ? s.last.k : "", h.gt ? h.gt.step : 0);
 }

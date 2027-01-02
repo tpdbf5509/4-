@@ -13,7 +13,7 @@ import { activeActs } from './keyScope.js';
 import { ILLUSION as IL, ILLUSION_ID, ILLUSION_NAME, ILLUSION_TINT, IL_TRAIN_NAMES, IL_TRICK as TK, IL_CARD as CD, IL_SHUFFLE as SH, IL_SLASH as SL,
   IL_PRISON as PR, IL_BLINK as BL, IL_FIST as FI, IL_MIRROR as MR, IL_FINAL as FN, IL_RAIN as RN, IL_SKILLS, IL_TRICKED, IL_ATTACKS, IL_SLOTS } from "./illusionData.js";
 import { foeAt } from "./combatRules.js";
-import { acFar, acBase } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acFar, acBase, acZoneDur } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -446,8 +446,9 @@ function mirrorUse(E, g, h) {
   if (blocked(E, g, h, "mirror")) return;
   const s = st(h);
   s.cd.mirror = MR.cd;
-  s.house = { x: Math.round(h.x), y: Math.round(h.y), t: 0, map: h.map };
-  E.fx(g, h.map, { kind: "sk_il_mirror", x: s.house.x, y: s.house.y, r: MR.r, rise: MR.rise, pi: h.pi, t: MR.dur, life: MR.dur, snd: "ilMirror" });
+  const dur = MR.dur * acZoneDur(h);
+  s.house = { x: Math.round(h.x), y: Math.round(h.y), t: MR.dur - dur, map: h.map };   // 늘어난 몫만큼 앞에서부터 센다 — 남은 시간 셈 · 스냅샷을 그대로 쓴다
+  E.fx(g, h.map, { kind: "sk_il_mirror", x: s.house.x, y: s.house.y, r: MR.r, rise: MR.rise, pi: h.pi, t: dur, life: dur, snd: "ilMirror" });
   call(E, g, h, MR.name, PURPLE);
 }
 
@@ -491,7 +492,7 @@ function tickFinal(E, g, h, q) {
 function rainUse(E, g, h) {
   if (blocked(E, g, h, "rain")) return;
   const s = st(h), P = rainPlan(jobOf(h), s.trick);
-  const to = foes(E, g, h, h.x, h.y, RN.r, h.map).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b)).slice(0, P.n);
+  const to = foes(E, g, h, h.x, h.y, acFar(h, RN.r), h.map).sort((a, b) => sq(E, h.x, h.y, a) - sq(E, h.x, h.y, b)).slice(0, P.n);
   if (!to.length) return void no(E, g, h, "둘레에 적이 없습니다", WARN);
   const src = makeSrc(E, h, s, "rain", RN.mul), mirror = src.mirror;
   src.mirror = 0;                                      // 거울 잔상은 첫 타격이 아니라 피해 합으로 끝에 한 번 준다(tickRain)
@@ -500,7 +501,7 @@ function rainUse(E, g, h) {
   s.acts.push({ k: "rain", t: 0, i: 0, n: P.n, add: P.add, to: to.map(keyOf), hit: {}, got: 0, k0: "", sum: 0, mirror, src });
   h.swing = 0.3;
   const life = RN.first + (P.n - 1) * RN.gap + RN.fly + RN.tail;
-  E.fx(g, h.map, { kind: "sk_il_rain", x: Math.round(h.x), y: Math.round(h.y), lift: IL.lift, r: RN.r, n: P.n, first: RN.first, gap: RN.gap, fly: RN.fly,
+  E.fx(g, h.map, { kind: "sk_il_rain", x: Math.round(h.x), y: Math.round(h.y), lift: IL.lift, r: acFar(h, RN.r), n: P.n, first: RN.first, gap: RN.gap, fly: RN.fly,
     tg: to.map((o) => [keyOf(o), Math.round(o.x), Math.round(o.y)]), from: [], tk: P.cost ? 1 : 0, pi: h.pi, t: life, life, snd: "ilRain" });
   announce(E, g, h, RN, { trick: P.cost, mirror });
 }

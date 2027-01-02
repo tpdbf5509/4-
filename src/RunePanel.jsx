@@ -222,6 +222,10 @@ export default function RunePanel({ hero, act, sheet }) {
       {sheet && <section className="rune-total" aria-label="총 능력치">
         <p><b>총 능력치</b>스탯 · 장비 · 룬 · 칭호 · 펫 · 물약을 모두 더한 값입니다. 밝은 글자는 룬 · 펫 · 칭호의 % 몫입니다.</p>
         <dl>{sheet.main.map(([name, v, r]) => <div key={name}><dt>{name}</dt><dd>{v}{r && <i>{r}</i>}</dd></div>)}</dl>
+        {sheet.cond.length > 0 && <>
+          <h4>심연 카드 · 조건부</h4>
+          <dl className="cond">{sheet.cond.map(([name, v]) => <div key={name}><dt>{name}</dt><dd>{v}</dd></div>)}</dl>
+        </>}
         {sheet.more.length > 0 && <dl className="more">{sheet.more.map(([name, v]) => <div key={name}><dt>{name}</dt><dd>{v}</dd></div>)}</dl>}
       </section>}
       <div className="rune-list" role="listbox" aria-label="가진 룬">

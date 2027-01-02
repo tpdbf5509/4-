@@ -10,7 +10,7 @@ import { ADV, ADV_BY_ID, ADV_IDS, ADV_UP, cleanAdvQ, trialText, healDone, ADV_MA
 import { JOB_TUNE } from "./jobTuneData.js";
 import { isRuneDg } from "./dungeonData.js";
 import { growMul } from "./jobGrow.js";
-import { acFarOf } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acFarOf, acPet, acSlowDur } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const keyOf = (o) => (o.type !== undefined ? `m${o.id}` : `h${o.pi}`);
@@ -536,7 +536,7 @@ function resonate(E, g, h, x, y, r, el, R, cast, o0) {
   if (el === "flame") {
     laterFor(E, h, g, 0.25, () => { if (h.map === map) hitAll(E.near(g, h, x, y, r * 0.6), T.flame * k); });
   } else if (el === "frost") {
-    mobs(r * 1.5).forEach((q) => { q.slow = Math.max(q.slow || 0, T.frost * k * (q.boss ? 0.5 : 1)); });
+    mobs(r * 1.5).forEach((q) => { q.slow = Math.max(q.slow || 0, T.frost * k * (q.boss ? 0.5 : 1) * acSlowDur(h)); });
   } else if (el === "bolt") {
     const list = E.near(g, h, x, y, r * 2).filter((q) => q !== o0).slice(0, 2);
     hitAll(list, T.bolt * k);
@@ -718,7 +718,7 @@ export function advUse(E, g, h) {
         }
         E.soak(g, h, q, 0);                         // 화상 · 독 · 부식은 평타 세기로 한 번 — 원소 궁극기(Shift)와 따로
         if (X.stun) E.cc(g, h, q, { stun: X.stun });
-        if (X.slow) q.slow = Math.max(q.slow || 0, X.slow);
+        if (X.slow) q.slow = Math.max(q.slow || 0, X.slow * acSlowDur(h));
         if (X.pull && !q.boss) { q.x += (tx - q.x) * X.pull; q.y += (ty - q.y) * X.pull; }
       }));
       E.fx(g, map, { kind: "sk_adv_burst", x: tx, y: ty - 20, r, elem: el, t: 0.55, life: 0.55, snd: "boom", kick: 0.25 });
@@ -804,7 +804,7 @@ export function advUlt(E, g, h) {
   const a = asOf(h), U = acFarOf(h, c.ultimate), pet = E.safe(map);   // 광장 — 공격하지 않는 작은 펫
   if (a.ucd > 0) return void E.say(g, map, h.x, h.y - 90, `${U.name} ${Math.ceil(a.ucd)}초`, "#f0dcb4");
   const x = h.x + (pet ? U.petOff[0] : (h.dir || 1) * U.follow), y = h.y + (pet ? U.petOff[1] : 0), mhp = Math.round(h.max * (duel ? U.duelHpMul : U.hpMul));
-  a.gi = { hp: mhp, mhp, t: U.life, x, y, map, cd: 0.9, pet: pet ? 1 : 0, duel, cap: { ...makeCast(), adv: 1, sid: "ult" } };   // 부르고 곧바로 한 번 내려친다(cd 0.9 — 소환진이 도는 동안)
+  a.gi = { hp: mhp, mhp, t: U.life, x, y, map, cd: 0.9, pet: pet ? 1 : 0, duel, cap: acPet(h, { ...makeCast(), adv: 1, sid: "ult" }) };   // 부르고 곧바로 한 번 내려친다(cd 0.9 — 소환진이 도는 동안)
   if (!pet) a.ucd = U.cd;                          // 광장 펫은 대기를 쓰지 않는다 — 싸우는 곳에 들어가는 때부터(tickGiant) 돈다
   h.swing = Math.max(h.swing || 0, 0.4);
   E.fx(g, map, { kind: "sk_adv_gsummon", x, y, r: pet ? 70 : duel ? U.r * U.duelSize / U.size : U.r, elem: E.elem(h), t: 1.1, life: 1.1, snd: "boom", kick: 0.3 });
@@ -986,7 +986,7 @@ export const spiritSpot = (h, i = 0, n = 1) => {
   const ang = (d > 0 ? Math.PI : 0) + (i / n) * Math.PI * 2;
   return [h.x + Math.cos(ang) * SPIRIT_HOVER.ring, h.y - SPIRIT_HOVER.y + Math.sin(ang) * SPIRIT_HOVER.ring * SPIRIT_HOVER.flat];
 };
-const newSpirit = (h, life, i, n) => { const [x, y] = spiritSpot(h, i, n); return { t: life, x, y, cd: 0.5, cap: h.cast || { ...makeCast(), adv: 1 }, lk: "", lt: -9 }; };
+const newSpirit = (h, life, i, n) => { const [x, y] = spiritSpot(h, i, n); return { t: life, x, y, cd: 0.5, cap: acPet(h, h.cast || { ...makeCast(), adv: 1 }), lk: "", lt: -9 }; };
 
 /* ── 시간 (방장 · stepHeroes) ─────────────────────────────── */
 export function tickAdv(E, g, h, dt) {

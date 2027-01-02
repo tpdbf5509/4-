@@ -1,5 +1,6 @@
 import {shieldAbsorption} from './combatRules.js';
 import {duelShield, duelHealing} from './duelBalance.js';
+import {acShieldDur} from './abyssCards.js';   // 심연의 탑 강화 카드 — 탑 밖이면 1
 import { WORLD_SET_BY_ID } from "./worldEquipmentData.js";
 import { WEAR_SETS, WEAR_SLOTS } from "./wearData.js";
 import { XMAS_TREE, XMAS_ARMOR } from "./christmasData.js";   // 산타 방어구(트리 꾸미기 보상) — set 을 지킨다
@@ -200,7 +201,7 @@ export function worldArmorOnHit(h, { dot = false, basic = false, weapon = false,
   if (weapon && !dot && worldSetCount(h, 'dragon') >= 4 && s.rageCd <= 0) { s.rage = D.duration; s.rageCd = D.cooldown; }
   if (dot && worldSetCount(h, 'serpent') >= 4 && s.shieldCd <= 0) {
     s.dotHits++;
-    if (s.dotHits >= V.hits) { s.dotHits = 0; s.shield = duelShield(h, h.max * V.shield); s.shieldT = V.duration; s.shieldCd = V.cooldown; }
+    if (s.dotHits >= V.hits) { s.dotHits = 0; s.shield = duelShield(h, h.max * V.shield); s.shieldT = V.duration * acShieldDur(h); s.shieldCd = V.cooldown; }
   }
   if (worldSetCount(h, 'machine') >= 4) {
     if (basic && !dot && s.chargeCd <= 0) { s.charge = Math.min(M.charges, s.charge + 1); s.chargeCd = M.gap; }
@@ -225,7 +226,7 @@ export function worldTurtleGuard(h, lostHp) {
   const s=setState(h);
   if(s.turtleCd>0)return false;
   s.turtleShield=duelShield(h,h.max*T.shield);
-  s.turtleT=T.duration;s.turtleCd=T.cooldown;
+  s.turtleT=T.duration*acShieldDur(h);s.turtleCd=T.cooldown;
   return true;
 }
 export function worldArmorAbsorb(h, dmg, pierce) {

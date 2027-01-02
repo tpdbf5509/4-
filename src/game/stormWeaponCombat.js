@@ -23,7 +23,7 @@ export function castStormWeapon(E,g,h,id) {
     base:E.base(h),cap:h.cast||{raw:0,weapon:true,sid:'wpn'},hits:[],lastX:h.x,lastY:h.y,travel:0,
     token:`${h.who||h.pi}:${g.t}:${id}`};
   h.ws.storm=c;h.ws.wcd=S.cd*E.cooldown(h);h.swing=.28;
-  if(id==='azure_dual'){h.dash=0;h.dvx=0;h.dvy=0;}
+  if(id==='azure_dual'){c.cap.hold=1;h.dash=0;h.dvx=0;h.dvy=0;}
   else effect(E,g,h,id==='storm_staff'?'sk_storm_staff':'sk_storm_bow',c,S.life,'zap');
   E.fx(g,h.map,{kind:'call',x:h.x,y:h.y-104,text:W.name,color:id==='azure_dual'?'#adfaff':'#c5c7ff',who:h.pi,t:.8,life:.8});
   return true;
@@ -38,7 +38,7 @@ export function releaseStormWeapon(E,g,h,cancel=false) {
 }
 function launch(E,g,h,c) {
   const S=STORM_SKILLS.azure_dual.skill;
-  c.phase='dash';c.t=0;c.ox=h.x;c.oy=h.y;c.lastX=h.x;c.lastY=h.y;
+  c.phase='dash';c.cap.hold=0;c.t=0;c.ox=h.x;c.oy=h.y;c.lastX=h.x;c.lastY=h.y;
   const [x,y]=E.end(h,c.ax,c.ay,S.distance);c.endX=x;c.endY=y;
   E.move(h,{x,y},S.dash);h.swing=S.dash;
   effect(E,g,h,'sk_storm_dash',c,S.life,'slash');

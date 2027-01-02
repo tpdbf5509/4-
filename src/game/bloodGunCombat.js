@@ -66,7 +66,7 @@ export function castBloodWeapon(E, g, h, id) {
   const [ax, ay] = E.face(h);
   const c = { map: h.map, t: 0, ph: 0, base: E.base(h), cap: h.cast || { raw: 0, weapon: true, sid: 'wpn' },
     token: `${h.who || h.pi}:${g.t}:${ID}`, pierce: [], seek: [], boom: [], done: {}, pool: {}, first: [], seeded: 0, sndT: 0, ax, ay, held: true, big: 0, hT: 0, ptr: h.inputAim ? 1 : 0 };   // ptr: 마우스 포인터 방향으로 겨눈 시전 — 차징 중 포인터를 따라가고 포인터 방향으로 쏜다(포인터 근처 적을 고르지 않는다)
-  bs.cast = c;
+  bs.cast = c; c.cap.hold = 1;                     // 강화 카드 — 쏘았을 때 스킬 사용으로 센다
   h.ws.wcd = S.cd * E.cooldown(h);
   h.swing = 0.25;
   E.fx(g, h.map, { kind: 'sk_blood_charge', x: h.x, y: h.y, pi: h.pi, token: c.token, ax, ay, t: S.charge, life: S.charge, hold: 1, snd: 'bloodCharge' });
@@ -90,7 +90,7 @@ function hitSound(g, c) { if (g.t - c.sndT < S.sndGap) return undefined; c.sndT 
 
 /* 2단계 — 관통 혈탄: 앞으로 reach 길이 · width 폭을 꿰뚫는다. 닿는 모든 적이 한 번씩 맞고, 맞는 때는 거리 / 빠르기 */
 function fire(E, g, h, c) {
-  c.ph = 1;
+  c.ph = 1; c.cap.hold = 0;
   // 풀차징으로 쏘면 현재 체력의 hpCost 를 쓴다 — 죽지는 않게 1 은 남긴다
   c.big = c.t >= H.full ? 1 : 0;
   c.t = 0;                                       // 쏜 뒤의 시간 — 오래 눌렀어도 혈탄 · 폭발이 안전 상한(life)에 잘리지 않게 여기서 다시 센다

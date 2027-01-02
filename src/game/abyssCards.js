@@ -82,6 +82,7 @@ export function acFarOf(h, D) {
 }
 const FAR_KEYS = ["len", "reach", "range"];
 const farAll = (D, k) => Object.fromEntries(Object.entries(D).map(([key, v]) => [key, FAR_KEYS.includes(key) && typeof v === "number" ? Math.round(v * k) : v && v.constructor === Object ? farAll(v, k) : v]));
+export const acWide = (h, v) => scaled(v, acSkArea(h));          // 스킬 범위(102)만 — 룬 범위 능력치(wide)를 안 듣던 곳에 쓴다. 탑 밖 수치를 바꾸지 않는다
 export const acBase = (h, v) => scaled(v, acRangeMul(h));
 export const acSwing = (h, v) => scaled(v, acRangeMul(h) * acAreaMul(h));
 export const acFly = (h) => (h && h.ac ? 1 / (1 + P(h, 105)) : 1);
@@ -181,7 +182,7 @@ export function acEnd(g, h) {
 }
 
 /* ── 선택지 ───────────────────────────────────────── */
-const canHave = (h, c) => (h.ac.c[c.n] || 0) < 3 && (!c.jobs || c.jobs.includes(h.job));
+const canHave = (h, c) => (h.ac.c[c.n] || 0) < 3 && (!c.jobs || E.ranged(h));   // jobs — 투사체 평타 카드(105 · 106). 히든 직업은 바탕 직업이 아니라 제 평타로 가린다
 function pickN(list, n) {
   const a = list.slice(), out = [];
   while (out.length < n && a.length) out.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]);
@@ -393,18 +394,27 @@ export function acCast(h) {
   if (cur && cur.h === h) { REC.set(c, cur.rec); cur.made = 1; } else tOf(h).fresh = c;
 }
 // 소환수가 따로 드는 시전 — 부른 스킬에 잇고, 소환수의 타격은 때마다 한 묶음으로 센다
-export function acPet(h, c) {
+export function acPet(h, c, parent) {
   if (!h || !h.ac || !c) return c;
   c.pet = 1;
+  if (parent) return acLink(h, c, parent);
   if (cur && cur.h === h && !REC.has(c)) REC.set(c, cur.rec);
   return c;
 }
+// 한 스킬이 타격마다 새 시전을 만들 때(결투 한도를 나눠 쓰려고) — 카드는 부모 시전으로 센다
+export function acLink(h, c, parent) {
+  if (h && h.ac && c && parent && REC.has(parent)) REC.set(c, REC.get(parent));
+  return c;
+}
+// 대기 칸은 늘지만 스킬을 쓴 것이 아니다(차징 취소) — 바로 뒤의 acSlotUp 하나를 세지 않는다
+export function acUnused(h, key) { if (h && h.ac) tOf(h).skip = key; }
 const WEAPON_SLOT = "ws.wcd";
 /* 스킬 대기 칸이 늘었다(trimCds) — 쓰기에 성공했다. raw 줄이기 전 값 · left 지금 걸린 값.
    1초 안 되는 대기(적혈탄 · 연속 입력 틈)는 룬과 같이 스킬 사용으로 세지 않는다 */
 export function acSlotUp(g, h, key, raw, left) {
   const t = tOf(h), c = cur && cur.h === h ? cur : null;
   if (raw < 1) return;
+  if (t.skip === key) { t.skip = ""; return; }
   if (!c) {
     if (t.stage[key]) { delete t.stage[key]; const r = t.use[key]; if (r) { r.full = left; refund(h, r); } return; }   // 이미 센 단계 스킬의 대기가 이제 걸렸다
     if (key === WEAPON_SLOT) { delete t.wait[key]; return; }   // 무기 스킬은 누를 때만 쓴다 — 틱에서 거는 대기는 조준 취소 · 연격 끝이다
@@ -673,21 +683,31 @@ export function acUseCharge(h) {
   return true;
 }
 
-/* ── 받는 피해 — hurtHero 가 부른다. 0 이면 피했거나 막았다 ────────────
-   kind: "ml" 근접 공격(몸으로 물기 · 들이받기 · 내려찍기) · "sk" 예고 기술 · "el" 브레스 · 독액 · 저주 기술(이것도 예고 기술이다) */
-export function acTake(g, h, dmg, src, kind, pierce) {
-  if (!h || !h.ac || !(dmg > 0)) return dmg;
+/* ── 받는 피해 — hurtHero 가 부른다 ────────────────────────────
+   차례: 무적 · 대시 회피 → 기존 감소 → acDodge 확률 회피 → 방어구 · 직업 보호막 → acTake(감소 · 한 번에 받는 피해 제한 · 카드 보호막) → 룬 · 직업 방어 → 체력 → acAfterHurt */
+// 확률 회피(58 · 85) — 보호막이 깎이기 전에 따진다. 피했으면 피격 카드도 켜지지 않는다
+export function acDodge(g, h) {
+  const t = tOf(h), p = (V(h, 58) + (t.dashT < 2 ? V(h, 85) : 0)) / 100;
+  if (!(p > 0) || Math.random() >= p) return false;
+  t.dodgeT = 0;
+  E.say(g, h.map, h.x, h.y - 80, "회피", "#cfe6ff");
+  return true;
+}
+// 지금 방어력 %(카드 몫) — 전투와 능력치 창이 같이 쓴다
+export function acDef(h) {
+  if (!h || !h.ac) return 0;
   const t = tOf(h);
-  const dodge = (V(h, 58) + (t.dashT < 2 ? V(h, 85) : 0)) / 100;
-  if (dodge > 0 && Math.random() < dodge) {
-    t.dodgeT = 0;
-    E.say(g, h.map, h.x, h.y - 80, "회피", "#cfe6ff");
-    return 0;
-  }
   let def = V(h, 42) - V(h, 178);
   if (t.hurtT < 3) def += V(h, 57);
   if (t.healT < 3) def += V(h, 79);
   if (t.hurtN >= 5) def += V(h, 157);
+  return def;
+}
+/* 받는 피해 배율 — 방어력 × (감소 · 증가를 모두 더한 값). src 가 없으면 상대와 상관없는 몫만(능력치 창)
+   kind: "ml" 근접 공격(몸으로 물기 · 들이받기 · 내려찍기) · "sk" 예고 기술 · "el" 브레스 · 독액 · 저주 기술(이것도 예고 기술이다) */
+export function acTakeMul(h, src, kind) {
+  if (!h || !h.ac) return 1;
+  const t = tOf(h), def = acDef(h);
   const dm = def >= 0 ? 1 / (1 + def / 100) : 1 - def / 100;
   let p = V(h, 179) - V(h, 43) + V(h, 193);
   const mob = src && src.type !== undefined ? src : null;
@@ -709,7 +729,12 @@ export function acTake(g, h, dmg, src, kind, pierce) {
     if (V(h, 200) && t.ft > 45) { const [a, b] = V(h, 200); p += Math.min(b, a * Math.floor((t.ft - 45) / 15)); }
   }
   if (t.nearN >= 4) p += V(h, 199);
-  dmg *= dm * Math.max(0.1, 1 + p / 100);
+  return dm * Math.max(0.1, 1 + p / 100);
+}
+// 남은 피해를 돌려준다
+export function acTake(g, h, dmg, src, kind, pierce) {
+  if (!h || !h.ac || !(dmg > 0)) return dmg;
+  dmg *= acTakeMul(h, src, kind);
   if (V(h, 59)) dmg = Math.min(dmg, h.max * P(h, 59));
   if (h.ac.sh > 0) {                              // 카드 보호막이 먼저 받는다
     const take = shieldAbsorption(h.ac.sh,dmg,pierce);
@@ -896,8 +921,12 @@ export function acTick(g, h, dt, run) {
 const r1 = (v) => Math.round(v * 10) / 10;
 export function acPack(h) {
   const A = h.ac;
-  return [Object.entries(A.c).map(([n, t]) => `${n}.${t}`).join(","), A.o, A.ok, A.q, A.cq, A.rr, Math.round(A.sh || 0), A.gr, A.ch, A.ls, A.big, r1(A.shT || 0), r1(Math.max(0, A.dl || 0)), A.fee || 0, packT(A.t)];
+  return [Object.entries(A.c).map(([n, t]) => `${n}.${t}`).join(","), A.o, A.ok, A.q, A.cq, A.rr, Math.round(A.sh || 0), A.gr, A.ch, A.ls, A.big, r1(A.shT || 0), r1(Math.max(0, A.dl || 0)), A.fee || 0, packT(A.t), packNow(A.t)];
 }
+/* 지금 켜진 조건 — 손님의 능력치 창 · 이동 속도가 방장과 같은 값을 내게. [이름, 이 초부터는 다 지난 것으로 본다]. 초 단위로 내려 짧게 싣는다 */
+const NOW = [["killT", 5], ["hurtT", 8], ["healT", 3], ["dashT", 2], ["dodgeT", 3], ["stillT", 2], ["moving", 1], ["nearN", 4]];
+const packNow = (t) => (t ? NOW.map(([k, top]) => Math.min(top, Math.floor(t[k] || 0))).join("") : "");
+const unpackNow = (t, s) => { if (typeof s === "string" && s.length === NOW.length) NOW.forEach(([k, top], i) => { const v = +s[i] || 0; t[k] = i < 5 && v >= top ? 99 : v; }); };   // 앞 다섯은 「지난 초」라 다 지났으면 99
 // 이어져야 하는 셈 — [등반당, 층당, 같은 스킬 사용 횟수(층당), 마지막 스킬]. 줄 끝에만 더한다
 const packT = (t) => (t ? [RUN_KEEP.map((k) => Math.round(t[k])), FLOOR_KEEP.map((k) => Math.round(t[k])), t.rep, t.lastSk] : 0);
 function unpackT(t, row) {
@@ -909,7 +938,7 @@ function unpackT(t, row) {
 }
 export function acUnpack(h, row) {
   if (!Array.isArray(row)) { h.ac = null; return; }
-  const [cs, o, ok, q, cq, rr, sh, gr, ch, ls, big, shT, dl, fee, tk] = row;
+  const [cs, o, ok, q, cq, rr, sh, gr, ch, ls, big, shT, dl, fee, tk, now] = row;
   const A = h.ac || (h.ac = { c: {}, t: freshT(), ph: "go" });
   if (A.cs !== cs) {
     A.cs = cs; A.c = {};
@@ -920,10 +949,15 @@ export function acUnpack(h, row) {
   A.gr = gr && typeof gr === "object" ? { a: +gr.a || 0, h: +gr.h || 0, p: +gr.p || 0, pend: Array.isArray(gr.pend) ? gr.pend : [] } : { a: 0, h: 0, p: 0, pend: [] };
   A.ch = ch | 0; A.ls = ls ? 1 : 0; A.big = big ? 1 : 0; A.dl = dl || 0; A.fee = Number(fee) || 0;
   unpackT(tOf(h), tk);
+  unpackNow(tOf(h), now);
 }
 // 창에 보일 내 카드 — 번호 차례, 저주는 뒤로
 export function acOwned(h) {
   if (!h || !h.ac) return [];
   return Object.entries(h.ac.c).map(([n, t]) => ({ n: +n, t })).sort((a, b) => a.n - b.n);
 }
+/* 능력치 창 — 조건이 맞을 때만(또는 상대 · 공격에 따라) 능력치를 바꾸는 가진 카드. [번호, 등급].
+   본 줄의 수치는 전투와 같은 함수로 셈한 「지금 값」이라 켜진 조건까지 들어 있다 */
+const SHEET_COND = new Set([21, 22, 27, 36, 40, 44, 45, 46, 47, 48, 49, 50, 55, 56, 57, 69, 76, 79, 87, 88, 89, 95, 97, 98, 99, 100, 109, 110, 156, 157, 158, 189, 194, 195, 197, 199, 200]);
+export const acSheetCond = (h) => acOwned(h).filter((q) => SHEET_COND.has(q.n));
 export { ELITE, CURSE_FROM, isCurse };

@@ -1,7 +1,7 @@
 // 판정은 각 영웅의 상태에서 진행한다. 연습장만 별도 시계와 궤적 목록을 쓴다.
 import { WYVERN, WY_AWAKE, SLASH as D } from "./wyvernData.js";
 import { faceAim } from "./faceDir.js";
-import { acFar } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acFar, acUnused } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const dist = (a, b, sq) => Math.hypot(a.x - b.x, (a.y - b.y) / sq);
 const valid = (E, g, h, m) => m && m.hp > 0 && E.alive(g, h, m, h.map);
@@ -60,7 +60,7 @@ export function beginSlash(E, g, h, owner, op, pt, source = "key") {
   if (op === "aim") { q.pt = pt; return; }
   if (op === "cancel") {
     s.blood = Math.min(WYVERN.blood, s.blood + q.cost * D.refund);
-    s.cd.slash = D.cancelCd;
+    s.cd.slash = D.cancelCd; acUnused(h, "wy.slash");
     s.sbSlash = null;
     return;
   }

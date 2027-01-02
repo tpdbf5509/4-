@@ -13,7 +13,7 @@ import { ENGINEER as EN, ENGINEER_ID, ENGINEER_NAME, ENGINEER_TINT, EN_TRAIN_NAM
   EN_MAGNET as MG, EN_RAIL as RL, EN_MECH as MC, EN_OC as OC, EN_ORBIT as OB, EN_SKILLS, EN_UNIT, EN_TWIN as TW, EN_MARK as MK, EN_BLAST as BL,
   EN_SWARM as SW, EN_HYPER as HY } from "./engineerData.js";
 import { foeAt } from "./combatRules.js";
-import { acFar, acBase } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acFar, acBase, acPet, acZoneDur } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -320,7 +320,7 @@ function turretUse(E, g, h) {
   [x, y] = settle(E, h, x, y);
   makeRoom(E, g, h, s, "turret", turretMax(J));
   spend(s, "turret");
-  s.units.push({ id: ++s.uid, k: "turret", x, y, t: 0, dur: TU.dur, n: 0, cd: 0, tg: "", seek: 0, a: h.dir < 0 ? Math.PI : 0, f: 9, cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 });
+  s.units.push({ id: ++s.uid, k: "turret", x, y, t: 0, dur: TU.dur * acZoneDur(h), n: 0, cd: 0, tg: "", seek: 0, a: h.dir < 0 ? Math.PI : 0, f: 9, cast: acPet(h, E.cast(h)), base: E.base(h), map: h.map, xp: 0 });
   // 11월 29일 사용자 — 최대 개수(연마 50이면 3기)를 다 놓을 때까지는 대기 없이, 다 놓은 뒤부터 대기 20초
   s.cd.turret = countOf(s, "turret") >= turretMax(J) ? TU.cd : 0;
   h.swing = 0.25;
@@ -334,7 +334,7 @@ function droneUse(E, g, h) {
   makeRoom(E, g, h, s, "drone", DR.max - DR.n + 1);
   while (s.units.length + DR.n > unitCap(jobOf(h))) removeUnit(E, g, h, s, s.units[0], "swap");
   spend(s, "drone"); s.cd.drone = DR.cd;
-  const cast = E.cast(h), base = E.base(h), ids = [++s.uid, ++s.uid];
+  const cast = acPet(h, E.cast(h)), base = E.base(h), ids = [++s.uid, ++s.uid];
   DR.orbit.slice(0, DR.n).forEach((o, i) => {
     const [cx, hz] = o, x = h.x + cx * (h.dir < 0 ? -1 : 1), y = h.y;
     s.units.push({ id: ids[i], k: "drone", slot: i, ph: i * Math.PI, x, y, hz: -hz, t: 0, dur: DR.dur, n: 0, cd: DR.appear + i * 0.5, tg: "", seek: 0,
@@ -349,7 +349,7 @@ function mechUse(E, g, h) {
   makeRoom(E, g, h, s, "mech", MC.max);
   spend(s, "mech"); s.cd.mech = MC.cd;
   const [x, y] = settle(E, h, h.x + (h.dir < 0 ? -1 : 1) * 70, h.y + 6);
-  s.units.push({ id: ++s.uid, k: "mech", x, y, t: 0, dur: MC.dur, n: 0, cd: 0, tg: "", seek: 0, a: h.dir < 0 ? Math.PI : 0, f: 9, mv: 0, cast: E.cast(h), base: E.base(h), map: h.map, xp: 0 });
+  s.units.push({ id: ++s.uid, k: "mech", x, y, t: 0, dur: MC.dur, n: 0, cd: 0, tg: "", seek: 0, a: h.dir < 0 ? Math.PI : 0, f: 9, mv: 0, cast: acPet(h, E.cast(h)), base: E.base(h), map: h.map, xp: 0 });
   E.fx(g, h.map, { kind: "sk_en_pad", x, y, d: MC.land, pi: h.pi, t: MC.land + 0.5, life: MC.land + 0.5, snd: "enBuild" });
   call(E, g, h, MC.name);
 }

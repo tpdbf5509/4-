@@ -12,7 +12,7 @@ import { faceAim } from "./faceDir.js";
 import { CHECKMATER as CKM, CHECKMATER_ID, CK_PIECE as PC, CK_CHECK as CH, CK_MATE as MT, CK_TAP as TP, CK_SKILLS, CK_PAWN as PW, CK_KNIGHT as KN,
   CK_BISHOP as BS, CK_ROOK as RK, CK_QUEEN as QN, CK_KING as KG, CK_CASTLE as CS, CK_PASSANT as PS, CK_PROMO as PR, CK_GAMBIT as GB,
   CK_ZUG as ZG, CK_DISC as DS, CK_BLIND as BL, CK_ULT as UL, CK_JOB as JB, CK_TRAIN_NAMES, CK_TRAIN_OF, CK_SLOTS, CK_PIECE_NAMES, CHECKMATER_NAME, ckDmgMul } from "./checkmaterData.js";
-import { acFar, acBase } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acWide, acFar, acBase } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const DIM = "#c9d6d0", WARN = "#f0dcb4", GOLD = "#e8cf94";
 const TAU = Math.PI * 2;
@@ -363,7 +363,7 @@ const SK = {
   passant(E, g, h) {
     const s = st(h), D = PS, p = spot(E, g, h, acFar(h, D.reach));
     if (blocked(E, g, h, "passant")) return;
-    const list = foes(E, g, h, p[0], p[1], D.r).slice(0, D.max);
+    const list = foes(E, g, h, p[0], p[1], acWide(h, D.r)).slice(0, D.max);
     if (!list.length) return void no(E, g, h, "지울 적이 없습니다");
     const { src, c } = start(E, g, h, "passant");
     const ghosts = list.map((o) => ghostsOf(E, s, o)), T = D.start + D.gap * D.ghosts;
@@ -418,7 +418,7 @@ const SK = {
   zug(E, g, h) {
     const s = st(h), D = ZG, p = spot(E, g, h, acFar(h, D.reach));
     if (blocked(E, g, h, "zug")) return;
-    const list = foes(E, g, h, p[0], p[1], D.r).slice(0, D.max);
+    const list = foes(E, g, h, p[0], p[1], acWide(h, D.r)).slice(0, D.max);
     if (!list.length) return void no(E, g, h, "강요할 적이 없습니다");
     const { src, c } = start(E, g, h, "zug");
     for (const o of list) {
@@ -460,7 +460,7 @@ const SK = {
   spot(E, g, h) { const s = st(h); if (s.blind && !s.blind.go && h.down <= 0 && !E.locked(h)) placeBlind(E, g, h, s); },
   /* 14 체크메이트 — 네 단계 연출 궁극기 */
   mate(E, g, h) {
-    const s = st(h), [x, y] = spot(E, g, h, acFar(h, UL.reach)), { src, c } = start(E, g, h, "mate"), D = UL, S = D.cell * D.n / 2;
+    const s = st(h), [x, y] = spot(E, g, h, acFar(h, UL.reach)), { src, c } = start(E, g, h, "mate"), D = UL, cell = acWide(h, D.cell), S = cell * D.n / 2;
     s.throne = D.busy; E.stop(h);
     call(E, g, h, "이것으로 끝이다.", 1.8);
     F(E, g, h, "mate", D.end, { x, y, hx: h.x, hy: h.y, c, snd: `ckGrind:${D.rise.at - 0.03}` });
@@ -470,7 +470,7 @@ const SK = {
     // 2단계 — 폰 진군 · 나이트 추격 · 비숍과 룩의 길 막기. 판 밖으로 나가려는 몹은 도로 끌려온다
     for (let i = 0; i < D.march.n; i++) later(h, D.march.from + D.march.gap * i, () => { each(E, g, h, src, on(), D.march.mul); snd(E, g, h, "ckHit"); });
     D.knight.at.forEach((t) => later(h, t, () => { for (const o of on().slice(0, 4)) { F(E, g, h, "tap", 0.6, { x: o.x, y: o.y, c, pc: 1, at: 0.12 }); later(h, 0.12, () => boom(E, g, h, src, o.x, o.y, D.knight.r, D.knight.mul)); } }));
-    D.block.at.forEach((t, i) => later(h, t, () => { row(-S + D.cell / 2, i, D.block.mul); row(S - D.cell / 2, i, D.block.mul); row(0, i, D.block.mul); snd(E, g, h, "ckRay"); }));
+    D.block.at.forEach((t, i) => later(h, t, () => { row(-S + cell / 2, i, D.block.mul); row(S - cell / 2, i, D.block.mul); row(0, i, D.block.mul); snd(E, g, h, "ckRay"); }));
     for (let t = D.army; t < D.king.at; t += 0.2) later(h, t, () => { for (const o of s.seen) if (o.ckMk?.[h.pi]?.king > 0 && !isHero(o) && E.alive(g, h, o, h.map) && Math.max(Math.abs(o.x - x), Math.abs(o.y - y) / E.squash) > S - 40) E.pull(g, o, x, y, 90); });
     // 3단계 — 퀸이 남은 길을 끊고 판이 바깥 줄부터 무너진다
     later(h, D.mark, () => { snd(E, g, h, "ncReap"); });
@@ -480,8 +480,8 @@ const SK = {
       beam(E, g, h, src, ...off(E, q[0], q[1], Math.cos(a), Math.sin(a), -S * 0.85), Math.cos(a), Math.sin(a), S * 1.7, D.cuts.w, D.cuts.mul);
     });
     for (let k = 0; k < 3; k++) later(h, D.fall.from + D.fall.gap * k, () => {
-      const R = S - k * D.cell;
-      each(E, g, h, src, on().filter((o) => { const m = Math.max(Math.abs(o.x - x), Math.abs(o.y - y) / E.squash); return m <= R + 10 && m > R - D.cell; }), D.fall.mul); if (!k) snd(E, g, h, "ckCrumble");
+      const R = S - k * cell;
+      each(E, g, h, src, on().filter((o) => { const m = Math.max(Math.abs(o.x - x), Math.abs(o.y - y) / E.squash); return m <= R + 10 && m > R - cell; }), D.fall.mul); if (!k) snd(E, g, h, "ckCrumble");
     });
     // 4단계 — 손가락으로 마지막 기물을 밀면 검은 킹이 떨어진다
     later(h, D.still, () => snd(E, g, h, "ckPut"));

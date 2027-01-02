@@ -117,7 +117,7 @@ import { REQ_NPCS, REQ_BY_NPC, REQUESTS, QUEST_MASTER, questXpRate, questMatches
 import { armorName, ARMOR_SLOTS, ARMOR_GRADES, armorCap } from "./armorData.js";
 import { DUNGEON, DUNGEONS, DG_BY_ID, dgMapId, BOSS_AI, BOSS_NAMES, isRuneDg, RUNE_DG } from "./dungeonData.js";
 import { RUNE, RUNE_SUBS, SUB_BY_ID } from "./runeData.js";
-import { runeAtkMul, runeHpMul, runeAspdMul, runeCdMul, runeArea, runeFly, runeDashDist, runeDashCd, runeSpd, runeCritAdd, runeCdmgAdd, runeDeal, runeAfterHit, runeOnKill, runeOnSkill, runeOnDash, runeTake, runeAfterHurt, runeRegen, runeTick, runeSum, runeInput, giveRune, runeName, runeUnique } from "./rune.js";   // 룬(12월 11일)
+import { runeHealIn, runeShieldIn, runeAtkMul, runeHpMul, runeAspdMul, runeCdMul, runeArea, runeFly, runeDashDist, runeDashCd, runeSpd, runeCritAdd, runeCdmgAdd, runeDeal, runeAfterHit, runeOnKill, runeOnSkill, runeOnDash, runeTake, runeAfterHurt, runeRegen, runeTick, runeSum, runeInput, giveRune, runeName, runeUnique } from "./rune.js";   // 룬(12월 11일)
 import { ADV, cleanAdvClass, cleanAdvQ, cleanAdvM, ADV_BY_ID } from "./advData.js";
 import { DEEP, DEEP_MAPS, DEEP_SPAWN, DEEP_BRUTE, DEEP_SKILL } from "./deepData.js";
 import { HIGH, highOn, HIGH_MAPS, HIGH_IDS_1200, HIGH_ELITE_IDS_1200, XMAS_IDS, XMAS_ELITE_IDS, ASTRAL_IDS, ASTRAL_ELITE_IDS, highEnterLv, HIGH_SUMMON, HIGH_SUMMON_IDS, HIGH_SPAWN, HIGH_ELITE, HIGH_BRUTE, eliteId } from "./highData.js";
@@ -129,10 +129,10 @@ import { gatherStart, tickGather, tickHerbs, packHerbs, herbNear, alchLv, conver
 import { ALCH, HERBS, POTION_CONVERT } from "./alchemyData.js";
 import { abOf, ridSeen, ridOk, ridMark, v2Buy, boxOpen, firstClaim, firstClaimAll, rankClaim, lookSet, giveText, lookBits } from "./abyssReward.js";
 import { JOB_TUNE, classCut, damageKind, mageHpBonus } from "./jobTuneData.js";
-import { ELITE, eliteCount, GRACE } from "./abyssCardData.js";
-import { acBind, acAtkMul, acAspdMul, acRangeMul, acAreaMul, acHpMul, acSpeedMul, acDashDist, acDashCd, acSkillCd, acSkArea, acSkReach, acFar, acFarOf, acFly,
+import { ELITE, eliteCount, GRACE, CARD_BY_N, cardText } from "./abyssCardData.js";
+import { acBind, acCdMul, acDef, acTakeMul, acSheetCond, acAtkMul, acAspdMul, acRangeMul, acAreaMul, acHpMul, acSpeedMul, acDashDist, acDashCd, acSkillCd, acSkArea, acSkReach, acFar, acFarOf, acFly,
   acCritAdd, acCdmgAdd, acBurnMul, acPoisonMul, acDotDur, acSlowDur, acCc, acStart, acEnd, acChoose, acHealMul, acDeal, acAfterHit,
-  acOnDash, acUseCharge, acUse, acCast, acSlotUp, acBasic, acNoBasic, acQuiet, acStun, acMobCc, acDot, acHealed, acShields, acShieldBreak, acShieldDur, acShieldMul, acDodged, acZoneDur, acTake, acAfterHurt, acOnKill, acMobTick, acFloorStart, acFloorClear, acFloorShards, acTick, acPack, acUnpack, acPickTick, acGrantRandom } from "./abyssCards.js";
+  acOnDash, acUseCharge, acDodge, acUse, acCast, acSlotUp, acBasic, acNoBasic, acQuiet, acStun, acMobCc, acDot, acHealed, acShields, acShieldBreak, acShieldDur, acShieldMul, acDodged, acZoneDur, acTake, acAfterHurt, acOnKill, acMobTick, acFloorStart, acFloorClear, acFloorShards, acTick, acPack, acUnpack, acPickTick, acGrantRandom } from "./abyssCards.js";
 import { advNullShield, advHealShot, advInput, advOnHit, advDmgMul, advTakeCut, advHurt, advDown, advOnKill, advDuelWin, advAimShot, advLoot, tickAdv, packAdv, applyAdv, stepAdvVisual, advOf, advSkillOf,
   advLowHp, advGiantTake, advPrecFire, advPrecLand, advLeap, advRangeMul, advGunShot, advRaidKill,
   advHpMul, advTakeMul, advHidden, advSpeedMul, advElfShot, advGunReady, advGunFired, advCanExecute, advSkillKill, EXEC_COLOR } from "./advance.js";
@@ -1430,14 +1430,21 @@ export function statSheet(h) {
     main: [
       ["공격력", Math.round(heroDmgMul(h) * 10).toLocaleString("ko-KR"), more(s.atk)],
       ["최대 체력", h.max.toLocaleString("ko-KR"), more(s.hp)],
-      ["치명타 확률", `${n1(critTotal(critChance(h), (s.crit || 0) / 100) * 100)}%`, more(s.crit, "%p")],
-      ["치명타 피해", `${n1(critMul(h) * 100 + (s.cdmg || 0))}%`, more(s.cdmg, "%p")],
-      ["받는 피해 감소", `${n1((1 - armorTakeMul(h) * advTakeMul(h) * (1 - classCut(h, advOf(h)?.id, "phys")) * (1 - Math.min(RUNE.cutMax, (s.def || 0) / 100))) * 100)}%`, more(s.def)],
+      ["치명타 확률", `${n1(critTotal(critChance(h), acCritAdd(h), (s.crit || 0) / 100) * 100)}%`, more(s.crit, "%p")],
+      ["치명타 피해", `${n1((critMul(h) + acCdmgAdd(h)) * 100 + (s.cdmg || 0))}%`, more(s.cdmg, "%p")],
+      ["받는 피해 감소", `${n1((1 - armorTakeMul(h) * advTakeMul(h) * (1 - classCut(h, advOf(h)?.id, "phys")) * (1 - Math.min(RUNE.cutMax, (s.def || 0) / 100)) * acTakeMul(h)) * 100)}%`, more(s.def)],
       ["공격 속도", pct(aspdOf(h)), more(s.aspd)],
-      ["스킬 대기시간 감소", `${n1((1 - cdMul(h) * worldVoidCd(h)) * 100)}%`, more(s.cdr)],
-      ["이동 속도", pct((speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h)), more(s.spd)],
+      ["스킬 대기시간 감소", `${n1((1 - cdMul(h) * worldVoidCd(h) * acCdMul(h)) * 100)}%`, more(s.cdr)],
+      ["이동 속도", pct((speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h)), more(s.spd)],
       ["자연 회복량", `+${n1(s.regen || 0)}%`, more(s.regen)],
+      ...(h.ac ? [                                  // 심연의 탑 — 강화 카드가 바꾸는 나머지 능력치. 모두 전투와 같은 함수
+        ["방어력(카드)", pct(1 + acDef(h) / 100), ""],
+        ["받는 회복량", pct(acHealMul(h) * healCut(h) * runeHealIn(h)), more(s.healIn)],
+        ["얻는 보호막", pct(acShieldMul(h) * runeShieldIn(h)), more(s.shieldIn)],
+        ["보호막 지속시간", pct(acShieldDur(h)), ""],
+      ] : []),
     ],
+    cond: acSheetCond(h).map(({ n, t }) => [CARD_BY_N[n].name, cardText(n, t)]),   // 조건이 맞을 때만 듣는 카드
     more: SHEET_MORE.filter((k) => s[k]).map((k) => [SHEET_NAME[k] || RUNE_SUBS[SUB_BY_ID[k]].name, `+${n1(s[k])}%`]),
   };
 }
@@ -1819,6 +1826,9 @@ export function blocksOf(M, o) {
 }
 const groundSpd = (h) => ringSpeed(ringOf(MAPS[h.map], h), h) * soloSpd(h);   // 빙판 · 늪처럼 걷는 속도가 다른 땅
 
+// 걷는 속도(px/초) — 키보드 · 마우스 걷기와 몹의 추격 판단이 함께 쓴다. 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 심연의 탑 카드 · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
+const walkSpeed = (h, dx, dy) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx, dy) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * dancerSpd(h) * groundSpd(h);
+
 // 누르고 있는 만큼 걷는다 — 방장과 손님 화면 양쪽에서 같은 식으로 돈다
 export function rpgWalk(h, dt) {
   if (h && MAPS[h.map] && MAPS[h.map].race) return;   // 레이스 트랙 — 위치는 레이스가 정한다(race.js)
@@ -1845,7 +1855,7 @@ export function rpgWalk(h, dt) {
     h.look = [dx / len, dy / len]; h.lookF = h.face;
   }   // 마지막으로 걸은 쪽 — 키를 떼도 이쪽을 바라본다(aimDir)
   // 이속 물약 · 신발 — 방장과 손님이 같은 값(스냅샷의 물약 효과 · h.arm)으로 걷는다
-  const v = RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, dx / len, dy / len) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * dancerSpd(h) * groundSpd(h);   // 전직 몸(엘프 · 암살자 빠름 · 총사 장전 둔화) · 레퀴엠 차징 중 둔화 · 건물 안 걷기 배율(bodyScale.js)
+  const v = walkSpeed(h, dx / len, dy / len);
   stepWalk(h, MAPS[h.map], (dx / len) * v * dt, (dy / len) * v * RPG.squash * dt);
 }
 
@@ -1867,7 +1877,7 @@ function walkTo(h, dt) {
   else if ((h.destP = (h.destP || 0) + dt) >= MOVE.progT) return void stopMove(h);   // 한참 나아가지 못했다 — 좁은 틈에서 왔다 갔다 한다
   const ux = dx / (d || 1), uy = dy / (d || 1);
   const [sx, sy] = MOVE.steer ? steerAround(h, M, D, ux, uy, d, dt) : [ux, uy];
-  const v = RPG.spd * mapSpeed(M) * (speedMul(h) + armorSpeed(h, sx, sy) + runeSpd(h)) * advSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * dancerSpd(h) * groundSpd(h);
+  const v = walkSpeed(h, sx, sy);
   const step = v * dt;
   if (d <= Math.max(MOVE.arrive, step)) {          // 닿았다
     h.x = D.x; h.y = D.y;
@@ -2802,9 +2812,10 @@ function hurtHero(g, h, raw, source, kind) {
     if (h.xg) dmg *= xmasCoatTake(xmasEngine, g, h, source);   // 산타 장신구 4세트(결투) — 눈사람 외투
     const pierce=source?.exec?null:worldTurtlePierce(source?.hero);
     const shields = h.ac ? acShields(h) : null;     // 맞기 전 보호막들 — 이번 피해로 깨졌는지 견준다
+    if (h.ac && dmg > 0 && !holyStance(h) && acDodge(g, h)) return;   // 강화 카드 회피 — 보호막이 깎이기 전에. 신성 반격 자세는 맞아야 나가므로 반격이 먼저다
     dmg = worldArmorAbsorb(h, dmg, pierce);
     dmg = skillTake(g, h, dmg, source, pierce);             // 철벽 · 성광 반격 · 마나 보호막 · 수호자의 맹세 · 직업 기본 감소
-    if (h.ac) dmg = acTake(g, h, dmg, source, kind, pierce);   // 심연의 탑 강화 카드 — 회피 · 방어 · 카드 보호막
+    if (h.ac) dmg = acTake(g, h, dmg, source, kind, pierce);   // 심연의 탑 강화 카드 — 방어 · 한 번에 받는 피해 제한 · 카드 보호막
     dmg = runeTake(h, dmg, source);               // 룬 — 방어력 · 받는 피해 감소 · 룬 보호막
     if (h.bd) dmg = bloodJobTake(bloodJobEngine, g, h, dmg, source);   // BLOOD-001 혈막 — 받는 피해 감소
     if (h.gm) dmg = gamblerTake(gamblerEngine, g, h, dmg, source, pierce);   // Gambler 002 칩 장막 — 보호막이 먼저 받는다
@@ -2894,15 +2905,15 @@ function soak(g, h, m, big) {
     if (!T || acDot(m, "burn", h.pi, dur, dps)) { const on = m.bst > 0 && was(m.burn, m.bby); [m.bst, m.bAt] = stack(on ? m.burn : 0, m.bst, m.bAt); m.bsk = sk; }
     if (!T) { m.burn = dur; m.bdps = Math.max(m.bdps, dps); m.bby = h.pi; }
   }
-  else if (e === "frost") { if (big) m.freeze = 3; else m.slow = 2 * (h.ac ? acSlowDur(h) : 1); }
-  else if (e === "bolt") { if (big) m.stun = acStun(g, h, m, 1.5); }
+  else if (e === "frost") { if (big) m.freeze = T ? Math.max(m.freeze || 0, 3) : 3; else m.slow = T ? Math.max(m.slow || 0, 2 * acSlowDur(h)) : 2; }   // 탑 — 남이 건 더 긴 상태를 줄이지 않는다
+  else if (e === "bolt") { if (big) m.stun = Math.max(T ? m.stun || 0 : 0, acStun(g, h, m, 1.5)); }
   else if (e === "poison") {
     const dps = (big ? 34 : 12) * mul * (h.ac ? acPoisonMul(h) : 1);
     if (!T || acDot(m, "poison", h.pi, dur, dps)) { const on = m.pst > 0 && was(m.poison, m.pby); [m.pst, m.pAt] = stack(on ? m.poison : 0, m.pst, m.pAt); m.psk = sk; }
     if (!T) { m.poison = dur; m.pdps = Math.max(m.pdps, dps); m.pby = h.pi; }
   }
   else if (e === "corrode") { m.shred = big ? 8 : 4; m.shredAmt = Math.max(m.shredAmt, big ? 0.4 : 0.2); }
-  else if (e === "gravity") { if (big) m.stun = acStun(g, h, m, 2); else m.slow = Math.max(m.slow, acSlowDur(h)); }
+  else if (e === "gravity") { if (big) m.stun = Math.max(T ? m.stun || 0 : 0, acStun(g, h, m, 2)); else m.slow = Math.max(m.slow, acSlowDur(h)); }
 }
 
 // 평타가 맞은 뒤 — 번개는 옆 토끼로 한 번 옮겨 붙고, 중력은 둘레 토끼를 끌어당긴다
@@ -3734,10 +3745,11 @@ function applySkillState(h, a) {
   }
 }
 /* 받는 피해 — 철벽이 줄이고, 마나 보호막 · 성역 보호막이 막는다. 신성검 반격 자세면 막고 벤다 */
+const holyStance = (h) => h.ws?.cmb?.sp === "holy" && h.ws.cmb.st === 1 && heldSpecial(h) === "holy";
 function skillTake(g, h, dmg, source, pierce) {
-  const jb = h.jb, w = h.ws, base = classCut(h, advOf(h)?.id, damageKind(source));   // 검사 기본 방어력 · 기사 기본 감소 · 저항력
+  const jb = h.jb, base = classCut(h, advOf(h)?.id, damageKind(source));   // 검사 기본 방어력 · 기사 기본 감소 · 저항력
   dmg *= 1 - advTakeCut(h, jb && jb.iron > 0 ? jb.ironCut : 0, base);   // 직업 철벽 + 기사 철벽 방어 · 불굴의 의지 · 파티 보호(전직 감소가 있으면 합쳐 70% 까지)
-  if (w && w.cmb && w.cmb.sp === "holy" && w.cmb.st === 1 && heldSpecial(h) === "holy") { holyCounter(g, h); return 0; }
+  if (holyStance(h)) { holyCounter(g, h); return 0; }
   if (jb && jb.sh > 0) {
     const a = shieldAbsorption(jb.sh,dmg,pierce);
     jb.sh -= a; dmg -= a;
@@ -4384,7 +4396,7 @@ function weaponSkill(g, pi) {
     const [x, y] = lineEnd(h, ax, ay, S.ahead);
     const k = el.id === "frost" ? W.elem.frost : 1;
     (g.zones || (g.zones = [])).push({ pi, map, x, y, r: S.r, t: S.dur, tick: S.tick, acc: S.tick, linger: k > 1 ? 1 : 0.3, dmg: skillBase(h) * S.mul * k, cast: h.cast });
-    fx(g, map, { kind: "sk_ice", x, y, r: S.r, t: S.dur, life: S.dur, snd: "ice" });
+    fx(g, map, { kind: "sk_ice", x, y, r: S.r, t: S.dur * acZoneDur(h), life: S.dur * acZoneDur(h), snd: "ice" });
     fx(g, map, { kind: "sk_icespike", x, y, r: S.r, t: 0.9, life: 0.9 });   // 깔리는 순간 얼음 가시가 솟는다
     g.shake = Math.max(g.shake, 0.3);
   } else if (sp === "flame") {                    // 화염베기 — 둘레를 빠르게 연달아 벤다 · 불똥 9개
@@ -4998,7 +5010,7 @@ function stepBasic(g, h, force) {
 
 /* 걷는 속도(px/초) — 명사수 약점 포착(나보다 느린 적)이 견준다. 사람은 걷는 식 그대로(신발은 앞쪽 몫),
    몹은 종류마다 쫓는 속도 · 둔화 · 기절이면 0 */
-const heroSpeed = (h) => RPG.spd * mapSpeed(MAPS[h.map]) * (speedMul(h) + armorSpeed(h, 1, 0) + runeSpd(h)) * advSpeedMul(h) * acSpeedMul(h) * bloodSlow(h) * bloodJobSlow(h) * wyvernSpd(h) * leviathanSpd(h) * kitsuneSpd(h) * checkmaterSpd(h) * wukongSpd(h) * dancerSpd(h) * groundSpd(h) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
+const heroSpeed = (h) => walkSpeed(h, 1, 0) * (ccLocked(h) || (h.cc && h.cc.root > 0) ? 0 : 1);
 const MOB_WALK = { rabbit: 160, wolf: 175, boar: BOAR.walk };   // 그 밖은 BRUTE 값 · 보스 AI 값, 모르면 180
 function moveSpeedOf(o) {
   if (o.clone) return o.spd;
@@ -5090,7 +5102,7 @@ function stepRabbit(g, m, dt) {
   if (m.state === "charge") {
     const tg = g.heroes[m.tgt];
     if (tg && tg.map === m.map && tg.down <= 0 && notices(m, tg) && dist(m.x, m.y, tg.x, tg.y) < m.rad + 13) {
-      hurtHero(g, tg, m.dmg, m);
+      hurtHero(g, tg, m.dmg, m, "ml");
       fx(g, m.map, { kind: "burst", x: tg.x, y: tg.y - 24, r: 16 * m.size, color: "#ffd7c2", n: 5, t: 0.25, life: 0.25 });
       m.bumpCd = m.boss ? 2.4 : 3.5;
       m.state = "flee"; m.t = 0.5; m.vx = -m.vx * 0.6; m.vy = -m.vy * 0.6;
@@ -5145,7 +5157,7 @@ function stepWolf(g, m, dt) {
           ? g.heroes.filter((h) => h && h.map === m.map && h.down <= 0 && dist(m.x, m.y, h.x, h.y) < reach * 1.7 && notices(m, h))
           : [tg];
         list.forEach((h) => {
-          hurtHero(g, h, m.dmg, m);
+          hurtHero(g, h, m.dmg, m, "ml");
           fx(g, m.map, { kind: "burst", x: h.x, y: h.y - 26, r: 18, color: "#ffb4a8", n: 6, t: 0.3, life: 0.3 });
         });
         m.biteCd = m.boss ? 1.6 : 1.3;
@@ -5203,7 +5215,7 @@ function stepBoar(g, m, dt) {
       if (!h || h.map !== m.map || h.down > 0 || m.hitSet.includes(h.pi) || !notices(m, h)) return;
       if (dist(m.x, m.y, h.x, h.y) > m.rad + 18) return;
       m.hitSet.push(h.pi);
-      hurtHero(g, h, m.dmg * BOAR.chargeMul, m);
+      hurtHero(g, h, m.dmg * BOAR.chargeMul, m, "ml");
       fx(g, m.map, { kind: "burst", x: h.x, y: h.y - 26, r: 22 * m.size, color: "#ffc9a0", n: 7, t: 0.32, life: 0.32 });
     });
     m.t -= dt;
@@ -5242,7 +5254,7 @@ function stepBoar(g, m, dt) {
     } else {
       m.moving = 0;
       if (m.biteCd <= 0) {
-        hurtHero(g, tg, m.dmg, m);
+        hurtHero(g, tg, m.dmg, m, "ml");
         fx(g, m.map, { kind: "burst", x: tg.x, y: tg.y - 26, r: 18, color: "#ffc9a0", n: 6, t: 0.3, life: 0.3 });
         m.biteCd = m.boss ? 1.4 : 1.6;
         m.bite = 0.25;
@@ -5289,7 +5301,7 @@ function stepBrute(g, m, dt, P) {
       const r = P.slamR * (m.boss ? 1.35 : 1);
       g.heroes.forEach((h) => {
         if (!h || h.map !== m.map || h.down > 0 || dist(m.x, m.y, h.x, h.y) > r + 16 || !notices(m, h)) return;
-        hurtHero(g, h, m.dmg * P.slamMul, m);
+        hurtHero(g, h, m.dmg * P.slamMul, m, "ml");
         fx(g, m.map, { kind: "burst", x: h.x, y: h.y - 26, r: 22, color: "#d8cbb8", n: 7, t: 0.32, life: 0.32 });
       });
       fx(g, m.map, { kind: "ring", x: m.x, y: m.y, r, color: "#cbb79a", t: 0.45, life: 0.45 });
@@ -5342,7 +5354,7 @@ function stepBrute(g, m, dt, P) {
     } else {
       m.moving = 0;
       if (m.biteCd <= 0) {                          // 한 대
-        hurtHero(g, tg, m.dmg, m);
+        hurtHero(g, tg, m.dmg, m, "ml");
         fx(g, m.map, { kind: "burst", x: tg.x, y: tg.y - 26, r: 18, color: "#d8cbb8", n: 6, t: 0.3, life: 0.3 });
         m.biteCd = P.punchCd * (m.boss ? 0.85 : 1);
         if (!P.slamRange) m.bite = 0.2;             // 고블린 — 찌르는 모습(그림만)
@@ -5762,7 +5774,7 @@ function stepDgBoss(g, m, dt) {
   } else {
     m.moving = 0;
     if (m.biteCd <= 0) {                             // 한 대
-      hurtHero(g, tg, m.dmg, m);
+      hurtHero(g, tg, m.dmg, m, "ml");
       fx(g, m.map, { kind: "burst", x: tg.x, y: tg.y - 26, r: 20, color: "#ff9a5a", n: 7, t: 0.3, life: 0.3 });
       m.biteCd = A.punchCd / (m.rage ? m.rageSpd : 1);
       m.bite = 0.3;

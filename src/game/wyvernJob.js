@@ -15,7 +15,7 @@ import { WYVERN as WV, WYVERN_ID, WYVERN_NAME, WYVERN_TINT, WY_TRAIN_NAMES, WY_B
   WY_DIVE as DV, WY_SCALE as SC, WY_SKY as SK, WY_AWAKE as AW, WY_ULT as UL, WY_ASSAULT as AS, WY_ARCADION as AR, WY_SKILLS, WY_WEAPON_ITEM, wyCost } from "./wyvernData.js";
 import { AQ } from "./wyvernQuestData.js";   // 아르카디온 획득 「돌아올 길을 지킨 검」 — 칼등 정상 소환 예외(11월 27일)
 import { foeAt } from "./combatRules.js";
-import { acFar, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
+import { acFar, acLink, acPet, acSwing } from "./abyssCards.js";   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -250,7 +250,7 @@ function contractUse(E, g, h) {
   if (!free) spend(h, s, "contract");
   const side = h.dir < 0 ? 1 : -1, x = h.x + side * 90, y = h.y - 8;
   s.u = { t: 0, dur: wyvernDur(jobOf(h)), x, y, cd: 0, tg: "", seek: 0, f: 9, fl: h.dir < 0 ? 1 : 0, dv: null,
-    cast: E.cast(h), base: E.base(h), map: h.map, xp: 0, balls: [], summit: free ? 1 : 0 };   // summit — 칼등 정상 소환(wyvernQuest.js 가 아르카디온 획득을 시작한다)
+    cast: acPet(h, E.cast(h)), base: E.base(h), map: h.map, xp: 0, balls: [], summit: free ? 1 : 0 };   // summit — 칼등 정상 소환(wyvernQuest.js 가 아르카디온 획득을 시작한다)
   h.swing = 0.25;
   E.fx(g, h.map, { kind: "sk_wy_sum", x: Math.round(x), y: Math.round(y), pi: h.pi, t: 0.9, life: 0.9, snd: "wyCry" });
   call(E, g, h, CT.name);
@@ -455,7 +455,7 @@ function tickSky(E, g, h, q, dt) {
   while (q.i < q.w && q.t >= SK.first + q.i * q.gap) {
     const p = q.drops[q.i]; q.i += 1;
     // 결투 — 폭격마다 새 시전으로 한도를 따로 쓴다(한 시전을 같이 쓰면 첫 폭격이 한도를 다 써서 나머지 피해가 0). 합계 한도는 duelCap 을 폭격 수로 나눈다
-    const keep = h.cast, hit = { base: q.base, k: q.k, cast: E.cast(h), xp: 0 };
+    const keep = h.cast, hit = { base: q.base, k: q.k, cast: acLink(h, E.cast(h), q.cast), xp: 0 };
     h.cast = keep; hit.cast.pct = SK.duelCap / q.n;
     for (const o of hitCircle(E, g, h, p.x, p.y, SK.blast, q.map)) strike(E, g, h, hit, o, SK.mul);
     if (hit.xp) q.xp = 1;

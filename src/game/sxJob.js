@@ -4,6 +4,7 @@
    저장 bag.sx = { f: [깃발 비트], c: [문서, 군번줄, 기사], lv, xp, tr: [[연마 레벨, 경험치] × 3] } — 장부는 화면 저장으로 만들 수 없게 지킨다(protectSx).
    싸우는 동안의 판정 객체는 h.spec(저장 · 스냅샷 안 함), 손님 화면은 영웅 줄 78(packSx → h.spec 그림 값).
    전직 초기화 물약을 마셔도 직업 레벨 · 연마는 bag.sx 에 남는다 — 다시 총사가 되면 그대로 이어진다(정한 해석). */
+import { acBase, acFar } from './abyssCards.js';   // 심연의 탑 강화 카드 — 탑 밖이면 값 그대로
 import { growMul } from './jobGrow.js';
 import { kit, specialist } from './specialist.js';
 import { SX, SX_FLAGS, SX_KIT, SX_TRIAL_MAPS, sxMap } from './sxQuestData.js';
@@ -104,13 +105,21 @@ export const sxCdMul = (h, s) => (grows(h) && SX_FAM[s] === 2 ? 1 - SX_TRAIN_FX.
 function px(h) { return h.spx || (h.spx = { fam: -2, boost: 1, chain: null, n: 0, dom: 0, bossN: 0, cast: 0, hitN: 0 }); }
 function make(E, g, h) {
   const P = px(h);
+  const castOf = (s, no) => {
+    if (!E.cast) return;
+    const C = P.cs || (P.cs = new Map());
+    if (!C.has(no)) { const c = E.cast(h, s ? (s === 9 ? 'ult' : 'sx') : 'basic'); C.set(no, c); if (h.spec) h.spec.live = c; if (C.size > 6) C.delete(C.keys().next().value); }
+    h.cast = C.get(no);
+  };
   const spec = specialist(E, g, h, E.squash, {
     emit: true,
     allow: (s) => sxAllowed(h, s) || (E.say(g, h.map, h.x, h.y - 110, '이 시험에서 쓸 수 없는 기술이다', '#f0dcb4'), false),
     cdMul: (s) => sxCdMul(h, s),
     evo: () => grows(h) && job(h).lv >= SX_PASSIVE.evo,
     wide: () => grows(h) && job(h).lv >= SX_PASSIVE.wide,
-    onCast: (s) => {
+    reach: (s, v) => (s ? acFar : acBase)(h, v),
+    onCast: (s, no) => {
+      castOf(s, no);                                      // 쏘기 시작할 때 만든다 — 강화 카드가 이 입력의 시전으로 알아본다
       const f = SX_FAM[s], lv = sxLv(h);
       P.boost = lv >= SX_PASSIVE.swap.lv && f >= 0 && P.fam >= 0 && f !== P.fam ? SX_PASSIVE.swap.mul : 1;
       if (f >= 0) P.fam = f;
@@ -120,11 +129,7 @@ function make(E, g, h) {
     mul: (s, m) => sxDmgMul(h, s) * (s ? P.boost * SX_SKILL_DMG : 1) * ((g.t || 0) < P.dom ? SX_PASSIVE.dom.mul : 1),
     onHit: (m, s, part, cast, mul) => {
       // 결투 상한은 시전 객체마다 센다(rpg.js hitFoe) — 기술 한 번마다 새 객체. 없으면 남은 h.cast 하나에 모든 피해가 쌓여 상한을 다 쓰고 0 이 됐다(12월 22일)
-      if (E.cast) {
-        const C = P.cs || (P.cs = new Map());
-        if (!C.has(cast)) { C.set(cast, E.cast(h, s ? (s === 9 ? 'ult' : 'sx') : 'basic')); if (C.size > 6) C.delete(C.keys().next().value); }
-        h.cast = C.get(cast);
-      }
+      castOf(s, cast);
       h.spTag = { s, part, cast, mul };                   // 각성 시험 과녁이 읽는다(sxQuest.js sxMobHit)
       if (SX_FAM[s] >= 0 && !m.hero) m.spf = (m.spf || 0) | (1 << SX_FAM[s]);   // 연마 — 이 적에 닿은 계열
       const lv = sxLv(h);
